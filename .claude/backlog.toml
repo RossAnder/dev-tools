@@ -21299,7 +21299,7 @@ settled_by = "A forensic pass like the one run on the driven project: rename-cor
 [[backlog]]
 id = "B-e42b9c68"
 kind = "direction"
-summary = "Trial two cheaper agent settings on the 5.6 models: review-finder and review-verifier at medium effort, and more well-specified plan tasks on plan-worker-lite"
+summary = "Trial cheaper settings on the 5.6 models: main sessions at high effort, review-finder and review-verifier at medium, and more well-specified plan tasks on plan-worker-lite"
 area = "claude/agents"
 tags = [
     "cost",
@@ -21309,9 +21309,12 @@ status = "open"
 created = 2026-12-22T10:17:57Z
 last_seen = 2026-12-22T10:17:57Z
 seen_count = 1
-fingerprints = ["e42b9c68e36094a3"]
+fingerprints = [
+    "e42b9c68e36094a3",
+    "8313608d35916388",
+]
 origin = "user"
-problem = "The agents name models by alias, so they moved to Opus 5.6 and Sonnet 5.6 with settings chosen for the 5.5 models, and nobody has checked those settings since. In one Rust and SvelteKit repo driven by these flows, about a month of transcripts priced at API list rates put roughly 26% of all usage on plan-worker-deep, 18% on review-finder and 11% on review-verifier, against 1% on plan-worker-lite. A deep run cost about eleven times a lite one, though deep tasks are harder, so the whole gap is not a saving. Nearly all of that usage was on 5.5; it is a baseline, not a measurement of 5.6."
+problem = "The agents name models by alias, so they moved to Opus 5.6 and Sonnet 5.6 with settings chosen for the 5.5 models, and nobody has checked those settings since. In one Rust and SvelteKit repo driven by these flows, about a month of transcripts priced at API list rates put roughly 26% of all usage on plan-worker-deep, 18% on review-finder and 11% on review-verifier, against 1% on plan-worker-lite. A deep run cost about eleven times a lite one, though deep tasks are harder, so the whole gap is not a saving. Nearly all of that usage was on 5.5; it is a baseline, not a measurement of 5.6. A wider count on 2026-12-22, over every repo on one machine for 35 days, put main sessions first at about 32%, ahead of plan-worker-deep at about 27%; they run at xhigh, set in the user's own settings, so no agent frontmatter reaches the largest share."
 base_sha = "7ffe8517c622956d13157f86e8087f1f1eae717f"
 evidence = [
     "claude/agents/review-finder.md:6",
@@ -21322,6 +21325,6 @@ evidence = [
 ]
 related = ["B-b868ae37"]
 need = "decision"
-proposal = "Run the two trials separately, so a change in results can be traced to one cause. (1) Effort: review-finder, review-finder-cf and review-verifier run at high; medium is the default on both 5.6 models, and Anthropic's migration guide says to start there and test because a level does not mean the same amount of thinking as on 5.5. Run the same review scope at the same commit once at high and once at medium. (2) Tier: write-and-prove.md already says deep is not the safe default. On one milestone, give plan-worker-lite the tasks whose spec settles every choice even when they pass that rule's one-or-two-file bound, and leave security-sensitive tasks on deep. Keep each change only if its result holds, then update the frontmatter or the executor rule."
-value = "The two review agents and the deep worker are over half of the usage measured, so a setting that holds quality at lower cost pays back on every flow."
-settled_by = "Effort: compare confirmed defects, refuted findings and tokens per confirmed finding between the two runs; medium holds if it misses no confirmed defect of major severity or above. Tier: compare the share of tasks that return failed or need a replan, the gate failures traced to a lite task, and tokens per finished task including any rerun, against earlier milestones."
+proposal = "Run the three trials separately, so a change in results can be traced to one cause. (1) Main sessions: run one /implement milestone and one /plan at high instead of xhigh, by the session's effort setting; it is the largest share and needs no file change to try. (2) Agent effort: review-finder, review-finder-cf and review-verifier run at high; medium is the default on both 5.6 models, and Anthropic's migration guide says to start there and test because a level does not mean the same amount of thinking as on 5.5. Run the same review scope at the same commit once at high and once at medium, both after the review agents lost the Skill tool, since that change also lowers the tokens each run starts with. (3) Tier: write-and-prove.md already says deep is not the safe default. On one milestone, give plan-worker-lite the tasks whose spec settles every choice even when they pass that rule's one-or-two-file bound, and leave security-sensitive tasks on deep. Keep each change only if its result holds, then update the setting, the frontmatter or the executor rule."
+value = "Main sessions, the two review agents and the deep worker are most of the usage measured, so a setting that holds quality at lower cost pays back on every flow."
+settled_by = "Main sessions: compare the milestone's fix rounds, replans, questions the user had to correct and main-session tokens against earlier milestones of like size; high holds if none of the first three rises. Effort: compare confirmed defects, refuted findings and tokens per confirmed finding between the two runs; medium holds if it misses no confirmed defect of major severity or above. Tier: compare the share of tasks that return failed or need a replan, the gate failures traced to a lite task, and tokens per finished task including any rerun, against earlier milestones."
