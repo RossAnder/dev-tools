@@ -806,7 +806,7 @@ check = "grep -q 'reproduce' tomlctl/src/plan/next.rs && grep -q '^fn step' toml
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
 neg_rc = 0
 verdict = "holds"
 
@@ -882,7 +882,7 @@ check = "grep -q 'tomlctl capabilities --require gate_metadata' claude/commands/
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
 neg_rc = 0
 verdict = "holds"
 
@@ -966,7 +966,7 @@ check = "grep -q 'commands/apply.md' tomlctl/src/cli/dispatch/tests/carrier_capa
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
 neg_rc = 0
 verdict = "holds"
 
@@ -1034,7 +1034,7 @@ check = "grep -q 'the retry guard lives in its own module' claude/skills/plan-en
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
 neg_rc = 0
 verdict = "holds"
 
@@ -1137,7 +1137,7 @@ check = "grep -q 'lens +intent-fidelity` is added' claude/skills/review-engine/r
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
 neg_rc = 0
 verdict = "holds"
 
@@ -1145,6 +1145,11 @@ verdict = "holds"
 claim = "the catalogue accepts flow_at"
 check = "grep -q 'flow_at' tomlctl/src/review/catalogue.rs"
 at = "after:6"
+
+[specs.premises.probe]
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
+neg_rc = 0
+verdict = "holds"
 
 [[specs]]
 ref = "raise-the-test-signals-on-the-line-measure"
@@ -1179,6 +1184,11 @@ covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
 claim = "the catalogue accepts test_lines"
 check = "grep -q 'test_lines' tomlctl/src/review/catalogue.rs"
 at = "after:8"
+
+[specs.premises.probe]
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
+neg_rc = 0
+verdict = "holds"
 
 [[specs]]
 ref = "add-the-duplicate-check-to-the-implement-engine"
@@ -1247,7 +1257,7 @@ check = "grep -q 'is the one vet pass over a worker' claude/skills/implement-eng
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
 neg_rc = 0
 verdict = "holds"
 
@@ -1396,7 +1406,7 @@ check = "grep -q 'const owns = ' claude/workflows/implement-milestone.js"
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
 neg_rc = 0
 verdict = "holds"
 
@@ -1405,13 +1415,18 @@ claim = "launch-args documents conflicts"
 check = "grep -q '`conflicts`' claude/skills/tomlctl/references/plan-engine.md"
 at = "after:9"
 
+[specs.premises.probe]
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
+neg_rc = 0
+verdict = "holds"
+
 [[specs.premises]]
 claim = "a block's markers already sit inside block comments in a non-markdown file"
 check = "grep -q 'shipped-gitignore' scripts/shared-blocks.toml"
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
 neg_rc = 0
 verdict = "holds"
 
@@ -1488,7 +1503,7 @@ check = "grep -q 'label: `task ${t.id} (${t.executor})`' claude/workflows/implem
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
 neg_rc = 0
 verdict = "holds"
 
@@ -1549,7 +1564,7 @@ check = "grep -q 'label: p.name' pi/extensions/claude-compat/workflow.ts"
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
 neg_rc = 0
 verdict = "holds"
 
@@ -1613,7 +1628,7 @@ check = 'test "$(wc -w < CLAUDE.md)" -gt 5000'
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "0a5c0ec46a0966169e462168f5926ac9009b2b3d"
 neg_rc = 0
 verdict = "holds"
 
@@ -2647,6 +2662,60 @@ text = "Add `the flow registry `.claude/active-flow.toml`` right after the owner
 binding = "required"
 detail = "each list already ends its shared stores with the owner record"
 
+[[specs]]
+ref = "name-duplicate-check-runs-wherever-the-engines-list-the-runs-implement-owns"
+outcome = "An open duplicate-check run is treated as /implement's own run by the implement pre-flight and by the plan engine"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change only the five sentences the detail quotes.",
+    "Keep every line a single line, so no file grows.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "all three files name the duplicates run in each list"
+check = """d=claude/skills; test "$(grep -o '`duplicates:<id>`' $d/implement-engine/references/run-milestone.md | wc -l)" -ge 2 && grep -q '`reproduce:`, `duplicates:` or `visual:` run' $d/implement-engine/references/run-milestone.md && grep -q '`duplicates:`, `visual:` or `checkpoint:<id>` run' $d/plan-engine/SKILL.md && grep -q '`duplicates:`, `visual:` or `checkpoint:` run' $d/plan-engine/references/open-and-challenge.md"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "let-the-plan-executor-lens-report-a-capability-two-tasks-each-build"
+outcome = "A plan review that dry-runs a task finds the other tasks of its milestone that need the same capability, and has a class to file that and a missing retirement under"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Keep the lens's frontmatter as it is.",
+    "Every tomlctl command in the text parses and uses single-token placeholders.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "both probes have a class and the siblings can be read"
+check = "f=claude/skills/review-lenses/lenses/plan-executor.md; grep -q 'where a capability lives that another task of the milestone needs too' $f && grep -q 'a replacing task retires is still there' $f && grep -q 'tomlctl tasks list --slug <slug> --where milestone=<id>' $f && grep -q 'a capability two tasks of one milestone would each build' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "bring-the-shipped-test-growth-test-in-line-with-the-line-measure"
+outcome = "The shipped test-growth signal's declaration measure and its line measure are each tested on a fixture only that measure can raise or leave down"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no signal, threshold or survey code: the vocabulary is right and the fixtures are not.",
+    "Weaken or remove no assertion.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Both measures of the shipped signal are proved"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_vocabulary::rust_test_growth_counts_test_(attributes|lines)$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl carries the owner store and its verbs, the owner entries in the worker view and the append on a reconciled duplication fix, the no-precedent warning, the flow_at catalogue key, the flow base in a finder assignment, the test line measure, and task titles and file conflicts in launch-args; the new binary is installed"
@@ -3041,6 +3110,33 @@ new = "Name the flow registry in the four descriptions of what the lane check ex
 actor = "orchestrator"
 reason = """the user, 2026-12-22: "fix those side findings too"; task 37's note: "FlowPaths::new in tomlctl/src/plan/claims.rs exempts the registry, but the out_of_lane row, the tree_lane doc comment, run-milestone.md and drain.md do not say so""""
 
+[[changes]]
+at = 2026-12-22T21:29:13Z
+ref = "name-duplicate-check-runs-wherever-the-engines-list-the-runs-implement-owns"
+field = "*"
+old = ""
+new = "Name duplicate-check runs wherever the engines list the runs /implement owns"
+actor = "orchestrator"
+reason = "task-11.md and task-18.md: the lists of open runs /implement owns name implement:, reproduce: and visual: but not the duplicates: run this milestone adds, so an open one is missed at pre-flight and by the plan engine's never-abandon rule"
+
+[[changes]]
+at = 2026-12-22T21:29:13Z
+ref = "let-the-plan-executor-lens-report-a-capability-two-tasks-each-build"
+field = "*"
+old = ""
+new = "Let the plan-executor lens report a capability two tasks each build"
+actor = "orchestrator"
+reason = "task-15.md: the shared-capability probe compares tasks of one milestone while the lens is sliced per task, names no owned class and could read as out of scope, so a plan with two private copies might not be told so"
+
+[[changes]]
+at = 2026-12-22T21:31:39Z
+ref = "bring-the-shipped-test-growth-test-in-line-with-the-line-measure"
+field = "*"
+old = ""
+new = "Bring the shipped test-growth test in line with the line measure"
+actor = "orchestrator"
+reason = "gate B round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails review_vocabulary::rust_test_growth_counts_test_attributes: its fixture holds more test lines than production lines, which the line measure of task 17 now raises the signal for"
+
 [[items]]
 id = 1
 ref = "add-the-owner-store-module-and-register-the-store"
@@ -3275,7 +3371,7 @@ id = 11
 ref = "name-the-duplicate-check-in-plan-next"
 title = "Name the duplicate check in plan next"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "tomlctl/src/plan/next.rs",
@@ -3290,30 +3386,30 @@ needs = [10]
 coupling = []
 action = "Have plan next name duplicates as the step to run once, before the gate, for a milestone of more than one task."
 detail = "plan next answers the step duplicates when all of these hold for the milestone it would otherwise send to the gate: it holds more than one task row, not counting rows whose reason opens 'gate ' or 'duplicates '; every row is done; no reproduce or settle step is owed; the plan holds no finished or skipped run row whose step is duplicates:<milestone id>; and no gate run is recorded for the milestone yet. An open duplicates:<id> run is settled on re-entry the way an open reproduce:<id> run is. Once that run row is finished or skipped, plan next never names the step for that milestone again, whatever rows the check minted; rows whose reason opens 'duplicates <id>: ' are ordinary rows the gate covers. Document the step and its conditions in references/plan-next.md beside the reproduce step. Add the capability name plan_next_duplicates to FEATURES with its pin in tests/capabilities.rs, its README sample and table entries and its row in references/capabilities.md."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 12
 ref = "write-the-flow-preflight-skill"
 title = "Write the flow-preflight skill"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = ["claude/skills/flow-preflight/SKILL.md"]
 needs = [11]
 coupling = []
 action = "Write one skill that holds the pre-flight checks once and one table row per engine."
 detail = "The skill states each check once, in the order a carrier runs them: invoke the tomlctl skill; invoke the dialogue skill; run tomlctl capabilities --require with the row's names, where exit 1 or 2 means a stale binary, so print the error, name cargo xtask install tomlctl and stop; AskUserQuestion available; Workflow available; the agent types the engine dispatches are registered; the commit hooks are in place. Then one table with a row per engine (plan, implement, apply, review, optimise, review-plan, backlog, backlog-clear) giving which of those checks the engine runs and its capability names. Build each row from the list that engine's carrier or skill holds today, byte for byte in content, then add: owners and plan_spec_no_precedent to plan; owners, launch_conflicts, plan_next_duplicates and tasks_owner_notes to implement; finding_owner, review_flow_at, review_flow_base and survey_test_lines to review, optimise and review-plan. The apply row reads as the implement row's names and then its own, run as two capabilities calls, so no row restates another. review-plan runs two lists today, review-engine's Stage 0 list and the list in plan-flow.md section 1: its row reads the same way, the review row's names and then the names only plan-flow.md holds. Say once what a failed check prints and that the command stops. Keep the frontmatter description to what the skill is and when a carrier loads it, and mark it not for direct use, as the engine skills do."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 13
 ref = "point-every-carrier-and-engine-at-its-pre-flight-row"
 title = "Point every carrier and engine at its pre-flight row"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/commands/plan.md",
@@ -3333,15 +3429,15 @@ needs = [12]
 coupling = []
 action = "Replace each hand-kept pre-flight and capability list with one line that runs the engine's row of the flow-preflight skill, and reduce the list-parity test to a check that every name in that table is one tomlctl reports."
 detail = "In each of plan.md, implement.md, apply.md and backlog.md, the Pre-flight section becomes: invoke the flow-preflight skill and run its <engine> row, stopping the command on any failure it reports; keep a check only where it is this carrier's alone and the skill does not hold it. In review.md and optimise.md, replace the lines that invoke the tomlctl and dialogue skills with the same one line for their own rows, and take out of review-engine's Stage 0 the steps that load skills and require capabilities, leaving a pointer to the carrier's pre-flight. Do the same for review-plan.md's Stage 0 and for backlog-clear's list. In plan-flow.md section 1, replace the capability line with: when run from /plan, invoke the flow-preflight skill and run its review-plan row, since the plan row does not hold the names this section checks; under /review-plan the carrier has already run that row. The stop instruction that ran two wordings together in implement.md and apply.md goes with its list. In tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs, delete the assertion that the apply list holds the implement list and everything that reads the two carriers, and keep one test: every capability name in the flow-preflight skill's table is in FEATURES or SUBCOMMANDS. Its mod line stays. In carriers.rs, update the map of skills each carrier must invoke: each carrier now invokes flow-preflight, and tomlctl and dialogue are invoked through it. Where a file refers a reader to 'the carrier's step 3' or to a carrier's list, point it at the skill's table."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 14
 ref = "state-the-plan-rules-for-precedent-shared-capabilities-and-retirements"
 title = "State the plan rules for precedent, shared capabilities and retirements"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/plan-engine/references/write-and-prove.md",
@@ -3352,30 +3448,30 @@ needs = [12]
 coupling = []
 action = "Add four spec rules to Write, fix the canonical example, and name the new warning in Prove."
 detail = "In write-and-prove.md's spec rules: (1) precedent: every lite or deep task names in precedent the helper, module or file it extends or follows, or one entry saying none was found and the search that was run; before writing tasks, list the project's owner record with tomlctl owners list and name an owner as the precedent of any task whose work touches its concern. (2) One owner for a shared capability: when two or more tasks of a milestone need the same capability, one earlier task builds it in a named file and the others need that task; none writes its own. The building task gives the file that will hold the capability a file note of the form '(owns: <concern>)', after '(new)' when the file is new; tomlctl records that owner when the task's commit is stamped. (3) Retirement: a task that replaces existing behaviour carries an accept entry that fails while the retired symbol or file is still there, read-only, with run_by = gate and writes_build = false, scoped to named paths, such as a negated git grep -qw over those paths or test ! -e for a file; it needs the tasks that move the callers, and a removed file also takes a (delete) file note. (4) In the rule about registration files, the capability list a task claims is the engine's row in the flow-preflight skill's table, not a carrier's pre-flight. Rework the canonical example so its first task extends the existing src/backoff.rs and adds its test to an existing test file, instead of creating src/retry.rs and tests/retry.rs: its files, file_notes, precedent and its read-only accept entry (the guard is defined in src/backoff.rs) change, the entry 'the retry guard lives in its own module' goes, and every other mention of src/retry.rs or retry::guard in this reference's examples follows: the decision record, the contract record, the second task and the paragraph after the example. In prove.md section 4a, say that plan/spec-no-precedent is a warning a precedent entry settles, and that a none-found entry is an answer, not a gap."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 15
 ref = "probe-plans-for-a-shared-capability-without-an-owner-and-a-replacement-without-a-retirement"
 title = "Probe plans for a shared capability without an owner and a replacement without a retirement"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = ["claude/skills/review-lenses/lenses/plan-executor.md"]
 needs = []
 coupling = []
 action = "Add two probes to the plan-executor lens."
 detail = "Add these two bullets to the lens's probes list, in its voice: 'Two or more tasks of one milestone that each need the same capability, such as the same helper, parser or lookup, with no earlier task that builds it for the others to need: each will write its own.' and 'A task whose outcome replaces existing behaviour with no accept entry that fails while the replaced symbol or file is still there: the old path will stand beside the new one.' Add nothing else."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 16
 ref = "make-duplication-a-flow-bound-lens-that-counts-the-flows-own-copies"
 title = "Make duplication a flow-bound lens that counts the flow's own copies"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/review-lenses/lenses/duplication.md",
@@ -3386,30 +3482,30 @@ needs = [6]
 coupling = []
 action = "Set flow_at on the duplication and intent-fidelity lenses, retire the compose rule that added intent-fidelity by hand, and teach the duplication lens the flow's copies and the owner record."
 detail = """In duplication.md's frontmatter add apply_when = { flow_at = "standard" }, keeping activation = candidate. In intent-fidelity.md's frontmatter add apply_when = { flow_at = "quick" }, keeping activation = opt-in. In compose.md, remove the bullet that tells the orchestrator to add --lens +intent-fidelity on a flow-bound run and say in its place, in one bullet, that the catalogue owes intent-fidelity and duplication on a flow-bound code run through flow_at, that a user's --lens -<id> still removes one, and that the run then needs a waiver for it. In the same file's paragraph on the proposal's admission phases, name the flow_at tier where it sits, after the forced lenses and before the signal-matched ones. In duplication.md's body: (1) say that on a flow-bound run the assignment carries flow_base, and every copy made since that commit counts together toward the rule of three, wherever in the tree it sits, so the second copy a sibling task of the same flow wrote is a finding; (2) add a probe: read the project's owner record with tomlctl owners list --touching over the cell's slice, and report at once, with no rule of three, a new copy of a concern the record names; (3) say that a finding whose fix settles one home sets owner to that home's path and owner_concern to a short noun phrase for what it owns. Adjust the 'Does not flag' line about copies outside the scope so it does not contradict (1)."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 17
 ref = "raise-the-test-signals-on-the-line-measure"
 title = "Raise the test signals on the line measure"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = ["claude/skills/review-lenses/vocabulary.toml"]
 needs = [8]
 coupling = []
 action = "Add the line measure to the test-growth and test-ratio-high signals."
 detail = "In [signals.test-growth.detect] and in [signals.test-ratio-high.detect], add the line test_lines = { per_kloc_source = 1000 } directly after the threshold line. Extend each signal's meaning string by one clause: for test-growth, ', or net test lines added reached net production lines added'; for test-ratio-high, ', or test lines have reached production lines'. Change nothing else in the file."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 18
 ref = "add-the-duplicate-check-to-the-implement-engine"
 title = "Add the duplicate check to the implement engine"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/implement-engine/SKILL.md",
@@ -3426,15 +3522,15 @@ needs = [
 coupling = []
 action = "Add the duplicate check as a step between the settle drain and the gate, with its one reference."
 detail = "Step table: one row, Duplicate check, run step duplicates:<id> (start and finish), skipped when the milestone holds one task or plan next does not name the step, pointing at references/duplicate-check.md; correct the line that calls the reproduce check the one vet pass over a worker's return. drain.md step 6: after the reproduce check and the settle drain, go to the duplicate check when plan next names duplicates. duplicate-check.md holds the whole procedure: record plan run start for duplicates:<id>; dispatch plan-investigator once, one-shot with no name, with lens: duplicates-<id>, note: docs/flows/<slug>/notes/run/duplicates-<id>.md and a question that lists the milestone rows' files, tells it to read the milestone's own uncommitted change with git diff HEAD over those files and the untracked ones among them in full, and asks which logic or facts that change writes more than once, or writes again where an existing helper or an entry of tomlctl owners list --touching for those files already holds it; code that was there before the milestone is a home to point at, never a finding; for each it names the files, the lines and the home it should have; delete any note already at that path first, since the agent writes nothing over a file; close the run ok when the note is there and opens 'Verdict:', and otherwise dispatch once more and, on a second failure, close it errors, record it in the milestone report and go on to the gate. Add both report lines to report.md's gate list, each with needs_person = false: 'milestone <id> duplicate check errored: <why>' and 'milestone <id> duplicate left by the user: <files>'. For each duplicate the note names, read the code it cites, then either mint one fix row in the gate-fix row shape whose files span the copies and the home, whose reason opens 'duplicates <id>: ' and whose file note on the home reads '(owns: <concern>)' so tomlctl records the owner when the row's commit is stamped, run through the ordinary launch, or put it to the user when the fix is a compromise or hard to unwind; a duplicate the user leaves is recorded in the milestone report. The check runs once: its rows are gated by the ordinary gate and never bring it back. Keep duplicate-check.md under the reference line ceiling."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 19
 ref = "tell-plan-workers-what-the-owners-lines-ask-of-them"
 title = "Tell plan workers what the Owners lines ask of them"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/agents/plan-worker-lite.md",
@@ -3444,15 +3540,15 @@ needs = [3]
 coupling = []
 action = "Add one sentence about the view's Owners lines to the shared procedure both plan workers carry."
 detail = "Inside the plan-worker-procedure shared block, in the step where the worker reads its view, add this sentence to both files, byte for byte the same: 'An `Owners` line in your view names the module that owns a concern your files touch: call or extend that owner, never write a second copy of what it holds, and post a request when the change belongs in the owner and its file is outside your task.' Add nothing else."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 20
 ref = "give-ui-inspector-the-delivery-block"
 title = "Give ui-inspector the delivery block"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/agents/ui-inspector.md",
@@ -3462,15 +3558,15 @@ needs = []
 coupling = []
 action = "Add the research-delivering shared block to ui-inspector.md and list the file under that block."
 detail = 'Copy the research-delivering block, its START and END marker lines included, byte for byte from claude/agents/plan-investigator.md into claude/agents/ui-inspector.md directly before its final section. Add "claude/agents/ui-inspector.md" to the files list of the block named research-delivering in scripts/shared-blocks.toml. Change nothing else.'
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 21
 ref = "hold-the-workflow-scripts-helpers-as-shared-blocks-and-take-file-conflicts-from-launch-args"
 title = "Hold the Workflow scripts' helpers as shared blocks and take file conflicts from launch-args"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/workflows/implement-milestone.js",
@@ -3491,15 +3587,15 @@ needs = [
 coupling = []
 action = "Wrap each helper the scripts repeat in a shared block the verifier holds identical, drive the implement pool from each task's conflicts, and delete the script's own ownership rule."
 detail = "The scripts cannot import, so a repeated helper stays a copy; make each copy a verified one. For each helper two or more scripts define with the same job (caught, namesNote, matches, the fail, errors and escalations trio, SLUG, and any other the read finds), settle on one text, put it in every script that uses it between marker lines written inside block comments, the way the shipped-gitignore block puts its markers in tomlctl/src/test_support.rs, and add a block to scripts/shared-blocks.toml naming the scripts that carry it; group helpers that always travel together into one block. Each script must still open with its meta literal. In implement-milestone.js, hold in the pool the ids each running task conflicts with, read from the conflicts list launch-args now gives each task, and delete ownerKey, owns and overlaps with their comment, keeping fileKey only if another function such as compiles still calls it; a launch whose tasks carry no conflicts key is refused with a message naming cargo xtask install tomlctl. Bump the script version of each script whose behaviour changed. In the tests, move the script loader into a new helper module, claude/workflows/tests/load.mjs, which is not a test file and so is never run by node --test; it exports one loader that returns what both callers need, and harness.test.mjs and visual.test.mjs both import it and drop their own. Move the overlap tests to tasks that carry conflicts, in tests whose names open 'conflicts: '."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 22
 ref = "label-workflow-agents-by-id-and-subject-and-announce-each-runs-stage"
 title = "Label Workflow agents by id and subject and announce each run's stage"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/workflows/implement-milestone.js",
@@ -3521,15 +3617,15 @@ needs = [
 coupling = []
 action = "Give every agent label its id and then its subject, and open each script with a phase title naming the harness stage and step."
 detail = "One label helper, held in a shared block: the block an earlier task made, when all six scripts carry it, and otherwise a block of its own carried by every script that builds a subject label. It joins an id part and a subject with ' · ', collapses whitespace and cuts the subject to 60 characters with an ellipsis; with no subject it returns the id part alone. Labels: implement-milestone 'task <id> · <title> (<executor>)' from the title launch-args now gives; plan-investigate 'lens <id> · <question>'; plan-prove 'milestone <id> · <n> tasks'; implement-visual 'inspect <n> · <state names>'; review-pipeline 'cell <id> · <lenses>' where the cell carries a lenses list and the old form otherwise, and its verify, panel, check and reproduce labels keep their present form, gaining a subject only where the cell's return already holds a summary; plan-review as review-pipeline for the labels it builds. Each script's first phase call announces stage and step in words, with no flow name: 'implement <milestone>', 'implement visual <milestone>', 'plan investigate', 'plan cold read', 'plan review', 'review wave <n>' or 'reproduce <milestone>'; the phases a script already declares follow it unchanged. In the review-engine skill's launch shape, give each cell a lenses list, the cell's concerns, and allow the key in plan-review.js's cell schema; in claude/agents/plan-review-lead.md, have the cells of both the lead's compose return and its settle return's next wave carry their lenses, so plan-review cells get them too. In the tests, keep routing canned returns by the label's leading words, which do not change, and assert one label of each new form in tests whose names open 'label: '. Whether the Workflow runtime accepts a phase title its meta does not declare is not proved here: if the script lint in tomlctl/src/cli/dispatch/tests/lint.rs refuses one, post a scope request for that file and never declare a per-run title in meta."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 23
 ref = "show-a-running-workflows-stage-on-pis-run-line"
 title = "Show a running Workflow's stage on pi's run line"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "pi/extensions/claude-compat/workflow.ts",
@@ -3541,15 +3637,15 @@ needs = []
 coupling = []
 action = "Have pi show a Workflow run under the first phase title its script announced, and its file name only until then."
 detail = "Today pi shows a run by its file name: in the status line, in the /workflows list, in the task label and in the completion notice. Keep the file name as the run's key everywhere it is one (the Workflow tool's name argument, the transcript directory, TaskStop). For display, once the script has called phase() for the first time, show that first title as the run's name in those four places, with the latest phase title after it in the status line when it differs. A script that never calls phase() is shown by file name, as now. Say in docs/design/pi-harness.md, where it describes the Workflow host, which text pi shows for a run. Put the rule that picks the display name in workflow-host.ts, as one exported function taking the file name and the first phase title, so the test can drive it; workflow.ts calls it at each of the four places."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 24
 ref = "cut-the-root-claudemds-engine-sections-to-pointers"
 title = "Cut the root CLAUDE.md's engine sections to pointers"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = ["CLAUDE.md"]
 needs = [
@@ -3559,8 +3655,8 @@ needs = [
 coupling = []
 action = "Replace what the root CLAUDE.md restates from the engine skills and gate-stamp.sh with lines that name the owner."
 detail = "The Review, Planning, Implement and Apply sections each become a short paragraph: what the command is for in one sentence, the skill that owns its procedure, and only the facts a session needs before it loads that skill, such as that a plan is authored attended, that workers never commit, and that the installed tomlctl must be current. Everything the engine skill, an agent body or a reference already states goes: agent rosters, store layouts, step descriptions, the executor rule, verb lists. Where a line named a carrier's step 3 as the home of a capability list, name the flow-preflight skill. In Developer setup, keep the two git config commands, the gotchas and the supply-chain warning, and replace the prose walk through the hook's steps and the gate-stamp step table with a pointer to scripts/gate-stamp.sh and .githooks/pre-commit, keeping the rule that a plan in this repository writes a milestone gate as bash scripts/gate-stamp.sh run <id>. Leave Flow agent tiers, Build discipline, Build tuning, Build & test and the sections after it as they are, except where a sentence there repeats a fact this edit moved. Before deleting a fact, confirm the file you point at states it; a fact found nowhere else stays."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
 
 [[items]]
 id = 25
@@ -4243,3 +4339,81 @@ action = ""
 detail = ""
 agent = "plan-worker-lite"
 commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 49
+ref = "name-duplicate-check-runs-wherever-the-engines-list-the-runs-implement-owns"
+title = "Name duplicate-check runs wherever the engines list the runs /implement owns"
+effort = "S"
+status = "done"
+milestone = "B"
+files = [
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+]
+needs = [
+    18,
+    48,
+]
+coupling = []
+action = "Add the duplicates run to the five sentences that list the open runs /implement owns"
+detail = """
+The duplicate check of task 18 records its run as `duplicates:<id>`. reentry.md already settles an open one; these five sentences still list only the older kinds. Change nothing else in them.
+
+run-milestone.md, section 1, "The stage", two places:
+- "`open_runs` names an `implement:<id>`, `reproduce:<id>` or `visual:<id>` run, skip" becomes "`open_runs` names an `implement:<id>`, `reproduce:<id>`, `duplicates:<id>` or `visual:<id>` run, skip"
+- "`open_runs` naming an `implement:<id>`, `reproduce:<id>` or `visual:<id>` step is an open run" becomes "`open_runs` naming an `implement:<id>`, `reproduce:<id>`, `duplicates:<id>` or `visual:<id>` step is an open run"
+
+run-milestone.md, "Stale `in-progress` rows":
+- "With no open `implement:`, `reproduce:` or `visual:` run" becomes "With no open `implement:`, `reproduce:`, `duplicates:` or `visual:` run"
+
+plan-engine/SKILL.md, the re-entry list:
+- "**An `implement:`, `reproduce:`, `visual:` or `checkpoint:<id>` run**" becomes "**An `implement:`, `reproduce:`, `duplicates:`, `visual:` or `checkpoint:<id>` run**"
+
+plan-engine/references/open-and-challenge.md, "Open runs on re-entry":
+- "**Never abandon or relaunch an `implement:`, `reproduce:`, `visual:` or `checkpoint:` run**" becomes "**Never abandon or relaunch an `implement:`, `reproduce:`, `duplicates:`, `visual:` or `checkpoint:` run**""""
+agent = "plan-worker-lite"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
+
+[[items]]
+id = 50
+ref = "let-the-plan-executor-lens-report-a-capability-two-tasks-each-build"
+title = "Let the plan-executor lens report a capability two tasks each build"
+effort = "S"
+status = "done"
+milestone = "B"
+files = ["claude/skills/review-lenses/lenses/plan-executor.md"]
+needs = [15]
+coupling = []
+action = "Say which class each of the two new probes files under, how the reader sees the sibling tasks, and that the probe is in scope"
+detail = """
+Task 15 added two probes to this lens. A cell of it holds only some of a milestone's tasks and dry-runs each from the worker view, which withholds every other task, so the shared-capability probe has nothing to compare; neither probe falls under a class the lens owns; and the "Whole-plan concerns" line can be read as ruling the first one out. Four edits, all in the body:
+
+1. Owns, `executor-decisions`: end its sentence with ", or where a capability lives that another task of the milestone needs too, when no earlier task builds it".
+2. Owns, `runnable-acceptance`: end its sentence with ", or the lack of any entry that fails while the symbol or file a replacing task retires is still there".
+3. Probes, the bullet opening "Two or more tasks of one milestone that each need the same capability": append these sentences to it: "The worker view shows one task, so list the milestone's others with `tomlctl tasks list --slug <slug> --where milestone=<id> --select id,title,files --lines`, and open the ones that could need the same thing with `tomlctl tasks show <n> --slug <slug> --with spec`, whether or not they are in the slice. It is an executor decision, filed on the later task, naming the others."
+4. Does not flag, the bullet opening "Whole-plan concerns:": its last sentence, "A single task's own `files` and accept checks stay here.", becomes "A single task's own `files` and accept checks stay here, and so does a capability two tasks of one milestone would each build." In the bullet "Tasks outside the cell's slice, and anything the `STORE CHECK` fence already reports.", put "read only to compare them with one inside it" after "slice".
+
+Each class name stays the first thing in its own Owns paragraph, since the catalogue check compares those names with the frontmatter."""
+agent = "plan-worker-lite"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
+
+[[items]]
+id = 51
+ref = "bring-the-shipped-test-growth-test-in-line-with-the-line-measure"
+title = "Bring the shipped test-growth test in line with the line measure"
+effort = "S"
+status = "done"
+milestone = "B"
+files = ["tomlctl/tests/review_vocabulary.rs"]
+needs = [17]
+coupling = []
+action = "Give both fixtures of rust_test_growth_counts_test_attributes more production lines than test lines, and test the line measure on its own"
+detail = '''
+Task 17 made the shipped `test-growth` signal fire when the test lines added reach the production lines added, as well as on test declarations. The test `rust_test_growth_counts_test_attributes` is about declarations only, but both its fixtures hold one production line and five or six test lines, so the line measure now raises the signal in each: the second assertion fails, and the first passes whether or not the declaration is counted. The signal is right; the fixtures are out of date.
+
+1. In `rust_test_growth_counts_test_attributes`, build one production body and use it in place of `pub fn f() {}\n` in both fixtures: twelve one-line functions, `pub fn f0() {}` to `pub fn f11() {}`, for example `let production: String = (0..12).map(|n| format!("pub fn f{n}() {{}}\n")).collect();`. Twelve lines are more than either test module, so the line measure stays below its threshold, and few enough that one `#[test]` still clears 40 per 1000 lines. Keep the test modules, the assertions and their messages as they are.
+2. Add one test beside it, `rust_test_growth_counts_test_lines`: the old second fixture as it stands today (one production line, a test module whose only attributes are `#[testing]` and `#[test_case(1)]`), asserting `roots(&out, "test-growth")` is `one(".")`, with a message saying test lines reaching production lines raise the signal with no counted attribute.'''
+agent = "plan-worker-lite"
+commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"

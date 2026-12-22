@@ -20741,7 +20741,7 @@ tags = [
     "implement",
     "review",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -20758,6 +20758,11 @@ settled_by = "A later flow in a driven project extends a recorded owner instead 
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks state-the-plan-rules-for-precedent-shared-capabilities-and-retirements)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["state-the-plan-rules-for-precedent-shared-capabilities-and-retirements"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-12729cf3"
@@ -20769,7 +20774,7 @@ tags = [
     "duplication",
     "plan",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -20785,6 +20790,11 @@ settled_by = "The share of code tasks carrying a real precedent in the next flow
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks state-the-plan-rules-for-precedent-shared-capabilities-and-retirements)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["state-the-plan-rules-for-precedent-shared-capabilities-and-retirements"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-52c4b519"
@@ -20796,7 +20806,7 @@ tags = [
     "duplication",
     "plan",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -20812,6 +20822,11 @@ settled_by = "Duplication findings of the form 'written in each of the N new mod
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks state-the-plan-rules-for-precedent-shared-capabilities-and-retirements)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["state-the-plan-rules-for-precedent-shared-capabilities-and-retirements"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-f7be56e9"
@@ -20823,7 +20838,7 @@ tags = [
     "dead-code",
     "plan",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -20838,6 +20853,11 @@ settled_by = "The share of tasks that change existing behaviour and name a retir
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks state-the-plan-rules-for-precedent-shared-capabilities-and-retirements)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["state-the-plan-rules-for-precedent-shared-capabilities-and-retirements"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-054f38be"
@@ -20850,7 +20870,7 @@ tags = [
     "review",
     "catalogue",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -20869,6 +20889,11 @@ value = "Duplication between parallel tasks is the most repeated finding class w
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks make-duplication-a-flow-bound-lens-that-counts-the-flows-own-copies)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["make-duplication-a-flow-bound-lens-that-counts-the-flows-own-copies"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-9120b043"
@@ -20881,7 +20906,7 @@ tags = [
     "review",
     "catalogue",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -20896,6 +20921,11 @@ value = "Tests were about half of every added line in the surveyed project, and 
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks raise-the-test-signals-on-the-line-measure)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["raise-the-test-signals-on-the-line-measure"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-bfb33bc4"
@@ -20908,7 +20938,7 @@ tags = [
     "review",
     "catalogue",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -20923,6 +20953,11 @@ value = "Closes the gap through which same-flow duplicates reach a fourth or fif
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks make-duplication-a-flow-bound-lens-that-counts-the-flows-own-copies)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["make-duplication-a-flow-bound-lens-that-counts-the-flows-own-copies"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-26b4fd10"
@@ -20934,7 +20969,7 @@ tags = [
     "duplication",
     "implement",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -20950,6 +20985,11 @@ settled_by = "Whether the count of duplication findings at the flow-end review f
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks add-the-duplicate-check-to-the-implement-engine)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["add-the-duplicate-check-to-the-implement-engine"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-0662159a"
@@ -21053,7 +21093,7 @@ tags = [
     "harness-body",
     "duplication",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -21073,6 +21113,11 @@ settled_by = "Whether a profile couples the binary to the carriers more than the
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks point-every-carrier-and-engine-at-its-pre-flight-row)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["point-every-carrier-and-engine-at-its-pre-flight-row"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-88268b00"
@@ -21084,7 +21129,7 @@ tags = [
     "harness-body",
     "duplication",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -21098,6 +21143,11 @@ value = "About 80 lines, and one place to change when pre-flight changes."
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks point-every-carrier-and-engine-at-its-pre-flight-row)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["point-every-carrier-and-engine-at-its-pre-flight-row"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-9618a61c"
@@ -21133,7 +21183,7 @@ tags = [
     "duplication",
     "docs",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -21147,6 +21197,11 @@ value = "About 2,000 fewer words in every session and most dispatches, and one l
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks cut-the-root-claudemds-engine-sections-to-pointers)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["cut-the-root-claudemds-engine-sections-to-pointers"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-d4065deb"
@@ -21158,7 +21213,7 @@ tags = [
     "harness-body",
     "duplication",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -21177,6 +21232,11 @@ settled_by = "Check first whether a parity test already ties the JS owns to the 
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks hold-the-workflow-scripts-helpers-as-shared-blocks-and-take-file-conflicts-from-launch-args)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["hold-the-workflow-scripts-helpers-as-shared-blocks-and-take-file-conflicts-from-launch-args"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-e66fe656"
@@ -21231,7 +21291,7 @@ tags = [
     "harness-body",
     "docs",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -21244,6 +21304,11 @@ proposal = "Add the block and the manifest entry, or correct the CLAUDE.md sente
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks give-ui-inspector-the-delivery-block)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["give-ui-inspector-the-delivery-block"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-bd42aaea"
@@ -21256,7 +21321,7 @@ tags = [
     "docs",
     "mechanical",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -21273,6 +21338,11 @@ proposal = "Rewrite it as one instruction in both carriers."
 taken = 2026-12-16
 promoted = 2026-12-16
 promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks point-every-carrier-and-engine-at-its-pre-flight-row)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["point-every-carrier-and-engine-at-its-pre-flight-row"]
+resolved_commits = ["0695274e6e179e84521cec9b5ccff9aeb220c1bc"]
 
 [[backlog]]
 id = "B-5487c93d"
@@ -21528,3 +21598,25 @@ resolution = "resolved by flow `accretion-guards` (tasks feed-git-its-input-thro
 resolved_flow = "accretion-guards"
 resolved_tasks = ["feed-git-its-input-through-one-function"]
 resolved_commits = ["d1e6e850b9ca23304a9121ede7ef47533a1dcc4f"]
+
+[[backlog]]
+id = "B-ae72a23a"
+kind = "defect"
+summary = "The apply pre-flight does not check that the commit hooks are set, while the implement pre-flight does"
+area = "claude/skills/flow-preflight"
+tags = ["pre-flight"]
+status = "open"
+created = 2026-12-22T21:39:29Z
+last_seen = 2026-12-22T21:39:29Z
+seen_count = 1
+fingerprints = ["ae72a23a08220cf4"]
+origin = "implement"
+flow = "accretion-guards"
+problem = "/apply hands its fix milestones to the implement engine, which commits them, but its own row of the pre-flight table leaves out check 7. In a clone where core.hooksPath was never set, those commits skip the pre-commit hook without a word. /implement stops in the same clone."
+base_sha = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
+evidence = ["claude/skills/flow-preflight/SKILL.md"]
+related = ["B-4434fac1"]
+need = "ready"
+proposal = "Add check 7 to the apply row of the pre-flight table."
+value = "Every commit an engine makes is then checked by the hook, or the command stops and says how to set it."
+taken = 2026-12-22

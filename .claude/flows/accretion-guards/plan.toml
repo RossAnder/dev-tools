@@ -680,6 +680,92 @@ finished = 2026-12-22T21:09:22Z
 skip_reason = ""
 outcome = "ok"
 
+[[run]]
+step = "implement:B"
+workflow = "implement-milestone"
+args_hash = "ba8425385dbce72fdfbea8eac8940ce3bb103ae956d603425952904fcaaf13d8"
+run_id = "wf_492e8f0a-f6a"
+session = "173f3017-1b8b-4cc8-a49a-a6b4764ed3a2"
+started = 2026-12-22T21:19:27Z
+finished = 2026-12-22T21:27:41Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+]
+digest_at = 2026-12-22T21:19:08Z
+
+[run.store_digest]
+changes = "3f8577dce9b62aa1"
+milestones = "64d2f933365c79a0"
+rest = "2898f4a40c266119"
+rows = "cc8d9c73423765b1"
+specs = "413e05d4bccb88a6"
+
+[[run]]
+step = "implement:B"
+workflow = "implement-milestone"
+args_hash = "40958c7833e75a885629445dc88b5ab30901b246000898badb85309e56741e55"
+run_id = "wf_5601b012-4ac"
+session = "173f3017-1b8b-4cc8-a49a-a6b4764ed3a2"
+started = 2026-12-22T21:29:28Z
+finished = 2026-12-22T21:29:52Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    49,
+    50,
+]
+digest_at = 2026-12-22T21:29:21Z
+
+[run.store_digest]
+changes = "8b19796002ee5e3b"
+milestones = "64d2f933365c79a0"
+rest = "2898f4a40c266119"
+rows = "f511f40590e11913"
+specs = "538f3db5fefd4878"
+
+[[run]]
+step = "implement:B"
+workflow = "implement-milestone"
+args_hash = "8098f54e9443c5c90ea272dc65bdaa4e7d08850b7838bb9846a9ea35ccb431c3"
+run_id = "wf_539ff4b5-4c7"
+session = "173f3017-1b8b-4cc8-a49a-a6b4764ed3a2"
+started = 2026-12-22T21:31:45Z
+finished = 2026-12-22T21:32:11Z
+skip_reason = ""
+outcome = "ok"
+tasks = [51]
+digest_at = 2026-12-22T21:31:40Z
+
+[run.store_digest]
+changes = "7971d929b7f1ae5e"
+milestones = "64d2f933365c79a0"
+rest = "2898f4a40c266119"
+rows = "eb0821d78dbb944b"
+specs = "c1268005db659e21"
+
+[[run]]
+step = "checkpoint:B"
+run_id = ""
+session = "173f3017-1b8b-4cc8-a49a-a6b4764ed3a2"
+started = 2026-12-22T21:41:42Z
+finished = ""
+skip_reason = ""
+
 [[handover]]
 id = "H1"
 reason = "restart"
@@ -2204,6 +2290,623 @@ result = "pass"
 command = '''grep -q 'out_of_lane.*active-flow\.toml' claude/skills/tomlctl/references/plan-engine.md && grep -q 'registry' tomlctl/src/plan/lane.rs && grep -Eq 'owners\.toml.*active-flow\.toml|active-flow\.toml.*owners\.toml' claude/skills/implement-engine/references/run-milestone.md && grep -Eq 'owners\.toml.*active-flow\.toml|active-flow\.toml.*owners\.toml' claude/skills/implement-engine/references/drain.md'''
 result = "pass"
 
+[[attempt]]
+task = 11
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "plan next names `duplicates` once before the first gate run of a milestone of more than one task"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/tests/plan_next.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+]
+
+[[attempt.deviations]]
+what = "A one-task milestone that gained a `reproduce <id> round` fix row counts as two rows, so it now gets the duplicates step; the last assertion of a_done_reproduce_fix_round_gives_reproduce_until_a_check_runs_after_it changed from gate to duplicates"
+why = "The detail leaves out only rows whose reason opens 'gate ' or 'duplicates '. Leaving reproduce rows out too would keep that milestone unchanged, but goes against the detail's explicit list"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/implement-engine/references/run-milestone.md"
+summary = "Lists of the open runs that belong to /implement name implement:, reproduce: and visual: but not duplicates:"
+why = "With a duplicates:<id> run open, run-milestone.md's done-stage, open-run and stale in-progress paragraphs, and plan-engine's never-abandon rule (claude/skills/plan-engine/SKILL.md and its references/open-and-challenge.md), do not cover it"
+proposal = "Add duplicates:<id> to each of those lists once the engine's duplicate check lands"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q 'duplicates' claude/skills/tomlctl/references/plan-next.md && grep -q '"plan_next_duplicates"' tomlctl/src/cli/types/mod.rs"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(duplicates_step)'"
+result = "pass"
+
+[[attempt]]
+task = 12
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "the flow-preflight skill holds the seven checks once and one row per engine"
+block = "present"
+files_touched = ["claude/skills/flow-preflight/SKILL.md"]
+deviations = []
+
+[[attempt.tangential]]
+kind = "question"
+area = "claude/commands/apply.md"
+summary = "The apply pre-flight does not check that the commit hooks are set, while the implement pre-flight does"
+why = "Apply's milestones are committed by the same engine, so in a clone without core.hooksPath those commits skip the hook silently"
+proposal = "Add check 7 to the apply row of the flow-preflight skill"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = 'f=claude/skills/flow-preflight/SKILL.md; test -f $f && for e in plan implement apply review optimise review-plan backlog backlog-clear; do grep -q "^| \`$e\` " $f || exit 1; done'
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/flow-preflight/SKILL.md; for n in owners plan_spec_no_precedent launch_conflicts plan_next_duplicates tasks_owner_notes finding_owner review_flow_at review_flow_base survey_test_lines; do grep -q $n $f || exit 1; done"
+result = "pass"
+
+[[attempt.checks]]
+command = '''s=claude/skills/flow-preflight/SKILL.md; for p in 'plan claude/commands/plan.md' 'implement claude/commands/implement.md' 'implement|apply claude/commands/apply.md' 'review claude/skills/review-engine/SKILL.md' 'review|review-plan claude/skills/review-engine/references/plan-flow.md' 'backlog claude/commands/backlog.md' 'backlog-clear claude/skills/backlog-clear/SKILL.md'; do set -- $p; l=$(git show HEAD:$2 | grep -oE 'capabilities --require [a-z_,]+' | head -1 | sed 's/.* //'); test -n "$l" || exit 1; for n in $(echo $l | tr , ' '); do grep -E "^\| \`($1)\` " $s | grep -qw -- $n || exit 1; done; done'''
+result = "pass"
+
+[[attempt]]
+task = 13
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "every carrier and engine runs its flow-preflight row, and the list-parity test is gone"
+block = "present"
+files_touched = [
+    "claude/commands/plan.md",
+    "claude/commands/implement.md",
+    "claude/commands/apply.md",
+    "claude/commands/backlog.md",
+    "claude/commands/review.md",
+    "claude/commands/optimise.md",
+    "claude/commands/review-plan.md",
+    "claude/skills/review-engine/SKILL.md",
+    "claude/skills/review-engine/references/plan-flow.md",
+    "claude/skills/backlog-clear/SKILL.md",
+    "tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs",
+    "tomlctl/src/cli/dispatch/tests/carriers.rs",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The carrier skill map also holds an entry for the flow-preflight skill itself, requiring it to invoke tomlctl and dialogue"
+why = "With both names gone from every carrier's entry, nothing else would fail if the pre-flight skill dropped one of those invocations"
+means = "the detail's map update, which names the carriers only"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/carriers.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'predates the verbs the engine runs: stop' claude/commands/implement.md claude/commands/apply.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "for f in plan implement apply backlog review optimise review-plan; do grep -q 'flow-preflight' claude/commands/$f.md || exit 1; done"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -rlE 'capabilities --require [a-z_]+' claude/commands claude/skills --include='*.md' | grep -v -e '^claude/skills/flow-preflight/' -e '^claude/skills/tomlctl/' | grep -q ."
+result = "pass"
+
+[[attempt.checks]]
+command = "f=tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs; grep -q 'flow-preflight' $f && ! grep -q 'commands/apply.md' $f"
+result = "pass"
+
+[[attempt]]
+task = 14
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "the plan rules for precedent, shared capabilities and retirements are in Write, the example extends an existing module, and Prove names the warning"
+block = "present"
+files_touched = [
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/prove.md",
+    "claude/skills/plan-engine/references/cold-read.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "the example's second task also gained a precedent entry, src/a.rs, fn fetch"
+why = "it is a lite row, so without one the copied example would raise plan/spec-no-precedent"
+means = "none suggested; an addition to the detail"
+
+[[attempt.deviations]]
+what = "the example's file note became (owns: retry delays) on src/backoff.rs, rather than being dropped"
+why = "both files now exist, so (new) no longer applies; the owns form shows the shared-capability rule in the example, where dropping the table would leave file_notes unshown"
+means = "none suggested; the detail left the new note open"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/plan-engine/references/write-and-prove.md; grep -q 'tomlctl owners list' $f && grep -q 'same capability' $f && grep -q 'retire' $f && grep -q 'flow-preflight' $f && grep -q '(owns: <concern>)' $f"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/plan-engine/references/write-and-prove.md; ! grep -q 'lives in its own module' $f && ! grep -q 'src/retry.rs' $f && ! grep -q 'retry::guard' $f claude/skills/plan-engine/references/cold-read.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'plan/spec-no-precedent' claude/skills/plan-engine/references/prove.md"
+result = "pass"
+
+[[attempt]]
+task = 15
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "the plan-executor lens carries the two new probes"
+block = "present"
+files_touched = ["claude/skills/review-lenses/lenses/plan-executor.md"]
+deviations = []
+
+[[attempt.tangential]]
+kind = "question"
+area = "claude/skills/review-lenses/lenses/plan-executor.md"
+summary = "The shared-capability probe compares tasks of one milestone, while the lens is sliced per task, its Owns classes name no such defect and its Does not flag list leaves whole-plan concerns to other lenses."
+why = "A per-task cell may see only one of the two tasks, or read the probe as out of its scope, so the duplicate goes unreported."
+proposal = "Check on the next plan reviews that the probe fires; if not, give it an owned class or move it to a lens that reads the whole milestone."
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/review-lenses/lenses/plan-executor.md; grep -q 'same capability' $f && grep -q 'replaces existing behaviour' $f"
+result = "pass"
+
+[[attempt]]
+task = 16
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "duplication and intent-fidelity are owed through `flow_at`, and the duplication lens counts the flow's own copies and reads the owner record"
+block = "present"
+files_touched = [
+    "claude/skills/review-lenses/lenses/duplication.md",
+    "claude/skills/review-lenses/lenses/intent-fidelity.md",
+    "claude/skills/review-engine/references/compose.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "the owner-record probe also runs `tomlctl owners list` once without `--touching`, beside the per-path read the detail names"
+why = "`--touching` keeps only entries whose owner or `paths` meet the given path, so a new copy in a file no entry names would match nothing and the outcome asks for any new copy of an owned concern"
+means = ""
+
+[[attempt.deviations]]
+what = "the lens's `duplicated-logic` definition and its 'Does not flag' line on the rule of three were amended too"
+why = "both stated the rule of three without exception and would have contradicted the new probes"
+means = ""
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q 'flow_at = "standard"' claude/skills/review-lenses/lenses/duplication.md && grep -q 'flow_at = "quick"' claude/skills/review-lenses/lenses/intent-fidelity.md"""
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/review-lenses/lenses/duplication.md; grep -q 'flow_base' $f && grep -q 'tomlctl owners list' $f && grep -q '`owner`' $f && grep -q 'owner_concern' $f"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'lens +intent-fidelity` is added' claude/skills/review-engine/references/compose.md"
+result = "pass"
+
+[[attempt]]
+task = 17
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "both test signals carry the line measure"
+block = "present"
+files_touched = ["claude/skills/review-lenses/vocabulary.toml"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """test "$(grep -c 'test_lines = { per_kloc_source = 1000 }' claude/skills/review-lenses/vocabulary.toml)" = 2"""
+result = "pass"
+
+[[attempt]]
+task = 18
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "the implement engine runs one duplicate check per multi-task milestone, between the settle drain and the gate"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/report.md",
+    "claude/skills/implement-engine/references/reentry.md",
+]
+
+[[attempt.deviations]]
+what = "The duplicates:<id> run is closed ok after every duplicate the note names is minted, dropped or settled by the user, not as soon as the note is on disk"
+why = "plan next treats a finished run as the check done for good, so a session ending between the close and the minting would lose what the note named; left open, re-entry abandons the run and checks again. Closing at once is simpler and never repeats the agent, but loses the findings"
+means = ""
+
+[[attempt.deviations]]
+what = "The fix row's accept also greps the home file for a copy's own definition when a copy sits in the home itself"
+why = "the question asks for logic written more than once, which one file can hold; a grep over files other than the home would pass with that copy still there"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/implement-engine/references/run-milestone.md"
+summary = "The pre-flight's lists of open runs /implement settles name implement:, reproduce: and visual: but not duplicates:"
+why = "With a duplicates:<id> run open, its done-stage and open-run paragraphs do not cover it; reentry.md's open-run rule now does"
+proposal = "Add duplicates:<id> to each of those lists"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'duplicates:<id>' claude/skills/implement-engine/SKILL.md && f=claude/skills/implement-engine/references/duplicate-check.md && test -f $f && grep -q 'plan-investigator' $f && grep -q 'duplicates <id>: ' $f"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'duplicate-check.md' claude/skills/implement-engine/references/drain.md && grep -q '(owns: <concern>)' claude/skills/implement-engine/references/duplicate-check.md && grep -q 'duplicate check errored' claude/skills/implement-engine/references/report.md && grep -q 'duplicate left by the user' claude/skills/implement-engine/references/report.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'is the one vet pass over a worker' claude/skills/implement-engine/SKILL.md"
+result = "pass"
+
+[[attempt]]
+task = 19
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "both plan workers now say what to do with an `Owners` line in their view"
+block = "present"
+files_touched = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'An `Owners` line in your view' claude/agents/plan-worker-lite.md && grep -q 'An `Owners` line in your view' claude/agents/plan-worker-deep.md"
+result = "pass"
+
+[[attempt]]
+task = 20
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "ui-inspector carries the research-delivering block and the manifest lists it"
+block = "present"
+files_touched = [
+    "claude/agents/ui-inspector.md",
+    "scripts/shared-blocks.toml",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'SHARED-BLOCK:research-delivering START' claude/agents/ui-inspector.md && grep -q 'claude/agents/ui-inspector.md' scripts/shared-blocks.toml"
+result = "pass"
+
+[[attempt]]
+task = 21
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "the Workflow scripts' repeated helpers are seven verified shared blocks, and the implement pool reads file conflicts from launch-args"
+block = "present"
+files_touched = [
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/implement-visual.js",
+    "claude/workflows/plan-investigate.js",
+    "claude/workflows/plan-prove.js",
+    "claude/workflows/plan-review.js",
+    "claude/workflows/review-pipeline.js",
+    "claude/workflows/tests/load.mjs",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/workflows/tests/visual.test.mjs",
+    "scripts/shared-blocks.toml",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'claude/workflows/implement-milestone.js' scripts/shared-blocks.toml && grep -q 'SHARED-BLOCK' claude/workflows/implement-milestone.js && grep -q 'SHARED-BLOCK' claude/workflows/plan-investigate.js"
+result = "pass"
+
+[[attempt.checks]]
+command = "test -f claude/workflows/tests/load.mjs && ! grep -q 'AsyncFunction' claude/workflows/tests/visual.test.mjs && ! grep -q 'AsyncFunction' claude/workflows/tests/harness.test.mjs"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -qE 'const (owns|ownerKey|overlaps) =' claude/workflows/implement-milestone.js"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q "'conflicts: " claude/workflows/tests/harness.test.mjs && node --test --test-name-pattern='^conflicts: ' claude/workflows/tests/harness.test.mjs"""
+result = "pass"
+
+[[attempt.checks]]
+command = "node --test claude/workflows/tests/visual.test.mjs"
+result = "pass"
+
+[[attempt]]
+task = 22
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "every Workflow agent label carries its subject where the script holds one, and each script announces its stage first"
+block = "present"
+files_touched = [
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/implement-visual.js",
+    "claude/workflows/plan-investigate.js",
+    "claude/workflows/plan-prove.js",
+    "claude/workflows/plan-review.js",
+    "claude/workflows/review-pipeline.js",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/workflows/tests/visual.test.mjs",
+    "claude/skills/review-engine/SKILL.md",
+    "claude/agents/plan-review-lead.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "plan-review's baselines label gains the baseline keys as its subject: `baselines x2 · tests, lint`"
+why = "the script already holds the keys, so D12 allows it, and it makes plan-review a real user of the shared helper; the alternative, leaving the label bare, follows the detail's wording more closely but leaves the helper unused there"
+means = "the detail's `plan-review as review-pipeline for the labels it builds`"
+
+[[attempt.deviations]]
+what = "a cold-read label for a single task reads `1 task`, not `1 tasks`"
+why = "plain words; the spec's form is unchanged for every other count"
+means = "the detail's `milestone <id> · <n> tasks`"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''grep -q 'phase(`implement ' claude/workflows/implement-milestone.js && grep -q "phase('plan investigate')" claude/workflows/plan-investigate.js && grep -q "phase('plan cold read')" claude/workflows/plan-prove.js && grep -qE 'phase\(.implement visual ' claude/workflows/implement-visual.js && grep -qE 'phase\(.plan review' claude/workflows/plan-review.js && grep -qE 'phase\(.*review wave [$][{]' claude/workflows/review-pipeline.js && grep -qE 'phase\(.*reproduce [$][{]' claude/workflows/review-pipeline.js'''
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -qE '(^|[^_a-z])lenses:' claude/skills/review-engine/SKILL.md && test "$(grep -c '"lenses"' claude/agents/plan-review-lead.md)" -ge 2"""
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q "' · '" claude/workflows/implement-milestone.js && grep -q "'label: " claude/workflows/tests/harness.test.mjs && node --test --test-name-pattern='^label: ' claude/workflows/tests/harness.test.mjs"""
+result = "pass"
+
+[[attempt.checks]]
+command = "node --test claude/workflows/tests/harness.test.mjs && node --test claude/workflows/tests/visual.test.mjs"
+result = "pass"
+
+[[attempt]]
+task = 23
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "pi shows a Workflow run under its script's first phase title, and under its file name until then"
+block = "present"
+files_touched = [
+    "pi/extensions/claude-compat/workflow.ts",
+    "pi/extensions/claude-compat/workflow-host.ts",
+    "pi/tests/workflow-host.test.mjs",
+    "docs/design/pi-harness.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The /workflows list also shows the latest phase title when it differs from the first; the detail asks for that in the status line only."
+why = "The list already showed the current phase, and dropping it would lose information."
+means = ""
+
+[[attempt.deviations]]
+what = "Three assertions in the existing plan-investigate host tests were loosened: the lens id is read by pattern, the lens label is matched by its leading words, and the first phase title is matched on the word investigate."
+why = "The scripts' labels and phase titles are being changed by a task running beside this one, and the exact strings would break when that lands. The loosened forms hold for the scripts before and after."
+means = ""
+
+[[attempt.checks]]
+command = "grep -q 'first phase title' docs/design/pi-harness.md"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q "'stage: " pi/tests/workflow-host.test.mjs && node --test --test-name-pattern='^stage: ' pi/tests/"""
+result = "pass"
+
+[[attempt.checks]]
+command = "node --test pi/tests/"
+result = "pass"
+
+[[attempt]]
+task = 24
+run_id = "wf_492e8f0a-f6a"
+milestone = "B"
+status = "done"
+summary = "the root CLAUDE.md points at the engine skills, the hook and gate-stamp.sh instead of restating them"
+block = "present"
+files_touched = ["CLAUDE.md"]
+tangential = []
+
+[[attempt.deviations]]
+what = "The rerun-after-pulling rule and the flow-preflight pointer are stated once, in Developer setup, not in each engine section"
+why = "One statement serves every flow command; a line per section would repeat it four times"
+means = "the detail's list of facts each engine section keeps"
+
+[[attempt.deviations]]
+what = "Two later sections were trimmed: the stale-binary sentence in Task store, and the hook's path list in the nextest bullet of Build & test"
+why = "Each repeated a fact this edit moved to Developer setup or to the hook"
+means = ""
+
+[[attempt.checks]]
+command = 'test "$(wc -w < CLAUDE.md)" -lt 4250'
+result = "pass"
+
+[[attempt.checks]]
+command = "for s in review-engine plan-engine implement-engine apply-engine flow-preflight; do grep -q $s CLAUDE.md || exit 1; done"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'holds the one step table, each step an id' CLAUDE.md"
+result = "pass"
+
+[[attempt]]
+task = 49
+run_id = "wf_5601b012-4ac"
+milestone = "B"
+status = "done"
+summary = "the five open-run sentences now name the duplicates run"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """d=claude/skills; test "$(grep -o '`duplicates:<id>`' $d/implement-engine/references/run-milestone.md | wc -l)" -ge 2 && grep -q '`reproduce:`, `duplicates:` or `visual:` run' $d/implement-engine/references/run-milestone.md && grep -q '`duplicates:`, `visual:` or `checkpoint:<id>` run' $d/plan-engine/SKILL.md && grep -q '`duplicates:`, `visual:` or `checkpoint:` run' $d/plan-engine/references/open-and-challenge.md"""
+result = "pass"
+
+[[attempt]]
+task = 50
+run_id = "wf_5601b012-4ac"
+milestone = "B"
+status = "done"
+summary = "the plan-executor lens has a class for both new probes and a way to read the sibling tasks"
+block = "present"
+files_touched = ["claude/skills/review-lenses/lenses/plan-executor.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/review-lenses/lenses/plan-executor.md; grep -q 'where a capability lives that another task of the milestone needs too' $f && grep -q 'a replacing task retires is still there' $f && grep -q 'tomlctl tasks list --slug <slug> --where milestone=<id>' $f && grep -q 'a capability two tasks of one milestone would each build' $f"
+result = "pass"
+
+[[attempt]]
+task = 51
+run_id = "wf_539ff4b5-4c7"
+milestone = "B"
+status = "done"
+summary = "both measures of the shipped test-growth signal are tested on their own fixtures"
+block = "present"
+files_touched = ["tomlctl/tests/review_vocabulary.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/review_vocabulary.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_vocabulary::rust_test_growth_counts_test_(attributes|lines)$/)'"
+result = "pass"
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -3393,6 +4096,892 @@ command = "cargo xtask install"
 outcome = "pass"
 exit = 0
 duration_s = 335
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round]]
+milestone = "B"
+round = 0
+seq = 1
+at = 2026-12-22T21:30:26Z
+outcome = "fail"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/carriers.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -q 'predates the verbs the engine runs: stop' claude/commands/implement.md claude/commands/apply.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "for f in plan implement apply backlog review optimise review-plan; do grep -q 'flow-preflight' claude/commands/$f.md || exit 1; done"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "f=claude/skills/review-lenses/lenses/plan-executor.md; grep -q 'same capability' $f && grep -q 'replaces existing behaviour' $f"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'SHARED-BLOCK:research-delivering START' claude/agents/ui-inspector.md && grep -q 'claude/agents/ui-inspector.md' scripts/shared-blocks.toml"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'claude/workflows/implement-milestone.js' scripts/shared-blocks.toml && grep -q 'SHARED-BLOCK' claude/workflows/implement-milestone.js && grep -q 'SHARED-BLOCK' claude/workflows/plan-investigate.js"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "test -f claude/workflows/tests/load.mjs && ! grep -q 'AsyncFunction' claude/workflows/tests/visual.test.mjs && ! grep -q 'AsyncFunction' claude/workflows/tests/harness.test.mjs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "fail"
+exit = 100
+duration_s = 11
+summary = "Summary [  11.750s] 3920 tests run: 3919 passed, 1 failed, 0 skipped"
+failed_ids = ["review_vocabulary::rust_test_growth_counts_test_attributes"]
+log = ".claude/flows/accretion-guards/gates/B-r0-s1-c15.log"
+base_checked = true
+tier = "suite"
+
+[[gate_round.commands]]
+command = "! grep -rlE 'capabilities --require [a-z_]+' claude/commands claude/skills --include='*.md' | grep -v -e '^claude/skills/flow-preflight/' -e '^claude/skills/tomlctl/' | grep -q ."
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "f=tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs; grep -q 'flow-preflight' $f && ! grep -q 'commands/apply.md' $f"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "! grep -q 'lens +intent-fidelity` is added' claude/skills/review-engine/references/compose.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "! grep -q 'is the one vet pass over a worker' claude/skills/implement-engine/SKILL.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "! grep -qE 'const (owns|ownerKey|overlaps) =' claude/workflows/implement-milestone.js"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = """grep -q "'conflicts: " claude/workflows/tests/harness.test.mjs && node --test --test-name-pattern='^conflicts: ' claude/workflows/tests/harness.test.mjs"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "node --test claude/workflows/tests/visual.test.mjs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = """grep -q "' · '" claude/workflows/implement-milestone.js && grep -q "'label: " claude/workflows/tests/harness.test.mjs && node --test --test-name-pattern='^label: ' claude/workflows/tests/harness.test.mjs"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "node --test claude/workflows/tests/harness.test.mjs && node --test claude/workflows/tests/visual.test.mjs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = """grep -q "'stage: " pi/tests/workflow-host.test.mjs && node --test --test-name-pattern='^stage: ' pi/tests/"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "node --test pi/tests/"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "! grep -q 'holds the one step table, each step an id' CLAUDE.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(duplicates_step)'"
+outcome = "pass"
+duration_s = 0
+summary = "4 passed tests match test(~duplicates_step)"
+failed_ids = []
+log = ""
+source = "accept:11:0"
+
+[[gate_round.tree]]
+path = "CLAUDE.md"
+raw = "44815c2692e121c301f7d700787a8ad44746565ea892ff02ebbab221e28a0493"
+stripped = "cf1585c2fe9fc11ed90300a6edaa940d027b6c4509b81b97cf3fec370ccf3cb3"
+
+[[gate_round.tree]]
+path = "claude/agents/plan-review-lead.md"
+raw = "f930fb5953bfa936ba1e89d1273eca264e0d8ce7e6f32e04847bd1057ebe1879"
+stripped = "bf57cb45dd1ee4bb80c5f42c4d9dd405221f86fe450c776451035abb4a54ada6"
+
+[[gate_round.tree]]
+path = "claude/agents/plan-worker-deep.md"
+raw = "d2fbeb43c0f2721da181eab03de073ea78e3fd444f511ec524f07b70e0434b59"
+stripped = "719a3539754db930338402a65f1688eadc1d86163e3f0d31b55f82f712eabe3f"
+
+[[gate_round.tree]]
+path = "claude/agents/plan-worker-lite.md"
+raw = "673b30821a4431ee1834f93a4f88f831fc121265ac18829bb8590e3bc20c5886"
+stripped = "0db9b2cf17b86dc5d3fb26d21dad6565b2be2a23e7f78184bc92559906a8828e"
+
+[[gate_round.tree]]
+path = "claude/agents/ui-inspector.md"
+raw = "09d846dab0776504631325b573ac65cb1354b378106529ba04da7d830ce3431b"
+stripped = "cf3a6e12e785b19448f790b0527f0fede08683830320a0b80f16c51e37d345ae"
+
+[[gate_round.tree]]
+path = "claude/commands/apply.md"
+raw = "030402c6e9e1447f676f95ec836ad4f76a039c656cc3530dbdca0d79d083390e"
+stripped = "f37b74efdc5b4e8a8eac811240677f8d0eadd861fa00cb78ba36bb01afb39319"
+
+[[gate_round.tree]]
+path = "claude/commands/backlog.md"
+raw = "29579b3162db9caed2b8c5bc8e75320e0cd4c352f62aee1c7b55af0b6ca0fdba"
+stripped = "e99ade08454d7975e232c564ddf97301187ecb5e6a3a9f6e51dfc7c99ca54b7a"
+
+[[gate_round.tree]]
+path = "claude/commands/implement.md"
+raw = "5e41b06bc2cbd8f9e20896c74c923e3d1dfdc7ddbcb68cfc0198ba09f77a1972"
+stripped = "bfe16795259aed9a219e38662e39dc70fbf21ec819e731e309aae3bc902eba0e"
+
+[[gate_round.tree]]
+path = "claude/commands/optimise.md"
+raw = "bb18aa9f53975336a07750bb7537c467a419bccd0a74b70fcf63a6557bd8e5e2"
+stripped = "47adc3829909b8658bc809d66bec17a5c9c1e1e6d14016fc0d1ba25ddd5e8c8f"
+
+[[gate_round.tree]]
+path = "claude/commands/plan.md"
+raw = "fbe8e7599c2ff21271e64f1148287d0e6b15f1bcc2020f8bc01b5b855516f6ab"
+stripped = "0f8273659be142befbfb66e6f9d66e731ac6bf6d7a98a4bb75570032756b5402"
+
+[[gate_round.tree]]
+path = "claude/commands/review-plan.md"
+raw = "fc9f9d372673e0d36ba0a4369b43939b3aae4766ef52cbb621fad6c8c6a49988"
+stripped = "4600a840e15075af8064e2b7ab3cb02fa4036986033db2ffd39cf1dddd2bff86"
+
+[[gate_round.tree]]
+path = "claude/commands/review.md"
+raw = "f0982f99aa6b5b4ab842b8883b7b3d22329318b818dafe6a8bffde9b427f3893"
+stripped = "326af8ecff5e321d52cb5b9d346558eb61e8b66519a2f1f49a1ff3e3c3e18d7f"
+
+[[gate_round.tree]]
+path = "claude/skills/backlog-clear/SKILL.md"
+raw = "634f454ce001a7104ffb5162f82a90bc7e892962d2783584b23947bdb72b941c"
+stripped = "cc48ee0d170c76025d268756f519b0ea00303ef50e19963120734c7653dd1b30"
+
+[[gate_round.tree]]
+path = "claude/skills/flow-preflight/SKILL.md"
+raw = "e2120bce4da9703f5fe0cfaab885fe6bfb18531f04d0feaa3804948233fa5162"
+stripped = "6911c7f6c14c20bc3401a6bae1ebc9ad5e758b5d7703a3c26be2121dea73e640"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/SKILL.md"
+raw = "5ed1b4595921afdb99af7d791d0b804213bb29f548193f75e183ad091f0cf577"
+stripped = "00e14fc857d26c25708da074e87d52f9d5d742b7d68422b40495790d56489654"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/drain.md"
+raw = "74f7578784988de4bcc9544e5c6a16d59c186a788b2c10b794eb16563590474c"
+stripped = "2692da017080e453774bc8e4a0ef03b4b0ecb86a159d68986bbf27c257a9d2da"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/duplicate-check.md"
+raw = "d87d647dd6feff6da4cb4e8e99181db69cfda5d074f0a3ba95ae85d4328c6f21"
+stripped = "baea312dd935c84017f1a3dc34289656da0942f85013eb254aef0b8c8d08a808"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/reentry.md"
+raw = "84374d86c6add2e1f19e4a8a0ce8b670712e4190778eaaa1c8f2b8abb8f2c5b2"
+stripped = "a133874a62fe37c68389f411d4aa8c2518a118b62738124d4b8d876602d6a9b9"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/report.md"
+raw = "e7ae197572640b724d1b2e522fc2c4490558967211087a2eb713e71aa5d3a4b5"
+stripped = "01c43468be3acf0d18743a751966ef77103b0a936519ae37f421aa38047315c7"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/run-milestone.md"
+raw = "af01ec0f570acbcb0f54d858212df9e92d9e14d4f04849d6cd8ed40a053f0a67"
+stripped = "e83d823acb8a0a650ef1bb3f85a18c806194859f8a603f8d6a9b827d05120f9f"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/SKILL.md"
+raw = "960dcb79ad9981e806deb93b332d55501d374a6e5905dd486377a894b880253e"
+stripped = "d11f259b3432a81eaf410508e4c3a6124f09396e6e81a059d0ef95a4615b7359"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/references/cold-read.md"
+raw = "3e00ff01c61c5a2b0830b7c4561c3d581055b1413061179df8ef141d060be2b6"
+stripped = "c7c694e1e11b89fa655c45af0e2a3cd425cff9a3cb166cab13b53dacded17aa1"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/references/open-and-challenge.md"
+raw = "c0de9fd18abb2d14c66d92c591d4d29f377ff92d81cc57c86493ba5f3ec52274"
+stripped = "26c3f7a96c1698a609f4f1763a074146100b3a260665ef7f8e9ed840c4d81f84"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/references/prove.md"
+raw = "e2cfb3ba3dfb9841992e15d12879eb6160cc31bdd9191629a458fbcf4ab3c860"
+stripped = "f2e347824f7978f4c9765ecf83235312c75a61e6570e36404d2146b0ed10c492"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/references/write-and-prove.md"
+raw = "775fa65e8c525ceb8f0b9ddf4c5d21885e26b9c79074ddc1d3bb06b885455cbc"
+stripped = "1773d1824f9b47c0d6ccf7858b356e4b4ff254722bca5ce37f155b2387ce5e2b"
+
+[[gate_round.tree]]
+path = "claude/skills/review-engine/SKILL.md"
+raw = "c28ce873f8c571fe2647d4eed38cec5bd4e6975249b06dbe6b519dd18d7c79b9"
+stripped = "a2728da45b47e77ab47a726e5c159dc7086e2654a64b96ee162a33a5fbe0e2dd"
+
+[[gate_round.tree]]
+path = "claude/skills/review-engine/references/compose.md"
+raw = "5be1a7c4d249305b760f7a3b91bd08dbc927cbc2d516bae7b8ec35e219367ec5"
+stripped = "944fe3cd73c6a47ecc83f105e2d5ed9e0f309a9d915056dd0e6d13ff592d016e"
+
+[[gate_round.tree]]
+path = "claude/skills/review-engine/references/plan-flow.md"
+raw = "d363bda6db4fd7f27a5b2adb873f63339e8a079f95144a1b7f6519e76f331ed1"
+stripped = "104366b801a8342be1ad2e17fa1a20982569952e96e43059eb438bd710de0a67"
+
+[[gate_round.tree]]
+path = "claude/skills/review-lenses/lenses/duplication.md"
+raw = "5941caa7199c17ebf33aa3c954261e4de67434b21821e2e5af44deba55c001f0"
+stripped = "12745db83d27d4594c785a8fc0bea3bf30fdafabd78f419628c2b2ba76984ec3"
+
+[[gate_round.tree]]
+path = "claude/skills/review-lenses/lenses/intent-fidelity.md"
+raw = "e5021c50a094cdf4f0bd19288e4611f67537fe4a69f7dadf39f28616277b9502"
+stripped = "21607b5f6dbca06b7864805db97d56053844568a05fae2d4adae2fc51374ab04"
+
+[[gate_round.tree]]
+path = "claude/skills/review-lenses/lenses/plan-executor.md"
+raw = "3cc1312631ee09a6a9b5afbc915657fac52d01397c0d31a5f86bc4f78ca36289"
+stripped = "eed99b993bf00777de8b92a8c930d04820c242ea644bf2b84a4d88c7d55ae287"
+
+[[gate_round.tree]]
+path = "claude/skills/review-lenses/vocabulary.toml"
+raw = "21c271063ac7f246b24cce9c516d1f68587cebef90f646760e9c4518d56a74d3"
+stripped = "c53368977424efce8d76458db26bda652baa9097d029cd41e76453324f8f8787"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/capabilities.md"
+raw = "0a48f2a9d85a056d502d1e9b897b8d5a35eb3bd60ecead878178625ddbe5203c"
+stripped = "c69088dbbaac384ffb1b85f3ae1922a4a27dd9a1bc03c83d46aef1a9dbda0c1b"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-next.md"
+raw = "1ed60888688e69d8819d5737e200444393301a522d75b8f976db8b7588d8df9e"
+stripped = "48fb1c5bd5a9dcaf05565e5671a058e0793b0b6bb8425ca873e3ff54c0082ac5"
+
+[[gate_round.tree]]
+path = "claude/workflows/implement-milestone.js"
+raw = "9a88153921274b3407f2d655329bbf537a48de82bd9b4a4d432cea972ad90249"
+stripped = "7b5fd6bfcf85f0a876a86e9c63062273196b579bd841eaeb54e0a713b52c86fe"
+
+[[gate_round.tree]]
+path = "claude/workflows/implement-visual.js"
+raw = "ec83bd1ab062cc9c4d687c3f4503872a39aadeaf63146ee5d0da3fb4c299bbe6"
+stripped = "0ac10a38b5d2e93c1451f6657bf3b7204ae424d24dfcffc5466d5144c04ce581"
+
+[[gate_round.tree]]
+path = "claude/workflows/plan-investigate.js"
+raw = "3d195f5107345989edb28aedd957c94b0092398040b54857034a2eb0c6910a30"
+stripped = "1e8885f26da607063f021ebaddc94c91d6085ee235a894bffe00a1bb9c8280b2"
+
+[[gate_round.tree]]
+path = "claude/workflows/plan-prove.js"
+raw = "70a87267eefb333c409482dab3234a46abbdf40606b0517419dd40826e8f8e1d"
+stripped = "0a262d4d80aeb075294a6a3471e6f973c9f7c7ba8e44df14042cadfa2415ffdf"
+
+[[gate_round.tree]]
+path = "claude/workflows/plan-review.js"
+raw = "9a068268434161d3f96d36e87896500a24351e67fabe22e0e725dfb8da30e61d"
+stripped = "6ebc15829a561ae04ad013f5f8e3da8559342243e03a3c598410dd8f0fa8627e"
+
+[[gate_round.tree]]
+path = "claude/workflows/review-pipeline.js"
+raw = "40f7f8fcd727a6647eb8af63aadc02c8293bd66c4eb2af743ed389c22127fe32"
+stripped = "e2350fe5769639b0b2ddc40a7825fc07f8a2dcd152d8adca466f4e3bb8465cd1"
+
+[[gate_round.tree]]
+path = "claude/workflows/tests/harness.test.mjs"
+raw = "8e9db3b8f4efdc91f3397e693d7381f253fdcf82d5e1c1419eab79e19a0a7333"
+stripped = "3f59c85902293a80221478bbeb48f7e03627a58f9da3d743e4b79e15ffbdfefd"
+
+[[gate_round.tree]]
+path = "claude/workflows/tests/load.mjs"
+raw = "09c03d2813bbc22f35ad63d8eea9399e1c7183d83ffc27cd55e8364d51d7b060"
+stripped = "3efe2901725981a60746e6aa9d29f22ee179cc054b9c9b8fa37e6013b71f725e"
+
+[[gate_round.tree]]
+path = "claude/workflows/tests/visual.test.mjs"
+raw = "1636fa57fcbe1e483c1fd3804226bdf8bd9d85ce5d00062f9bac09816380d43d"
+stripped = "eda8c6c24a1834741fe6992e16fc24bd64854131e0c22693469cefa942a0b5df"
+
+[[gate_round.tree]]
+path = "docs/design/pi-harness.md"
+raw = "f06083390c86f28f655a2a9a8f5f5c3114280883d0d4ac7745e970d2fb9e4314"
+stripped = "ef9dfc680090c4bd7c763694ef770f95ce791599019bd51ea5ecf7b8808c751d"
+
+[[gate_round.tree]]
+path = "pi/extensions/claude-compat/workflow-host.ts"
+raw = "351a5aac1e466617cba0c0e2893a1ae69ff46afdaab240371ec6a8a7af33ad3d"
+stripped = "650c9390a70ee8df97e429777b134e7eda7543a803f163cff25043c08d548037"
+
+[[gate_round.tree]]
+path = "pi/extensions/claude-compat/workflow.ts"
+raw = "85193d8c17d18d28c9cea5108a7a15e10e9a07224b515d323bea11711e9574a4"
+stripped = "a640aa94dbcea210adbc31f75c82253d87c4b4e6c080c223ac4fa4da58c30a39"
+
+[[gate_round.tree]]
+path = "pi/tests/workflow-host.test.mjs"
+raw = "e8c2654efbace38ee03ca26b926695646ffc23741e914355ab65a0167d21b6a9"
+stripped = "160c988151f071986dd6ae0c0c2557795e34598794ce43f16a2d7445639b775f"
+
+[[gate_round.tree]]
+path = "scripts/shared-blocks.toml"
+raw = "f9add224448dfd40504dbc99127c3225f3fab0c42276dbcfa507cc217c053584"
+stripped = "bc179554197b5d1f8ecb9fd2a73ab928755dea9c3c167cac399a2cfcef4d38f6"
+
+[[gate_round.tree]]
+path = "tomlctl/README.md"
+raw = "dd1d248257b189a5596e3f378c62e3c06dc080987f162305595bdd2cbc61e1ce"
+stripped = "3bef3591a97fe7fe0f6fcb254241508a26198a3976ac81b684a3f233616d0d5b"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs"
+raw = "01586614b764539bf31b56c77cbb04326dec24a1b75b0fded3522f5d85985e7f"
+stripped = "5e1e88f0aafc815654c934558a31f8eb16c98ccab5678567ca3f74302a0abc83"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/dispatch/tests/carriers.rs"
+raw = "25f095aa0870123cfa23ed58287057664ab9b8df6d801a1363f658aa115acf55"
+stripped = "701f29a7b7fd44b55e58220fe263fc73347e1b4c88ee54b45a248c83c24187be"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/types/mod.rs"
+raw = "3932e01aea366930468289efde8aa5123554e42c61376959a9dfffeedf4d64a2"
+stripped = "8c00232b79ae175d52924598b0e4bca0ea15515faa0109df7fa0f9bf383a0895"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/next.rs"
+raw = "1cc8f40be6eda8570cc3a229ed089a8f770d1cb6409496410af67cd6add4b786"
+stripped = "0357f3b1076956dadc6f95307384f6b0e5286fee72a3e74acf3a07e3ac112040"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/capabilities.rs"
+raw = "738eb3913edca693d720c8ee83f6763b43e7e2ef3236792b59343d86031cd1a0"
+stripped = "a7b00e914c69a46268fb4f35a546c9cc2d3247269367979b4d363a49ce7fd5ca"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_next.rs"
+raw = "0dd983b7cd880b915da21c459f13e13d7b344c4a4d6619b87778f22d82417ca5"
+stripped = "e570d87a9160605488c69901f52f1124f9c5f37b70d47e9003ae1c06e9e124bd"
+
+[[gate_round]]
+milestone = "B"
+round = 1
+seq = 1
+at = 2026-12-22T21:32:18Z
+scope = "narrow"
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -- --exact 'review_vocabulary::rust_test_growth_counts_test_attributes'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.107s] 1 test run: 1 passed, 3920 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round]]
+milestone = "B"
+round = 1
+seq = 2
+at = 2026-12-22T21:38:59Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/carriers.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -q 'predates the verbs the engine runs: stop' claude/commands/implement.md claude/commands/apply.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "for f in plan implement apply backlog review optimise review-plan; do grep -q 'flow-preflight' claude/commands/$f.md || exit 1; done"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "f=claude/skills/review-lenses/lenses/plan-executor.md; grep -q 'same capability' $f && grep -q 'replaces existing behaviour' $f"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'SHARED-BLOCK:research-delivering START' claude/agents/ui-inspector.md && grep -q 'claude/agents/ui-inspector.md' scripts/shared-blocks.toml"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'claude/workflows/implement-milestone.js' scripts/shared-blocks.toml && grep -q 'SHARED-BLOCK' claude/workflows/implement-milestone.js && grep -q 'SHARED-BLOCK' claude/workflows/plan-investigate.js"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "test -f claude/workflows/tests/load.mjs && ! grep -q 'AsyncFunction' claude/workflows/tests/visual.test.mjs && ! grep -q 'AsyncFunction' claude/workflows/tests/harness.test.mjs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 11
+summary = "Summary [  11.297s] 3921 tests run: 3921 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "! grep -rlE 'capabilities --require [a-z_]+' claude/commands claude/skills --include='*.md' | grep -v -e '^claude/skills/flow-preflight/' -e '^claude/skills/tomlctl/' | grep -q ."
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "f=tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs; grep -q 'flow-preflight' $f && ! grep -q 'commands/apply.md' $f"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "! grep -q 'lens +intent-fidelity` is added' claude/skills/review-engine/references/compose.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "! grep -q 'is the one vet pass over a worker' claude/skills/implement-engine/SKILL.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "! grep -qE 'const (owns|ownerKey|overlaps) =' claude/workflows/implement-milestone.js"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = """grep -q "'conflicts: " claude/workflows/tests/harness.test.mjs && node --test --test-name-pattern='^conflicts: ' claude/workflows/tests/harness.test.mjs"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "node --test claude/workflows/tests/visual.test.mjs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = """grep -q "' · '" claude/workflows/implement-milestone.js && grep -q "'label: " claude/workflows/tests/harness.test.mjs && node --test --test-name-pattern='^label: ' claude/workflows/tests/harness.test.mjs"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "node --test claude/workflows/tests/harness.test.mjs && node --test claude/workflows/tests/visual.test.mjs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = """grep -q "'stage: " pi/tests/workflow-host.test.mjs && node --test --test-name-pattern='^stage: ' pi/tests/"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "node --test pi/tests/"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "! grep -q 'holds the one step table, each step an id' CLAUDE.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(duplicates_step)'"
+outcome = "pass"
+duration_s = 0
+summary = "4 passed tests match test(~duplicates_step)"
+failed_ids = []
+log = ""
+source = "accept:11:0"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 366
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "bash scripts/link-claude.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
 summary = ""
 failed_ids = []
 log = ""

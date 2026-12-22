@@ -1,0 +1,29 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+────────────
+ Nextest run ID 9976db33-ac9b-49fd-97af-945d46d9f353 with nextest profile: default
+    Starting 3920 tests across 3 binaries
+        FAIL [   0.167s] (3784/3920) tomlctl::it review_vocabulary::rust_test_growth_counts_test_attributes
+  stdout ───
+
+    running 1 test
+    test review_vocabulary::rust_test_growth_counts_test_attributes ... FAILED
+
+    failures:
+
+    failures:
+        review_vocabulary::rust_test_growth_counts_test_attributes
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2075 filtered out; finished in 0.16s
+
+  stderr ───
+
+    thread 'review_vocabulary::rust_test_growth_counts_test_attributes' (3048499) panicked at tomlctl/tests/review_vocabulary.rs:344:5:
+    assertion `left == right` failed: attributes that only start with #[test are not counted
+      left: Some(["."])
+     right: None
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [  11.750s] 3920 tests run: 3919 passed, 1 failed, 0 skipped
+        FAIL [   0.167s] (3784/3920) tomlctl::it review_vocabulary::rust_test_growth_counts_test_attributes
+error: test run failed
