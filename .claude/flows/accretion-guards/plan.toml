@@ -595,8 +595,9 @@ step = "checkpoint:A-fixes"
 run_id = ""
 session = "173f3017-1b8b-4cc8-a49a-a6b4764ed3a2"
 started = 2026-12-22T20:35:45Z
-finished = ""
+finished = 2026-12-22T21:18:54Z
 skip_reason = ""
+outcome = "ok"
 
 [[run]]
 step = "implement:apply-1"
