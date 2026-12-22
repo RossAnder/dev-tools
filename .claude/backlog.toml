@@ -21605,7 +21605,7 @@ kind = "defect"
 summary = "The apply pre-flight does not check that the commit hooks are set, while the implement pre-flight does"
 area = "claude/skills/flow-preflight"
 tags = ["pre-flight"]
-status = "open"
+status = "resolved"
 created = 2026-12-22T21:39:29Z
 last_seen = 2026-12-22T21:39:29Z
 seen_count = 1
@@ -21620,3 +21620,40 @@ need = "ready"
 proposal = "Add check 7 to the apply row of the pre-flight table."
 value = "Every commit an engine makes is then checked by the hook, or the command stops and says how to set it."
 taken = 2026-12-22
+promoted = 2026-12-22
+promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks make-apply-check-that-the-commit-hooks-are-set)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["make-apply-check-that-the-commit-hooks-are-set"]
+resolved_commits = ["4018060c6abb77fa58aba4a579ccb3842547e38d"]
+
+[[backlog]]
+id = "B-210693af"
+kind = "defect"
+summary = "A converted cleanup on a prose file is sent to a verifier whose projection leaves out the edit it must judge"
+area = "tomlctl/src/review/fields.rs"
+tags = ["review-store"]
+status = "resolved"
+created = 2026-12-22T21:58:30Z
+last_seen = 2026-12-22T21:58:30Z
+seen_count = 1
+fingerprints = ["210693af09d3d72a"]
+origin = "review"
+flow = "accretion-guards"
+problem = "agent-waves.md sends every converted finding to a verifier, never a checker. The verifier projection shows edit, old and direction only on a row whose route is verifier or panel, and a cleanup whose edit sits in a prose file is routed to checker. So the verifier of such a row sees no edit, can record no more than plausible, and nobody has judged the replacement text. Workaround: compare the row's edit with the file yourself, through the checker projection."
+base_sha = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+evidence = [
+    "tomlctl/src/review/fields.rs:524",
+    "claude/skills/review-engine/references/agent-waves.md:172",
+]
+need = "ready"
+proposal = "Route a row minted by review triage --convert to verifier whatever file it edits, as an escalation fix already is, so the projection shows its edit. Then cut the clause in agent-waves.md that still offers a checker for a converted row whose route is checker."
+value = "The converted text is the orchestrator's own, so this verdict is the only independent look at it before a worker applies it."
+promoted = 2026-12-22
+promoted_to = "accretion-guards"
+resolved = 2026-12-22
+resolution = "resolved by flow `accretion-guards` (tasks send-every-converted-finding-to-a-verifier-that-can-see-its-edit)"
+resolved_flow = "accretion-guards"
+resolved_tasks = ["send-every-converted-finding-to-a-verifier-that-can-see-its-edit"]
+resolved_commits = ["4018060c6abb77fa58aba4a579ccb3842547e38d"]

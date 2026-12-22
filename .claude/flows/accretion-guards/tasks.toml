@@ -42,6 +42,41 @@ ref = "feed-git-its-input-through-one-function"
 file = "tomlctl/src/git_stdin.rs"
 note = "(new)"
 
+[[file_notes]]
+ref = "build-the-sealed-cells-reply-through-the-one-cell-return-entry"
+file = "tomlctl/src/review/add.rs"
+note = "(owns: the finding entry of a cell-return)"
+
+[[file_notes]]
+ref = "say-in-one-place-when-a-path-is-only-guessed-to-be-a-folder"
+file = "tomlctl/src/generated.rs"
+note = "(owns: whether a path is a folder, a file or a guess)"
+
+[[file_notes]]
+ref = "read-the-local-mode-exclude-block-in-one-place"
+file = "xtask/src/migrate/mod.rs"
+note = "(owns: reading the local-mode exclude block)"
+
+[[file_notes]]
+ref = "share-the-failing-migration-fixture-between-its-two-tests"
+file = "xtask/src/migrate/apply.rs"
+note = "(owns: the test repository whose second scope store is refused)"
+
+[[file_notes]]
+ref = "point-the-duplicate-check-at-the-one-rule-for-a-minted-rows-needs"
+file = "claude/skills/implement-engine/references/replan.md"
+note = "(owns: which rows a minted fix row needs)"
+
+[[file_notes]]
+ref = "state-a-converted-findings-route-once"
+file = "claude/skills/tomlctl/references/review.md"
+note = "(owns: how a finding is routed)"
+
+[[file_notes]]
+ref = "point-elaboration-at-the-one-rule-for-a-missing-precedent"
+file = "claude/skills/plan-engine/references/prove.md"
+note = "(owns: how a plan check warning is settled)"
+
 [[backlog_links]]
 ref = "point-every-carrier-and-engine-at-its-pre-flight-row"
 closes = [
@@ -121,6 +156,16 @@ closes = [
     "B-55faff33",
     "B-a24b871f",
 ]
+refs = []
+
+[[backlog_links]]
+ref = "make-apply-check-that-the-commit-hooks-are-set"
+closes = ["B-ae72a23a"]
+refs = []
+
+[[backlog_links]]
+ref = "send-every-converted-finding-to-a-verifier-that-can-see-its-edit"
+closes = ["B-210693af"]
 refs = []
 
 [[finding_links]]
@@ -238,6 +283,147 @@ settles = []
 ref = "no-rule-gives-a-review-agent-its-own-scratch-folder-so-parallel-reviewers-pick-the-same-name-and-wipe-each-others-probe-repositories"
 store = ".claude/flows/accretion-guards/review.toml"
 fixes = ["F100"]
+settles = []
+
+[[finding_links]]
+ref = "module-header-still-says-the-milestone-workflow-writes-this-path-rule-itself-its-copy-was-removed-and-it-reads-conflicts-instead"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F101"]
+settles = []
+
+[[finding_links]]
+ref = "the-retirement-check-git-grep-skips-untracked-files-so-it-passes-while-a-new-file-still-holds-the-retired-symbol-and-2-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F102",
+    "F103",
+    "F145",
+]
+settles = []
+
+[[finding_links]]
+ref = "backlog-clears-only-binary-check-now-sits-behind-a-relative-link-that-the-documented-codex-junction-install-cannot-follow"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F104"]
+settles = []
+
+[[finding_links]]
+ref = "a-thrown-agent-in-a-review-wave-is-uncaught-a-checker-throw-loses-the-whole-index-a-verifier-throw-leaves-no-trace-in-errors-and-8-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F105",
+    "F108",
+    "F109",
+    "F110",
+    "F111",
+    "F135",
+    "F136",
+    "F137",
+    "F138",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-stale-tomlctl-refusal-names-cargo-xtask-install-tomlctl-without-saying-it-runs-only-in-the-dev-tools-checkout"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F106"]
+settles = []
+
+[[finding_links]]
+ref = "the-stage-test-picks-the-first-phase-itself-so-pis-real-first-phase-tracking-in-workflowts-is-untested-and-1-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F107",
+    "F147",
+]
+settles = []
+
+[[finding_links]]
+ref = "path_globs-records-a-not-yet-created-extensionless-file-as-a-folder-glob-which-stops-matching-once-the-file-exists-and-4-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F114",
+    "F116",
+    "F131",
+    "F132",
+    "F134",
+]
+settles = []
+
+[[finding_links]]
+ref = "no-test-pins-that-applys-pre-flight-row-still-requires-implements-capabilities-nor-that-a-row-with-an-unreadable-last-cell-is-noticed"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F115"]
+settles = []
+
+[[finding_links]]
+ref = "claudemd-says-review-plan-leaves-the-choice-of-what-to-fix-to-the-user-but-it-applies-mechanical-and-cited-plan-edits-without-asking-and-2-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F118",
+    "F122",
+    "F124",
+]
+settles = []
+
+[[finding_links]]
+ref = "pi-harnessmd-says-model-and-effort-resolve-through-pimodelstoml-but-the-file-is-pimodelsjson"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F119"]
+settles = []
+
+[[finding_links]]
+ref = "ownersmd-says-every-owners-add-refusal-names-owner-row-the-key-and-the-line-but-the-repeated-concern-refusal-names-only-the-concern"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F120"]
+settles = []
+
+[[finding_links]]
+ref = "the-legacy-active-flow-advisory-sends-the-user-to-cutover-steps-claudemd-does-not-hold"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F121"]
+settles = []
+
+[[finding_links]]
+ref = "a-migration-that-fails-after-moving-a-scope-review-store-restores-the-old-exclude-block-so-the-moved-local-only-stores-show-up-as-untracked-and-1-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F125",
+    "F126",
+]
+settles = []
+
+[[finding_links]]
+ref = "plan-next-sends-an-apply-milestone-to-the-gate-after-a-duplicate-check-fix-round-skipping-the-reproduce-check-the-drain-runs-there-and-1-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F128",
+    "F129",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-test-for-a-rows-milestone-being-deferred-is-written-again-in-no_precedent_findings-a-third-form-of-one-lookup-and-1-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F133",
+    "F146",
+]
+settles = []
+
+[[finding_links]]
+ref = "a-duplicate-fix-row-whose-home-a-later-milestones-pending-row-holds-is-told-to-need-that-row-so-neither-milestone-can-run-and-1-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F141",
+    "F144",
+]
+settles = []
+
+[[finding_links]]
+ref = "make-the-restore-a-failed-migration-advises-lead-back-to-a-repository-that-migrates"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F126"]
 settles = []
 
 [[specs]]
@@ -2716,6 +2902,913 @@ positive = ""
 writes_build = true
 run_by = "worker"
 
+[[specs]]
+ref = "module-header-still-says-the-milestone-workflow-writes-this-path-rule-itself-its-copy-was-removed-and-it-reads-conflicts-instead"
+outcome = "F101: the change is made: Module header still says the milestone Workflow writes this path rule itself; its copy was removed and it reads `conflicts` instead"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F101's anchor holds"
+check = "tomlctl review anchor F101 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-retirement-check-git-grep-skips-untracked-files-so-it-passes-while-a-new-file-still-holds-the-retired-symbol-and-2-more"
+outcome = """
+F102: the failure no longer happens: A milestone's replacing task moves or copies `old_retry` into a new file src/new.rs, or a sibling adds a new file that calls it. The gate runs before the milestone commit stages anything, so src/new.rs is untracked. `git grep` without --untracked searches tracked files only, finds nothing, and the leading `!` turns that into exit 0. The accept entry passes and the milestone is committed with the retired symbol still there, which is what this rule says the entry must fail on.
+F103: the failure no longer happens: A planner copies the example. Task 1 holds src/backoff.rs and tests/fetch.rs and must pass `test(retry_after)`, which the text says drives what a user of `fetch` meets. fetch lives in src/a.rs, which only task 2 holds, and task 2 needs task 1. The worker's task check runs that test before task 1 is done: fetch does not call the guard yet, so it fails and the task cannot finish in its lane. A worker who tests backoff::guard directly instead passes, but then no check drives fetch.
+F145: the change is made: The hand-copied feature list guards nothing the README parity test does not already fail on"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "F145's removed text is gone from its edit target"
+check = "tomlctl review anchor F145 --slug accretion-guards --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "F102's anchor holds"
+check = "tomlctl review anchor F102 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F103's anchor holds"
+check = "tomlctl review anchor F103 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F145's anchor holds"
+check = "tomlctl review anchor F145 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "backlog-clears-only-binary-check-now-sits-behind-a-relative-link-that-the-documented-codex-junction-install-cannot-follow"
+outcome = "F104: the failure no longer happens: Codex on Windows, the setup the skill and /backlog-clear describe: only `~/.codex/skills/backlog-clear` is a junction, so no `flow-preflight` skill is listed. The fallback `../flow-preflight/SKILL.md` is normalised as text to `~/.codex/skills/flow-preflight/SKILL.md`, which does not exist. In a worktree of any repo but dev-tools no copy is in reach either, so the unattended run stops on a missing file, or goes on without the `backlog_rows` check it used to run inline."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F104's anchor holds"
+check = "tomlctl review anchor F104 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-thrown-agent-in-a-review-wave-is-uncaught-a-checker-throw-loses-the-whole-index-a-verifier-throw-leaves-no-trace-in-errors-and-8-more"
+outcome = """
+F105: the failure no longer happens: Under pi any failed agent run makes agent() throw (provider error, non-zero exit). A review-checker batch that throws rejects checkerRuns, so the script rejects and the wave's index (cells, errors, escalations) is lost; if cells are still running, nothing awaits that promise yet and Node sees an unhandled rejection. A review-verifier that throws becomes null inside parallel(), so its finding stays unverified while `errors` is []. A cell that throws gets status `error` with no cause reported.
+F108: the change is made: The label cut test uses 'é', one UTF-16 unit, so it passes if agentLabel cuts by code unit and splits a surrogate pair
+F109: the change is made: The lead's cell schema check only asks that a `lenses` key exists, so a wrongly typed one passes
+F110: the change is made: In every conflicts test the holder is the oldest running task, so a pool that reads only that one's conflicts passes
+F111: the change is made: Two reproduce tests cover the same rerouting of an unsettled checker finding; the second adds only a log assertion
+F135: the change is made: The ssh commit-signing fixture is written out in two integration tests this flow added
+F136: the change is made: This flow wrote the owner_rows test helper twice and the owner store's path constant in four test files
+F137: the failure no longer happens: A review wave routes ten defects to single verifiers. The progress view lists `verify F12`, `verify F13` and so on (`panel F12 seat 1` for a panel, `reverify F4` in plan-review), so the user cannot tell what any of them is checking without opening the store. D2, the user's own answer, names 'the finding's summary' as the subject, and S15 asks that each label say in plain words what is running, 'not only an id'.
+F138: the failure no longer happens: Launch this flow's own run U4, wave 1: two cells carry `correctness, type-design, diagnostics-dx` over the Workflow scripts and over the Rust sources, and five carry `correctness` alone over five slices. The view shows `cell C<n> · correctness` five times, telling them apart by id only. D2, the user's answer, names the subject as 'the cell's lenses and slice'."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F105's anchor holds"
+check = "tomlctl review anchor F105 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F108's anchor holds"
+check = "tomlctl review anchor F108 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F109's anchor holds"
+check = "tomlctl review anchor F109 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F110's anchor holds"
+check = "tomlctl review anchor F110 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F111's anchor holds"
+check = "tomlctl review anchor F111 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F135's anchor holds"
+check = "tomlctl review anchor F135 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F136's anchor holds"
+check = "tomlctl review anchor F136 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F137's anchor holds"
+check = "tomlctl review anchor F137 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F138's anchor holds"
+check = "tomlctl review anchor F138 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-stale-tomlctl-refusal-names-cargo-xtask-install-tomlctl-without-saying-it-runs-only-in-the-dev-tools-checkout"
+outcome = "F106: the change is made: The stale-tomlctl refusal names `cargo xtask install tomlctl` without saying it runs only in the dev-tools checkout"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F106's anchor holds"
+check = "tomlctl review anchor F106 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-stage-test-picks-the-first-phase-itself-so-pis-real-first-phase-tracking-in-workflowts-is-untested-and-1-more"
+outcome = """
+F107: the change is made: The stage test picks the first phase itself, so pi's real first-phase tracking in workflow.ts is untested
+F147: the change is made: No hook or gate runs pi/tests, though an edit to claude/workflows can break them"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F107's anchor holds"
+check = "tomlctl review anchor F107 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F147's anchor holds"
+check = "tomlctl review anchor F147 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "path_globs-records-a-not-yet-created-extensionless-file-as-a-folder-glob-which-stops-matching-once-the-file-exists-and-4-more"
+outcome = """
+F114: the failure no longer happens: Task 1 owns a concern and is stamped; pending task 2 needs it and will create `Makefile` (or `bin/tool`). The file is not on disk, so is_folder guesses folder and the owner entry stores `Makefile/**`. Once task 2 creates the file, touches("Makefile") finds a file on disk and `Makefile/**` does not match it, so `owners list --touching Makefile` and later tasks editing it no longer see the owner.
+F116: the change is made: expand_braces has nested-group and character-class branches that no test drives
+F131: the change is made: load writes a fourth copy of the one-line TOML error, which drops the reason io's parse_reason keeps
+F132: the change is made: mutate builds by hand the schema_version/last_updated store skeleton that io::schema_seed owns
+F134: the change is made: one_line is a fifth private function folding whitespace to one line, beside four inline copies of the expression"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F114's anchor holds"
+check = "tomlctl review anchor F114 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F116's anchor holds"
+check = "tomlctl review anchor F116 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F131's anchor holds"
+check = "tomlctl review anchor F131 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F132's anchor holds"
+check = "tomlctl review anchor F132 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F134's anchor holds"
+check = "tomlctl review anchor F134 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "no-test-pins-that-applys-pre-flight-row-still-requires-implements-capabilities-nor-that-a-row-with-an-unreadable-last-cell-is-noticed"
+outcome = "F115: the change is made: No test pins that apply's pre-flight row still requires implement's capabilities, nor that a row with an unreadable last cell is noticed"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F115's anchor holds"
+check = "tomlctl review anchor F115 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "claudemd-says-review-plan-leaves-the-choice-of-what-to-fix-to-the-user-but-it-applies-mechanical-and-cited-plan-edits-without-asking-and-2-more"
+outcome = """
+F118: the change is made: CLAUDE.md says /review-plan leaves the choice of what to fix to the user, but it applies mechanical and cited plan edits without asking
+F122: the change is made: Planning says plan records are written only by tomlctl plan and tasks, but review apply and review schedule write them too
+F124: the change is made: The rule that a version or dependency change must commit the refreshed root Cargo.lock now lives only in a hook comment"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F118's anchor holds"
+check = "tomlctl review anchor F118 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F122's anchor holds"
+check = "tomlctl review anchor F122 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F124's anchor holds"
+check = "tomlctl review anchor F124 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "pi-harnessmd-says-model-and-effort-resolve-through-pimodelstoml-but-the-file-is-pimodelsjson"
+outcome = "F119: the change is made: pi-harness.md says model and effort resolve through pi/models.toml, but the file is pi/models.json"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F119's anchor holds"
+check = "tomlctl review anchor F119 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "ownersmd-says-every-owners-add-refusal-names-owner-row-the-key-and-the-line-but-the-repeated-concern-refusal-names-only-the-concern"
+outcome = "F120: the change is made: owners.md says every owners add refusal names `owner row`, the key and the line, but the repeated-concern refusal names only the concern"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Task 58 changes tomlctl/src/concern_owners.rs::path_globs; once it is done, check this edit against that code and return failed if the finding no longer holds.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F120's anchor holds"
+check = "tomlctl review anchor F120 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-legacy-active-flow-advisory-sends-the-user-to-cutover-steps-claudemd-does-not-hold"
+outcome = 'F121: the failure no longer happens: In a repo holding only the old `.claude/active-flow` file, `tomlctl flow active list` on a terminal prints "legacy `.claude/active-flow` ignored; run cutover steps in CLAUDE.md". No CLAUDE.md in this repo has such steps: they moved to the `adopt-flow-registry` skill, since deleted. The user is told the pointer is ignored and given no way to register the flow.'
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F121's anchor holds"
+check = "tomlctl review anchor F121 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-migration-that-fails-after-moving-a-scope-review-store-restores-the-old-exclude-block-so-the-moved-local-only-stores-show-up-as-untracked-and-1-more"
+outcome = """
+F125: the failure no longer happens: Local-mode clone with .claude/review-v2/a.toml (valid) and b.toml (refused by the schema). `cargo xtask migrate <folder> --apply` moves a.toml to .claude/review/, then fails on b.toml. restore_exclude copies back the saved block, which names only .claude/review-v2/, so `git status` now lists .claude/review/a.toml and its sidecar and a `git add -A` commits local-only stores. A failure in verify or the stamp write exposes the moved .review-runs/ and .implement-runs/ the same way.
+F126: the failure no longer happens: Local-mode clone with .claude/review-v2/a.toml (valid) and b.toml (refused by the schema). `migrate --apply` moves a.toml to .claude/review/, fails on b.toml and prints `restore it, or fix the cause and run again`. The user fixes b.toml and reruns: classify sees both directories and blocks with `rename target exists: .claude/review-v2/ -> .claude/review/`, writing nothing. Copying the backup back leaves .claude/review/ in place, so that is blocked too until the user deletes it by hand."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "F126 also covers a repository with old scope review stores and no flow. There the first store write of the run also writes the layout stamp (`stamp_if_fresh` in tomlctl/src/layout.rs, since the old directory does not count as flow data), so after the failure a rerun answers `already migrated` and strands the refused store. The run starts only when no stamp exists, so on a failure in `apply` remove a stamp at `layout::LAYOUT_STAMP`, which can only be this run's own, and report a removal that fails in the error, as restoring the exclude file does. The module header already promises that a failure part way leaves no stamp.",
+    "Test that case too: no flow, one good and one refused scope store; the failed run leaves no stamp, and once the refused store is repaired a rerun gives `Outcome::Migrated` with both stores in the new directory.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F125's anchor holds"
+check = "tomlctl review anchor F125 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F126's anchor holds"
+check = "tomlctl review anchor F126 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "plan-next-sends-an-apply-milestone-to-the-gate-after-a-duplicate-check-fix-round-skipping-the-reproduce-check-the-drain-runs-there-and-1-more"
+outcome = """
+F128: the failure no longer happens: Apply milestone, every fixed finding `gone`; the duplicate check mints a fix row that rewrites a fixed file, the row lands `done`, and the session ends before the gate. drain.md step 6 would go by way of the reproduce check again, but on re-entry `plan next` answers `gate`, because its fix-round prefixes are only `reproduce <id> round ` and `gate <id> round `. The gate's `reproduce-status --expect gone` check then passes on the verdict recorded before the rewrite, so a finding the duplicate fix brought back is committed as fixed.
+F129: the change is made: Three passages still send a finished milestone straight to the gate, leaving out the duplicate check that reentry.md and drain.md put before it"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F128's anchor holds"
+check = "tomlctl review anchor F128 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F129's anchor holds"
+check = "tomlctl review anchor F129 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-test-for-a-rows-milestone-being-deferred-is-written-again-in-no_precedent_findings-a-third-form-of-one-lookup-and-1-more"
+outcome = """
+F133: the change is made: The test for a row's milestone being deferred is written again in no_precedent_findings, a third form of one lookup
+F146: the change is made: The no-precedent warning never reaches a milestone elaborated after approval, which is where most unnamed precedents were written"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F133's anchor holds"
+check = "tomlctl review anchor F133 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F146's anchor holds"
+check = "tomlctl review anchor F146 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-duplicate-fix-row-whose-home-a-later-milestones-pending-row-holds-is-told-to-need-that-row-so-neither-milestone-can-run-and-1-more"
+outcome = """
+F141: the failure no longer happens: Milestone A repeats logic whose existing home, src/a.rs, is also in the files of pending row 9 of milestone B, which comes after A. `needs` follows the files, so the orchestrator puts the highest holder, 9, in the fix row's needs. add-many accepts it; launch-args then dispatches nothing and drops the row as `need-not-done:9:pending`, while B waits on A. The run stops with A uncommitted. The check often names a home outside the milestone, so this is no corner of it.
+F144: the change is made: The agent the check dispatches preloads a method that tells it to drop two-copy duplicates"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F141's anchor holds"
+check = "tomlctl review anchor F141 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F144's anchor holds"
+check = "tomlctl review anchor F144 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "16e2b8369e09b762c897e44ae8fdf186c0b83812"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "make-apply-check-that-the-commit-hooks-are-set"
+outcome = "In a clone whose instructions ask for core.hooksPath and that has not set it, /apply stops at its pre-flight and names the setup command, as /implement does"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no other row, check or capability name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+precedent = [
+    "claude/skills/flow-preflight/SKILL.md, the `implement` row and check 7",
+    "tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The apply row lists the commit-hook check"
+check = "grep -qF '| `apply` | 1, 2, 3, 4, 5, 6, 7 | `implement` |' claude/skills/flow-preflight/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "A test fails when apply's row lacks a check implement's row runs"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::carrier_capabilities"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "send-every-converted-finding-to-a-verifier-that-can-see-its-edit"
+outcome = "The verifier of a converted finding sees the edit it judges, whatever kind of file the edit is in"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change the route of no finding `review add` mints: `fields::route` stays as it is.",
+    "Change no projection column in fields.rs.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+precedent = ["tomlctl/src/review/escalation.rs, `fix`, which already forces the verifier route on a finding minted at triage"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "A converted cleanup in a prose file is routed to the verifier, and the verifier projection shows its edit"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_triage::convert/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "An escalation fix is still routed to the verifier"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_escalations::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "make-the-restore-a-failed-migration-advises-lead-back-to-a-repository-that-migrates"
+outcome = "After a migration fails part way, both recoveries it prints work: fixing the cause and running again, and going back to the backup and then migrating"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Leave the clash rule in `classify.rs` as it is: two files under the old and the new name still block a run.",
+    "The migration deletes nothing on its own in the failure path beyond the layout stamp it already removes.",
+    "Name no file in the list that stood before the run.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-2 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs]]
+ref = "build-the-sealed-cells-reply-through-the-one-cell-return-entry"
+outcome = "`review add` prints a finding's entry the same way for a written cell and for a sealed one"
+constraints = [
+    "Touch no file outside this task's files.",
+    "The only changes in either reply are that a sealed cell's entry gains `same_as: true` when its row names one, and prints the finding's summary text where it printed null.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "No second copy of the entry is left in the file"
+check = """! grep -nE '"severity": severity' tomlctl/src/review/add.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "say-in-one-place-when-a-path-is-only-guessed-to-be-a-folder"
+outcome = "The rule that a path is a folder, a file or a guess is written once, in generated.rs"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no glob `path_globs` returns and no answer `is_folder` gives; the existing tests of both stay as they are.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The caller no longer tests the disk itself"
+check = "! grep -nF 'root.join(&given).exists()' tomlctl/src/concern_owners.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "read-the-local-mode-exclude-block-in-one-place"
+outcome = "The migration reads the local-mode exclude block through one function"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change neither which repositories are reported as needing the block rewritten nor what a failed run writes back.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Neither caller holds its own reader of the block"
+check = '''! grep -nE 'fn block_patterns|find\(EXCLUDE_BLOCK_START\)' xtask/src/migrate/apply.rs xtask/src/migrate/classify.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "share-the-failing-migration-fixture-between-its-two-tests"
+outcome = "The repository both failing-migration tests start from is built in one place"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Drop no assertion from either test.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The refused second store is written out once"
+check = '''test "$(grep -cE '^ *"\.claude/review-v2/b\.toml",$' xtask/src/migrate/apply.rs)" -le 1'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "point-the-duplicate-check-at-the-one-rule-for-a-minted-rows-needs"
+outcome = "The rule for a minted row's needs is written once, in replan.md, and the duplicate check points at it"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Lose no part of the rule.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The duplicate check no longer restates the rule"
+check = "! grep -noE 'would hold this milestone behind it' claude/skills/implement-engine/references/duplicate-check.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "state-a-converted-findings-route-once"
+outcome = "Only the routing rules of review.md say where a converted finding goes, and the other three files point there or say only what their reader does"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Keep every other instruction in the three paragraphs.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The three other files no longer restate the route"
+check = "! grep -noE 'never (routed )?(to )?(the|a) checker' claude/skills/tomlctl/references/review-dispositions.md claude/skills/review-engine/references/triage-and-close.md claude/skills/review-engine/references/agent-waves.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "point-elaboration-at-the-one-rule-for-a-missing-precedent"
+outcome = "How a missing-precedent warning is settled is written once, in prove.md, and elaboration points at it"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Elaboration still tells its reader to settle the warning before going on.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Elaboration no longer restates how"
+check = "! grep -noE 'say none was found and give the search' claude/skills/plan-engine/references/elaborate.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl carries the owner store and its verbs, the owner entries in the worker view and the append on a reconciled duplication fix, the no-precedent warning, the flow_at catalogue key, the flow base in a finder assignment, the test line measure, and task titles and file conflicts in launch-args; the new binary is installed"
@@ -2821,6 +3914,25 @@ serves = [
     "S14",
     "S15",
 ]
+
+[[milestones]]
+id = "apply-2"
+rationale = "Fix the 37 findings review U4's triage picked from .claude/flows/accretion-guards/review.toml, and make /apply check the commit hooks"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-xtask",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "apply"
 
 [[changes]]
 at = 2026-12-22T20:12:51Z
@@ -3136,6 +4248,334 @@ old = ""
 new = "Bring the shipped test-growth test in line with the line measure"
 actor = "orchestrator"
 reason = "gate B round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails review_vocabulary::rust_test_growth_counts_test_attributes: its fixture holds more test lines than production lines, which the line measure of task 17 now raises the signal for"
+
+[[changes]]
+at = 2026-12-22T21:58:30Z
+ref = "milestone:apply-2"
+field = "*"
+old = ""
+new = "Fix the 37 findings review U4's triage picked from .claude/flows/accretion-guards/review.toml, and make /apply check the commit hooks"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F101,F102,F103,F104,F105,F106,F107,F108,F109,F110,F111,F114,F115,F116,F118,F119,F120,F121,F122,F124,F125,F126,F128,F129,F131,F132,F133,F134,F135,F136,F137,F138,F141,F144,F145,F146,F147"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "module-header-still-says-the-milestone-workflow-writes-this-path-rule-itself-its-copy-was-removed-and-it-reads-conflicts-instead"
+field = "*"
+old = ""
+new = "Module header still says the milestone Workflow writes this path rule itself; its copy was removed and it reads `conflicts` instead"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F101"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "the-retirement-check-git-grep-skips-untracked-files-so-it-passes-while-a-new-file-still-holds-the-retired-symbol-and-2-more"
+field = "*"
+old = ""
+new = "The retirement check `! git grep` skips untracked files, so it passes while a new file still holds the retired symbol (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F102, F103, F145"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "backlog-clears-only-binary-check-now-sits-behind-a-relative-link-that-the-documented-codex-junction-install-cannot-follow"
+field = "*"
+old = ""
+new = "backlog-clear's only binary check now sits behind a relative link that the documented Codex junction install cannot follow"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F104"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "a-thrown-agent-in-a-review-wave-is-uncaught-a-checker-throw-loses-the-whole-index-a-verifier-throw-leaves-no-trace-in-errors-and-8-more"
+field = "*"
+old = ""
+new = "A thrown agent() in a review wave is uncaught: a checker throw loses the whole index, a verifier throw leaves no trace in errors (and 8 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F105, F108, F109, F110, F111, F135, F136, F137, F138"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "the-stale-tomlctl-refusal-names-cargo-xtask-install-tomlctl-without-saying-it-runs-only-in-the-dev-tools-checkout"
+field = "*"
+old = ""
+new = "The stale-tomlctl refusal names `cargo xtask install tomlctl` without saying it runs only in the dev-tools checkout"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F106"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "the-stage-test-picks-the-first-phase-itself-so-pis-real-first-phase-tracking-in-workflowts-is-untested-and-1-more"
+field = "*"
+old = ""
+new = "The stage test picks the first phase itself, so pi's real first-phase tracking in workflow.ts is untested (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F107, F147"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "path_globs-records-a-not-yet-created-extensionless-file-as-a-folder-glob-which-stops-matching-once-the-file-exists-and-4-more"
+field = "*"
+old = ""
+new = "path_globs records a not-yet-created extensionless file as a folder glob, which stops matching once the file exists (and 4 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F114, F116, F131, F132, F134"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "no-test-pins-that-applys-pre-flight-row-still-requires-implements-capabilities-nor-that-a-row-with-an-unreadable-last-cell-is-noticed"
+field = "*"
+old = ""
+new = "No test pins that apply's pre-flight row still requires implement's capabilities, nor that a row with an unreadable last cell is noticed"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F115"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "claudemd-says-review-plan-leaves-the-choice-of-what-to-fix-to-the-user-but-it-applies-mechanical-and-cited-plan-edits-without-asking-and-2-more"
+field = "*"
+old = ""
+new = "CLAUDE.md says /review-plan leaves the choice of what to fix to the user, but it applies mechanical and cited plan edits without asking (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F118, F122, F124"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "pi-harnessmd-says-model-and-effort-resolve-through-pimodelstoml-but-the-file-is-pimodelsjson"
+field = "*"
+old = ""
+new = "pi-harness.md says model and effort resolve through pi/models.toml, but the file is pi/models.json"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F119"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "ownersmd-says-every-owners-add-refusal-names-owner-row-the-key-and-the-line-but-the-repeated-concern-refusal-names-only-the-concern"
+field = "*"
+old = ""
+new = "owners.md says every owners add refusal names `owner row`, the key and the line, but the repeated-concern refusal names only the concern"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F120"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "the-legacy-active-flow-advisory-sends-the-user-to-cutover-steps-claudemd-does-not-hold"
+field = "*"
+old = ""
+new = "The legacy active-flow advisory sends the user to cutover steps CLAUDE.md does not hold"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F121"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "a-migration-that-fails-after-moving-a-scope-review-store-restores-the-old-exclude-block-so-the-moved-local-only-stores-show-up-as-untracked-and-1-more"
+field = "*"
+old = ""
+new = "A migration that fails after moving a scope review store restores the old exclude block, so the moved local-only stores show up as untracked (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F125, F126"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "plan-next-sends-an-apply-milestone-to-the-gate-after-a-duplicate-check-fix-round-skipping-the-reproduce-check-the-drain-runs-there-and-1-more"
+field = "*"
+old = ""
+new = "plan next sends an apply milestone to the gate after a duplicate-check fix round, skipping the reproduce check the drain runs there (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F128, F129"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "the-test-for-a-rows-milestone-being-deferred-is-written-again-in-no_precedent_findings-a-third-form-of-one-lookup-and-1-more"
+field = "*"
+old = ""
+new = "The test for a row's milestone being deferred is written again in no_precedent_findings, a third form of one lookup (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F133, F146"
+
+[[changes]]
+at = 2026-12-22T21:58:38Z
+ref = "a-duplicate-fix-row-whose-home-a-later-milestones-pending-row-holds-is-told-to-need-that-row-so-neither-milestone-can-run-and-1-more"
+field = "*"
+old = ""
+new = "A duplicate fix row whose home a later milestone's pending row holds is told to need that row, so neither milestone can run (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F141, F144"
+
+[[changes]]
+at = 2026-12-22T21:59:20Z
+ref = "a-migration-that-fails-after-moving-a-scope-review-store-restores-the-old-exclude-block-so-the-moved-local-only-stores-show-up-as-untracked-and-1-more"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","Change no behaviour the finding does not name.","Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)"]"""
+new = """["Touch no file outside this task's files.","Change no behaviour the finding does not name.","F126 also covers a repository with old scope review stores and no flow. There the first store write of the run also writes the layout stamp (`stamp_if_fresh` in tomlctl/src/layout.rs, since the old directory does not count as flow data), so after the failure a rerun answers `already migrated` and strands the refused store. The run starts only when no stamp exists, so on a failure in `apply` remove a stamp at `layout::LAYOUT_STAMP`, which can only be this run's own, and report a removal that fails in the error, as restoring the exclude file does. The module header already promises that a failure part way leaves no stamp.","Test that case too: no flow, one good and one refused scope store; the failed run leaves no stamp, and once the refused store is repaired a rerun gives `Outcome::Migrated` with both stores in the new directory.","Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)"]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: both verifiers of F126 found a second way into the same failure, which its fix text misses: with no flow in the repository, the first store write stamps the layout, so a rerun reads as already migrated"
+
+[[changes]]
+at = 2026-12-22T21:59:26Z
+ref = "make-apply-check-that-the-commit-hooks-are-set"
+field = "*"
+old = ""
+new = "Make /apply check that the commit hooks are set"
+actor = "orchestrator"
+reason = "the user picked `Fix it now (Recommended)` for B-ae72a23a when milestone B closed: the /apply pre-flight never checks the commit hooks"
+
+[[changes]]
+at = 2026-12-22T22:06:39Z
+ref = "the-test-for-a-rows-milestone-being-deferred-is-written-again-in-no_precedent_findings-a-third-form-of-one-lookup-and-1-more"
+field = "files"
+old = '["tomlctl/src/plan/check.rs","tomlctl/src/plan/check/generated_outputs.rs","tomlctl/src/tasks/schema.rs","tomlctl/src/plan/stage.rs","tomlctl/tests/plan_check.rs","claude/skills/tomlctl/references/plan.md","claude/skills/tomlctl/references/capabilities.md","claude/skills/plan-engine/references/elaborate.md"]'
+new = '["tomlctl/src/plan/check.rs","tomlctl/src/plan/check/generated_outputs.rs","tomlctl/src/tasks/schema.rs","tomlctl/src/plan/stage.rs","tomlctl/tests/plan_check.rs","claude/skills/tomlctl/references/plan.md","claude/skills/tomlctl/references/capabilities.md","claude/skills/plan-engine/references/elaborate.md","tomlctl/README.md"]'
+actor = "orchestrator"
+reason = "granted scope Q3: tomlctl/README.md: its plan_spec_no_precedent feature row says the warning covers only an unapproved plan, which this change makes false"
+
+[[changes]]
+at = 2026-12-22T22:06:39Z
+ref = "send-every-converted-finding-to-a-verifier-that-can-see-its-edit"
+field = "*"
+old = ""
+new = "Send every converted finding to a verifier that can see its edit"
+actor = "orchestrator"
+reason = "the user asked for B-210693af to be fixed in this milestone: `fix that review tool gap too`"
+
+[[changes]]
+at = 2026-12-22T22:10:54Z
+ref = "make-the-restore-a-failed-migration-advises-lead-back-to-a-repository-that-migrates"
+field = "*"
+old = ""
+new = "Make the restore a failed migration advises lead back to a repository that migrates"
+actor = "orchestrator"
+reason = "reproduce apply-2 round 1: F126 half fixed: fail, copy the backup's .claude/ back, repair the store, rerun: blocked by `rename target exists: .claude/review-v2/a.toml -> .claude/review/a.toml`, though `summary` in apply.rs advises `restore it`"
+
+[[changes]]
+at = 2026-12-22T22:11:03Z
+ref = "make-the-restore-a-failed-migration-advises-lead-back-to-a-repository-that-migrates"
+field = "detail"
+old = """
+A failed `migrate --apply` prints `restore it, or fix the cause and run again`. Fixing the cause and running again now works. Restoring does not: copying the backup over the repository brings the old names back but leaves what the run had already written under the new names, so `classify` finds both and blocks with `rename target exists`. A flow's own review store is blocked the same way, by its own check in `classify::flow`. The clash rule is right and stays.
+
+1. `back_up` also copies `.claude/<layout::REVIEW_SCOPE_DIR>`, so the backup holds everything that stood under `.claude/flows/` and the current scope directory before the run. A repository without that directory copies nothing.
+2. In `apply`'s failure path, collect the files this run created: every regular file under `.claude/flows/` and the current scope directory that the backup does not hold at the same relative path. That one rule covers a flow's review store, a scope store, their sidecars, a sidecar written beside a `tasks.toml` that had none, and a `.gitignore` moved across. Carry them, sorted and repo-relative with `/`, on `Outcome::Failed`. A failure to list them is added to the error, as restoring the exclude file does.
+3. `summary` puts the working path first: fix the cause and run again. Then how to go back: delete the listed files, then copy the backup's contents over the repository. List the files one per line. When there are none, say only to copy the backup's contents over the repository.
+4. Bring the module header's last sentence into line, if its wording no longer fits.
+
+The tool deletes nothing itself: it only names the files.
+
+Tests, beside `a_run_failing_on_a_second_scope_store_can_be_repaired_and_rerun`: one good and one refused scope store, with and without a flow, the flow holding an old review store and a `tasks.toml` with no sidecar. Take `snapshot` before the run. After the failure, delete exactly the listed files, copy the backup over the root with `copy_tree`, and assert that `snapshot` equals the one taken before and that the exclude file is as it was. Then repair the refused store and assert that a rerun gives `Outcome::Migrated`. Add a check that `summary` prints a listed file and names the rerun before the restore."""
+new = """
+A failed `migrate --apply` prints `restore it, or fix the cause and run again`. Fixing the cause and running again now works. Restoring does not: copying the backup over the repository brings the old names back but leaves what the run had already written under the new names, so `classify` finds both and blocks with `rename target exists`. A flow's own review store is blocked the same way, by its own check in `classify::v2_flow`. The clash rule is right and stays.
+
+1. `back_up` also copies `.claude/<layout::REVIEW_SCOPE_DIR>`, so the backup holds everything that stood under `.claude/flows/` and the current scope directory before the run. A repository without that directory copies nothing.
+2. In `apply`'s failure path, collect the files this run created: every regular file under `.claude/flows/` and the current scope directory that the backup does not hold at the same relative path. That one rule covers a flow's review store, a scope store, their sidecars, a sidecar written beside a `tasks.toml` that had none, and a `.gitignore` moved across. Carry them, sorted and repo-relative with `/`, on `Outcome::Failed`. A failure to list them is added to the error, as restoring the exclude file does.
+3. `summary` puts the working path first: fix the cause and run again. Then how to go back: delete the listed files, then copy the backup's contents over the repository. List the files one per line. When there are none, say only to copy the backup's contents over the repository.
+4. Bring the module header's last sentence into line, if its wording no longer fits.
+
+The tool deletes nothing itself: it only names the files.
+
+Tests, beside `a_run_failing_on_a_second_scope_store_can_be_repaired_and_rerun`: one good and one refused scope store, with and without a flow, the flow holding an old review store and a `tasks.toml` with no sidecar. Take `snapshot` before the run. After the failure, delete exactly the listed files, copy the backup over the root with `copy_tree`, and assert that `snapshot` equals the one taken before and that the exclude file is as it was. Then repair the refused store and assert that a rerun gives `Outcome::Migrated`. Add a check that `summary` prints a listed file and names the rerun before the restore."""
+actor = "orchestrator"
+reason = "names the function that holds the flow store's own clash check: v2_flow"
+
+[[changes]]
+at = 2026-12-22T22:13:10Z
+ref = "make-the-restore-a-failed-migration-advises-lead-back-to-a-repository-that-migrates"
+field = "detail"
+old = """
+A failed `migrate --apply` prints `restore it, or fix the cause and run again`. Fixing the cause and running again now works. Restoring does not: copying the backup over the repository brings the old names back but leaves what the run had already written under the new names, so `classify` finds both and blocks with `rename target exists`. A flow's own review store is blocked the same way, by its own check in `classify::v2_flow`. The clash rule is right and stays.
+
+1. `back_up` also copies `.claude/<layout::REVIEW_SCOPE_DIR>`, so the backup holds everything that stood under `.claude/flows/` and the current scope directory before the run. A repository without that directory copies nothing.
+2. In `apply`'s failure path, collect the files this run created: every regular file under `.claude/flows/` and the current scope directory that the backup does not hold at the same relative path. That one rule covers a flow's review store, a scope store, their sidecars, a sidecar written beside a `tasks.toml` that had none, and a `.gitignore` moved across. Carry them, sorted and repo-relative with `/`, on `Outcome::Failed`. A failure to list them is added to the error, as restoring the exclude file does.
+3. `summary` puts the working path first: fix the cause and run again. Then how to go back: delete the listed files, then copy the backup's contents over the repository. List the files one per line. When there are none, say only to copy the backup's contents over the repository.
+4. Bring the module header's last sentence into line, if its wording no longer fits.
+
+The tool deletes nothing itself: it only names the files.
+
+Tests, beside `a_run_failing_on_a_second_scope_store_can_be_repaired_and_rerun`: one good and one refused scope store, with and without a flow, the flow holding an old review store and a `tasks.toml` with no sidecar. Take `snapshot` before the run. After the failure, delete exactly the listed files, copy the backup over the root with `copy_tree`, and assert that `snapshot` equals the one taken before and that the exclude file is as it was. Then repair the refused store and assert that a rerun gives `Outcome::Migrated`. Add a check that `summary` prints a listed file and names the rerun before the restore."""
+new = """
+A failed `migrate --apply` prints `restore it, or fix the cause and run again`. Fixing the cause and running again now works. Restoring does not: copying the backup over the repository brings the old names back but leaves what the run had already written under the new names, so `classify` finds both and blocks with `rename target exists`. A flow's own review store is blocked the same way, by its own check in `classify::v2_flow`. The clash rule is right and stays.
+
+1. `back_up` also copies `.claude/<layout::REVIEW_SCOPE_DIR>`, so the backup holds everything that stood under `.claude/flows/` and the current scope directory before the run. A repository without that directory copies nothing.
+2. In `apply`'s failure path, collect the files this run created: every regular file under `.claude/flows/` and the current scope directory that the backup does not hold at the same relative path. That one rule covers a flow's review store, a scope store, their sidecars, a sidecar written beside a `tasks.toml` that had none, and a `.gitignore` moved across. Carry them, sorted and repo-relative with `/`, on `Outcome::Failed`. A failure to list them is added to the error, as restoring the exclude file does.
+3. `summary` puts the working path first: fix the cause and run again. Then how to go back: delete the listed files, then copy the backup's contents over the repository. List the files one per line. When there are none, say only to copy the backup's contents over the repository.
+4. Bring the module header's last sentence into line, if its wording no longer fits.
+
+The tool deletes nothing itself: it only names the files.
+
+Tests, beside `a_run_failing_on_a_second_scope_store_can_be_repaired_and_rerun`: one good and one refused scope store, with and without a flow, the flow holding an old review store and a `tasks.toml` with no sidecar. Take `snapshot` before the run. After the failure, delete exactly the listed files, copy the backup over the root with `copy_tree`, and assert that `snapshot` equals the one taken before and that the exclude file is as it was. Leave every path under `.claude/.locks/` out of that comparison, where tomlctl's store writes leave a `.gitignore` and lock files. Then repair the refused store and assert that a rerun gives `Outcome::Migrated`. Add a check that `summary` prints a listed file and names the rerun before the restore."""
+actor = "orchestrator"
+reason = "granted amend Q4: compare the trees with every path under .claude/.locks/ left out, since store writes leave lock files there"
+
+[[changes]]
+at = 2026-12-22T22:18:33Z
+ref = "build-the-sealed-cells-reply-through-the-one-cell-return-entry"
+field = "*"
+old = ""
+new = "Build the sealed cell's reply through the one cell-return entry"
+actor = "orchestrator"
+reason = "duplicates apply-2: refuse_sealed and cell_return_entry in tomlctl/src/review/add.rs each build the finding entry of a cell-return; the home is cell_return_entry"
+
+[[changes]]
+at = 2026-12-22T22:18:33Z
+ref = "say-in-one-place-when-a-path-is-only-guessed-to-be-a-folder"
+field = "*"
+old = ""
+new = "Say in one place when a path is only guessed to be a folder"
+actor = "orchestrator"
+reason = "duplicates apply-2: path_globs in tomlctl/src/concern_owners.rs repeats the slash-then-disk test of is_folder in tomlctl/src/generated.rs to learn that the folder was a guess; the home is generated.rs"
+
+[[changes]]
+at = 2026-12-22T22:18:33Z
+ref = "read-the-local-mode-exclude-block-in-one-place"
+field = "*"
+old = ""
+new = "Read the local-mode exclude block in one place"
+actor = "orchestrator"
+reason = "duplicates apply-2: block_patterns in xtask/src/migrate/apply.rs and exclude_block in xtask/src/migrate/classify.rs each find the lines between the exclude block's markers; the home is xtask/src/migrate/mod.rs, which holds the markers"
+
+[[changes]]
+at = 2026-12-22T22:18:33Z
+ref = "share-the-failing-migration-fixture-between-its-two-tests"
+field = "*"
+old = ""
+new = "Share the failing-migration fixture between its two tests"
+actor = "orchestrator"
+reason = "duplicates apply-2: a_run_failing_on_a_second_scope_store_can_be_repaired_and_rerun and deleting_the_created_files_and_copying_the_backup_back_restores_the_tree in xtask/src/migrate/apply.rs build the same repository; the home is one helper in that test module"
+
+[[changes]]
+at = 2026-12-22T22:18:33Z
+ref = "point-the-duplicate-check-at-the-one-rule-for-a-minted-rows-needs"
+field = "*"
+old = ""
+new = "Point the duplicate check at the one rule for a minted row's needs"
+actor = "orchestrator"
+reason = "duplicates apply-2: duplicate-check.md and replan.md each state which holders a minted row needs and what a later holder gains; the home is replan.md"
+
+[[changes]]
+at = 2026-12-22T22:18:33Z
+ref = "state-a-converted-findings-route-once"
+field = "*"
+old = ""
+new = "State a converted finding's route once"
+actor = "orchestrator"
+reason = "duplicates apply-2: review.md, review-dispositions.md, triage-and-close.md and agent-waves.md each say a converted finding never goes to the checker; the home is the routing rules of review.md"
+
+[[changes]]
+at = 2026-12-22T22:18:33Z
+ref = "point-elaboration-at-the-one-rule-for-a-missing-precedent"
+field = "*"
+old = ""
+new = "Point elaboration at the one rule for a missing precedent"
+actor = "orchestrator"
+reason = "duplicates apply-2: elaborate.md repeats how prove.md, section 4a, settles a plan/spec-no-precedent warning; the home is prove.md"
+
+[[changes]]
+at = 2026-12-22T22:20:16Z
+ref = "build-the-sealed-cells-reply-through-the-one-cell-return-entry"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","The only change in either reply is that a sealed cell's entry gains `same_as: true` when its row names one.","Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)"]"""
+new = """["Touch no file outside this task's files.","The only changes in either reply are that a sealed cell's entry gains `same_as: true` when its row names one, and prints the finding's summary text where it printed null.","Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)"]"""
+actor = "orchestrator"
+reason = "granted amend Q5: a sealed cell's entry also prints the finding's summary text where it printed null"
 
 [[items]]
 id = 1
@@ -4417,3 +5857,721 @@ Task 17 made the shipped `test-growth` signal fire when the test lines added rea
 2. Add one test beside it, `rust_test_growth_counts_test_lines`: the old second fixture as it stands today (one production line, a test module whose only attributes are `#[testing]` and `#[test_case(1)]`), asserting `roots(&out, "test-growth")` is `one(".")`, with a message saying test lines reaching production lines raise the signal with no counted attribute.'''
 agent = "plan-worker-lite"
 commit = "0695274e6e179e84521cec9b5ccff9aeb220c1bc"
+
+[[items]]
+id = 52
+ref = "module-header-still-says-the-milestone-workflow-writes-this-path-rule-itself-its-copy-was-removed-and-it-reads-conflicts-instead"
+title = "Module header still says the milestone Workflow writes this path rule itself; its copy was removed and it reads `conflicts` instead"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["tomlctl/src/plan/claims.rs"]
+needs = []
+coupling = []
+action = "F101: Module header still says the milestone Workflow writes this path rule itself; its copy was removed and it reads `conflicts` instead"
+detail = """
+F101:
+Edit (change): Replace the two lines with `//! marker. The module is pure: no git and no file system.` The milestone Workflow script no longer holds a copy of the rule: `ownerKey`, `owns` and `overlaps` left implement-milestone.js, which now takes each task's `conflicts` list from `plan emit launch-args`.
+Old text: //! marker. The module is pure: no git and no file system, which is also what
+//! lets the milestone Workflow's rules be written the same way."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 53
+ref = "the-retirement-check-git-grep-skips-untracked-files-so-it-passes-while-a-new-file-still-holds-the-retired-symbol-and-2-more"
+title = "The retirement check `! git grep` skips untracked files, so it passes while a new file still holds the retired symbol (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/cold-read.md",
+    "tomlctl/tests/capabilities.rs",
+]
+needs = []
+coupling = []
+action = """
+F102: The retirement check `! git grep` skips untracked files, so it passes while a new file still holds the retired symbol
+F103: The example's first task is accepted by a test of fetch's retry, which only its dependent second task wires up
+F145: The hand-copied feature list guards nothing the README parity test does not already fail on"""
+detail = """
+F102:
+Fix: In the retirement bullet, change the example check to `! git grep --untracked -qw old_retry -- src tests`, and add a short reason: a file the milestone creates is not tracked until its commit, and a plain `git grep` would skip it. `--untracked` still honours .gitignore.
+Failure scenario: A milestone's replacing task moves or copies `old_retry` into a new file src/new.rs, or a sibling adds a new file that calls it. The gate runs before the milestone commit stages anything, so src/new.rs is untracked. `git grep` without --untracked searches tracked files only, finds nothing, and the leading `!` turns that into exit 0. The accept entry passes and the milestone is committed with the retired symbol still there, which is what this rule says the entry must fail on.
+
+F103:
+Fix: Give the fetch behaviour to the task that wires it. Task 2: add tests/fetch.rs to `files` and move the 429 accept entry (`test(retry_after)`) there. Task 1: `files` = src/backoff.rs plus an existing test file for it such as tests/backoff.rs, `outcome` about the guard ("backoff::guard retries a 429 once, after the delay its Retry-After header names"), and an accept entry that tests the guard itself, such as `cargo nextest run -E 'test(guard_waits)'`. Reword the paragraph after the example to match: the second task's test is the one that drives fetch. In cold-read.md, add the moved entry to the re-issued `accept` list of task 2, since an update replaces the whole list.
+Failure scenario: A planner copies the example. Task 1 holds src/backoff.rs and tests/fetch.rs and must pass `test(retry_after)`, which the text says drives what a user of `fetch` meets. fetch lives in src/a.rs, which only task 2 holds, and task 2 needs task 1. The worker's task check runs that test before task 1 is done: fetch does not call the guard yet, so it fails and the task cannot finish in its lane. A worker who tests backoff::guard directly instead passes, but then no check drives fetch.
+
+F145:
+Edit (remove): Delete the test capabilities_features_contains_every_plan_feature with its `expected` array and doc comment. In readme_feature_transcriptions_match_capabilities_features collect the advertised names as a list first and assert it holds no name twice, the one fault only the deleted count check caught. Reword the parity section's header comment (the vocabulary is transcribed in two places, both gated) and that test's doc comment, which name the array and the deleted test. In write-and-prove.md, the bullet on registration files, drop `tomlctl/tests/capabilities.rs` from the places a new capability's task claims and make the count two.
+Old text: fn capabilities_features_contains_every_plan_feature() {"""
+agent = "plan-worker-deep"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 54
+ref = "backlog-clears-only-binary-check-now-sits-behind-a-relative-link-that-the-documented-codex-junction-install-cannot-follow"
+title = "backlog-clear's only binary check now sits behind a relative link that the documented Codex junction install cannot follow"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "claude/skills/backlog-clear/SKILL.md",
+    "claude/commands/backlog-clear.md",
+]
+needs = []
+coupling = []
+action = "F104: backlog-clear's only binary check now sits behind a relative link that the documented Codex junction install cannot follow"
+detail = """
+F104:
+Fix: In Step 0, replace the fallback sentence with one that covers both a missing skill tool and a harness that does not list `flow-preflight`, and that does not walk `..` through a link: when the skill cannot be invoked, resolve this skill's own directory to its link target first, then read `claude/skills/flow-preflight/SKILL.md` in that dev-tools checkout. In claude/commands/backlog-clear.md, say in the closing Codex paragraph that `flow-preflight` is linked into `~/.codex/skills` beside `backlog-clear`.
+Failure scenario: Codex on Windows, the setup the skill and /backlog-clear describe: only `~/.codex/skills/backlog-clear` is a junction, so no `flow-preflight` skill is listed. The fallback `../flow-preflight/SKILL.md` is normalised as text to `~/.codex/skills/flow-preflight/SKILL.md`, which does not exist. In a worktree of any repo but dev-tools no copy is in reach either, so the unattended run stops on a missing file, or goes on without the `backlog_rows` check it used to run inline."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 55
+ref = "a-thrown-agent-in-a-review-wave-is-uncaught-a-checker-throw-loses-the-whole-index-a-verifier-throw-leaves-no-trace-in-errors-and-8-more"
+title = "A thrown agent() in a review wave is uncaught: a checker throw loses the whole index, a verifier throw leaves no trace in errors (and 8 more)"
+effort = "M"
+status = "done"
+milestone = "apply-2"
+files = [
+    "claude/workflows/review-pipeline.js",
+    "scripts/shared-blocks.toml",
+    "claude/workflows/tests/harness.test.mjs",
+    "tomlctl/tests/review_runs.rs",
+    "tomlctl/tests/plan_drift.rs",
+    "tomlctl/tests/common/mod.rs",
+    "tomlctl/tests/tasks_write.rs",
+    "tomlctl/tests/review_reconcile.rs",
+    "tomlctl/tests/owners.rs",
+    "tomlctl/tests/flow_tracking.rs",
+    "tomlctl/src/review/add.rs",
+    "tomlctl/src/review/schema_out.rs",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/workflows/plan-review.js",
+    "claude/skills/review-method/SKILL.md",
+    "tomlctl/src/review/cells/append.rs",
+    "claude/skills/review-engine/SKILL.md",
+    "claude/agents/plan-review-lead.md",
+]
+needs = []
+coupling = []
+action = """
+F105: A thrown agent() in a review wave is uncaught: a checker throw loses the whole index, a verifier throw leaves no trace in errors
+F108: The label cut test uses 'é', one UTF-16 unit, so it passes if agentLabel cuts by code unit and splits a surrogate pair
+F109: The lead's cell schema check only asks that a `lenses` key exists, so a wrongly typed one passes
+F110: In every conflicts test the holder is the oldest running task, so a pool that reads only that one's conflicts passes
+F111: Two reproduce tests cover the same rerouting of an unsettled checker finding; the second adds only a log assertion
+F135: The ssh commit-signing fixture is written out in two integration tests this flow added
+F136: This flow wrote the owner_rows test helper twice and the owner store's path constant in four test files
+F137: Verifier labels still show a bare finding id, where the user asked for the id and then the finding's summary
+F138: A review cell's label leaves out its slice, so cells that share lenses differ only by id"""
+detail = """
+F105:
+Fix: Add review-pipeline.js to the `workflow-caught` shared block and run every cell, verifier, panel, batch and checker dispatch in the wave path through `caught`. In `record`, when `ret.thrown` is set, call `fail` with the label, the thrown text and the ids left unverified, and return []. In runCell, `fail` with the thrown text and return a value routeCell maps to status `error`. Add harness tests: a throwing checker still returns the index and names its ids in `errors`, and a throwing verifier names its finding there. Reproduce mode already catches its own throws.
+Failure scenario: Under pi any failed agent run makes agent() throw (provider error, non-zero exit). A review-checker batch that throws rejects checkerRuns, so the script rejects and the wave's index (cells, errors, escalations) is lost; if cells are still running, nothing awaits that promise yet and Node sees an unhandled rejection. A review-verifier that throws becomes null inside parallel(), so its finding stays unverified while `errors` is []. A cell that throws gets status `error` with no cause reported.
+
+F108:
+Edit (change): In this test replace each of the four `'é'.repeat(` calls with `'𝛼'.repeat(` (U+1D6FC, two UTF-16 units), keeping the counts 61, 60, 59 and 60.
+Old text: task(2, ['b.rs'], { title: 'é'.repeat(61) }),
+
+F109:
+Edit (change): Replace the assertion with `assert.deepEqual(cells.items.properties.lenses, { type: 'array', items: { type: 'string' } })`.
+Old text: assert.ok('lenses' in cells.items.properties)
+
+F110:
+Edit (change): Put the unrelated task first: `task(1, ['c.rs'])`, `task(2, ['a.rs'], { conflicts: [3] })`, `task(3, ['b.rs'], { conflicts: [2] })`. The comment then says `keep 2 and 3 apart`. The steps become: started [1, 2]; finish 1, in flight [2]; finish 2, in flight [3]; finish 3; the final three-done assertion stays. As written the test adds nothing over the next one, which already covers mutual conflicts and an early release.
+Old text: task(1, ['a.rs'], { conflicts: [2] }),
+
+F111:
+Edit (change): Delete this test and add to the end of the one above it (`a checker unit goes to the checker; an unsettled checker finding goes to a verifier`) `assert.ok(rt.logs.some((l) => l.includes('fix-a: F2 not settled gone by the checker')))`. Coverage given up: none. The test above already sends fix-a's unsettled F2 to the checker and then to a `reproduce fix-a` verifier and asserts the unit ends ok, and the moved line keeps the log check.
+Old text: test('review-pipeline reproduce: an unsettled checker finding goes to a verifier', async () => {
+
+F135:
+Edit (change): Add to tests/common/mod.rs `pub fn sign_commits(root: &Path, email: &str) -> Option<tempfile::TempDir>`: make the ssh-keygen key and the allowed-signers file for `email` in a temp dir, set gpg.format, user.signingKey and gpg.ssh.allowedSignersFile in the repository at `root` through git_command, and return the dir, or print the skip line and return None without ssh-keygen. Call it in this test and in plan_drift.rs signature_text_in_the_log_hides_no_changed_file, with each one's own email; each keeps its own log.showSignature setting and commits.
+Old text: let made = std::process::Command::new("ssh-keygen")
+        .args(["-q", "-t", "ed25519", "-N", "", "-C", "t", "-f"])
+        .arg(&key)
+        .output();
+Instances: tomlctl/tests/plan_drift.rs
+
+F136:
+Edit (change): Add to tests/common/mod.rs `pub const OWNERS_STORE: &str = ".claude/owners.toml";` and `pub fn owner_rows(root: &Path) -> Vec<toml::Value>`, which reads that store and returns its `owners` array. Delete both owner_rows copies and the OWNERS_STORE constants in tasks_write.rs and review_reconcile.rs, calling owner_rows(&repo.root) in the latter, and use the shared constant for STORE in owners.rs and OWNERS in flow_tracking.rs.
+Old text: fn owner_rows(root: &Path) -> Vec<toml::Value> {
+    read_store(&root.join(OWNERS_STORE))["owners"]
+        .as_array()
+        .unwrap()
+        .clone()
+}
+Instances: tomlctl/tests/review_reconcile.rs, tomlctl/tests/owners.rs, tomlctl/tests/flow_tracking.rs
+
+F137:
+Fix: Carry the summary to the script instead of fetching it: `review add` prints each minted finding's `summary`, cell-return allows an optional `summary` per finding, and routeCell keeps an id-to-summary map that verifyOne and verifyPanel pass to `agentLabel` (`verify F12 · <summary>`, `panel F12 seat 1 · <summary>`). A finding with no summary keeps today's label. For plan-review's `reverify`, reuse the map from the waves' cell returns when review-pipeline's index can carry it, else leave the id. Update the label tests, which assert the bare form, and the field lists in review.md.
+Failure scenario: A review wave routes ten defects to single verifiers. The progress view lists `verify F12`, `verify F13` and so on (`panel F12 seat 1` for a panel, `reverify F4` in plan-review), so the user cannot tell what any of them is checking without opening the store. D2, the user's own answer, names 'the finding's summary' as the subject, and S15 asks that each label say in plain words what is running, 'not only an id'.
+
+F138:
+Fix: Have `review plan` print a short `slice` text per written cell (the slice's common folder or first entry, and `+N` for the rest). The launch shape in review-engine/SKILL.md and both returns of plan-review-lead.md copy it beside `lenses`, plan-review.js's CELL_LIST allows it as an optional string, and cellLabel builds `cell C3 · <slice>: <lenses>`, slice first so the 60-character cut takes lenses, not the part that differs. A cell without it keeps today's label. Extend the 'label: a cell given lenses' test.
+Failure scenario: Launch this flow's own run U4, wave 1: two cells carry `correctness, type-design, diagnostics-dx` over the Workflow scripts and over the Rust sources, and five carry `correctness` alone over five slices. The view shows `cell C<n> · correctness` five times, telling them apart by id only. D2, the user's answer, names the subject as 'the cell's lenses and slice'."""
+agent = "plan-worker-deep"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 56
+ref = "the-stale-tomlctl-refusal-names-cargo-xtask-install-tomlctl-without-saying-it-runs-only-in-the-dev-tools-checkout"
+title = "The stale-tomlctl refusal names `cargo xtask install tomlctl` without saying it runs only in the dev-tools checkout"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["claude/workflows/implement-milestone.js"]
+needs = []
+coupling = []
+action = "F106: The stale-tomlctl refusal names `cargo xtask install tomlctl` without saying it runs only in the dev-tools checkout"
+detail = '''
+F106:
+Edit (change): Change `run \`cargo xtask install tomlctl\`, emit the args again and relaunch` to `run \`cargo xtask install tomlctl\` in the dev-tools checkout, emit the args again and relaunch`. The script runs in any project's repository, where `cargo xtask` is no such command; flow-preflight words the same remedy with the checkout named. The harness test's pattern still matches.
+Old text: run \`cargo xtask install tomlctl\`, emit the args again and relaunch'''
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 57
+ref = "the-stage-test-picks-the-first-phase-itself-so-pis-real-first-phase-tracking-in-workflowts-is-untested-and-1-more"
+title = "The stage test picks the first phase itself, so pi's real first-phase tracking in workflow.ts is untested (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "pi/tests/workflow-host.test.mjs",
+    "pi/extensions/claude-compat/workflow-host.ts",
+    "pi/extensions/claude-compat/workflow.ts",
+    "tomlctl/src/cli/dispatch/tests/lint.rs",
+    ".githooks/pre-commit",
+    ".claude/gates.toml",
+    "scripts/gate-stamp.sh",
+    "pi/README.md",
+]
+needs = []
+coupling = []
+action = """
+F107: The stage test picks the first phase itself, so pi's real first-phase tracking in workflow.ts is untested
+F147: No hook or gate runs pi/tests, though an edit to claude/workflows can break them"""
+detail = """
+F107:
+Edit (change): In workflow-host.ts export `Stage { firstPhase?: string; phase?: string }`, `announce(stage, title)` (sets phase, then `firstPhase ??=`) and `statusName(name, stage)` (displayName plus ` [phase]` when the latest differs from the first). In workflow.ts make Run extend Stage, have `phase` call announce, and have updateStatus and /workflows call statusName, dropping latestPhase. In the test, give the host a `phase` hook `(t) => announce(stage, t)` over a fresh stage and collect `statusName(name, stage)` at each agent; expect ['staged', 'implement B', 'implement B [Run]'] and ['silent'].
+Old text: const h = host(() => { shown.push(displayName(name, h.phases[0])) })
+
+F147:
+Edit (change): In tomlctl/src/cli/dispatch/tests/lint.rs, workflow_scripts_logic_passes_under_node passes both `claude/workflows/tests/` and `pi/tests/` to its one `node --test` call and names both, with the need for a Node that runs .ts files directly, in its failure messages. So a pi edit runs the step too: add `pi/.*` to the hook's dispatch-tests pattern and to the comment above it, `"pi/**"` to that gate's `paths` in .claude/gates.toml, and `pi` to ROOTS[dispatch-tests] in scripts/gate-stamp.sh, without which an earlier stamp would still skip it. Say in pi/README.md, and in the quoted comment, that the hook's dispatch tests run these too.
+Old text: // Run: node --test pi/tests/"""
+agent = "plan-worker-deep"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 58
+ref = "path_globs-records-a-not-yet-created-extensionless-file-as-a-folder-glob-which-stops-matching-once-the-file-exists-and-4-more"
+title = "path_globs records a not-yet-created extensionless file as a folder glob, which stops matching once the file exists (and 4 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/generated.rs",
+    "tomlctl/src/gates_config.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/io.rs",
+    "tomlctl/src/inputs.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/review/digest.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/plan/open.rs",
+    "tomlctl/src/backlog/evidence.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/convert.rs",
+]
+needs = []
+coupling = []
+action = """
+F114: path_globs records a not-yet-created extensionless file as a folder glob, which stops matching once the file exists
+F116: expand_braces has nested-group and character-class branches that no test drives
+F131: load writes a fourth copy of the one-line TOML error, which drops the reason io's parse_reason keeps
+F132: mutate builds by hand the schema_version/last_updated store skeleton that io::schema_seed owns
+F134: one_line is a fifth private function folding whitespace to one line, beside four inline copies of the expression"""
+detail = """
+F114:
+Fix: In path_globs, when the path has no trailing slash and is not on disk, so is_folder is only guessing, push both the plain escaped path and the `/**` form; keep the single form when a trailing slash or the disk decides. Add a unit test in concern_owners.rs that takes path_globs of an absent `bin/tool`, creates the file, and asserts the entry is still touched by it.
+Failure scenario: Task 1 owns a concern and is stamped; pending task 2 needs it and will create `Makefile` (or `bin/tool`). The file is not on disk, so is_folder guesses folder and the owner entry stores `Makefile/**`. Once task 2 creates the file, touches("Makefile") finds a file on disk and `Makefile/**` does not match it, so `owners list --touching Makefile` and later tasks editing it no longer see the owner.
+
+F116:
+Edit (add): Extend the braced-input test with two more inputs. `{schema,{lib/b,doc}}/**`, whose only `/` is in the inner group: `lib`, `lib/b` and `doc` each touch the generator and `lib/c` does not. `{lib/[,}],doc}/**`, a comma and a brace inside a class: `doc` touches it. The one case today is a flat group, so dropping `outer.2 |= slash` or the `[` arm passes the suite while a folder entry silently stops touching its generator or owner.
+Old text: assert!(touched(&gens, &files(&["schema/c"])).is_empty());
+
+F131:
+Edit (change): In io.rs add `pub(crate) fn parse_toml_reason<T: serde::de::DeserializeOwned>(source: &str) -> Result<T, String>`, which maps the error through `parse_reason`, and have `read_toml_reason` call it. In concern_owners::load replace the `toml::from_str(&text).map_err(..)` with `crate::io::parse_toml_reason(&text)?`. Make the same replacement in generated::parse, gates_config::parse and ui_capture::load_paths.
+Old text: .map_err(|e| e.to_string().lines().next().unwrap_or_default().to_string())?;
+Instances: tomlctl/src/generated.rs, tomlctl/src/gates_config.rs, tomlctl/src/ui_capture.rs
+
+F132:
+Edit (change): Replace the hand-built `seed` with `let mut seed = schema_seed()?;`, then `if let Some(table) = seed.as_table_mut()` insert `schema_version` = SCHEMA_VERSION and LAST_ID = 0, and pass `OnMissing::Create(seed)`; import `schema_seed` from crate::io. Keep `today` for the `last_updated` stamp. In inputs::write replace the same three seed lines with `OnMissing::Create(schema_seed()?)`.
+Old text: let mut seed = Table::new();
+    seed.insert("schema_version".into(), Value::Integer(SCHEMA_VERSION));
+    seed.insert("last_updated".into(), Value::Datetime(today));
+Instances: tomlctl/src/inputs.rs
+
+F134:
+Edit (change): Move `one_line` to convert.rs as `pub(crate) fn one_line(text: &str) -> String` and import it in concern_owners.rs. Delete the private copies and call it instead: `one_line` in plan/view.rs and review/digest.rs, `collapse` in plan/run_report.rs and agents/audit.rs, `fold_whitespace` in plan/open.rs. Replace the inline `split_whitespace().collect::<Vec<_>>().join(" ")` in backlog/evidence.rs marker_text, plan/run_note.rs read_block and io.rs parse_reason with a call.
+Old text: fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+Instances: tomlctl/src/plan/view.rs, tomlctl/src/review/digest.rs, tomlctl/src/plan/run_report.rs, tomlctl/src/agents/audit.rs, tomlctl/src/plan/open.rs, tomlctl/src/backlog/evidence.rs, tomlctl/src/plan/run_note.rs, tomlctl/src/io.rs"""
+agent = "plan-worker-deep"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 59
+ref = "no-test-pins-that-applys-pre-flight-row-still-requires-implements-capabilities-nor-that-a-row-with-an-unreadable-last-cell-is-noticed"
+title = "No test pins that apply's pre-flight row still requires implement's capabilities, nor that a row with an unreadable last cell is noticed"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs"]
+needs = []
+coupling = []
+action = "F115: No test pins that apply's pre-flight row still requires implement's capabilities, nor that a row with an unreadable last cell is noticed"
+detail = """
+F115:
+Edit (add): Beside the names check, read each table row's engine, `Names of` cell and last cell. Assert `apply` names `implement`, and `optimise` and `review-plan` name `review`; that every `Names of` cell is a dash or an engine with a row and names of its own; and that every last cell is a dash or one closed code span. Today table_names reads only the last cell and drops one that is neither, so changing apply's `implement` to a dash, or losing the closing backtick of implement's list, passes the suite, and the engine then starts on a stale binary. The replaced test failed on the first: it asserted apply's list held every name implement's did.
+Old text: let names = table_names(&text);"""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 60
+ref = "claudemd-says-review-plan-leaves-the-choice-of-what-to-fix-to-the-user-but-it-applies-mechanical-and-cited-plan-edits-without-asking-and-2-more"
+title = "CLAUDE.md says /review-plan leaves the choice of what to fix to the user, but it applies mechanical and cited plan edits without asking (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["CLAUDE.md"]
+needs = []
+coupling = []
+action = """
+F118: CLAUDE.md says /review-plan leaves the choice of what to fix to the user, but it applies mechanical and cited plan edits without asking
+F122: Planning says plan records are written only by tomlctl plan and tasks, but review apply and review schedule write them too
+F124: The rule that a version or dependency change must commit the refreshed root Cargo.lock now lives only in a hook comment"""
+detail = """
+F118:
+Edit (change): Replace with: `find and verify problems. The choice of what to fix is the user's, except that `/review-plan` applies its mechanical and cited edits to a plan not yet approved without asking, and lists them.` Checked against the section "Mechanical and cited" and section 12 of claude/skills/review-engine/references/plan-flow.md and stage 7 of claude/commands/review-plan.md.
+Old text: find and verify problems and leave the choice of what to fix to the user.
+
+F122:
+Edit (change): Replace the quoted text with: its records are written only through `tomlctl` verbs, never by hand: `tomlctl plan` and `tomlctl tasks` (`claude/skills/tomlctl/references/plan.md`), `tomlctl review apply` for a plan review's edits and `tomlctl review schedule` for fix tasks.
+Old text: its records are written only through `tomlctl plan` and `tomlctl tasks` (`claude/skills/tomlctl/references/plan.md`), never by hand.
+
+F124:
+Edit (add): After the quoted sentence add: A tomlctl version bump or a dependency change needs the refreshed root `Cargo.lock` in the same commit, so a plan task that makes one lists `Cargo.lock` in its files: the workspace clippy step runs `--locked` and fails without it.
+Old text: Its cargo steps test the working tree, not the staged snapshot."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 61
+ref = "pi-harnessmd-says-model-and-effort-resolve-through-pimodelstoml-but-the-file-is-pimodelsjson"
+title = "pi-harness.md says model and effort resolve through pi/models.toml, but the file is pi/models.json"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["docs/design/pi-harness.md"]
+needs = []
+coupling = []
+action = "F119: pi-harness.md says model and effort resolve through pi/models.toml, but the file is pi/models.json"
+detail = """
+F119:
+Edit (change): Change `pi/models.toml` to `pi/models.json`. pi/extensions/claude-compat/agents.ts reads `models.json`, the package holds only that file, and this doc's own Layout section names it.
+Old text: - `model:` / `effort:` resolve through `pi/models.toml`, so tuning stays in agent"""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 62
+ref = "ownersmd-says-every-owners-add-refusal-names-owner-row-the-key-and-the-line-but-the-repeated-concern-refusal-names-only-the-concern"
+title = "owners.md says every owners add refusal names `owner row`, the key and the line, but the repeated-concern refusal names only the concern"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["claude/skills/tomlctl/references/owners.md"]
+needs = [58]
+coupling = []
+action = "F120: owners.md says every owners add refusal names `owner row`, the key and the line, but the repeated-concern refusal names only the concern"
+detail = """
+F120:
+Edit (change): Replace with: `one batch. The message says `owner row` and the key at fault, with the line number under `--ndjson`; for two rows of one concern it names the concern alone.` Checked against write_rows in tomlctl/src/concern_owners.rs and a run in a scratch repository.
+Old text: one batch. The message says `owner row` and the key at fault, with the line number under `--ndjson`."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 63
+ref = "the-legacy-active-flow-advisory-sends-the-user-to-cutover-steps-claudemd-does-not-hold"
+title = "The legacy active-flow advisory sends the user to cutover steps CLAUDE.md does not hold"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["tomlctl/src/flow/active.rs"]
+needs = []
+coupling = []
+action = "F121: The legacy active-flow advisory sends the user to cutover steps CLAUDE.md does not hold"
+detail = """
+F121:
+Fix: Name the recovery in the message itself: "tomlctl: legacy `.claude/active-flow` ignored; register its flow with `tomlctl flow active add --slug <slug>`, then delete the file". In the module doc comment of the same file, replace "pointing at the cutover instructions in CLAUDE.md" with "naming the command that registers the flow". The test for the legacy file asserts an empty captured stderr and the `legacy_pointer` key, not the message text, so it needs no change.
+Failure scenario: In a repo holding only the old `.claude/active-flow` file, `tomlctl flow active list` on a terminal prints "legacy `.claude/active-flow` ignored; run cutover steps in CLAUDE.md". No CLAUDE.md in this repo has such steps: they moved to the `adopt-flow-registry` skill, since deleted. The user is told the pointer is ignored and given no way to register the flow."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 64
+ref = "a-migration-that-fails-after-moving-a-scope-review-store-restores-the-old-exclude-block-so-the-moved-local-only-stores-show-up-as-untracked-and-1-more"
+title = "A migration that fails after moving a scope review store restores the old exclude block, so the moved local-only stores show up as untracked (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "xtask/src/migrate/apply.rs",
+    "xtask/src/migrate/classify.rs",
+]
+needs = []
+coupling = []
+action = """
+F125: A migration that fails after moving a scope review store restores the old exclude block, so the moved local-only stores show up as untracked
+F126: After a migration fails on a second scope review store, the advised fix-and-rerun is blocked by the .claude/review/ the failed run made"""
+detail = """
+F125:
+Fix: In restore_exclude, do not copy the saved file verbatim. Read the saved text and the current one, and write the saved text with each pattern line of the current block it lacks inserted before EXCLUDE_BLOCK_END, so both the old and the new names stay hidden. classify::exclude_block still sees an old name, so the rerun rewrites the block to the current names. Reword the doc comment to match. Change a_failed_run_in_local_mode_restores_the_exclude_file_for_the_rerun, which asserts the file equals the saved one, to assert both sets of names, and add a case with one good and one refused scope store.
+Failure scenario: Local-mode clone with .claude/review-v2/a.toml (valid) and b.toml (refused by the schema). `cargo xtask migrate <folder> --apply` moves a.toml to .claude/review/, then fails on b.toml. restore_exclude copies back the saved block, which names only .claude/review-v2/, so `git status` now lists .claude/review/a.toml and its sidecar and a `git add -A` commits local-only stores. A failure in verify or the stamp write exposes the moved .review-runs/ and .implement-runs/ the same way.
+
+F126:
+Fix: In classify::scope_stores, treat an existing .claude/review/ as run_dirs treats an existing run directory: set `merge` on the Rename and push a RenameClash only for an entry name, other than .gitignore, that both directories hold. apply::scope_stores and move_entries already merge into an existing directory, so the apply side needs no change. Add an apply test: one good and one refused scope store, fail, repair the refused one, rerun, expect Outcome::Migrated.
+Failure scenario: Local-mode clone with .claude/review-v2/a.toml (valid) and b.toml (refused by the schema). `migrate --apply` moves a.toml to .claude/review/, fails on b.toml and prints `restore it, or fix the cause and run again`. The user fixes b.toml and reruns: classify sees both directories and blocks with `rename target exists: .claude/review-v2/ -> .claude/review/`, writing nothing. Copying the backup back leaves .claude/review/ in place, so that is blocked too until the user deletes it by hand."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 65
+ref = "plan-next-sends-an-apply-milestone-to-the-gate-after-a-duplicate-check-fix-round-skipping-the-reproduce-check-the-drain-runs-there-and-1-more"
+title = "plan next sends an apply milestone to the gate after a duplicate-check fix round, skipping the reproduce check the drain runs there (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/tests/plan_next.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+]
+needs = []
+coupling = []
+action = """
+F128: plan next sends an apply milestone to the gate after a duplicate-check fix round, skipping the reproduce check the drain runs there
+F129: Three passages still send a finished milestone straight to the gate, leaving out the duplicate check that reentry.md and drain.md put before it"""
+detail = """
+F128:
+Fix: In `step`, add `format!("duplicates {milestone}: ")` to the `fix_round` prefixes and name the duplicate check in the comment above. Say the same in the second `reproduce` rule of plan-next.md. In apply-rows.md, "The units", change `after a reproduce or gate fix round, add --since-launch` to include the duplicate check's fix rows. Add a plan_next test: an apply milestone with a finished duplicates run and a done `duplicates A: ` row added after the last reproduce run gives `reproduce`, then `gate` once a reproduce run finishes after it.
+Failure scenario: Apply milestone, every fixed finding `gone`; the duplicate check mints a fix row that rewrites a fixed file, the row lands `done`, and the session ends before the gate. drain.md step 6 would go by way of the reproduce check again, but on re-entry `plan next` answers `gate`, because its fix-round prefixes are only `reproduce <id> round ` and `gate <id> round `. The gate's `reproduce-status --expect gone` check then passes on the verdict recorded before the rewrite, so a finding the duplicate fix brought back is committed as fixed.
+
+F129:
+Edit (change): finish-reentry.md, "Stamping on re-entry": after `runs the gate again from [gate.md](gate.md), step 7` add `, by way of [duplicate-check.md](duplicate-check.md) when `plan next` names `duplicates``, and in the apply-row clause change `then the **Settle drain** when a row settles one, then the gate` to put the duplicate check, on the same condition, between the settle drain and the gate. apply-rows.md, "Reproduce check": change `skips it and goes straight to the gate` to `skips it and goes on by drain.md, step 6`, and `An empty `launches` means no unit is left: go to the gate.` to `An empty `launches` means no unit is left: go on by drain.md, step 6, to the settle drain, the duplicate check and the gate.`
+Old text: Otherwise a milestone holding no apply row runs the gate again from [gate.md](gate.md), step 7, and one holding an apply row goes back through [drain.md](drain.md), step 6, "When every row is done", first:
+Instances: claude/skills/implement-engine/references/apply-rows.md"""
+agent = "plan-worker-deep"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 66
+ref = "the-test-for-a-rows-milestone-being-deferred-is-written-again-in-no_precedent_findings-a-third-form-of-one-lookup-and-1-more"
+title = "The test for a row's milestone being deferred is written again in no_precedent_findings, a third form of one lookup (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/check/generated_outputs.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/tests/plan_check.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "tomlctl/README.md",
+]
+needs = []
+coupling = []
+action = """
+F133: The test for a row's milestone being deferred is written again in no_precedent_findings, a third form of one lookup
+F146: The no-precedent warning never reaches a milestone elaborated after approval, which is where most unnamed precedents were written"""
+detail = """
+F133:
+Edit (change): Add to `impl Store` in tasks/schema.rs `pub(crate) fn in_deferred_milestone(&self, row: &TaskRow) -> bool`, holding the `milestones.iter().any(..)` test. In check.rs drop the `deferred` closure and filter on `!tasks.in_deferred_milestone(row)`; in spec_findings drop the `deferred` set and set `elaborated = !tasks.in_deferred_milestone(row)`. In check/generated_outputs.rs replace the inline `deferred` lookup with the same call.
+Old text: let deferred = |row: &TaskRow| {
+        tasks
+            .milestones
+            .iter()
+            .any(|milestone| milestone.id == row.milestone && milestone.is_deferred())
+    };
+Instances: tomlctl/src/plan/check/generated_outputs.rs
+
+F146:
+Edit (change): On an approved plan, raise `plan/spec-no-precedent` for the rows of each milestone an open `elaborate:<id>` run holds (`stage::elaborating`), deferred or not; before approval keep today's rule. Other rows of an approved plan stay unwarned, so rows `review schedule` mints never are. In tests/plan_check.rs add a case: an approved plan with an open `elaborate:A` run warns on A's unnamed deferred row, and does not once the run is closed. Say when it is raised in the class row of plan.md and the feature row of capabilities.md. In elaborate.md, section 4a, say each such warning is settled by naming the code the task extends or the search that found none.
+Old text: found.extend(no_precedent_findings(&tasks));"""
+agent = "plan-worker-deep"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 67
+ref = "a-duplicate-fix-row-whose-home-a-later-milestones-pending-row-holds-is-told-to-need-that-row-so-neither-milestone-can-run-and-1-more"
+title = "A duplicate fix row whose home a later milestone's pending row holds is told to need that row, so neither milestone can run (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/references/replan.md",
+]
+needs = []
+coupling = []
+action = """
+F141: A duplicate fix row whose home a later milestone's pending row holds is told to need that row, so neither milestone can run
+F144: The agent the check dispatches preloads a method that tells it to drop two-copy duplicates"""
+detail = """
+F141:
+Fix: In duplicate-check.md, make the bullet read: `files` span every copy and the home; `needs` names the latest holder of each file in this milestone or one already `done`, never a row of a later milestone, which would hold this milestone behind it. After the mint, give each unfinished later holder the new row in its own `needs`, re-issued whole through the audited update of replan.md, unless a path already runs between them. State the same exception in replan.md, "`needs` follows the files", whose rule (put the highest id in `needs`) the bullet applies and which the gate fix rows share.
+Failure scenario: Milestone A repeats logic whose existing home, src/a.rs, is also in the files of pending row 9 of milestone B, which comes after A. `needs` follows the files, so the orchestrator puts the highest holder, 9, in the fix row's needs. add-many accepts it; launch-args then dispatches nothing and drops the row as `need-not-done:9:pending`, while B waits on A. The run stops with A uncommitted. The check often names a home outside the milestone, so this is no corner of it.
+
+F144:
+Edit (change): In the dispatch prompt, replace the quoted sentence with: `Judge by what the code does, not by matching text. Two copies are enough to report; the method's three-site rule does not apply here.` The prompt stays one line.
+Old text: Judge by what the code does, not by matching text."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 68
+ref = "make-apply-check-that-the-commit-hooks-are-set"
+title = "Make /apply check that the commit hooks are set"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "claude/skills/flow-preflight/SKILL.md",
+    "tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs",
+]
+needs = [59]
+coupling = []
+action = "Add check 7 to the apply row of the pre-flight table and pin that the row runs every check implement's does"
+detail = """
+`/apply` hands its fix milestones to the same engine `/implement` runs, and that engine commits them. The `implement` row of the table in `claude/skills/flow-preflight/SKILL.md` lists check 7, "The commit hooks", which stops the command in a clone whose `core.hooksPath` is not set. The `apply` row stops at check 6, so in such a clone `/apply` commits without the hook ever running.
+
+1. In the `apply` row, change the **Checks** cell from `1, 2, 3, 4, 5, 6` to `1, 2, 3, 4, 5, 6, 7`. Change nothing else in the table.
+2. In `carrier_capabilities.rs`, add an assertion that every number in the `Checks` cell of the `implement` row is also in the `apply` row's, with a message naming the missing ones. Read the rows through the row reader the task before this one left in that file rather than parsing the table a second time."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 69
+ref = "send-every-converted-finding-to-a-verifier-that-can-see-its-edit"
+title = "Send every converted finding to a verifier that can see its edit"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/review/triage.rs",
+    "tomlctl/src/review/escalation.rs",
+    "tomlctl/tests/review_triage.rs",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/skills/tomlctl/references/review-dispositions.md",
+    "claude/skills/review-engine/references/agent-waves.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+]
+needs = [55]
+coupling = []
+action = "Route a finding minted by review triage --convert to the verifier whatever file it edits, and say so in the four places that state the rule"
+detail = """
+A finding minted by `review triage --convert` always goes to a verifier, by `claude/agents/review-verifier.md` ("Converted rows") and `agent-waves.md`. Its route is still computed from the file it edits, so a cleanup in a prose file is routed `checker`. The verifier projection shows `edit`, `old` and `direction` only on a row routed `verifier` or `panel` (`ROUTED` in `tomlctl/src/review/fields.rs`), so that verifier cannot see the edit it is asked to judge.
+
+1. `replacement_row` in `triage.rs` mints for both sources, a converted advisory and an answered escalation. There, turn a computed `Route::Checker` into `Route::Verifier`, and leave `Route::Panel` as it is. Update its doc comment.
+2. `fix` in `escalation.rs` sets the verifier route again after calling `replacement_row`, for every kind, a would-be panel included. Keep its behaviour exactly as it is: an escalation fix is always routed to the verifier.
+3. In `tomlctl/tests/review_triage.rs`, `convert_advisory_mints_routed_cleanup` asserts `checker` for a converted cleanup in `docs/guide.md`, in two places: both become `verifier`. Extend `converted_from_shows_in_the_verifier_projection` to assert that the same row shows its `edit` and `old`.
+4. The text. `review.md`, "Routing": add that a finding minted by `triage --convert` is never routed to the checker, and why. `review-dispositions.md`: the sentence on what `--convert` defaults and routes. `agent-waves.md`, the paragraph opening "A finding minted at triage": drop the clause that offers a checker, so it says one verifier, always. `triage-and-close.md`, "Convert": "with a `verifier` or `checker` route" and "routed by its edit target" no longer hold.
+5. In `agent-waves.md`, the paragraph opening "**Returns.**" copies out the fields of both return objects, and the cell-return's copy lacks `same_as` and `summary`. Name `tomlctl review schema cell-return` and `tomlctl review schema verdict-return` for the shapes instead of listing the fields, and keep the rest of the paragraph."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 70
+ref = "make-the-restore-a-failed-migration-advises-lead-back-to-a-repository-that-migrates"
+title = "Make the restore a failed migration advises lead back to a repository that migrates"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["xtask/src/migrate/apply.rs"]
+needs = [64]
+coupling = []
+action = "Name the files a failed run created, so that deleting them and copying the backup back gives the tree the run started from"
+detail = """
+A failed `migrate --apply` prints `restore it, or fix the cause and run again`. Fixing the cause and running again now works. Restoring does not: copying the backup over the repository brings the old names back but leaves what the run had already written under the new names, so `classify` finds both and blocks with `rename target exists`. A flow's own review store is blocked the same way, by its own check in `classify::v2_flow`. The clash rule is right and stays.
+
+1. `back_up` also copies `.claude/<layout::REVIEW_SCOPE_DIR>`, so the backup holds everything that stood under `.claude/flows/` and the current scope directory before the run. A repository without that directory copies nothing.
+2. In `apply`'s failure path, collect the files this run created: every regular file under `.claude/flows/` and the current scope directory that the backup does not hold at the same relative path. That one rule covers a flow's review store, a scope store, their sidecars, a sidecar written beside a `tasks.toml` that had none, and a `.gitignore` moved across. Carry them, sorted and repo-relative with `/`, on `Outcome::Failed`. A failure to list them is added to the error, as restoring the exclude file does.
+3. `summary` puts the working path first: fix the cause and run again. Then how to go back: delete the listed files, then copy the backup's contents over the repository. List the files one per line. When there are none, say only to copy the backup's contents over the repository.
+4. Bring the module header's last sentence into line, if its wording no longer fits.
+
+The tool deletes nothing itself: it only names the files.
+
+Tests, beside `a_run_failing_on_a_second_scope_store_can_be_repaired_and_rerun`: one good and one refused scope store, with and without a flow, the flow holding an old review store and a `tasks.toml` with no sidecar. Take `snapshot` before the run. After the failure, delete exactly the listed files, copy the backup over the root with `copy_tree`, and assert that `snapshot` equals the one taken before and that the exclude file is as it was. Leave every path under `.claude/.locks/` out of that comparison, where tomlctl's store writes leave a `.gitignore` and lock files. Then repair the refused store and assert that a rerun gives `Outcome::Migrated`. Add a check that `summary` prints a listed file and names the rerun before the restore."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 71
+ref = "build-the-sealed-cells-reply-through-the-one-cell-return-entry"
+title = "Build the sealed cell's reply through the one cell-return entry"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/review/add.rs",
+    "tomlctl/tests/review_add.rs",
+]
+needs = [55]
+coupling = []
+action = ""
+detail = """
+`refuse_sealed` builds `{id, kind, severity, route, summary}` by hand, and `cell_return_entry` builds the same entry and also sets `same_as: true` when the row names one. The copies have already drifted: a replayed sealed cell's reply never carries `same_as`, which `claude/workflows/review-pipeline.js` reads to give such a defect a verifier of its own.
+
+Build the sealed reply's entries through `cell_return_entry`. It takes a JSON row today and `refuse_sealed` holds a store `Finding`, so give it the plain values both callers have, or a small adapter; keep one place that names the keys.
+
+In `tomlctl/tests/review_add.rs`, cover a sealed cell with one row that names a `same_as` and one that does not: the first entry carries `same_as: true`, the second has no such key."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 72
+ref = "say-in-one-place-when-a-path-is-only-guessed-to-be-a-folder"
+title = "Say in one place when a path is only guessed to be a folder"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/generated.rs",
+    "tomlctl/src/concern_owners.rs",
+]
+needs = [58]
+coupling = []
+action = ""
+detail = """
+`is_folder` decides by a trailing slash, then the disk, then the extension. `path_globs` calls it and then tests the slash and the disk again, to learn that the answer came from the extension. A change to that order would silently break the caller.
+
+Give `generated.rs` one function that answers file, folder or guessed folder, build `is_folder` on it, and have `path_globs` read that answer. Keep the comment that says why a guessed folder also gets the plain glob."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 73
+ref = "read-the-local-mode-exclude-block-in-one-place"
+title = "Read the local-mode exclude block in one place"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "xtask/src/migrate/mod.rs",
+    "xtask/src/migrate/apply.rs",
+    "xtask/src/migrate/classify.rs",
+]
+needs = [70]
+coupling = []
+action = ""
+detail = "Move `block_patterns` to `xtask/src/migrate/mod.rs`, beside `EXCLUDE_BLOCK_START` and `EXCLUDE_BLOCK_END`, and call it from both files. `exclude_block` returns early when the text holds no start marker: keep that, since an exclude file without the block needs no rewrite. Its two tests, that a line names an old directory and that no line names the layout stamp, run over the block's lines. `restore_exclude` still finds the end marker itself, to insert before it."
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 74
+ref = "share-the-failing-migration-fixture-between-its-two-tests"
+title = "Share the failing-migration fixture between its two tests"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["xtask/src/migrate/apply.rs"]
+needs = [73]
+coupling = []
+action = ""
+detail = "Both tests build a local-mode repository with a good `a.toml`, a refused `b.toml` and, by a switch, a flow. Extract one helper in the test module that builds it and call it from both. The second test's flow also holds a `tasks.toml` and an old review store; the first test may take them too, since nothing in it depends on their absence. Leave the older tests as they are."
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 75
+ref = "point-the-duplicate-check-at-the-one-rule-for-a-minted-rows-needs"
+title = "Point the duplicate check at the one rule for a minted row's needs"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/references/replan.md",
+]
+needs = [67]
+coupling = []
+action = ""
+detail = 'In `duplicate-check.md`, "The fix row", the `files` bullet states the whole rule that `replan.md`, "New tasks", states under "`needs` follows the files" and the paragraph after its command. Replace it with: `files` span every copy and the home, and `needs` follows the files, by [replan.md](replan.md), "New tasks". Change `replan.md` only if the bullet holds something it does not say.'
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 76
+ref = "state-a-converted-findings-route-once"
+title = "State a converted finding's route once"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "claude/skills/tomlctl/references/review.md",
+    "claude/skills/tomlctl/references/review-dispositions.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+    "claude/skills/review-engine/references/agent-waves.md",
+]
+needs = [69]
+coupling = []
+action = ""
+detail = """
+Keep the bullet in `review.md`'s routing rules, and cut the statement elsewhere:
+
+- `review-dispositions.md`, the sentence on what `--convert` defaults: say it routes the replacement by the routing rules of `review.md`, with a link to that section, in place of naming each route.
+- `triage-and-close.md`, "Convert": drop the clause `never routed to the checker`.
+- `agent-waves.md`, "One-row verify": the paragraph says it twice. Keep `Dispatch one verifier for that single id with the Verifier prompt, always`, and let the next sentence say only how the verifier judges a converted row, one whose projection carries `converted_from`."""
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"
+
+[[items]]
+id = 77
+ref = "point-elaboration-at-the-one-rule-for-a-missing-precedent"
+title = "Point elaboration at the one rule for a missing precedent"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/prove.md",
+]
+needs = [
+    66,
+    14,
+]
+coupling = []
+action = ""
+detail = "In `elaborate.md`, the last sentence of the paragraph after the elaborated milestone's `plan check` says how to settle a `plan/spec-no-precedent` warning. Keep that the warning is settled here, on this milestone's rows, and replace the how with a link to `prove.md`, section 4a, in the form the file's other links to it take. Leave `prove.md` as it is."
+agent = "plan-worker-lite"
+commit = "4018060c6abb77fa58aba4a579ccb3842547e38d"

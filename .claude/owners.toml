@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-22
-last_id = 2
+last_id = 15
 
 [[owners]]
 id = "O1"
@@ -24,4 +24,143 @@ paths = [
     "tomlctl/src/concern_owners.rs",
 ]
 source = ".claude/flows/accretion-guards/review.toml F82"
+added = 2026-12-22
+
+[[owners]]
+id = "O3"
+concern = "the finding entry of a cell-return"
+owner = "tomlctl/src/review/add.rs"
+paths = ["tomlctl/tests/review_add.rs"]
+source = "accretion-guards task build-the-sealed-cells-reply-through-the-one-cell-return-entry"
+added = 2026-12-22
+
+[[owners]]
+id = "O4"
+concern = "whether a path is a folder, a file or a guess"
+owner = "tomlctl/src/generated.rs"
+paths = ["tomlctl/src/concern_owners.rs"]
+source = "accretion-guards task say-in-one-place-when-a-path-is-only-guessed-to-be-a-folder"
+added = 2026-12-22
+
+[[owners]]
+id = "O5"
+concern = "reading the local-mode exclude block"
+owner = "xtask/src/migrate/mod.rs"
+paths = [
+    "xtask/src/migrate/apply.rs",
+    "xtask/src/migrate/classify.rs",
+]
+source = "accretion-guards task read-the-local-mode-exclude-block-in-one-place"
+added = 2026-12-22
+
+[[owners]]
+id = "O6"
+concern = "the test repository whose second scope store is refused"
+owner = "xtask/src/migrate/apply.rs"
+source = "accretion-guards task share-the-failing-migration-fixture-between-its-two-tests"
+added = 2026-12-22
+
+[[owners]]
+id = "O7"
+concern = "which rows a minted fix row needs"
+owner = "claude/skills/implement-engine/references/replan.md"
+paths = ["claude/skills/implement-engine/references/duplicate-check.md"]
+source = "accretion-guards task point-the-duplicate-check-at-the-one-rule-for-a-minted-rows-needs"
+added = 2026-12-22
+
+[[owners]]
+id = "O8"
+concern = "how a finding is routed"
+owner = "claude/skills/tomlctl/references/review.md"
+paths = [
+    "claude/skills/tomlctl/references/review-dispositions.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+    "claude/skills/review-engine/references/agent-waves.md",
+]
+source = "accretion-guards task state-a-converted-findings-route-once"
+added = 2026-12-22
+
+[[owners]]
+id = "O9"
+concern = "how a plan check warning is settled"
+owner = "claude/skills/plan-engine/references/prove.md"
+paths = ["claude/skills/plan-engine/references/elaborate.md"]
+source = "accretion-guards task point-elaboration-at-the-one-rule-for-a-missing-precedent"
+added = 2026-12-22
+
+[[owners]]
+id = "O10"
+concern = "one-line TOML parse error"
+owner = "tomlctl/src/io.rs"
+paths = [
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/generated.rs",
+    "tomlctl/src/gates_config.rs",
+    "tomlctl/src/ui_capture.rs",
+]
+source = ".claude/flows/accretion-guards/review.toml F131"
+added = 2026-12-22
+
+[[owners]]
+id = "O11"
+concern = "new store skeleton"
+owner = "tomlctl/src/io.rs"
+paths = [
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/inputs.rs",
+]
+source = ".claude/flows/accretion-guards/review.toml F132"
+added = 2026-12-22
+
+[[owners]]
+id = "O12"
+concern = "whether a task row sits in a deferred milestone"
+owner = "tomlctl/src/tasks/schema.rs"
+paths = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/check/generated_outputs.rs",
+]
+source = ".claude/flows/accretion-guards/review.toml F133"
+added = 2026-12-22
+
+[[owners]]
+id = "O13"
+concern = "folding text to one line"
+owner = "tomlctl/src/convert.rs"
+paths = [
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/review/digest.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/plan/open.rs",
+    "tomlctl/src/backlog/evidence.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/io.rs",
+]
+source = ".claude/flows/accretion-guards/review.toml F134"
+added = 2026-12-22
+
+[[owners]]
+id = "O14"
+concern = "signed-commit test repository setup"
+owner = "tomlctl/tests/common/mod.rs"
+paths = [
+    "tomlctl/tests/review_runs.rs",
+    "tomlctl/tests/plan_drift.rs",
+]
+source = ".claude/flows/accretion-guards/review.toml F135"
+added = 2026-12-22
+
+[[owners]]
+id = "O15"
+concern = "owner record test helpers"
+owner = "tomlctl/tests/common/mod.rs"
+paths = [
+    "tomlctl/tests/tasks_write.rs",
+    "tomlctl/tests/review_reconcile.rs",
+    "tomlctl/tests/owners.rs",
+    "tomlctl/tests/flow_tracking.rs",
+]
+source = ".claude/flows/accretion-guards/review.toml F136"
 added = 2026-12-22
