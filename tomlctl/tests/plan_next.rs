@@ -621,6 +621,33 @@ fn duplicates_step_does_not_return_for_the_rows_the_check_minted() {
 }
 
 #[test]
+fn done_duplicates_fix_rows_on_apply_rows_give_reproduce_before_the_gate() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(
+        vec![row(1, "done"), row(2, "done"), row(3, "done")],
+        json!({
+            "finding_links": [link(1, &["F1"])],
+            "changes": [added(3, "duplicates A: two parsers of one date")],
+        }),
+    ));
+    flow.review(
+        vec![finding("F1", "scheduled", json!({}))],
+        vec![reproduction("F1", "gone")],
+    );
+    let first = reproduce_run("wf-2", "2026-11-06T09:00:00Z", "ok");
+    flow.plan(&approved(
+        json!({ "run": [first.clone(), duplicates_run("ok")] }),
+    ));
+    assert_step(&flow.next(), "reproduce", None);
+
+    let second = reproduce_run("wf-3", "2026-11-06T12:00:00Z", "ok");
+    flow.plan(&approved(
+        json!({ "run": [first, duplicates_run("ok"), second] }),
+    ));
+    assert_step(&flow.next(), "gate", None);
+}
+
+#[test]
 fn a_done_gate_fix_round_on_apply_rows_gives_reproduce_before_the_narrow_gate() {
     let flow = Flow::new();
     flow.tasks(&tasks(

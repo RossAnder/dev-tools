@@ -45,9 +45,11 @@ and `git`, which behave the same either way.
 
 ## Step 0: Pre-flight and the run record
 
-Before anything else, invoke the `flow-preflight` skill and run its `backlog-clear` row. With no
-skill tool, read it at [../flow-preflight/SKILL.md](../flow-preflight/SKILL.md) instead. Any
-failure it reports stops the run.
+Before anything else, invoke the `flow-preflight` skill and run its `backlog-clear` row. When the
+skill cannot be invoked, because there is no skill tool or the harness does not list
+`flow-preflight`, resolve this skill's own directory to its link target first, then read
+`claude/skills/flow-preflight/SKILL.md` in that dev-tools checkout. Any failure it reports stops
+the run.
 
 ```bash
 tomlctl backlog list --open --need ready --where-in kind=defect,debt --where-not tier=deep --where-not tier=human --sort-by created:asc

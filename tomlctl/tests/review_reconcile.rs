@@ -7,7 +7,7 @@ use crate::common;
 use std::fs;
 use std::path::PathBuf;
 
-use common::{TASKS_SLUG, cli, sandbox, stage_tasks_flow, stdout_json};
+use common::{OWNERS_STORE, TASKS_SLUG, cli, owner_rows, sandbox, stage_tasks_flow, stdout_json};
 use serde_json::Value as JsonValue;
 use toml::Value;
 
@@ -364,14 +364,6 @@ fn owned(id: &str, extra: &str) -> String {
     format!("{}{extra}", scheduled(id, TASKS_SLUG, "fix-alpha"))
 }
 
-const OWNERS_STORE: &str = ".claude/owners.toml";
-
-fn owner_rows(repo: &Repo) -> Vec<Value> {
-    let doc: Value =
-        toml::from_str(&fs::read_to_string(repo.root.join(OWNERS_STORE)).unwrap()).unwrap();
-    doc["owners"].as_array().unwrap().clone()
-}
-
 #[test]
 fn reconcile_appends_owner_from_the_finding() {
     let cleanup = owned(
@@ -390,7 +382,7 @@ fn reconcile_appends_owner_from_the_finding() {
     );
     assert_eq!(out["owner_errors"], serde_json::json!([]));
 
-    let rows = owner_rows(&repo);
+    let rows = owner_rows(&repo.root);
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert_eq!(rows[0]["concern"].as_str(), Some("ISO date parsing"));
     assert_eq!(rows[0]["owner"].as_str(), Some("src/dates.rs"));
@@ -431,7 +423,7 @@ fn reconcile_appends_owner_once_per_concern() {
             {"finding": "F2", "id": "O1", "action": "replaced"},
         ])
     );
-    let rows = owner_rows(&repo);
+    let rows = owner_rows(&repo.root);
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert_eq!(rows[0]["owner"].as_str(), Some("src/time.rs"));
     let both = Value::from(vec!["src/a.rs", "src/b.rs"]);
@@ -444,7 +436,7 @@ fn reconcile_appends_owner_under_the_summary_without_a_concern() {
         .replace("alpha is off by one", "alpha is\\noff by one");
     let repo = all_fixed(&[two_lines]);
     repo.reconcile();
-    let rows = owner_rows(&repo);
+    let rows = owner_rows(&repo.root);
     assert_eq!(rows[0]["concern"].as_str(), Some("alpha is off by one"));
 }
 

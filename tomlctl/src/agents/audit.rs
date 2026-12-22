@@ -13,6 +13,7 @@ use globset::{GlobBuilder, GlobMatcher};
 use regex::Regex;
 use serde_json::{Value as JsonValue, json};
 
+use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::runner::{self, Recognised};
 use crate::gates_config::{self, GatesConfig, Tier};
@@ -1507,7 +1508,7 @@ pub(crate) fn matching(
 fn collapsed_gates(gates: &[String]) -> Vec<String> {
     gates
         .iter()
-        .map(|g| collapse(g))
+        .map(|g| one_line(g))
         .filter(|g| !g.is_empty())
         .collect()
 }
@@ -1622,7 +1623,7 @@ fn matched(
     {
         return Some(window(command, m.start(), m.end()));
     }
-    let collapsed = collapse(command);
+    let collapsed = one_line(command);
     let (start, end) = gates
         .iter()
         .flat_map(|g| {
@@ -1661,16 +1662,12 @@ pub(crate) fn window(text: &str, start: usize, end: usize) -> String {
     out
 }
 
-fn collapse(command: &str) -> String {
-    command.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 /// The ref an override names a row by: `<agent>:` and the first 8 hex of the
 /// SHA-256 of the command with its whitespace runs collapsed, so a command
 /// copied with different spacing keeps its ref.
 pub(crate) fn short_ref(agent: &str, command: &str) -> String {
     use sha2::{Digest, Sha256};
-    let digest = crate::integrity::hex_lower(&Sha256::digest(collapse(command).as_bytes()));
+    let digest = crate::integrity::hex_lower(&Sha256::digest(one_line(command).as_bytes()));
     format!("{agent}:{}", &digest[..8])
 }
 
@@ -1733,7 +1730,7 @@ mod tests {
     }
 
     fn shown(command: &str, gates: &[&str]) -> Option<String> {
-        let gates: Vec<String> = gates.iter().map(|g| collapse(g)).collect();
+        let gates: Vec<String> = gates.iter().map(|g| one_line(g)).collect();
         matched(command, &compile(&[]).unwrap(), &gates, None)
     }
 

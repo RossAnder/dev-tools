@@ -3,7 +3,8 @@
 //! Owns:
 //!   - `strict_read_check` — the crate-wide `--strict-read` existence gate
 //!   - `read_toml` — parse-only TOML reader
-//!   - `read_toml_reason` — the same read, failing with a one-line reason
+//!   - `read_toml_reason` — the same read, failing with a one-line reason;
+//!     `parse_toml_reason` takes text already read
 //!   - `read_toml_str` / `read_doc_borrowed` — borrowed-lifetime fast-path
 //!   - `read_json_arg` / `read_json_value_from_arg` — `-` stdin sentinel
 //!   - `read_flag_file` / `strip_flag_text` — a `-file` flag's text, less
@@ -40,6 +41,7 @@ use std::io::{BufRead, IsTerminal, Read, Write};
 use std::path::{Component, Path, PathBuf, Prefix};
 use toml::Value as TomlValue;
 
+use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::{IntegrityOpts, hex_lower, sidecar_path};
 
@@ -642,13 +644,18 @@ fn parse_toml_source(path: &Path, source: &str) -> Result<TomlValue> {
 /// is one line, where `read_toml`'s spans a source excerpt and a caret.
 pub(crate) fn read_toml_reason(path: &Path) -> std::result::Result<TomlValue, String> {
     let source = fs::read_to_string(path).map_err(|e| format!("unreadable: {e}"))?;
-    toml::from_str(&source).map_err(|e| parse_reason(&source, &e))
+    parse_toml_reason(&source).map(TomlValue::Table)
+}
+
+/// A TOML document from text already read, failing with a one-line reason.
+pub(crate) fn parse_toml_reason(source: &str) -> std::result::Result<toml::Table, String> {
+    toml::from_str(source).map_err(|e| parse_reason(source, &e))
 }
 
 /// The line number is recomputed from the span, since the error's `Display`
 /// is the multi-line form.
 fn parse_reason(source: &str, e: &toml::de::Error) -> String {
-    let message = e.message().split_whitespace().collect::<Vec<_>>().join(" ");
+    let message = one_line(e.message());
     match e.span().and_then(|span| source.get(..span.start)) {
         Some(before) => {
             let line = before.matches('\n').count() + 1;

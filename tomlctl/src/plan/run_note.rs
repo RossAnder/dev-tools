@@ -18,6 +18,7 @@ use toml::value::Datetime;
 use super::schema::{
     CheckResult, CheckRun, Deviation, NoteBlock, ProposedHandover, Source, Tangential,
 };
+use crate::convert::one_line;
 
 const INFO_STRING: &str = "toml run-note";
 
@@ -239,12 +240,8 @@ fn prose_tangential(lines: &[&str]) -> Vec<Tangential> {
 }
 
 fn read_block(body: &str) -> Result<BlockFields, String> {
-    let table: Table = toml::from_str(body).map_err(|e| {
-        format!(
-            "the block is not valid TOML: {}",
-            e.message().split_whitespace().collect::<Vec<_>>().join(" ")
-        )
-    })?;
+    let table: Table = toml::from_str(body)
+        .map_err(|e| format!("the block is not valid TOML: {}", one_line(e.message())))?;
     let mut fields = BlockFields::default();
     for (key, value) in &table {
         match key.as_str() {

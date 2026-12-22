@@ -12,13 +12,13 @@ use serde_json::{Map, Value as JsonValue, json};
 use toml::value::Datetime;
 use toml::{Table, Value};
 
-use crate::convert::json_to_toml;
+use crate::convert::{json_to_toml, one_line};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::generated::{PathGlobs, canonical_path, is_folder};
+use crate::generated::{PathGlobs, PathKind, canonical_path, path_kind};
 use crate::integrity::IntegrityOpts;
 use crate::io::{
-    OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional, read_toml,
-    repo_or_cwd_root,
+    OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional,
+    parse_toml_reason, read_toml, repo_or_cwd_root, schema_seed,
 };
 use crate::plan::claims::{escapes, overlaps_folded};
 use crate::tasks::schema::normal_path;
@@ -82,9 +82,7 @@ pub(crate) fn load(root: &Path) -> Result<Vec<Owner>, String> {
         Err(e) => return Err(e.to_string()),
     };
     crate::layout::check_store_path(&path).map_err(|e| format!("{e:#}"))?;
-    let doc: Table = toml::from_str(&text)
-        .map_err(|e| e.to_string().lines().next().unwrap_or_default().to_string())?;
-    entries(root, &doc)
+    entries(root, &parse_toml_reason(&text)?)
 }
 
 /// The entries bearing on any of `files`, files or folders: those whose owner
@@ -157,18 +155,26 @@ fn write_rows(
 /// once, and a path that names nothing gives none.
 pub(crate) fn path_globs<'a>(root: &Path, files: impl IntoIterator<Item = &'a str>) -> Vec<String> {
     let mut globs = Vec::new();
+    let mut add = |glob: String| {
+        if !globs.contains(&glob) {
+            globs.push(glob);
+        }
+    };
     for file in files {
         let path = canonical_path(file);
         if path.is_empty() {
             continue;
         }
-        let mut glob = globset::escape(&path);
+        let glob = globset::escape(&path);
         // Asked of the path as given, whose trailing slash marks a folder.
-        if is_folder(root, &normal_path(file)) {
-            glob.push_str("/**");
-        }
-        if !globs.contains(&glob) {
-            globs.push(glob);
+        match path_kind(root, &normal_path(file)) {
+            PathKind::File => add(glob),
+            PathKind::Folder => add(format!("{glob}/**")),
+            // A guessed folder may yet be created as an extensionless file.
+            PathKind::GuessedFolder => {
+                add(glob.clone());
+                add(format!("{glob}/**"));
+            }
         }
     }
     globs
@@ -305,11 +311,12 @@ fn mutate(
 ) -> Result<()> {
     ensure_process_root(root)?;
     let today = crate::time::today_toml_date()?;
-    let mut seed = Table::new();
-    seed.insert("schema_version".into(), Value::Integer(SCHEMA_VERSION));
-    seed.insert("last_updated".into(), Value::Datetime(today));
-    seed.insert(LAST_ID.into(), Value::Integer(0));
-    let on_missing = OnMissing::Create(Value::Table(seed));
+    let mut seed = schema_seed()?;
+    if let Some(table) = seed.as_table_mut() {
+        table.insert("schema_version".into(), Value::Integer(SCHEMA_VERSION));
+        table.insert(LAST_ID.into(), Value::Integer(0));
+    }
+    let on_missing = OnMissing::Create(seed);
     mutate_doc_conditional(&root.join(STORE), false, integrity, on_missing, |doc| {
         edit(doc, today)?;
         if let Some(doc) = doc.as_table_mut() {
@@ -526,10 +533,6 @@ fn id_number(id: &str) -> Option<i64> {
     digits.parse().ok()
 }
 
-fn one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 fn concern_key(concern: &str) -> String {
     one_line(concern).to_lowercase()
 }
@@ -681,6 +684,26 @@ added = 2026-02-01
             let hit = !touched(&owners, &[entry.to_string()]).is_empty();
             assert_eq!(hit, expected, "{entry}");
         }
+    }
+
+    #[test]
+    fn path_globs_of_an_absent_extensionless_path_touch_it_as_file_or_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let globs = path_globs(root, ["bin/tool"]);
+        assert_eq!(globs, ["bin/tool", "bin/tool/**"]);
+        assert_eq!(path_globs(root, ["bin/tool/"]), ["bin/tool/**"]);
+
+        fs::create_dir_all(root.join("bin")).unwrap();
+        fs::write(root.join("bin/tool"), "").unwrap();
+        assert!(PathGlobs::new(root, &globs).unwrap().touches("bin/tool"));
+        assert_eq!(path_globs(root, ["bin/tool"]), ["bin/tool"]);
+
+        fs::remove_file(root.join("bin/tool")).unwrap();
+        fs::create_dir(root.join("bin/tool")).unwrap();
+        let held = PathGlobs::new(root, &globs).unwrap();
+        assert!(held.touches("bin/tool") && held.touches("bin/tool/a.rs"));
+        assert_eq!(path_globs(root, ["bin/tool"]), ["bin/tool/**"]);
     }
 
     #[test]

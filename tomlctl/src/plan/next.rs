@@ -237,11 +237,12 @@ fn step(
         return Ok(Some(("reproduce", None)));
     }
     // The drain reruns the reproduce check after a reproduce or gate fix round,
-    // before any settle or gate. A gate run since the round means the check
-    // found no unit left and the engine went on to the gate.
+    // or the duplicate check's fix rows, before any settle or gate. A gate run
+    // since then means the check found no unit left and the engine went on.
     let fix_round = [
         format!("reproduce {milestone} round "),
         format!("gate {milestone} round "),
+        format!("duplicates {milestone}: "),
     ]
     .iter()
     .filter_map(|prefix| latest_added(tasks, &refs, Some(prefix)))

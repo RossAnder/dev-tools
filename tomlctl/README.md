@@ -575,7 +575,7 @@ Feature meanings:
 | `agents_guard` | `agents guard` denies a tree copy or a barred read from a PreToolUse hook, and `agents audit --read-prefix` reports a recursive search rooted at or above a barred location |
 | `owners` | `owners add` / `remove` / `list` — the project's `.claude/owners.toml` record of which file or directory holds the one implementation of a concern; `owners list --touching <PATH>` keeps the entries bearing on a path |
 | `finding_owner` | a finding may carry `owner` and `owner_concern`, and `review reconcile` appends the owner record entry when it resolves one |
-| `plan_spec_no_precedent` | `plan check` warns `plan/spec-no-precedent` on a `lite` or `deep` task of an unapproved plan that names no precedent |
+| `plan_spec_no_precedent` | `plan check` warns `plan/spec-no-precedent` on a `lite` or `deep` task that names no precedent, in an unapproved plan or in a milestone an open `elaborate:<id>` run holds |
 | `review_flow_at` | the catalogue's `apply_when` key `flow_at` makes a lens owed a cell or a waiver on a flow-bound code run at that depth and above |
 | `review_flow_base` | a finder's assignment on a flow's run carries `flow_base`, the commit the flow's work started from |
 | `survey_test_lines` | a health signal's `test_lines` detect key also raises it on test lines per 1000 production lines |

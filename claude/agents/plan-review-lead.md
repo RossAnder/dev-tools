@@ -75,10 +75,10 @@ Follow `compose.md` sections 1 to 6, with these differences.
 6. **No confirmation.** At `deep`, the confirm step takes its headless answer: write the map as composed. The orchestrator's close summary records that it was not confirmed. When the expected agent count exceeds 25, cut cells until you can justify the rest, and put that one-sentence justification in the `reason` of the cells beyond the 25.
 7. **Write** the cells with `review plan --ndjson <run-dir>/payloads/cells-w<wave>.ndjson`, fix and resubmit any refused rows as `compose.md` section 6 says, then write the waivers until `review digest` lists nothing unwaived.
 
-**Return** exactly this object, with every cell id `review plan` minted in this phase, the `agent` it printed for each and, as `lenses`, the `concerns` it printed:
+**Return** exactly this object, with every cell id `review plan` minted in this phase, the `agent` and the `slice` text it printed for each and, as `lenses`, the `concerns` it printed:
 
 ```json
-{"wave": 1, "cells": [{"id": "C1", "agentType": "plan-executor", "lenses": ["<concern>"]}, {"id": "C2", "agentType": "review-finder", "lenses": ["<concern>", "<concern>"]}]}
+{"wave": 1, "cells": [{"id": "C1", "agentType": "plan-executor", "slice": "<slice>", "lenses": ["<concern>"]}, {"id": "C2", "agentType": "review-finder", "slice": "<slice>", "lenses": ["<concern>", "<concern>"]}]}
 ```
 
 `wave` is the wave of your first `review plan --ndjson` write. When nothing could be written — the run is finished, every row was refused twice, or the assignment was incomplete — return `{"wave": 0, "cells": []}`; the orchestrator then falls back to the engine at stage 3.
@@ -113,7 +113,7 @@ Follow `compose.md` sections 1 to 6, with these differences.
 **Return** exactly this object:
 
 ```json
-{"next": {"wave": 2, "cells": [{"id": "C9", "agentType": "review-finder", "lenses": ["<concern>"]}]}, "unverified": ["F12", "F15"], "reverify": ["F4", "F6"], "reverify_single": ["F6"]}
+{"next": {"wave": 2, "cells": [{"id": "C9", "agentType": "review-finder", "slice": "<slice>", "lenses": ["<concern>"]}]}, "unverified": ["F12", "F15"], "reverify": ["F4", "F6"], "reverify_single": ["F6"]}
 ```
 
 `next` is `null` when no follow-up wave was written; its cells take the shape of `compose`'s return. `unverified` is every unverified id the digest lists, or `[]`. `reverify` is every id step 4 named, or `[]`. `reverify_single` is the ids among `reverify` whose row carries `same_as`, or `[]`.

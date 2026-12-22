@@ -1517,317 +1517,6 @@ fn capabilities_global_flags_lists_every_output_flag() {
     }
 }
 
-/// The `features` array advertises the whole feature vocabulary. The expected
-/// list duplicates the names from `cli::FEATURES` deliberately — if the const
-/// drifts (a feature removed or renamed), this test fails rather than
-/// silently shipping a half-advertised capability set.
-#[test]
-fn capabilities_features_contains_every_plan_feature() {
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .arg("capabilities")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    let v: serde_json::Value = serde_json::from_str(stdout.trim())
-        .unwrap_or_else(|e| panic!("capabilities stdout must parse as JSON: {e}"));
-    let features = v
-        .get("features")
-        .and_then(|f| f.as_array())
-        .expect("`features` must be a JSON array");
-    let features: Vec<&str> = features.iter().filter_map(|e| e.as_str()).collect();
-
-    // Exhaustive list duplicated from cli::FEATURES — drift between the
-    // two is caught here in review.
-    let expected = [
-        "count_distinct",
-        "raw",
-        "lines",
-        "capabilities",
-        "error_format_json",
-        "strict_read",
-        "dry_run",
-        "agent_context", // capabilities .commands flag schema
-        // The flow / json subcommand cluster.
-        "flow_resolve",
-        "flow_active",
-        "flow_doctor",
-        "flow_list",
-        "json_ops",
-        // Repo-scoped capture log: the `backlog` subcommand cluster.
-        "backlog_capture", // the `add` verb
-        "backlog_add_many",
-        "backlog_check",
-        "backlog_cluster",
-        "backlog_compact",
-        "backlog_evidence",
-        "backlog_list",
-        "backlog_show",
-        "backlog_relate",
-        "backlog_triage",
-        "backlog_triage_expect", // `triage --expect-status`
-        "backlog_reconcile",
-        // Per-flow task DAG store: the `tasks` subcommand cluster.
-        "tasks_add",
-        "tasks_add_many",
-        "tasks_update",
-        "tasks_remove",
-        "tasks_show",
-        "tasks_list",
-        "tasks_edges",
-        "tasks_ready",
-        "tasks_closure",
-        "tasks_check",
-        "tasks_snapshot",
-        // Hook-written agent lifecycle store: the `agents` subcommand cluster.
-        "agents_record",
-        "agents_list",
-        // Repo-scoped input store: the `inputs` subcommand cluster.
-        "inputs",
-        // Per-op `expect` precondition and `--on-stale` on `items apply`.
-        // Regex sweep over tracked files and the ledger verbs built on it.
-        "sweep",
-        "output_options", // the root's global output flags
-        // Write ergonomics.
-        "auto_last_updated",
-        "multi_id",
-        // Output shaping.
-        "path_wildcard",
-        "rows_header",
-        "global_where",
-        "array_predicates",
-        "max_chars",
-        "omit",
-        "template_width",
-        "list_limited",
-        // Field flags and schema-aware writes.
-        "field_flags",
-        "multi_set",
-        "context_updated_stamp",
-        "id_high_water",
-        // Task and backlog conveniences.
-        "show_absent",
-        "update_ref",
-        "backlog_check_batch",
-        // Vocabulary recovery.
-        "suggestions",
-        // The review store: the `review` subcommand cluster.
-        "review_store",
-        "review_survey",
-        "review_cells",
-        "review_add",
-        "review_verdict",
-        "review_resolve",
-        "review_digest",
-        "review_triage",
-        "review_stats",
-        "review_catalogue",
-        "review_schema",
-        "review_apply",
-        "review_targets",
-        "review_plan_outcomes",
-        "review_run_list",
-        // Agent ergonomics: prose payloads, batch writes, consistent reads.
-        "regex_unicode",
-        "template_escapes",
-        "text_view",
-        "relaxed_refusals",
-        "items_get_multi",
-        "list_grep",
-        "reconcile_counts",
-        "toml_records",
-        "tasks_update_batch",
-        "backlog_triage_batch",
-        "backlog_get",
-        "backlog_edit",
-        "backlog_next",
-        "backlog_focus",
-        "backlog_tier",
-        "backlog_datetime_stamps",
-        "owned_store_guard",
-        // The plan store: the `plan` subcommand cluster.
-        "plan_store",
-        // The execution engine's task and plan surface.
-        "task_status_parked",
-        "tasks_ready_milestone",
-        "premise_probes_scoped",
-        "premise_probe_record",
-        "plan_drift_uncommitted",
-        "plan_view_writes_build",
-        // Review run bounds, run read-back, rule-outs and duplicate links.
-        "review_run_head",
-        "review_run_show",
-        "review_ruled_out",
-        "review_same_as_link",
-        // Native apply of review findings through a flow's task store.
-        "tasks_finding_links",
-        "review_schedule",
-        "review_reconcile",
-        "review_anchor",
-        "review_reproduce",
-        "review_stats_apply",
-        // Findings blocked on what they lack, and the verbs that answer a block.
-        "review_blocked_on",
-        "review_settle",
-        "review_triage_answer",
-        // Fix files on findings, author-addressed plan findings, digest arrays
-        // on request, the add dry run and checker reproductions.
-        "review_fix_files",
-        "review_addressed",
-        "review_digest_with",
-        "review_add_dry_run",
-        "review_reproduce_checker",
-        // Accept-check owners, the milestone reproduce check, gate probes, the
-        // engine's emit verbs and the worker command audit.
-        "accept_run_by",
-        "reproduce_status_milestone",
-        "gate_probes",
-        "plan_emit",
-        "agents_audit",
-        "plan_emit_lane_check",
-        "plan_emit_commit_paths",
-        "effect_mark",
-        "plan_run_gate_blocks",
-        "milestone_schedule",
-        // Plan records in the snapshot, run records, authored files, agent
-        // usage and single-finding reads.
-        "snapshot_plan_records",
-        "plan_run_records",
-        "plan_run_visual",
-        "plan_close",
-        "authored_files",
-        "agent_usage",
-        "review_finding_read",
-        // Decision classes on questions, the UI look records and the plan-ledger
-        // inputs.
-        "decision_class",
-        "ui_look",
-        "inputs_plan_ledger",
-        // Mid-run worker requests and the generator config.
-        "plan_request",
-        "generated_config",
-        // Review cell proposals, the plan ceiling, escalations and yield
-        // stats.
-        "review_propose_kinds",
-        "review_plan_ceiling",
-        "review_escalations",
-        "review_stats_yield",
-        // Milestone A harness gates, handovers, run-note sources and plan digests.
-        "gate_base_rerun",
-        "gate_accept",
-        "gate_list_after_round",
-        "worker_build_check",
-        "baseline_gates",
-        "launch_args_builds",
-        "handover_blocks",
-        "drift_affected_decisions",
-        "run_note_sources",
-        "review_plan_digest",
-        // `plan decide --new` and its `updated` list.
-        "plan_decide_new",
-        // `review schedule --max-findings` and the dry run's `tasks` rows.
-        "review_schedule_tasks",
-        // Folder entries, gate-block refusals, run verbs, query fallbacks,
-        // review verbs and the one-call feature check.
-        "path_folder_entries",
-        "lane_check_preflight",
-        "gate_blocks_strict",
-        "plan_records_new",
-        "handover_reopen",
-        "run_report_include",
-        "tasks_show_auto_with",
-        "header_fallback",
-        "tasks_update_echo",
-        "tasks_update_dry_run",
-        "review_same_as_advisory",
-        "review_schedule_constraint",
-        "tasks_show_ref",
-        "capabilities_require",
-        // Gate runs, the base tree, apply picks, request writes, tracked-store
-        // reports, commit notes and the next-step printout.
-        "gate_metadata",
-        "gate_narrow",
-        "gate_reap",
-        "gate_base",
-        "review_apply_digest_refresh",
-        "review_converted_from",
-        "review_apply_picks",
-        "plan_request_writes",
-        "report_tracked_stores",
-        "plan_emit_commit_notes",
-        "plan_next",
-        // The gates config, the runner module and the verbs built on it.
-        "gates_config",
-        "gate_runner",
-        "gate_extract",
-        "gate_run_list",
-        "gate_base_overlay",
-        "plan_gate_proofs",
-        "plan_task_check",
-        "plan_view_latest_holder",
-        "plan_request_declared_configs",
-        "flow_tracking",
-        "commit_paths_stage",
-        "audit_ref",
-        "drift_stale_stamps",
-        "milestone_before",
-        "gate_resume",
-        "gate_progress",
-        "transient_scope",
-        "rerun_budget",
-        "dotnet_proofs",
-        "wrapper_runners",
-        "narrow_owned",
-        "closing_run",
-        "task_expected_s",
-        "plan_progress",
-        "plan_drain",
-        "review_flow_bounds",
-        "report_kept_transcripts",
-        "backlog_rows",
-        "backlog_seen",
-        "backlog_directions",
-        "backlog_touching",
-        "milestone_serves",
-        "milestone_drop",
-        "review_unreviewed",
-        "plan_checkpoint",
-        "gate_standing",
-        "handover_review_edits",
-        "ui_describe",
-        "relative_transcripts",
-        "audit_read_paths",
-        "agents_guard",
-        // The project's owner record: the `owners` subcommand cluster.
-        "owners",
-        // Owner-carrying findings and task notes, the missing-precedent warning,
-        // the flow-bound review keys, the test line measure and launch conflicts.
-        "finding_owner",
-        "plan_spec_no_precedent",
-        "review_flow_at",
-        "review_flow_base",
-        "survey_test_lines",
-        "launch_conflicts",
-        "tasks_owner_notes",
-        // `plan next` naming the duplicate check owed before a milestone's gate.
-        "plan_next_duplicates",
-    ];
-    for name in expected {
-        assert!(
-            features.contains(&name),
-            "expected feature `{name}` in capabilities output; got {features:?}"
-        );
-    }
-    assert_eq!(
-        features.len(),
-        expected.len(),
-        "feature count drift: expected {} entries, got {} ({features:?})",
-        expected.len(),
-        features.len()
-    );
-}
-
 /// The expected `version` is a literal, not a read of Cargo.toml: the pin is
 /// what makes a semver bump a deliberate two-sided edit. Bump both in lockstep.
 #[test]
@@ -2281,12 +1970,11 @@ fn capabilities_omits_hidden_arguments() {
 
 // ---------------------------------------------------------------------------
 // README ↔ `capabilities` feature-vocabulary parity. The vocabulary is
-// transcribed in three places besides `cli::FEATURES`: the sample
-// `capabilities` stdout block in tomlctl/README.md, that file's "Feature
-// meanings" table, and the `expected` array above. Only the array was gated,
-// and it gates against the binary, so either README copy could drift with the
-// suite green. Both parsers below assert a non-zero yield — a parse that
-// silently matches nothing is a gate that passes while checking nothing.
+// transcribed in two places besides `cli::FEATURES`, both gated here against
+// the binary: the sample `capabilities` stdout block in tomlctl/README.md and
+// that file's "Feature meanings" table. Both parsers below assert a non-zero
+// yield — a parse that silently matches nothing is a gate that passes while
+// checking nothing.
 // ---------------------------------------------------------------------------
 
 fn readme_markdown() -> String {
@@ -2359,9 +2047,8 @@ fn reject_vacuous(names: Vec<String>, source: &str) -> Vec<String> {
 }
 
 /// Both README transcriptions of the feature vocabulary agree with the set the
-/// binary advertises. Without this the sample-output block and the table can
-/// each drift silently: only `capabilities_features_contains_every_plan_feature`
-/// is gated, and it reads the binary, never the README.
+/// binary advertises, and the binary advertises no name twice, which a set
+/// comparison alone would hide.
 #[test]
 fn readme_feature_transcriptions_match_capabilities_features() {
     let out = Command::cargo_bin("tomlctl")
@@ -2373,7 +2060,7 @@ fn readme_feature_transcriptions_match_capabilities_features() {
     let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
     let v: serde_json::Value = serde_json::from_str(stdout.trim())
         .unwrap_or_else(|e| panic!("capabilities stdout must parse as JSON: {e}"));
-    let advertised: std::collections::BTreeSet<String> = v
+    let advertised_names: Vec<String> = v
         .get("features")
         .and_then(|f| f.as_array())
         .expect("`features` must be a JSON array")
@@ -2382,8 +2069,14 @@ fn readme_feature_transcriptions_match_capabilities_features() {
         .map(str::to_string)
         .collect();
     assert!(
-        !advertised.is_empty(),
+        !advertised_names.is_empty(),
         "`tomlctl capabilities` advertised 0 features; stdout:\n{stdout}"
+    );
+    let advertised: std::collections::BTreeSet<String> = advertised_names.iter().cloned().collect();
+    assert_eq!(
+        advertised.len(),
+        advertised_names.len(),
+        "`tomlctl capabilities` advertises a feature name more than once: {advertised_names:?}"
     );
 
     let markdown = readme_markdown();

@@ -286,13 +286,14 @@ fn refuse_sealed(store: &Store, cell: &Cell) -> Result<()> {
             f.cell == cell.id && f.run == cell.run && f.status() != FindingStatus::Superseded
         })
         .map(|f| {
-            let severity = f.text("severity");
-            json!({
-                "id": f.id,
+            let row = json!({
                 "kind": f.kind.as_str(),
-                "severity": severity,
+                "severity": f.text("severity"),
                 "route": f.route.unwrap_or(Route::Unrouted).as_str(),
-            })
+                "summary": f.summary,
+                "same_as": f.same_as,
+            });
+            cell_return_entry(Some(&f.id), &row)
         })
         .collect();
     let ids: Vec<&str> = findings.iter().filter_map(|f| f["id"].as_str()).collect();
@@ -859,8 +860,8 @@ fn finish_row(
     Ok(JsonValue::Object(row))
 }
 
-/// The `{id, kind, severity, route}` entry of the cell-return object, with
-/// `same_as: true` when the row names one; a dry run has no `id` to give.
+/// The `{id, kind, severity, route, summary}` entry of the cell-return object,
+/// with `same_as: true` when the row names one; a dry run has no `id` to give.
 fn cell_return_entry(id: Option<&str>, row: &JsonValue) -> JsonValue {
     let mut entry = Map::new();
     if let Some(id) = id {
@@ -872,6 +873,7 @@ fn cell_return_entry(id: Option<&str>, row: &JsonValue) -> JsonValue {
         row.get("severity").cloned().unwrap_or(JsonValue::Null),
     );
     entry.insert("route".into(), row["route"].clone());
+    entry.insert("summary".into(), row["summary"].clone());
     if row
         .get("same_as")
         .and_then(JsonValue::as_str)
@@ -885,6 +887,21 @@ fn cell_return_entry(id: Option<&str>, row: &JsonValue) -> JsonValue {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_cell_return_entry_carries_the_summary() {
+        let row = json!({"kind": "cleanup", "route": "checker", "summary": "a stale name"});
+        assert_eq!(
+            cell_return_entry(Some("F1"), &row),
+            json!({
+                "id": "F1",
+                "kind": "cleanup",
+                "severity": null,
+                "route": "checker",
+                "summary": "a stale name",
+            })
+        );
+    }
 
     const PLAN: &str = "# Plan\n\n## Tasks\n\n### 4. Add the export verb [M]\n\
         - **Acceptance**: `cargo test --test export_cli`\n\n```toml\n# not a heading\n```\n\

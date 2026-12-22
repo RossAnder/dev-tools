@@ -20,6 +20,7 @@ use toml::Value as TomlValue;
 use super::schema::{
     self, ARRAY_BACKLOG, ARRAY_COMPACTED, DETAIL_FIELDS, FIELD_EVIDENCE, FIELD_ID,
 };
+use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::items_array;
 
@@ -117,7 +118,7 @@ pub(crate) fn resolve_id(doc: &TomlValue, id: &str) -> Result<String> {
 /// Whitespace in the summary is folded so a multi-line one cannot push the
 /// prose out of the caption line.
 pub(crate) fn marker_text(id: &str, summary: &str, ignored: Option<bool>) -> String {
-    let caption = summary.split_whitespace().collect::<Vec<_>>().join(" ");
+    let caption = one_line(summary);
     let policy = match ignored {
         Some(true) => {
             "Files here are git-ignored; publish one deliberately with `git add -f\n\

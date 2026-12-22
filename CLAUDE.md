@@ -10,7 +10,7 @@ git config core.hooksPath .githooks
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
 
-`.githooks/pre-commit` says what a commit is checked for and which staged paths trigger each check, and a blocked commit prints what to fix or rerun. Its cargo steps test the working tree, not the staged snapshot.
+`.githooks/pre-commit` says what a commit is checked for and which staged paths trigger each check, and a blocked commit prints what to fix or rerun. Its cargo steps test the working tree, not the staged snapshot. A tomlctl version bump or a dependency change needs the refreshed root `Cargo.lock` in the same commit, so a plan task that makes one lists `Cargo.lock` in its files: the workspace clippy step runs `--locked` and fails without it.
 
 `scripts/gate-stamp.sh` holds those cargo steps and the stamps that let the hook skip a step already passed on an unchanged tree. Before a train of commits over one tree, run `bash scripts/gate-stamp.sh run` once. A plan in this repo writes each milestone gate that is one of these steps as `bash scripts/gate-stamp.sh run <id>`, one id per gate command and never the step's raw cargo command, so a passing gate leaves the stamp that lets the milestone commit's hook skip that step. `.claude/gates.toml` declares this repository's gates for the engines (format in `claude/skills/tomlctl/references/gates-config.md`). `--no-verify` is never the answer: it skips the shared-block verifier and the sidecar check too.
 
@@ -36,11 +36,11 @@ A bucket's model and reasoning effort live **only** in the agent frontmatter (`m
 
 ## Review
 
-`/review` (code), `/optimise` (performance) and `/review-plan` (a flow's plan) find and verify problems and leave the choice of what to fix to the user. The `review-engine` skill owns the procedure, `review-method` what every review agent follows, and `review-lenses` the lens catalogue and a project's own layer over it. Review stores are written only through `tomlctl review` (`claude/skills/tomlctl/references/review.md`). The review agents sit outside the `lite`/`deep` buckets, but the bucket rules above hold for them.
+`/review` (code), `/optimise` (performance) and `/review-plan` (a flow's plan) find and verify problems. The choice of what to fix is the user's, except that `/review-plan` applies its mechanical and cited edits to a plan not yet approved without asking, and lists them. The `review-engine` skill owns the procedure, `review-method` what every review agent follows, and `review-lenses` the lens catalogue and a project's own layer over it. Review stores are written only through `tomlctl review` (`claude/skills/tomlctl/references/review.md`). The review agents sit outside the `lite`/`deep` buckets, but the bucket rules above hold for them.
 
 ## Planning
 
-`/plan` authors a plan with the user, up to its approval, and `/implement` then runs it. The `plan-engine` skill owns the procedure. A plan is authored in an attended session only, and its records are written only through `tomlctl plan` and `tomlctl tasks` (`claude/skills/tomlctl/references/plan.md`), never by hand. `/plan <slug> --elaborate <id>` elaborates a deferred milestone of an approved plan, in a second session if `/implement` is running.
+`/plan` authors a plan with the user, up to its approval, and `/implement` then runs it. The `plan-engine` skill owns the procedure. A plan is authored in an attended session only, and its records are written only through `tomlctl` verbs, never by hand: `tomlctl plan` and `tomlctl tasks` (`claude/skills/tomlctl/references/plan.md`), `tomlctl review apply` for a plan review's edits and `tomlctl review schedule` for fix tasks. `/plan <slug> --elaborate <id>` elaborates a deferred milestone of an approved plan, in a second session if `/implement` is running.
 
 ## Implement
 

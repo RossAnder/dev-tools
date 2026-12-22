@@ -1,6 +1,7 @@
 //! `review plan --ndjson`: validating cell rows and minting them as a wave.
 
 use super::propose::*;
+use super::slicing::common_dir;
 use super::*;
 
 // ------------------------------------------------------------ append
@@ -235,13 +236,19 @@ pub(super) fn append(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
 
     let after = store::load(&target.path, &read)?;
     let accounting = coverage_accounting(&root, &after, &run_id, flow_bound(target))?;
-    let cells: Vec<JsonValue> = ids
+    let written: Vec<&store::Cell> = ids
         .iter()
         .filter_map(|id| after.cells.iter().find(|c| c.id == *id))
-        .map(|c| {
+        .collect();
+    let slices: Vec<&[String]> = written.iter().map(|c| c.slice.as_slice()).collect();
+    let cells: Vec<JsonValue> = written
+        .iter()
+        .zip(slice_texts(&slices))
+        .map(|(c, slice)| {
             json!({
                 "id": c.id,
                 "agent": c.agent,
+                "slice": slice,
                 "concerns": c.concerns,
                 "pass": c.pass.unwrap_or(1),
                 "facets": c.facets,
@@ -262,6 +269,33 @@ pub(super) fn append(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
         envelope["ceiling_override"] = json!(true);
     }
     print_json_compact(&envelope)
+}
+
+/// A short name for each slice of one wave: its only entry, else the folder
+/// holding every entry, else the first entry and `+N` for the rest. Different
+/// slices sharing a folder take the last form, since the folder would not tell
+/// them apart.
+fn slice_texts(slices: &[&[String]]) -> Vec<String> {
+    let folders: Vec<String> = slices.iter().map(|s| common_dir(s)).collect();
+    slices
+        .iter()
+        .zip(&folders)
+        .map(|(slice, folder)| match slice {
+            [] => String::new(),
+            [only] => only.clone(),
+            [first, rest @ ..] => {
+                let shared = slices
+                    .iter()
+                    .zip(&folders)
+                    .any(|(other, f)| f == folder && other.len() > 1 && other != slice);
+                if folder.is_empty() || shared {
+                    format!("{first} +{}", rest.len())
+                } else {
+                    format!("{folder}/")
+                }
+            }
+        })
+        .collect()
 }
 
 /// One `ceiling_overrides` entry: the wave that went past the ceiling and the
@@ -348,4 +382,47 @@ fn replayed_wave(store: &Store, run: &str, ready: &[JsonValue]) -> Option<(Vec<S
     stored.sort();
     incoming.sort();
     (stored == incoming).then(|| (cells.iter().map(|c| c.id.clone()).collect(), wave))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn texts(slices: &[&[&str]]) -> Vec<String> {
+        let owned: Vec<Vec<String>> = slices
+            .iter()
+            .map(|s| s.iter().map(ToString::to_string).collect())
+            .collect();
+        let borrowed: Vec<&[String]> = owned.iter().map(Vec::as_slice).collect();
+        slice_texts(&borrowed)
+    }
+
+    #[test]
+    fn a_slice_is_named_by_its_entry_its_folder_or_its_first_entry() {
+        let review: &[&str] = &["src/review/add.rs", "src/review/cells/append.rs"];
+        assert_eq!(
+            texts(&[
+                &["src/lib.rs"],
+                review,
+                review,
+                &["CLAUDE.md", "src/io.rs", "src/lib.rs"],
+                &["edit-a", "edit-b"],
+            ]),
+            [
+                "src/lib.rs",
+                "src/review/",
+                "src/review/",
+                "CLAUDE.md +2",
+                "edit-a +1"
+            ]
+        );
+    }
+
+    #[test]
+    fn two_slices_of_one_folder_are_told_apart() {
+        assert_eq!(
+            texts(&[&["src/a.rs", "src/b.rs"], &["src/c.rs", "src/d.rs"]]),
+            ["src/a.rs +1", "src/c.rs +1"]
+        );
+    }
 }

@@ -30,11 +30,7 @@ pub(super) fn generated_output_findings(tasks: &Store, root: &Path) -> Vec<Findi
         .iter()
         .filter(|row| row.status == Status::Pending)
     {
-        let deferred = tasks
-            .milestones
-            .iter()
-            .any(|m| m.id == row.milestone && m.is_deferred());
-        if deferred {
+        if tasks.in_deferred_milestone(row) {
             continue;
         }
         for generator in generated::touched(&generators, &row.files) {

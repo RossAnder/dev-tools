@@ -52,7 +52,7 @@ Each dispatch is `pi --mode json --no-session --tools … --model … --thinking
 - `tools:` Claude names → pi names (`Read`→`read`, `Grep`→`grep`, `Glob`→`find`,
   `mcp__plugin_context7_context7__*` and `mcp__claude_ai_Context7__*` → `mcp__context7__*`);
   unmapped names are dropped.
-- `model:` / `effort:` resolve through `pi/models.toml`, so tuning stays in agent
+- `model:` / `effort:` resolve through `pi/models.json`, so tuning stays in agent
   frontmatter only, as `CLAUDE.md` requires.
 - `omitClaudeMd` → a subprocess flag that skips context files.
 

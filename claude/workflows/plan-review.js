@@ -76,6 +76,8 @@ const a = args || {}
 const signals = a.signals || {}
 const unverified = new Set()
 const waves = []
+// Finding id to summary, gathered from every wave the pipeline ran.
+const summaries = new Map()
 let audit = null
 // This script's own dispatches, incremented at each call site; each wave adds the pipeline's count.
 let agents = 0
@@ -155,7 +157,7 @@ const strings = (...keys) => Object.fromEntries(keys.map((k) => [k, STR]))
 const IDS = { type: 'array', items: STR }
 const CELL_LIST = {
   type: 'array',
-  items: { type: 'object', properties: { ...strings('id', 'agentType'), lenses: IDS }, required: ['id', 'agentType'], additionalProperties: false },
+  items: { type: 'object', properties: { ...strings('id', 'agentType', 'slice'), lenses: IDS }, required: ['id', 'agentType'], additionalProperties: false },
 }
 const WAVE = { type: 'object', properties: { wave: { type: 'integer' }, cells: CELL_LIST }, required: ['wave', 'cells'], additionalProperties: false }
 
@@ -270,7 +272,7 @@ const reverifyPrompt = (ids, wave, batch) => [
 
 const reverify = (id, wave) => caught(() => {
   agents++
-  return agent(reverifyPrompt([id], wave), { agentType: 'review-verifier', schema: a.schemas.verdict_return, label: `reverify ${id}`, phase: 'Waves' })
+  return agent(reverifyPrompt([id], wave), { agentType: 'review-verifier', schema: a.schemas.verdict_return, label: agentLabel(`reverify ${id}`, summaries.get(id)), phase: 'Waves' })
 })
 
 const reverifyBatch = (ids, wave) => caught(() => {
@@ -401,6 +403,7 @@ while (current) {
     schemas: { cell_return: a.schemas.cell_return, verdict_return: a.schemas.verdict_return },
     ledger_line: a.ledger_line,
     batch_defects: true,
+    with_summaries: true,
     ...(a.mechanical_lenses !== undefined ? { mechanical_lenses: a.mechanical_lenses } : {}),
   }))
   if (failed(ran)) {
@@ -412,6 +415,7 @@ while (current) {
   const childErrors = Array.isArray(ran.errors) ? ran.errors : []
   childErrors.forEach((e) => fail(`wave ${current.wave}: ${e}`))
   const cells = Array.isArray(ran.cells) ? ran.cells : []
+  Object.entries(ran.summaries || {}).forEach(([id, text]) => summaries.set(id, text))
   const waveAgents = Number.isInteger(ran.agents) ? ran.agents : 0
   agents += waveAgents
   const entry = { wave: current.wave, cells, verified: Number.isInteger(ran.verified) ? ran.verified : 0, agents: waveAgents, settled: false }

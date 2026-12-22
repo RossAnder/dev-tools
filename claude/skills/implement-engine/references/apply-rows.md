@@ -60,7 +60,7 @@ The exemption covers those paths and their sidecars only. Any other path under `
 
 ## Reproduce check
 
-Runs from [drain.md](drain.md), step 6, when every row of the milestone is `done` and at least one row's link carries `fixes`, before the gate ([gate.md](gate.md), step 7). A milestone where no row fixes a finding skips it and goes straight to the gate. The gate proves the build; this step asks of each fixed finding whether the failure or cleanup it describes can still occur in the working tree, so a passing gate is not the only evidence a finding is gone.
+Runs from [drain.md](drain.md), step 6, when every row of the milestone is `done` and at least one row's link carries `fixes`, before the gate ([gate.md](gate.md), step 7). A milestone where no row fixes a finding skips it and goes on by [drain.md](drain.md), step 6. The gate proves the build; this step asks of each fixed finding whether the failure or cleanup it describes can still occur in the working tree, so a passing gate is not the only evidence a finding is gone.
 
 You never run a build, a test or a gate in this conversation to settle a verdict. The verifiers judge, and where you settle one yourself you read the cited code.
 
@@ -74,13 +74,13 @@ tomlctl plan emit reproduce-units --slug <slug> --milestone <id>
 
 It prints `{"launches": [...]}`, one entry per review store the milestone's `[[finding_links]]` name. Each entry is the whole `review-pipeline` args object: `mode`, `store`, `flow`, `milestone`, `round`, `run_dir` and `units`, each unit holding `task` (the row's `ref`), `files`, `findings` (the row's `fixes`) and `route`. The verb settles what the check needs and you do not recompute it: a finding that more than one row fixes, as a reproduce fix task's finding does (below), belongs only to the highest-id row's unit; a `settles` link is never a unit, since its row brings back a proposal, not a fix; `round` is one more than the highest `round` among that store's reproductions for the flow and milestone; and `run_dir` names the round and, when the milestone links more than one store, the store.
 
-On the first check of the milestone in this invocation, call it as above, so every unit is checked. On a later pass, after a reproduce or gate fix round, add `--since-launch`: a unit is then kept only when one of its findings' latest reproduction is not `gone`, or its `files` share a path with a row the latest `implement:<id>` run dispatched.
+On the first check of the milestone in this invocation, call it as above, so every unit is checked. On a later pass, after a reproduce or gate fix round or the duplicate check's fix rows, add `--since-launch`: a unit is then kept only when one of its findings' latest reproduction is not `gone`, or its `files` share a path with a row the latest `implement:<id>` run dispatched.
 
 ```bash
 tomlctl plan emit reproduce-units --slug <slug> --milestone <id> --since-launch
 ```
 
-An empty `launches` means no unit is left: go to the gate.
+An empty `launches` means no unit is left: go on by [drain.md](drain.md), step 6, to the settle drain, the duplicate check and the gate.
 
 **Routes.** A unit whose `route` is `checker` holds only grep-decidable findings, and the pipeline settles it with pooled `review-checker` agents rather than one `review-verifier` per unit; a checker records `gone` only when the finding's cited text is absent at its anchor, with `by = "checker"`. A finding a checker leaves `unsettled` goes on to a `review-verifier` in the same launch, so a `checker` unit needs no second launch of yours. A unit whose `route` is `verifier` goes to a `review-verifier` directly.
 

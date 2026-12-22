@@ -952,6 +952,15 @@ pub fn backlog(root: &Path, args: &[&str]) -> serde_json::Value {
     })
 }
 
+pub const OWNERS_STORE: &str = ".claude/owners.toml";
+
+/// The `owners` rows of the owner store under `root`.
+pub fn owner_rows(root: &Path) -> Vec<toml::Value> {
+    let text = fs::read_to_string(root.join(OWNERS_STORE)).unwrap();
+    let doc: toml::Value = toml::from_str(&text).unwrap();
+    doc["owners"].as_array().unwrap().clone()
+}
+
 /// A `git` command rooted at `dir` that ignores any repository a running git
 /// hook exported through the environment.
 pub fn git_command(dir: &Path) -> std::process::Command {
@@ -984,6 +993,41 @@ pub fn empty_commit(root: &Path, message: &str) -> String {
     };
     git(&["commit", "-q", "--allow-empty", "-m", message]);
     git(&["rev-parse", "HEAD"])
+}
+
+/// Sets the repository at `root` up to sign commits with a fresh ssh key it
+/// trusts for `email`. The key is gone once the returned dir drops; without
+/// ssh-keygen this prints a skip line and returns `None`.
+pub fn sign_commits(root: &Path, email: &str) -> Option<tempfile::TempDir> {
+    let keys = tempfile::tempdir().unwrap();
+    let key = keys.path().join("key");
+    let made = std::process::Command::new("ssh-keygen")
+        .args(["-q", "-t", "ed25519", "-N", "", "-C", "t", "-f"])
+        .arg(&key)
+        .output();
+    if !made.is_ok_and(|out| out.status.success()) {
+        eprintln!("skipping: ssh-keygen is not available");
+        return None;
+    }
+    let public = fs::read_to_string(key.with_extension("pub")).unwrap();
+    let signers = keys.path().join("signers");
+    fs::write(&signers, format!("{email} {public}")).unwrap();
+    for (name, value) in [
+        ("gpg.format", "ssh"),
+        ("user.signingKey", key.to_str().unwrap()),
+        ("gpg.ssh.allowedSignersFile", signers.to_str().unwrap()),
+    ] {
+        let out = git_command(root)
+            .args(["config", name, value])
+            .output()
+            .expect("git runs");
+        assert!(
+            out.status.success(),
+            "git config {name}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    Some(keys)
 }
 
 pub fn git_available() -> bool {

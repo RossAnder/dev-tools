@@ -48,6 +48,21 @@ export function listWorkflows(cwd: string): string[] {
  * Display only; the file name and run id stay the run's keys. */
 export const displayName = (name: string, firstPhase?: string): string => firstPhase || name;
 
+/** The phase titles a run has announced: its first and its latest. */
+export interface Stage {
+	firstPhase?: string;
+	phase?: string;
+}
+
+export function announce(stage: Stage, title: string): void {
+	stage.phase = String(title);
+	stage.firstPhase ??= stage.phase;
+}
+
+/** The display name, with the latest phase title after it when that differs from the first. */
+export const statusName = (name: string, stage: Stage): string =>
+	displayName(name, stage.firstPhase) + (stage.phase && stage.phase !== stage.firstPhase ? ` [${stage.phase}]` : "");
+
 const settle = async (run: () => unknown) => {
 	try {
 		return await run();

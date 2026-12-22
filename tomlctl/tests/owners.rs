@@ -6,9 +6,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::common;
-use common::{assert_sidecar_matches, cli, parse_json_error_envelope, sandbox};
-
-const STORE: &str = ".claude/owners.toml";
+use common::{OWNERS_STORE, assert_sidecar_matches, cli, parse_json_error_envelope, sandbox};
 
 fn owners(root: &Path, args: &[&str]) -> Value {
     let out = cli(root)
@@ -22,7 +20,7 @@ fn owners(root: &Path, args: &[&str]) -> Value {
 
 /// The error of a refused call, which must leave the store as it was.
 fn refused(root: &Path, args: &[&str]) -> Value {
-    let store = root.join(STORE);
+    let store = root.join(OWNERS_STORE);
     let before = fs::read(&store).ok();
     let out = cli(root)
         .args(["--error-format", "json", "owners"])
@@ -60,7 +58,7 @@ fn seed_two(root: &Path) {
     let out = owners(root, &["add", "--ndjson", rows.to_str().unwrap()]);
     assert_eq!(
         out,
-        json!({"ok": true, "path": STORE, "added": ["O1", "O2"], "replaced": []})
+        json!({"ok": true, "path": OWNERS_STORE, "added": ["O1", "O2"], "replaced": []})
     );
 }
 
@@ -69,7 +67,7 @@ fn add_writes_a_row_that_list_prints() {
     let (_dir, root) = sandbox();
     assert_eq!(
         owners(&root, &["list"]),
-        json!({"path": STORE, "owners": []})
+        json!({"path": OWNERS_STORE, "owners": []})
     );
     seed_two(&root);
     let rows = owners(&root, &["list"])["owners"].clone();
@@ -79,7 +77,7 @@ fn add_writes_a_row_that_list_prints() {
     assert_eq!(rows[0]["source"], "manual");
     assert_eq!(rows[1]["paths"], json!([]));
     assert_eq!(rows[1]["source"], "a review");
-    assert_sidecar_matches(&root.join(STORE));
+    assert_sidecar_matches(&root.join(OWNERS_STORE));
 }
 
 #[test]
@@ -149,7 +147,7 @@ fn remove_takes_rows_out_and_never_reuses_an_id() {
 fn remove_records_the_highest_id_when_the_store_lacks_it() {
     let (_dir, root) = sandbox();
     seed_two(&root);
-    let store = root.join(STORE);
+    let store = root.join(OWNERS_STORE);
     let text = fs::read_to_string(&store).unwrap();
     let bare = text.replace("last_id = 2\n", "");
     assert_ne!(bare, text);
@@ -187,7 +185,7 @@ fn a_bad_row_is_refused_with_nothing_written() {
             "{row}: {message}"
         );
     }
-    assert!(!root.join(STORE).exists());
+    assert!(!root.join(OWNERS_STORE).exists());
 
     seed_two(&root);
     let rows = root.join("bad.ndjson");
@@ -207,7 +205,7 @@ fn a_bad_row_is_refused_with_nothing_written() {
 fn a_malformed_row_can_be_removed_by_its_id() {
     let (_dir, root) = sandbox();
     seed_two(&root);
-    let store = root.join(STORE);
+    let store = root.join(OWNERS_STORE);
     let text = fs::read_to_string(&store).unwrap();
     let broken = text.replace("src/net", "../net");
     assert_ne!(broken, text);
@@ -225,7 +223,7 @@ fn a_malformed_row_can_be_removed_by_its_id() {
 fn list_tells_a_store_that_is_not_toml_from_a_malformed_row() {
     let (_dir, root) = sandbox();
     seed_two(&root);
-    let store = root.join(STORE);
+    let store = root.join(OWNERS_STORE);
     fs::write(&store, "x = [").unwrap();
     let err = refused(&root, &["list"]);
     assert_eq!(err["kind"], "parse", "{err}");
@@ -241,7 +239,7 @@ fn list_honours_the_read_flags() {
     assert_eq!(err["kind"], "not_found");
     assert!(listed_ids(&root, &["--verify-integrity"]).is_empty());
     seed_two(&root);
-    let store = root.join(STORE);
+    let store = root.join(OWNERS_STORE);
     let text = fs::read_to_string(&store).unwrap();
     fs::write(&store, format!("{text}\n")).unwrap();
     let err = refused(&root, &["list", "--verify-integrity"]);

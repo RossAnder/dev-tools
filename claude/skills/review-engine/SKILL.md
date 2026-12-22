@@ -150,14 +150,14 @@ Workflow({
     depth: "<depth>",
     pack_path: "<run-dir>/pack.md",
     mechanical_lenses: ["hygiene", "ripple"],
-    cells: [ { id: "C1", agentType: "review-finder", lenses: ["correctness", "type-design"] } ],
+    cells: [ { id: "C1", agentType: "review-finder", slice: "src/plan/", lenses: ["correctness", "type-design"] } ],
     schemas: { cell_return: <cell-return schema>, verdict_return: <verdict-return schema> }
   }
 })
 ```
 
 - `store` is `{ scope: "<scope>" }` for a flow-less store, and `ledger_line` is then omitted.
-- `cells` lists this wave's cells only, each with the `agent` the composed map gave it and, as `lenses`, the `concerns` `review plan` printed for it, which the agent's label shows.
+- `cells` lists this wave's cells only, each with the `agent` the composed map gave it and, as `slice` and `lenses`, the `slice` text and the `concerns` `review plan` printed for it, which the agent's label shows.
 - `mechanical_lenses` is the ids of the catalogue's `mode = "mechanical"` lenses that are not disabled, read once per run with `tomlctl review catalogue --family <family> --rows entries --where type=lens --where mode=mechanical --where disabled=false --select id --lines`; a checker may refute a cleanup row a sweeper did not write only when its lens is one of them.
 - After the launch reports `async_launched`, end your turn. Resume on the task notification.
 

@@ -330,7 +330,7 @@ fn convert_advisory_mints_routed_cleanup() {
     );
     assert_eq!(
         out["minted"],
-        json!([{"id": "F5", "kind": "cleanup", "severity": null, "route": "checker", "status": "unverified"}])
+        json!([{"id": "F5", "kind": "cleanup", "severity": null, "route": "verifier", "status": "unverified"}])
     );
 
     let f1 = repo.finding("F1");
@@ -338,7 +338,7 @@ fn convert_advisory_mints_routed_cleanup() {
     assert_eq!(text(&f1, "converted_to"), Some("F5"));
     let f5 = repo.finding("F5");
     assert_eq!(text(&f5, "kind"), Some("cleanup"));
-    assert_eq!(text(&f5, "route"), Some("checker"));
+    assert_eq!(text(&f5, "route"), Some("verifier"));
     assert_eq!(text(&f5, "status"), Some("unverified"));
     assert_eq!(text(&f5, "lens"), Some("contrarian"));
     assert_eq!(text(&f5, "file"), Some("docs/guide.md"));
@@ -969,6 +969,11 @@ fn converted_from_shows_in_the_verifier_projection() {
         .success();
     let shown: JsonValue = serde_json::from_slice(&out.get_output().stdout).unwrap();
     assert_eq!(shown["items"][0]["converted_from"], "F1", "{shown}");
+    assert_eq!(
+        shown["items"][0]["edit"], "mention the default path before --fast",
+        "{shown}"
+    );
+    assert_eq!(shown["items"][0]["old"], "Run with `--fast`.", "{shown}");
 }
 
 /// Adds open code run U2 with defect F9, which belongs to U2 alone.

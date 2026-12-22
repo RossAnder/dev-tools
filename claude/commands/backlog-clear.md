@@ -32,4 +32,4 @@ repeating.
 
 Under Codex the skill is available directly: `~/.codex/skills/backlog-clear` is a
 directory junction onto this repo's copy, so there is one source of truth and no sync
-step.
+step. `flow-preflight` is linked into `~/.codex/skills` beside `backlog-clear`.

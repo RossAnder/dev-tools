@@ -52,7 +52,8 @@ tomlctl owners add --json '{"concern":"ISO date parsing","owner":"src/dates.rs",
 
 Refused: a blank `concern`, an `owner` that is absolute or holds a `..` segment, a glob that does
 not parse, `id` and `added`, which the store assigns, any other key, and two rows of one concern in
-one batch. The message says `owner row` and the key at fault, with the line number under `--ndjson`.
+one batch. The message says `owner row` and the key at fault, with the line number under `--ndjson`;
+for two rows of one concern it names the concern alone.
 
 ## `owners remove`
 

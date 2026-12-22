@@ -542,6 +542,30 @@ fn sealed_cell_refuses_and_prints_ids() {
 }
 
 #[test]
+fn a_sealed_cells_reply_marks_same_as_only_on_the_row_that_names_one() {
+    let repo = Repo::new();
+    let path = scope_review_store_path(&repo.root, SCOPE);
+    let store = fs::read_to_string(&path).unwrap();
+    let store = store.replace(
+        "summary = \"dismissed idea\"\n",
+        "summary = \"dismissed idea\"\nsame_as = \"F2\"\n",
+    );
+    fs::write(&path, store).unwrap();
+
+    let assert = repo
+        .add("U1", "C2", &[defect("correctness", "lib::x", "major")])
+        .failure();
+    let printed: JsonValue =
+        serde_json::from_slice(&assert.get_output().stdout).expect("stdout is JSON");
+    assert_eq!(printed["findings"][0]["same_as"], true, "{printed}");
+    assert!(printed["findings"][1].get("same_as").is_none(), "{printed}");
+    assert_eq!(
+        printed["findings"][1]["summary"], "open defect",
+        "{printed}"
+    );
+}
+
+#[test]
 fn finished_run_refuses_and_writes_nothing() {
     let repo = Repo::new();
     let path = scope_review_store_path(&repo.root, SCOPE);

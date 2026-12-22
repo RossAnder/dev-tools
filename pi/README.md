@@ -57,4 +57,6 @@ pi install ~/Dev/dev-tools/pi     # once; edits under claude/ are live after /re
   command gets `CLAUDE_CODE_SESSION_ID`, set to pi's session id.
 - `TaskStop({task_id})` stops a background agent, Workflow run or shell command.
 - `node --test pi/tests/` runs the saved scripts through the host with a stubbed `agent`.
+  The pre-commit hook's dispatch tests run it too, so a commit that touches `pi/` needs a Node
+  that runs `.ts` files directly.
   Do not call `runAgent` from a plain node script: it re-invokes `process.argv[1]` as pi.

@@ -123,11 +123,13 @@ tomlctl tasks add-many --slug <slug> --ndjson <scratch>/implement-<id>-<round>-a
 
 Every minted row carries a `spec` with an `outcome`, at least one `accept` entry with a `check` and a `kind`, and an `executor` of `lite` or `deep`. A row without a spec is a `plan/task-no-spec` error and gives the Workflow no executor. `milestone` names this milestone, so its rows are part of this gate and this commit. The worker's `plan task-check` call runs each accept entry its task owns as worker and, under the build lock, each test check the gate list turns into a proof or keeps as a command, and the gate runs or proves every gate-owned check again. An entry with `run_by = "worker"` is a fix row's reproducer ([gate-fix.md](gate-fix.md)), run by the fix worker's `plan task-check` calls even when it builds, and `plan emit launch-args` marks its task `builds`, which the pool runs one at a time.
 
-**`needs` follows the files.** A minted row needs the latest row already holding each of its files. List the holders of each path and put the highest id in `needs`:
+**`needs` follows the files.** A minted row needs the latest row already holding each of its files, counting only holders in this milestone or already `done`: needing a row of a later milestone would hold this milestone behind it. List the holders of each path and put the highest such id in `needs`:
 
 ```bash
-tomlctl tasks list --slug <slug> --where-contains files=<path> --select id,status --lines
+tomlctl tasks list --slug <slug> --where-contains files=<path> --select id,status,milestone --lines
 ```
+
+After the mint, give each unfinished later-milestone holder the new row in its own `needs`, re-issued whole through "The audited update", above, unless a dependency path already runs between them.
 
 Two rows that claim one file with no dependency path between them are a `dag/unreachable-claim` warning from `plan check`, and a fix task minted in a later gate round on the same file needs the earlier fix task for the same reason.
 

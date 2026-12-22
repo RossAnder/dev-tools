@@ -16,6 +16,7 @@ use regex::Regex;
 use toml::{Table, Value};
 
 use crate::gate::runner::ReportFormat;
+use crate::io::parse_toml_reason;
 
 pub(crate) const CONFIG: &str = ".claude/gates.toml";
 
@@ -264,8 +265,7 @@ fn git(root: &Path) -> Command {
 }
 
 fn parse(text: &str) -> Result<GatesConfig, String> {
-    let table: Table = toml::from_str(text)
-        .map_err(|e| e.to_string().lines().next().unwrap_or_default().to_string())?;
+    let table = parse_toml_reason(text)?;
     for key in table.keys() {
         if !TOP_KEYS.contains(&key.as_str()) {
             return Err(format!("unknown top-level key `{key}`"));

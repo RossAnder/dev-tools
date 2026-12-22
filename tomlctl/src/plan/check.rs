@@ -227,11 +227,11 @@ pub(crate) fn findings(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Vec<
     found.extend(generated_outputs::generated_output_findings(&tasks, &root));
     found.extend(case_collision::case_collision_findings(&tasks, &root));
     found.extend(git_index::git_index_findings(&tasks));
+    found.extend(no_precedent_findings(&tasks, &plan));
     if plan.approvals.is_empty() {
         found.extend(file_chain_findings(&tasks, &plan));
         found.extend(milestone_width_findings(&tasks));
         found.extend(milestone_order_findings(&tasks));
-        found.extend(no_precedent_findings(&tasks));
     }
     found.sort_by(|a, b| (a.class, &a.ids).cmp(&(b.class, &b.ids)));
     Ok(found)
@@ -704,18 +704,11 @@ fn too_wide_finding(row: &TaskRow, flow: &FlowPaths) -> Option<Finding> {
 }
 
 fn spec_findings(tasks: &Store, authored: &Path) -> Vec<Finding> {
-    let deferred: BTreeSet<&str> = tasks
-        .milestones
-        .iter()
-        .filter(|milestone| milestone.is_deferred())
-        .map(|milestone| milestone.id.as_str())
-        .collect();
-
     let mut findings = Vec::new();
     for spec in &tasks.specs {
         match tasks.find_ref(&spec.r#ref) {
             Some(row) => {
-                let elaborated = !deferred.contains(row.milestone.as_str());
+                let elaborated = !tasks.in_deferred_milestone(row);
                 let gates: Vec<&str> = tasks
                     .milestones
                     .iter()
@@ -874,12 +867,17 @@ fn row_spec_findings(
     findings
 }
 
-fn no_precedent_findings(tasks: &Store) -> Vec<Finding> {
-    let deferred = |row: &TaskRow| {
-        tasks
-            .milestones
-            .iter()
-            .any(|milestone| milestone.id == row.milestone && milestone.is_deferred())
+/// Once the plan is approved, only the milestones being elaborated are checked:
+/// the rows `review schedule` mints after approval name no precedent by design.
+fn no_precedent_findings(tasks: &Store, plan: &PlanStore) -> Vec<Finding> {
+    let approved = !plan.approvals.is_empty();
+    let elaborating = super::stage::elaborating(plan);
+    let being_authored = |row: &TaskRow| {
+        if approved {
+            elaborating.contains(&row.milestone)
+        } else {
+            !tasks.in_deferred_milestone(row)
+        }
     };
     tasks
         .items
@@ -888,7 +886,7 @@ fn no_precedent_findings(tasks: &Store) -> Vec<Finding> {
             tasks.spec_for(&row.r#ref).is_some_and(|spec| {
                 super::emit::EXECUTORS.contains(&spec.executor.as_str())
                     && spec.precedent.iter().all(|entry| entry.trim().is_empty())
-            }) && !deferred(row)
+            }) && being_authored(row)
         })
         .map(|row| Finding {
             class: "plan/spec-no-precedent",

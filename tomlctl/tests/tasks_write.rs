@@ -16,7 +16,8 @@ use std::path::Path;
 
 use crate::common;
 use common::{
-    TASKS_SLUG, assert_sidecar_matches, cli, parse_json_error_envelope, sandbox, seed_tasks,
+    OWNERS_STORE, TASKS_SLUG, assert_sidecar_matches, cli, owner_rows, parse_json_error_envelope,
+    sandbox, seed_tasks,
 };
 
 /// Two rows, 2 behind 1, both inside the one milestone — so a write's own
@@ -597,7 +598,6 @@ fn commit_unresolved_check_passes_a_real_commit_and_an_empty_one() {
     assert_eq!(field_of(&store, "commit")[0], "");
 }
 
-const OWNERS_STORE: &str = ".claude/owners.toml";
 const OWNER_NOTES: &str = r#"
 [[file_notes]]
 ref = "scaffold-the-module-tree"
@@ -609,13 +609,6 @@ ref = "wire-the-graph-engine"
 file = "tomlctl/src/tasks/graph.rs"
 note = "(new)"
 "#;
-
-fn owner_rows(root: &Path) -> Vec<toml::Value> {
-    read_store(&root.join(OWNERS_STORE))["owners"]
-        .as_array()
-        .unwrap()
-        .clone()
-}
 
 #[test]
 fn owner_note_is_recorded_when_a_done_row_is_stamped() {

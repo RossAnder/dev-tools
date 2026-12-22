@@ -21,6 +21,7 @@ use crate::backlog::schema::{
     FIELD_SUMMARY,
 };
 use crate::cli::{PlanOpenArgs, ReadIntegrityArgs};
+use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::init;
 use crate::io::{
@@ -193,7 +194,7 @@ fn backlog_rows(ids: &[String], integrity: &ReadIntegrityArgs) -> Result<Vec<Bac
         }
         rows.push(BacklogRow {
             id: id.clone(),
-            summary: fold_whitespace(text(row, FIELD_SUMMARY)),
+            summary: one_line(text(row, FIELD_SUMMARY)),
             detail: DETAIL_FIELDS
                 .into_iter()
                 .map(|field| (field, text(row, field).trim().to_string()))
@@ -216,10 +217,6 @@ fn text<'a>(row: &'a TomlValue, field: &str) -> &'a str {
     row.get(field)
         .and_then(TomlValue::as_str)
         .unwrap_or_default()
-}
-
-fn fold_whitespace(raw: &str) -> String {
-    raw.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// The brief's sections, in the order the skeleton writes them.

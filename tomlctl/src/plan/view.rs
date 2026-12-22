@@ -18,6 +18,7 @@ use super::schema::{
 };
 use super::store::{self, BRIEF_FILE, brief_digest};
 use crate::cli::{PlanViewArgs, ReadIntegrityArgs};
+use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::repo_or_cwd_root;
 use crate::output::{print_json_line, print_text};
@@ -1083,10 +1084,6 @@ fn code(text: &str) -> String {
     }
     let ticks = "`".repeat(longest + 1);
     format!("{ticks} {text} {ticks}")
-}
-
-fn one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn id_list(ids: &[u32]) -> String {

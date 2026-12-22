@@ -6,7 +6,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use crate::common;
-use common::{committed_fixture, git_command, parse_json_error_envelope};
+use common::{committed_fixture, git_command, parse_json_error_envelope, sign_commits};
 
 const SLUG: &str = "plan-drift";
 
@@ -749,33 +749,13 @@ fn an_untouched_bind_lists_no_decision() {
 #[test]
 fn signature_text_in_the_log_hides_no_changed_file() {
     let flow = Flow::new();
-    let keys = tempfile::tempdir().expect("keys dir");
-    let key = keys.path().join("key");
-    let made = std::process::Command::new("ssh-keygen")
-        .args(["-q", "-t", "ed25519", "-N", "", "-C", "t", "-f"])
-        .arg(&key)
-        .output();
-    if !made.is_ok_and(|out| out.status.success()) {
-        eprintln!("skipping: ssh-keygen is not available");
+    let Some(_keys) = sign_commits(&flow.root, "t@example.invalid") else {
         return;
-    }
-    let public = fs::read_to_string(key.with_extension("pub")).expect("a public key");
-    let signers = keys.path().join("signers");
-    fs::write(&signers, format!("t@example.invalid {public}")).expect("writable");
+    };
 
     let approved = flow.commit("approved");
     flow.approve_at(&approved);
     flow.commit("stamp");
-    for (name, value) in [
-        ("gpg.format", "ssh"),
-        ("user.signingKey", key.to_str().expect("utf-8")),
-        (
-            "gpg.ssh.allowedSignersFile",
-            signers.to_str().expect("utf-8"),
-        ),
-    ] {
-        flow.git(&["config", name, value]);
-    }
     for name in ["a", "c"] {
         flow.write_src(name, "fn parse() { /* changed */ }\n");
         flow.git(&["add", "-f", "."]);

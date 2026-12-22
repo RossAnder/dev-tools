@@ -546,7 +546,7 @@ deferral, `after`, UI, `serves` or ordering classes.
 | `plan/spec-orphan` | error | A spec is keyed on a `ref` no row carries. |
 | `plan/spec-no-outcome` | error | A spec has a blank `outcome`. |
 | `plan/spec-no-accept` | error | A spec has no `accept` entry. |
-| `plan/spec-no-precedent` | warning | Before the first approval only: a row of a milestone that is not deferred has a spec whose `executor` is `lite` or `deep` and whose `precedent` holds no non-blank entry. Any non-blank entry satisfies it: the path or symbol the task extends, or free text such as `none found: rg -n retry src`. `ids` names the row. |
+| `plan/spec-no-precedent` | warning | A row's spec has an `executor` of `lite` or `deep` and a `precedent` with no non-blank entry. Before the first approval it is raised on the rows of every milestone that is not deferred; on an approved plan, only on the rows of a milestone an open `elaborate:<id>` run holds, deferred or not. Any non-blank entry satisfies it: the path or symbol the task extends, or free text such as `none found: rg -n retry src`. `ids` names the row. |
 | `plan/accept-no-check` | error | An `accept` entry has a blank `check`, unless its task's milestone is deferred or the entry is `run_by = "look"`, whose empty `check` is its shape. |
 | `plan/ui-controls-missing` | error | A milestone declares `ui_states` and no `ui_controls`, so nothing shows its inspector fails a planted defect. `ids` names the milestone's rows. |
 | `plan/ui-describe-unknown` | warning | A milestone's `ui_describe` names a state in neither its `ui_states` nor its `ui_controls`, so no inspector is shown that description. `ids` names the milestone's rows. |

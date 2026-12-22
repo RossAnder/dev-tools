@@ -25,7 +25,7 @@ use crate::flow::validate_slug;
 use crate::integrity::{IntegrityOpts, hex_lower};
 use crate::io::{
     OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional,
-    relativise_under,
+    relativise_under, schema_seed,
 };
 use crate::ledgers::with_borrowed_doc;
 
@@ -555,11 +555,8 @@ fn write(
     let path = path(root);
     let now = crate::time::now_toml_datetime()?;
     let today = crate::time::today_toml_date()?;
-    let mut seed = toml::Table::new();
-    seed.insert("schema_version".into(), TomlValue::Integer(1));
-    seed.insert("last_updated".into(), TomlValue::Datetime(today));
     let mut touched = Vec::new();
-    let on_missing = OnMissing::Create(TomlValue::Table(seed));
+    let on_missing = OnMissing::Create(schema_seed()?);
     mutate_doc_conditional(&path, false, integrity, on_missing, |doc| {
         touched = f(items_array_mut(doc, ARRAY)?, now)?;
         if touched.is_empty() {

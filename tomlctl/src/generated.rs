@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use toml::{Table, Value};
 
+use crate::io::parse_toml_reason;
 use crate::plan::claims::owns_folded;
 use crate::tasks::schema::normal_path;
 
@@ -69,15 +70,32 @@ impl PathGlobs {
     }
 }
 
-/// Whether `entry`, a path under `root` as `normal_path` writes it, is a
-/// folder. A trailing slash or the disk decides; a path not on disk is a
-/// folder when its last segment has no extension.
+/// What a path names, and for a folder whether that is only a guess.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PathKind {
+    File,
+    Folder,
+    GuessedFolder,
+}
+
+/// The kind of `entry`, a path under `root` as `normal_path` writes it. A
+/// trailing slash or the disk decides; a path not on disk is a file when its
+/// last segment has an extension, else a guessed folder.
+pub(crate) fn path_kind(root: &Path, entry: &str) -> PathKind {
+    if entry.ends_with('/') {
+        return PathKind::Folder;
+    }
+    match fs::metadata(root.join(entry)) {
+        Ok(found) if found.is_dir() => PathKind::Folder,
+        Ok(_) => PathKind::File,
+        Err(_) if Path::new(entry).extension().is_none() => PathKind::GuessedFolder,
+        Err(_) => PathKind::File,
+    }
+}
+
+/// Whether `path_kind` reads `entry` as a folder, guessed or not.
 pub(crate) fn is_folder(root: &Path, entry: &str) -> bool {
-    entry.ends_with('/')
-        || match fs::metadata(root.join(entry)) {
-            Ok(found) => found.is_dir(),
-            Err(_) => Path::new(entry).extension().is_none(),
-        }
+    path_kind(root, entry) != PathKind::File
 }
 
 /// The generators declared under `root`. Empty with no config; `Err` names the
@@ -92,8 +110,7 @@ pub(crate) fn load(root: &Path) -> Result<Vec<Generator>, String> {
 }
 
 fn parse(root: &Path, text: &str) -> Result<Vec<Generator>, String> {
-    let table: Table = toml::from_str(text)
-        .map_err(|e| e.to_string().lines().next().unwrap_or_default().to_string())?;
+    let table = parse_toml_reason(text)?;
     let Some(raw) = table.get("generators") else {
         return Ok(Vec::new());
     };
@@ -434,6 +451,17 @@ check = "bun run schema --check"
             assert_eq!(touched(&gens, &files(&[folder])).len(), 1, "{folder}");
         }
         assert!(touched(&gens, &files(&["schema/c"])).is_empty());
+
+        let nested = GLOBBED.replace("schema/**/*.json", "{schema,{lib/b,doc}}/**");
+        let gens = parse(&nested).unwrap();
+        for folder in ["lib", "lib/b", "doc"] {
+            assert_eq!(touched(&gens, &files(&[folder])).len(), 1, "{folder}");
+        }
+        assert!(touched(&gens, &files(&["lib/c"])).is_empty());
+
+        let class = GLOBBED.replace("schema/**/*.json", "{lib/[,}],doc}/**");
+        let gens = parse(&class).unwrap();
+        assert_eq!(touched(&gens, &files(&["doc"])).len(), 1);
     }
 
     #[test]

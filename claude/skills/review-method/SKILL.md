@@ -272,8 +272,8 @@ Verdicts upsert on (finding, `by`, `seat`), so a repeated write replaces rather 
 Everything else belongs in the store. Return only:
 
 - **Cell agents** (`review-finder`, `review-finder-cf`, `review-sweeper`, `plan-executor`) — the `cell-return` object `review add` printed, with the status you sealed:
-  `{"cell": "C3", "findings": [{"id": "F12", "kind": "defect", "severity": "major", "route": "verifier"}], "status": "covered", "escalate": ["…"]}`
-  `escalate` is present only when something in the slice needs a different cell.
+  `{"cell": "C3", "findings": [{"id": "F12", "kind": "defect", "severity": "major", "route": "verifier", "summary": "…"}], "status": "covered", "escalate": ["…"]}`
+  Copy each finding's `summary` as printed: it labels the agent that verifies the finding. `escalate` is present only when something in the slice needs a different cell.
 - **Verifying agents** (`review-verifier`, `review-checker`) — one `verdict-return` object per finding:
   `{"finding": "F12", "verdict": "refuted", "reroute": "verifier"}`
   `reroute` is present only when `review verdict` printed one; `unblocks` and `fix_sketch` only on a verdict that unblocked the finding, as `review verdict` printed them.

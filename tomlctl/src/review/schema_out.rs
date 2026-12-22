@@ -282,6 +282,7 @@ fn cell_return() -> JsonValue {
                         "severity": {"type": ["string", "null"], "enum": severity_or_null()},
                         "route": {"type": "string", "enum": Route::VALUES},
                         "same_as": {"type": "boolean"},
+                        "summary": {"type": "string"},
                     },
                     "required": ["id", "kind", "route"],
                 },
@@ -508,6 +509,12 @@ mod tests {
         assert_eq!(
             names(&cell_return()["required"]),
             BTreeSet::from(["cell", "findings", "status"].map(String::from))
+        );
+        let entry = &cell_return()["properties"]["findings"]["items"];
+        assert_eq!(entry["properties"]["summary"]["type"], "string");
+        assert_eq!(
+            names(&entry["required"]),
+            BTreeSet::from(["id", "kind", "route"].map(String::from))
         );
         assert_eq!(
             names(&verdict_return()["required"]),

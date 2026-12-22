@@ -1085,22 +1085,50 @@ fn spec_no_precedent_is_quiet_for_any_named_precedent_and_for_a_tool_row() {
 #[test]
 fn spec_no_precedent_is_not_raised_for_a_deferred_milestone_or_an_approved_plan() {
     let unnamed = with_spec_keys("executor = \"deep\"");
-    let deferred = swap(
+    assert_clean(&Flow::with_tasks(&deferring(&unnamed)));
+    assert_clean(&Flow::seeded(&unnamed, &approved_plan(), BRIEF.as_bytes()));
+}
+
+#[test]
+fn spec_no_precedent_warns_on_an_approved_plan_while_an_elaborate_run_is_open() {
+    let unnamed = with_spec_keys("executor = \"deep\"");
+    let with_run = |tasks: &str, step: &str, finished: &str| {
+        let plan = format!(
+            "{}\n[[run]]\nstep = \"{step}\"\nrun_id = \"r1\"\n\
+             started = 2026-11-05T13:00:00Z\nfinished = {finished}\n",
+            approved_plan()
+        );
+        Flow::seeded(tasks, &plan, BRIEF.as_bytes())
+    };
+
+    for tasks in [&deferring(&unnamed), &unnamed] {
+        let open = with_run(tasks, "elaborate:A", "\"\"");
+        assert_reports_warning(&open, "plan/spec-no-precedent");
+        assert_eq!(finding_ids(&open, "plan/spec-no-precedent"), vec![1]);
+
+        assert_clean(&with_run(tasks, "elaborate:A", "2026-11-05T14:00:00Z"));
+        assert_clean(&with_run(tasks, "elaborate:B", "\"\""));
+    }
+}
+
+/// `tasks` with its milestone deferred.
+fn deferring(tasks: &str) -> String {
+    swap(
         &swap(
-            &unnamed,
+            tasks,
             "elaboration = \"upfront\"",
             "elaboration = \"deferred\"",
         ),
         "defer_reason = \"\"",
         "defer_reason = \"depends on the store\"",
-    );
-    assert_clean(&Flow::with_tasks(&deferred));
+    )
+}
 
-    let approved = format!(
+fn approved_plan() -> String {
+    format!(
         "{PLAN}{}",
         approval(&hex_digest(BRIEF.as_bytes()), "abc1234")
-    );
-    assert_clean(&Flow::seeded(&unnamed, &approved, BRIEF.as_bytes()));
+    )
 }
 
 /// A second row in milestone A, needing the first and editing its file.

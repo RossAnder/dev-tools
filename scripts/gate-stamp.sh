@@ -28,7 +28,7 @@ ROOTS[fmt-tomlctl]='tomlctl'
 # and run scripts/verify-shared-blocks.sh. Every step that compiles reads the
 # workspace's root Cargo.toml and Cargo.lock.
 COMMAND[dispatch-tests]='cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests'
-ROOTS[dispatch-tests]='tomlctl claude .claude/review-lenses scripts Cargo.toml Cargo.lock'
+ROOTS[dispatch-tests]='tomlctl claude pi .claude/review-lenses scripts Cargo.toml Cargo.lock'
 COMMAND[fmt-glimpse]='cargo fmt --manifest-path glimpse/Cargo.toml -- --check'
 ROOTS[fmt-glimpse]='glimpse'
 COMMAND[fmt-xtask]='cargo fmt --manifest-path xtask/Cargo.toml -- --check'

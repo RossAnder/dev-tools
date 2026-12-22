@@ -47,6 +47,7 @@ paths = [
     "claude/**/*.toml",
     "claude/workflows/**/*.js",
     "claude/workflows/**/*.mjs",
+    "pi/**",
     ".claude/review-lenses/**",
     "tomlctl/src/**",
 ]

@@ -3,8 +3,7 @@
 //!
 //! A `files` entry owns the path equal to it and every path beneath it on a
 //! `/` boundary, with or without a trailing slash, so a folder entry needs no
-//! marker. The module is pure: no git and no file system, which is also what
-//! lets the milestone Workflow's rules be written the same way.
+//! marker. The module is pure: no git and no file system.
 
 #![allow(dead_code)]
 

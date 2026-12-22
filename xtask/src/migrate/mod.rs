@@ -76,6 +76,14 @@ pub(crate) const EXPORT_FIELDS: [&str; 3] = ["exported", "exported_as", "export_
 /// The marker opening tomlctl's local-mode block in `info/exclude`.
 pub(crate) const EXCLUDE_BLOCK_START: &str = "# >>> tomlctl flow stores (local)";
 pub(crate) const EXCLUDE_BLOCK_END: &str = "# <<< tomlctl flow stores (local)";
+/// The lines between the markers of the local-mode block in `text`.
+pub(crate) fn block_patterns(text: &str) -> impl Iterator<Item = &str> {
+    text.lines()
+        .map(str::trim_end)
+        .skip_while(|line| *line != EXCLUDE_BLOCK_START)
+        .skip(1)
+        .take_while(|line| *line != EXCLUDE_BLOCK_END)
+}
 /// The `settings.json` key paths naming v1 plan directories, each matched as
 /// one literal dotted key or nested.
 pub(crate) const PLANS_DIRECTORY_KEYS: [&str; 2] = ["plansDirectory", "tomlctl.plansDirectories"];

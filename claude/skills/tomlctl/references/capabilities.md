@@ -66,7 +66,7 @@ Representative entries:
 | `agents_guard` | `agents guard` reads a PreToolUse payload and denies a tree copy or a barred read, failing open; `agents audit --read-prefix` reports a recursive search rooted at or above a barred location ([references/agents.md](agents.md)) |
 | `owners` | `owners add`, `owners remove` and `owners list --touching <PATH>` over the project's owner record `.claude/owners.toml` ([references/owners.md](owners.md)) |
 | `finding_owner` | a finding may carry `owner` and `owner_concern`, and `review reconcile` appends the owner record entry when it resolves one ([references/review-apply.md](review-apply.md)) |
-| `plan_spec_no_precedent` | `plan check` warns `plan/spec-no-precedent` on a `lite` or `deep` task of an unapproved plan that names no precedent ([references/plan.md](plan.md)) |
+| `plan_spec_no_precedent` | `plan check` warns `plan/spec-no-precedent` on a `lite` or `deep` task that names no precedent, in an unapproved plan or in a milestone an open `elaborate:<id>` run holds ([references/plan.md](plan.md)) |
 | `review_flow_at` | the catalogue's `apply_when` key `flow_at` makes a lens owed a cell or a waiver on a flow-bound code run at that depth and above ([references/review.md](review.md)) |
 | `review_flow_base` | a finder's assignment on a flow's run carries `flow_base`, the commit the flow's work started from ([references/review-runs.md](review-runs.md)) |
 | `survey_test_lines` | a health signal's `test_lines` detect key also raises it on test lines per 1000 production lines |

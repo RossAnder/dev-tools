@@ -1186,8 +1186,9 @@ pub(super) fn one_object(src: &str, verb: &str, what: &str) -> Result<Map<String
 }
 
 /// The row as given, defaulted from its source, validated through the field
-/// catalogue against the source's cell and routed by its edit target under
-/// `run`'s catalogue and depth. The fields that need the store under the lock
+/// catalogue against the source's cell and routed under `run`'s catalogue and
+/// depth, a `checker` route becoming `verifier` since only the verifier's
+/// projection shows the edit. The fields that need the store under the lock
 /// come later. `slug` is the store's flow, which decides whether the
 /// record-target rules apply.
 pub(super) fn replacement_row(
@@ -1259,7 +1260,10 @@ pub(super) fn replacement_row(
     }
 
     let globs = run_catalogue(root, run)?.routing().compile()?;
-    let route = add::route_of(&row, kind, run, &globs);
+    let route = match add::route_of(&row, kind, run, &globs) {
+        Route::Checker => Route::Verifier,
+        other => other,
+    };
     row.insert("route".into(), json!(route.as_str()));
     add::encode_values(&mut row);
     Ok(row)

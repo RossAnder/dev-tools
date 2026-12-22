@@ -207,16 +207,7 @@ test('review-pipeline reproduce: a checker unit goes to the checker; an unsettle
   assert.deepEqual(out.units.map((u) => [u.task, u.status]), [['fix-a', 'ok'], ['fix-b', 'ok'], ['fix-c', 'ok']])
   assert.deepEqual(out.units[1].reproductions, [{ finding: 'F3', verdict: 'gone' }])
   assert.deepEqual(out.errors, [])
-})
-
-test('review-pipeline reproduce: an unsettled checker finding goes to a verifier', async () => {
-  const rt = runtime(reproduceResponder({ F1: 'unsettled' }))
-  const out = await rt.run('review-pipeline', reproduceArgs([
-    { task: 'fix-a', files: ['a.rs'], findings: ['F1'], route: 'checker' },
-  ]))
-  assert.deepEqual(rt.calls.map((c) => c.opts.agentType), ['review-checker', 'review-verifier'])
-  assert.equal(out.units[0].status, 'ok')
-  assert.ok(rt.logs.some((l) => l.includes('fix-a: F1 not settled gone by the checker')))
+  assert.ok(rt.logs.some((l) => l.includes('fix-a: F2 not settled gone by the checker')))
 })
 
 test('review-pipeline: a dead cell agent fills a no-return row and a thrown one an error row', async () => {
@@ -229,11 +220,46 @@ test('review-pipeline: a dead cell agent fills a no-return row and a thrown one 
     { id: 'C2', status: 'error', findings: 0 },
   ])
   assert.ok(out.errors.some((e) => e.startsWith('cell C1: agent returned nothing')))
+  assert.ok(out.errors.some((e) => e.startsWith('cell C2: boom')))
 
   const repro = runtime(() => null)
   const unit = await repro.run('review-pipeline', reproduceArgs([{ task: 'fix-a', files: [], findings: ['F1'] }]))
   assert.equal(unit.units[0].status, 'no-return')
   assert.ok(unit.errors.some((e) => e.includes('F1 unchecked')))
+})
+
+test('review-pipeline: a thrown checker still returns the index and names its ids', async () => {
+  const findings = ['F1', 'F2'].map((id) => finding(id, { route: 'checker', kind: 'cleanup' }))
+  const rt = runtime(reviewResponder(
+    { C1: { status: 'covered', findings } },
+    { checker: () => { throw new Error('boom') } },
+  ))
+  const out = await rt.run('review-pipeline', reviewArgs())
+  assert.deepEqual(out.cells, [{ id: 'C1', status: 'covered', findings: 2, escalated: 0 }])
+  assert.equal(out.verified, 0)
+  assert.deepEqual(out.errors, ['check batch 1: boom; F1, F2 left unverified'])
+})
+
+test('review-pipeline: a thrown verifier names what it left unverified', async () => {
+  const findings = [
+    finding('F1'),
+    finding('F2', { route: 'panel' }),
+    finding('F3', { severity: 'minor' }),
+    finding('F4', { severity: 'minor' }),
+  ]
+  const rt = runtime(reviewResponder(
+    { C1: { status: 'covered', findings } },
+    { verifier: () => { throw new Error('boom') } },
+  ))
+  const out = await rt.run('review-pipeline', reviewArgs())
+  assert.equal(out.cells[0].status, 'covered')
+  assert.deepEqual(out.errors.toSorted(), [
+    'panel F2 seat 1: boom; F2 left unverified',
+    'panel F2 seat 2: boom; F2 left unverified',
+    'panel F2 seat 3: boom; F2 left unverified',
+    'verify C1 minor batch: boom; F3, F4 left unverified',
+    'verify F1: boom; F1 left unverified',
+  ])
 })
 
 const LEDGER = 'ledger: .claude/flows/demo/review.toml'
@@ -474,19 +500,19 @@ test('implement-milestone: an after task is blocked when its target fails', asyn
 
 test('conflicts: two tasks naming each other are never in flight together', async () => {
   const rt = runtime(null, { deferred: true })
-  // Every task holds its own file, so only `conflicts` can keep 1 and 2 apart.
+  // Every task holds its own file, so only `conflicts` can keep 2 and 3 apart.
   const done = rt.run('implement-milestone', milestoneArgs([
-    task(1, ['a.rs'], { conflicts: [2] }),
-    task(2, ['b.rs'], { conflicts: [1] }),
-    task(3, ['c.rs']),
+    task(1, ['c.rs']),
+    task(2, ['a.rs'], { conflicts: [3] }),
+    task(3, ['b.rs'], { conflicts: [2] }),
   ]))
   await tick()
-  assert.deepEqual(started(rt), [1, 3])
-  await finish(rt, 3)
-  assert.deepEqual(inFlight(rt), [1])
+  assert.deepEqual(started(rt), [1, 2])
   await finish(rt, 1)
   assert.deepEqual(inFlight(rt), [2])
   await finish(rt, 2)
+  assert.deepEqual(inFlight(rt), [3])
+  await finish(rt, 3)
   const out = await done
   assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done', 'done'])
 })
@@ -801,14 +827,14 @@ test('label: a task carries its title, cut to 60 characters, and its executor', 
   const rt = runtime((prompt, opts) => workerReturn(taskOf({ opts })))
   await rt.run('implement-milestone', milestoneArgs([
     task(1, ['a.rs'], { title: 'Add  the\nowner store', executor: 'deep' }),
-    task(2, ['b.rs'], { title: 'é'.repeat(61) }),
-    task(3, ['c.rs'], { title: 'é'.repeat(60) }),
+    task(2, ['b.rs'], { title: '𝛼'.repeat(61) }),
+    task(3, ['c.rs'], { title: '𝛼'.repeat(60) }),
     task(4, ['d.rs']),
   ]))
   assert.deepEqual(rt.calls.map((c) => c.opts.label), [
     'task 1 · Add the owner store (deep)',
-    `task 2 · ${'é'.repeat(59)}… (lite)`,
-    `task 3 · ${'é'.repeat(60)} (lite)`,
+    `task 2 · ${'𝛼'.repeat(59)}… (lite)`,
+    `task 3 · ${'𝛼'.repeat(60)} (lite)`,
     'task 4 (lite)',
   ])
 })
@@ -827,16 +853,49 @@ test('label: a cold-read milestone carries its task count', async () => {
   assert.deepEqual(rt.phases, ['plan cold read', 'Cold read'])
 })
 
-test('label: a cell given lenses carries them, and one without keeps its agent type', async () => {
+test('label: a verifier carries the summary its cell returned, and an id without one stands alone', async () => {
+  const findings = [
+    finding('F1', { summary: 'the cap is off by one' }),
+    finding('F2', { route: 'panel', summary: 'a token leaks' }),
+    finding('F3'),
+    finding('F4', { route: 'checker', kind: 'cleanup', summary: 'a stale name' }),
+  ]
+  const rt = runtime(reviewResponder(
+    { C1: { status: 'covered', findings } },
+    { checker: (ids) => ({ verdicts: ids.map((f) => ({ finding: f, verdict: 'unsettled' })) }) },
+  ))
+  const out = await rt.run('review-pipeline', reviewArgs())
+  assert.deepEqual(labels(rt.calls, 'verify ').sort(), ['verify F1 · the cap is off by one', 'verify F3', 'verify F4 · a stale name'])
+  assert.deepEqual(labels(rt.calls, 'panel '), [1, 2, 3].map((seat) => `panel F2 seat ${seat} · a token leaks`))
+  assert.equal('summaries' in out, false)
+})
+
+test('label: a plan review\'s reverify carries the summary its wave returned', async () => {
+  const plan = planResponder({ settle: { next: null, unverified: [], reverify: ['F1', 'F9'], reverify_single: ['F1', 'F9'] } })
+  const rt = runtime((prompt, opts) => (opts.label.startsWith('cell ')
+    ? { status: 'covered', findings: [finding('F1', { summary: 'the task names no file' })] }
+    : plan(prompt, opts)))
+  await rt.run('plan-review', recheckArgs())
+  assert.deepEqual(labels(rt.calls, 'reverify '), ['reverify F1 · the task names no file', 'reverify F9'])
+})
+
+test('label: a cell given a slice or lenses carries them, and one without keeps its agent type', async () => {
   const rt = runtime(reviewResponder({}))
   await rt.run('review-pipeline', reviewArgs({
     wave: 2,
     cells: [
       { id: 'C1', agentType: 'review-finder', lenses: ['correctness', 'type-design'] },
       { id: 'C2', agentType: 'review-sweeper' },
+      { id: 'C3', agentType: 'review-finder', slice: 'src/plan/', lenses: ['correctness'] },
+      { id: 'C4', agentType: 'review-finder', slice: 'src/review/ +2' },
     ],
   }))
-  assert.deepEqual(rt.calls.map((c) => c.opts.label), ['cell C1 · correctness, type-design', 'cell C2 review-sweeper'])
+  assert.deepEqual(rt.calls.map((c) => c.opts.label), [
+    'cell C1 · correctness, type-design',
+    'cell C2 review-sweeper',
+    'cell C3 · src/plan/: correctness',
+    'cell C4 · src/review/ +2',
+  ])
   assert.deepEqual(rt.phases, ['review wave 2', 'Cells', 'Verify'])
 })
 
@@ -860,7 +919,8 @@ test('label: a plan review names its baselines and hands the lead\'s lenses to t
   assert.deepEqual(labels(rt.calls, 'cell '), ['cell C1 · intent-fidelity'])
   assert.equal(rt.phases[0], 'plan review')
   const cells = rt.calls.find((c) => c.opts.label.startsWith('lead compose')).opts.schema.properties.cells
-  assert.ok('lenses' in cells.items.properties)
+  assert.deepEqual(cells.items.properties.lenses, { type: 'array', items: { type: 'string' } })
+  assert.deepEqual(cells.items.properties.slice, { type: 'string' })
 })
 
 test('workflow stub throws on an unknown name', async () => {

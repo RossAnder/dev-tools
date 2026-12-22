@@ -160,29 +160,31 @@ fn command_lint_workflow_scripts(claude_dir: &Path) -> Vec<PathBuf> {
     files
 }
 
-/// Runs the `node:test` harness over the saved Workflow scripts' logic. A
-/// machine without `node` on PATH fails here rather than skipping, so the
-/// scripts' scheduling and routing are never left unchecked.
+/// Runs the `node:test` suites over the saved Workflow scripts' logic and over
+/// the pi host that runs the same scripts. A machine without `node` on PATH
+/// fails here rather than skipping, so the scripts' scheduling and routing are
+/// never left unchecked.
 #[test]
 fn workflow_scripts_logic_passes_under_node() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .expect("repo root");
-    let harness = "claude/workflows/tests/";
+    let suites = ["claude/workflows/tests/", "pi/tests/"];
+    let command = format!("node --test {}", suites.join(" "));
+    let needs = "it needs a node on PATH that runs .ts files directly, which pi/tests/ imports";
     if !repo_root.join("claude").exists() {
         eprintln!("workflow_scripts_logic: claude/ dir not found, skipping");
         return;
     }
     let output = std::process::Command::new("node")
-        .args(["--test", harness])
+        .arg("--test")
+        .args(suites)
         .current_dir(repo_root)
         .output()
-        .unwrap_or_else(|e| {
-            panic!("`node --test {harness}` could not start ({e}); install node and put it on PATH")
-        });
+        .unwrap_or_else(|e| panic!("`{command}` could not start ({e}); {needs}"));
     assert!(
         output.status.success(),
-        "`node --test {harness}` exited {}:\n{}\n{}",
+        "`{command}` exited {}; {needs}:\n{}\n{}",
         output.status,
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr),

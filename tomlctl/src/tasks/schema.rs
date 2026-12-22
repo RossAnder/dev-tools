@@ -596,6 +596,12 @@ impl Store {
         self.specs.iter().find(|entry| entry.r#ref == r#ref)
     }
 
+    pub(crate) fn in_deferred_milestone(&self, row: &TaskRow) -> bool {
+        self.milestones
+            .iter()
+            .any(|spec| spec.id == row.milestone && spec.is_deferred())
+    }
+
     /// Whether `spec` is dropped and still holds no row. A row put in it after
     /// the drop is live work, so the milestone then reads by its rows again.
     pub(crate) fn finished_by_drop(&self, spec: &MilestoneSpec) -> bool {

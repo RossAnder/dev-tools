@@ -13,18 +13,16 @@ import { inheritFrom, relayMessage } from "./agent-tool.ts";
 import { discoverAgents } from "./agents.ts";
 import { runAgent } from "./runner.ts";
 import { notifyTask, tasks } from "./tasks.ts";
-import { type AgentOpts, displayName, findWorkflow, listWorkflows, runWorkflow } from "./workflow-host.ts";
+import { type AgentOpts, announce, displayName, findWorkflow, listWorkflows, runWorkflow, type Stage, statusName } from "./workflow-host.ts";
 
 /** What the conversation sees of a result; the whole of it is in the run's result.json. */
 const RESULT_CHARS = 8000;
 
-interface Run {
+interface Run extends Stage {
 	id: string;
 	name: string;
 	dir: string;
 	started: number;
-	firstPhase?: string;
-	phase?: string; // the latest title
 	launched: number;
 	live: Map<number, string>; // agent number → label and latest tool call
 	controller: AbortController;
@@ -32,11 +30,9 @@ interface Run {
 
 const runs = new Map<string, Run>();
 
-const latestPhase = (r: Run) => (r.phase && r.phase !== r.firstPhase ? ` [${r.phase}]` : "");
-
 function updateStatus(ctx: ExtensionContext | undefined) {
 	if (!ctx?.hasUI) return;
-	const text = [...runs.values()].map((r) => `${displayName(r.name, r.firstPhase)}${latestPhase(r)}: ${r.live.size} running, ${r.launched} launched`).join(" · ");
+	const text = [...runs.values()].map((r) => `${statusName(r.name, r)}: ${r.live.size} running, ${r.launched} launched`).join(" · ");
 	ctx.ui.setStatus("claude-workflows", text || undefined);
 }
 
@@ -116,8 +112,7 @@ export function registerWorkflowTool(pi: ExtensionAPI) {
 				}
 			};
 			const phase = (title: string) => {
-				run.phase = String(title);
-				run.firstPhase ??= run.phase;
+				announce(run, title);
 				log(`phase: ${title}`);
 				updateStatus(lastCtx);
 			};
@@ -193,7 +188,7 @@ export function registerWorkflowTool(pi: ExtensionAPI) {
 			const rows = [...runs.values()].map((r) => {
 				const secs = Math.round((Date.now() - r.started) / 1000);
 				const live = [...r.live.entries()].map(([n, l]) => `    agent-${n}  ${l}`).join("\n");
-				return `${r.id}  ${displayName(r.name, r.firstPhase)}${latestPhase(r)}  ${r.launched} launched, ${secs}s\n    ${r.dir}${live ? `\n${live}` : ""}`;
+				return `${r.id}  ${statusName(r.name, r)}  ${r.launched} launched, ${secs}s\n    ${r.dir}${live ? `\n${live}` : ""}`;
 			});
 			ctx.ui.notify(rows.join("\n") || "No workflow running.", "info");
 		},

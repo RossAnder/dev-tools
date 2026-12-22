@@ -203,7 +203,7 @@ const argProblems = () => {
     else files.forEach((f) => { if (!matches(ONE_LINE, f)) problems.push(`${name}: file ${JSON.stringify(f)} is not a one-line path`) })
   })
   if (unmarked.length) {
-    problems.push(`no conflicts key on ${unmarked.join(', ')}: the installed tomlctl is too old to say which tasks share files; run \`cargo xtask install tomlctl\`, emit the args again and relaunch`)
+    problems.push(`no conflicts key on ${unmarked.join(', ')}: the installed tomlctl is too old to say which tasks share files; run \`cargo xtask install tomlctl\` in the dev-tools checkout, emit the args again and relaunch`)
   }
   if (shaped && ids.size === a.tasks.length) {
     const cycle = cycleMembers(a.tasks)

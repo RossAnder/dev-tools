@@ -2,8 +2,8 @@
 //! discard, rename and rewrite as its [`RepoPlan`] says, verify every store
 //! through tomlctl's schema code and write the layout stamp last. A repository
 //! that is blocked or already stamped is left untouched, and a failure part
-//! way leaves no stamp, so tomlctl keeps refusing the repository until it is
-//! restored from the backup or the migration is finished.
+//! way leaves no stamp, so tomlctl keeps refusing the repository until a
+//! rerun finishes the migration.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -17,7 +17,10 @@ use tomlctl::layout;
 use tomlctl::migrate_support::{self, ReviewStoreAt};
 
 use super::classify::{Blocker, Discard, RepoPlan};
-use super::{OLD_REVIEW_SCOPE_DIR, OLD_REVIEW_STORE_FILE, RUN_DIR_RENAMES, discard, rewrite};
+use super::{
+    EXCLUDE_BLOCK_END, OLD_REVIEW_SCOPE_DIR, OLD_REVIEW_STORE_FILE, RUN_DIR_RENAMES,
+    block_patterns, discard, rewrite,
+};
 
 /// Where each repository's backup goes, under its git directory, so it is
 /// never committed and never swept.
@@ -44,6 +47,10 @@ pub(crate) enum Outcome {
     Failed {
         backup: Option<PathBuf>,
         done: Vec<String>,
+        /// The files this run added under the flow and scope directories,
+        /// repo-relative and sorted: what to delete before copying `backup`
+        /// back.
+        created: Vec<String>,
         error: String,
     },
 }
@@ -63,6 +70,7 @@ pub(crate) fn apply(plan: &RepoPlan, abandon_open_runs: bool, stamp: &str) -> Ou
             return Outcome::Failed {
                 backup: None,
                 done: Vec::new(),
+                created: Vec::new(),
                 error: format!("backing up: {error}"),
             };
         }
@@ -74,23 +82,86 @@ pub(crate) fn apply(plan: &RepoPlan, abandon_open_runs: bool, stamp: &str) -> Ou
             if let Err(e) = restore_exclude(&plan.root, &backup, &mut done) {
                 let _ = write!(error, "; restoring {EXCLUDE}: {e}");
             }
+            // The run starts with no stamp, and the first store write into a
+            // repository holding no flow data adds one.
+            match fs::remove_file(plan.root.join(layout::LAYOUT_STAMP)) {
+                Ok(()) => {}
+                Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+                Err(e) => {
+                    let _ = write!(error, "; removing {}: {e}", layout::LAYOUT_STAMP);
+                }
+            }
+            let created = created_files(&plan.root, &backup).unwrap_or_else(|e| {
+                let _ = write!(error, "; listing the files this run created: {e}");
+                Vec::new()
+            });
             Outcome::Failed {
                 backup: Some(backup),
                 done,
+                created,
                 error,
             }
         }
     }
 }
 
-/// Copies the backed-up exclude file over the repository's, so a failed run
-/// leaves local-only stores hidden and a rerun does not find them dirty.
+/// The regular files under the flow and scope directories that `backup` does
+/// not hold. A directory that is itself a symbolic link is passed over, as
+/// [`copy_tree`] backs none of it up.
+fn created_files(root: &Path, backup: &Path) -> io::Result<Vec<String>> {
+    let mut pending = Vec::new();
+    for dir in ["flows", layout::REVIEW_SCOPE_DIR] {
+        let rel = format!(".claude/{dir}");
+        match fs::symlink_metadata(root.join(&rel)) {
+            Ok(meta) if meta.is_dir() => pending.push(rel),
+            Ok(_) => {}
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+    }
+    let mut created = Vec::new();
+    while let Some(dir) = pending.pop() {
+        for entry in fs::read_dir(root.join(&dir))? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            let rel = format!("{dir}/{}", entry.file_name().to_string_lossy());
+            if kind.is_dir() {
+                pending.push(rel);
+            } else if kind.is_file() && !backup.join(&rel).is_file() {
+                created.push(rel);
+            }
+        }
+    }
+    created.sort();
+    Ok(created)
+}
+
+/// Writes the backed-up exclude file back with the patterns of the current
+/// block added to its own, so a failed run leaves local-only stores hidden
+/// under both their old and their new names.
 fn restore_exclude(root: &Path, backup: &Path, done: &mut Vec<String>) -> io::Result<()> {
     let saved = backup.join(EXCLUDE);
-    if saved.is_file() {
-        fs::copy(saved, root.join(EXCLUDE))?;
-        done.retain(|line| *line != rewrote_exclude());
+    if !saved.is_file() {
+        return Ok(());
     }
+    let mut text = fs::read_to_string(saved)?;
+    let current = fs::read_to_string(root.join(EXCLUDE)).unwrap_or_default();
+    let held: BTreeSet<&str> = block_patterns(&text).collect();
+    let added: String = block_patterns(&current)
+        .filter(|pattern| !held.contains(pattern))
+        .map(|pattern| format!("{pattern}\n"))
+        .collect();
+    if !added.is_empty() {
+        let end = text.find(EXCLUDE_BLOCK_END).unwrap_or(text.len());
+        if end > 0 && !text[..end].ends_with('\n') {
+            text.insert(end, '\n');
+            text.insert_str(end + 1, &added);
+        } else {
+            text.insert_str(end, &added);
+        }
+    }
+    fs::write(root.join(EXCLUDE), text)?;
+    done.retain(|line| *line != rewrote_exclude());
     Ok(())
 }
 
@@ -324,6 +395,7 @@ fn back_up(plan: &RepoPlan, stamp: &str) -> Result<PathBuf, String> {
     let mut rels: Vec<String> = vec![
         ".claude/flows".to_string(),
         format!(".claude/{OLD_REVIEW_SCOPE_DIR}"),
+        format!(".claude/{}", layout::REVIEW_SCOPE_DIR),
         EXCLUDE.to_string(),
     ];
     for file in BACKED_UP_FILES {
@@ -467,16 +539,13 @@ pub(crate) fn summary(out: &mut String, plan: &RepoPlan, outcome: &Outcome) {
         Outcome::Failed {
             backup,
             done,
+            created,
             error,
         } => {
             let _ = writeln!(out, "== {root}: FAILED, not stamped: {error}");
             match backup {
                 Some(backup) => {
-                    let _ = writeln!(
-                        out,
-                        "  backup: {} (restore it, or fix the cause and run again)",
-                        backup.display()
-                    );
+                    let _ = writeln!(out, "  backup: {}", backup.display());
                 }
                 None => {
                     let _ = writeln!(out, "  nothing was written");
@@ -484,6 +553,23 @@ pub(crate) fn summary(out: &mut String, plan: &RepoPlan, outcome: &Outcome) {
             }
             for line in done {
                 let _ = writeln!(out, "    {line}");
+            }
+            if backup.is_some() {
+                let _ = writeln!(out, "  fix the cause and run again");
+                if created.is_empty() {
+                    let _ = writeln!(
+                        out,
+                        "  or, to go back, copy the backup's contents over the repository"
+                    );
+                } else {
+                    let _ = writeln!(
+                        out,
+                        "  or, to go back, delete these files, then copy the backup's contents over the repository:"
+                    );
+                    for file in created {
+                        let _ = writeln!(out, "    {file}");
+                    }
+                }
             }
         }
     }
@@ -795,11 +881,107 @@ exported = true
             panic!("{outcome:?}");
         };
         assert!(!done.contains(&rewrote_exclude()), "{done:?}");
-        assert_eq!(fs::read_to_string(root.join(EXCLUDE)).unwrap(), exclude);
+        assert_old_and_new_names_excluded(&root);
 
         put(&root, ".claude/flows/new/review-v2.toml", REVIEW);
         let outcome = apply(&classify(&root), false, "20260101T000001Z");
         assert!(matches!(outcome, Outcome::Migrated { .. }), "{outcome:?}");
+    }
+
+    fn assert_old_and_new_names_excluded(root: &Path) {
+        let text = fs::read_to_string(root.join(EXCLUDE)).unwrap();
+        let patterns: Vec<&str> = block_patterns(&text).collect();
+        for name in [OLD_REVIEW_SCOPE_DIR, layout::REVIEW_SCOPE_DIR] {
+            let pattern = format!("/.claude/{name}/");
+            assert!(patterns.contains(&pattern.as_str()), "{text}");
+        }
+    }
+
+    /// A local-mode repository whose second scope store the schema refuses.
+    fn refused_second_store(with_flow: bool) -> (tempfile::TempDir, PathBuf) {
+        repo(|root| {
+            git(root, &["config", "--local", "tomlctl.flowStores", "local"]);
+            put(
+                root,
+                EXCLUDE,
+                &format!(
+                    "{EXCLUDE_BLOCK_START}\n/.claude/flows/\n/.claude/review-v2/\n{EXCLUDE_BLOCK_END}\n"
+                ),
+            );
+            if with_flow {
+                put(root, ".claude/flows/new/plan.toml", PLAN);
+                put(root, ".claude/flows/new/tasks.toml", TASKS);
+                put(root, ".claude/flows/new/review-v2.toml", REVIEW);
+            }
+            put(root, ".claude/review-v2/a.toml", REVIEW);
+            put(
+                root,
+                ".claude/review-v2/b.toml",
+                "schema_version = 1\n[[findings]]\nid = 4\n",
+            );
+        })
+    }
+
+    #[test]
+    fn a_run_failing_on_a_second_scope_store_can_be_repaired_and_rerun() {
+        for with_flow in [false, true] {
+            let (_tmp, root) = refused_second_store(with_flow);
+            let outcome = apply(&classify(&root), false, "20260101T000000Z");
+            assert!(matches!(outcome, Outcome::Failed { .. }), "{outcome:?}");
+            assert!(!root.join(layout::LAYOUT_STAMP).exists());
+            assert_old_and_new_names_excluded(&root);
+
+            put(&root, ".claude/review-v2/b.toml", REVIEW);
+            let outcome = apply(&classify(&root), false, "20260101T000001Z");
+            assert!(matches!(outcome, Outcome::Migrated { .. }), "{outcome:?}");
+            let scope_dir = root.join(".claude").join(layout::REVIEW_SCOPE_DIR);
+            assert!(scope_dir.join("a.toml").is_file());
+            assert!(scope_dir.join("b.toml").is_file());
+        }
+    }
+
+    #[test]
+    fn deleting_the_created_files_and_copying_the_backup_back_restores_the_tree() {
+        for with_flow in [false, true] {
+            let (_tmp, root) = refused_second_store(with_flow);
+            let exclude = fs::read_to_string(root.join(EXCLUDE)).unwrap();
+            // Every store write leaves a lock file, which is not repository data.
+            let tree = || {
+                let mut files = snapshot(&root);
+                files.retain(|(rel, _)| !Path::new(rel).starts_with(".claude/.locks"));
+                files
+            };
+            let before = tree();
+            let plan = classify(&root);
+            let outcome = apply(&plan, false, "20260101T000000Z");
+            let Outcome::Failed {
+                backup: Some(backup),
+                created,
+                ..
+            } = &outcome
+            else {
+                panic!("{outcome:?}");
+            };
+
+            let mut printed = String::new();
+            summary(&mut printed, &plan, &outcome);
+            let first = created.first().expect("the run created a file");
+            assert!(printed.contains(&format!("    {first}\n")), "{printed}");
+            let rerun = printed.find("run again").unwrap();
+            let restore = printed.find("copy the backup").unwrap();
+            assert!(rerun < restore, "{printed}");
+
+            for file in created {
+                fs::remove_file(root.join(file)).unwrap();
+            }
+            copy_tree(backup, &root).unwrap();
+            assert_eq!(tree(), before);
+            assert_eq!(fs::read_to_string(root.join(EXCLUDE)).unwrap(), exclude);
+
+            put(&root, ".claude/review-v2/b.toml", REVIEW);
+            let outcome = apply(&classify(&root), false, "20260101T000001Z");
+            assert!(matches!(outcome, Outcome::Migrated { .. }), "{outcome:?}");
+        }
     }
 
     #[test]

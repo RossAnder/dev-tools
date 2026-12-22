@@ -5,7 +5,8 @@ use std::fs;
 use std::path::Path;
 
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
-use toml::Table;
+
+use crate::io::parse_toml_reason;
 
 pub(crate) const CONFIG: &str = ".claude/ui-capture.toml";
 
@@ -18,8 +19,7 @@ pub(crate) fn load_paths(root: &Path) -> Result<GlobSet, String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(GlobSet::empty()),
         Err(e) => return Err(e.to_string()),
     };
-    let table: Table = toml::from_str(&text)
-        .map_err(|e| e.to_string().lines().next().unwrap_or_default().to_string())?;
+    let table = parse_toml_reason(&text)?;
     let Some(raw) = table.get("paths") else {
         return Ok(GlobSet::empty());
     };

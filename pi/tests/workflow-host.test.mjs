@@ -1,13 +1,13 @@
 // Runs the saved Workflow scripts through the pi host (extensions/claude-compat/workflow-host.ts)
 // with a stubbed `agent`, and checks the return validator the runner applies to a schema.
-// Run: node --test pi/tests/
+// Run: node --test pi/tests/ (the pre-commit hook's dispatch tests run these too)
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { displayName, findWorkflow, listWorkflows, runWorkflow } from '../extensions/claude-compat/workflow-host.ts'
+import { announce, findWorkflow, listWorkflows, runWorkflow, statusName } from '../extensions/claude-compat/workflow-host.ts'
 import { jsonInText, schemaProblems } from '../extensions/claude-compat/structured.ts'
 
 const host = (respond) => {
@@ -90,7 +90,7 @@ return args.n + 1
   await assert.rejects(runWorkflow('nope', {}, h.hooks, cwd), /unknown workflow/)
 })
 
-test('stage: a run is shown under its first phase title, and by file name without one', async () => {
+test('stage: a run is shown under its first phase title with a later one after it, and by file name without one', async () => {
   const cwd = mkdtempSync(join(tmpdir(), 'wf-stage-'))
   const dir = join(cwd, '.claude', 'workflows')
   mkdirSync(dir, { recursive: true })
@@ -106,11 +106,12 @@ await agent('only', {})
 `)
   const shownAtEachAgent = async (name) => {
     const shown = []
-    const h = host(() => { shown.push(displayName(name, h.phases[0])) })
-    await runWorkflow(name, { milestone: 'B' }, h.hooks, cwd)
+    const stage = {}
+    const h = host(() => { shown.push(statusName(name, stage)) })
+    await runWorkflow(name, { milestone: 'B' }, { ...h.hooks, phase: (t) => announce(stage, t) }, cwd)
     return shown
   }
-  assert.deepEqual(await shownAtEachAgent('staged'), ['staged', 'implement B', 'implement B'])
+  assert.deepEqual(await shownAtEachAgent('staged'), ['staged', 'implement B', 'implement B [Run]'])
   assert.deepEqual(await shownAtEachAgent('silent'), ['silent'])
 })
 

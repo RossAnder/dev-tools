@@ -132,7 +132,7 @@ Route each cell-return's `findings` by its `route`, which `review add` computed;
 
 **Starting early.** Verification may start for a cell as soon as that cell returns, while other cells still run, provided the running count allows; that is what the Workflow's pipeline does. When the count is tight, finish dispatching the cell wave first.
 
-**Returns.** A cell agent returns the cell-return object: `{cell, findings: [{id, kind, severity, route}], status, escalate?}`. A verifier returns one verdict-return object `{finding, verdict, reroute?}` for a single finding, and a batch — a checker batch included — returns them under `verdicts`. Collect every `escalate` entry from the cell-returns into the index's `escalations` for stage 5, which decides whether an escalated candidate gets a follow-up cell.
+**Returns.** A cell agent returns the cell-return object, whose shape `tomlctl review schema cell-return` prints. A verifier returns one verdict-return object (`tomlctl review schema verdict-return`) for a single finding, and a batch — a checker batch included — returns them under `verdicts`. Collect every `escalate` entry from the cell-returns into the index's `escalations` for stage 5, which decides whether an escalated candidate gets a follow-up cell.
 
 ### The wave index
 
@@ -169,4 +169,4 @@ An id the mop-up also fails to verify stays `unverified`, and `review run finish
 
 ## One-row verify
 
-A finding minted at triage, by `review triage --convert` or by `review escalation fix`, is `unverified`. Dispatch one verifier for that single id with the Verifier prompt, or one checker with the Checker prompt when its `route` is `checker`; an escalation-fix finding always routes to the verifier. A converted row, one whose projection carries `converted_from`, goes to the verifier, never a checker, and the verifier judges it by its converted-row branch: whether the fix does what it says, not whether the documented intent is a defect. Its verdict lands before the finding is handed to apply, and the agent counts toward the run's agent total.
+A finding minted at triage, by `review triage --convert` or by `review escalation fix`, is `unverified`. Dispatch one verifier for that single id with the Verifier prompt, always. The verifier judges a converted row, one whose projection carries `converted_from`, by its converted-row branch: whether the fix does what it says, not whether the documented intent is a defect. Its verdict lands before the finding is handed to apply, and the agent counts toward the run's agent total.

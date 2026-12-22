@@ -6,7 +6,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::common;
-use common::{cli, git_available, git_command, sandbox};
+use common::{OWNERS_STORE, cli, git_available, git_command, sandbox};
 
 const START: &str = "# >>> tomlctl flow stores (local)";
 
@@ -188,7 +188,6 @@ fn untrack_is_refused_without_set_local() {
     assert!(!out.status.success());
 }
 
-const OWNERS: &str = ".claude/owners.toml";
 const OWNERS_PATTERN: &str = "/.claude/owners.toml*\n";
 
 /// A local-mode clone whose exclude block predates the owner store, with
@@ -226,7 +225,7 @@ fn exclude_refresh_hides_the_first_owner_store_of_a_local_clone() {
     assert_eq!(user, "# mine\n*.tmp\n\n  spaced/ \r\n*.bak\n");
     assert!(block.contains(OWNERS_PATTERN), "{block}");
     assert_eq!(text.matches(START).count(), 1);
-    for store in [OWNERS, ".claude/owners.toml.sha256"] {
+    for store in [OWNERS_STORE, ".claude/owners.toml.sha256"] {
         assert!(root.join(store).is_file(), "{store}");
         let rule = git(&root, &["check-ignore", "-v", store]);
         assert!(rule.contains("info/exclude"), "{rule}");
@@ -280,7 +279,7 @@ fn exclude_refresh_that_fails_still_writes_the_store() {
     fs::remove_file(&file).unwrap();
     fs::create_dir(&file).unwrap();
     add_owner(&root, "dates");
-    assert!(root.join(OWNERS).is_file());
+    assert!(root.join(OWNERS_STORE).is_file());
 }
 
 #[cfg(unix)]

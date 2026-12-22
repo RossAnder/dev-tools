@@ -207,6 +207,7 @@ files = [
   "claude/workflows/plan-investigate.js",
   "claude/workflows/plan-prove.js",
   "claude/workflows/plan-review.js",
+  "claude/workflows/review-pipeline.js",
 ]
 
 [[block]]

@@ -245,7 +245,20 @@ An apply task has landed a fix for each finding above; the task that fixed each 
   return reproduceIndex(units.map((u) => byTask.get(u.task) || { task: u.task, status: 'error', reproductions: [], error: 'unit did not settle' }))
 }
 
-const index = (cells, verified) => ({ run: a.run || null, wave: a.wave ?? null, cells, verified, agents, errors, script_version: SCRIPT_VERSION, escalations })
+// Finding id to the summary its cell returned, for the labels of the agents that check it.
+const summaries = new Map()
+// Only a parent script asks for `summaries`: a conversation reads a capped result.
+const index = (cells, verified) => ({
+  run: a.run || null,
+  wave: a.wave ?? null,
+  cells,
+  verified,
+  agents,
+  errors,
+  script_version: SCRIPT_VERSION,
+  ...(a.with_summaries === true ? { summaries: Object.fromEntries(summaries) } : {}),
+  escalations,
+})
 
 const store = a.store || {}
 const storeFlag = store.slug ? `--slug ${store.slug}` : store.scope ? `--scope ${store.scope}` : null
@@ -302,8 +315,24 @@ mechanical lenses: ${mechanicalLenses.length ? mechanicalLenses.join(', ') : 'no
 
 Fetch the rows with \`tomlctl review show ${ids.join(',')} --for checker ${storeFlag}\`, check each by your predicates, and record each verdict with \`tomlctl review verdict --by checker\`. Return one verdict-return object per finding under \`verdicts\`.`
 
+/*
+<!-- SHARED-BLOCK:workflow-caught START -->
+*/
+// The schema forbids extra keys, so a real return never carries `thrown`.
+const caught = async (run) => {
+  try {
+    return await run()
+  } catch (e) {
+    return { thrown: String((e && e.message) || e) }
+  }
+}
+/*
+<!-- SHARED-BLOCK:workflow-caught END -->
+*/
+
 const verifiedIds = new Set()
 const record = (expected, ret, label) => {
+  if (ret && ret.thrown !== undefined) { fail(`${label}: ${ret.thrown}; ${expected.join(', ')} left unverified`); return [] }
   if (!ret) { fail(`${label}: agent returned nothing; ${expected.join(', ')} left unverified`); return [] }
   const list = Array.isArray(ret.verdicts) ? ret.verdicts : [ret]
   const seen = new Set()
@@ -319,19 +348,19 @@ const record = (expected, ret, label) => {
 
 const verifyOne = async (id) => {
   agents++
-  const ret = await agent(verifierPrompt([id]), { agentType: 'review-verifier', schema: schemas.verdict_return, label: `verify ${id}`, phase: 'Verify' })
+  const ret = await caught(() => agent(verifierPrompt([id]), { agentType: 'review-verifier', schema: schemas.verdict_return, label: agentLabel(`verify ${id}`, summaries.get(id)), phase: 'Verify' }))
   record([id], ret, `verify ${id}`)
 }
 
 const verifyPanel = (id) => parallel(Array.from({ length: PANEL_SEATS }, (_, i) => async () => {
   agents++
-  const ret = await agent(verifierPrompt([id], i + 1), { agentType: 'review-verifier', schema: schemas.verdict_return, label: `panel ${id} seat ${i + 1}`, phase: 'Verify' })
+  const ret = await caught(() => agent(verifierPrompt([id], i + 1), { agentType: 'review-verifier', schema: schemas.verdict_return, label: agentLabel(`panel ${id} seat ${i + 1}`, summaries.get(id)), phase: 'Verify' }))
   record([id], ret, `panel ${id} seat ${i + 1}`)
 }))
 
 const verifyBatch = async (cellId, ids, kind) => {
   agents++
-  const ret = await agent(verifierPrompt(ids, null, `verify-${cellId}-${kind}`), { agentType: 'review-verifier', schema: batchSchema, label: `verify ${cellId} ${kind} x${ids.length}`, phase: 'Verify' })
+  const ret = await caught(() => agent(verifierPrompt(ids, null, `verify-${cellId}-${kind}`), { agentType: 'review-verifier', schema: batchSchema, label: `verify ${cellId} ${kind} x${ids.length}`, phase: 'Verify' }))
   record(ids, ret, `verify ${cellId} ${kind} batch`)
 }
 
@@ -346,7 +375,7 @@ const launchChecker = (rows) => {
   const sweeperIds = rows.filter((r) => r.agentType === 'review-sweeper').map((r) => r.id)
   checkerRuns.push((async () => {
     agents++
-    const ret = await agent(checkerPrompt(ids, `check-${a.wave}-${n}`, sweeperIds), { agentType: 'review-checker', schema: batchSchema, label: `check batch ${n} x${ids.length}`, phase: 'Verify' })
+    const ret = await caught(() => agent(checkerPrompt(ids, `check-${a.wave}-${n}`, sweeperIds), { agentType: 'review-checker', schema: batchSchema, label: `check batch ${n} x${ids.length}`, phase: 'Verify' }))
     const list = record(ids, ret, `check batch ${n}`)
     const reroute = new Set()
     for (const v of list) {
@@ -365,10 +394,14 @@ const poolChecker = (ids, agentType) => {
   while (pool.length >= CHECKER_BATCH) launchChecker(pool.splice(0, CHECKER_BATCH))
 }
 
-// `lenses` is optional and only names the cell for a reader; the store holds its concerns.
-const cellLabel = (cell) => (Array.isArray(cell.lenses) && cell.lenses.length
-  ? agentLabel(`cell ${cell.id}`, cell.lenses.join(', '))
-  : `cell ${cell.id} ${cell.agentType}`)
+// `slice` and `lenses` are optional and only name the cell for a reader; the store
+// holds both. The slice leads because cells often share lenses and the label is cut.
+const cellLabel = (cell) => {
+  const lenses = Array.isArray(cell.lenses) ? cell.lenses.join(', ') : ''
+  const slice = typeof cell.slice === 'string' ? cell.slice.trim() : ''
+  const subject = [slice, lenses].filter(Boolean).join(': ')
+  return subject ? agentLabel(`cell ${cell.id}`, subject) : `cell ${cell.id} ${cell.agentType}`
+}
 
 const runCell = async (cell) => {
   if (!cell || !cell.id || !CELL_AGENTS.includes(cell.agentType)) {
@@ -376,7 +409,8 @@ const runCell = async (cell) => {
     return { skipped: true }
   }
   agents++
-  const ret = await agent(cellPrompt(cell), { agentType: cell.agentType, schema: schemas.cell_return, label: cellLabel(cell), phase: 'Cells' })
+  const ret = await caught(() => agent(cellPrompt(cell), { agentType: cell.agentType, schema: schemas.cell_return, label: cellLabel(cell), phase: 'Cells' }))
+  if (ret && ret.thrown !== undefined) fail(`cell ${cell.id}: ${ret.thrown}; the digest shows whether it sealed`)
   if (!ret) fail(`cell ${cell.id}: agent returned nothing; the digest shows whether it sealed`)
   return ret
 }
@@ -385,6 +419,7 @@ const routeCell = async (ret, cell) => {
   const id = cell && cell.id ? cell.id : null
   if (ret && ret.skipped) return { id, status: 'skipped', findings: 0 }
   if (!ret) return { id, status: 'no-return', findings: 0 }
+  if (ret.thrown !== undefined) return { id, status: 'error', findings: 0 }
   const findings = Array.isArray(ret.findings) ? ret.findings : []
   const escalate = Array.isArray(ret.escalate) ? ret.escalate : ret.escalate ? [ret.escalate] : []
   for (const e of escalate) {
@@ -402,6 +437,7 @@ const routeCell = async (ret, cell) => {
   const checks = []
   for (const f of findings) {
     if (!f || !f.id) continue
+    if (typeof f.summary === 'string') summaries.set(f.id, f.summary)
     if (f.route === 'panel') panels.push(f.id)
     else if (f.route === 'checker') checks.push(f.id)
     else if (f.route === 'verifier') {

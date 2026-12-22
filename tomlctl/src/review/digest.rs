@@ -22,6 +22,7 @@ use super::matching::{Place, rule_outs_at, same_place};
 use super::settle;
 use super::store::{self, Cell, Finding, Row, Run, Store, Target, Verdict, View, run_waves};
 use crate::cli::{ReadIntegrityArgs, ReviewStore};
+use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{atomic_write, relativise, repo_or_cwd_root};
 use crate::output::print_json_line;
@@ -744,11 +745,6 @@ fn capitalise(text: &str) -> String {
     chars
         .next()
         .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
-}
-
-/// A value on one line, so prose with newlines keeps a list item whole.
-fn one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn text<'r>(row: &'r Row, key: &str) -> Option<&'r str> {

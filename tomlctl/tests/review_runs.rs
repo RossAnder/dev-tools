@@ -7,7 +7,7 @@ use crate::common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{cli, git_available, git_command, refresh_sidecar, sandbox};
+use common::{cli, git_available, git_command, refresh_sidecar, sandbox, sign_commits};
 use serde_json::{Value as JsonValue, json};
 
 const SCOPE: &str = "t";
@@ -1254,27 +1254,10 @@ fn flow_bounds_scope_holds_the_files_a_merge_stamp_brought_in() {
 #[test]
 fn flow_bounds_reads_no_signature_text_as_a_file() {
     let Some(repo) = repo() else { return };
-    let keys = tempfile::tempdir().unwrap();
-    let key = keys.path().join("key");
-    let made = std::process::Command::new("ssh-keygen")
-        .args(["-q", "-t", "ed25519", "-N", "", "-C", "t", "-f"])
-        .arg(&key)
-        .output();
-    if !made.is_ok_and(|out| out.status.success()) {
-        eprintln!("skipping: ssh-keygen is not available");
+    let Some(_keys) = sign_commits(&repo.root, "t@example.com") else {
         return;
-    }
-    let public = fs::read_to_string(key.with_extension("pub")).unwrap();
-    let signers = keys.path().join("signers");
-    fs::write(&signers, format!("t@example.com {public}")).unwrap();
-    for (name, value) in [
-        ("gpg.format", "ssh"),
-        ("user.signingKey", key.to_str().unwrap()),
-        ("gpg.ssh.allowedSignersFile", signers.to_str().unwrap()),
-        ("log.showSignature", "true"),
-    ] {
-        git(&repo.root, &["config", name, value]);
-    }
+    };
+    git(&repo.root, &["config", "log.showSignature", "true"]);
     let signed = |file: &str| {
         fs::write(repo.root.join(file), "x\n").unwrap();
         git(&repo.root, &["add", file]);

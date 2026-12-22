@@ -66,9 +66,9 @@ if grep -Eq '^tomlctl/.*\.rs$' <<<"$STAGED"; then
   gate fmt-tomlctl
 fi
 
-# Carrier, flag-table, finding-class, skill, Workflow script and review-lens
-# catalogue gates over claude/, the repo's lens config and the CLI.
-if grep -Eq '^(claude/.*\.(md|toml)|claude/workflows/.*\.m?js|\.claude/review-lenses/.*|tomlctl/src/.*)$' <<<"$STAGED"; then
+# Carrier, flag-table, finding-class, skill, Workflow script, pi host and
+# review-lens catalogue gates over claude/, pi/, the repo's lens config and the CLI.
+if grep -Eq '^(claude/.*\.(md|toml)|claude/workflows/.*\.m?js|pi/.*|\.claude/review-lenses/.*|tomlctl/src/.*)$' <<<"$STAGED"; then
   gate dispatch-tests
 fi
 

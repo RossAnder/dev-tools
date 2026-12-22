@@ -2,6 +2,7 @@
 //! traversal helpers. Pure functions only — no I/O and no CLI coupling.
 //!
 //! Public surface:
+//! - `one_line` — prose folded to a single line
 //! - `ScalarType` — explicit scalar-type override for `set`
 //! - `parse_scalar` / `infer_type` / `looks_like_date`
 //! - `toml_to_json` / `json_to_toml`
@@ -16,6 +17,12 @@ use serde_json::Value as JsonValue;
 use toml::Value as TomlValue;
 
 use crate::errors::{ErrorKind, tagged_err};
+
+/// `text` trimmed, with every whitespace run, newlines included, folded to one
+/// space.
+pub(crate) fn one_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
 
 #[derive(Clone, Copy, ValueEnum)]
 pub(crate) enum ScalarType {

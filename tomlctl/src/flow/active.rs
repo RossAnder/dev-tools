@@ -27,8 +27,8 @@
 //! after a fresh clone Just Works.
 //!
 //! Legacy-pointer detection: if ONLY `.claude/active-flow` (no `.toml`
-//! suffix) exists at list time, emit a one-shot stderr warning pointing
-//! at the cutover instructions in CLAUDE.md. The legacy file is NEVER
+//! suffix) exists at list time, emit a one-shot stderr warning naming the
+//! command that registers the flow. The legacy file is NEVER
 //! auto-migrated or deleted — that's an explicit user step per the plan.
 //!
 //! The natural key is `slug` (bare). When two parallel sessions bind the
@@ -467,7 +467,9 @@ fn maybe_warn_legacy(active_flow_toml: &Path) -> Result<bool> {
     // Race-tolerant: two concurrent callers hitting `set` see one win and one
     // Err — the second's Err is harmless (no second emit).
     if WARNED.set(()).is_ok() {
-        advise!("tomlctl: legacy `.claude/active-flow` ignored; run cutover steps in CLAUDE.md");
+        advise!(
+            "tomlctl: legacy `.claude/active-flow` ignored; register its flow with `tomlctl flow active add --slug <slug>`, then delete the file"
+        );
     }
     Ok(true)
 }

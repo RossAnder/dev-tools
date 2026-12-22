@@ -17,10 +17,10 @@ use tomlctl::layout::{self, LAYOUT_STAMP, LAYOUT_VERSION};
 use tomlctl::migrate_support;
 
 use super::{
-    COMMAND_RENAMES, EXCLUDE_BLOCK_END, EXCLUDE_BLOCK_START, EXPORT_FIELDS, OLD_CHECKPOINTS,
-    OLD_REVIEW_SCOPE_DIR, OLD_REVIEW_STORE_FILE, OLD_ROW_CHECKPOINT, PLANS_DIRECTORY_KEYS,
-    RUN_DIR_RENAMES, STRIPPED_ROW_FIELDS, STRIPPED_TASKS_KEYS, V1_FLOW_FILES, V1_INPUT_LEDGERS,
-    V1_LEDGER_DIRS, V1_LEDGER_FILES,
+    COMMAND_RENAMES, EXCLUDE_BLOCK_START, EXPORT_FIELDS, OLD_CHECKPOINTS, OLD_REVIEW_SCOPE_DIR,
+    OLD_REVIEW_STORE_FILE, OLD_ROW_CHECKPOINT, PLANS_DIRECTORY_KEYS, RUN_DIR_RENAMES,
+    STRIPPED_ROW_FIELDS, STRIPPED_TASKS_KEYS, V1_FLOW_FILES, V1_INPUT_LEDGERS, V1_LEDGER_DIRS,
+    V1_LEDGER_FILES, block_patterns,
 };
 
 /// What the migration would do to one repository. Every path is relative to
@@ -632,17 +632,7 @@ fn scope_stores(root: &Path, plan: &mut RepoPlan, touched: &mut Vec<String>) {
     }
     touched.push(old.clone());
     let new = format!(".claude/{}", layout::REVIEW_SCOPE_DIR);
-    if root.join(&new).exists() {
-        plan.blockers.push(Blocker::RenameClash {
-            from: format!("{old}/"),
-            to: format!("{new}/"),
-        });
-    }
-    plan.renames.push(Rename {
-        from: format!("{old}/"),
-        to: format!("{new}/"),
-        merge: false,
-    });
+    directory_rename(root, &old, &new, plan);
     let mut stores = Vec::new();
     walk_files(root, &old, &mut stores);
     stores.retain(|path| path.ends_with(".toml") && !path[old.len() + 1..].contains('/'));
@@ -652,36 +642,40 @@ fn scope_stores(root: &Path, plan: &mut RepoPlan, touched: &mut Vec<String>) {
     }
 }
 
-/// The repo-root run directories: renamed, or merged into a current one
-/// already there when no entry clashes.
+/// The repo-root run directories' renames.
 fn run_dirs(root: &Path, plan: &mut RepoPlan) {
     for (old, new) in RUN_DIR_RENAMES {
-        if !root.join(old).is_dir() {
-            continue;
+        if root.join(old).is_dir() {
+            directory_rename(root, old, new, plan);
         }
-        let target = root.join(new);
-        let merge = target.exists();
-        if merge {
-            let clashes: Vec<String> = fs::read_dir(root.join(old))
-                .into_iter()
-                .flatten()
-                .filter_map(Result::ok)
-                .map(|e| e.file_name().to_string_lossy().into_owned())
-                .filter(|name| name != ".gitignore" && target.join(name).exists())
-                .collect();
-            for name in clashes {
-                plan.blockers.push(Blocker::RenameClash {
-                    from: format!("{old}/{name}"),
-                    to: format!("{new}/{name}"),
-                });
-            }
-        }
-        plan.renames.push(Rename {
-            from: format!("{old}/"),
-            to: format!("{new}/"),
-            merge,
-        });
     }
+}
+
+/// The rename of directory `old` to `new`, or its merge into a `new` already
+/// there, blocked by each entry but `.gitignore` that both hold.
+fn directory_rename(root: &Path, old: &str, new: &str, plan: &mut RepoPlan) {
+    let target = root.join(new);
+    let merge = target.exists();
+    if merge {
+        let clashes: Vec<String> = fs::read_dir(root.join(old))
+            .into_iter()
+            .flatten()
+            .filter_map(Result::ok)
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|name| name != ".gitignore" && target.join(name).exists())
+            .collect();
+        for name in clashes {
+            plan.blockers.push(Blocker::RenameClash {
+                from: format!("{old}/{name}"),
+                to: format!("{new}/{name}"),
+            });
+        }
+    }
+    plan.renames.push(Rename {
+        from: format!("{old}/"),
+        to: format!("{new}/"),
+        merge,
+    });
 }
 
 /// The local-mode block in `.git/info/exclude`, when it still names an old
@@ -691,20 +685,18 @@ fn exclude_block(root: &Path, plan: &mut RepoPlan) {
     let Ok(text) = fs::read_to_string(root.join(rel)) else {
         return;
     };
-    let Some(start) = text.find(EXCLUDE_BLOCK_START) else {
+    if !text.contains(EXCLUDE_BLOCK_START) {
         return;
-    };
-    let block = &text[start..];
-    let block = block
-        .find(EXCLUDE_BLOCK_END)
-        .map_or(block, |end| &block[..end]);
+    }
     let old_names = [
         format!("/.claude/{OLD_REVIEW_SCOPE_DIR}/"),
         format!("/{}/", RUN_DIR_RENAMES[0].0),
         format!("/{}/", RUN_DIR_RENAMES[1].0),
     ];
-    let stale = old_names.iter().any(|name| block.contains(name.as_str()))
-        || !block.contains(&format!("/{LAYOUT_STAMP}"));
+    let stamp = format!("/{LAYOUT_STAMP}");
+    let stale = block_patterns(&text)
+        .any(|line| old_names.iter().any(|name| line.contains(name.as_str())))
+        || !block_patterns(&text).any(|line| line.contains(&stamp));
     if stale {
         plan.rewrites.push(Rewrite {
             path: rel.to_string(),
@@ -814,6 +806,7 @@ fn array<'a>(doc: &'a Table, key: &str) -> impl Iterator<Item = &'a Table> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::EXCLUDE_BLOCK_END;
     use super::*;
 
     use std::path::PathBuf;

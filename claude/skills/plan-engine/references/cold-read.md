@@ -102,6 +102,10 @@ check = "grep -q 'backoff::guard(' src/a.rs"
 kind = "forward"
 writes_build = false
 [[record.spec.accept]]
+behaviour = "a caller that gets a 429 receives the response retried after the header's delay"
+check = "cargo nextest run -E 'test(retry_after)'"
+kind = "forward"
+[[record.spec.accept]]
 behaviour = "fetch keeps its signature"
 check = "grep -q 'pub fn fetch(url: &str)' src/a.rs"
 kind = "guard"

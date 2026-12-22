@@ -24,6 +24,7 @@ use super::store;
 use super::view::undone_handovers;
 use crate::agents::audit;
 use crate::cli::PlanRunReportArgs;
+use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::tracking::{self, Mode};
 use crate::gates_config::GatesConfig;
@@ -288,7 +289,7 @@ fn overrides(row: &ReportEntry, entry: &ReportEntry) -> bool {
         return row.r#ref == entry.r#ref;
     }
     if row.kind == ReportKind::Audit {
-        return collapse(without_verdict(&row.text)) == collapse(without_verdict(&entry.text));
+        return one_line(without_verdict(&row.text)) == one_line(without_verdict(&entry.text));
     }
     row.text == entry.text
 }
@@ -303,10 +304,6 @@ fn without_verdict(text: &str) -> &str {
                 .map(str::trim_end)
         })
         .unwrap_or(text)
-}
-
-fn collapse(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// One entry per audited command in each transcript directory, in directory
@@ -370,14 +367,14 @@ fn allowed_checks(
     gates: &[String],
     config: GatesConfig,
 ) -> Allowed {
-    let collapsed: Vec<String> = gates.iter().map(|gate| collapse(gate)).collect();
+    let collapsed: Vec<String> = gates.iter().map(|gate| one_line(gate)).collect();
     let accept = tasks
         .items
         .iter()
         .filter(|row| row.milestone == milestone)
         .filter_map(|row| tasks.spec_for(&row.r#ref))
         .flat_map(|spec| spec.accept.iter().map(|accept| accept.check.as_str()))
-        .filter(|check| !collapsed.contains(&collapse(check)));
+        .filter(|check| !collapsed.contains(&one_line(check)));
     Allowed::new(accept, gates, config)
 }
 
@@ -447,8 +444,8 @@ impl Allowed {
         if text.chars().count() <= audit::COMMAND_CAP {
             return text.to_string();
         }
-        let collapsed = collapse(text);
-        let from = collapse(&text[..range.start]).len();
+        let collapsed = one_line(text);
+        let from = one_line(&text[..range.start]).len();
         let (start, end) = self
             .gates
             .iter()

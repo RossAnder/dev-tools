@@ -241,7 +241,7 @@ The milestone is still `deferred` through every part of this section, so nothing
 tomlctl plan check --slug <slug> --milestone <id>
 ```
 
-`--milestone` reports the findings on this milestone's rows and its upstream milestones' rows, and the graph, cut and handover classes whatever they name, so another milestone's half-finished state does not refuse this one. Fix every error and re-run until none is left, except `plan/brief-changed` after a brief line this elaboration corrected or a criterion it added: section 6's amend settles that one. `plan/accept-no-check` is still relaxed here because the milestone is deferred, so read each row's `accept` list yourself now: an entry with a blank `check` is an error section 5's check will report after the flip.
+`--milestone` reports the findings on this milestone's rows and its upstream milestones' rows, and the graph, cut and handover classes whatever they name, so another milestone's half-finished state does not refuse this one. Fix every error and re-run until none is left, except `plan/brief-changed` after a brief line this elaboration corrected or a criterion it added: section 6's amend settles that one. `plan/accept-no-check` is still relaxed here because the milestone is deferred, so read each row's `accept` list yourself now: an entry with a blank `check` is an error section 5's check will report after the flip. Settle each `plan/spec-no-precedent` warning on this milestone's rows before going on, by [prove.md, section 4a](prove.md#4a-check-the-store).
 
 ### 4b. Premises
 
