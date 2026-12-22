@@ -123,6 +123,123 @@ closes = [
 ]
 refs = []
 
+[[finding_links]]
+ref = "a-stored-run-base-starting-with-output-reaches-git-diff-as-an-option-so-review-survey-truncates-a-file-outside-the-repo-and-5-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F57",
+    "F66",
+    "F67",
+    "F73",
+    "F74",
+    "F76",
+]
+settles = []
+
+[[finding_links]]
+ref = "no-test-pins-that-record_each-goes-on-past-a-refused-owner-entry-to-the-ones-after-it-and-9-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F58",
+    "F59",
+    "F60",
+    "F97",
+    "F98",
+    "F62",
+    "F64",
+    "F83",
+    "F75",
+    "F95",
+]
+settles = []
+
+[[finding_links]]
+ref = "a-logdiffmerges-config-of-remerge-cc-or-off-makes-a-scoped-run-cover-a-merge-stamp-whose-files-it-never-reviewed-and-6-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F96",
+    "F77",
+    "F81",
+    "F99",
+    "F82",
+    "F84",
+    "F87",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-shared-git-stdin-helper-has-no-test-for-a-full-output-pipe-or-a-write-cut-short"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F61"]
+settles = []
+
+[[finding_links]]
+ref = "a-folder-entry-never-touches-a-glob-whose-brace-group-holds-a-because-folder_holds-splits-the-glob-on-inside-the-braces"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F63"]
+settles = []
+
+[[finding_links]]
+ref = "prose-lists-of-the-shared-stores-tomlctl-exempts-commits-or-stamps-still-omit-claudeownerstoml-which-the-code-now-includes-and-2-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F65",
+    "F89",
+    "F90",
+]
+settles = []
+
+[[finding_links]]
+ref = "no-test-drives-a-flow-bound-lens-past-the-ceiling-so-dropping-flowbound-from-matched-would-cut-an-owed-lens-instead-of-merging-it-and-1-more"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = [
+    "F71",
+    "F72",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-rule-listing-stores-only-tomlctl-writes-omits-claudeownerstoml-which-plan-request-add-now-denies"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F79"]
+settles = []
+
+[[finding_links]]
+ref = "a-migration-that-fails-part-way-in-a-local-mode-clone-un-ignores-claudereview-v2-so-the-advised-rerun-is-blocked-as-dirty"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F80"]
+settles = []
+
+[[finding_links]]
+ref = "the-list-of-what-the-local-mode-exclude-block-covers-omits-claudelayouttoml"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F91"]
+settles = []
+
+[[finding_links]]
+ref = "the-worker-views-description-names-neither-the-owners-nor-the-generators-lines-the-view-prints-for-the-tasks-files"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F92"]
+settles = []
+
+[[finding_links]]
+ref = "the-tomlctl-skills-trigger-description-and-when-to-use-list-every-store-with-a-verb-group-except-the-new-owner-record"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F93"]
+settles = []
+
+[[finding_links]]
+ref = "with-logshowsignaturetrue-and-signed-commits-plan-drift-misreads-its-git-log-and-reports-no-changed-files"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F94"]
+settles = []
+
+[[finding_links]]
+ref = "no-rule-gives-a-review-agent-its-own-scratch-folder-so-parallel-reviewers-pick-the-same-name-and-wipe-each-others-probe-repositories"
+store = ".claude/flows/accretion-guards/review.toml"
+fixes = ["F100"]
+settles = []
+
 [[specs]]
 ref = "add-the-owner-store-module-and-register-the-store"
 outcome = "A project's record of which module owns which concern is a store tomlctl owns, and the crate can load it, ask which entries bear on a set of files, and append to it."
@@ -1796,6 +1913,740 @@ text = "Name the new test with local_exclude_block in its name."
 binding = "required"
 detail = "The accept check selects it by that name."
 
+[[specs]]
+ref = "a-stored-run-base-starting-with-output-reaches-git-diff-as-an-option-so-review-survey-truncates-a-file-outside-the-repo-and-5-more"
+outcome = """
+F57: the failure no longer happens: A cloned repo ships a review store with an open run whose `base` is `--output=/home/u/` and `head` is `/u/.bashrc`. `tomlctl review survey` on that run joins them with `..` into one argv entry, `--output=/home/u/../u/.bashrc`, placed before `--`. git reads it as an option, compares the working tree with the index and writes that diff over the file: on a clean clone it is truncated to 0 bytes. The verb still prints ok:true. A stored `head` also starts the argument `changed_bytes` hands `git show`.
+F66: the failure no longer happens: With `diff.noprefix=true` in the user's git config, `git log -p` prints `--- core/src/lib.rs`, but walk_patch accepts only `--- a/` and `+++ b/`. Every hunk line goes to file "", no entry matches, and test-growth, doc-growth and any other windowed count come out false, with no `unknown`. With `diff.submodule=log` and a submodule bump in range, load_diff's patch has no `diff --git` section for it, so every diff signal turns unknown.
+F67: the failure no longer happens: A range replaces a regular file with a symlink (or the reverse). `--name-status` lists it once as `T`, while `git diff -p` writes a delete section and a create section for it. The section count exceeds the entry count, load_diff returns an error, and every diff signal (tests-touched, dependency-change and the rest) is recorded unknown for the whole run.
+F73: the change is made: No test raises a test_lines signal by its count alone, so losing the count measure would pass every test
+F74: the change is made: The `*` entry branch of test_lines, whose roots are the directories whose tests grew, has no test
+F76: the failure no longer happens: A health signal with window = 90 and test_lines. Main grows by 1495 test and 990 production lines 100 days ago; a side branch forked before that gets a commit 95 days ago and is merged 10 days ago. rev-list -1 --min-age picks the side commit, whose tree lacks the main work, so the survey reports +1495/+990 net lines in 90 days and raises the signal, though no .rs line changed in the window. The reverse shape can hide growth."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F57's anchor holds"
+check = "tomlctl review anchor F57 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F66's anchor holds"
+check = "tomlctl review anchor F66 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F67's anchor holds"
+check = "tomlctl review anchor F67 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F73's anchor holds"
+check = "tomlctl review anchor F73 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F74's anchor holds"
+check = "tomlctl review anchor F74 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F76's anchor holds"
+check = "tomlctl review anchor F76 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "no-test-pins-that-record_each-goes-on-past-a-refused-owner-entry-to-the-ones-after-it-and-9-more"
+outcome = """
+F58: the change is made: No test pins that record_each goes on past a refused owner entry to the ones after it
+F59: the change is made: The append test feeds `./src//dates.rs` but never asserts the owner is stored in canonical form
+F60: the change is made: No test pins that replacing a concern keeps the entry's `added` date
+F97: the change is made: Automatic owner writes should add to a held entry's `paths`, and only `owners add` replace them, so a stamp or second finding loses nothing
+F98: the change is made: A task or `--touching` path that is a folder should also match the owners inside it, as a `paths` glob beneath the folder already does
+F62: the change is made: No test covers a multi-line summary being folded to the one-line concern the owner record needs
+F64: the change is made: The doc comment of list_round sits on accepted_commands, so accepted_commands opens with another function's contract and list_round has none
+F83: the change is made: `files_conflict` writes out the both-directions ownership test `claims::overlaps` owns, only case-folded; the folded form belongs beside it in claims.rs
+F75: the change is made: No test pins the owner store as a shared flow record, so a later owners.toml commit could carry a flow review's head to HEAD
+F95: the failure no longer happens: The user sets `log.showSignature=true` and signs commits. git prints each signature ahead of that commit's `%x01`, so `touched` files the text under the commit before it. `compute` then holds the signature line as a stamped file, and a later signed commit that touches no stamped file matches on it and becomes a follow-up. `review run start --flow-bounds` drops `head`, adds that commit's files to `scope`, and stores a scope entry reading `Good "git" signature for ...`."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F58's anchor holds"
+check = "tomlctl review anchor F58 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F59's anchor holds"
+check = "tomlctl review anchor F59 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F60's anchor holds"
+check = "tomlctl review anchor F60 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F97's anchor holds"
+check = "tomlctl review anchor F97 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F98's anchor holds"
+check = "tomlctl review anchor F98 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F62's anchor holds"
+check = "tomlctl review anchor F62 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F64's anchor holds"
+check = "tomlctl review anchor F64 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F83's anchor holds"
+check = "tomlctl review anchor F83 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F75's anchor holds"
+check = "tomlctl review anchor F75 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F95's anchor holds"
+check = "tomlctl review anchor F95 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-logdiffmerges-config-of-remerge-cc-or-off-makes-a-scoped-run-cover-a-merge-stamp-whose-files-it-never-reviewed-and-6-more"
+outcome = '''
+F96: the failure no longer happens: The user sets `log.diffMerges=remerge` (or cc, combined, off). `-m` takes its format from that setting, so `git show -m --first-parent` lists no path for a clean merge. scope_holds then tests `all` over an empty set and returns true. A finished run scoped to src/a.rs is counted as covering a merge stamp that brought in src/outside.rs, so `review run start --flow-bounds --unreviewed` leaves that stamp out and the checkpoint's review state counts it as reviewed.
+F77: the failure no longer happens: The record holds O1 `ISO date parsing`, owner src/dates.rs, paths src/forms/** (from reconcile or `owners add`). A later task whose note on src/dates.rs reads `(owns: ISO date parsing)`, the note a duplicate fix puts on an existing home, gets its commit stamped. O1 is replaced with no paths, and the output says only `replaced`. A later task on src/forms/new.rs then gets no Owners line, so S1's `a worker sees the entries that bear on its task` fails for a concern the project had recorded, and a hand correction is lost.
+F81: the failure no longer happens: A task row carries the file note "(owns: ISO date\nparsing)" (notes may hold several lines). `tasks update --commit` on the done row stamps the commit, then the owner append is refused with "`concern` must be one line of text", so .claude/owners.toml gains no entry. The same wrapped text in a finding's summary or owner_concern is recorded, because `owner_entry` folds whitespace first.
+F99: the change is made: An owner a task note declares should carry the task's other files and those of the tasks that need it, so workers on them see the owner
+F82: the change is made: The repo-level store list is written out in five modules, so adding owners.toml took an edit in each; layout.rs says it is the one owner of store names
+F84: the change is made: `plan/spec-no-precedent` spells out the worker executors that `plan::emit::EXECUTORS` owns, so a new worker tier would launch but skip this check
+F87: the failure no longer happens: With `.claude/owners.toml` holding `x = [`, `tomlctl --error-format json owners list` prints kind `validation` with `file` null. `inputs list`, `backlog list`, `tasks list` and even `owners add` print kind `parse` with the path for the same bytes, as tomlctl/README.md's File state contract and query.md state for every read. A caller switching on `.error.kind` takes a torn store for a bad row.'''
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+    "F77 is settled by the merge rule task 33 adds for automatic owner writes: do not make NewOwner.paths an Option. Confirm a stamp leaves the held paths, with the test F77 asks for unless task 33 wrote it.",
+    "For F99, tell a folder entry from a file with the is_folder rule in tomlctl/src/generated.rs, made reachable from concern_owners.rs, never a second copy of that rule. Trim a trailing slash and escape glob characters in folder entries too. Update the existing test that asserts a noted owner has no paths.",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F96's anchor holds"
+check = "tomlctl review anchor F96 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F77's anchor holds"
+check = "tomlctl review anchor F77 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F81's anchor holds"
+check = "tomlctl review anchor F81 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F99's anchor holds"
+check = "tomlctl review anchor F99 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F82's anchor holds"
+check = "tomlctl review anchor F82 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F84's anchor holds"
+check = "tomlctl review anchor F84 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F87's anchor holds"
+check = "tomlctl review anchor F87 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-shared-git-stdin-helper-has-no-test-for-a-full-output-pipe-or-a-write-cut-short"
+outcome = "F61: the change is made: The shared git stdin helper has no test for a full output pipe or a write cut short"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F61's anchor holds"
+check = "tomlctl review anchor F61 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-folder-entry-never-touches-a-glob-whose-brace-group-holds-a-because-folder_holds-splits-the-glob-on-inside-the-braces"
+outcome = "F63: the failure no longer happens: An owner row or generator with the glob `{src/a,src/b}/**` and a task whose `files` holds the folder `src/a` (or `src`): folder_holds splits the glob into `{src`, `a,src`, `b}`, `**`; `{src` fails to build, `is_ok_and` reads that as no match, and touches() is false. The worker view then prints no owner or generator line, and plan check raises no unheld-output finding, though the glob set accepts the glob and matches `src/a/f.rs` itself."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F63's anchor holds"
+check = "tomlctl review anchor F63 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "prose-lists-of-the-shared-stores-tomlctl-exempts-commits-or-stamps-still-omit-claudeownerstoml-which-the-code-now-includes-and-2-more"
+outcome = """
+F65: the change is made: Prose lists of the shared stores tomlctl exempts, commits or stamps still omit `.claude/owners.toml`, which the code now includes
+F89: the change is made: Two docs list the reads that default on a missing file, and each misses one: README omits review stats, query.md omits owners list
+F90: the change is made: README describes audit_read_paths as reading build commands' paths; it reports reads of a barred path, as capabilities.md says"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F65's anchor holds"
+check = "tomlctl review anchor F65 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F89's anchor holds"
+check = "tomlctl review anchor F89 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F90's anchor holds"
+check = "tomlctl review anchor F90 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "no-test-drives-a-flow-bound-lens-past-the-ceiling-so-dropping-flowbound-from-matched-would-cut-an-owed-lens-instead-of-merging-it-and-1-more"
+outcome = """
+F71: the change is made: No test drives a flow-bound lens past the ceiling, so dropping FlowBound from matched() would cut an owed lens instead of merging it
+F72: the change is made: No test pins that flow_at owes nothing on a plan-family run, whose store is always a planned flow's"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F71's anchor holds"
+check = "tomlctl review anchor F71 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F72's anchor holds"
+check = "tomlctl review anchor F72 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-rule-listing-stores-only-tomlctl-writes-omits-claudeownerstoml-which-plan-request-add-now-denies"
+outcome = "F79: the change is made: The rule listing stores only tomlctl writes omits `.claude/owners.toml`, which `plan request add` now denies"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F79's anchor holds"
+check = "tomlctl review anchor F79 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-migration-that-fails-part-way-in-a-local-mode-clone-un-ignores-claudereview-v2-so-the-advised-rerun-is-blocked-as-dirty"
+outcome = "F80: the failure no longer happens: Clone in local mode whose exclude block lists /.claude/review-v2/, holding .claude/review-v2/whole.toml and a flow store the schema refuses. `migrate --apply` rewrites the block first, then fails on the flow store. The new block no longer hides .claude/review-v2/. The user fixes the store and runs again, as the failure text says, and gets `blocked by: uncommitted changes to paths it would touch: .claude/review-v2/whole.toml`. Clearing that means committing a local-only store or repairing the exclude file by hand."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F80's anchor holds"
+check = "tomlctl review anchor F80 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-list-of-what-the-local-mode-exclude-block-covers-omits-claudelayouttoml"
+outcome = "F91: the change is made: The list of what the local-mode exclude block covers omits .claude/layout.toml"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Task 34 changes tomlctl/src/layout.rs::FLOW_DATA_FILES; once it is done, check this edit against that code and return failed if the finding no longer holds.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F91's anchor holds"
+check = "tomlctl review anchor F91 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-worker-views-description-names-neither-the-owners-nor-the-generators-lines-the-view-prints-for-the-tasks-files"
+outcome = "F92: the change is made: The worker view's description names neither the Owners nor the Generators lines the view prints for the task's files"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F92's anchor holds"
+check = "tomlctl review anchor F92 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-tomlctl-skills-trigger-description-and-when-to-use-list-every-store-with-a-verb-group-except-the-new-owner-record"
+outcome = "F93: the change is made: The tomlctl skill's trigger description and When to use list every store with a verb group except the new owner record"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F93's anchor holds"
+check = "tomlctl review anchor F93 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "with-logshowsignaturetrue-and-signed-commits-plan-drift-misreads-its-git-log-and-reports-no-changed-files"
+outcome = 'F94: the failure no longer happens: The user sets `log.showSignature=true` and the commits after the approval are signed. git prints the signature text ahead of `--format`, so a `-z` token reads `Good "git" signature...\n<mark><sha>`. parse_commits accepts a commit only when the token starts with the mark, so a signed newest commit starts none and every path up to the next recognised mark is dropped. `plan drift` prints ok:true with `changed_files: []` and `affected: []`, so stale premises go unnoticed. When only older commits are signed, their paths go to the commit logged before them.'
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F94's anchor holds"
+check = "tomlctl review anchor F94 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "no-rule-gives-a-review-agent-its-own-scratch-folder-so-parallel-reviewers-pick-the-same-name-and-wipe-each-others-probe-repositories"
+outcome = "F100: the change is made: No rule gives a review agent its own scratch folder, so parallel reviewers pick the same name and wipe each other's probe repositories"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow accretion-guards --milestone apply-1 --slug accretion-guards --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F100's anchor holds"
+check = "tomlctl review anchor F100 --slug accretion-guards"
+at = "base"
+
+[specs.premises.probe]
+at = "a578fb63d255b92ccddafdb6339e4993c0a6f63f"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "pin-no-show-signature-on-every-git-log-call-whose-output-tomlctl-parses"
+outcome = "No `git log` call in tomlctl whose output is parsed can carry signature text, whatever `log.showSignature` says: `patch_ids` in plan/drift.rs, and `count_in_window` and `commits_per_file` in review/survey.rs, pass `--no-show-signature`, as `unowned_commits` already does."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change nothing but the arguments of those three git log calls.",
+    "Add no test: probed on 2026-12-22, today's parsers skip the signature line, so no test would fail without the flag. This is hardening, not a behaviour change.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Both git log calls in plan/drift.rs and both in review/survey.rs pass the flag"
+check = """test "$(grep -c -- '"--no-show-signature"' tomlctl/src/plan/drift.rs)" -eq 2 && test "$(grep -c -- '"--no-show-signature"' tomlctl/src/review/survey.rs)" -eq 2"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "read-a-merge-stamps-files-against-its-first-parent-when-computing-a-flow-runs-scope"
+outcome = "`review run start --flow-bounds` over stamps that include a clean merge commit puts the files that merge brought in, by its diff against its first parent, into the run's scope, so a run never records a merge stamp whose files it left out."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Leave the follow-up `git log` call and the coverage rules as they are.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "A flow-bound run over an ordinary stamp and a clean merge stamp holds the merged files in its scope"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_runs::flow_bounds_scope_holds_the_files_a_merge_stamp_brought_in/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "In tomlctl/src/review/bounds.rs, name the `show` arguments `scope_holds` already uses, `show` with `--diff-merges=first-parent`, once as a constant that carries the existing comment on why, and pass it from both `scope_holds` and `compute`."
+binding = "required"
+detail = "compute calls touched with a plain show, which lists no path for a clean merge; two spellings of one rule is how they came apart"
+
+[[specs.means]]
+text = "In tomlctl/tests/review_runs.rs, add the test `flow_bounds_scope_holds_the_files_a_merge_stamp_brought_in` beside the other flow_bounds tests: stamp an ordinary commit and then a `--no-ff` merge of a side branch that adds a file, start a flow-bound run, and assert the printed scope holds the side branch's file as well as the ordinary commit's."
+binding = "required"
+detail = "a_scoped_run_leaves_a_merge_beyond_its_scope_whatever_the_diff_config builds a merge already and shows the helpers"
+
+[[specs.means]]
+text = "In claude/skills/tomlctl/references/review-runs.md, in the paragraph on --flow-bounds, say after `renames counting both paths` that a merge stamp counts the files it changes against its first parent."
+binding = "required"
+detail = "the paragraph states the scope rule and says nothing of merges"
+
+[[specs]]
+ref = "name-the-flow-registry-in-the-four-descriptions-of-what-the-lane-check-exempts"
+outcome = "The four descriptions of the stores the lane check exempts name the flow registry `.claude/active-flow.toml` beside the owner record, matching `FlowPaths::new`, which exempts every store in `REPO_STORES`."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change prose only, and nothing in those files beyond the four lists.",
+    "Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Each of the four lists names the registry"
+check = '''grep -q 'out_of_lane.*active-flow\.toml' claude/skills/tomlctl/references/plan-engine.md && grep -q 'registry' tomlctl/src/plan/lane.rs && grep -Eq 'owners\.toml.*active-flow\.toml|active-flow\.toml.*owners\.toml' claude/skills/implement-engine/references/run-milestone.md && grep -Eq 'owners\.toml.*active-flow\.toml|active-flow\.toml.*owners\.toml' claude/skills/implement-engine/references/drain.md'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.means]]
+text = "Add `the flow registry `.claude/active-flow.toml`` right after the owner record in the `out_of_lane` row of plan-engine.md, the paragraph under the pre-flight listing in run-milestone.md that opens `The verb counts those lanes in`, and the `Out-of-lane edits` paragraph of drain.md; in lane.rs, name the flow registry after the owner record in the doc comment of `tree_lane`."
+binding = "required"
+detail = "each list already ends its shared stores with the owner record"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl carries the owner store and its verbs, the owner entries in the worker view and the append on a reconciled duplication fix, the no-precedent warning, the flow_at catalogue key, the flow base in a finder assignment, the test line measure, and task titles and file conflicts in launch-args; the new binary is installed"
@@ -1843,6 +2694,25 @@ external_gates = ["cargo xtask install"]
 support = "fixes for what milestone A raised"
 
 [[milestones]]
+id = "apply-1"
+rationale = "Fix the 37 findings review U3 left open in milestones A and A-fixes, so milestone B builds on an owner record that keeps what it knows"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-xtask",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "apply"
+
+[[milestones]]
 id = "B"
 rationale = "The plan rules, lenses, catalogue entries, the duplicate-check step, the one pre-flight skill, the Workflow scripts, the pi run line and the root CLAUDE.md use what milestone A installed, and the harness holds each repeated part once"
 gates = [
@@ -1859,6 +2729,7 @@ defer_reason = ""
 after = [
     "A",
     "A-fixes",
+    "apply-1",
 ]
 external_gates = [
     "cargo xtask install",
@@ -1971,6 +2842,204 @@ old = ""
 new = "Report the rewritten exclude block in migrate"
 actor = "orchestrator"
 reason = "task 28's note: migrate's first store write now refreshes the local-mode exclude block, so migrate's own rewrite finds it unchanged and leaves its line out of the report"
+
+[[changes]]
+at = 2026-12-22T20:54:42Z
+ref = "milestone:apply-1"
+field = "*"
+old = ""
+new = "Fix the 37 findings review U3 left open in milestones A and A-fixes, so milestone B builds on an owner record that keeps what it knows"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F57,F58,F59,F60,F61,F62,F63,F64,F65,F66,F67,F71,F72,F73,F74,F75,F76,F77,F79,F80,F81,F82,F83,F84,F87,F89,F90,F91,F92,F93,F94,F95,F96,F97,F98,F99,F100"
+
+[[changes]]
+at = 2026-12-22T20:54:42Z
+ref = "milestone:B"
+field = "after"
+old = '["A","A-fixes"]'
+new = '["A","A-fixes","apply-1"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F57,F58,F59,F60,F61,F62,F63,F64,F65,F66,F67,F71,F72,F73,F74,F75,F76,F77,F79,F80,F81,F82,F83,F84,F87,F89,F90,F91,F92,F93,F94,F95,F96,F97,F98,F99,F100"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "a-stored-run-base-starting-with-output-reaches-git-diff-as-an-option-so-review-survey-truncates-a-file-outside-the-repo-and-5-more"
+field = "*"
+old = ""
+new = "A stored run base starting with `--output=` reaches git diff as an option, so review survey truncates a file outside the repo (and 5 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F57, F66, F67, F73, F74, F76"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "no-test-pins-that-record_each-goes-on-past-a-refused-owner-entry-to-the-ones-after-it-and-9-more"
+field = "*"
+old = ""
+new = "No test pins that record_each goes on past a refused owner entry to the ones after it (and 9 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F58, F59, F60, F97, F98, F62, F64, F83, F75, F95"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "a-logdiffmerges-config-of-remerge-cc-or-off-makes-a-scoped-run-cover-a-merge-stamp-whose-files-it-never-reviewed-and-6-more"
+field = "*"
+old = ""
+new = "A log.diffMerges config of remerge, cc or off makes a scoped run cover a merge stamp whose files it never reviewed (and 6 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F96, F77, F81, F99, F82, F84, F87"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "the-shared-git-stdin-helper-has-no-test-for-a-full-output-pipe-or-a-write-cut-short"
+field = "*"
+old = ""
+new = "The shared git stdin helper has no test for a full output pipe or a write cut short"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F61"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "a-folder-entry-never-touches-a-glob-whose-brace-group-holds-a-because-folder_holds-splits-the-glob-on-inside-the-braces"
+field = "*"
+old = ""
+new = "A folder entry never touches a glob whose brace group holds a `/`, because folder_holds splits the glob on `/` inside the braces"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F63"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "prose-lists-of-the-shared-stores-tomlctl-exempts-commits-or-stamps-still-omit-claudeownerstoml-which-the-code-now-includes-and-2-more"
+field = "*"
+old = ""
+new = "Prose lists of the shared stores tomlctl exempts, commits or stamps still omit `.claude/owners.toml`, which the code now includes (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F65, F89, F90"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "no-test-drives-a-flow-bound-lens-past-the-ceiling-so-dropping-flowbound-from-matched-would-cut-an-owed-lens-instead-of-merging-it-and-1-more"
+field = "*"
+old = ""
+new = "No test drives a flow-bound lens past the ceiling, so dropping FlowBound from matched() would cut an owed lens instead of merging it (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F71, F72"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "the-rule-listing-stores-only-tomlctl-writes-omits-claudeownerstoml-which-plan-request-add-now-denies"
+field = "*"
+old = ""
+new = "The rule listing stores only tomlctl writes omits `.claude/owners.toml`, which `plan request add` now denies"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F79"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "a-migration-that-fails-part-way-in-a-local-mode-clone-un-ignores-claudereview-v2-so-the-advised-rerun-is-blocked-as-dirty"
+field = "*"
+old = ""
+new = "A migration that fails part way in a local-mode clone un-ignores .claude/review-v2/, so the advised rerun is blocked as dirty"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F80"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "the-list-of-what-the-local-mode-exclude-block-covers-omits-claudelayouttoml"
+field = "*"
+old = ""
+new = "The list of what the local-mode exclude block covers omits .claude/layout.toml"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F91"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "the-worker-views-description-names-neither-the-owners-nor-the-generators-lines-the-view-prints-for-the-tasks-files"
+field = "*"
+old = ""
+new = "The worker view's description names neither the Owners nor the Generators lines the view prints for the task's files"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F92"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "the-tomlctl-skills-trigger-description-and-when-to-use-list-every-store-with-a-verb-group-except-the-new-owner-record"
+field = "*"
+old = ""
+new = "The tomlctl skill's trigger description and When to use list every store with a verb group except the new owner record"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F93"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "with-logshowsignaturetrue-and-signed-commits-plan-drift-misreads-its-git-log-and-reports-no-changed-files"
+field = "*"
+old = ""
+new = "With log.showSignature=true and signed commits, plan drift misreads its git log and reports no changed files"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F94"
+
+[[changes]]
+at = 2026-12-22T20:54:49Z
+ref = "no-rule-gives-a-review-agent-its-own-scratch-folder-so-parallel-reviewers-pick-the-same-name-and-wipe-each-others-probe-repositories"
+field = "*"
+old = ""
+new = "No rule gives a review agent its own scratch folder, so parallel reviewers pick the same name and wipe each other's probe repositories"
+actor = "orchestrator"
+reason = "apply .claude/flows/accretion-guards/review.toml: F100"
+
+[[changes]]
+at = 2026-12-22T20:55:01Z
+ref = "a-logdiffmerges-config-of-remerge-cc-or-off-makes-a-scoped-run-cover-a-merge-stamp-whose-files-it-never-reviewed-and-6-more"
+field = "files"
+old = '["tomlctl/src/review/bounds.rs","tomlctl/tests/review_runs.rs","tomlctl/src/tasks/update.rs","tomlctl/src/concern_owners.rs","tomlctl/src/review/reconcile.rs","tomlctl/tests/tasks_write.rs","claude/skills/tomlctl/references/tasks-write.md","claude/skills/tomlctl/references/tasks-store.md","tomlctl/src/layout.rs","tomlctl/src/flow/tracking.rs","tomlctl/src/plan/holders.rs","tomlctl/src/plan/claims.rs","tomlctl/src/store_guard.rs","tomlctl/src/plan/check.rs","tomlctl/src/plan/emit.rs","claude/skills/tomlctl/references/owners.md","tomlctl/tests/owners.rs"]'
+new = '["tomlctl/src/review/bounds.rs","tomlctl/tests/review_runs.rs","tomlctl/src/tasks/update.rs","tomlctl/src/concern_owners.rs","tomlctl/src/review/reconcile.rs","tomlctl/tests/tasks_write.rs","claude/skills/tomlctl/references/tasks-write.md","claude/skills/tomlctl/references/tasks-store.md","tomlctl/src/layout.rs","tomlctl/src/flow/tracking.rs","tomlctl/src/plan/holders.rs","tomlctl/src/plan/claims.rs","tomlctl/src/store_guard.rs","tomlctl/src/plan/check.rs","tomlctl/src/plan/emit.rs","claude/skills/tomlctl/references/owners.md","tomlctl/tests/owners.rs","tomlctl/src/generated.rs"]'
+actor = "orchestrator"
+reason = """apply .claude/flows/accretion-guards/review.toml: F99's verifier: "folder entries often lack a trailing slash, and a bare one misses files beneath, so reuse `PathGlobs::is_folder`, private in tomlctl/src/generated.rs, a file the row does not name"; F97, in task 33, settles F77"""
+
+[[changes]]
+at = 2026-12-22T20:55:01Z
+ref = "a-logdiffmerges-config-of-remerge-cc-or-off-makes-a-scoped-run-cover-a-merge-stamp-whose-files-it-never-reviewed-and-6-more"
+field = "needs"
+old = "[33]"
+new = "[33,36]"
+actor = "orchestrator"
+reason = """apply .claude/flows/accretion-guards/review.toml: F99's verifier: "folder entries often lack a trailing slash, and a bare one misses files beneath, so reuse `PathGlobs::is_folder`, private in tomlctl/src/generated.rs, a file the row does not name"; F97, in task 33, settles F77"""
+
+[[changes]]
+at = 2026-12-22T20:55:01Z
+ref = "a-logdiffmerges-config-of-remerge-cc-or-off-makes-a-scoped-run-cover-a-merge-stamp-whose-files-it-never-reviewed-and-6-more"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","Change no behaviour the finding does not name.","A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)","Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)"]"""
+new = """["Touch no file outside this task's files.","Change no behaviour the finding does not name.","A fenced tomlctl command takes single-token placeholders such as <store-flag>, never <store flag> (CLAUDE.md, Build discipline)","Put no finding id, task ref, review round or agent name in source or comments, and cite no file:line; cite the symbol or the test (.claude/rules/documentation.md)","F77 is settled by the merge rule task 33 adds for automatic owner writes: do not make NewOwner.paths an Option. Confirm a stamp leaves the held paths, with the test F77 asks for unless task 33 wrote it.","For F99, tell a folder entry from a file with the is_folder rule in tomlctl/src/generated.rs, made reachable from concern_owners.rs, never a second copy of that rule. Trim a trailing slash and escape glob characters in folder entries too. Update the existing test that asserts a noted owner has no paths."]"""
+actor = "orchestrator"
+reason = """apply .claude/flows/accretion-guards/review.toml: F99's verifier: "folder entries often lack a trailing slash, and a bare one misses files beneath, so reuse `PathGlobs::is_folder`, private in tomlctl/src/generated.rs, a file the row does not name"; F97, in task 33, settles F77"""
+
+[[changes]]
+at = 2026-12-22T21:06:56Z
+ref = "pin-no-show-signature-on-every-git-log-call-whose-output-tomlctl-parses"
+field = "*"
+old = ""
+new = "Pin --no-show-signature on every git log call whose output tomlctl parses"
+actor = "orchestrator"
+reason = """the user, 2026-12-22: "fix those side findings too"; task 33's note: "The unowned-commit log and patch_ids in plan/drift.rs, and the co-change log in review/survey.rs, parse git log output without --no-show-signature""""
+
+[[changes]]
+at = 2026-12-22T21:06:56Z
+ref = "read-a-merge-stamps-files-against-its-first-parent-when-computing-a-flow-runs-scope"
+field = "*"
+old = ""
+new = "Read a merge stamp's files against its first parent when computing a flow run's scope"
+actor = "orchestrator"
+reason = """the user, 2026-12-22: "fix those side findings too"; task 34's note: "a flow-bound run over a merge stamp and an ordinary one leaves the merge's files out of its scope, yet records the merge among its `stamps`, so --unreviewed later counts it as reviewed""""
+
+[[changes]]
+at = 2026-12-22T21:06:56Z
+ref = "name-the-flow-registry-in-the-four-descriptions-of-what-the-lane-check-exempts"
+field = "*"
+old = ""
+new = "Name the flow registry in the four descriptions of what the lane check exempts"
+actor = "orchestrator"
+reason = """the user, 2026-12-22: "fix those side findings too"; task 37's note: "FlowPaths::new in tomlctl/src/plan/claims.rs exempts the registry, but the out_of_lane row, the tree_lane doc comment, run-milestone.md and drain.md do not say so""""
 
 [[items]]
 id = 1
@@ -2665,3 +3734,512 @@ action = ""
 detail = "tomlctl's store writer now brings a local clone's exclude block up to date on the write that creates a store (tomlctl/src/flow/tracking.rs, refresh_block_for_new_store). In migrate() of xtask/src/migrate/apply.rs the store writes (flow_review_store, tasks_store, scope_stores) run before the step that calls migrate_support::rewrite_exclude_block, so in a clone whose mode is local that step returns false and `rewrote the local-mode block of .git/info/exclude` is missing from the done list."
 agent = "plan-worker-lite"
 commit = "d1e6e850b9ca23304a9121ede7ef47533a1dcc4f"
+
+[[items]]
+id = 32
+ref = "a-stored-run-base-starting-with-output-reaches-git-diff-as-an-option-so-review-survey-truncates-a-file-outside-the-repo-and-5-more"
+title = "A stored run base starting with `--output=` reaches git diff as an option, so review survey truncates a file outside the repo (and 5 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/tests/review_survey.rs",
+    "claude/skills/review-lenses/SKILL.md",
+]
+needs = []
+coupling = []
+action = """
+F57: A stored run base starting with `--output=` reaches git diff as an option, so review survey truncates a file outside the repo
+F66: A user's diff.noprefix or diff.submodule git config breaks the survey's patch parsing
+F67: One file changing type in the range turns every diff signal unknown
+F73: No test raises a test_lines signal by its count alone, so losing the count measure would pass every test
+F74: The `*` entry branch of test_lines, whose roots are the directories whose tests grew, has no test
+F76: A windowed test_lines signal can take its starting tree from a merged side branch, so older mainline work counts as growth in the window"""
+detail = """
+F57:
+Fix: In `Repo::load_diff`, pass `--end-of-options` directly before `&range` in both the `git diff --name-status` and the `git diff -p` call. In `Repo::changed_bytes`, pass it directly before the `{head}:{path}` argument of `git show`. The crafted range then fails as a bad revision and the diff signals are recorded unknown. Add a test in tomlctl/tests/review_survey.rs that starts a run, rewrites the stored base and head to an `--output=` pair naming a file outside the sandbox repo, runs the survey, and asserts the file's bytes are unchanged and the diff signals are unknown.
+Failure scenario: A cloned repo ships a review store with an open run whose `base` is `--output=/home/u/` and `head` is `/u/.bashrc`. `tomlctl review survey` on that run joins them with `..` into one argv entry, `--output=/home/u/../u/.bashrc`, placed before `--`. git reads it as an option, compares the working tree with the index and writes that diff over the file: on a clean clone it is truncated to 0 bytes. The verb still prints ok:true. A stored `head` also starts the argument `changed_bytes` hands `git show`.
+
+F66:
+Fix: Pin the patch format against user config: pass `--src-prefix=a/`, `--dst-prefix=b/` and `--submodule=short` to the `git log -p` in count_in_window and through `common` in load_diff, ideally from one shared constant holding the `--no-ext-diff --no-textconv --no-color` flags both already pass. Add a survey test that sets `diff.noprefix` in the fixture repo and expects the windowed count signal to stay true.
+Failure scenario: With `diff.noprefix=true` in the user's git config, `git log -p` prints `--- core/src/lib.rs`, but walk_patch accepts only `--- a/` and `+++ b/`. Every hunk line goes to file "", no entry matches, and test-growth, doc-growth and any other windowed count come out false, with no `unknown`. With `diff.submodule=log` and a submodule bump in range, load_diff's patch has no `diff --git` section for it, so every diff signal turns unknown.
+
+F67:
+Fix: Pair sections by status rather than one to one: keep each entry's status, and for `T` take the next two sections and join their bytes into that entry's `patch`. Compare the section count with that expected total. Correct the doc comment on load_diff, which says the two lists pair up in order. Add a survey test, on Unix, that commits a file-to-symlink change and expects its diff signal true.
+Failure scenario: A range replaces a regular file with a symlink (or the reverse). `--name-status` lists it once as `T`, while `git diff -p` writes a delete section and a create section for it. The section count exceeds the entry count, load_diff returns an error, and every diff signal (tests-touched, dependency-change and the rest) is recorded unknown for the whole run.
+
+F73:
+Edit (add): In tomlctl/tests/review_survey.rs add a test: vocabulary test_lines_vocabulary("") with `per_kloc = 900` replaced by `per_kloc = 1`; write core/Cargo.toml and core/src/lib.rs as rust_source(40, 7), commit and survey. Assert roots(long-tests) == ["core"] although 7 test lines are far under 40 production lines, and evidence(long-tests) == ["lang:rust: 7 test lines, 40 production lines at HEAD"]. Replacing `counted.or(Outcome::settle(roots, &[]))` with the test-line outcome alone then fails the test.
+Old text: let mut outcome = counted.or(Outcome::settle(roots, &[]));
+
+F74:
+Edit (add): In tomlctl/tests/review_survey.rs add a test: test_lines_vocabulary("window = 90") with `count."lang:rust"` replaced by `count."*"`. Commit 200 days back core/src/lib.rs of 10 `// code` lines and core/tests/t.rs of 50 `// test` lines; then commit lib.rs at 20 lines, core/tests/t.rs at 40 and app/tests/u.rs at 40. Assert roots(long-tests) == ["app/tests"]: net tests are +30 against +10 production, and core/tests shrank. Dropping the `**n > 0` filter would add core/tests, and an empty None branch would leave the signal false.
+Old text: let held = lines.tests.iter().filter(|(_, n)| **n > 0);
+
+F76:
+Fix: Add "--first-parent" to the `git rev-list -1 --min-age=... HEAD` arguments in stack_lines, so the starting tree is the state HEAD's own line had when the window opened. Say so in the stack_lines doc comment and in the test_lines bullet of the review-lenses SKILL.md ("the newest first-parent commit older than the window"). Add a survey test with a side branch dated before the cutoff, forked before older mainline growth and merged inside the window, that expects no signal.
+Failure scenario: A health signal with window = 90 and test_lines. Main grows by 1495 test and 990 production lines 100 days ago; a side branch forked before that gets a commit 95 days ago and is merged 10 days ago. rev-list -1 --min-age picks the side commit, whose tree lacks the main work, so the survey reports +1495/+990 net lines in 90 days and raises the signal, though no .rs line changed in the window. The reverse shape can hide growth."""
+agent = "plan-worker-deep"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 33
+ref = "no-test-pins-that-record_each-goes-on-past-a-refused-owner-entry-to-the-ones-after-it-and-9-more"
+title = "No test pins that record_each goes on past a refused owner entry to the ones after it (and 9 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/tests/tasks_write.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/tests/review_reconcile.rs",
+    "claude/skills/tomlctl/references/owners.md",
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "claude/skills/tomlctl/references/review-apply.md",
+    "tomlctl/src/plan/claims.rs",
+    "tomlctl/src/cli/types/owners.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/tests/review_runs.rs",
+]
+needs = []
+coupling = []
+action = """
+F58: No test pins that record_each goes on past a refused owner entry to the ones after it
+F59: The append test feeds `./src//dates.rs` but never asserts the owner is stored in canonical form
+F60: No test pins that replacing a concern keeps the entry's `added` date
+F97: Automatic owner writes should add to a held entry's `paths`, and only `owners add` replace them, so a stamp or second finding loses nothing
+F98: A task or `--touching` path that is a folder should also match the owners inside it, as a `paths` glob beneath the folder already does
+F62: No test covers a multi-line summary being folded to the one-line concern the owner record needs
+F64: The doc comment of list_round sits on accepted_commands, so accepted_commands opens with another function's contract and list_round has none
+F83: `files_conflict` writes out the both-directions ownership test `claims::overlaps` owns, only case-folded; the folded form belongs beside it in claims.rs
+F75: No test pins the owner store as a shared flow record, so a later owners.toml commit could carry a flow review's head to HEAD
+F95: With log.showSignature=true, --flow-bounds reads signature text as a file, so unrelated signed commits join the review range"""
+detail = '''
+F58:
+Edit (add): Add after this test `owner_note_refused_does_not_stop_the_next`: seed WRITE_FIXTURE plus two file_notes, task 1's `(new) (owns: )` and task 2's `(owns: graph walks)`; run `update --ndjson -` with `{id:1, commit:sha}` and `{id:2, status:done, set:{commit:sha}}`. Assert `owner_errors` has one row with task 1, `owners` == [{"task":2,"id":"O1","action":"added"}], and owner_rows holds only `graph walks`.
+Old text: assert_eq!(field_of(&store, "commit")[0], sha);
+
+F59:
+Edit (change): Change the replacing call's owner from `"src/time.rs"` to `"./src//time.rs"`. The existing `assert_eq!(entries[0].owner, "src/time.rs")` then fails if set_ownership stops calling canonical_path; today the uncanonical owner is replaced before anything reads it.
+Old text: &new_owner("  iso  DATE\tparsing ", "src/time.rs", &[]),
+
+F60:
+Edit (add): Add after this test `replacing_a_concern_keeps_its_added_date`: in with_root, put(root, GOOD), append new_owner("iso date PARSING", "src/time.rs", &[]), assert the result is O1 replaced, then load and assert entries[0].added == "2026-01-31" and entries[0].source == "test". Resetting `added` to today in place's held branch would fail it.
+Old text: assert!(root.join(format!("{STORE}.sha256")).is_file());
+
+F97:
+Edit (change): Give the two writers two rules, passed to `place` and `set_ownership` as an enum. `record_each`, which `tasks update` and `review reconcile` call, merges: a held entry takes the new owner and source, keeps every path it has even when the owner changes, and gains the given paths it lacks, in order. `owners add`, through `append_all`, still replaces the paths and clears them when none are given. This one rule also settles F77, so make no `Option` change to `NewOwner.paths`. Say it in owners.md, tasks-write.md and review-apply.md, and in the doc comment of `append`. Test both automatic writers: a stamp with no new path keeps the held ones, and two findings of one concern keep both sites.
+Old text: table.remove("paths");
+
+F98:
+Edit (change): In `touched`, keep an entry when its owner holds the file or lies inside it, with the case-folded both-directions test F83 adds beside `claims::overlaps`, so the ownership rule is not written out again. Correct the doc comment of `touched`, the `--touching` row in owners.md and that flag's help in cli/types/owners.rs to say the owner is, holds or lies inside the path. Add a test: an entry with owner `src/dates.rs` and no paths is found by `src` and `src/`, and not by `lib` or `src/date`.
+Old text: .any(|f| owns_folded(&e.owner, f) || e.globs.touches(f))
+
+F62:
+Edit (change): Give the finding a two-line summary: append `.replace("alpha is off by one", "alpha is\\noff by one")` to the `owned(...)` value. The existing assertion on `alpha is off by one` then fails if owner_entry stops joining the words, where the record refuses the entry and a later reconcile never retries it.
+Old text: let repo = all_fixed(&[owned("F1", "owner = \"src/dates.rs\"\n")]);
+
+F64:
+Edit (change): Move the three lines from `/// The round a written list gates:` to `/// records for `milestone`, `0` before any.` out of the comment above `fn accepted_commands` and place them directly above `fn list_round`.
+Old text: /// The round a written list gates: one past the round `after` names, or
+/// with neither `--narrow` nor `--after-round` the latest round the plan
+/// records for `milestone`, `0` before any.
+/// The commands an `accept` of the round of `milestone`'s latest gate run
+
+F83:
+Edit (change): In plan/claims.rs add `pub(crate) fn overlaps_folded(a: &str, b: &str) -> bool { overlaps(&a.to_lowercase(), &b.to_lowercase()) }` after `overlaps`, with a doc line saying it folds the letter case of both sides, and make this line `.any(|y| claims::overlaps_folded(x, y))`.
+Old text: .any(|y| claims::owns_folded(x, y) || claims::owns_folded(y, x))
+
+F75:
+Edit (add): In the tests module of tomlctl/src/review/bounds.rs, after flow_bounds_head_stays_at_the_newest_stamp_without_follow_ups, add a test that, for each of .claude/backlog.toml, .claude/inputs.toml and .claude/owners.toml in a fresh repo(), commits `work` touching src/a.rs and the store, then `records` touching the store alone, and calls compute(root, "f", from_ref(&work), &BTreeSet::new()). Assert bounds.head == Some(work) and bounds.follow_ups.is_empty(). Without the store in shared_record the second commit touches a stamped file, becomes a follow-up, and head is None.
+Old text: crate::concern_owners::STORE,
+
+F95:
+Fix: Pass `--no-show-signature` in `touched`, beside `--no-renames`, which covers both its `git show` and its `git log` callers. Add a test in tomlctl/tests/review_runs.rs with two signed stamps and two later unrelated signed commits under `log.showSignature=true`, expecting the scope to hold only the stamped files and `head` to stay at the newest stamp.
+Failure scenario: The user sets `log.showSignature=true` and signs commits. git prints each signature ahead of that commit's `%x01`, so `touched` files the text under the commit before it. `compute` then holds the signature line as a stamped file, and a later signed commit that touches no stamped file matches on it and becomes a follow-up. `review run start --flow-bounds` drops `head`, adds that commit's files to `scope`, and stores a scope entry reading `Good "git" signature for ...`.'''
+agent = "plan-worker-deep"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 34
+ref = "a-logdiffmerges-config-of-remerge-cc-or-off-makes-a-scoped-run-cover-a-merge-stamp-whose-files-it-never-reviewed-and-6-more"
+title = "A log.diffMerges config of remerge, cc or off makes a scoped run cover a merge stamp whose files it never reviewed (and 6 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/tests/review_runs.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/tests/tasks_write.rs",
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "tomlctl/src/layout.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/claims.rs",
+    "tomlctl/src/store_guard.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/emit.rs",
+    "claude/skills/tomlctl/references/owners.md",
+    "tomlctl/tests/owners.rs",
+    "tomlctl/src/generated.rs",
+]
+needs = [
+    33,
+    36,
+]
+coupling = []
+action = """
+F96: A log.diffMerges config of remerge, cc or off makes a scoped run cover a merge stamp whose files it never reviewed
+F77: Stamping a task noted `(owns: X)` erases the path globs already recorded for concern X, so workers stop seeing its owner
+F81: Only `review reconcile` folds an owner concern to one line; a task note whose `(owns: ...)` concern wraps is refused, so its owner is never recorded
+F99: An owner a task note declares should carry the task's other files and those of the tasks that need it, so workers on them see the owner
+F82: The repo-level store list is written out in five modules, so adding owners.toml took an edit in each; layout.rs says it is the one owner of store names
+F84: `plan/spec-no-precedent` spells out the worker executors that `plan::emit::EXECUTORS` owns, so a new worker tier would launch but skip this check
+F87: owners list reports an unparseable owners.toml as kind=validation, where the file state contract promises kind=parse"""
+detail = '''
+F96:
+Fix: In `scope_holds`, replace `-m` and `--first-parent` in `verb` with `--diff-merges=first-parent`, which names the format outright and ignores `log.diffMerges`. Add a test in tomlctl/tests/review_runs.rs: a merge stamp bringing in a file outside a finished run's scope stays unreviewed with `log.diffMerges=remerge` set.
+Failure scenario: The user sets `log.diffMerges=remerge` (or cc, combined, off). `-m` takes its format from that setting, so `git show -m --first-parent` lists no path for a clean merge. scope_holds then tests `all` over an empty set and returns true. A finished run scoped to src/a.rs is counted as covering a merge stamp that brought in src/outside.rs, so `review run start --flow-bounds --unreviewed` leaves that stamp out and the checkpoint's review state counts it as reviewed.
+
+F77:
+Fix: Make NewOwner.paths an Option<Vec<String>> in concern_owners.rs, where None means the writer states no paths: set_ownership then leaves a held row's `paths` as they are, and a new row gets none. record_owners passes None. parse_new maps an omitted key to Some(vec![]), so `owners add` still clears as owners.md documents, and reconcile's owner_entry passes Some(paths). In tasks-write.md say that an entry already holding the concern takes the new owner and source and keeps its paths. Add a tasks_write test that stamps a row whose concern is already recorded with paths and asserts the paths survive.
+Failure scenario: The record holds O1 `ISO date parsing`, owner src/dates.rs, paths src/forms/** (from reconcile or `owners add`). A later task whose note on src/dates.rs reads `(owns: ISO date parsing)`, the note a duplicate fix puts on an existing home, gets its commit stamped. O1 is replaced with no paths, and the output says only `replaced`. A later task on src/forms/new.rs then gets no Owners line, so S1's `a worker sees the entries that bear on its task` fails for a concern the project had recorded, and a hand correction is lost.
+
+F81:
+Fix: Fold in the one path both derived writers use: in `concern_owners::record_each`, collapse each entry's `concern` with the whitespace join `concern_key` already does (split that join into a small helper both call) before `append`. Then drop the join and its comment from `owner_entry` in review/reconcile.rs, passing the concern as given. Leave `append` and `owners add` refusing a multi-line concern, which a test pins. Add a tasks_write.rs case with a wrapped note.
+Failure scenario: A task row carries the file note "(owns: ISO date\nparsing)" (notes may hold several lines). `tasks update --commit` on the done row stamps the commit, then the owner append is refused with "`concern` must be one line of text", so .claude/owners.toml gains no entry. The same wrapped text in a finding's summary or owner_concern is recorded, because `owner_entry` folds whitespace first.
+
+F99:
+Edit (change): In `stamped_owners`, give each owned file paths: the row's other `files` and the `files` of every row whose `needs` names this row, each once, leaving out the owner file and any file noted `(delete)`. A folder entry becomes `<folder>/**`; the rest are glob-escaped. Put the path-to-glob step in concern_owners.rs and call it from `owner_entry` in review/reconcile.rs too, which escapes paths itself today. The note form does not change. Correct tasks-write.md and tasks-store.md, which say a noted owner has no paths. Test a stamped row with a second file and a dependent row: a task on either file gets the Owners line, one on an unrelated file does not.
+Old text: paths: Vec::new(),
+
+F82:
+Edit (change): In layout.rs add `pub(crate)` consts for the four repo-relative store paths and a `REPO_STORES` array of them, and derive the basename checks from it in place of FLOW_DATA_FILES. Then: `tracking::patterns` maps REPO_STORES to `/<path>*`; holders' TOMLCTL_STORES becomes `.claude/flows` plus REPO_STORES; `FlowPaths::new` iterates REPO_STORES and claims.rs drops its four store consts; `bounds::shared_record` names the consts (it leaves out the registry today, keep that); `concern_owners::STORE` and the three basenames in `store_guard::classify` read the consts. xtask's lists stay: they name what an unstamped repo can hold.
+Old text: const FLOW_DATA_FILES: [&str; 4] = [
+    "backlog.toml",
+    "inputs.toml",
+    "owners.toml",
+    "active-flow.toml",
+];
+Instances: tomlctl/src/flow/tracking.rs, tomlctl/src/plan/holders.rs, tomlctl/src/plan/claims.rs, tomlctl/src/review/bounds.rs, tomlctl/src/store_guard.rs, tomlctl/src/concern_owners.rs
+
+F84:
+Edit (change): Make `EXECUTORS` in plan/emit.rs `pub(super)` and replace this line with `super::emit::EXECUTORS.contains(&spec.executor.as_str())`.
+Old text: matches!(spec.executor.as_str(), "lite" | "deep")
+
+F87:
+Fix: In concern_owners::list, read the document through the shared reader (`io::read_toml`, a missing file still reading as empty) so a syntax error keeps `kind=parse` and its path, then check the rows with `entries`, which stays `kind=validation`. Leave `load`'s one-line string error for the worker view. In owners.md say: a store that is not valid TOML fails with `kind=parse`, and one with a malformed row with `kind=validation`, naming the row and the key. Add a case to tomlctl/tests/owners.rs asserting `parse` on `x = [`.
+Failure scenario: With `.claude/owners.toml` holding `x = [`, `tomlctl --error-format json owners list` prints kind `validation` with `file` null. `inputs list`, `backlog list`, `tasks list` and even `owners add` print kind `parse` with the path for the same bytes, as tomlctl/README.md's File state contract and query.md state for every read. A caller switching on `.error.kind` takes a torn store for a bad row.'''
+agent = "plan-worker-deep"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 35
+ref = "the-shared-git-stdin-helper-has-no-test-for-a-full-output-pipe-or-a-write-cut-short"
+title = "The shared git stdin helper has no test for a full output pipe or a write cut short"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["tomlctl/src/git_stdin.rs"]
+needs = []
+coupling = []
+action = "F61: The shared git stdin helper has no test for a full output pipe or a write cut short"
+detail = """
+F61:
+Edit (add): Add a `#[cfg(test)] mod tests` with two cases. In a `git init` tempdir, run `git cat-file --batch-check` over 200000 lines of `0123456789` and assert the write is Ok and stdout has 200000 lines ending ` missing`; an inline write before the read hangs there. Run `git --version` with 1 MiB of input and assert the status succeeds while the second value is Err, which callers such as words_in_tree and ignore_rules turn into a refusal.
+Old text: Ok((out?, written))"""
+agent = "plan-worker-lite"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 36
+ref = "a-folder-entry-never-touches-a-glob-whose-brace-group-holds-a-because-folder_holds-splits-the-glob-on-inside-the-braces"
+title = "A folder entry never touches a glob whose brace group holds a `/`, because folder_holds splits the glob on `/` inside the braces"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["tomlctl/src/generated.rs"]
+needs = []
+coupling = []
+action = "F63: A folder entry never touches a glob whose brace group holds a `/`, because folder_holds splits the glob on `/` inside the braces"
+detail = """
+F63:
+Fix: In PathGlobs::new, keep `set` built from the globs as written, but fill `globs` with each glob's brace alternatives expanded whenever a brace group holds a `/` (recursively for nested groups, leaving `[...]` classes and backslash escapes alone), so folder_holds only ever splits brace-free or in-segment-brace patterns. Add a test beside folder_entry_above_an_input_touches_its_generator: with inputs `{schema/a,schema/b}/**`, the folders `schema`, `schema/a` and `schema/a/deep` touch and `schema/c` does not.
+Failure scenario: An owner row or generator with the glob `{src/a,src/b}/**` and a task whose `files` holds the folder `src/a` (or `src`): folder_holds splits the glob into `{src`, `a,src`, `b}`, `**`; `{src` fails to build, `is_ok_and` reads that as no match, and touches() is false. The worker view then prints no owner or generator line, and plan check raises no unheld-output finding, though the glob set accepts the glob and matches `src/a/f.rs` itself."""
+agent = "plan-worker-lite"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 37
+ref = "prose-lists-of-the-shared-stores-tomlctl-exempts-commits-or-stamps-still-omit-claudeownerstoml-which-the-code-now-includes-and-2-more"
+title = "Prose lists of the shared stores tomlctl exempts, commits or stamps still omit `.claude/owners.toml`, which the code now includes (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/src/plan/lane.rs",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/review-engine/SKILL.md",
+    "tomlctl/README.md",
+    "CLAUDE.md",
+    "claude/skills/tomlctl/references/query.md",
+]
+needs = []
+coupling = []
+action = """
+F65: Prose lists of the shared stores tomlctl exempts, commits or stamps still omit `.claude/owners.toml`, which the code now includes
+F89: Two docs list the reads that default on a missing file, and each misses one: README omits review stats, query.md omits owners list
+F90: README describes audit_read_paths as reading build commands' paths; it reports reads of a barred path, as capabilities.md says"""
+detail = """
+F65:
+Edit (change): Add the owner record `.claude/owners.toml` to each list: plan-engine.md `out_of_lane` row (after `.claude/inputs.toml`); the tree_lane doc comment in lane.rs; the lane-check paragraph of run-milestone.md; `Out-of-lane edits` in drain.md; the flow-commit list in finish.md (`The list holds every changed path ...`); the flow's own records under Bounds and scope in review-engine/SKILL.md; the `owned_store_guard` row of tomlctl/README.md; and the stores named under Flow data layout in CLAUDE.md.
+Old text: not `.claude/backlog.toml`, `.claude/inputs.toml`, the flow's `review.toml` or a review store a `[[finding_links]]` entry names
+Instances: tomlctl/src/plan/lane.rs, claude/skills/implement-engine/references/run-milestone.md, claude/skills/implement-engine/references/drain.md, claude/skills/implement-engine/references/finish.md, claude/skills/review-engine/SKILL.md, tomlctl/README.md, CLAUDE.md
+
+F89:
+Edit (change): In README change `Four` to `Five` and add a bullet after `agents list`: `review stats` reports no stores for a missing review store. In claude/skills/tomlctl/references/query.md, Strict reads, change `the `backlog` read verbs and `inputs list` answer an empty store` to `the `backlog` read verbs, `inputs list` and `owners list` answer an empty store`. Checked: `review stats --slug nope` prints `stores: []` and exits 0, and with `--strict-read` fails as not found; ReadIntegrityArgs' help lists all five.
+Old text: Four read surfaces default silently on a missing file, and `--strict-read`
+Instances: claude/skills/tomlctl/references/query.md
+
+F90:
+Edit (change): Replace the row's meaning with capabilities.md's: `agents audit --read-path` reports each read of a barred path by a `Read`, `Grep`, `Glob` or Bash tool use; the default audit also reports a copy of the tree or a build target outside the repository, and reads a heredoc fed to a shell. Checked against READ_TOOLS and `rows` in tomlctl/src/agents/audit.rs.
+Old text: | `audit_read_paths` | `agents audit` reads the paths a worker's build commands touch, including a build inside a heredoc |"""
+agent = "plan-worker-deep"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 38
+ref = "no-test-drives-a-flow-bound-lens-past-the-ceiling-so-dropping-flowbound-from-matched-would-cut-an-owed-lens-instead-of-merging-it-and-1-more"
+title = "No test drives a flow-bound lens past the ceiling, so dropping FlowBound from matched() would cut an owed lens instead of merging it (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/review/cells/propose.rs",
+    "tomlctl/tests/review_propose_admission.rs",
+    "tomlctl/src/review/cells/mod.rs",
+]
+needs = []
+coupling = []
+action = """
+F71: No test drives a flow-bound lens past the ceiling, so dropping FlowBound from matched() would cut an owed lens instead of merging it
+F72: No test pins that flow_at owes nothing on a plan-family run, whose store is always a planned flow's"""
+detail = """
+F71:
+Edit (add): In tomlctl/tests/review_propose_admission.rs add a flow twin of a_signal_lens_merges_down_to_the_room_left: files a/x.rs, b/y.rs, c/z.rs, d/w.rs; overwrite `idioms` as a candidate, `per-file` lens with `apply_when = { flow_at = "standard" }`; seed_at the FLOW store a standard code run with changed_lines Some(400), signals "[]", scope a/** b/** c/** d/**, and write an empty plan.toml beside it. Propose on FLOW_STORE and assert ceiling 4, that with_concern(idioms) holds at least 1 and fewer than 4 cells, that ceiling_cut(&summary, "idioms") is false, and that ceiling_cells is at most 4. With `matches!(pick.tier, Tier::Signal)` the lens is left out with reason `ceiling` and the test fails.
+Old text: matches!(pick.tier, Tier::FlowBound | Tier::Signal)
+
+F72:
+Edit (add): In tomlctl/tests/review_propose_admission.rs add a test: Repo::new(&["docs/p.md"]), overwrite `plan-structure` as a plan-family, judgement, candidate, whole-scope lens owning `plan-shape` with `apply_when = { flow_at = "standard" }`, and seed_at the FLOW store a run of family "plan", depth "standard", scope docs/**, signals "[]", with an empty plan.toml beside it. Propose with `--lens -plan-structure` and assert summary["unselected"] has no row whose concern is `plan-structure`. Without the `run.family == Family::Code` guard the lens takes the FlowBound tier, is accountable, and appears there as `removed by --lens`.
+Old text: && run.family == Family::Code"""
+agent = "plan-worker-deep"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 39
+ref = "the-rule-listing-stores-only-tomlctl-writes-omits-claudeownerstoml-which-plan-request-add-now-denies"
+title = "The rule listing stores only tomlctl writes omits `.claude/owners.toml`, which `plan request add` now denies"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/tomlctl/references/plan-request.md"]
+needs = []
+coupling = []
+action = "F79: The rule listing stores only tomlctl writes omits `.claude/owners.toml`, which `plan request add` now denies"
+detail = """
+F79:
+Edit (change): In rule 3, add `.claude/owners.toml` after `.claude/inputs.toml`: "   `.claude/inputs.toml`, `.claude/owners.toml`, `.claude/active-flow.toml`, a `.sha256` sidecar, or any file with a", rewrapping the lines if needed.
+Old text: `.claude/inputs.toml`, `.claude/active-flow.toml`, a `.sha256` sidecar, or any file with a"""
+agent = "plan-worker-lite"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 40
+ref = "a-migration-that-fails-part-way-in-a-local-mode-clone-un-ignores-claudereview-v2-so-the-advised-rerun-is-blocked-as-dirty"
+title = "A migration that fails part way in a local-mode clone un-ignores .claude/review-v2/, so the advised rerun is blocked as dirty"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["xtask/src/migrate/apply.rs"]
+needs = []
+coupling = []
+action = "F80: A migration that fails part way in a local-mode clone un-ignores .claude/review-v2/, so the advised rerun is blocked as dirty"
+detail = """
+F80:
+Fix: In `apply`, when `migrate` returns Err, put the exclude file back from the backup: if `<backup>/.git/info/exclude` exists (`back_up` always copies EXCLUDE when present), copy it over `root.join(EXCLUDE)`, and drop the `rewrote the local-mode block` line from `done`; if the copy fails, append that to `error`. Moving the rewrite back after `run_dirs` is not enough, since `refresh_block_for_new_store` now rewrites the block on the first review.toml written. Add a test: local mode, a review-v2 scope store, a flow review store the schema refuses; apply gives Failed, the exclude text equals the original, and after fixing the store `apply(&classify(&root), ..)` gives Migrated.
+Failure scenario: Clone in local mode whose exclude block lists /.claude/review-v2/, holding .claude/review-v2/whole.toml and a flow store the schema refuses. `migrate --apply` rewrites the block first, then fails on the flow store. The new block no longer hides .claude/review-v2/. The user fixes the store and runs again, as the failure text says, and gets `blocked by: uncommitted changes to paths it would touch: .claude/review-v2/whole.toml`. Clearing that means committing a local-only store or repairing the exclude file by hand."""
+agent = "plan-worker-lite"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 41
+ref = "the-list-of-what-the-local-mode-exclude-block-covers-omits-claudelayouttoml"
+title = "The list of what the local-mode exclude block covers omits .claude/layout.toml"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/tomlctl/references/flow.md"]
+needs = [34]
+coupling = []
+action = "F91: The list of what the local-mode exclude block covers omits .claude/layout.toml"
+detail = """
+F91:
+Edit (change): Add `.claude/layout.toml` after the active-flow stores: `the backlog, inputs, owners and active-flow stores with their sidecars, `.claude/layout.toml`, `.claude/backlog-evidence/`, …`. `patterns()` in tomlctl/src/flow/tracking.rs writes `/.claude/layout.toml`, so a local clone's layout stamp is hidden too.
+Old text: the backlog, inputs, owners and active-flow stores with their sidecars, `.claude/backlog-evidence/`"""
+agent = "plan-worker-lite"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 42
+ref = "the-worker-views-description-names-neither-the-owners-nor-the-generators-lines-the-view-prints-for-the-tasks-files"
+title = "The worker view's description names neither the Owners nor the Generators lines the view prints for the task's files"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/tomlctl/references/plan.md"]
+needs = []
+coupling = []
+action = "F92: The worker view's description names neither the Owners nor the Generators lines the view prints for the task's files"
+detail = """
+F92:
+Edit (add): After `and the sections its spec cites.` add: `Under the row's files it prints a **Generators** list, one line per generator whose input the row holds ([generated.md](generated.md#the-readers)), and an **Owners** list, one line per owner entry touching those files ([owners.md](owners.md#writers-and-readers)), each left out when empty.` Checked against `task_block` in tomlctl/src/plan/view.rs.
+Old text: and the sections its spec cites. A bind by its id, a path over its file, or the last earlier task"""
+agent = "plan-worker-lite"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 43
+ref = "the-tomlctl-skills-trigger-description-and-when-to-use-list-every-store-with-a-verb-group-except-the-new-owner-record"
+title = "The tomlctl skill's trigger description and When to use list every store with a verb group except the new owner record"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/tomlctl/SKILL.md"]
+needs = []
+coupling = []
+action = "F93: The tomlctl skill's trigger description and When to use list every store with a verb group except the new owner record"
+detail = """
+F93:
+Edit (change): In When to use, change `a review store, the backlog or the inputs store` to `a review store, the backlog, the inputs store or the owner record`. In the frontmatter `description` (line 3), change `(context, ledgers, tasks, plan, backlog, inputs, review stores)` to `(context, ledgers, tasks, plan, backlog, inputs, owners, review stores)`, since the description is what decides whether the skill is loaded.
+Old text: a review store, the backlog or the inputs store"""
+agent = "plan-worker-lite"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 44
+ref = "with-logshowsignaturetrue-and-signed-commits-plan-drift-misreads-its-git-log-and-reports-no-changed-files"
+title = "With log.showSignature=true and signed commits, plan drift misreads its git log and reports no changed files"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/plan/drift.rs",
+    "tomlctl/tests/plan_drift.rs",
+]
+needs = []
+coupling = []
+action = "F94: With log.showSignature=true and signed commits, plan drift misreads its git log and reports no changed files"
+detail = '''
+F94:
+Fix: Pass `--no-show-signature` in the `git log` arguments of `unowned_commits`, beside `--no-renames`, so no signature text can precede the commit mark. Add a test in tomlctl/tests/plan_drift.rs that sets `log.showSignature` in the fixture repository, signs a commit with a throwaway ssh key, and expects the same `changed_files` as without the setting.
+Failure scenario: The user sets `log.showSignature=true` and the commits after the approval are signed. git prints the signature text ahead of `--format`, so a `-z` token reads `Good "git" signature...\n<mark><sha>`. parse_commits accepts a commit only when the token starts with the mark, so a signed newest commit starts none and every path up to the next recognised mark is dropped. `plan drift` prints ok:true with `changed_files: []` and `affected: []`, so stale premises go unnoticed. When only older commits are signed, their paths go to the commit logged before them.'''
+agent = "plan-worker-lite"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 45
+ref = "no-rule-gives-a-review-agent-its-own-scratch-folder-so-parallel-reviewers-pick-the-same-name-and-wipe-each-others-probe-repositories"
+title = "No rule gives a review agent its own scratch folder, so parallel reviewers pick the same name and wipe each other's probe repositories"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/agents/review-finder.md",
+    "claude/agents/review-finder-cf.md",
+    "claude/agents/review-verifier.md",
+    "claude/agents/plan-executor.md",
+    "claude/agents/review-surveyor.md",
+    "claude/agents/review-sweeper.md",
+    "claude/agents/review-checker.md",
+]
+needs = []
+coupling = []
+action = "F100: No rule gives a review agent its own scratch folder, so parallel reviewers pick the same name and wipe each other's probe repositories"
+detail = """
+F100:
+Edit (change): In the shared block `review-store-writer`, after the sentence on staging payloads, add: `Scratch files and probe repositories go in your own subdirectory of the session scratchpad, named for the run and your cell, batch or finding id (`<scratchpad>/<run>-<id>/`), never its root or a generic name: agents running beside you share that scratchpad.` Make the same edit in all seven files that carry the block, since the shared-block verifier holds them byte-identical.
+Old text: You never edit, create or delete files in the working tree, except inside the run directory your assignment names
+Instances: claude/agents/review-finder-cf.md, claude/agents/review-verifier.md, claude/agents/plan-executor.md, claude/agents/review-surveyor.md, claude/agents/review-sweeper.md, claude/agents/review-checker.md
+Fix sketch: In the shared block `review-store-writer`, insert after its first sentence (ending "in its `payloads/` subdirectory.") and before "Your only other writes", byte-identical in all seven carriers: "Scratch files and probe repositories go in your own subdirectory of the session scratchpad, named for the run and your cell, batch, finding or task id, plus your seat on a panel (`<scratchpad>/<run>-<id>/`), never its root, a generic name or your lens's name: agents running beside you share that scratchpad and may share your lens. Delete nothing there outside your own subdirectory." The seat matters because three panel seats hold one finding id. No other file changes; the manifest already lists the seven. Check with `bash scripts/verify-shared-blocks.sh` and the `cli::dispatch::tests` gate."""
+agent = "plan-worker-deep"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 46
+ref = "pin-no-show-signature-on-every-git-log-call-whose-output-tomlctl-parses"
+title = "Pin --no-show-signature on every git log call whose output tomlctl parses"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/plan/drift.rs",
+    "tomlctl/src/review/survey.rs",
+]
+needs = [
+    32,
+    44,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 47
+ref = "read-a-merge-stamps-files-against-its-first-parent-when-computing-a-flow-runs-scope"
+title = "Read a merge stamp's files against its first parent when computing a flow run's scope"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/tests/review_runs.rs",
+    "claude/skills/tomlctl/references/review-runs.md",
+]
+needs = [34]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"
+
+[[items]]
+id = 48
+ref = "name-the-flow-registry-in-the-four-descriptions-of-what-the-lane-check-exempts"
+title = "Name the flow registry in the four descriptions of what the lane check exempts"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/src/plan/lane.rs",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/implement-engine/references/drain.md",
+]
+needs = [37]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "0c4a5c50d2845cd7926822a6bc3e74b0a6b5e56e"

@@ -1,0 +1,27 @@
+schema_version = 1
+last_updated = 2026-12-22
+last_id = 2
+
+[[owners]]
+id = "O1"
+concern = "owner concern normalisation"
+owner = "tomlctl/src/concern_owners.rs"
+paths = ["tomlctl/src/tasks/update.rs"]
+source = ".claude/flows/accretion-guards/review.toml F81"
+added = 2026-12-22
+
+[[owners]]
+id = "O2"
+concern = "repo-level store paths"
+owner = "tomlctl/src/layout.rs"
+paths = [
+    "tomlctl/src/layout.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/claims.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/store_guard.rs",
+    "tomlctl/src/concern_owners.rs",
+]
+source = ".claude/flows/accretion-guards/review.toml F82"
+added = 2026-12-22
