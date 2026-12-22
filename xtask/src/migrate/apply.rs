@@ -84,18 +84,18 @@ fn migrate(plan: &RepoPlan, abandon_open_runs: bool, done: &mut Vec<String>) -> 
         abandon(root, &plan.blockers, done)?;
     }
     done.extend(discard::apply(root, &plan.discard)?);
-    for slug in &plan.v2_flows {
-        flow_review_store(root, slug, done)?;
-        tasks_store(root, slug, done)?;
-    }
-    scope_stores(root, done)?;
-    run_dirs(root, done)?;
     if plan.rewrites.iter().any(|r| r.path == EXCLUDE)
         && migrate_support::rewrite_exclude_block(root)
             .map_err(|e| format!("rewriting {EXCLUDE}: {e:#}"))?
     {
         done.push(format!("rewrote the local-mode block of {EXCLUDE}"));
     }
+    for slug in &plan.v2_flows {
+        flow_review_store(root, slug, done)?;
+        tasks_store(root, slug, done)?;
+    }
+    scope_stores(root, done)?;
+    run_dirs(root, done)?;
     verify(root, &plan.v2_flows)?;
     migrate_support::write_layout_stamp(root)
         .map_err(|e| format!("writing {}: {e:#}", layout::LAYOUT_STAMP))?;
@@ -476,6 +476,7 @@ mod tests {
     use std::process::Command;
 
     use super::super::classify::classify;
+    use super::super::{EXCLUDE_BLOCK_END, EXCLUDE_BLOCK_START};
 
     fn put(root: &Path, rel: &str, text: &str) {
         let path = root.join(rel);
@@ -647,6 +648,32 @@ exported = true
             "{tasks}"
         );
         layout::require_migrated(&root).unwrap();
+    }
+
+    #[test]
+    fn migrating_reports_the_rewritten_local_exclude_block() {
+        let (_tmp, root) = repo(|root| {
+            put(root, ".claude/flows/new/plan.toml", PLAN);
+            put(root, ".claude/review-v2/whole.toml", REVIEW);
+        });
+        git(&root, &["config", "--local", "tomlctl.flowStores", "local"]);
+        put(
+            &root,
+            EXCLUDE,
+            &format!(
+                "mine/\n{EXCLUDE_BLOCK_START}\n/.claude/review-v2/\n/.review-v2-runs/\n{EXCLUDE_BLOCK_END}\n"
+            ),
+        );
+        let outcome = apply(&classify(&root), false, "20260101T000000Z");
+        let Outcome::Migrated { done, .. } = &outcome else {
+            panic!("{outcome:?}");
+        };
+        let line = format!("rewrote the local-mode block of {EXCLUDE}");
+        assert!(done.contains(&line), "{done:?}");
+        let text = fs::read_to_string(root.join(EXCLUDE)).unwrap();
+        assert!(text.lines().any(|l| l == "mine/"), "{text}");
+        assert!(!text.contains(OLD_REVIEW_SCOPE_DIR), "{text}");
+        assert!(!text.contains(".review-v2-runs"), "{text}");
     }
 
     #[test]

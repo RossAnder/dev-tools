@@ -2,7 +2,6 @@
 //! that moves a previous round's passes out of it.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -19,6 +18,7 @@ use crate::gate::runner::{
     recognise_at, rerun_args,
 };
 use crate::gates_config::{self, CONFIG as GATES_CONFIG, Gate, GatesConfig, SETUP_TIER, Tier};
+use crate::git_stdin::output_with_input;
 use crate::plan::emit::spec_of;
 use crate::plan::schema::{CommandOutcome, GateCommand, GateRound, GateScope, PlanStore};
 use crate::plan::schema_request::{Request, Ruling};
@@ -826,31 +826,24 @@ fn names_gone<'a>(root: &Path, names: BTreeSet<&'a str>) -> BTreeSet<&'a str> {
 /// ignored, less [`QUOTES_IDS`]; `None` when git cannot search it. The words
 /// go in on stdin, since a long run's would not fit an argument list.
 fn words_in_tree(root: &Path, words: &BTreeSet<&str>) -> Option<BTreeSet<String>> {
-    let mut child = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_INDEX_FILE")
-        .args(["grep", "--untracked", "--no-recurse-submodules"])
-        .args(["--no-color", "--no-line-number", "--no-column"])
-        .args(["-I", "-h", "-o", "-w", "-F", "-f", "-", "--", "."])
-        .args(QUOTES_IDS)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
     let patterns: String = words.iter().map(|word| format!("{word}\n")).collect();
-    // Git reads every pattern before it searches, so writing them all first
-    // cannot block on its output.
-    let sent = child
-        .stdin
-        .take()
-        .is_some_and(|mut stdin| stdin.write_all(patterns.as_bytes()).is_ok());
-    let out = child.wait_with_output().ok()?;
+    let (out, written) = output_with_input(
+        Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_INDEX_FILE")
+            .args(["grep", "--untracked", "--no-recurse-submodules"])
+            .args(["--no-color", "--no-line-number", "--no-column"])
+            .args(["-I", "-h", "-o", "-w", "-F", "-f", "-", "--", "."])
+            .args(QUOTES_IDS)
+            .stderr(Stdio::null()),
+        patterns.as_bytes(),
+    )
+    .ok()?;
     // Git exits 1 when nothing matches, and higher when it could not search.
-    if !sent || !matches!(out.status.code(), Some(0 | 1)) {
+    if written.is_err() || !matches!(out.status.code(), Some(0 | 1)) {
         return None;
     }
     Some(

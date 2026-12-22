@@ -82,6 +82,10 @@ tomlctl owners list --touching src/forms/date_field.rs --template '{concern}: {o
 |---|---|---|---|
 | `--touching` | path | Keep the entries whose `owner` is this repo-relative path or holds it, and those with a `paths` glob touching it. Repeatable; any may match. An absolute path or one with a `..` segment is refused. | every entry |
 
+A file touches a `paths` glob only when the glob matches it; a folder also touches one that could
+match something beneath it. [generated.md](generated.md#what-counts-as-an-input-edit) says how a path
+is told to be a file or a folder.
+
 ## Store shape
 
 ```toml

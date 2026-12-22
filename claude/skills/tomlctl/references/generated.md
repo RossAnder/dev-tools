@@ -18,10 +18,21 @@ check = "bun run tokens --check"
 | Key | Required | Holds |
 |---|---|---|
 | `id` | yes | The generator's name, unique in the file. It names the `generated:<id>` source of a gate-list command and appears in findings. |
-| `inputs` | yes | A non-empty array of globs over repo-relative paths. `*` does not cross `/`, a leading `./` is ignored and case is folded. A path a row holds that matches any glob is an input edit. |
+| `inputs` | yes | A non-empty array of globs over repo-relative paths. `*` does not cross `/`, a leading `./` is ignored and case is folded. [Which entries touch a glob](#what-counts-as-an-input-edit) is below. |
 | `outputs` | yes | A non-empty array of literal repo-relative paths, never globs, since a row's `files` holds paths and a grant has to name the exact path to add. |
 | `regenerate` | yes | The command, run from the repo root, that rebuilds the outputs. The worker view prints it for a row that holds an input. |
 | `check` | yes | The command that exits non-zero when the outputs are stale. It enters the milestone gate list. |
+
+### What counts as an input edit
+
+A file entry of a row's `files` is an input edit only when a glob matches it. A folder entry is one
+when a glob matches it or could match something beneath it, so `schema` touches `schema/**/*.json`
+and `schema/x.ts` does not. The first line that fits says which an entry is:
+
+1. A directory on disk, or an entry written with a trailing slash, is a folder.
+2. A file on disk is a file.
+3. A path not on disk is a file when its last segment has an extension, and a folder otherwise. Write
+   a new folder whose name holds a dot with a trailing slash, as `schema/v1.2/`.
 
 ## What the loader enforces
 

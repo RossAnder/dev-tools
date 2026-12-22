@@ -12,7 +12,8 @@ use super::LegacyShortcuts;
 /// off read subcommands.
 ///
 /// `--strict-read` turns the "missing file → silent default" branches
-/// (the `backlog` read verbs, `inputs list`, `agents list`, `review stats`)
+/// (the `backlog` read verbs, `inputs list`, `owners list`, `agents list`,
+/// `review stats`)
 /// into a tagged `kind=not_found` error. On every other read subcommand the
 /// flag is a benign no-op — `io::read_toml`, or `review::store::load` for the
 /// `review` verbs, already surfaces `kind=not_found` on a missing file, so
@@ -31,8 +32,8 @@ pub(crate) struct ReadIntegrityArgs {
 
     /// Error on a missing target file (`kind=not_found`) instead of returning
     /// an empty default. Only the defaulting reads change: the `backlog` read
-    /// verbs and `inputs list` (an empty store), `agents list` (`[]`) and
-    /// `review stats` (no stores); `items list` / `items get` already error
+    /// verbs, `inputs list` and `owners list` (an empty store), `agents list`
+    /// (`[]`) and `review stats` (no stores); `items list` / `items get` already error
     /// on a missing file. Pass `--strict-read` when the caller needs to
     /// distinguish "no matches in an existing store" from "store does not
     /// exist".
@@ -112,7 +113,7 @@ pub(crate) struct StampArgs {
 pub(crate) struct RawStoreArg {
     #[arg(
         long = "raw-store",
-        help = "Write a verb-owned store (backlog, tasks, plan, inputs, review) with this generic writer, bypassing its validator"
+        help = "Write a verb-owned store (backlog, tasks, plan, inputs, owners, review) with this generic writer, bypassing its validator"
     )]
     pub(crate) raw_store: bool,
 }

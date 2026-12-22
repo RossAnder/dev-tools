@@ -140,7 +140,7 @@ A cell row takes `slice`, `concerns` (1–3), `agent` and `reason`, plus `questi
 
 | Role | Sees |
 |---|---|
-| `finder` | The identity fields and status, for a slice's `PRIOR`. A cell carries its assignment: slice, concerns with bound paths, facet and method paths, `pack`, `baselines`. A `review-finder-cf` cell carries no `pack`; it carries the run's `base` instead, to read the slice as `git diff <base>`, and the run's `head` beside it when the run records one. No other cell carries `head`. A plan-family cell adds `plan_documents`, the run's scope, with the plan first, and in flow mode `flow`, the slug. |
+| `finder` | The identity fields and status, for a slice's `PRIOR`. A cell carries its assignment: slice, concerns with bound paths, facet and method paths, `pack`, `baselines`. A `review-finder-cf` cell carries no `pack`; it carries the run's `base` instead, to read the slice as `git diff <base>`, and the run's `head` beside it when the run records one. No other cell carries `head`. Every cell but the context-free one carries `flow_base` on a flow's store, as [Bounds](review-runs.md#bounds) says. A plan-family cell adds `plan_documents`, the run's scope, with the plan first, and in flow mode `flow`, the slug. |
 | `verifier` | The claim to refute (`failure_scenario`, `counter`, `evidence`) and the `same_as` target; never `grade` or `fix`; the edit fields only when routed to it. |
 | `checker` | The cleanup edit fields, the `lens` and the `same_as` target. |
 | `implementer` | The fix, what done means, and the latest citation. |

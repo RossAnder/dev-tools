@@ -6,7 +6,8 @@
 //! `tomlctl.flowStoresTracked = true` in `.claude/settings.json`, which reads
 //! as tracked; anything else is unset. Local mode hides the stores through a
 //! marked block in the common git dir's `info/exclude`, so no tracked file
-//! changes and a linked worktree shares the block.
+//! changes and a linked worktree shares the block. The write that creates a
+//! store refreshes a local clone's block, since the patterns grow over time.
 //!
 //! The module also owns the two directories tomlctl creates for its own
 //! bookkeeping, the runs root and the lock directory: each gets a
@@ -22,6 +23,7 @@ use serde_json::{Value as JsonValue, json};
 
 use crate::cli::TrackingSet;
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
+use crate::git_stdin::output_with_input;
 use crate::io::repo_or_cwd_root;
 use crate::output::{print_json, print_json_compact};
 
@@ -263,8 +265,63 @@ pub(crate) fn write_block(exclude: &Path, local: bool) -> Result<&'static str> {
     if let Some(dir) = exclude.parent() {
         fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     }
-    fs::write(exclude, after).with_context(|| format!("writing {}", exclude.display()))?;
+    replace_exclude(exclude, &after)?;
     Ok(if local { "written" } else { "removed" })
+}
+
+/// Replace `exclude` in one rename, so a concurrent [`write_block`] never
+/// reads it half written and drops the user's lines. A symlinked file stays a
+/// link, and an existing file keeps its permissions.
+fn replace_exclude(exclude: &Path, text: &str) -> Result<()> {
+    let target = fs::canonicalize(exclude).unwrap_or_else(|_| exclude.to_path_buf());
+    let permissions = fs::metadata(&target).ok().map(|m| m.permissions());
+    crate::io::atomic_write(&target, text.as_bytes())
+        .with_context(|| format!("writing {}", exclude.display()))?;
+    if let Some(permissions) = permissions {
+        fs::set_permissions(&target, permissions)
+            .with_context(|| format!("restoring the permissions of {}", exclude.display()))?;
+    }
+    Ok(())
+}
+
+/// Before a store write at `path`: when the write creates a store the exclude
+/// block covers and the clone's mode is local, brings the block up to date.
+/// Never fails the write: a refresh that cannot run is an advisory.
+pub(crate) fn refresh_block_for_new_store(path: &Path) {
+    if path.exists() {
+        return;
+    }
+    let Some(root) = crate::layout::flow_data_root(path) else {
+        return;
+    };
+    let Ok(absolute) = std::path::absolute(path) else {
+        return;
+    };
+    if !excluded(&shown(&root, &absolute)) {
+        return;
+    }
+    if let Err(e) = refresh_block(&root) {
+        crate::io::advise!(
+            "tomlctl: warning: the local-mode exclude block was not refreshed, so {} may show as untracked: {e:#}",
+            path.display()
+        );
+    }
+}
+
+fn refresh_block(root: &Path) -> Result<()> {
+    if mode(root) != Mode::Local {
+        return Ok(());
+    }
+    // The patterns are anchored at the top of the work tree, so they cover no
+    // store of a `.claude` directory further down.
+    if !git_ok(root, &["rev-parse", "--show-prefix"])?
+        .trim()
+        .is_empty()
+    {
+        return Ok(());
+    }
+    write_block(&exclude_path(root)?, true)?;
+    Ok(())
 }
 
 fn block_text() -> String {
@@ -345,35 +402,28 @@ fn remove_cached(root: &Path, paths: &[String]) -> Result<()> {
     if paths.is_empty() {
         return Ok(());
     }
-    let mut child = git(root)
-        .args([
-            "--literal-pathspecs",
-            "rm",
-            "--cached",
-            "-r",
-            "--quiet",
-            "--pathspec-from-file=-",
-            "--pathspec-file-nul",
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git rm --cached: {e}")))?;
-    {
-        let mut stdin = child.stdin.take().expect("stdin was piped");
-        let mut input = Vec::new();
-        for path in paths {
-            input.extend_from_slice(path.as_bytes());
-            input.push(0);
-        }
-        stdin
-            .write_all(&input)
-            .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git rm --cached: {e}")))?;
+    let mut input = Vec::new();
+    for path in paths {
+        input.extend_from_slice(path.as_bytes());
+        input.push(0);
     }
-    let out = child
-        .wait_with_output()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git rm --cached: {e}")))?;
+    let fail = |e| tagged_err(ErrorKind::Other, None, format!("git rm --cached: {e}"));
+    let (out, written) = output_with_input(
+        git(root)
+            .args([
+                "--literal-pathspecs",
+                "rm",
+                "--cached",
+                "-r",
+                "--quiet",
+                "--pathspec-from-file=-",
+                "--pathspec-file-nul",
+            ])
+            .stderr(Stdio::piped()),
+        &input,
+    )
+    .map_err(fail)?;
+    written.map_err(fail)?;
     if !out.status.success() {
         return Err(tagged_err(
             ErrorKind::Other,

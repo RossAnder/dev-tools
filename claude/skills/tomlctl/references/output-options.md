@@ -67,6 +67,7 @@ Under `--lines`, a report wrapped in an object emits its other fields as one hea
 |---|---|---|
 | `sweep` | `file:line` hit | `files_scanned`, `skipped`, `truncated`, `coverage_complete` |
 | `inputs list` | input record | `path`, `revision` |
+| `owners list` | owner entry | `path` |
 | `tasks edges` | edge | — |
 | `tasks check` | finding | `ok` |
 | `plan check` | finding | `ok` |

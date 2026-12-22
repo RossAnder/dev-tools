@@ -7,7 +7,6 @@
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs;
-use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
@@ -17,6 +16,7 @@ use sha2::{Digest, Sha256};
 
 use crate::cli::{GateBaseAddArgs, GateBaseRemoveArgs};
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
+use crate::git_stdin::output_with_input;
 use crate::invocation::ExitWith;
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_compact;
@@ -850,24 +850,11 @@ fn git(dir: &Path, args: &[&str], paths: &[&OsStr]) -> Result<Output> {
         .map_err(|e| tagged_err(ErrorKind::Other, None, format!("{what}: {e}")))
 }
 
-/// git with `input` on its stdin, written from a thread so a large answer
-/// cannot stall the write.
 fn git_stdin(dir: &Path, args: &[&str], input: &[u8]) -> Result<Output> {
     let what = format!("git {}", args.join(" "));
-    let fail = |e: std::io::Error| tagged_err(ErrorKind::Other, None, format!("{what}: {e}"));
-    let mut child = git_command(dir)
-        .args(args)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(fail)?;
-    let mut stdin = child.stdin.take().expect("stdin is piped");
-    let input = input.to_vec();
-    let writer = std::thread::spawn(move || stdin.write_all(&input));
-    let out = child.wait_with_output().map_err(fail)?;
     // A write cut short by git exiting shows in its status and stderr.
-    let _ = writer.join();
+    let (out, _) = output_with_input(git_command(dir).args(args).stderr(Stdio::piped()), input)
+        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("{what}: {e}")))?;
     Ok(out)
 }
 

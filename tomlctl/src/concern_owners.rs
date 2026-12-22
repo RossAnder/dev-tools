@@ -16,7 +16,10 @@ use crate::convert::json_to_toml;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::generated::{PathGlobs, canonical_path};
 use crate::integrity::IntegrityOpts;
-use crate::io::{OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional};
+use crate::io::{
+    OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional,
+    repo_or_cwd_root,
+};
 use crate::plan::claims::{escapes, owns_folded};
 
 pub(crate) const STORE: &str = ".claude/owners.toml";
@@ -71,7 +74,7 @@ pub(crate) fn load(root: &Path) -> Result<Vec<Owner>, String> {
     crate::layout::check_store_path(&path).map_err(|e| format!("{e:#}"))?;
     let doc: Table = toml::from_str(&text)
         .map_err(|e| e.to_string().lines().next().unwrap_or_default().to_string())?;
-    entries(&doc)
+    entries(root, &doc)
 }
 
 /// The entries bearing on any of `files`: those whose owner is or holds a
@@ -116,11 +119,34 @@ pub(crate) fn append_all(
             appended.push(place(doc, row, today)?);
         }
         if let Some(doc) = doc.as_table() {
-            entries(doc).map_err(|e| invalid(format!("{STORE}: {e}")))?;
+            entries(root, doc).map_err(|e| invalid(format!("{STORE}: {e}")))?;
         }
         Ok(())
     })?;
     Ok(appended)
+}
+
+/// Appends each entry by itself for a verb whose own write has already landed,
+/// returning its report rows: `{<key>, "id", "action"}` for each entry written
+/// and `{<key>, "error"}` for each refused, `key` holding what the entry came
+/// from. A refusal never stops the entries after it.
+pub(crate) fn record_each<O: Into<JsonValue>>(
+    key: &str,
+    entries: impl IntoIterator<Item = (O, NewOwner)>,
+    integrity: IntegrityOpts,
+) -> (Vec<JsonValue>, Vec<JsonValue>) {
+    let (mut owners, mut errors) = (Vec::new(), Vec::new());
+    for (origin, entry) in entries {
+        let origin: JsonValue = origin.into();
+        match repo_or_cwd_root().and_then(|root| append(&root, &entry, integrity)) {
+            Ok(Appended { id, replaced }) => {
+                let action = if replaced { "replaced" } else { "added" };
+                owners.push(json!({key: origin, "id": id, "action": action}));
+            }
+            Err(e) => errors.push(json!({key: origin, "error": format!("{e:#}")})),
+        }
+    }
+    (owners, errors)
 }
 
 /// Takes the rows `ids` out in one write and returns those ids, each once. An
@@ -207,7 +233,8 @@ pub(crate) fn parse_new(fields: &Map<String, JsonValue>) -> Result<NewOwner, Str
     table
         .entry("source")
         .or_insert_with(|| Value::String(MANUAL.to_string()));
-    ownership(&table, who).map(|(row, _)| row)
+    // The globs are only checked here, so no root is needed to match by.
+    ownership(Path::new(""), &table, who).map(|(row, _)| row)
 }
 
 /// One read-modify-write of the store under its lock, seeding a missing one;
@@ -308,7 +335,7 @@ fn set_ownership(table: &mut Table, row: &NewOwner) {
     );
 }
 
-fn entries(doc: &Table) -> Result<Vec<Owner>, String> {
+fn entries(root: &Path, doc: &Table) -> Result<Vec<Owner>, String> {
     if let Some(version) = doc.get("schema_version")
         && version.as_integer() != Some(SCHEMA_VERSION)
     {
@@ -325,7 +352,7 @@ fn entries(doc: &Table) -> Result<Vec<Owner>, String> {
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
     for (index, row) in rows.iter().enumerate() {
-        let entry = entry(row, index)?;
+        let entry = entry(root, row, index)?;
         if !seen.insert(entry.id.clone()) {
             return Err(format!("owner {}: duplicate `id`", entry.id));
         }
@@ -334,7 +361,7 @@ fn entries(doc: &Table) -> Result<Vec<Owner>, String> {
     Ok(out)
 }
 
-fn entry(row: &Value, index: usize) -> Result<Owner, String> {
+fn entry(root: &Path, row: &Value, index: usize) -> Result<Owner, String> {
     let at = format!("{ARRAY}[{index}]");
     let table = row
         .as_table()
@@ -347,7 +374,7 @@ fn entry(row: &Value, index: usize) -> Result<Owner, String> {
     if let Some(key) = table.keys().find(|k| !KEYS.contains(&k.as_str())) {
         return Err(format!("{who}: unknown key `{key}`"));
     }
-    let (row, globs) = ownership(table, &who)?;
+    let (row, globs) = ownership(root, table, &who)?;
     let added = match table.get("added") {
         Some(Value::Datetime(d)) if d.date.is_some() && d.time.is_none() => d.to_string(),
         _ => return Err(format!("{who}: `added` must be a date")),
@@ -363,8 +390,9 @@ fn entry(row: &Value, index: usize) -> Result<Owner, String> {
     })
 }
 
-/// The keys a caller gives for a row, checked, with the compiled `paths`.
-fn ownership(table: &Table, who: &str) -> Result<(NewOwner, PathGlobs), String> {
+/// The keys a caller gives for a row, checked, with `paths` compiled to match
+/// under `root`.
+fn ownership(root: &Path, table: &Table, who: &str) -> Result<(NewOwner, PathGlobs), String> {
     let concern = line(table, "concern", who)?;
     let owner = line(table, "owner", who)?;
     if let Some(reason) = escapes(&owner) {
@@ -388,7 +416,7 @@ fn ownership(table: &Table, who: &str) -> Result<(NewOwner, PathGlobs), String> 
             })
             .ok_or_else(|| format!("{who}: `paths` must be an array of non-blank strings"))?,
     };
-    let globs = PathGlobs::new(&paths).map_err(|e| format!("{who}: `paths` {e}"))?;
+    let globs = PathGlobs::new(root, &paths).map_err(|e| format!("{who}: `paths` {e}"))?;
     let source = text(table, "source", who)?;
     let row = NewOwner {
         concern,
@@ -478,7 +506,7 @@ added = 2026-02-01
     }
 
     fn parse(text: &str) -> Result<Vec<Owner>, String> {
-        entries(&toml::from_str(text).unwrap())
+        entries(Path::new("no-such-root"), &toml::from_str(text).unwrap())
     }
 
     fn touched_ids(files: &[&str]) -> Vec<String> {
@@ -540,6 +568,26 @@ added = 2026-02-01
         assert_eq!(touched_ids(&["src/forms/a/b.rs"]), ["O1"]);
         assert_eq!(touched_ids(&["src/net/x.rs", "src/dates.rs"]), ["O1", "O2"]);
         assert!(touched_ids(&["src/network.rs", "src/formsX/a.rs"]).is_empty());
+    }
+
+    #[test]
+    fn glob_entry_touches_an_owner_by_its_paths_only_when_it_can_match() {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), GOOD);
+        fs::create_dir_all(dir.path().join("src/forms/v1.2")).unwrap();
+        fs::write(dir.path().join("src/forms/old.ts"), "").unwrap();
+        let owners = load(dir.path()).unwrap();
+        for (entry, expected) in [
+            ("src/forms/new.rs", true),
+            ("src/forms", true),
+            ("src/forms/v1.2", true),
+            ("src/forms/v3.0/", true),
+            ("src/forms/new.ts", false),
+            ("src/forms/old.ts", false),
+        ] {
+            let hit = !touched(&owners, &[entry.to_string()]).is_empty();
+            assert_eq!(hit, expected, "{entry}");
+        }
     }
 
     #[test]

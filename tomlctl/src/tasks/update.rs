@@ -35,7 +35,6 @@ use super::{slug, store};
 use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs, write_integrity_opts};
 use crate::concern_owners::{self, NewOwner};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::io::repo_or_cwd_root;
 use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
 
 /// Row fields `--set` reaches, in the order the refusal message lists them.
@@ -144,32 +143,18 @@ pub(crate) fn record_owners(
     outcomes: &[Outcome],
     integrity: &WriteIntegrityArgs,
 ) -> (Vec<JsonValue>, Vec<JsonValue>) {
-    let (mut owners, mut errors) = (Vec::new(), Vec::new());
-    for outcome in outcomes {
-        for owned in &outcome.owned {
+    let entries = outcomes.iter().flat_map(|outcome| {
+        outcome.owned.iter().map(move |owned| {
             let entry = NewOwner {
                 concern: owned.concern.clone(),
                 owner: owned.file.clone(),
                 paths: Vec::new(),
                 source: format!("{slug} task {}", outcome.r#ref),
             };
-            let appended = repo_or_cwd_root().and_then(|root| {
-                concern_owners::append(&root, &entry, write_integrity_opts(integrity))
-            });
-            match appended {
-                Ok(appended) => {
-                    let action = if appended.replaced {
-                        "replaced"
-                    } else {
-                        "added"
-                    };
-                    owners.push(json!({"task": outcome.id, "id": appended.id, "action": action}));
-                }
-                Err(e) => errors.push(json!({"task": outcome.id, "error": format!("{e:#}")})),
-            }
-        }
-    }
-    (owners, errors)
+            (outcome.id, entry)
+        })
+    });
+    concern_owners::record_each("task", entries, write_integrity_opts(integrity))
 }
 
 /// Patches every id in one write, returning each id's outcome in the order

@@ -12,9 +12,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
-use std::io::{Seek, Write};
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Output, Stdio};
 
 use anyhow::Result;
 use clap::Args;
@@ -29,6 +28,7 @@ use super::catalogue::{SignalKind, run_catalogue};
 use super::invalid;
 use super::store::{self, Run, Signal, Target};
 use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
+use crate::git_stdin::output_with_input;
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_compact;
 use crate::query::compile_user_bytes_regex;
@@ -491,6 +491,10 @@ fn window_filter(days: i64) -> Option<String> {
 
 fn git_output(cmd: &mut Command, what: &str) -> Result<Vec<u8>, String> {
     let out = cmd.output().map_err(|e| format!("{what}: {e}"))?;
+    successful_stdout(out, what)
+}
+
+fn successful_stdout(out: Output, what: &str) -> Result<Vec<u8>, String> {
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr);
         return Err(format!("{what} failed: {}", stderr.trim()));
@@ -538,19 +542,16 @@ fn read_tree(
     if paths.is_empty() {
         return Ok(Vec::new());
     }
-    // A file, not a pipe: git would block writing blobs while a pipe still
-    // had ids to take.
-    let ids = tempfile::tempfile()
-        .and_then(|mut file| {
-            file.write_all(request.as_bytes())?;
-            file.rewind()?;
-            Ok(file)
-        })
-        .map_err(|e| format!("git cat-file input: {e}"))?;
-    let out = git_output(
-        git(root).args(["cat-file", "--batch"]).stdin(ids),
-        "git cat-file --batch",
-    )?;
+    let what = "git cat-file --batch";
+    let (out, written) = output_with_input(
+        git(root)
+            .args(["cat-file", "--batch"])
+            .stderr(Stdio::piped()),
+        request.as_bytes(),
+    )
+    .map_err(|e| format!("{what}: {e}"))?;
+    let out = successful_stdout(out, what)?;
+    written.map_err(|e| format!("git cat-file input: {e}"))?;
     let mut rest = out.as_slice();
     let mut files = Vec::with_capacity(paths.len());
     for path in paths {

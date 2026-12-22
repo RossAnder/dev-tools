@@ -28,7 +28,6 @@ use super::invalid;
 use super::store::{self, Finding, Store, Target};
 use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs, write_integrity_opts};
 use crate::concern_owners::{self, NewOwner};
-use crate::io::repo_or_cwd_root;
 use crate::output::print_json_compact;
 use crate::tasks::schema::TaskRow;
 use crate::tasks::{Status, Store as TaskStore};
@@ -114,7 +113,10 @@ pub(crate) fn run(target: &Target, flow: &str, integrity: &WriteIntegrityArgs) -
             })?;
         }
     }
-    let (owners, owner_errors) = record_owners(&report.owners, integrity);
+    // The findings are already stored as resolved, so a refused entry is
+    // reported and is no error of the verb.
+    let integrity = write_integrity_opts(integrity);
+    let (owners, owner_errors) = concern_owners::record_each("finding", report.owners, integrity);
     print_json_compact(&json!({
         "ok": true,
         "flow": flow,
@@ -126,32 +128,6 @@ pub(crate) fn run(target: &Target, flow: &str, integrity: &WriteIntegrityArgs) -
         "owners": owners,
         "owner_errors": owner_errors,
     }))
-}
-
-/// Appends each entry to the owner record, returning the report rows of those
-/// written and of those refused. The findings are already stored as resolved,
-/// so no failure here is an error of the verb.
-fn record_owners(
-    entries: &[(String, NewOwner)],
-    integrity: &WriteIntegrityArgs,
-) -> (Vec<JsonValue>, Vec<JsonValue>) {
-    let (mut owners, mut errors) = (Vec::new(), Vec::new());
-    for (finding, entry) in entries {
-        let appended = repo_or_cwd_root()
-            .and_then(|root| concern_owners::append(&root, entry, write_integrity_opts(integrity)));
-        match appended {
-            Ok(appended) => {
-                let action = if appended.replaced {
-                    "replaced"
-                } else {
-                    "added"
-                };
-                owners.push(json!({"finding": finding, "id": appended.id, "action": action}));
-            }
-            Err(e) => errors.push(json!({"finding": finding, "error": format!("{e:#}")})),
-        }
-    }
-    (owners, errors)
 }
 
 /// The owner entry `finding` asks for, or `None` when it names no owner.

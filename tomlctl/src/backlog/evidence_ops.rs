@@ -24,6 +24,7 @@ use super::evidence::{
 use super::schema::{self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_ID, FIELD_SUMMARY};
 use crate::cli::ReadIntegrityArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::git_stdin::output_with_input;
 use crate::io::{
     atomic_write, guard_write_path, items_array, read_dir_sorted, relativise, relativise_under,
     repo_or_cwd_root,
@@ -445,7 +446,6 @@ fn drop_box_ignored(dir: &Path) -> Option<bool> {
 /// paths. Exit 1 means "none matched an ignore rule" rather than a failure;
 /// 128 (and a spawn error) means git could not answer at all.
 fn ignored_set(root: &Path, paths: &[PathBuf]) -> Option<BTreeSet<PathBuf>> {
-    use std::io::Write;
     use std::process::{Command, Stdio};
 
     if paths.is_empty() {
@@ -464,23 +464,14 @@ fn ignored_set(root: &Path, paths: &[PathBuf]) -> Option<BTreeSet<PathBuf>> {
         by_rel.insert(rel, path.clone());
     }
 
-    let mut child = Command::new("git")
-        .args(["check-ignore", "-z", "--stdin"])
-        .current_dir(root)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .ok()?;
-    let mut sink = child.stdin.take()?;
-    // git streams its answers, so a large path list can fill the stdout pipe
-    // while we are still writing stdin — feed it from a second thread.
-    let writer = std::thread::spawn(move || {
-        let _ = sink.write_all(&payload);
-    });
-    let out = child.wait_with_output().ok();
-    let _ = writer.join();
-    let out = out?;
+    let (out, _) = output_with_input(
+        Command::new("git")
+            .args(["check-ignore", "-z", "--stdin"])
+            .current_dir(root)
+            .stderr(Stdio::null()),
+        &payload,
+    )
+    .ok()?;
 
     match out.status.code() {
         Some(0) => {}

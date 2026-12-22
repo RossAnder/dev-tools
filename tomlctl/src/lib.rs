@@ -22,6 +22,7 @@ mod flow;
 mod gate;
 mod gates_config;
 mod generated;
+mod git_stdin;
 mod inputs;
 mod integrity;
 mod invocation;

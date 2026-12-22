@@ -3,7 +3,7 @@
 The generic mutating half of the tomlctl surface: `set` and `set-json`, together with the
 cross-cutting behaviours they carry — auto-create on first write, `--dry-run` preview, stamping,
 payload input and the owned-store refusal. The read-only verbs live in [query.md](query.md); the
-stores with their own verb groups (`tasks`, `backlog`, `inputs`, `plan`, `review`) are written by
+stores with their own verb groups (`tasks`, `backlog`, `inputs`, `owners`, `plan`, `review`) are written by
 those verbs, documented in their own references.
 
 ## Contents
@@ -78,7 +78,7 @@ Not every write pipeline auto-creates: `tomlctl flow active` (the active-flow re
 
 **`updated` on a flow context.** On a file named `context.toml`, `set` and `set-json` also refresh an existing root `updated` to today, under the same three rules: only when the root already has the key, only when the write changed something else, and never over an `updated` the write sets itself. `--no-stamp` suppresses both stamps. No other file's `updated` is touched.
 
-The `tasks`, `backlog`, `inputs` and `agents` writes stamp their own stores and take no `--no-stamp`. The library functions glimpse links never stamp.
+The `tasks`, `backlog`, `inputs`, `owners` and `agents` writes stamp their own stores and take no `--no-stamp`. The library functions glimpse links never stamp.
 
 ### `set`
 
@@ -165,6 +165,7 @@ Each store below has a verb group that validates its writes, so the generic writ
 |---|---|
 | `.claude/backlog.toml` | `backlog` |
 | `.claude/inputs.toml` | `inputs` |
+| `.claude/owners.toml` | `owners` |
 | `.claude/flows/<slug>/tasks.toml` | `tasks` |
 | `.claude/flows/<slug>/plan.toml` | `plan` |
 | `.claude/flows/<slug>/review.toml`, `.claude/review/<scope>.toml` | `review` |

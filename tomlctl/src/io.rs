@@ -2235,6 +2235,7 @@ fn write_serialized_with_sidecar(
     bytes: &[u8],
     integrity: IntegrityOpts,
 ) -> Result<()> {
+    crate::flow::tracking::refresh_block_for_new_store(path);
     crate::layout::stamp_if_fresh(path)?;
     if !integrity.write_sidecar {
         return atomic_write(path, bytes);

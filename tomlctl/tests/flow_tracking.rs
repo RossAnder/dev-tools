@@ -188,6 +188,121 @@ fn untrack_is_refused_without_set_local() {
     assert!(!out.status.success());
 }
 
+const OWNERS: &str = ".claude/owners.toml";
+const OWNERS_PATTERN: &str = "/.claude/owners.toml*\n";
+
+/// A local-mode clone whose exclude block predates the owner store, with
+/// `before` and `after` as the user's own lines around the block.
+fn stale_local_clone(before: &str, after: &str) -> (tempfile::TempDir, std::path::PathBuf) {
+    let (dir, root) = sandbox();
+    run(&root, &["flow", "tracking", "--set", "local"]);
+    let written = exclude(&root);
+    let block = &written[written.find(START).unwrap()..];
+    let stale = block.replace(OWNERS_PATTERN, "");
+    assert_ne!(stale, block);
+    put(
+        &root,
+        ".git/info/exclude",
+        &format!("{before}{stale}{after}"),
+    );
+    (dir, root)
+}
+
+fn add_owner(root: &Path, concern: &str) {
+    let row = serde_json::json!({"concern": concern, "owner": "src/a.rs"}).to_string();
+    run(root, &["owners", "add", "--json", &row]);
+}
+
+#[test]
+fn exclude_refresh_hides_the_first_owner_store_of_a_local_clone() {
+    if !git_available() {
+        return;
+    }
+    let (_dir, root) = stale_local_clone("# mine\n*.tmp\n\n", "  spaced/ \r\n*.bak\n");
+    add_owner(&root, "dates");
+
+    let text = exclude(&root);
+    let (user, block) = text.split_at(text.find(START).unwrap());
+    assert_eq!(user, "# mine\n*.tmp\n\n  spaced/ \r\n*.bak\n");
+    assert!(block.contains(OWNERS_PATTERN), "{block}");
+    assert_eq!(text.matches(START).count(), 1);
+    for store in [OWNERS, ".claude/owners.toml.sha256"] {
+        assert!(root.join(store).is_file(), "{store}");
+        let rule = git(&root, &["check-ignore", "-v", store]);
+        assert!(rule.contains("info/exclude"), "{rule}");
+    }
+}
+
+#[test]
+fn exclude_refresh_leaves_tracked_and_unset_clones_alone() {
+    if !git_available() {
+        return;
+    }
+    for unset in [false, true] {
+        let (_dir, root) = stale_local_clone("*.tmp\n", "");
+        if unset {
+            git(&root, &["config", "--unset", "tomlctl.flowStores"]);
+        } else {
+            git(&root, &["config", "tomlctl.flowStores", "tracked"]);
+        }
+        let before = exclude(&root);
+        add_owner(&root, "dates");
+        assert_eq!(exclude(&root), before, "unset: {unset}");
+    }
+}
+
+#[test]
+fn exclude_refresh_runs_only_for_a_new_store_the_block_covers() {
+    if !git_available() {
+        return;
+    }
+    let (_dir, root) = stale_local_clone("*.tmp\n", "");
+    let stale = exclude(&root);
+    let uncovered = root.join(".claude/data.toml");
+    run(&root, &["set", uncovered.to_str().unwrap(), "a", "2"]);
+    assert!(uncovered.is_file());
+    assert_eq!(exclude(&root), stale, "a path no pattern covers");
+
+    add_owner(&root, "dates");
+    assert_ne!(exclude(&root), stale);
+    put(&root, ".git/info/exclude", &stale);
+    add_owner(&root, "times");
+    assert_eq!(exclude(&root), stale, "a store that already exists");
+}
+
+#[test]
+fn exclude_refresh_that_fails_still_writes_the_store() {
+    if !git_available() {
+        return;
+    }
+    let (_dir, root) = stale_local_clone("", "");
+    let file = root.join(".git/info/exclude");
+    fs::remove_file(&file).unwrap();
+    fs::create_dir(&file).unwrap();
+    add_owner(&root, "dates");
+    assert!(root.join(OWNERS).is_file());
+}
+
+#[cfg(unix)]
+#[test]
+fn exclude_refresh_keeps_a_symlinked_file_and_its_permissions() {
+    use std::os::unix::fs::PermissionsExt as _;
+    if !git_available() {
+        return;
+    }
+    let (_dir, root) = stale_local_clone("*.tmp\n", "");
+    let link = root.join(".git/info/exclude");
+    let target = root.join(".git/my-exclude");
+    fs::rename(&link, &target).unwrap();
+    fs::set_permissions(&target, fs::Permissions::from_mode(0o664)).unwrap();
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    add_owner(&root, "dates");
+    assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
+    assert!(exclude(&root).contains(OWNERS_PATTERN));
+    let mode = fs::metadata(&target).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o664);
+}
+
 #[test]
 fn an_existing_lock_directory_gains_a_gitignore() {
     let (_dir, root) = sandbox();

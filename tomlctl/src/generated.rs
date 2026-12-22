@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use toml::{Table, Value};
@@ -30,11 +30,14 @@ pub(crate) struct PathGlobs {
     /// The globs as written, less a leading `./`, which `touches` walks
     /// segment by segment to tell whether a folder entry could hold a match.
     globs: Vec<String>,
+    /// Where `touches` looks an entry up to tell a file from a folder.
+    root: PathBuf,
 }
 
 impl PathGlobs {
-    /// `Err` names the glob that does not parse.
-    pub(crate) fn new(globs: &[String]) -> Result<Self, String> {
+    /// Globs over paths relative to `root`. `Err` names the glob that does not
+    /// parse.
+    pub(crate) fn new(root: &Path, globs: &[String]) -> Result<Self, String> {
         let globs: Vec<String> = globs
             .iter()
             .map(|g| g.trim_start_matches("./").to_string())
@@ -49,14 +52,29 @@ impl PathGlobs {
             builder.add(built);
         }
         let set = builder.build().map_err(|e| e.to_string())?;
-        Ok(PathGlobs { set, globs })
+        Ok(PathGlobs {
+            set,
+            globs,
+            root: root.to_path_buf(),
+        })
     }
 
-    /// Whether a glob matches `entry`, or could match a path that `entry`,
-    /// read as a folder, owns.
+    /// Whether a glob matches `entry` or, when `entry` is a folder, could
+    /// match a path it owns.
     pub(crate) fn touches(&self, entry: &str) -> bool {
         let entry = normal_path(entry);
-        self.set.is_match(&entry) || self.globs.iter().any(|glob| folder_holds(&entry, glob))
+        self.set.is_match(&entry)
+            || (self.is_folder(&entry) && self.globs.iter().any(|glob| folder_holds(&entry, glob)))
+    }
+
+    /// A trailing slash or the disk decides; a path not on disk is a folder
+    /// when its last segment has no extension.
+    fn is_folder(&self, entry: &str) -> bool {
+        entry.ends_with('/')
+            || match fs::metadata(self.root.join(entry)) {
+                Ok(found) => found.is_dir(),
+                Err(_) => Path::new(entry).extension().is_none(),
+            }
     }
 }
 
@@ -68,10 +86,10 @@ pub(crate) fn load(root: &Path) -> Result<Vec<Generator>, String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         Err(e) => return Err(e.to_string()),
     };
-    parse(&text)
+    parse(root, &text)
 }
 
-fn parse(text: &str) -> Result<Vec<Generator>, String> {
+fn parse(root: &Path, text: &str) -> Result<Vec<Generator>, String> {
     let table: Table = toml::from_str(text)
         .map_err(|e| e.to_string().lines().next().unwrap_or_default().to_string())?;
     let Some(raw) = table.get("generators") else {
@@ -104,8 +122,8 @@ fn parse(text: &str) -> Result<Vec<Generator>, String> {
         }
         let regenerate = text_key(table, "regenerate", &id)?;
         let check = text_key(table, "check", &id)?;
-        let inputs =
-            PathGlobs::new(&input_globs).map_err(|e| format!("generator {id:?}: `inputs` {e}"))?;
+        let inputs = PathGlobs::new(root, &input_globs)
+            .map_err(|e| format!("generator {id:?}: `inputs` {e}"))?;
         out.push(Generator {
             id,
             inputs,
@@ -268,6 +286,11 @@ check = "bun run tokens --check"
         list.iter().map(|s| s.to_string()).collect()
     }
 
+    /// Under a root that does not exist, so no entry is found on disk.
+    fn parse(text: &str) -> Result<Vec<Generator>, String> {
+        super::parse(Path::new("no-such-root"), text)
+    }
+
     #[test]
     fn matching_input_returns_outputs() {
         let gens = parse(GOOD).unwrap();
@@ -363,6 +386,34 @@ check = "bun run schema --check"
         assert_eq!(touched(&globbed, &files(&["schema/a/b.json"])).len(), 1);
         assert_eq!(touched(&globbed, &files(&["api/spec.yaml"])).len(), 1);
         assert!(touched(&globbed, &files(&["api/spec.json"])).is_empty());
+    }
+
+    #[test]
+    fn glob_entry_not_on_disk_is_a_file_when_it_has_an_extension() {
+        let gens = parse(GLOBBED).unwrap();
+        for entry in ["schema/x.json", "schema", "schema/v1", "schema/v1.2/"] {
+            assert_eq!(touched(&gens, &files(&[entry])).len(), 1, "{entry}");
+        }
+        for entry in ["schema/x.ts", "schema/a/x.ts", "schema/v1.2"] {
+            assert!(touched(&gens, &files(&[entry])).is_empty(), "{entry}");
+        }
+    }
+
+    #[test]
+    fn glob_entry_on_disk_is_what_the_disk_says() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir_all(root.join("schema/v1.2")).unwrap();
+        for file in ["schema/x.ts", "schema/x.json", "schema/LICENSE"] {
+            fs::write(root.join(file), "").unwrap();
+        }
+        let gens = super::parse(root, GLOBBED).unwrap();
+        for entry in ["schema", "schema/v1.2", "./schema/v1.2", "schema/x.json"] {
+            assert_eq!(touched(&gens, &files(&[entry])).len(), 1, "{entry}");
+        }
+        for entry in ["schema/x.ts", "schema/LICENSE"] {
+            assert!(touched(&gens, &files(&[entry])).is_empty(), "{entry}");
+        }
     }
 
     #[test]

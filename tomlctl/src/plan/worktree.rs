@@ -2,13 +2,13 @@
 //! tree, and which paths an ignore rule hides.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
 use anyhow::Result;
 
 use crate::errors::{ErrorKind, tagged_err};
+use crate::git_stdin::output_with_input;
 
 /// The working tree's changed and untracked files, less any under a `skip`
 /// prefix. `-z` hands over every path verbatim, and `--no-renames` reports a
@@ -117,35 +117,21 @@ pub(super) fn ignore_rules(root: &Path, paths: &[String]) -> Result<Vec<(String,
     if paths.is_empty() {
         return Ok(Vec::new());
     }
-    let mut child = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(["check-ignore", "-v", "-z", "--stdin"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git check-ignore: {e}")))?;
     let input: Vec<u8> = paths
         .iter()
         .flat_map(|path| path.bytes().chain([0]))
         .collect();
-    let mut stdin = child.stdin.take().expect("stdin is piped");
-    // Written from its own thread so a full stdout pipe cannot stall the write.
-    let writer = std::thread::spawn(move || stdin.write_all(&input));
-    let out = child
-        .wait_with_output()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git check-ignore: {e}")))?;
-    writer
-        .join()
-        .map_err(|_| {
-            tagged_err(
-                ErrorKind::Other,
-                None,
-                "git check-ignore: the stdin writer panicked".to_string(),
-            )
-        })?
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git check-ignore: {e}")))?;
+    let fail = |e| tagged_err(ErrorKind::Other, None, format!("git check-ignore: {e}"));
+    let (out, written) = output_with_input(
+        Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(["check-ignore", "-v", "-z", "--stdin"])
+            .stderr(Stdio::piped()),
+        &input,
+    )
+    .map_err(fail)?;
+    written.map_err(fail)?;
     // Exit 1 means no path is ignored.
     if !matches!(out.status.code(), Some(0 | 1)) {
         return Err(tagged_err(
