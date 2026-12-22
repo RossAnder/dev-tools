@@ -9,8 +9,6 @@ Reviews a flow's plan against the codebase with coverage composed for this plan:
 
 Invoke the `review-engine` skill before anything else and run its stages in order. It owns the pipeline: pre-flight, run start, survey, compose, waves, resolve and digest, audit, triage and close, the steering flags and the depth envelopes. The procedure for the plan family is the engine's `references/plan-flow.md`; this file adds only the stage 0 bind, the fallback compose rules, the stage 7 presentation and the stage 8 close below. Where it says nothing, the engine's text stands.
 
-> **Effort**: Best at `xhigh` or `max` — composition, audit and triage are judgement steps. At a lower level, say so once and continue; never stop or ask for it.
-
 ## Bindings
 
 | Binding | Value |

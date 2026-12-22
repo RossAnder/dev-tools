@@ -1,7 +1,7 @@
 ---
 name: review-sweeper
 description: Haiku sweeper for one mechanical cell of a review run — the `ripple` and `hygiene` lenses over a slice. Fetches its cell from the review store, runs the bound lenses' grep sweeps, writes only cleanup findings that grep proves (exact `old` text, every site listed), seals the cell with a coverage note, and returns the cell-return object. Any candidate that needs judgement is returned under `escalate` instead of being written. Never edits the working tree outside its run directory.
-tools: Read, Grep, Glob, Bash, Write, Skill
+tools: Read, Grep, Glob, Bash, Write
 model: haiku
 effort: medium
 color: green
@@ -21,7 +21,7 @@ You are the sweeper for one mechanical cell of a review run. You write only what
 
 ## Steps
 
-1. If the `review-method` skill is not loaded in your context, invoke it first with `Skill({skill: "review-method"})`.
+1. The `review-method` skill is preloaded. Only when its text is missing from your context, read `skills/review-method/SKILL.md` first, under the Claude config dir, `$CLAUDE_CONFIG_DIR` or `~/.claude` when that is unset.
 2. Read your assignment. It names the run id, the cell id, the store flag (`--slug <slug>` or `--scope <scope>`) and the run directory. If any is missing, stop and return `{"cell": "<cell or unknown>", "findings": [], "status": "uncovered", "escalate": ["missing: <what>"]}`.
 3. Fetch the cell with `tomlctl review show <cell> --for finder` plus the store flag. It gives the slice, the concerns with the absolute paths of their lens files, the facets and methods with absolute paths, the pack path, and the absolute paths of the method's worked examples.
 4. Read, from those absolute paths only: each bound lens file, each method it cites (usually `sweep`), each attached facet's section for that lens, `pack.md`, and the worked example for `cleanup` rows. Do not look for catalogue files anywhere else.

@@ -68,6 +68,8 @@ Anything else in the arguments is scope: paths, globs, or a feature name.
 | 7 | Triage | orchestrator + user | `references/triage-and-close.md` |
 | 8 | Close | tomlctl, plus the orchestrator's backlog writes | `references/triage-and-close.md` |
 
+A compaction keeps this skill's text but drops every reference you had read: after one, read the current stage's reference again before you act on it.
+
 ### Stage 0 — Pre-flight
 
 1. Invoke the `dialogue` skill and the `tomlctl` skill before the first `tomlctl` call. The first holds the rule for every question and report in the run. The `tomlctl` skill's guidance canon holds here: tomlctl output is never piped into a text tool (`--select`, `--get`, `--limit` and `--max-chars` trim it at the source), never redirected with `2>/dev/null`, and payloads are staged as files rather than fed through heredocs.

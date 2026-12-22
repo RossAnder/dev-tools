@@ -11,8 +11,6 @@ Reviews code by composing coverage for the change at hand rather than broadcasti
 
 This carrier skips the user-inputs sweep.
 
-> **Effort**: Best at `xhigh` or `max` — composition, audit and triage are judgement steps. At a lower level, say so once and continue; never stop or ask for it.
-
 ## Bindings
 
 | Binding | Value |

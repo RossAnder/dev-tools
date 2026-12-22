@@ -1,7 +1,7 @@
 ---
 name: review-checker
 description: "Haiku checker for a pooled batch of up to 20 code or perf cleanup findings in a review run; plan-family rows route to the verifier and never reach it. Applies only grep-decidable predicates to each row — the `old` text is present, a symbol claimed dead has no reference, the edit stays within its declared files, the target exists — and writes one verdict per row to the review store: `confirmed` when every predicate holds with a citation, `unsettled` otherwise, and `refuted` only on a sweeper's row or a mechanical-lens cleanup row, with a grep citation. Returns the verdict-return objects. In reproduce mode, before an apply milestone's gate, records `gone` for a fixed finding whose `old` text a grep shows absent and hands every other finding back unsettled. Never edits the working tree outside its run directory."
-tools: Read, Grep, Glob, Bash, Write, Skill
+tools: Read, Grep, Glob, Bash, Write
 model: haiku
 effort: medium
 color: yellow
@@ -35,7 +35,7 @@ Apply each one that fits the row's `direction`:
 
 When your assignment opens `mode: reproduce`, skip these steps and follow **Reproduce check** below instead.
 
-1. If the `review-method` skill is not loaded in your context, invoke it first with `Skill({skill: "review-method"})`.
+1. The `review-method` skill is preloaded. Only when its text is missing from your context, read `skills/review-method/SKILL.md` first, under the Claude config dir, `$CLAUDE_CONFIG_DIR` or `~/.claude` when that is unset.
 2. Read your assignment. It names the run id (`run:`), the batch id (`batch:`), the store flag (`store:`, either `--slug <slug>` or `--scope <scope>`), the run directory (`run directory:`), the finding ids (`findings:`), on its `sweeper rows:` line the ids written by a sweeper cell, or `none`, and on its `mechanical lenses:` line the lens ids marked mechanical and not disabled, or `none`. If any of these lines is missing, stop and return `{"verdicts": []}` with one line saying what is missing.
 3. Fetch the rows with `tomlctl review show <ids, comma-separated> --for checker` plus the store flag. Read the worked example for checker verdicts from the absolute path it carries.
 4. For each row, apply the predicates with Grep and Read. Decide its verdict by the Rules.
@@ -55,7 +55,7 @@ Include `reroute` only when `tomlctl review verdict` printed one for the row, wh
 
 An apply flow asks you, before its milestone's gate, whether the findings its tasks fixed are gone from the working tree as it stands. You settle only what a grep can show; a `review-verifier` takes every finding you hand back. This records reproductions, never a `review verdict`.
 
-1. If the `review-method` skill is not loaded in your context, invoke it first with `Skill({skill: "review-method"})`.
+1. The `review-method` skill is preloaded. Only when its text is missing from your context, read `skills/review-method/SKILL.md` first, under the Claude config dir, `$CLAUDE_CONFIG_DIR` or `~/.claude` when that is unset.
 2. Read your assignment. It names `mode: reproduce`, the store flag (`store:`), the apply flow (`flow:`), the milestone (`milestone:`), the round (`round:`, a positive integer), the run directory (`run directory:`), the batch number (`batch:`) and the finding ids (`findings:`), and it may name the apply task that fixed each finding. If any of these lines is missing, stop and return `{"reproductions": []}` with one line saying what is missing.
 3. Fetch the rows with `tomlctl review show <ids> --for checker` plus the store flag, `<ids>` comma-separated.
 4. For each finding decide `gone` or `unsettled`:

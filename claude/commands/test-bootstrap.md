@@ -11,8 +11,6 @@ Stands up a modern, opinionated test framework in the current project as a **one
 
 This command is intentionally **not flow-aware**: it does not read `.claude/active-flow.toml`, and carries no flow-context contract. Re-runs are gated by the `CLAUDE.md` marker block, not a flow ledger.
 
-> **Effort**: Requires `max` — Phase 2 dispatches 4 concurrent research agents. Lower effort may collapse the dispatch and degrade recommendation quality.
-
 ## Usage
 
 - `/test-bootstrap` — auto-detect language from manifests; default candidates exclude mutation testing and include showcase tests.

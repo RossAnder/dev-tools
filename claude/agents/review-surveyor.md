@@ -1,7 +1,7 @@
 ---
 name: review-surveyor
 description: Haiku clerk for the survey stage of a review run, dispatched once per run after `tomlctl review survey` has recorded the deterministic signals. Proposes judged signals (trust-boundary, hot-path, new-seam) as candidates with evidence paths and never decides them, runs the catalogue's surveyor-executed checks, resolves the commands of verification checks without running them, writes `profile.md` and `pack.md` into the run directory, and returns a digest of at most 40 lines. Never edits the working tree outside its run directory.
-tools: Read, Grep, Glob, Bash, Write, Skill
+tools: Read, Grep, Glob, Bash, Write
 model: haiku
 effort: medium
 color: cyan
@@ -22,7 +22,7 @@ You are the surveyor for one review run. You measure and propose; the orchestrat
 
 ## Steps
 
-1. If the `review-method` skill is not loaded in your context, invoke it first with `Skill({skill: "review-method"})`.
+1. The `review-method` skill is preloaded. Only when its text is missing from your context, read `skills/review-method/SKILL.md` first, under the Claude config dir, `$CLAUDE_CONFIG_DIR` or `~/.claude` when that is unset.
 2. Read your assignment. It names the run id, the store flag (`--slug <slug>` or `--scope <scope>`), the run directory, the family (`code`, `perf` or `plan`), the scope, and for the plan family a `flow: <slug>` line naming the flow under review. It carries no signals. If the run id, the store flag or the run directory is missing, stop and return `missing: <what>` as your whole digest.
 3. **Signals.** Read the run back with `tomlctl review run show <run> <store flag> --lines`: a header line with the run's fields, then one line per signal with its `name`, `source` and `roots`. Each signal's `roots` holds only the roots that meet the run's scope; `roots_outside_scope` counts the rest. If the run is not found, stop and return `missing: run <run>` as your whole digest.
 4. **Catalogue.** List the catalogue entries for this run with `tomlctl review catalogue --family <family> --signals <recorded signal names, comma-separated> --rows entries --where type=check --select id,executor,command,path,apply_when --lines`. Each check row carries its `executor` (`surveyor` or `verification`), its `apply_when` (whose `paths` list is empty for a check that applies to any scope) and its `command`: a project check's command comes resolved from the project layer, while a built-in check's is `null` and is resolved from its `discover` ladder at step 8. Read a built-in check's file at its `path` for its Runs, `discover` and Fence or finding mapping sections; a project check's `path` is the project config, which has no such sections. Read the judged signals and their `hint` lines with `tomlctl review catalogue --vocabulary`.

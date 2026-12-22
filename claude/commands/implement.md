@@ -8,7 +8,6 @@ argument-hint: '<slug> [--milestone <id>]'
 > Thin carrier. The `implement-engine` skill owns every step from reading the arguments to the closing report; this file checks the session can run it, binds the arguments, and hands over.
 
 A plan lives in `docs/flows/<slug>/` and in `.claude/flows/<slug>/`, written through `tomlctl plan` and `tomlctl tasks` verbs; `/plan` authors and approves it.
-> **Effort**: Best at `xhigh` or `max` — the premise verdicts, the drain replan and the gate's fix rounds are judgement steps. At a lower level, say so once and continue; never stop or ask for it.
 
 ## Bindings
 

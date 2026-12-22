@@ -8,7 +8,6 @@ argument-hint: '<slug> | --scope <scope> [<finding ids> | --all]'
 > Thin carrier. The `apply-engine` skill owns every step from reading the arguments to the close summary; this file checks the session can run it, binds the arguments, and hands over.
 
 A review store is `.claude/flows/<slug>/review.toml` for a review bound to a flow, or `.claude/review/<scope>.toml` for a flow-less one; `/review` and `/optimise` write it, and their triage names this command with the findings the user picked. The selected defect and cleanup findings become fix tasks in a flow, which `/implement`'s engine runs; a finding blocked on evidence first gets a settle task, whose proposal the engine judges before the fix milestone.
-> **Effort**: Best at `xhigh` or `max` — the gate resolution and the execution engine's premise verdicts, drain replan and fix rounds are judgement steps. At a lower level, say so once and continue; never stop or ask for it.
 
 ## Bindings
 

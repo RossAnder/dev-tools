@@ -9,8 +9,6 @@ argument-hint: '[<slug>] [--from <id>[,<id>...]] [--depth quick|standard|deep] [
 
 A plan has no plan document: it lives in `docs/flows/<slug>/` and in `.claude/flows/<slug>/`, written through `tomlctl plan` verbs.
 
-> **Effort**: Best at `xhigh` or `max` — surfacing, design and the gate are judgement steps. At a lower level, say so once and continue; never stop or ask for it.
-
 ## Bindings
 
 | Binding | Value |
