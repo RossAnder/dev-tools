@@ -2,7 +2,7 @@
 
 Small CLI that reads, writes and validates the TOML stores Claude Code flows use.
 
-Built because `python3 -c "import tomllib"` is unreliable on Windows Git Bash, and the stores (`context.toml`, `plan.toml`, `tasks.toml` and `review.toml` under `.claude/flows/<slug>/`, and `backlog.toml` and `inputs.toml` under `.claude/`) need parse-rewrite operations rather than line-level edits.
+Built because `python3 -c "import tomllib"` is unreliable on Windows Git Bash, and the stores (`context.toml`, `plan.toml`, `tasks.toml` and `review.toml` under `.claude/flows/<slug>/`, and `backlog.toml`, `inputs.toml` and `owners.toml` under `.claude/`) need parse-rewrite operations rather than line-level edits.
 
 ## Install
 
@@ -73,6 +73,9 @@ tomlctl inputs ack <id>... --by <command>              # new → acknowledged
 tomlctl inputs handle <id>... --by <command> --note <text>   # new or acknowledged → handled
 tomlctl inputs withdraw <id>...                        # withdraw new records, all or none
 tomlctl inputs answer <question-id> [--pick <option>]... [--text <text>]   # answer a new question and mark it handled
+tomlctl owners list [--touching <path>]...             # .claude/owners.toml as {path, owners}: which file or directory owns each concern
+tomlctl owners add --json '{"concern":"...","owner":"src/dates.rs"}'   # record an owner, or replace the entry of a concern already recorded; --ndjson takes several
+tomlctl owners remove <id>...                          # take entries out, all or none
 tomlctl plan open|decide|contract|handover|request|run|milestone|check|view|task-check|probes|stage|next|checkpoint|progress|drain|gate|approve|close|drift --slug <s>   # a flow's plan.toml, brief and task-store side tables; `plan open` creates the flow
 tomlctl plan emit launch-args|gate-list|reproduce-units|lane-check|commit-paths|commit-notes --slug <s> --milestone <id>   # what the execution engine passes on for one milestone, built from the stores; read-only
 tomlctl plan emit schedule --slug <s>                  # each milestone's state and the one /implement runs next
@@ -178,13 +181,14 @@ further wording a row was met under.
 | Zero-byte                 | Treated as a minimal valid doc            | Same (no error)              |
 | Exists but malformed TOML | Error `kind=parse`                        | Same                         |
 
-Three read surfaces default silently on a missing file, and `--strict-read`
+Four read surfaces default silently on a missing file, and `--strict-read`
 turns each into `kind=not_found`:
 
 - The `backlog` read verbs read a missing `.claude/backlog.toml` as an empty
   store, because the first capture in a repo runs `backlog check` before
   anything exists.
 - `inputs list` reads a missing `.claude/inputs.toml` as no records.
+- `owners list` reads a missing `.claude/owners.toml` as no entries.
 - `agents list` returns `[]` for a missing `agents.toml`, the state of a flow
   whose hooks have not fired yet.
 
@@ -287,11 +291,13 @@ downstream flow-command templates can feature-gate at boot without parsing
                "milestone_serves", "milestone_drop", "review_unreviewed",
                "plan_checkpoint", "gate_standing", "handover_review_edits",
                "ui_describe", "relative_transcripts", "audit_read_paths",
-               "agents_guard"],
+               "agents_guard", "owners", "finding_owner",
+               "plan_spec_no_precedent", "review_flow_at", "review_flow_base",
+               "survey_test_lines", "launch_conflicts", "tasks_owner_notes"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "capabilities", "flow", "json",
-                  "backlog", "tasks", "agents", "inputs", "sweep",
-                  "review", "plan", "gate"],
+                  "backlog", "tasks", "agents", "inputs", "owners",
+                  "sweep", "review", "plan", "gate"],
   "global_flags": {
     "--error-format": {"type": "enum", "required": false, "default": "text", "values": ["text","json"], "repeatable": false},
     "--select":       {"type": "string", "required": false, "repeatable": false},
@@ -565,3 +571,11 @@ Feature meanings:
 | `relative_transcripts` | transcript paths in `agents.toml` are written relative to the session's transcript directory and resolved on read; `cargo xtask migrate-transcripts` rewrites old rows |
 | `audit_read_paths` | `agents audit` reads the paths a worker's build commands touch, including a build inside a heredoc |
 | `agents_guard` | `agents guard` denies a tree copy or a barred read from a PreToolUse hook, and `agents audit --read-prefix` reports a recursive search rooted at or above a barred location |
+| `owners` | `owners add` / `remove` / `list` — the project's `.claude/owners.toml` record of which file or directory holds the one implementation of a concern; `owners list --touching <PATH>` keeps the entries bearing on a path |
+| `finding_owner` | a finding may carry `owner` and `owner_concern`, and `review reconcile` appends the owner record entry when it resolves one |
+| `plan_spec_no_precedent` | `plan check` warns `plan/spec-no-precedent` on a `lite` or `deep` task of an unapproved plan that names no precedent |
+| `review_flow_at` | the catalogue's `apply_when` key `flow_at` makes a lens owed a cell or a waiver on a flow-bound code run at that depth and above |
+| `review_flow_base` | a finder's assignment on a flow's run carries `flow_base`, the commit the flow's work started from |
+| `survey_test_lines` | a health signal's `test_lines` detect key also raises it on test lines per 1000 production lines |
+| `launch_conflicts` | each task `plan emit launch-args` prints carries its `title` and the ids of the dispatched tasks whose files overlap its own (`conflicts`) |
+| `tasks_owner_notes` | `tasks update` stamping a done row's commit records an owner for each file noted `(owns: <concern>)` |

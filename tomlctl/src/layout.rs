@@ -46,7 +46,12 @@ pub const RUN_MIGRATION: &str = "run `cargo xtask migrate <folder>` over a folde
      repository, then again with --apply";
 
 /// Single files directly under `.claude/` that are flow data.
-const FLOW_DATA_FILES: [&str; 3] = ["backlog.toml", "inputs.toml", "active-flow.toml"];
+const FLOW_DATA_FILES: [&str; 4] = [
+    "backlog.toml",
+    "inputs.toml",
+    "owners.toml",
+    "active-flow.toml",
+];
 
 /// The repository root `path` names flow data in: the parent of the nearest
 /// `.claude` ancestor, when `path` lies under `<root>/.claude/flows/`,
@@ -204,6 +209,7 @@ mod tests {
         assert_eq!(named(".claude/review/s.toml"), found);
         assert_eq!(named(".claude/backlog.toml"), found);
         assert_eq!(named(".claude/inputs.toml.sha256"), found);
+        assert_eq!(named(".claude/owners.toml"), found);
         assert_eq!(named(".claude/active-flow.toml"), found);
         assert_eq!(named(".claude/gates.toml"), None);
         assert_eq!(named(".claude/generated.toml"), None);

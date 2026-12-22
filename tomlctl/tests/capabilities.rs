@@ -49,6 +49,7 @@ fn read_only_subcommands_hide_write_integrity_flags_in_help() {
         &["tasks", "snapshot", "--help"],
         &["agents", "list", "--help"],
         &["inputs", "list", "--help"],
+        &["owners", "list", "--help"],
         &["review", "list", "--help"],
         &["review", "show", "--help"],
         &["review", "anchor", "--help"],
@@ -124,6 +125,8 @@ fn write_subcommands_expose_all_integrity_flags_in_help() {
         &["inputs", "handle", "--help"],
         &["inputs", "withdraw", "--help"],
         &["inputs", "answer", "--help"],
+        &["owners", "add", "--help"],
+        &["owners", "remove", "--help"],
         &["review", "run", "start", "--help"],
         &["review", "run", "update", "--help"],
         &["review", "run", "finish", "--help"],
@@ -1796,6 +1799,17 @@ fn capabilities_features_contains_every_plan_feature() {
         "relative_transcripts",
         "audit_read_paths",
         "agents_guard",
+        // The project's owner record: the `owners` subcommand cluster.
+        "owners",
+        // Owner-carrying findings and task notes, the missing-precedent warning,
+        // the flow-bound review keys, the test line measure and launch conflicts.
+        "finding_owner",
+        "plan_spec_no_precedent",
+        "review_flow_at",
+        "review_flow_base",
+        "survey_test_lines",
+        "launch_conflicts",
+        "tasks_owner_notes",
     ];
     for name in expected {
         assert!(

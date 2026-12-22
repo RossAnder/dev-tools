@@ -17,14 +17,47 @@ const KEYS: [&str; 5] = ["id", "inputs", "outputs", "regenerate", "check"];
 
 pub(crate) struct Generator {
     pub(crate) id: String,
-    pub(crate) inputs: GlobSet,
-    /// The `inputs` globs as written, less a leading `./`, which `touched`
-    /// walks segment by segment to tell whether a folder entry could hold a
-    /// match.
-    input_globs: Vec<String>,
+    inputs: PathGlobs,
     pub(crate) outputs: Vec<String>,
     pub(crate) regenerate: String,
     pub(crate) check: String,
+}
+
+/// Repo-relative path globs, matched with letter case folded and `*` stopping
+/// at `/`.
+pub(crate) struct PathGlobs {
+    set: GlobSet,
+    /// The globs as written, less a leading `./`, which `touches` walks
+    /// segment by segment to tell whether a folder entry could hold a match.
+    globs: Vec<String>,
+}
+
+impl PathGlobs {
+    /// `Err` names the glob that does not parse.
+    pub(crate) fn new(globs: &[String]) -> Result<Self, String> {
+        let globs: Vec<String> = globs
+            .iter()
+            .map(|g| g.trim_start_matches("./").to_string())
+            .collect();
+        let mut builder = GlobSetBuilder::new();
+        for glob in &globs {
+            let built = GlobBuilder::new(glob)
+                .literal_separator(true)
+                .case_insensitive(true)
+                .build()
+                .map_err(|e| format!("glob {glob:?}: {e}"))?;
+            builder.add(built);
+        }
+        let set = builder.build().map_err(|e| e.to_string())?;
+        Ok(PathGlobs { set, globs })
+    }
+
+    /// Whether a glob matches `entry`, or could match a path that `entry`,
+    /// read as a folder, owns.
+    pub(crate) fn touches(&self, entry: &str) -> bool {
+        let entry = normal_path(entry);
+        self.set.is_match(&entry) || self.globs.iter().any(|glob| folder_holds(&entry, glob))
+    }
 }
 
 /// The generators declared under `root`. Empty with no config; `Err` names the
@@ -71,25 +104,11 @@ fn parse(text: &str) -> Result<Vec<Generator>, String> {
         }
         let regenerate = text_key(table, "regenerate", &id)?;
         let check = text_key(table, "check", &id)?;
-        let mut builder = GlobSetBuilder::new();
-        for glob in &input_globs {
-            let built = GlobBuilder::new(glob.trim_start_matches("./"))
-                .literal_separator(true)
-                .case_insensitive(true)
-                .build()
-                .map_err(|e| format!("generator {id:?}: `inputs` glob {glob:?}: {e}"))?;
-            builder.add(built);
-        }
-        let inputs = builder
-            .build()
-            .map_err(|e| format!("generator {id:?}: `inputs`: {e}"))?;
+        let inputs =
+            PathGlobs::new(&input_globs).map_err(|e| format!("generator {id:?}: `inputs` {e}"))?;
         out.push(Generator {
             id,
             inputs,
-            input_globs: input_globs
-                .iter()
-                .map(|g| g.trim_start_matches("./").to_string())
-                .collect(),
             outputs: outputs.iter().map(|o| normal_path(o)).collect(),
             regenerate,
             check,
@@ -127,14 +146,9 @@ fn list_key(table: &Table, key: &str, id: &str) -> Result<Vec<String>, String> {
 /// The generators with an input glob matching any of `files`, or with one that
 /// could match a path a folder entry of `files` owns.
 pub(crate) fn touched<'a>(generators: &'a [Generator], files: &[String]) -> Vec<&'a Generator> {
-    let files: Vec<String> = files.iter().map(|f| normal_path(f)).collect();
     generators
         .iter()
-        .filter(|g| {
-            files.iter().any(|f| {
-                g.inputs.is_match(f) || g.input_globs.iter().any(|glob| folder_holds(f, glob))
-            })
-        })
+        .filter(|g| files.iter().any(|f| g.inputs.touches(f)))
         .collect()
 }
 
@@ -145,13 +159,7 @@ pub(crate) fn touching_entries(generator: &Generator, files: &[String]) -> Vec<S
     files
         .iter()
         .map(|f| normal_path(f))
-        .filter(|f| {
-            generator.inputs.is_match(f)
-                || generator
-                    .input_globs
-                    .iter()
-                    .any(|glob| folder_holds(f, glob))
-        })
+        .filter(|f| generator.inputs.touches(f))
         .collect()
 }
 

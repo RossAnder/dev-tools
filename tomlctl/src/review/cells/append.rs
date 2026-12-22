@@ -234,7 +234,7 @@ pub(super) fn append(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
     };
 
     let after = store::load(&target.path, &read)?;
-    let accounting = coverage_accounting(&root, &after, &run_id)?;
+    let accounting = coverage_accounting(&root, &after, &run_id, flow_bound(target))?;
     let cells: Vec<JsonValue> = ids
         .iter()
         .filter_map(|id| after.cells.iter().find(|c| c.id == *id))

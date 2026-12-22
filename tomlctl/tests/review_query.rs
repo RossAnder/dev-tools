@@ -723,6 +723,154 @@ fn cf_agent_refused_outside_the_variant() {
     assert_eq!(cells[0]["concerns"], serde_json::json!(["correctness"]));
 }
 
+const FLOW: &str = "based";
+
+/// Commits `file` and returns the commit's sha.
+fn commit_file(root: &Path, file: &str) -> String {
+    let path = root.join(file);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, format!("// {file}\n")).unwrap();
+    let added = common::git_command(root)
+        .args(["add", file])
+        .output()
+        .unwrap();
+    assert!(added.status.success(), "git add failed");
+    common::empty_commit(root, file)
+}
+
+/// A flow whose task rows carry `stamps`, one row each.
+fn stamp_flow(root: &Path, stamps: &[&str]) {
+    let mut tasks = common::tasks_store_head(&["A"]);
+    for (id, stamp) in (1..).zip(stamps) {
+        tasks.push_str(&common::tasks_store_row(id, "A"));
+        tasks.push_str(&format!("commit = \"{stamp}\"\n"));
+    }
+    common::stage_tasks_flow(root, FLOW, "docs/plans/based.md", Some(&tasks));
+}
+
+/// The flow store's run U1, finished over `reviewed`.
+fn seed_reviewed_flow(repo: &Repo, reviewed: &str) {
+    let store = run_row(&repo.builtin).replacen(
+        "depth = \"standard\"\n",
+        &format!(
+            "depth = \"standard\"\nfinished = \"2026-10-12T11:00:00Z\"\nstamps = [\"{reviewed}\"]\n"
+        ),
+        1,
+    );
+    fs::write(common::flow_review_store_path(&repo.root, FLOW), store).unwrap();
+}
+
+/// Gives run `run` of the flow store one cell for `agent`, then prints its
+/// finder assignment.
+fn flow_assignment(repo: &Repo, run: &str, agent: &str) -> JsonValue {
+    let path = common::flow_review_store_path(&repo.root, FLOW);
+    let mut store: toml::Table = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    let cell = serde_json::json!([{
+        "id": "C1", "run": run, "wave": 1, "slice": ["src/**"],
+        "concerns": ["correctness"], "agent": agent, "status": "assigned",
+    }]);
+    store.insert("cells".into(), toml::Value::try_from(cell).unwrap());
+    fs::write(&path, toml::to_string(&store).unwrap()).unwrap();
+    common::refresh_sidecar(&path);
+    let out = cli(&repo.root)
+        .env("CLAUDE_CONFIG_DIR", &repo.claude_dir)
+        .args(["review", "show", "C1", "--for", "finder", "--slug", FLOW])
+        .assert()
+        .success();
+    common::stdout_json(&out)["items"][0].clone()
+}
+
+#[test]
+fn flow_base_is_where_the_flow_began_on_an_unreviewed_run() {
+    if !common::git_available() {
+        eprintln!("skipping: git is not available");
+        return;
+    }
+    let repo = Repo::new();
+    let before = commit_file(&repo.root, "src/before.rs");
+    let first = commit_file(&repo.root, "src/a.rs");
+    let second = commit_file(&repo.root, "src/b.rs");
+    stamp_flow(&repo.root, &[&second, &first]);
+    seed_reviewed_flow(&repo, &first);
+
+    let catalogue = tempfile::tempdir().unwrap();
+    fs::create_dir_all(catalogue.path().join("lenses")).unwrap();
+    fs::write(
+        catalogue.path().join("vocabulary.toml"),
+        "[concerns.correctness-tag]\nmeaning = \"wrong output\"\nfamilies = [\"code\"]\n",
+    )
+    .unwrap();
+    fs::write(
+        catalogue.path().join("lenses/correctness.md"),
+        bindable_lens("correctness"),
+    )
+    .unwrap();
+    let started = cli(&repo.root)
+        .env("CLAUDE_CONFIG_DIR", &repo.claude_dir)
+        .args(["review", "run", "start", "--slug", FLOW])
+        .args(["--command", "review", "--family", "code"])
+        .args(["--depth", "quick", "--flow-bounds", "--unreviewed"])
+        .arg("--builtin")
+        .arg(catalogue.path())
+        .assert()
+        .success();
+    let run = common::stdout_json(&started);
+    assert_eq!(run["base"], first.as_str(), "{run}");
+    let id = run["run"].as_str().unwrap();
+
+    let cell = flow_assignment(&repo, id, "review-finder");
+    assert_eq!(cell["flow_base"], before.as_str(), "{cell}");
+
+    let cf = flow_assignment(&repo, id, "review-finder-cf");
+    assert_eq!(cf["base"], first.as_str(), "{cf}");
+    assert!(cf.get("flow_base").is_none(), "{cf}");
+}
+
+#[test]
+fn flow_base_is_absent_without_one_start() {
+    if !common::git_available() {
+        eprintln!("skipping: git is not available");
+        return;
+    }
+    let repo = Repo::new();
+    let root_commit = commit_file(&repo.root, "src/before.rs");
+    let work = commit_file(&repo.root, "src/a.rs");
+    let orphan = {
+        let out = common::git_command(&repo.root)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(["commit-tree", "-m", "aside", "HEAD^{tree}"])
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git commit-tree failed");
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+    let unknown = "0123456789012345678901234567890123456789";
+
+    stamp_flow(&repo.root, &[&work]);
+    seed_reviewed_flow(&repo, &work);
+    let cell = flow_assignment(&repo, "U1", "review-finder");
+    assert_eq!(cell["flow_base"], root_commit.as_str(), "{cell}");
+
+    for (why, stamps) in [
+        ("no stamped row", &[""][..]),
+        ("no parent", &[&root_commit, &work]),
+        ("two ancestry lines", &[&work, &orphan]),
+        ("an unknown stamp", &[&work, unknown]),
+    ] {
+        stamp_flow(&repo.root, stamps);
+        let cell = flow_assignment(&repo, "U1", "review-finder");
+        assert!(cell.get("flow_base").is_none(), "{why}: {cell}");
+        assert!(cell.get("pack").is_some(), "{why}: {cell}");
+    }
+
+    fs::remove_file(common::flow_tasks_path(&repo.root, FLOW)).unwrap();
+    let cell = flow_assignment(&repo, "U1", "review-finder");
+    assert!(cell.get("flow_base").is_none(), "no task store: {cell}");
+
+    let scoped = &repo.show("C1", "finder")[0];
+    assert!(scoped.get("flow_base").is_none(), "flow-less: {scoped}");
+}
+
 #[test]
 fn missing_store_reports_one_error_for_reads_and_writes() {
     let repo = Repo::new();

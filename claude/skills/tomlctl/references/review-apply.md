@@ -88,9 +88,14 @@ Moves each finding `scheduled` into `--flow` by its task, found by `apply_task`;
 | `deferred`, or no row left | `open`; the apply link is cleared |
 | anything else | still `scheduled`, listed under `in_flight` |
 
-Every move to `open` writes `reopen_reason = "apply: <why>"`, the prefix `stats --apply` counts by. Only the review store is written, and only when a finding moved. A store holding a finding scheduled into the flow while the flow has no `tasks.toml` fails `kind=validation`.
+Every move to `open` writes `reopen_reason = "apply: <why>"`, the prefix `stats --apply` counts by. The review store is written only when a finding moved. A store holding a finding scheduled into the flow while the flow has no `tasks.toml` fails `kind=validation`.
 
-Prints `{ok, flow, review_store, resolved: [{finding, task, commit}], reopened: [{finding, task, reason}], in_flight: [{finding, task, status}], retitled: [{finding, from, to}]}`.
+Each finding this call resolves that carries an `owner` is then recorded in the project's owner record, `.claude/owners.toml`: the concern is its `owner_concern`, or its `summary` when that is empty; the paths are its `file` and `instances`, without their positions and with glob characters escaped; the source is `<review store> <finding id>`. An entry already holding the concern is replaced.
+
+Prints `{ok, flow, review_store, resolved: [{finding, task, commit}], reopened: [{finding, task, reason}], in_flight: [{finding, task, status}], retitled: [{finding, from, to}], owners: [{finding, id, action}], owner_errors: [{finding, error}]}`.
+
+- `owners`: the owner entries written, `id` being the entry's id and `action` `added` or `replaced`.
+- `owner_errors`: the owner entries refused, each with its message. The finding stays `resolved` and the call exits 0. A later call does not try the entry again, so record it by hand with `owners add`.
 
 ```bash
 tomlctl review reconcile --slug <slug> --flow <apply-slug>

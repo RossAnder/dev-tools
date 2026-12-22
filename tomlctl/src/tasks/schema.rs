@@ -114,6 +114,40 @@ impl FileNote {
     fn is_empty(&self) -> bool {
         self.r#ref.is_empty() || self.file.is_empty() || self.note.trim().is_empty()
     }
+
+    /// The concern a note of the form `(owns: <concern>)` declares its file the
+    /// owner of, blank when the form names none. The form opens the note or
+    /// follows its one leading parenthetical, such as `(new)`; anywhere else it
+    /// is prose.
+    pub(crate) fn owned_concern(&self) -> Option<&str> {
+        let (first, rest) = parenthetical(&self.note)?;
+        owns_form(first).or_else(|| owns_form(parenthetical(rest)?.0))
+    }
+}
+
+/// The inside of the parenthetical `text` opens with, to its matching `)`, and
+/// the text after it.
+fn parenthetical(text: &str) -> Option<(&str, &str)> {
+    let inner = text.trim_start().strip_prefix('(')?;
+    let mut depth = 1;
+    for (at, ch) in inner.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 {
+            return Some((&inner[..at], &inner[at + 1..]));
+        }
+    }
+    None
+}
+
+fn owns_form(inner: &str) -> Option<&str> {
+    let (word, concern) = inner.split_once(':')?;
+    word.trim()
+        .eq_ignore_ascii_case("owns")
+        .then(|| concern.trim())
 }
 
 /// The change a `Files` note declares for its path; a note declaring neither
@@ -1944,6 +1978,44 @@ mod tests {
             Some("(new)")
         );
         assert_eq!(read.file_note("wire-the-renderer", "nothing.rs"), None);
+    }
+
+    #[test]
+    fn owner_note_names_its_concern_and_leaves_the_kind() {
+        use FileKind::{Delete, New};
+        for (note, concern, kind) in [
+            ("(owns: ISO date parsing)", Some("ISO date parsing"), None),
+            (
+                "(new) (owns: ISO date parsing)",
+                Some("ISO date parsing"),
+                Some(New),
+            ),
+            (
+                "(new)\n(Owns:  retries ) shared",
+                Some("retries"),
+                Some(New),
+            ),
+            ("(delete) (owns: x)", Some("x"), Some(Delete)),
+            (
+                "(owns: dates (ISO) and times)",
+                Some("dates (ISO) and times"),
+                None,
+            ),
+            ("(owns: )", Some(""), None),
+            ("(new)", None, Some(New)),
+            ("(new thread)", None, None),
+            ("(owns: unclosed", None, None),
+            ("documents the (owns: x) form", None, None),
+            ("(new) documents the (owns: x) form", None, Some(New)),
+        ] {
+            let entry = FileNote {
+                r#ref: "row".to_string(),
+                file: "a.rs".to_string(),
+                note: note.to_string(),
+            };
+            assert_eq!(entry.owned_concern(), concern, "{note}");
+            assert_eq!(FileKind::of_note(note), kind, "{note}");
+        }
     }
 
     #[test]

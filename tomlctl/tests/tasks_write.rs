@@ -597,6 +597,144 @@ fn commit_unresolved_check_passes_a_real_commit_and_an_empty_one() {
     assert_eq!(field_of(&store, "commit")[0], "");
 }
 
+const OWNERS_STORE: &str = ".claude/owners.toml";
+const OWNER_NOTES: &str = r#"
+[[file_notes]]
+ref = "scaffold-the-module-tree"
+file = "tomlctl/src/tasks/mod.rs"
+note = "(new) (owns: ISO date parsing)"
+
+[[file_notes]]
+ref = "wire-the-graph-engine"
+file = "tomlctl/src/tasks/graph.rs"
+note = "(new)"
+"#;
+
+fn owner_rows(root: &Path) -> Vec<toml::Value> {
+    read_store(&root.join(OWNERS_STORE))["owners"]
+        .as_array()
+        .unwrap()
+        .clone()
+}
+
+#[test]
+fn owner_note_is_recorded_when_a_done_row_is_stamped() {
+    let (_tmp, root) = sandbox();
+    let store = seed_tasks(&root, &format!("{WRITE_FIXTURE}{OWNER_NOTES}"));
+    let [sha] = commits(&root);
+    let stamp = ["update", "1", "--slug", TASKS_SLUG, "--commit", &sha];
+
+    let preview = tasks(&root, &[&stamp[..], &["--dry-run"]].concat(), "");
+    assert!(preview.get("owners").is_none(), "{preview}");
+    assert!(!root.join(OWNERS_STORE).exists());
+
+    let out = tasks(&root, &stamp, "");
+    assert_eq!(out["changed"], json!(["commit"]), "{out}");
+    assert_eq!(
+        out["owners"],
+        json!([{"task": 1, "id": "O1", "action": "added"}])
+    );
+    assert_eq!(out["owner_errors"], json!([]));
+    let recorded = owner_rows(&root);
+    assert_eq!(recorded.len(), 1, "{recorded:?}");
+    let field = |key: &str| recorded[0][key].as_str().unwrap().to_string();
+    assert_eq!(field("concern"), "ISO date parsing");
+    assert_eq!(field("owner"), "tomlctl/src/tasks/mod.rs");
+    assert_eq!(
+        field("source"),
+        format!("{TASKS_SLUG} task scaffold-the-module-tree")
+    );
+    assert!(recorded[0].get("paths").is_none(), "{recorded:?}");
+    assert_sidecar_matches(&root.join(OWNERS_STORE));
+
+    let before = snapshot(&store);
+    let again = tasks(&root, &stamp, "");
+    assert_eq!(
+        again["owners"],
+        json!([{"task": 1, "id": "O1", "action": "replaced"}])
+    );
+    assert_eq!(owner_rows(&root).len(), 1);
+    assert_eq!(snapshot(&store), before);
+}
+
+/// Every row of a batch is judged as the write leaves it, so one row can turn
+/// done, gain its note and be stamped together.
+#[test]
+fn owner_note_is_recorded_from_an_ndjson_batch() {
+    let (_tmp, root) = sandbox();
+    seed_tasks(&root, &format!("{WRITE_FIXTURE}{OWNER_NOTES}"));
+    let [sha] = commits(&root);
+    let batch = format!(
+        "{}\n{}\n",
+        json!({"id": 1, "commit": sha}),
+        json!({"id": 2, "status": "done", "set": {"commit": sha},
+               "file_notes": {"tomlctl/src/tasks/graph.rs": "(owns: graph walks)"}}),
+    );
+    let out = tasks(
+        &root,
+        &["update", "--slug", TASKS_SLUG, "--ndjson", "-"],
+        &batch,
+    );
+    assert_eq!(out["results"].as_array().unwrap().len(), 2, "{out}");
+    assert_eq!(
+        out["owners"],
+        json!([
+            {"task": 1, "id": "O1", "action": "added"},
+            {"task": 2, "id": "O2", "action": "added"},
+        ])
+    );
+    assert_eq!(
+        owner_rows(&root)[1]["concern"].as_str(),
+        Some("graph walks")
+    );
+}
+
+#[test]
+fn owner_note_is_left_alone_by_every_other_update() {
+    let (_tmp, root) = sandbox();
+    let store = seed_tasks(&root, &format!("{WRITE_FIXTURE}{OWNER_NOTES}"));
+    let [sha] = commits(&root);
+    let file = store.to_str().unwrap();
+    for args in [
+        // Done and stamped, but its note declares no owner.
+        &[
+            "2", "--slug", TASKS_SLUG, "--status", "done", "--commit", &sha,
+        ][..],
+        &["1", "--slug", TASKS_SLUG, "--agent", "someone"][..],
+        &[
+            "1", "--slug", TASKS_SLUG, "--status", "failed", "--commit", &sha,
+        ][..],
+        &[
+            "1", "--slug", TASKS_SLUG, "--status", "done", "--commit", "",
+        ][..],
+        &["1", "--file", file, "--commit", &sha][..],
+    ] {
+        let out = tasks(&root, &[&["update"], args].concat(), "");
+        assert!(out.get("owners").is_none(), "{args:?}: {out}");
+        assert!(out.get("owner_errors").is_none(), "{args:?}: {out}");
+    }
+    assert!(!root.join(OWNERS_STORE).exists());
+}
+
+#[test]
+fn owner_note_refused_by_the_record_leaves_the_stamp() {
+    let (_tmp, root) = sandbox();
+    let store = seed_tasks(&root, &format!("{WRITE_FIXTURE}{OWNER_NOTES}"));
+    let [sha] = commits(&root);
+    fs::write(root.join(OWNERS_STORE), "schema_version = 99\n").unwrap();
+
+    let out = tasks(
+        &root,
+        &["update", "1", "--slug", TASKS_SLUG, "--commit", &sha],
+        "",
+    );
+    assert_eq!(out["owners"], json!([]), "{out}");
+    assert_eq!(out["owner_errors"][0]["task"], json!(1), "{out}");
+    let error = out["owner_errors"][0]["error"].as_str().unwrap();
+    assert!(error.contains("schema_version"), "{error}");
+    assert_eq!(field_of(&store, "commit")[0], sha);
+}
+
 /// A dotted spec key is named back with the nested form it should take,
 /// whether given as a row key, inside `set`, or to `--set`.
 #[test]

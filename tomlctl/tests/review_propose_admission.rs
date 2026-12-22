@@ -4,6 +4,7 @@
 
 use std::fs;
 
+use crate::common::flow_review_store_path;
 use crate::review_harness::{
     Repo, RunSpec, STORE, VOCABULARY, ceiling_cells, ceiling_cut, concerns, lens, strings,
     with_concern,
@@ -261,6 +262,152 @@ fn a_signal_lens_merges_down_to_the_room_left() {
     );
     assert!(!ceiling_cut(&summary, "security"), "{summary}");
     assert!(ceiling_cells(&rows) <= 4, "{rows:?}");
+}
+
+const FLOW: &str = "bound";
+const FLOW_STORE: &[&str] = &["--slug", FLOW];
+
+/// `security` matched by its signal, and `idioms` a lens of `activation` and
+/// `status` whose only key is `flow_at = "standard"`; both whole-scope.
+fn flow_at_repo(activation: &str, status: &str) -> Option<Repo> {
+    let repo = Repo::new(&["a/x.rs", "b/y.rs"])?;
+    overwrite_lens(
+        &repo,
+        "security",
+        lens(
+            "security",
+            "code",
+            "judgement",
+            "signal",
+            "whole-scope",
+            "exploit",
+            "apply_when = { signals = [\"trust-boundary\"] }\n",
+        ),
+    );
+    overwrite_lens(
+        &repo,
+        "idioms",
+        lens(
+            "idioms",
+            "code",
+            "judgement",
+            activation,
+            "whole-scope",
+            "pattern",
+            "apply_when = { flow_at = \"standard\" }\n",
+        )
+        .replace("status = \"stable\"", &format!("status = \"{status}\"")),
+    );
+    Some(repo)
+}
+
+fn flow_at_run(depth: &str) -> RunSpec<'_> {
+    RunSpec {
+        id: "U1",
+        family: "code",
+        depth,
+        changed_lines: None,
+        scope: &["a/**", "b/**"],
+        signals: r#"[{ name = "trust-boundary", source = "judged", accepted = true }]"#,
+    }
+}
+
+fn seed_flow(repo: &Repo, depth: &str, plan: bool) {
+    let store = flow_review_store_path(&repo.root, FLOW);
+    repo.seed_at(&store, &[flow_at_run(depth)]);
+    if plan {
+        fs::write(store.parent().unwrap().join("plan.toml"), "").unwrap();
+    }
+}
+
+/// Whether `idioms` is admitted before `security`.
+fn idioms_first(rows: &[JsonValue]) -> bool {
+    let order: Vec<String> = rows.iter().flat_map(concerns).collect();
+    let at = |id: &str| order.iter().position(|c| c == id);
+    let security = at("security").expect("security's signal matched");
+    at("idioms").is_some_and(|idioms| idioms < security)
+}
+
+/// Whether taking `idioms` out of the proposal leaves it owing a waiver.
+fn idioms_owed(repo: &Repo, store: &[&str]) -> bool {
+    let (rows, summary) = repo.propose(store, "U1", &["--lens", "-idioms"]);
+    assert!(with_concern(&rows, "idioms").is_empty(), "{rows:?}");
+    summary["unselected"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|u| u["concern"] == "idioms" && u["reason"] == "removed by --lens")
+}
+
+#[test]
+fn flow_at_puts_a_lens_ahead_of_matched_ones_at_its_depth_and_above() {
+    let Some(repo) = flow_at_repo("candidate", "stable") else {
+        return;
+    };
+    for depth in ["standard", "deep"] {
+        seed_flow(&repo, depth, true);
+        let (rows, summary) = repo.propose(FLOW_STORE, "U1", &[]);
+        assert!(idioms_first(&rows), "{depth}: {rows:?} {summary}");
+        assert!(idioms_owed(&repo, FLOW_STORE), "{depth}");
+    }
+
+    seed_flow(&repo, "quick", true);
+    let (rows, _) = repo.propose(FLOW_STORE, "U1", &[]);
+    assert!(!idioms_first(&rows), "below its depth: {rows:?}");
+    assert!(!idioms_owed(&repo, FLOW_STORE), "below its depth");
+}
+
+#[test]
+fn flow_at_changes_nothing_on_a_run_bound_to_no_planned_flow() {
+    let Some(repo) = flow_at_repo("candidate", "stable") else {
+        return;
+    };
+    seed_flow(&repo, "standard", false);
+    repo.seed(&[flow_at_run("standard")]);
+    for store in [FLOW_STORE, STORE] {
+        let (rows, _) = repo.propose(store, "U1", &[]);
+        assert!(!idioms_first(&rows), "{store:?}: {rows:?}");
+        assert!(!idioms_owed(&repo, store), "{store:?}");
+    }
+}
+
+#[test]
+fn flow_at_picks_an_opt_in_lens_but_not_an_experimental_one() {
+    for (status, picked) in [("stable", true), ("experimental", false)] {
+        let Some(repo) = flow_at_repo("opt-in", status) else {
+            return;
+        };
+        seed_flow(&repo, "standard", true);
+        let (rows, _) = repo.propose(FLOW_STORE, "U1", &[]);
+        assert_eq!(
+            !with_concern(&rows, "idioms").is_empty(),
+            picked,
+            "{status}: {rows:?}"
+        );
+    }
+}
+
+#[test]
+fn flow_at_lens_missing_from_a_planned_wave_is_reported_unselected() {
+    let Some(repo) = flow_at_repo("candidate", "stable") else {
+        return;
+    };
+    seed_flow(&repo, "standard", true);
+    let (rows, _) = repo.propose(FLOW_STORE, "U1", &["--lens", "-idioms"]);
+    let payload = repo.payload(&rows);
+    let out = repo
+        .tomlctl()
+        .args(["review", "plan", "--run", "U1"])
+        .args(FLOW_STORE)
+        .arg("--ndjson")
+        .arg(payload)
+        .assert()
+        .success();
+    let json: JsonValue = serde_json::from_slice(&out.get_output().stdout).unwrap();
+    assert!(
+        strings(&json["accounting"]["unselected"]).contains(&"idioms".to_string()),
+        "{json}"
+    );
 }
 
 #[test]

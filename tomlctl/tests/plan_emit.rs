@@ -182,7 +182,15 @@ fn launch_args_apply_the_dispatch_rules() {
     assert_eq!(ids, [2, 10, 12], "{out}");
     assert_eq!(
         tasks[0],
-        json!({ "id": 2, "executor": "lite", "needs": [], "after": [], "files": ["src/two.rs"] }),
+        json!({
+            "id": 2,
+            "title": "Row 2",
+            "executor": "lite",
+            "needs": [],
+            "after": [],
+            "files": ["src/two.rs"],
+            "conflicts": [],
+        }),
         "a need that is done leaves the list"
     );
     assert_eq!(tasks[1]["needs"], json!([2]), "a dispatched need stays");
@@ -206,6 +214,42 @@ fn launch_args_apply_the_dispatch_rules() {
     assert!(out["args"].get("max_parallel").is_none(), "{out}");
     assert_eq!(out["args"]["milestone"], MILESTONE);
     assert_eq!(out["args"]["slug"], TASKS_SLUG);
+}
+
+#[test]
+fn launch_conflicts_name_each_dispatched_task_sharing_a_file() {
+    let (_dir, root) = sandbox();
+    if committed(&root).is_none() {
+        return;
+    }
+    let items = vec![
+        row(1, "pending", MILESTONE, &[], &["src/a"]),
+        row(2, "pending", MILESTONE, &[], &["docs/b.md", "SRC/A/b.rs"]),
+        row(3, "pending", MILESTONE, &[], &["src/ab.rs"]),
+        row(4, "pending", MILESTONE, &[1], &["src/a/c.rs"]),
+        row(5, "done", MILESTONE, &[], &["src/a/b.rs"]),
+    ];
+    let specs = (1..=5).map(|id| spec(id, "lite", json!([]))).collect();
+    seed_tasks(&root, &store(items, specs, json!({})));
+
+    let out = stdout_json(&launch_args(&root, &[]).success());
+
+    let tasks: Vec<(&Value, &Value, &Value)> = out["args"]["tasks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|task| (&task["id"], &task["title"], &task["conflicts"]))
+        .collect();
+    assert_eq!(
+        tasks,
+        [
+            (&json!(1), &json!("Row 1"), &json!([2, 4])),
+            (&json!(2), &json!("Row 2"), &json!([1])),
+            (&json!(3), &json!("Row 3"), &json!([])),
+            (&json!(4), &json!("Row 4"), &json!([1])),
+        ],
+        "a task left out of the launch conflicts with none: {out}"
+    );
 }
 
 #[test]

@@ -1,0 +1,111 @@
+# tomlctl — owners reference
+
+The `tomlctl owners` group and the store it writes: `.claude/owners.toml`, the project's record of
+which file or directory holds the one implementation of a concern, so later work extends that
+module rather than writing a second. A project without the file has no entries.
+
+## Contents
+
+- [Shared behaviour](#shared-behaviour)
+- [`owners add`](#owners-add)
+- [`owners remove`](#owners-remove)
+- [`owners list`](#owners-list)
+- [Store shape](#store-shape)
+- [Writers and readers](#writers-and-readers)
+
+## Shared behaviour
+
+- **Fixed target.** Every verb resolves `.claude/owners.toml` under the repo root, never a path
+  argument, and a write touches no other file.
+- **Flags.** `owners list` carries the read bundle, `--verify-integrity` and `--strict-read`: a
+  missing store lists as empty unless `--strict-read` asks for `kind=not_found`. The write verbs
+  carry the shared write bundle: `--no-write-integrity`, `--strict-integrity`,
+  `--verify-integrity`, `--allow-outside` and `--no-create`. The last two are accepted but inert,
+  since the target always sits under `.claude/` and `owners add` always seeds a missing store. All
+  take the global [output options](../SKILL.md#output-options).
+- **All or nothing.** Each call is one write under the exclusive lock. A refused row or an unknown
+  id fails the call with `kind=validation` and leaves the file untouched.
+
+## `owners add`
+
+Records one row or several, and prints `{"ok", "path", "added": [ids], "replaced": [ids]}`. A row
+whose concern is already recorded, letter case and spacing aside, replaces that entry's `owner`,
+`paths` and `source`; the entry keeps its `id`, its `added` date and its concern as first written.
+An omitted `paths` clears the old globs.
+
+```bash
+tomlctl owners add --json '{"concern":"ISO date parsing","owner":"src/dates.rs","paths":["src/forms/**"]}'
+```
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--json` | JSON \| `-` \| `@<path>` | One row as a JSON object, inline, from stdin or from a file. | required without `--ndjson` |
+| `--ndjson` | `-` \| path \| `@<path>` | One row per line, or a `.toml` record file. Excludes `--json`. | none |
+
+| Row key | Required | Holds |
+|---|---|---|
+| `concern` | yes | One line naming what is owned, such as `ISO date parsing`. |
+| `owner` | yes | The repo-relative file, or a directory that owns every path beneath it. |
+| `paths` | no | Globs naming where the concern arises. `*` does not cross `/` and case is folded. Escape a literal `[`, `{`, `*` or `?`, as `[[]slug]` for `[slug]`. |
+| `source` | no | Where the entry came from. Defaults to `manual`. |
+
+Refused: a blank `concern`, an `owner` that is absolute or holds a `..` segment, a glob that does
+not parse, `id` and `added`, which the store assigns, any other key, and two rows of one concern in
+one batch. The message says `owner row` and the key at fault, with the line number under `--ndjson`.
+
+## `owners remove`
+
+Takes entries out and prints `{"ok", "path", "removed": [ids]}`. A removed id is never minted again.
+
+```bash
+tomlctl owners remove O3 O7
+```
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| *(positional)* | id… | Entries to remove, comma- or space-separated. Duplicates collapse. | required |
+
+The entries left are not validated, so a malformed row that makes the other verbs refuse the store
+can be removed by its id.
+
+## `owners list`
+
+Prints `{"path", "owners"}`, each row holding `id`, `concern`, `owner`, `paths`, `source` and
+`added`, in store order. `owners` holds the rows the output options act on, with `path` as the
+header. A malformed store fails with `kind=validation`, naming the row and the key.
+
+```bash
+tomlctl owners list --touching src/forms/date_field.rs --template '{concern}: {owner}'
+```
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--touching` | path | Keep the entries whose `owner` is this repo-relative path or holds it, and those with a `paths` glob touching it. Repeatable; any may match. An absolute path or one with a `..` segment is refused. | every entry |
+
+## Store shape
+
+```toml
+schema_version = 1
+last_updated = 2026-12-22
+last_id = 1
+
+[[owners]]
+id = "O1"
+concern = "ISO date parsing"
+owner = "src/dates.rs"
+paths = ["src/forms/**"]
+source = "manual"
+added = 2026-12-22
+```
+
+`last_id` is the highest id number ever minted. `added` is the date the entry was first recorded.
+
+## Writers and readers
+
+Only tomlctl writes the store; `set` and `set-json` refuse it.
+
+- **Writers:** these verbs, for a first entry or a correction; `review reconcile`, for a resolved
+  finding that carries an owner; and `tasks update`, when it stamps the commit of a task whose file
+  note declares one.
+- **Readers:** the worker view (`plan view --for worker`), which prints the entries touching the
+  task's files, and the planner when it writes task rows.

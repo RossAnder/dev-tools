@@ -1049,6 +1049,60 @@ fn a_row_added_after_approval_is_not_absent_a_probe() {
     );
 }
 
+/// `TASKS` with `keys` added to its row's spec.
+fn with_spec_keys(keys: &str) -> String {
+    swap(
+        TASKS,
+        "outcome = \"the guard holds\"",
+        &format!("outcome = \"the guard holds\"\n{keys}"),
+    )
+}
+
+#[test]
+fn spec_no_precedent_warns_on_a_lite_or_deep_row_that_names_none() {
+    for keys in [
+        "executor = \"deep\"",
+        "executor = \"lite\"",
+        "executor = \"deep\"\nprecedent = [\" \"]",
+    ] {
+        let flow = Flow::with_tasks(&with_spec_keys(keys));
+        assert_reports_warning(&flow, "plan/spec-no-precedent");
+        assert_eq!(finding_ids(&flow, "plan/spec-no-precedent"), vec![1]);
+    }
+}
+
+#[test]
+fn spec_no_precedent_is_quiet_for_any_named_precedent_and_for_a_tool_row() {
+    for keys in [
+        "executor = \"deep\"\nprecedent = [\"src/a.rs\"]",
+        "executor = \"lite\"\nprecedent = [\"none found: rg -n retry src\"]",
+        "executor = \"tool\"",
+    ] {
+        assert_clean(&Flow::with_tasks(&with_spec_keys(keys)));
+    }
+}
+
+#[test]
+fn spec_no_precedent_is_not_raised_for_a_deferred_milestone_or_an_approved_plan() {
+    let unnamed = with_spec_keys("executor = \"deep\"");
+    let deferred = swap(
+        &swap(
+            &unnamed,
+            "elaboration = \"upfront\"",
+            "elaboration = \"deferred\"",
+        ),
+        "defer_reason = \"\"",
+        "defer_reason = \"depends on the store\"",
+    );
+    assert_clean(&Flow::with_tasks(&deferred));
+
+    let approved = format!(
+        "{PLAN}{}",
+        approval(&hex_digest(BRIEF.as_bytes()), "abc1234")
+    );
+    assert_clean(&Flow::seeded(&unnamed, &approved, BRIEF.as_bytes()));
+}
+
 /// A second row in milestone A, needing the first and editing its file.
 const CHAINED: &str = r#"
 [[specs]]

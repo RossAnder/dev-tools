@@ -121,11 +121,21 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
                     update::update_many(&path, &integrity, &ids.into_ids(), fields, dry_run)?
                 }
             };
-            // A real update's envelope carries no `dry_run` key, so its output
-            // is what it was before the flag existed.
+            // A store named by `--file` belongs to no flow an owner's source
+            // could name.
+            let (owners, owner_errors) = match target.slug.as_deref() {
+                Some(slug) if !dry_run => update::record_owners(slug, &outcomes, &integrity),
+                _ => Default::default(),
+            };
+            // `dry_run` is present only on a preview, and the owner keys only
+            // when a stamped row declares an owner.
             let mark = |mut envelope: JsonValue| {
                 if dry_run {
                     envelope["dry_run"] = json!(true);
+                }
+                if !owners.is_empty() || !owner_errors.is_empty() {
+                    envelope["owners"] = json!(owners);
+                    envelope["owner_errors"] = json!(owner_errors);
                 }
                 envelope
             };

@@ -35,7 +35,7 @@ pub(crate) fn fold_key(path: &str) -> String {
 /// writes.
 pub(crate) fn forbidden(slug: &str, path: &str) -> Option<String> {
     let key = fold_key(path);
-    if let Some(reason) = escapes(path, &key) {
+    if let Some(reason) = escapes(path) {
         return Some(reason);
     }
     if claims::owns_folded(".claude", &key) {
@@ -51,20 +51,10 @@ pub(crate) fn forbidden(slug: &str, path: &str) -> Option<String> {
     None
 }
 
-/// Why `path`, folded to `key`, can name no file of the repo: it is absolute
-/// or has a `..` segment.
-fn escapes(path: &str, key: &str) -> Option<String> {
-    let bytes = key.as_bytes();
-    let drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
-    if key.starts_with('/') || drive {
-        return Some(format!(
-            "`{path}` is absolute; a request names a repo-relative path"
-        ));
-    }
-    if key.split('/').any(|segment| segment == "..") {
-        return Some(format!("`{path}` has a `..` segment"));
-    }
-    None
+/// The refusal of a requested `path` that can name no file of the repo.
+fn escapes(path: &str) -> Option<String> {
+    claims::escapes(path)
+        .map(|reason| format!("`{path}` {reason}; a request names a repo-relative path"))
 }
 
 /// The directory under the repo root where a flow's workers stage the content
@@ -78,6 +68,7 @@ const TOMLCTL_STORES: &[&str] = &[
     ".claude/flows",
     ".claude/backlog.toml",
     ".claude/inputs.toml",
+    ".claude/owners.toml",
     ".claude/active-flow.toml",
 ];
 
@@ -100,7 +91,7 @@ const SIDECAR_SUFFIX: &str = ".sha256";
 /// declared project config, nor a Claude Code settings file.
 pub(crate) fn unwritable(root: &Path, path: &str) -> Option<String> {
     let key = fold_key(path);
-    if let Some(reason) = escapes(path, &key) {
+    if let Some(reason) = escapes(path) {
         return Some(reason);
     }
     if key == ".claude" || !claims::owns_folded(".claude", &key) {
@@ -130,7 +121,7 @@ pub(crate) fn unwritable(root: &Path, path: &str) -> Option<String> {
 /// directory under `root`, and stay beneath it once links are resolved.
 pub(crate) fn unstaged(root: &Path, slug: &str, from: &str) -> Option<String> {
     let key = fold_key(from);
-    if let Some(reason) = escapes(from, &key) {
+    if let Some(reason) = escapes(from) {
         return Some(reason);
     }
     let dir = run_dir(slug);
@@ -549,6 +540,7 @@ mod tests {
             ".claude/flows/demo/plan.toml",
             ".Claude/Backlog.toml",
             ".claude/inputs.toml",
+            ".claude/owners.toml",
             ".claude/active-flow.toml",
             ".claude/ledger.toml",
             ".claude/ledger.toml.sha256",

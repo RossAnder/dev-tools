@@ -12,6 +12,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
+use std::io::{Seek, Write};
 use std::path::Path;
 use std::process::Command;
 
@@ -51,6 +52,9 @@ impl super::Verb for ReviewSurveyArgs {
 
 const DETECTOR: &str = "detector";
 const UNKNOWN: &str = "unknown";
+
+/// The signal whose `files` globs name a project's test files.
+const TESTS_SIGNAL: &str = "tests-touched";
 
 /// The longest health `window`, in days: a century.
 const MAX_WINDOW_DAYS: i64 = 36_500;
@@ -152,6 +156,31 @@ impl Outcome {
             Self::False
         }
     }
+
+    /// True with the roots of both when either is true, else unknown when
+    /// either is, else false.
+    fn or(self, other: Self) -> Self {
+        match (self, other) {
+            (
+                Self::True { roots, evidence },
+                Self::True {
+                    roots: more_roots,
+                    evidence: more_evidence,
+                },
+            ) => Self::True {
+                roots: roots
+                    .into_iter()
+                    .chain(more_roots)
+                    .collect::<BTreeSet<_>>()
+                    .into_iter()
+                    .collect(),
+                evidence: evidence.into_iter().chain(more_evidence).collect(),
+            },
+            (found @ Self::True { .. }, _) | (_, found @ Self::True { .. }) => found,
+            (unknown @ Self::Unknown(_), _) | (_, unknown @ Self::Unknown(_)) => unknown,
+            (Self::False, Self::False) => Self::False,
+        }
+    }
 }
 
 struct Detected {
@@ -186,6 +215,7 @@ fn evaluate(root: &Path, run: &Run, detectors: &[&super::catalogue::Signal]) -> 
         head: run.head.as_deref(),
         scope: &run.scope,
         tracked: list_tracked(root),
+        test_files: test_files(detectors),
         diff: None,
         capture: None,
     };
@@ -213,6 +243,21 @@ fn evaluate(root: &Path, run: &Run, detectors: &[&super::catalogue::Signal]) -> 
         }
     }
     out
+}
+
+/// The `files` globs of the [`TESTS_SIGNAL`] detector, which say what a test
+/// file is for `test_lines`.
+fn test_files(detectors: &[&super::catalogue::Signal]) -> Result<GlobSet, String> {
+    let detect = detectors
+        .iter()
+        .find(|s| s.name == TESTS_SIGNAL)
+        .and_then(|s| s.detect.as_ref())
+        .map(Detect::parse)
+        .transpose()
+        .map_err(|e| format!("`test_lines` reads the `{TESTS_SIGNAL}` signal: {e}"))?;
+    detect.and_then(|d| d.files).ok_or_else(|| {
+        format!("`test_lines` needs a `{TESTS_SIGNAL}` signal with `files` globs in the catalogue")
+    })
 }
 
 // ------------------------------------------------------------ detect table
@@ -247,9 +292,23 @@ struct Detect {
     count: Option<Vec<CountEntry>>,
     window: Option<i64>,
     threshold: Option<Threshold>,
+    /// Test lines per 1000 production lines that also raise a count signal.
+    test_lines: Option<i64>,
     /// A diff detector also selects a changed file under the `paths` of the
     /// project's capture config; without `files` it selects only those.
     ui_capture_paths: bool,
+}
+
+pub(super) const TEST_LINES_SHAPE: &str = "`{ per_kloc_source = <positive integer> }`";
+
+/// The threshold a `test_lines` value sets; `None` when it is not
+/// [`TEST_LINES_SHAPE`].
+pub(super) fn per_kloc_source(value: &TomlValue) -> Option<i64> {
+    let table = value.as_table().filter(|t| t.len() == 1)?;
+    table
+        .get("per_kloc_source")?
+        .as_integer()
+        .filter(|n| *n > 0)
 }
 
 fn strings(value: &TomlValue, key: &str) -> Result<Vec<String>, String> {
@@ -327,6 +386,13 @@ impl Detect {
             },
             Some(_) => return Err("`threshold` must be an integer or `{ per_kloc = N }`".into()),
         };
+        let test_lines = match table.get("test_lines") {
+            None => None,
+            Some(value) => Some(
+                per_kloc_source(value)
+                    .ok_or_else(|| format!("`test_lines` must be {TEST_LINES_SHAPE}"))?,
+            ),
+        };
         let ui_capture_paths = match table.get("ui_capture_paths") {
             None => false,
             Some(TomlValue::Boolean(b)) => *b,
@@ -339,6 +405,7 @@ impl Detect {
             count,
             window,
             threshold,
+            test_lines,
             ui_capture_paths,
         })
     }
@@ -404,16 +471,22 @@ fn git(root: &Path) -> Command {
     cmd
 }
 
-/// The `git log` filter for a window of `days` ending now, or none when the
-/// window reaches the epoch, since a negative `--max-age` makes git list no
-/// commits at all.
-fn window_filter(days: i64) -> Option<String> {
+/// The Unix second a window of `days` ending now starts at, or none when the
+/// window reaches the epoch.
+fn window_cutoff(days: i64) -> Option<i64> {
     let cutoff = days
         .checked_mul(24)
         .and_then(SignedDuration::try_from_hours)
         .and_then(|span| crate::time::now().checked_sub(span).ok())?
         .as_second();
-    (cutoff > 0).then(|| format!("--max-age={cutoff}"))
+    (cutoff > 0).then_some(cutoff)
+}
+
+/// The `git log` filter for a window of `days` ending now, or none when the
+/// window reaches the epoch, since a negative `--max-age` makes git list no
+/// commits at all.
+fn window_filter(days: i64) -> Option<String> {
+    window_cutoff(days).map(|cutoff| format!("--max-age={cutoff}"))
 }
 
 fn git_output(cmd: &mut Command, what: &str) -> Result<Vec<u8>, String> {
@@ -437,6 +510,68 @@ fn list_tracked(root: &Path) -> Result<Vec<String>, String> {
         .collect())
 }
 
+/// The regular files of `rev`'s tree that `selects` accepts, with their
+/// bytes, all read by one `git cat-file --batch`.
+fn read_tree(
+    root: &Path,
+    rev: &str,
+    selects: impl Fn(&str) -> bool,
+) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let listed = git_output(
+        git(root).args(["ls-tree", "-r", "-z", "--full-tree", rev]),
+        "git ls-tree",
+    )?;
+    let mut paths = Vec::new();
+    let mut request = String::new();
+    for entry in String::from_utf8_lossy(&listed).split('\0') {
+        let Some((meta, path)) = entry.split_once('\t') else {
+            continue;
+        };
+        let mut fields = meta.split(' ');
+        let regular = fields.next().is_some_and(|mode| mode.starts_with("100"));
+        if let Some(id) = fields.nth(1).filter(|_| regular && selects(path)) {
+            request.push_str(id);
+            request.push('\n');
+            paths.push(path.to_string());
+        }
+    }
+    if paths.is_empty() {
+        return Ok(Vec::new());
+    }
+    // A file, not a pipe: git would block writing blobs while a pipe still
+    // had ids to take.
+    let ids = tempfile::tempfile()
+        .and_then(|mut file| {
+            file.write_all(request.as_bytes())?;
+            file.rewind()?;
+            Ok(file)
+        })
+        .map_err(|e| format!("git cat-file input: {e}"))?;
+    let out = git_output(
+        git(root).args(["cat-file", "--batch"]).stdin(ids),
+        "git cat-file --batch",
+    )?;
+    let mut rest = out.as_slice();
+    let mut files = Vec::with_capacity(paths.len());
+    for path in paths {
+        let (bytes, after) = split_blob(rest)
+            .ok_or_else(|| format!("git cat-file --batch gave no blob for {rev}:{path}"))?;
+        files.push((path, bytes.to_vec()));
+        rest = after;
+    }
+    Ok(files)
+}
+
+/// The first blob of a `git cat-file --batch` answer, `<id> blob <size>` and
+/// then its bytes, and what follows it.
+fn split_blob(answer: &[u8]) -> Option<(&[u8], &[u8])> {
+    let newline = memchr::memchr(b'\n', answer)?;
+    let header = std::str::from_utf8(&answer[..newline]).ok()?;
+    let size: usize = header.split_once(" blob ")?.1.parse().ok()?;
+    let body = &answer[newline + 1..];
+    Some((body.get(..size)?, body.get(size + 1..)?))
+}
+
 fn parent_dir(path: &str) -> String {
     path.rsplit_once('/')
         .map_or_else(|| ".".to_string(), |(dir, _)| dir.to_string())
@@ -447,6 +582,232 @@ fn line_count(bytes: &[u8]) -> i64 {
     let unterminated = bytes.last().is_some_and(|&b| b != b'\n');
     i64::try_from(newlines + usize::from(unterminated)).unwrap_or(i64::MAX)
 }
+
+// ------------------------------------------------------------ test lines
+
+/// The test and production lines of one stack's files in one tree.
+#[derive(Clone, Default)]
+struct StackLines {
+    /// Test lines by the directory of the file holding them.
+    tests: BTreeMap<String, i64>,
+    production: i64,
+}
+
+impl StackLines {
+    fn add(&mut self, path: &str, bytes: &[u8], test_files: &GlobSet) {
+        let all = line_count(bytes);
+        let tests = if test_files.is_match(path) {
+            all
+        } else if path.ends_with(".rs") {
+            rust_test_module_lines(bytes)
+        } else {
+            0
+        };
+        if tests > 0 {
+            *self.tests.entry(parent_dir(path)).or_default() += tests;
+        }
+        self.production += all - tests;
+    }
+
+    fn since(mut self, earlier: Self) -> Self {
+        for (dir, lines) in earlier.tests {
+            *self.tests.entry(dir).or_default() -= lines;
+        }
+        self.production -= earlier.production;
+        self
+    }
+
+    fn test_lines(&self) -> i64 {
+        self.tests.values().sum()
+    }
+
+    fn reach(&self, per_kloc_source: i64) -> bool {
+        let tests = self.test_lines();
+        tests > 0 && tests.saturating_mul(1000) >= per_kloc_source.saturating_mul(self.production)
+    }
+}
+
+/// Lines from each `#[cfg(test)]` attribute on an inline `mod` through the
+/// module's closing brace.
+fn rust_test_module_lines(source: &[u8]) -> i64 {
+    let code = rust_code(source);
+    let mut lines = 0;
+    let mut at = 0;
+    while let Some(found) = memchr::memchr(b'#', &code[at..]) {
+        let start = at + found;
+        at = match test_module_end(&code, start) {
+            Some(end) => {
+                lines += line_count(&code[start..end]);
+                end
+            }
+            None => start + 1,
+        };
+    }
+    lines
+}
+
+/// `source` with every byte of a comment, string or character literal
+/// blanked, line breaks kept, so each brace left is a delimiter.
+fn rust_code(source: &[u8]) -> Vec<u8> {
+    let mut code = source.to_vec();
+    let mut at = 0;
+    while at < source.len() {
+        let rest = &source[at..];
+        let blank = if rest.starts_with(b"//") {
+            memchr::memchr(b'\n', rest).unwrap_or(rest.len())
+        } else if rest.starts_with(b"/*") {
+            block_comment_len(rest)
+        } else if rest[0] == b'"' {
+            quoted_len(rest, b'"')
+        } else if rest[0] == b'\'' {
+            char_literal_len(rest)
+        } else if is_ident_byte(rest[0]) {
+            let word = rest.iter().take_while(|b| is_ident_byte(**b)).count();
+            at += word;
+            match &rest[..word] {
+                b"r" | b"br" | b"cr" => raw_string_len(&rest[word..]),
+                _ => 0,
+            }
+        } else {
+            at += 1;
+            0
+        };
+        for byte in &mut code[at..at + blank] {
+            if *byte != b'\n' {
+                *byte = b' ';
+            }
+        }
+        // A `'` that opens a lifetime blanks nothing.
+        at += if blank == 0 && rest[0] == b'\'' {
+            1
+        } else {
+            blank
+        };
+    }
+    code
+}
+
+fn is_ident_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_' || !byte.is_ascii()
+}
+
+/// The length of the block comment `text` opens with; Rust's nest.
+fn block_comment_len(text: &[u8]) -> usize {
+    let mut depth = 0usize;
+    let mut at = 0;
+    while at < text.len() {
+        if text[at..].starts_with(b"/*") {
+            depth += 1;
+            at += 2;
+        } else if text[at..].starts_with(b"*/") {
+            depth -= 1;
+            at += 2;
+            if depth == 0 {
+                return at;
+            }
+        } else {
+            at += 1;
+        }
+    }
+    text.len()
+}
+
+/// The length of the literal `text` opens with, through the next `quote` no
+/// backslash escapes.
+fn quoted_len(text: &[u8], quote: u8) -> usize {
+    let mut at = 1;
+    while at < text.len() {
+        match text[at] {
+            b'\\' => at += 2,
+            b if b == quote => return at + 1,
+            _ => at += 1,
+        }
+    }
+    text.len()
+}
+
+/// The length of the character literal `text` opens with, or 0 for a lifetime.
+fn char_literal_len(text: &[u8]) -> usize {
+    let width = match text.get(1) {
+        Some(b'\\') => return quoted_len(text, b'\''),
+        Some(0xf0..) => 4,
+        Some(0xe0..) => 3,
+        Some(0xc0..) => 2,
+        _ => 1,
+    };
+    if text.get(1 + width) == Some(&b'\'') {
+        width + 2
+    } else {
+        0
+    }
+}
+
+/// The length of the hashes and quoted text after a raw string's prefix, or 0
+/// when `text` opens none, as after `r` in a raw identifier.
+fn raw_string_len(text: &[u8]) -> usize {
+    let hashes = text.iter().take_while(|b| **b == b'#').count();
+    if text.get(hashes) != Some(&b'"') {
+        return 0;
+    }
+    let mut close = vec![b'"'];
+    close.resize(hashes + 1, b'#');
+    let body = hashes + 1;
+    memchr::memmem::find(&text[body..], &close).map_or(text.len(), |n| body + n + close.len())
+}
+
+/// The end of the inline module a `#[cfg(test)]` at `start` gates; `None` for
+/// any other attribute, or one on another item or on a bodiless `mod x;`.
+fn test_module_end(code: &[u8], start: usize) -> Option<usize> {
+    let mut at = ["#", "[", "cfg", "(", "test", ")", "]"]
+        .iter()
+        .try_fold(start, |at, token| after_token(code, at, token))?;
+    while let Some(attribute) = after_token(code, at, "#") {
+        at = after_block(code, attribute, b'[', b']')?;
+    }
+    if let Some(vis) = after_token(code, at, "pub") {
+        at = after_block(code, vis, b'(', b')').unwrap_or(vis);
+    }
+    at = skip_space(code, after_token(code, at, "mod")?);
+    at += code[at..].iter().take_while(|b| is_ident_byte(**b)).count();
+    after_block(code, at, b'{', b'}')
+}
+
+fn skip_space(code: &[u8], at: usize) -> usize {
+    at + code[at..]
+        .iter()
+        .take_while(|b| b.is_ascii_whitespace())
+        .count()
+}
+
+fn after_token(code: &[u8], at: usize, token: &str) -> Option<usize> {
+    let start = skip_space(code, at);
+    let rest = code[start..].strip_prefix(token.as_bytes())?;
+    let word = token.bytes().all(is_ident_byte);
+    let cut_short = word && rest.first().is_some_and(|b| is_ident_byte(*b));
+    (!cut_short).then_some(start + token.len())
+}
+
+/// The end of the balanced `open`..`close` block that comes next.
+fn after_block(code: &[u8], at: usize, open: u8, close: u8) -> Option<usize> {
+    let start = skip_space(code, at);
+    if code.get(start) != Some(&open) {
+        return None;
+    }
+    let mut depth = 0usize;
+    for (offset, &byte) in code[start..].iter().enumerate() {
+        if byte == open {
+            depth += 1;
+        } else if byte == close {
+            depth -= 1;
+            if depth == 0 {
+                return Some(start + offset + 1);
+            }
+        }
+    }
+    None
+}
+
+// ------------------------------------------------------------ patches
 
 struct Changed {
     path: String,
@@ -513,6 +874,7 @@ struct Repo<'a> {
     head: Option<&'a str>,
     scope: &'a [String],
     tracked: Result<Vec<String>, String>,
+    test_files: Result<GlobSet, String>,
     diff: Option<Result<Vec<Changed>, String>>,
     capture: Option<Result<GlobSet, String>>,
 }
@@ -722,7 +1084,7 @@ impl Repo<'_> {
         let Some(threshold) = &detect.threshold else {
             return Outcome::Unknown("a health detector needs a `threshold`".into());
         };
-        match (&detect.count, detect.window) {
+        let counted = match (&detect.count, detect.window) {
             (Some(entries), None) => self.count_at_head(entries, threshold, earlier),
             (Some(entries), Some(days)) => self.count_in_window(entries, days, threshold, earlier),
             (None, Some(days)) if detect.files.is_some() => {
@@ -731,7 +1093,111 @@ impl Repo<'_> {
             _ => {
                 Outcome::Unknown("a health detector needs `count`, or `files` with `window`".into())
             }
+        };
+        let Some(per_kloc_source) = detect.test_lines else {
+            return counted;
+        };
+        let Some(entries) = &detect.count else {
+            return Outcome::Unknown("`test_lines` needs `count` entries".into());
+        };
+        let test_files = match &self.test_files {
+            Ok(globs) => globs,
+            Err(e) => return Outcome::Unknown(e.clone()),
+        };
+        // `counted` already carries the reason of an entry whose stack is unknown.
+        let (live, _) = Self::live_entries(entries, earlier);
+        let measured = match self.stack_lines(&live, detect.window, test_files) {
+            Ok(measured) => measured,
+            Err(e) => return counted.or(Outcome::Unknown(e)),
+        };
+        let mut roots = BTreeSet::new();
+        for ((_, stack_roots), lines) in live.iter().zip(&measured) {
+            let growing = detect.window.is_none() || lines.production > 0;
+            if !growing || !lines.reach(per_kloc_source) {
+                continue;
+            }
+            match stack_roots {
+                Some(r) => roots.extend(r.iter().cloned()),
+                None => {
+                    let held = lines.tests.iter().filter(|(_, n)| **n > 0);
+                    roots.extend(held.map(|(dir, _)| dir.clone()));
+                }
+            }
         }
+        let mut outcome = counted.or(Outcome::settle(roots, &[]));
+        if let Outcome::True { evidence, .. } = &mut outcome {
+            evidence.extend(live.iter().zip(&measured).map(|((entry, _), lines)| {
+                let (stack, tests) = (&entry.stack, lines.test_lines());
+                let production = lines.production;
+                match detect.window {
+                    None => format!(
+                        "{stack}: {tests} test lines, {production} production lines at HEAD"
+                    ),
+                    Some(days) => format!(
+                        "{stack}: {tests:+} net test lines, {production:+} net production lines \
+                         in {days} days"
+                    ),
+                }
+            }));
+        }
+        outcome
+    }
+
+    /// Each live entry's test and production lines at HEAD, or with a window
+    /// their net growth since the newest commit older than it.
+    fn stack_lines(
+        &self,
+        live: &[LiveEntry<'_>],
+        window: Option<i64>,
+        test_files: &GlobSet,
+    ) -> Result<Vec<StackLines>, String> {
+        if live.is_empty() {
+            return Ok(Vec::new());
+        }
+        let at_head = self.tree_lines("HEAD", live, test_files)?;
+        let Some(cutoff) = window.and_then(window_cutoff) else {
+            return Ok(at_head);
+        };
+        // `--min-age` keeps commits at its second too, which the window holds.
+        let found = git_output(
+            git(self.root).args([
+                "rev-list",
+                "-1",
+                &format!("--min-age={}", cutoff - 1),
+                "HEAD",
+            ]),
+            "git rev-list",
+        )?;
+        let start = String::from_utf8_lossy(&found).trim().to_string();
+        if start.is_empty() {
+            return Ok(at_head);
+        }
+        let before = self.tree_lines(&start, live, test_files)?;
+        Ok(at_head
+            .into_iter()
+            .zip(before)
+            .map(|(now, then)| now.since(then))
+            .collect())
+    }
+
+    fn tree_lines(
+        &self,
+        rev: &str,
+        live: &[LiveEntry<'_>],
+        test_files: &GlobSet,
+    ) -> Result<Vec<StackLines>, String> {
+        let files = read_tree(self.root, rev, |path| {
+            live.iter().any(|(entry, _)| entry.files.is_match(path))
+        })?;
+        let mut stacks = vec![StackLines::default(); live.len()];
+        for (path, bytes) in &files {
+            for ((entry, _), lines) in live.iter().zip(&mut stacks) {
+                if entry.files.is_match(path) {
+                    lines.add(path, bytes, test_files);
+                }
+            }
+        }
+        Ok(stacks)
     }
 
     /// The entries whose stack is true, plus the reasons any entry could not
@@ -978,6 +1444,42 @@ fn manifest_passes(path: &str, bytes: &[u8], keys: &[Vec<String>]) -> Result<boo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_lines_of_rust_modules_end_at_their_closing_brace() {
+        let measured = |source: &str| rust_test_module_lines(source.as_bytes());
+
+        let code = "fn a() {}\n";
+        let module =
+            "#[cfg(test)]\n#[allow(dead_code)]\npub(crate) mod tests {\n    fn b() {}\n}\n";
+        assert_eq!(measured(&format!("{code}{module}{code}")), 5);
+        assert_eq!(measured(&format!("{module}{code}{module}")), 10);
+        assert_eq!(measured(&module.replace('\n', "\r\n")), 5);
+
+        for body in [
+            "let s = \"}\\\"}\";",
+            "let s = r#\"\n}\n\"}\"#;",
+            "let c = ['}', '\\'', '\"', '\u{e9}'];",
+            "fn f<'a>(s: &'a str) {} // }",
+            "/* } /* } */ } */",
+            "let r#type = b'}';",
+        ] {
+            let source = format!("#[cfg(test)]\nmod t {{\n{body}\n}}\n{code}");
+            let expected = 4 + i64::try_from(body.matches('\n').count()).unwrap();
+            assert_eq!(measured(&source), expected, "{source}");
+        }
+
+        for source in [
+            "#[cfg(test)]\nmod tests;\nfn a() {}\n",
+            "#[cfg(test)]\nuse helper;\nmod real {\n}\n",
+            "#[cfg(test)]\nfn helper() {\n}\n",
+            "#[cfg(not(test))]\nmod real {\n}\n",
+            "// #[cfg(test)]\nmod real {\n}\n",
+            "const S: &str = \"#[cfg(test)] mod t { }\";\n",
+        ] {
+            assert_eq!(measured(source), 0, "{source}");
+        }
+    }
 
     /// `run start` and the catalogue drift check keep an uncompilable pattern
     /// out of new runs, so only a legacy store reaches this branch.

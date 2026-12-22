@@ -13,7 +13,9 @@
 //!   deferred, or no task left:    open, the apply link cleared
 //!   anything else:                still scheduled
 //!
-//! Only the review store is written, and only when something moved.
+//! The review store is written only when something moved. Each finding resolved
+//! with an `owner` is then recorded in the project's owner record; a refused
+//! record is reported and leaves the finding resolved.
 
 use anyhow::Result;
 use clap::Args;
@@ -21,10 +23,12 @@ use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 use toml::value::Datetime;
 
-use super::fields::FindingStatus;
+use super::fields::{FindingStatus, instance_path};
 use super::invalid;
 use super::store::{self, Finding, Store, Target};
-use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
+use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs, write_integrity_opts};
+use crate::concern_owners::{self, NewOwner};
+use crate::io::repo_or_cwd_root;
 use crate::output::print_json_compact;
 use crate::tasks::schema::TaskRow;
 use crate::tasks::{Status, Store as TaskStore};
@@ -65,6 +69,9 @@ struct Report {
     reopened: Vec<JsonValue>,
     in_flight: Vec<JsonValue>,
     retitled: Vec<JsonValue>,
+    /// The owner entry of each finding in `resolved` that carries one, with
+    /// the finding's id.
+    owners: Vec<(String, NewOwner)>,
 }
 
 impl Report {
@@ -107,6 +114,7 @@ pub(crate) fn run(target: &Target, flow: &str, integrity: &WriteIntegrityArgs) -
             })?;
         }
     }
+    let (owners, owner_errors) = record_owners(&report.owners, integrity);
     print_json_compact(&json!({
         "ok": true,
         "flow": flow,
@@ -115,7 +123,70 @@ pub(crate) fn run(target: &Target, flow: &str, integrity: &WriteIntegrityArgs) -
         "reopened": report.reopened,
         "in_flight": report.in_flight,
         "retitled": report.retitled,
+        "owners": owners,
+        "owner_errors": owner_errors,
     }))
+}
+
+/// Appends each entry to the owner record, returning the report rows of those
+/// written and of those refused. The findings are already stored as resolved,
+/// so no failure here is an error of the verb.
+fn record_owners(
+    entries: &[(String, NewOwner)],
+    integrity: &WriteIntegrityArgs,
+) -> (Vec<JsonValue>, Vec<JsonValue>) {
+    let (mut owners, mut errors) = (Vec::new(), Vec::new());
+    for (finding, entry) in entries {
+        let appended = repo_or_cwd_root()
+            .and_then(|root| concern_owners::append(&root, entry, write_integrity_opts(integrity)));
+        match appended {
+            Ok(appended) => {
+                let action = if appended.replaced {
+                    "replaced"
+                } else {
+                    "added"
+                };
+                owners.push(json!({"finding": finding, "id": appended.id, "action": action}));
+            }
+            Err(e) => errors.push(json!({"finding": finding, "error": format!("{e:#}")})),
+        }
+    }
+    (owners, errors)
+}
+
+/// The owner entry `finding` asks for, or `None` when it names no owner.
+fn owner_entry(finding: &Finding, store_rel: &str) -> Option<NewOwner> {
+    let named = |key: &str| {
+        finding
+            .text(key)
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+    };
+    let owner = named("owner")?;
+    let instances = finding
+        .rest
+        .get("instances")
+        .and_then(TomlValue::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(TomlValue::as_str)
+        .map(instance_path);
+    let mut paths: Vec<String> = Vec::new();
+    for path in std::iter::once(finding.file.as_str()).chain(instances) {
+        // The record reads its paths as globs, and these name one file each.
+        let path = globset::escape(path);
+        if !paths.contains(&path) {
+            paths.push(path);
+        }
+    }
+    let concern = named("owner_concern").unwrap_or(&finding.summary);
+    Some(NewOwner {
+        // The record holds a concern as one line.
+        concern: concern.split_whitespace().collect::<Vec<_>>().join(" "),
+        owner: owner.to_string(),
+        paths,
+        source: format!("{store_rel} {}", finding.id),
+    })
 }
 
 fn scheduled_into(f: &Finding, flow: &str) -> bool {
@@ -196,6 +267,9 @@ fn reconcile(
             report
                 .resolved
                 .push(json!({"finding": id, "task": row.r#ref, "commit": commit}));
+            if let Some(entry) = owner_entry(finding, store_rel) {
+                report.owners.push((id, entry));
+            }
         } else {
             report.in_flight.push(json!({
                 "finding": id,

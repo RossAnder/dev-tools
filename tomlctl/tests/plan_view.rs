@@ -1403,3 +1403,37 @@ fn size_hub_row() {
         fanned.len()
     );
 }
+
+const OWNERS: &str = r#"schema_version = 1
+
+[[owners]]
+id = "O1"
+concern = "retry pacing"
+owner = "src/a.rs"
+source = "by hand"
+added = 2026-02-01
+"#;
+
+#[test]
+fn owner_lines_name_the_concerns_a_rows_files_touch() {
+    let flow = Flow::standard();
+    fs::write(flow.root.join(".claude/owners.toml"), OWNERS).expect("owners.toml");
+    let held = flow.view(&["--for", "worker", "--task", "1"]);
+    assert!(
+        held.contains("**Owners:**\n\n- retry pacing: owned by `src/a.rs`\n"),
+        "{held}"
+    );
+    let apart = flow.view(&["--for", "worker", "--task", "2"]);
+    assert!(!apart.contains("**Owners:**"), "{apart}");
+}
+
+#[test]
+fn owner_lines_name_a_malformed_store_without_failing_the_view() {
+    let flow = Flow::standard();
+    fs::write(flow.root.join(".claude/owners.toml"), "owners = 3\n").expect("owners.toml");
+    let worker = flow.view(&["--for", "worker", "--task", "1"]);
+    assert!(
+        worker.contains("`.claude/owners.toml` is malformed: "),
+        "{worker}"
+    );
+}

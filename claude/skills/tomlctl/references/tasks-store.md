@@ -38,6 +38,12 @@ notes, `tasks add` and `tasks update --ref` drop any already keyed on the `ref` 
 `ref` with no `[[changes]]` row; one with a trail cannot be claimed), and a `tasks update` taking
 a path off `files` drops that path's note in the same write. Omitted while empty.
 
+A note of the form `(owns: <concern>)`, alone or after one leading parenthetical, as in
+`(new) (owns: ISO date parsing)`, declares that its file will hold the one implementation of that
+concern. The `(new)` or `(delete)` before it reads as it would alone. `tasks update --slug` records
+the owner in `.claude/owners.toml` when it stamps the commit of the row, once the row is `done`
+([tasks-write.md](tasks-write.md#tasks-update)). The form anywhere else in a note is prose.
+
 `[[backlog_links]]`: `ref`, `closes` and `refs` — the `.claude/backlog.toml` ids a row links,
 written from its `closes` and `refs` keys by `tasks add-many` and `tasks update --ndjson`. A
 `closes` link says the task delivers the item; a `refs` link records the relation and gates

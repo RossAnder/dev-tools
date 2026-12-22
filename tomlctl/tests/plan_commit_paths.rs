@@ -179,6 +179,43 @@ fn flow_lists_the_stores_notes_and_linked_review_store_less_the_work_list() {
 }
 
 #[test]
+fn owner_note_stamp_puts_the_owner_store_in_the_flow_commit() {
+    let (_dir, root) = sandbox();
+    let Some(()) = fixture(&root) else {
+        return;
+    };
+    let update = |args: &[&str], stdin: String| {
+        cli(&root)
+            .args(["tasks", "update", "--slug", TASKS_SLUG])
+            .args(args)
+            .write_stdin(stdin)
+            .assert()
+            .success();
+    };
+    let note = json!({ "id": 1, "file_notes": { "src/unchanged.rs": "(owns: dates)" } });
+    update(&["--ndjson", "-"], format!("{note}\n"));
+    let owners = [".claude/owners.toml", ".claude/owners.toml.sha256"].map(|path| json!(path));
+    let listed = |out: &Value| {
+        let paths = out["paths"].as_array().unwrap();
+        owners.iter().filter(|path| paths.contains(path)).count()
+    };
+    assert_eq!(listed(&emit(&root, "flow")), 0);
+
+    let sha = common::empty_commit(&root, "work");
+    update(&["1", "--commit", &sha], String::new());
+    assert_eq!(listed(&emit(&root, "flow")), 2, "untracked");
+
+    git(&root, &["add", "-A"]);
+    git(&root, &["commit", "-q", "-m", "stores"]);
+    assert_eq!(listed(&emit(&root, "flow")), 0);
+
+    for path in [".claude/owners.toml", ".claude/owners.toml.sha256"] {
+        write(&root, path, "changed\n");
+    }
+    assert_eq!(listed(&emit(&root, "flow")), 2, "differs from HEAD");
+}
+
+#[test]
 fn a_closed_flow_lists_the_registry_and_an_open_one_leaves_it_out() {
     let (_dir, root) = sandbox();
     let Some(()) = fixture(&root) else {

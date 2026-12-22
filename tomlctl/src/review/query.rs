@@ -15,6 +15,7 @@ use clap::Args;
 use globset::{GlobBuilder, GlobMatcher};
 use serde_json::{Map, Value as JsonValue, json};
 
+use super::bounds;
 use super::catalogue::{self, Catalogue, EntryType, run_catalogue};
 use super::fields::{
     self, FIELDS, Family, FindingStatus, Kind, ProjectCtx, Record, Role, Route, Vis,
@@ -396,8 +397,9 @@ fn finding_row(view: &View, store: &Store, role: Role, index: usize, root: &Path
 }
 
 /// What a finder needs beyond the cell's projection: the absolute paths of
-/// its facets and of the methods its bound concerns cite, the run's pack (its
-/// base, for the context-free finder) and its recorded baseline logs.
+/// its facets and of the methods its bound concerns cite, the run's pack and
+/// the commit the flow's work began from (the run's base alone, for the
+/// context-free finder) and its recorded baseline logs.
 fn assignment(
     row: &mut Row,
     cell: &Cell,
@@ -450,6 +452,11 @@ fn assignment(
     } else {
         let pack = target.run_dir(&run.id)?.join("pack.md");
         row.insert("pack".into(), json!(relativise(root, &pack)));
+        if let Some(base) =
+            super::add::store_slug(target).and_then(|slug| bounds::flow_base(root, &slug))
+        {
+            row.insert("flow_base".into(), json!(base));
+        }
     }
     // A plan-family agent reviews these documents, which need not be the flow's plan.
     if run.family == Family::Plan {

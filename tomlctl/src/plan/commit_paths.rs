@@ -3,7 +3,7 @@
 //! takes the changed files a milestone's rows own, wherever they live, a folder
 //! entry owning every file beneath it, split into what `git add` and the commit
 //! pathspec each accept; `--for flow` takes the flow's stores, its
-//! run notes, the backlog and inputs stores, the review stores the milestone's
+//! run notes, the backlog, inputs and owner stores, the review stores the milestone's
 //! finding links name and, once the flow is closed, the flow registry, less the
 //! work list. Both list the paths the ignore rules hide, which a plain status
 //! read never shows, so they are not silently left out of a commit. A clone in

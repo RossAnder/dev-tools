@@ -753,6 +753,10 @@ fn cases() -> Vec<Case> {
         ),
         write(&["inputs", "withdraw", "I1"], "applied"),
         write(&["inputs", "answer", "I2", "--text", "because"], "id"),
+        read(&["owners", "list"], Field("owners"), "id"),
+        write(&["owners", "add", "--json", "-"], "added")
+            .stdin(r#"{"concern": "retries", "owner": "src/b.rs"}"#),
+        write(&["owners", "remove", "O1"], "removed"),
         read(&["sweep", "--pattern", "fn "], Field("hits"), "file").git(),
         // `rev` rather than `at`: each write runs in its own copy of the
         // fixture, so the absolute `at` differs from run to run.
@@ -1459,9 +1463,9 @@ fn cases() -> Vec<Case> {
 
 /// The fixture every case runs against: a ledger, a JSON document, a flow
 /// whose plan carries the rendered task sections, two inputs (`I1` a capture,
-/// `I2` a question), two backlog items, one recorded agent, one agent
-/// transcript, an evidence directory no item owns, and a review store over a
-/// lens catalogue.
+/// `I2` a question), one owner entry (`O1`), two backlog items, one recorded
+/// agent, one agent transcript, an evidence directory no item owns, and a
+/// review store over a lens catalogue.
 struct Fixture {
     _dir: tempfile::TempDir,
     _projects: tempfile::TempDir,
@@ -1835,6 +1839,11 @@ fn fixture() -> Fixture {
         &root,
         &["inputs", "add", "--json", "-"],
         r#"{"kind": "question", "author": "review", "prompt": "Why?", "choice": "text"}"#,
+    );
+    setup(
+        &root,
+        &["owners", "add", "--json", "-"],
+        r#"{"concern": "date parsing", "owner": "src/a.rs", "paths": ["src/**"]}"#,
     );
     let mint = |summary: &str, kind: &str| {
         let out = setup(

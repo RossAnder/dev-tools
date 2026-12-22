@@ -54,6 +54,7 @@ closes = ["B-0aaaaaaa"]
 [record.spec]
 outcome = "Guard-outcome."
 executor = "lite"
+precedent = ["src/a.rs"]
 
 [[record.spec.accept]]
 behaviour = "the guard exists"
@@ -77,6 +78,7 @@ files = ["src/b.rs"]
 [record.spec]
 outcome = "Wired-outcome."
 executor = "deep"
+precedent = ["src/b.rs"]
 
 [[record.spec.accept]]
 behaviour = "the caller is there"

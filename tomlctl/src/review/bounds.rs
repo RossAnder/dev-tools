@@ -226,21 +226,9 @@ pub(super) fn compute(
         .into_iter()
         .map(|stamp| resolve_rev(root, "commit stamp", stamp))
         .collect::<Result<_>>()?;
-    let mut shas: Vec<String> = Vec::new();
-    for stamp in left {
-        let sha = resolve_rev(root, "commit stamp", stamp)?;
-        if !shas.contains(&sha) {
-            shas.push(sha);
-        }
-    }
-    let stamps = order_on_one_line(root, shas)?;
-    let oldest = &stamps[0];
+    let stamps = oldest_first(root, left)?;
     let newest = stamps.last().expect("at least one stamp").clone();
-    let base = resolve_rev(root, "base", &format!("{oldest}^")).map_err(|_| {
-        invalid(format!(
-            "{VERB}: the oldest stamp {oldest} has no parent to measure from; pass --base"
-        ))
-    })?;
+    let base = first_parent(root, &stamps[0])?;
 
     let stamped = touched(root, &["show"], &stamps, &[])?;
     let stamped_files: BTreeSet<String> = stamped.into_iter().flat_map(|c| c.files).collect();
@@ -270,6 +258,37 @@ pub(super) fn compute(
         scope: files.iter().map(|f| glob_literal(f)).collect(),
         stamps,
         follow_ups,
+    })
+}
+
+/// Where the flow's work began: the first parent of its oldest stamp, whatever
+/// earlier runs reviewed. `None` where [`compute`] would refuse the stamps,
+/// since a finder's assignment must never fail over it.
+pub(super) fn flow_base(root: &Path, slug: &str) -> Option<String> {
+    let stamps = oldest_first(root, &flow_stamps(slug).ok()?).ok()?;
+    first_parent(root, stamps.first()?).ok()
+}
+
+/// The distinct commits `stamps` name as full shas, oldest first.
+fn oldest_first<'a>(
+    root: &Path,
+    stamps: impl IntoIterator<Item = &'a String>,
+) -> Result<Vec<String>> {
+    let mut shas: Vec<String> = Vec::new();
+    for stamp in stamps {
+        let sha = resolve_rev(root, "commit stamp", stamp)?;
+        if !shas.contains(&sha) {
+            shas.push(sha);
+        }
+    }
+    order_on_one_line(root, shas)
+}
+
+fn first_parent(root: &Path, oldest: &str) -> Result<String> {
+    resolve_rev(root, "base", &format!("{oldest}^")).map_err(|_| {
+        invalid(format!(
+            "{VERB}: the oldest stamp {oldest} has no parent to measure from; pass --base"
+        ))
     })
 }
 
@@ -383,7 +402,13 @@ fn any_flow_record(path: &str) -> bool {
 
 /// The stores all flows of the repository write to.
 fn shared_record(path: &str) -> bool {
-    path.starts_with(".claude/backlog.toml") || path.starts_with(".claude/inputs.toml")
+    [
+        ".claude/backlog.toml",
+        ".claude/inputs.toml",
+        crate::concern_owners::STORE,
+    ]
+    .iter()
+    .any(|store| path.starts_with(store))
 }
 
 /// `path` as a glob matching only itself: scope entries are read as git

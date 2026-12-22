@@ -685,6 +685,14 @@ pub(crate) const FIELDS: &[FieldSpec] = &[
         .kinds(DEFECT_OR_CLEANUP)
         .items(8)
         .path(PathForm::Path),
+    // The one home the fix settles on, which `review reconcile` records in
+    // the project's owner record, and what that home owns.
+    field(Finding, "owner", Ty::Str, FIX_FILES)
+        .kinds(DEFECT_OR_CLEANUP)
+        .path(PathForm::Path),
+    field(Finding, "owner_concern", Ty::Str, FIX_FILES)
+        .kinds(DEFECT_OR_CLEANUP)
+        .cap(80),
     // findings: blocked defect or cleanup
     field(Finding, "blocked_on", Ty::Str, BLOCKED)
         .kinds(DEFECT_OR_CLEANUP)
@@ -1025,6 +1033,12 @@ pub(crate) fn validate_row(
             "fix_sketch",
             "is given only with unblocks = true".to_string(),
         );
+    }
+    if record == Record::Finding
+        && !is_absent(row.get("owner_concern"))
+        && is_absent(row.get("owner"))
+    {
+        refuse("owner_concern", "is given only with owner".to_string());
     }
 
     if refusals.is_empty() {
@@ -1719,6 +1733,30 @@ mod tests {
     }
 
     #[test]
+    fn an_owner_is_a_repo_path_and_its_concern_needs_it() {
+        let refused = |pairs: &[(&str, &str)]| {
+            let mut finding = defect();
+            for (key, value) in pairs {
+                finding.insert(key.to_string(), json!(value));
+            }
+            refused_fields(validate_row(Record::Finding, &finding, &ctx(Family::Code)))
+        };
+        let long = "x".repeat(81);
+        assert!(refused(&[("owner", "src/dates.rs")]).is_empty());
+        assert!(refused(&[("owner", "src/dates.rs"), ("owner_concern", &long[..80])]).is_empty());
+        assert_eq!(refused(&[("owner", "/src/dates.rs")]), ["owner"]);
+        assert_eq!(refused(&[("owner", "src/../dates.rs")]), ["owner"]);
+        assert_eq!(
+            refused(&[("owner", "src/dates.rs"), ("owner_concern", &long)]),
+            ["owner_concern"]
+        );
+        assert_eq!(
+            refused(&[("owner_concern", "ISO date parsing")]),
+            ["owner_concern"]
+        );
+    }
+
+    #[test]
     fn verifier_projection_withholds_grade_and_fix() {
         let finding = defect();
         let none = ProjectCtx::default();
@@ -1811,6 +1849,8 @@ mod tests {
         (Finding, "effort", Some(Kind::Cleanup), "- rt R R C R - -"),
         (Finding, "instances", None, "- rt R R C R - -"),
         (Finding, "fix_files", None, "R R R R R R - R"),
+        (Finding, "owner", None, "R R R R R R - R"),
+        (Finding, "owner_concern", None, "R R R R R R - R"),
         (Finding, "angle", None, "- - - - ut - R R"),
         (Finding, "rationale", None, "- - - - ut - R R"),
         (Finding, "alternative", None, "- - - - ut - R R"),

@@ -250,6 +250,83 @@ fn finish_refuses_unwaived_coverage() {
     assert!(repo.run().get("finished").is_some());
 }
 
+/// Adds the candidate lens `copies` with `flow_at = "standard"` and seeds, at
+/// `depth`, a store that holds no cell for it: flow `bound`'s beside a
+/// `plan.toml`, and the flow-less one.
+fn seed_flow_at(repo: &Repo, depth: &str) {
+    let copies = lens("copies", "judgement", "copy").replace(
+        "activation = \"floor\"",
+        "activation = \"candidate\"\napply_when = { flow_at = \"standard\" }",
+    );
+    fs::write(repo.builtin.join("lenses/copies.md"), copies).unwrap();
+    let tag = "\n[concerns.copy]\nmeaning = \"a second copy\"\nfamilies = [\"code\"]\n";
+    fs::write(
+        repo.builtin.join("vocabulary.toml"),
+        format!("{VOCABULARY}{tag}"),
+    )
+    .unwrap();
+
+    repo.seed(&full_cell());
+    let text = fs::read_to_string(repo.path())
+        .unwrap()
+        .replace("depth = \"quick\"", &format!("depth = \"{depth}\""));
+    fs::write(repo.path(), &text).unwrap();
+    let store = common::flow_review_store_path(&repo.root, "bound");
+    fs::create_dir_all(store.parent().unwrap()).unwrap();
+    fs::write(store.parent().unwrap().join("plan.toml"), "").unwrap();
+    fs::write(store, text).unwrap();
+}
+
+fn finish_bound(repo: &Repo) -> assert_cmd::assert::Assert {
+    repo.tomlctl()
+        .args(["review", "run", "finish", "U1", "--slug", "bound"])
+        .assert()
+}
+
+#[test]
+fn finish_refuses_an_unwaived_flow_at_lens_on_a_flow_bound_run() {
+    let Some(repo) = Repo::new() else {
+        return;
+    };
+    for depth in ["standard", "deep"] {
+        seed_flow_at(&repo, depth);
+        let err = stderr(&finish_bound(&repo).failure());
+        assert!(
+            err.contains("unselected concerns without a waiver: copies"),
+            "{depth}: {err}"
+        );
+        assert_unfinished(&common::flow_review_store_path(&repo.root, "bound"));
+    }
+
+    let out = repo
+        .tomlctl()
+        .args(["review", "digest", "--run", "U1", "--slug", "bound"])
+        .assert()
+        .success();
+    let json = stdout_json(&out);
+    assert_eq!(json["unselected"], serde_json::json!(["copies"]), "{json}");
+
+    repo.tomlctl()
+        .args(["review", "run", "update", "U1", "--slug", "bound"])
+        .arg("--set-json")
+        .arg(r#"waivers=[{"concern":"copies","reason":"one-line change"}]"#)
+        .assert()
+        .success();
+    finish_bound(&repo).success();
+}
+
+#[test]
+fn finish_owes_no_flow_at_lens_below_its_depth_or_without_a_flow() {
+    let Some(repo) = Repo::new() else {
+        return;
+    };
+    seed_flow_at(&repo, "quick");
+    finish_bound(&repo).success();
+
+    seed_flow_at(&repo, "standard");
+    repo.finish(&[]).success();
+}
+
 #[test]
 fn finish_refuses_unsealed_cells() {
     let Some(repo) = Repo::new() else {

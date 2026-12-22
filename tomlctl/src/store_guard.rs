@@ -19,6 +19,7 @@ use crate::errors::{ErrorKind, tagged_err};
 enum OwnedStore {
     Backlog,
     Inputs,
+    Owners,
     Tasks,
     Plan,
     Review,
@@ -37,6 +38,10 @@ impl OwnedStore {
             Self::Inputs => {
                 "the `inputs` verbs own it: use `inputs add`, `inputs ack`, `inputs handle`, \
                  `inputs answer` or `inputs withdraw`"
+            }
+            Self::Owners => {
+                "the `owners` verbs own it: use `owners add`, which also replaces the entry of a \
+                 concern already recorded, or `owners remove`"
             }
             Self::Tasks => {
                 "the `tasks` verbs own it: use `tasks update` or `tasks add` for rows, and \
@@ -137,6 +142,9 @@ fn classify(resolved: &Path) -> Option<OwnedStore> {
         if same(claude, ".claude") && same(file, "inputs.toml") {
             return Some(OwnedStore::Inputs);
         }
+        if same(claude, ".claude") && same(file, "owners.toml") {
+            return Some(OwnedStore::Owners);
+        }
     }
     if let Some([claude, dir, file]) = tail(3)
         && same(claude, ".claude")
@@ -197,6 +205,7 @@ mod tests {
         for path in [
             ".claude/backlog.toml",
             ".claude/inputs.toml",
+            ".claude/owners.toml",
             ".claude/flows/x/tasks.toml",
             ".claude/flows/x/plan.toml",
             ".claude/flows/x/review.toml",

@@ -950,6 +950,7 @@ pub(crate) fn finish(target: &Target, args: ReviewRunFinishArgs) -> Result<()> {
     store::require(&target.path)?;
     let root = repo_or_cwd_root()?;
     let run_id = args.run.clone();
+    let flow_bound = cells::flow_bound(target);
     let (finished, counts, gaps) = store::mutate(&target.path, &args.integrity, |store| {
         let Some(family) = store.runs.iter().find(|r| r.id == run_id).map(|r| r.family) else {
             return Err(invalid(format!("{verb}: no run {run_id} in this store")));
@@ -969,7 +970,7 @@ pub(crate) fn finish(target: &Target, args: ReviewRunFinishArgs) -> Result<()> {
             )));
         }
         // Read under the write lock, so no finding lands between the gate and the stamp.
-        let accounting = cells::coverage_accounting(&root, store, &run_id)?;
+        let accounting = cells::coverage_accounting(&root, store, &run_id, flow_bound)?;
         let gaps = Gaps::of(store, &run_id, &accounting);
         if !gaps.is_empty() && incomplete.is_none() {
             return Err(invalid(format!(

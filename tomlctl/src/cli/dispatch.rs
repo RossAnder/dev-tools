@@ -1,4 +1,4 @@
-//! dispatch — `fn run()`, the `blocks`/`inputs` sub-dispatchers, plus the
+//! dispatch — `fn run()`, the `blocks`/`inputs`/`owners` sub-dispatchers, plus the
 //! integrity-opts translators that glue clap types to `IntegrityOpts`. The
 //! `items` dispatcher lives in the `items` child and the TOML document
 //! writers (`set`, `set-json`) in `doc`. The clap surface lives in
@@ -11,8 +11,8 @@
 use anyhow::{Context, Result, anyhow};
 
 use super::types::{
-    AgentsOp, BlocksOp, Cli, Cmd, ErrorFormat, FEATURES, InputsOp, ReadIntegrityArgs, SUBCOMMANDS,
-    WriteIntegrityArgs,
+    AgentsOp, BlocksOp, Cli, Cmd, ErrorFormat, FEATURES, InputsOp, OwnersOp, ReadIntegrityArgs,
+    SUBCOMMANDS, WriteIntegrityArgs,
 };
 
 use crate::blocks::blocks_verify;
@@ -22,7 +22,7 @@ use crate::io::{
     read_doc, read_doc_borrowed, read_json_arg, read_json_value_from_arg, read_ndjson_source,
     repo_or_cwd_root, strict_read_check, warn_if_created, with_shared_lock,
 };
-use crate::items::parse_ndjson;
+use crate::items::{parse_ndjson, parse_ndjson_batch, row_err};
 use crate::output::{
     OutputOpts, Rows, print_json, print_json_compact, print_json_line, print_raw_value,
     print_report,
@@ -241,6 +241,7 @@ pub(crate) fn run(cli: Cli, args: &[std::ffi::OsString]) -> Result<()> {
             } => crate::agents::dispatch::dispatch_guard(&read_path, &read_prefix)?,
         },
         Cmd::Inputs { op } => inputs_dispatch(op)?,
+        Cmd::Owners { op } => owners_dispatch(op)?,
         Cmd::Review { op } => crate::review::dispatch(op)?,
         Cmd::Plan { op } => crate::plan::dispatch::dispatch(op)?,
         Cmd::Gate { op } => crate::gate::dispatch(op)?,
@@ -405,6 +406,71 @@ fn inputs_dispatch(op: InputsOp) -> Result<()> {
             text.as_deref(),
             write_integrity_opts(&integrity),
         )?,
+    };
+    print_json_compact(&out)
+}
+
+fn owners_dispatch(op: OwnersOp) -> Result<()> {
+    use crate::concern_owners as owners;
+    use crate::errors::{ErrorKind, tagged_arg_err};
+    let root = repo_or_cwd_root()?;
+    let out = match op {
+        OwnersOp::Add {
+            json,
+            ndjson,
+            integrity,
+        } => {
+            let rows = match (ndjson, json) {
+                (Some(src), _) => parse_ndjson_batch(&read_ndjson_source(&src)?)?
+                    .iter()
+                    .map(|(line, fields)| owners::parse_new(fields).map_err(|e| row_err(*line, e)))
+                    .collect::<Result<Vec<_>>>()?,
+                (None, Some(json)) => {
+                    let refuse = |e: String| tagged_arg_err(ErrorKind::Validation, "json", e);
+                    let row = read_json_value_from_arg(&json).context("parsing --json")?;
+                    let fields = row.as_object().ok_or_else(|| {
+                        refuse(
+                            "an owner row must be one JSON object; use --ndjson for several".into(),
+                        )
+                    })?;
+                    vec![owners::parse_new(fields).map_err(refuse)?]
+                }
+                (None, None) => unreachable!("clap requires --json without --ndjson"),
+            };
+            let done = owners::append_all(&root, &rows, write_integrity_opts(&integrity))?;
+            let (replaced, added): (Vec<_>, Vec<_>) = done.into_iter().partition(|a| a.replaced);
+            let ids = |rows: Vec<owners::Appended>| -> Vec<String> {
+                rows.into_iter().map(|a| a.id).collect()
+            };
+            serde_json::json!({
+                "ok": true,
+                "path": owners::STORE,
+                "added": ids(added),
+                "replaced": ids(replaced),
+            })
+        }
+        OwnersOp::Remove { ids, integrity } => {
+            let removed = owners::remove(&root, &ids, write_integrity_opts(&integrity))?;
+            serde_json::json!({"ok": true, "path": owners::STORE, "removed": removed})
+        }
+        OwnersOp::List {
+            touching,
+            integrity,
+        } => {
+            let path = root.join(owners::STORE);
+            strict_read_check(&path, integrity.strict_read)?;
+            // As for `inputs list`: a missing store has no sidecar to check,
+            // and the check and the read share one lock.
+            let report = if integrity.verify_integrity && path.exists() {
+                with_shared_lock(&path, || {
+                    verify_integrity(&path)?;
+                    owners::list(&root, &touching)
+                })?
+            } else {
+                owners::list(&root, &touching)?
+            };
+            return print_report(report, Rows::Field("owners"));
+        }
     };
     print_json_compact(&out)
 }

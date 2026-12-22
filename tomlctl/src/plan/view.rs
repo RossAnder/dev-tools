@@ -864,6 +864,7 @@ fn task_block(out: &mut String, tasks: &Store, row: &TaskRow, check_line: Option
     }
     bullets(out, "Files", &file_lines(tasks, row));
     bullets(out, "Generators", &generator_lines(row));
+    bullets(out, "Owners", &owner_lines(row));
     match tasks.spec_for(&row.r#ref) {
         Some(spec) => spec_block(out, spec, check_line),
         None => {
@@ -929,6 +930,27 @@ fn generator_lines(row: &TaskRow) -> Vec<String> {
             }
             line
         })
+        .collect()
+}
+
+/// One line per owner entry bearing on the row's files; a malformed store
+/// prints one line naming the problem rather than failing the view.
+fn owner_lines(row: &TaskRow) -> Vec<String> {
+    let Ok(root) = repo_or_cwd_root() else {
+        return Vec::new();
+    };
+    let entries = match crate::concern_owners::load(&root) {
+        Ok(entries) => entries,
+        Err(problem) => {
+            return vec![format!(
+                "{} is malformed: {problem}",
+                code(crate::concern_owners::STORE)
+            )];
+        }
+    };
+    crate::concern_owners::touched(&entries, &row.files)
+        .into_iter()
+        .map(|entry| format!("{}: owned by {}", entry.concern, code(&entry.owner)))
         .collect()
 }
 

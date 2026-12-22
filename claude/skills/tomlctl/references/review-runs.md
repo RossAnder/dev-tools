@@ -15,6 +15,8 @@ The `tomlctl review run` verbs: starting, patching, finishing, listing and readi
 
 A run is measured from `base` to `head`, both stored as commit shas. `head` is optional: a run without one measures to `HEAD`, read afresh by each verb. `changed_lines` and the survey's diff detectors read `base..head` (or `base..HEAD`), so uncommitted edits are invisible to them, while the project-layer check of `run start` compares `base` with the working tree; with `head` set, the survey reads each changed file's bytes at `head` rather than from the working tree. The finder assignment of a `review-finder-cf` cell carries `base`, and `head` when the run records one.
 
+Every other finder assignment on a flow's store carries `flow_base`, the commit the flow's work began from: the first parent of the oldest commit any of the flow's task rows is stamped with, whether or not an earlier run reviewed it. It is computed at each read and never stored, and it differs from the run's `base` when `--unreviewed` left earlier work out. The key is absent on a flow-less store, for a flow with no stamped commit, and where the stamps give no single start: a stamp names no commit, two stamps lie on different ancestry lines, or the oldest has no parent.
+
 Agents read files from the working tree whatever the bounds are, so a `head` behind `HEAD` leaves later commits' edits in what an agent reads.
 
 ## Verbs

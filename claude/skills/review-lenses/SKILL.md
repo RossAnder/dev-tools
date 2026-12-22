@@ -47,7 +47,7 @@ Common fields:
 | `activation` | yes | `floor` \| `signal` \| `candidate` \| `opt-in` |
 | `slice` | yes | `whole-scope` \| `per-subsystem` \| `per-file` \| `per-task` \| `signal-evidence` (the roots and evidence files of the lens's matched signals, per-subsystem when none carry files) \| `changed-with-tests` (changed code files plus the tracked test files under the same subsystem) |
 | `kinds` | no | file kinds a judgement lens reads, from `code`, `test`, `other`; absent means code for a per-subsystem or per-file lens. Mechanical and whole-scope lenses ignore it. Lockfiles never reach a judgement lens's slices, and a lens with no scope file of its kinds is unmatched |
-| `apply_when` | no | table: `signals` (vocabulary names), `paths` (globs), `min_depth`, `always_at` (`quick` \| `standard` \| `deep`) |
+| `apply_when` | no | table: `signals` (vocabulary names), `paths` (globs), `min_depth`, `always_at`, `flow_at` (`quick` \| `standard` \| `deep`) |
 | `after_wave` | no | non-negative integer; the lens is composed only after that wave |
 | `methods` | no | method ids the lens cites |
 | `research_domain` | no | string handed to `research-methods` |
@@ -116,6 +116,8 @@ Body: `## Runs`, `## Interpreting the result`, `## Fence or finding mapping`. Ev
 - `candidate` — proposed as the depth's cell budget allows, ordered by how many of its `apply_when.signals` matched. A candidate whose signals matched but which missed the budget is listed as unselected and needs a waiver.
 - `opt-in` — only when the project config's `enable` names it or the user passes `--lens +id`.
 
+`flow_at` binds a lens to the review of a flow's work. On a code-family run whose store is a flow's and whose flow holds a `plan.toml`, at that depth and above, the lens is proposed whatever its `activation`, signals or `paths`, after the floor and forced lenses and before the signal-matched ones, and it needs a cell or a waiver before the run can finish. `--lens -id` takes it out of the proposal, and the run then owes the waiver. On any other run, and below that depth, the key changes nothing. `always_at` names one depth exactly and holds with or without a flow.
+
 `min_depth` refuses the lens below that depth, and `after_wave` holds it back until that wave is done. `experimental` status makes any entry `opt-in` whatever its `activation` says. A `deprecated` entry is refused in new cells but still resolves in stats. A disabled lens's tags show as `disabled` in the digest, not as unselected.
 
 ## Vocabulary
@@ -137,7 +139,7 @@ Judged signals (`trust-boundary`, `hot-path`, `new-seam`) are never detected. re
 
 `review survey` evaluates every `stack`, `diff` and `health` detector deterministically, stacks first, and records each true signal with its `roots`: the directories it matched, `.` for the repository root. A detector that cannot be evaluated (git unavailable, a manifest that does not parse) records the signal as `unknown` with the reason, never as false.
 
-The detect keys are `files`, `contains`, `manifest`, `count`, `window`, `threshold` and `ui_capture_paths`; any other key is refused.
+The detect keys are `files`, `contains`, `manifest`, `count`, `window`, `threshold`, `test_lines` and `ui_capture_paths`; any other key is refused.
 
 - **`files`** — globs over repo-relative, `/`-separated paths. `**/` matches at any depth, the root included, so `**/Cargo.toml` finds a crate three levels down. Absent means every candidate file.
 - **`contains`** — one regex or an array of them; a file passes when any matches. Each is compiled through `query::compile_user_bytes_regex`: prefer `(?-u:\b)` and `(?i-u:…)` (a Unicode `\b` drops the lazy DFA to the slower PikeVM) and explicit classes such as `[ \t]` and `[A-Za-z0-9_]`. `(?i)`, `\d`, `\w`, `\s` and `\b` compile, but `\p{..}` is refused and a Unicode `\w{21}` exceeds the compile-size limit. Matching is multi-line and CRLF-aware, so `^` and `$` are line anchors. A pattern is capped at 512 bytes. Write patterns as TOML literal strings (`'…'`) so backslashes reach the regex unchanged. The catalogue gate compiles every pattern.
@@ -162,6 +164,13 @@ When `files`, `manifest` and `contains` are all present, a file must pass each o
 `count` patterns are literal substrings matched verbatim and case-sensitively, never regexes, counting non-overlapping occurrences. Each line is matched with `\n` prepended (after stripping a patch's `+` or `-`), so a literal starting `\n` matches only at the start of a line: `"\ntest("` counts a top-level `test(` call without counting `latest(`.
 
 `threshold` is an integer — true when a measure reaches it — or `{ per_kloc = N }`, true when the measure per 1000 lines reaches `N`: lines of the entry's files at HEAD in shape 1, lines added to them in the window in shape 2. A count signal is true when any entry reaches the threshold, and its roots are the roots of each stack that did; for a `"*"` entry they are the parent directories of the files that contributed. A commits-per-file signal is true when any file reaches it, and its roots are those files' directories. The `churn-hotspot` files are the top decile by commit count in its window. `review plan --propose` gives each one its own slice.
+
+`test_lines = { per_kloc_source = N }`, allowed only on a health signal with `count` entries, adds a second measure beside the count: `N` is a positive integer, and the signal is also true when a stack's test lines times 1000 reach `N` times its production lines, so `1000` means as many test lines as production lines. Either measure reaching its threshold is enough, and `threshold` stays required.
+
+- Each entry's `files` are its stack's files. Its test lines are the files the `tests-touched` signal's `files` globs match, plus, in every other `.rs` file, each inline `#[cfg(test)]` module from its attribute through its closing brace. Its production lines are the rest. A module file declared by `#[cfg(test)] mod x;` counts as tests only when those globs match it.
+- With no `window` it measures the committed tree at HEAD. With one it compares HEAD with the newest commit older than the window, or with an empty tree when there is none, and sets net test lines added against net production lines added. Production that did not grow raises nothing.
+- When the catalogue has no `tests-touched` signal with `files` globs, the signal is `unknown`.
+- A true signal records each live entry's measured lines as its `evidence`, such as `lang:rust: 1200 test lines, 1000 production lines at HEAD`.
 
 ### Concern tags
 

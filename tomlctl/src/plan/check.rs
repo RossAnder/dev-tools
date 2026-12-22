@@ -8,8 +8,8 @@
 //! `plan/handover-blocks-done`, `plan/milestone-no-gate`,
 //! `plan/milestone-order-unqualified`, `plan/milestone-unserved`,
 //! `plan/needs-gate-effect`, `plan/probe-absent`, `plan/proof-unreadable`,
-//! `plan/spec-git-index`, `plan/ui-accept-structural`, `plan/ui-capture-missing` and
-//! `plan/ui-milestone-no-states`,
+//! `plan/spec-git-index`, `plan/spec-no-precedent`, `plan/ui-accept-structural`,
+//! `plan/ui-capture-missing` and `plan/ui-milestone-no-states`,
 //! and `plan/file-only-chain` and `plan/milestone-width` are info; every other class
 //! raised here, `plan/handover-blocks-unknown` among them, is an error.
 
@@ -231,6 +231,7 @@ pub(crate) fn findings(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Vec<
         found.extend(file_chain_findings(&tasks, &plan));
         found.extend(milestone_width_findings(&tasks));
         found.extend(milestone_order_findings(&tasks));
+        found.extend(no_precedent_findings(&tasks));
     }
     found.sort_by(|a, b| (a.class, &a.ids).cmp(&(b.class, &b.ids)));
     Ok(found)
@@ -871,6 +872,35 @@ fn row_spec_findings(
         }
     }
     findings
+}
+
+fn no_precedent_findings(tasks: &Store) -> Vec<Finding> {
+    let deferred = |row: &TaskRow| {
+        tasks
+            .milestones
+            .iter()
+            .any(|milestone| milestone.id == row.milestone && milestone.is_deferred())
+    };
+    tasks
+        .items
+        .iter()
+        .filter(|row| {
+            tasks.spec_for(&row.r#ref).is_some_and(|spec| {
+                matches!(spec.executor.as_str(), "lite" | "deep")
+                    && spec.precedent.iter().all(|entry| entry.trim().is_empty())
+            }) && !deferred(row)
+        })
+        .map(|row| Finding {
+            class: "plan/spec-no-precedent",
+            severity: WARNING,
+            ids: vec![row.id],
+            detail: format!(
+                "task {}'s spec names no `precedent`; name the code it extends, or say what \
+                 search found none",
+                row.id
+            ),
+        })
+        .collect()
 }
 
 fn milestone_findings(tasks: &Store) -> Vec<Finding> {

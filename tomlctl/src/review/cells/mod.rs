@@ -337,6 +337,8 @@ enum Tier {
     Floor,
     /// `--lens +id`, or an opt-in lens the project config enables.
     Forced,
+    /// `apply_when.flow_at` is at or below the depth of a flow-bound code run.
+    FlowBound,
     Signal,
     AlwaysAt,
     Candidate,
@@ -367,7 +369,12 @@ impl Accounting {
 /// without a waiver. Matching follows the proposal's tiers without its
 /// command-line `--lens` edits, and a judged signal counts only once the
 /// run records it `accepted`.
-pub(crate) fn coverage_accounting(root: &Path, store: &Store, run_id: &str) -> Result<Accounting> {
+pub(crate) fn coverage_accounting(
+    root: &Path,
+    store: &Store,
+    run_id: &str,
+    flow_bound: bool,
+) -> Result<Accounting> {
     let run = find_run(store, run_id, "coverage accounting")?;
     let catalogue = run_catalogue(root, run)?;
     let signals = Signals::of(run, &catalogue, &[]);
@@ -379,7 +386,7 @@ pub(crate) fn coverage_accounting(root: &Path, store: &Store, run_id: &str) -> R
         .flat_map(|c| c.concerns.iter().map(String::as_str))
         .collect();
     let waived = |concern: &str| run.waivers.iter().any(|w| w.concern == concern);
-    let matched = pick_lenses(&catalogue, run, &signals, &scope, &[])
+    let matched = pick_lenses(&catalogue, run, &signals, &scope, &[], flow_bound)
         .into_iter()
         .filter(|p| p.accountable)
         .map(|p| p.lens.id.clone())
@@ -433,6 +440,12 @@ fn lens_serves(entry: &Entry, family: Family) -> bool {
         && entry.status != Status::Deprecated
 }
 
+/// Whether `target` is the store of a flow that holds a `plan.toml`.
+pub(super) fn flow_bound(target: &Target) -> bool {
+    super::add::store_slug(target)
+        .is_some_and(|slug| matches!(super::add::flow_plan(&slug), Ok(Some(_))))
+}
+
 /// The lenses a run of `family` at `depth` matches, in selection order.
 pub(super) fn pick_lenses<'a>(
     catalogue: &'a Catalogue,
@@ -440,6 +453,7 @@ pub(super) fn pick_lenses<'a>(
     signals: &Signals,
     scope: &ScopeView,
     forced: &[String],
+    flow_bound: bool,
 ) -> Vec<Pick<'a>> {
     let mut picks: Vec<Pick<'a>> = catalogue
         .entries()
@@ -473,11 +487,18 @@ pub(super) fn pick_lenses<'a>(
                 Some(Activation::Signal) if always => Some(Tier::AlwaysAt),
                 _ => None,
             };
-            let tier = match (natural, forced.contains(&lens.id)) {
-                (Some(t), true) => Some(t.min(Tier::Forced)),
-                (None, true) => Some(Tier::Forced),
-                (t, false) => t,
-            }?;
+            // An experimental lens stays opt-in whatever its keys say.
+            let owed_to_flow = flow_bound
+                && run.family == Family::Code
+                && reads
+                && lens.status != Status::Experimental
+                && lens.apply_when.flow_at.is_some_and(|at| at <= run.depth);
+            // The earliest tier that picks the lens decides its place.
+            let tier = natural
+                .into_iter()
+                .chain(owed_to_flow.then_some(Tier::FlowBound))
+                .chain(forced.contains(&lens.id).then_some(Tier::Forced))
+                .min()?;
             Some(Pick {
                 lens,
                 tier,

@@ -64,6 +64,14 @@ Representative entries:
 | `relative_transcripts` | transcript paths in `agents.toml` are written relative to the session's transcript directory and resolved on read; `cargo xtask migrate-transcripts` rewrites old rows |
 | `audit_read_paths` | `agents audit --read-path` reports each read of a barred path by a `Read`, `Grep`, `Glob` or Bash tool use; the default audit also reports a copy of the tree or a build target outside the repository, and reads a heredoc fed to a shell named anywhere in its logical command |
 | `agents_guard` | `agents guard` reads a PreToolUse payload and denies a tree copy or a barred read, failing open; `agents audit --read-prefix` reports a recursive search rooted at or above a barred location ([references/agents.md](agents.md)) |
+| `owners` | `owners add`, `owners remove` and `owners list --touching <PATH>` over the project's owner record `.claude/owners.toml` ([references/owners.md](owners.md)) |
+| `finding_owner` | a finding may carry `owner` and `owner_concern`, and `review reconcile` appends the owner record entry when it resolves one ([references/review-apply.md](review-apply.md)) |
+| `plan_spec_no_precedent` | `plan check` warns `plan/spec-no-precedent` on a `lite` or `deep` task of an unapproved plan that names no precedent ([references/plan.md](plan.md)) |
+| `review_flow_at` | the catalogue's `apply_when` key `flow_at` makes a lens owed a cell or a waiver on a flow-bound code run at that depth and above ([references/review.md](review.md)) |
+| `review_flow_base` | a finder's assignment on a flow's run carries `flow_base`, the commit the flow's work started from ([references/review-runs.md](review-runs.md)) |
+| `survey_test_lines` | a health signal's `test_lines` detect key also raises it on test lines per 1000 production lines |
+| `launch_conflicts` | each task `plan emit launch-args` prints carries its `title` and the ids of the dispatched tasks whose files overlap its own, as `conflicts` ([references/plan-engine.md](plan-engine.md)) |
+| `tasks_owner_notes` | `tasks update` stamping a done row's commit records an owner for each file noted `(owns: <concern>)` ([references/tasks-write.md](tasks-write.md)) |
 | `tasks_show_auto_with` / `header_fallback` / `tasks_show_ref` | `tasks show` adding the section a requested path lives in; header fields read without `--header`; `tasks show` taking a `ref` or `task:<ref>` |
 | `tasks_ready_milestone` | `tasks ready --milestone <ID>`: every list keeps only that milestone's rows, while dependencies in other milestones still gate ([references/tasks.md](tasks.md#tasks-ready)) |
 | `tasks_update_echo` / `tasks_update_dry_run` | `tasks update` accepting a spec echoed from `tasks show --with spec`; `tasks update --dry-run` |

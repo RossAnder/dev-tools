@@ -14,7 +14,7 @@ use clap::Args;
 use serde_json::{Map, Value as JsonValue, json};
 use toml::Value as TomlValue;
 
-use super::cells::coverage_accounting;
+use super::cells::{coverage_accounting, flow_bound};
 use super::fields::{
     self, BlockedOn, CellStatus, FindingStatus, Kind, Role, Route, SWEEPER, Severity,
 };
@@ -105,7 +105,7 @@ pub(crate) fn digest(target: &Target, args: ReviewDigestArgs) -> Result<()> {
     let stored = store::load(&target.path, &args.integrity)?;
     let run = find_run(&stored, &args.run, target, "review digest")?;
     let root = repo_or_cwd_root()?;
-    let accounting = coverage_accounting(&root, &stored, &run.id)?;
+    let accounting = coverage_accounting(&root, &stored, &run.id, flow_bound(target))?;
     let rows = View::new(&stored);
 
     let since = args.since_wave;

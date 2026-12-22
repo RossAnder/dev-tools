@@ -120,10 +120,12 @@ fn launch_args(args: PlanEmitLaunchArgs) -> Result<()> {
         .map(|task| {
             let mut entry = json!({
                 "id": task.id,
+                "title": task.title,
                 "executor": task.executor,
                 "needs": task.needs,
                 "after": task.after,
                 "files": task.files,
+                "conflicts": task.conflicts,
             });
             if task.builds {
                 entry["builds"] = json!(true);
@@ -909,10 +911,13 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
 
 struct Dispatched {
     id: u32,
+    title: String,
     executor: String,
     needs: Vec<u32>,
     after: Vec<u32>,
     files: Vec<String>,
+    /// The other dispatched tasks holding an overlapping file, ascending.
+    conflicts: Vec<u32>,
     /// The task holds a check its worker runs that writes the build.
     builds: bool,
 }
@@ -1058,6 +1063,7 @@ impl Launch {
             }
             tasks.push(Dispatched {
                 id: row.id,
+                title: row.title.clone(),
                 executor: candidate.executor.to_string(),
                 needs: row
                     .needs
@@ -1067,6 +1073,11 @@ impl Launch {
                     .collect(),
                 after,
                 files: row.files.clone(),
+                conflicts: candidates
+                    .values()
+                    .filter(|other| other.row.id != row.id && files_conflict(row, other.row))
+                    .map(|other| other.row.id)
+                    .collect(),
                 builds: spec_of(store, row).is_some_and(|spec| {
                     spec.accept
                         .iter()
@@ -1080,6 +1091,16 @@ impl Launch {
             dropped,
         })
     }
+}
+
+/// Letter case is folded because two spellings are one file on a
+/// case-insensitive file system.
+fn files_conflict(a: &TaskRow, b: &TaskRow) -> bool {
+    a.files.iter().any(|x| {
+        b.files
+            .iter()
+            .any(|y| claims::owns_folded(x, y) || claims::owns_folded(y, x))
+    })
 }
 
 pub(super) fn spec_of<'a>(store: &'a Store, row: &TaskRow) -> Option<&'a TaskSpec> {

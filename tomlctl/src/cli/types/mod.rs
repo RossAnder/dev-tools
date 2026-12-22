@@ -16,6 +16,7 @@ mod cmd;
 mod flow;
 mod inputs;
 mod items;
+mod owners;
 mod plan;
 mod review;
 mod shared;
@@ -26,6 +27,7 @@ pub(crate) use cmd::*;
 pub(crate) use flow::*;
 pub(crate) use inputs::*;
 pub(crate) use items::*;
+pub(crate) use owners::*;
 pub(crate) use plan::*;
 pub(crate) use review::*;
 pub(crate) use shared::*;
@@ -300,6 +302,17 @@ pub(crate) const FEATURES: &[&str] = &[
     "audit_read_paths",
     // 0.35.0: the PreToolUse guard and the audit's barred-prefix searches.
     "agents_guard",
+    // The project's owner record: the `owners` subcommand cluster.
+    "owners",
+    // Owner-carrying findings and task notes, the missing-precedent warning,
+    // the flow-bound review keys, the test line measure and launch conflicts.
+    "finding_owner",
+    "plan_spec_no_precedent",
+    "review_flow_at",
+    "review_flow_base",
+    "survey_test_lines",
+    "launch_conflicts",
+    "tasks_owner_notes",
 ];
 
 /// User-facing top-level subcommand names, as they appear in
@@ -323,6 +336,7 @@ pub(crate) const SUBCOMMANDS: &[&str] = &[
     "tasks",
     "agents",
     "inputs",
+    "owners",
     "sweep",
     "review",
     "plan",

@@ -26,6 +26,7 @@ use toml::Value as TomlValue;
 
 use super::fields::{Depth, Family, Kind, str_enum};
 use super::store::{Binding, Run};
+use super::survey::{TEST_LINES_SHAPE, per_kloc_source};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::hex_lower;
 use crate::query::compile_user_bytes_regex;
@@ -129,7 +130,7 @@ const CHECK_KEYS: &[&str] = &[
     "activation",
     "discover",
 ];
-const APPLY_WHEN_KEYS: &[&str] = &["signals", "paths", "min_depth", "always_at"];
+const APPLY_WHEN_KEYS: &[&str] = &["signals", "paths", "min_depth", "always_at", "flow_at"];
 const CONFIG_CHECK_KEYS: &[&str] = &["id", "families", "paths", "command", "fence", "activation"];
 const DETECT_KEYS: &[&str] = &[
     "files",
@@ -138,6 +139,7 @@ const DETECT_KEYS: &[&str] = &[
     "count",
     "window",
     "threshold",
+    "test_lines",
     "ui_capture_paths",
 ];
 /// Frontmatter fields a project `[override.<id>]` may replace; any other key
@@ -384,6 +386,9 @@ pub(crate) struct ApplyWhen {
     pub(crate) paths: Vec<String>,
     pub(crate) min_depth: Option<Depth>,
     pub(crate) always_at: Option<Depth>,
+    /// The lowest depth at which a code run bound to a flow with a plan owes
+    /// the lens a cell or a waiver.
+    pub(crate) flow_at: Option<Depth>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -806,6 +811,7 @@ impl Catalogue {
                         "paths": e.apply_when.paths,
                         "min_depth": e.apply_when.min_depth.map(Depth::as_str),
                         "always_at": e.apply_when.always_at.map(Depth::as_str),
+                        "flow_at": e.apply_when.flow_at.map(Depth::as_str),
                     },
                     "matched": matched,
                     "attaches_to": e.attaches_to,
@@ -1818,6 +1824,7 @@ impl<'a> Front<'a> {
             paths: nested.globs("paths"),
             min_depth: nested.word("min_depth", false, Depth::parse, Depth::VALUES),
             always_at: nested.word("always_at", false, Depth::parse, Depth::VALUES),
+            flow_at: nested.word("flow_at", false, Depth::parse, Depth::VALUES),
         }
     }
 }
@@ -2012,6 +2019,15 @@ fn read_vocabulary(
                         inner.problem("ui_capture_paths", "is allowed only on a diff signal");
                     }
                     Some(_) => inner.problem("ui_capture_paths", "must be a boolean"),
+                }
+                if let Some(value) = d.get("test_lines") {
+                    if per_kloc_source(value).is_none() {
+                        inner.problem("test_lines", format!("must be {TEST_LINES_SHAPE}"));
+                    } else if kind != Some(SignalKind::Health) {
+                        inner.problem("test_lines", "is allowed only on a health signal");
+                    } else if !d.contains_key("count") {
+                        inner.problem("test_lines", "needs `count` entries");
+                    }
                 }
                 Some(d.clone())
             }
@@ -2955,6 +2971,40 @@ question = "Is the output right for every input?"
                 Depth::Standard,
             )
             .is_ok()
+        );
+    }
+
+    #[test]
+    fn flow_at_is_a_depth_word_the_index_prints() {
+        let index_of = |value: &str| {
+            let fx = Fixture::new();
+            fx.builtin_file(
+                "lenses/plan-premortem.md",
+                &PREMORTEM.replace("min_depth = \"standard\"", &format!("flow_at = {value}")),
+            );
+            let cat = fx.load();
+            let rows = cat.index(&IndexFilter {
+                family: None,
+                signals: Vec::new(),
+            });
+            (rows, cat.validate())
+        };
+        let (rows, errors) = index_of("\"standard\"");
+        assert!(errors.is_empty(), "{errors:?}");
+        let flow_at = |id: &str| {
+            let row = rows.iter().find(|r| r["id"] == id).unwrap();
+            row["apply_when"]["flow_at"].clone()
+        };
+        assert_eq!(flow_at("plan-premortem"), "standard");
+        assert!(flow_at("correctness").is_null());
+
+        let (_, errors) = index_of("\"always\"");
+        assert!(
+            errors.iter().any(|e| matches!(
+                e,
+                CatalogueError::Schema { field, .. } if field == "apply_when.flow_at"
+            )),
+            "{errors:?}"
         );
     }
 

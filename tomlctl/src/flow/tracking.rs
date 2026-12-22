@@ -43,6 +43,7 @@ pub(crate) fn patterns() -> Vec<String> {
         "/.claude/backlog.toml*".to_string(),
         "/.claude/backlog-evidence/".to_string(),
         "/.claude/inputs.toml*".to_string(),
+        "/.claude/owners.toml*".to_string(),
         "/.claude/active-flow.toml*".to_string(),
         "/.claude/layout.toml".to_string(),
         format!("/.claude/{REVIEW_SCOPE_DIR}/"),

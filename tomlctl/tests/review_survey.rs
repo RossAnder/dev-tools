@@ -1106,3 +1106,190 @@ fn ui_capture_paths_must_be_a_boolean_on_a_diff_signal() {
             .stderr(predicates::str::contains("ui_capture_paths"));
     }
 }
+
+/// Two health signals no fixture reaches by declaration count, one of them
+/// also measuring test lines, both windowed when `window` names one.
+fn test_lines_vocabulary(window: &str) -> String {
+    let count = r##"count."lang:rust" = { files = ["**/*.rs"], patterns = ["#[test]"] }"##;
+    format!(
+        r#"{STACKS}
+[signals.tests-touched]
+kind = "diff"
+meaning = "tests"
+detect = {{ files = ["**/tests/**"] }}
+
+[signals.long-tests]
+kind = "health"
+meaning = "test lines reach production lines"
+[signals.long-tests.detect]
+{window}
+threshold = {{ per_kloc = 900 }}
+test_lines = {{ per_kloc_source = 1000 }}
+{count}
+
+[signals.many-tests]
+kind = "health"
+meaning = "test declarations alone"
+[signals.many-tests.detect]
+{window}
+threshold = {{ per_kloc = 900 }}
+{count}
+"#
+    )
+}
+
+/// `code` production lines, then one test of `test` lines in an inline
+/// `#[cfg(test)]` module whose string holds a closing brace.
+fn rust_source(code: usize, test: usize) -> String {
+    let body = "        work(\"}\");\n".repeat(test - 6);
+    format!(
+        "{}#[cfg(test)]\nmod tests {{\n    #[test]\n    fn t() {{\n{body}    }}\n}}\n",
+        "// code\n".repeat(code)
+    )
+}
+
+fn evidence(out: &JsonValue, name: &str) -> JsonValue {
+    out["signals"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["name"] == name)
+        .expect("the signal is true")["evidence"]
+        .clone()
+}
+
+#[test]
+fn test_lines_raise_a_signal_when_they_reach_the_production_lines() {
+    let Some(fx) = Fixture::new(&test_lines_vocabulary("")) else {
+        return;
+    };
+    // 40 production lines against 20 inline and 19 file test lines.
+    fx.write("core/Cargo.toml", "[package]\nname = \"core\"\n")
+        .write("core/src/lib.rs", &rust_source(40, 20))
+        .write("core/tests/t.rs", &"// test\n".repeat(19));
+    let base = fx.commit("below");
+    let out = fx.survey(&fx.start(&base));
+    assert_eq!(
+        roots(&out, "long-tests"),
+        None,
+        "39 test lines are under 40"
+    );
+    assert_eq!(unknown_reason(&out, "long-tests"), None);
+
+    fx.write("core/tests/t.rs", &"// test\n".repeat(20));
+    let head = fx.commit("level");
+    let run = fx.start(&head);
+    let out = fx.survey(&run);
+    assert_eq!(roots(&out, "long-tests"), Some(vec!["core".to_string()]));
+    assert_eq!(
+        evidence(&out, "long-tests"),
+        serde_json::json!(["lang:rust: 40 test lines, 40 production lines at HEAD"])
+    );
+    assert_eq!(
+        roots(&out, "many-tests"),
+        None,
+        "one declaration is far under the count threshold"
+    );
+}
+
+#[test]
+fn test_lines_in_a_window_compare_net_growth() {
+    let Some(fx) = Fixture::new(&test_lines_vocabulary("window = 90")) else {
+        return;
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    // Far more tests than code, all older than the window.
+    fx.write("core/Cargo.toml", "[package]\nname = \"core\"\n")
+        .write("core/src/lib.rs", &rust_source(10, 100));
+    fx.commit_dated("old", &format!("{} +0000", now - 200 * 86_400));
+
+    fx.write("core/src/lib.rs", &rust_source(30, 119));
+    let below = fx.commit("19 test lines for 20 of code");
+    let out = fx.survey(&fx.start(&below));
+    assert_eq!(roots(&out, "long-tests"), None);
+    assert_eq!(unknown_reason(&out, "long-tests"), None);
+
+    fx.write("core/src/lib.rs", &rust_source(30, 120));
+    let level = fx.commit("20 test lines for 20 of code");
+    let out = fx.survey(&fx.start(&level));
+    assert_eq!(roots(&out, "long-tests"), Some(vec!["core".to_string()]));
+    assert_eq!(
+        evidence(&out, "long-tests"),
+        serde_json::json!(["lang:rust: +20 net test lines, +20 net production lines in 90 days"])
+    );
+    assert_eq!(roots(&out, "many-tests"), None);
+
+    fx.write("core/src/lib.rs", &rust_source(10, 150));
+    let flat = fx.commit("tests grow, code does not");
+    let out = fx.survey(&fx.start(&flat));
+    assert_eq!(
+        roots(&out, "long-tests"),
+        None,
+        "zero production growth raises nothing"
+    );
+}
+
+#[test]
+fn test_lines_in_a_window_older_than_the_repository_count_every_line() {
+    let Some(fx) = Fixture::new(&test_lines_vocabulary("window = 90")) else {
+        return;
+    };
+    fx.write("core/Cargo.toml", "[package]\nname = \"core\"\n")
+        .write("core/src/lib.rs", &rust_source(10, 10));
+    let head = fx.commit("first");
+    let out = fx.survey(&fx.start(&head));
+    assert_eq!(
+        evidence(&out, "long-tests"),
+        serde_json::json!(["lang:rust: +10 net test lines, +10 net production lines in 90 days"])
+    );
+}
+
+#[test]
+fn test_lines_without_a_tests_touched_signal_are_unknown() {
+    let vocabulary = test_lines_vocabulary("").replace("signals.tests-touched", "signals.other");
+    let Some(fx) = Fixture::new(&vocabulary) else {
+        return;
+    };
+    fx.write("core/Cargo.toml", "[package]\nname = \"core\"\n")
+        .write("core/src/lib.rs", &rust_source(10, 100));
+    let head = fx.commit("crate");
+    let out = fx.survey(&fx.start(&head));
+    let reason = unknown_reason(&out, "long-tests").expect("no globs name the test files");
+    assert!(reason.contains("tests-touched"), "{reason}");
+    assert_eq!(unknown_reason(&out, "many-tests"), None);
+}
+
+#[test]
+fn test_lines_must_be_one_positive_threshold_on_a_count_health_signal() {
+    let good = "test_lines = { per_kloc_source = 1000 }";
+    for vocabulary in [
+        test_lines_vocabulary("").replace(good, "test_lines = 1000"),
+        test_lines_vocabulary("").replace(good, "test_lines = { per_kloc_source = 0 }"),
+        test_lines_vocabulary("").replace(good, "test_lines = { per_kloc = 1000 }"),
+        format!(
+            "[signals.x]\nkind = \"stack\"\nmeaning = \"m\"\ndetect = {{ files = [\"**/*.rs\"], {good} }}\n"
+        ),
+        format!(
+            "[signals.x]\nkind = \"health\"\nmeaning = \"m\"\ndetect = {{ files = [\"**/*.rs\"], window = 9, threshold = 2, {good} }}\n"
+        ),
+    ] {
+        let Some(fx) = Fixture::new(&vocabulary) else {
+            return;
+        };
+        fx.write("README.md", "x\n");
+        let head = fx.commit("first");
+        fx.tomlctl()
+            .args(["review", "run", "start", "--scope", SCOPE])
+            .args(["--command", "review", "--family", "code"])
+            .args(["--depth", "quick"])
+            .arg(format!("--base={head}"))
+            .arg("--builtin")
+            .arg(&fx.builtin)
+            .assert()
+            .failure()
+            .stderr(predicates::str::contains("detect.test_lines"));
+    }
+}

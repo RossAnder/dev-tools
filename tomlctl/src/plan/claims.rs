@@ -14,8 +14,23 @@ use crate::generated::canonical_path;
 
 const BACKLOG_STORE: &str = ".claude/backlog.toml";
 const INPUTS_STORE: &str = ".claude/inputs.toml";
+const OWNERS_STORE: &str = crate::concern_owners::STORE;
 const REGISTRY_STORE: &str = ".claude/active-flow.toml";
 const SIDECAR_SUFFIX: &str = ".sha256";
+
+/// Why `path` can name no file of the repo, to follow the path in a message,
+/// or `None` when it can: it is absolute or has a `..` segment.
+pub(crate) fn escapes(path: &str) -> Option<&'static str> {
+    let path = canonical_path(path);
+    let bytes = path.as_bytes();
+    let drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
+    if path.starts_with('/') || drive {
+        return Some("is absolute");
+    }
+    path.split('/')
+        .any(|segment| segment == "..")
+        .then_some("has a `..` segment")
+}
 
 /// Whether `entry` owns `path`: their canonical forms are equal, or the path's
 /// starts with the entry's followed by `/`. An empty entry owns nothing.
@@ -112,7 +127,7 @@ pub(crate) struct FlowPaths {
     pub(crate) store_dir: String,
     pub(crate) docs_dir: String,
     pub(crate) run_notes_dir: String,
-    /// The backlog, inputs, flow registry and flow review stores, each with its sidecar.
+    /// The backlog, inputs, owners, flow registry and flow review stores, each with its sidecar.
     pub(crate) exempt_stores: Vec<String>,
 }
 
@@ -122,6 +137,7 @@ impl FlowPaths {
         for store in [
             BACKLOG_STORE.to_string(),
             INPUTS_STORE.to_string(),
+            OWNERS_STORE.to_string(),
             REGISTRY_STORE.to_string(),
             format!(".claude/flows/{slug}/{}", crate::layout::REVIEW_STORE_FILE),
         ] {
@@ -227,6 +243,11 @@ mod tests {
             paths
                 .exempt_stores
                 .contains(&".claude/inputs.toml.sha256".to_string())
+        );
+        assert!(
+            paths
+                .exempt_stores
+                .contains(&".claude/owners.toml".to_string())
         );
     }
 }

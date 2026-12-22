@@ -349,6 +349,135 @@ fn a_rescheduled_finding_whose_new_task_is_gone_reopens() {
     assert!(f.get("apply_task_id").is_none(), "{f:?}");
 }
 
+/// A repository whose findings are all fixed by one committed task.
+fn all_fixed(findings: &[String]) -> Repo {
+    let ids: Vec<String> = (1..=findings.len()).map(|n| format!("F{n}")).collect();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    Repo::new(
+        findings,
+        &[task("fix-alpha", "done", "4f0c2aa")],
+        &[fixes("fix-alpha", &ids)],
+    )
+}
+
+fn owned(id: &str, extra: &str) -> String {
+    format!("{}{extra}", scheduled(id, TASKS_SLUG, "fix-alpha"))
+}
+
+const OWNERS_STORE: &str = ".claude/owners.toml";
+
+fn owner_rows(repo: &Repo) -> Vec<Value> {
+    let doc: Value =
+        toml::from_str(&fs::read_to_string(repo.root.join(OWNERS_STORE)).unwrap()).unwrap();
+    doc["owners"].as_array().unwrap().clone()
+}
+
+#[test]
+fn reconcile_appends_owner_from_the_finding() {
+    let cleanup = owned(
+        "F1",
+        "edit = \"call the shared parser\"\ndirection = \"add\"\n\
+         instances = [\"src/b.rs:12\", \"src/[id]/c.rs\", \"src/a.rs:40\"]\n\
+         owner = \"src/dates.rs\"\nowner_concern = \"ISO date parsing\"\n",
+    )
+    .replace("kind = \"defect\"", "kind = \"cleanup\"");
+    let repo = all_fixed(&[cleanup]);
+    let out = repo.reconcile();
+    assert_eq!(ids(&out, "resolved"), ["F1"], "{out}");
+    assert_eq!(
+        out["owners"],
+        serde_json::json!([{"finding": "F1", "id": "O1", "action": "added"}])
+    );
+    assert_eq!(out["owner_errors"], serde_json::json!([]));
+
+    let rows = owner_rows(&repo);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["concern"].as_str(), Some("ISO date parsing"));
+    assert_eq!(rows[0]["owner"].as_str(), Some("src/dates.rs"));
+    assert_eq!(
+        rows[0]["source"].as_str(),
+        Some(format!("{REVIEW_STORE} F1").as_str())
+    );
+    let paths: Vec<&str> = rows[0]["paths"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert_eq!(paths, ["src/a.rs", "src/b.rs", "src/[[]id[]]/c.rs"]);
+
+    let again = repo.reconcile();
+    assert_eq!(again["owners"], serde_json::json!([]), "{again}");
+}
+
+#[test]
+fn reconcile_appends_owner_once_per_concern() {
+    let repo = all_fixed(&[
+        owned(
+            "F1",
+            "owner = \"src/dates.rs\"\nowner_concern = \"ISO date parsing\"\n",
+        ),
+        owned(
+            "F2",
+            "owner = \"src/time.rs\"\nowner_concern = \"ISO date parsing\"\n",
+        ),
+    ]);
+    let out = repo.reconcile();
+    assert_eq!(
+        out["owners"],
+        serde_json::json!([
+            {"finding": "F1", "id": "O1", "action": "added"},
+            {"finding": "F2", "id": "O1", "action": "replaced"},
+        ])
+    );
+    let rows = owner_rows(&repo);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["owner"].as_str(), Some("src/time.rs"));
+}
+
+#[test]
+fn reconcile_appends_owner_under_the_summary_without_a_concern() {
+    let repo = all_fixed(&[owned("F1", "owner = \"src/dates.rs\"\n")]);
+    repo.reconcile();
+    let rows = owner_rows(&repo);
+    assert_eq!(rows[0]["concern"].as_str(), Some("alpha is off by one"));
+}
+
+#[test]
+fn reconcile_appends_owner_only_when_resolved_with_one() {
+    let repo = Repo::new(
+        &[
+            scheduled("F1", TASKS_SLUG, "fix-alpha"),
+            format!(
+                "{}owner = \"src/dates.rs\"\n",
+                scheduled("F2", TASKS_SLUG, "fix-beta")
+            ),
+        ],
+        &[
+            task("fix-alpha", "done", "4f0c2aa"),
+            task("fix-beta", "done", ""),
+        ],
+        &[fixes("fix-alpha", &["F1"]), fixes("fix-beta", &["F2"])],
+    );
+    let out = repo.reconcile();
+    assert_eq!(ids(&out, "resolved"), ["F1"], "{out}");
+    assert_eq!(ids(&out, "in_flight"), ["F2"], "{out}");
+    assert_eq!(out["owners"], serde_json::json!([]));
+    assert!(!repo.root.join(OWNERS_STORE).exists());
+}
+
+#[test]
+fn reconcile_appends_owner_or_reports_why_not() {
+    let repo = all_fixed(&[owned("F1", "owner = \"src/dates.rs\"\n")]);
+    fs::write(repo.root.join(OWNERS_STORE), "schema_version = 99\n").unwrap();
+    let out = repo.reconcile();
+    assert_eq!(ids(&out, "owner_errors"), ["F1"], "{out}");
+    let error = out["owner_errors"][0]["error"].as_str().unwrap();
+    assert!(error.contains("schema_version"), "{error}");
+    assert_eq!(out["owners"], serde_json::json!([]));
+    assert_eq!(text(&repo.finding("F1"), "status"), Some("resolved"));
+}
+
 #[test]
 fn a_retitled_task_is_followed_by_its_recorded_id() {
     let finding = format!(

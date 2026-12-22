@@ -97,10 +97,11 @@ fn single_kind_scope(lens: &Entry, scope: &ScopeView) -> bool {
         })
 }
 
-/// A matched lens a ceiling cut must first merge down for: a signal-tier
-/// lens, or a candidate whose signals hit.
-fn signal_matched(pick: &Pick) -> bool {
-    pick.tier == Tier::Signal || (pick.tier == Tier::Candidate && pick.hits > 0)
+/// A lens a ceiling cut must first merge down for: one the flow is owed, a
+/// signal-tier lens, or a candidate whose signals hit.
+fn matched(pick: &Pick) -> bool {
+    matches!(pick.tier, Tier::FlowBound | Tier::Signal)
+        || (pick.tier == Tier::Candidate && pick.hits > 0)
 }
 
 // ------------------------------------------------------------ bundling
@@ -378,7 +379,7 @@ pub(super) fn propose(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
             .is_ok()
     };
 
-    let picks = pick_lenses(&catalogue, run, &signals, &scope, &plus);
+    let picks = pick_lenses(&catalogue, run, &signals, &scope, &plus, flow_bound(target));
     let checks = pick_checks(&catalogue, family, &signals);
     let mut unselected: Vec<JsonValue> = Vec::new();
     let mut executors: Vec<&Pick> = Vec::new();
@@ -425,17 +426,18 @@ pub(super) fn propose(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
         }
     }
 
-    // Past the floor and forced tiers, the signal-matched lenses come first,
-    // the fewest scope files first, so a lens its signals point at narrowly
-    // is admitted before a broad one takes the room.
+    // Past the floor, forced and flow-bound tiers, the signal-matched lenses
+    // come first, the fewest scope files first, so a lens its signals point at
+    // narrowly is admitted before a broad one takes the room.
     judged.sort_by_cached_key(|l| {
         let rank = match l.pick.tier {
             Tier::Floor => 0,
             Tier::Forced => 1,
-            _ if signal_matched(l.pick) => 2,
-            _ => 3,
+            Tier::FlowBound => 2,
+            _ if matched(l.pick) => 3,
+            _ => 4,
         };
-        let files = if rank == 2 {
+        let files = if rank == 3 {
             l.slices
                 .iter()
                 .map(|s| Slice::of(s.clone(), &scope).files.len())
@@ -466,8 +468,7 @@ pub(super) fn propose(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
     // A matched judgement lens was cut for the ceiling; an unmatched
     // candidate is owed no room.
     let mut judgement_cut = false;
-    // Signal-matched lenses cut for the ceiling; while one stays cut, nothing
-    // repeats.
+    // Matched lenses cut for the ceiling; while one stays cut, nothing repeats.
     let mut matched_cut: BTreeSet<String> = BTreeSet::new();
     let mut context_free = 0;
     for l in &judged {
@@ -517,7 +518,7 @@ pub(super) fn propose(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
             let room = jroom.saturating_sub(cells.len());
             if added(&start) == 0 || (!stopped && added(&start) <= room) {
                 Some(start)
-            } else if signal_matched(pick) {
+            } else if matched(pick) {
                 let mut merged = start;
                 shrink(&mut merged, &JUDGEMENT_LADDER, &binds, &|s| {
                     added(s) <= room
@@ -538,7 +539,7 @@ pub(super) fn propose(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
             None => {
                 stopped |= pick.tier != Tier::Floor;
                 judgement_cut |= pick.accountable;
-                if signal_matched(pick) {
+                if matched(pick) {
                     matched_cut.insert(pick.lens.id.clone());
                 }
                 leave_out(&mut unselected, pick, "ceiling");
@@ -600,7 +601,7 @@ pub(super) fn propose(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
             bundle(&mut sweeps, pick, entries_of(&slices), max);
             shaped.entry(key).or_insert(slices);
         } else {
-            if signal_matched(pick) {
+            if matched(pick) {
                 matched_cut.insert(pick.lens.id.clone());
             }
             leave_out(&mut unselected, pick, "ceiling");

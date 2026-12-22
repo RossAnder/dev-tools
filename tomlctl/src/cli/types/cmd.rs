@@ -9,8 +9,8 @@ use crate::convert::ScalarType;
 use crate::sweep::{DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_HITS};
 
 use super::{
-    BacklogOp, FlowOp, InputsOp, ItemsOp, PlanOp, RawStoreArg, ReadIntegrityArgs, ReviewOp,
-    StampArgs, TasksOp, WriteIntegrityArgs,
+    BacklogOp, FlowOp, InputsOp, ItemsOp, OwnersOp, PlanOp, RawStoreArg, ReadIntegrityArgs,
+    ReviewOp, StampArgs, TasksOp, WriteIntegrityArgs,
 };
 
 // The CLI subcommand enums carry a lot of `Vec<String>` / nested-struct
@@ -200,6 +200,13 @@ pub(crate) enum Cmd {
     Inputs {
         #[command(subcommand)]
         op: InputsOp,
+    },
+
+    /// The owner record `.claude/owners.toml` — which file or directory holds
+    /// the one implementation of a concern, for later work to extend.
+    Owners {
+        #[command(subcommand)]
+        op: OwnersOp,
     },
 
     /// The review store over `.claude/flows/<slug>/review.toml` or

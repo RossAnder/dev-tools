@@ -56,6 +56,8 @@ Never supply `id`, `status`, `route`, `anchor`, `related`, `outcome`, `cell`, `r
 | `failure_scenario` | ≤600; the claim the verifier will try to refute (forms below) |
 | `fix` | ≤800; what to change, as far as it can be written when the row is blocked |
 | `fix_files` | optional, ≤8 repo-relative paths; every file the `fix` edits or creates beyond the finding's own anchor, test files included |
+| `owner` | optional, one repo-relative path; set it when the `fix` settles one home for duplicated logic or a duplicated fact, naming that home |
+| `owner_concern` | optional, ≤80, only with `owner`; a noun phrase for what the owner owns, such as `ISO date parsing` |
 | `effort` | `trivial` \| `small` \| `medium` \| `large` |
 | `counter` | ≤300; the `research-methods` Counter line — the one observation that would invalidate the finding |
 | `grade` | `high` \| `medium` \| `low`; the `research-methods` evidence grade |
@@ -76,9 +78,13 @@ Never supply `id`, `status`, `route`, `anchor`, `related`, `outcome`, `cell`, `r
 | `target_file` | optional; where the edit lands when that is not `file` |
 | `instances` | optional, ≤50 paths; every other site of the same pattern |
 | `fix_files` | optional, ≤8 repo-relative paths; every file the `edit` edits or creates beyond the anchor, `target_file` and `instances`, test files included |
+| `owner` | optional, one repo-relative path; set it when the `edit` settles one home for duplicated logic or a duplicated fact, naming that home |
+| `owner_concern` | optional, ≤80, only with `owner`; a noun phrase for what the owner owns, such as `ISO date parsing` |
 | `counter` | optional, ≤300 |
 
 `fix_files` is how the fix task scheduled from a finding gets every file it needs: a task holds only the finding's own files and the ones this field names, so a fix that also touches a test, a caller or a new file names each of them here.
+
+`owner` reaches the project's owner record once the fix is committed, keyed by `owner_concern`, or by the `summary` when that is empty. Findings about one concern merge into one entry only when they word it alike, so name the concern, not the defect.
 
 `review add` checks that `old` occurs within 20 lines of `line` — in `target_file` when given and existing, else in `file` — after normalising `\r\n` to `\n`. Re-read the anchor immediately before writing the row.
 

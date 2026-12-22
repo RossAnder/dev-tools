@@ -32,8 +32,10 @@ use super::schema::{
 };
 use super::show::{accept_json, means_json, premises_json};
 use super::{slug, store};
-use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs};
+use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs, write_integrity_opts};
+use crate::concern_owners::{self, NewOwner};
 use crate::errors::{ErrorKind, tagged_err};
+use crate::io::repo_or_cwd_root;
 use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
 
 /// Row fields `--set` reaches, in the order the refusal message lists them.
@@ -63,6 +65,19 @@ pub(crate) struct UpdateFields {
     pub(crate) milestone: Option<String>,
     pub(crate) task_ref: Option<String>,
     pub(crate) set: Vec<String>,
+}
+
+impl UpdateFields {
+    /// Every value given for the row's commit, as `commit` or as `--set commit=`.
+    fn commit_values(&self) -> impl Iterator<Item = &str> {
+        let set = self
+            .set
+            .iter()
+            .filter_map(|pair| pair.split_once('='))
+            .filter(|(key, _)| *key == "commit")
+            .map(|(_, value)| value);
+        self.commit.as_deref().into_iter().chain(set)
+    }
 }
 
 #[cfg(test)]
@@ -111,6 +126,50 @@ pub(crate) struct Outcome {
     pub(crate) id: u32,
     pub(crate) r#ref: String,
     pub(crate) changed: Vec<&'static str>,
+    /// What the row's file notes declare an owner of, when the patch stamped a
+    /// commit on a done row; empty otherwise.
+    owned: Vec<Owned>,
+}
+
+struct Owned {
+    concern: String,
+    file: String,
+}
+
+/// Records in the project's owner record what each stamped row of `outcomes`
+/// owns, returning the report rows of the entries written and of those refused.
+/// The stamps have landed by then, so no failure here is an error of the verb.
+pub(crate) fn record_owners(
+    slug: &str,
+    outcomes: &[Outcome],
+    integrity: &WriteIntegrityArgs,
+) -> (Vec<JsonValue>, Vec<JsonValue>) {
+    let (mut owners, mut errors) = (Vec::new(), Vec::new());
+    for outcome in outcomes {
+        for owned in &outcome.owned {
+            let entry = NewOwner {
+                concern: owned.concern.clone(),
+                owner: owned.file.clone(),
+                paths: Vec::new(),
+                source: format!("{slug} task {}", outcome.r#ref),
+            };
+            let appended = repo_or_cwd_root().and_then(|root| {
+                concern_owners::append(&root, &entry, write_integrity_opts(integrity))
+            });
+            match appended {
+                Ok(appended) => {
+                    let action = if appended.replaced {
+                        "replaced"
+                    } else {
+                        "added"
+                    };
+                    owners.push(json!({"task": outcome.id, "id": appended.id, "action": action}));
+                }
+                Err(e) => errors.push(json!({"task": outcome.id, "error": format!("{e:#}")})),
+            }
+        }
+    }
+    (owners, errors)
 }
 
 /// Patches every id in one write, returning each id's outcome in the order
@@ -145,18 +204,10 @@ fn verify_commits<'a>(
     path: &Path,
     patches: impl IntoIterator<Item = &'a UpdateFields>,
 ) -> Result<()> {
-    let mut values = BTreeSet::new();
-    for fields in patches {
-        values.extend(fields.commit.as_deref());
-        values.extend(
-            fields
-                .set
-                .iter()
-                .filter_map(|pair| pair.split_once('='))
-                .filter(|(key, _)| *key == "commit")
-                .map(|(_, value)| value),
-        );
-    }
+    let values: BTreeSet<&str> = patches
+        .into_iter()
+        .flat_map(UpdateFields::commit_values)
+        .collect();
     let dir = path
         .parent()
         .filter(|dir| !dir.as_os_str().is_empty())
@@ -554,7 +605,16 @@ fn apply(store: &mut Store, patches: &[Patch<'_>]) -> Result<Vec<Outcome>> {
                 deferred_edges = true;
             }
             let r#ref = row_of(store, id)?.r#ref.clone();
-            outcomes.push(Outcome { id, r#ref, changed });
+            let owned = match group.fields.commit_values().next() {
+                Some(_) => stamped_owners(store, id)?,
+                None => Vec::new(),
+            };
+            outcomes.push(Outcome {
+                id,
+                r#ref,
+                changed,
+                owned,
+            });
         }
     }
     if deferred_edges {
@@ -567,6 +627,26 @@ fn row_of(store: &Store, id: u32) -> Result<&TaskRow> {
     store
         .find(id)
         .ok_or_else(|| anyhow::anyhow!("task {id} vanished from the store during its update"))
+}
+
+/// What the row's file notes declare an owner of, or nothing unless the row is
+/// done and carries a commit.
+fn stamped_owners(store: &Store, id: u32) -> Result<Vec<Owned>> {
+    let row = row_of(store, id)?;
+    if row.status != Status::Done || row.commit.is_empty() {
+        return Ok(Vec::new());
+    }
+    Ok(store
+        .file_notes
+        .iter()
+        .filter(|note| note.r#ref == row.r#ref)
+        .filter_map(|note| {
+            Some(Owned {
+                concern: note.owned_concern()?.to_string(),
+                file: note.file.clone(),
+            })
+        })
+        .collect())
 }
 
 /// Replaces the row's spec fields `spec` supplies. A patch moving nothing leaves
