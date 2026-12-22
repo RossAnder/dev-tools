@@ -1590,6 +1590,11 @@ claim = "both callers append through concern_owners::append"
 check = "grep -q 'concern_owners::append' tomlctl/src/tasks/update.rs && grep -q 'concern_owners::append' tomlctl/src/review/reconcile.rs"
 at = "base"
 
+[specs.premises.probe]
+at = "4dcd3eceefa9ef0f66bf9830ae99aecf9f3396e1"
+neg_rc = 0
+verdict = "holds"
+
 [[specs]]
 ref = "match-a-glob-only-against-files-it-can-match"
 outcome = "A file entry touches a glob only when the glob matches it, and a folder entry still touches every glob that could match something beneath it, for generators and owner entries alike."
@@ -1621,6 +1626,11 @@ writes_build = true
 claim = "a double-star segment matches any entry"
 check = '''grep -q 'if \*pattern == "\*\*"' tomlctl/src/generated.rs'''
 at = "base"
+
+[specs.premises.probe]
+at = "4dcd3eceefa9ef0f66bf9830ae99aecf9f3396e1"
+neg_rc = 0
+verdict = "holds"
 
 [[specs.means]]
 text = "Name the new tests with glob_entry in their names."
@@ -1661,6 +1671,11 @@ claim = "the store writer calls the layout's first-write step"
 check = "grep -q 'crate::layout::stamp_if_fresh(path)' tomlctl/src/io.rs"
 at = "base"
 
+[specs.premises.probe]
+at = "4dcd3eceefa9ef0f66bf9830ae99aecf9f3396e1"
+neg_rc = 0
+verdict = "holds"
+
 [[specs.means]]
 text = "Name the new tests with exclude_refresh in their names."
 binding = "required"
@@ -1698,6 +1713,11 @@ claim = "the survey feeds git through a temporary file"
 check = "grep -q 'tempfile::tempfile' tomlctl/src/review/survey.rs"
 at = "base"
 
+[specs.premises.probe]
+at = "4dcd3eceefa9ef0f66bf9830ae99aecf9f3396e1"
+neg_rc = 0
+verdict = "holds"
+
 [[specs]]
 ref = "name-the-owner-store-flow_base-and-flow_at-where-the-docs-list-their-neighbours"
 outcome = "Each table and sentence that lists the stores, the finder's keys or the apply_when keys names the ones milestone A added."
@@ -1728,6 +1748,53 @@ writes_build = false
 claim = "the references do not list the owner store yet"
 check = "! grep -q 'owners' claude/skills/tomlctl/references/output-options.md"
 at = "base"
+
+[specs.premises.probe]
+at = "4dcd3eceefa9ef0f66bf9830ae99aecf9f3396e1"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "report-the-rewritten-exclude-block-in-migrate"
+outcome = "Migrating a local-mode clone whose exclude block is out of date lists the rewritten block among the steps done, and leaves the block with the current patterns."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change only where the exclude-block step sits in migrate(); its condition, error text and done line stay as they are.",
+    "The user's other lines in the exclude file are kept.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "xtask/src/migrate/apply.rs a_ready_repo_is_backed_up_migrated_verified_and_stamped, the test to model the new one on",
+    "xtask/src/migrate/classify.rs a_stale_local_mode_block_is_rewritten, how a test writes a stale block",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "migrating a repository seeded with an old review store, whose git config sets local mode and whose exclude file holds a stale block beside a line of the user's, reports the rewritten block, and the file keeps the user's line and no longer names an old directory"
+check = "cargo nextest run --manifest-path xtask/Cargo.toml -E 'test(local_exclude_block)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "migrate rewrites the exclude block through migrate_support"
+check = "grep -q 'migrate_support::rewrite_exclude_block(root)' xtask/src/migrate/apply.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "4dcd3eceefa9ef0f66bf9830ae99aecf9f3396e1"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.means]]
+text = "In migrate(), move the exclude-block step to just after the discard::apply call, ahead of the loop over v2_flows."
+binding = "required"
+detail = "No step before it creates a store, so the refresh in the store writer then finds the block current."
+
+[[specs.means]]
+text = "Name the new test with local_exclude_block in its name."
+binding = "required"
+detail = "The accept check selects it by that name."
 
 [[milestones]]
 id = "A"
@@ -1762,10 +1829,12 @@ id = "A-fixes"
 rationale = "What milestone A left loose is tidied before milestone B builds on it: one loop records owners, a glob touches only the files it can match, a local clone hides a store added later, git is fed its input in one way, and the references and the design doc name the new surface"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-xtask",
     "bash scripts/gate-stamp.sh run workspace-clippy",
     "bash scripts/gate-stamp.sh run dispatch-tests",
     "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
     "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast",
     "cargo xtask install",
 ]
 elaboration = "upfront"
@@ -1884,6 +1953,24 @@ old = ""
 new = "Name the owner store, flow_base and flow_at where the docs list their neighbours"
 actor = "orchestrator"
 reason = "user: fix the backlog items milestone A raised; B-7458e527, B-55faff33, B-a24b871f"
+
+[[changes]]
+at = 2026-12-22T20:27:16Z
+ref = "milestone:A-fixes"
+field = "gates"
+old = '["bash scripts/gate-stamp.sh run fmt-tomlctl","bash scripts/gate-stamp.sh run workspace-clippy","bash scripts/gate-stamp.sh run dispatch-tests","cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast","cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast","cargo xtask install"]'
+new = '["bash scripts/gate-stamp.sh run fmt-tomlctl","bash scripts/gate-stamp.sh run fmt-xtask","bash scripts/gate-stamp.sh run workspace-clippy","bash scripts/gate-stamp.sh run dispatch-tests","cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast","cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast","cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast","cargo xtask install"]'
+actor = "orchestrator"
+reason = "xtask links the exclude-block code task 28 changed, and no gate of the milestone ran its tests"
+
+[[changes]]
+at = 2026-12-22T20:27:16Z
+ref = "report-the-rewritten-exclude-block-in-migrate"
+field = "*"
+old = ""
+new = "Report the rewritten exclude block in migrate"
+actor = "orchestrator"
+reason = "task 28's note: migrate's first store write now refreshes the local-mode exclude block, so migrate's own rewrite finds it unchanged and leaves its line out of the report"
 
 [[items]]
 id = 1
@@ -2439,7 +2526,7 @@ id = 26
 ref = "record-owners-through-one-append-and-report-loop"
 title = "Record owners through one append-and-report loop"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A-fixes"
 files = [
     "tomlctl/src/concern_owners.rs",
@@ -2454,15 +2541,15 @@ needs = [
 coupling = []
 action = ""
 detail = "tasks::update::record_owners and review::reconcile::record_owners each append NewOwner entries one at a time through concern_owners::append, turn Appended.replaced into the word added or replaced, and collect an owners list and an owner_errors list. They differ only in the key that names where an entry came from: `task` with the row's numeric id, or `finding` with the finding's id string."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d1e6e850b9ca23304a9121ede7ef47533a1dcc4f"
 
 [[items]]
 id = 27
 ref = "match-a-glob-only-against-files-it-can-match"
 title = "Match a glob only against files it can match"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A-fixes"
 files = [
     "tomlctl/src/generated.rs",
@@ -2477,15 +2564,15 @@ needs = [
 coupling = []
 action = ""
 detail = "PathGlobs::touches in generated.rs reads every entry as a possible folder: folder_holds returns true at the first `**` segment, so schema/x.ts touches schema/**/*.json. The generators and the owner record both match through it."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d1e6e850b9ca23304a9121ede7ef47533a1dcc4f"
 
 [[items]]
 id = 28
 ref = "refresh-a-local-clones-exclude-block-when-a-store-is-created"
 title = "Refresh a local clone's exclude block when a store is created"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A-fixes"
 files = [
     "tomlctl/src/flow/tracking.rs",
@@ -2497,15 +2584,15 @@ needs = [1]
 coupling = []
 action = ""
 detail = "tracking::write_block runs only from `flow tracking --set` and from the migration, so a clone set to local before a store pattern existed never gains it. io::write_serialized_with_sidecar is the one place every store is written, and calls layout::stamp_if_fresh there for a similar first-write step."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d1e6e850b9ca23304a9121ede7ef47533a1dcc4f"
 
 [[items]]
 id = 29
 ref = "feed-git-its-input-through-one-function"
 title = "Feed git its input through one function"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A-fixes"
 files = [
     "tomlctl/src/git_stdin.rs",
@@ -2525,15 +2612,15 @@ needs = [
 coupling = []
 action = ""
 detail = "Six places run git with input on its stdin: git_stdin in gate/base.rs (thread), read_tree in review/survey.rs (temporary file), and spawns in plan/worktree.rs (thread), backlog/evidence_ops.rs (thread), flow/tracking.rs (inline) and plan/gate/list.rs (inline)."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d1e6e850b9ca23304a9121ede7ef47533a1dcc4f"
 
 [[items]]
 id = 30
 ref = "name-the-owner-store-flow_base-and-flow_at-where-the-docs-list-their-neighbours"
 title = "Name the owner store, flow_base and flow_at where the docs list their neighbours"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A-fixes"
 files = [
     "claude/skills/tomlctl/references/output-options.md",
@@ -2561,5 +2648,20 @@ detail = """
 5. review.md, the `finder` row of the role projection table: add that every cell but the context-free one carries `flow_base` on a flow's store, linking the Bounds section of review-runs.md.
 6. docs/design/review-system.md: add `flow_at` to the apply_when keys in the lens row of the entry-type table. In Selection order, say that after the floor and forced lenses come the lenses whose `flow_at` the run's depth reaches, on a code run bound to a flow that has a plan, then the signal-tier lenses. In Activation tiers, say what `flow_at` does and that an experimental lens is not picked by it.
 7. cli/types/shared.rs: add owners to the store list in the --raw-store help, and `owners list` beside `inputs list` in the strict_read doc comment."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "d1e6e850b9ca23304a9121ede7ef47533a1dcc4f"
+
+[[items]]
+id = 31
+ref = "report-the-rewritten-exclude-block-in-migrate"
+title = "Report the rewritten exclude block in migrate"
+effort = "S"
+status = "done"
+milestone = "A-fixes"
+files = ["xtask/src/migrate/apply.rs"]
+needs = [28]
+coupling = []
+action = ""
+detail = "tomlctl's store writer now brings a local clone's exclude block up to date on the write that creates a store (tomlctl/src/flow/tracking.rs, refresh_block_for_new_store). In migrate() of xtask/src/migrate/apply.rs the store writes (flow_review_store, tasks_store, scope_stores) run before the step that calls migrate_support::rewrite_exclude_block, so in a clone whose mode is local that step returns false and `rewrote the local-mode block of .git/info/exclude` is missing from the done list."
+agent = "plan-worker-lite"
+commit = "d1e6e850b9ca23304a9121ede7ef47533a1dcc4f"

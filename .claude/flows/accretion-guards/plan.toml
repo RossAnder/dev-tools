@@ -544,6 +544,60 @@ rest = "604540bf36221d89"
 rows = "dcaefddc881b9703"
 specs = "440c56f2fb6583c5"
 
+[[run]]
+step = "implement:A-fixes"
+workflow = "implement-milestone"
+args_hash = "c4b7ba3c02b80f01f08d666e2ff3fad4cd45967a64afcc3e0694ef20317c4670"
+run_id = "wf_5a40e45f-ad3"
+session = "173f3017-1b8b-4cc8-a49a-a6b4764ed3a2"
+started = 2026-12-22T20:22:13Z
+finished = 2026-12-22T20:26:32Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    26,
+    27,
+    28,
+    29,
+    30,
+]
+digest_at = 2026-12-22T20:21:55Z
+
+[run.store_digest]
+changes = "c61dc5b840c226f4"
+milestones = "d12c5c79948542a0"
+rest = "c73eb66bd82ab8cc"
+rows = "398dd65808ef2724"
+specs = "5c78e7f9d0d3ea34"
+
+[[run]]
+step = "implement:A-fixes"
+workflow = "implement-milestone"
+args_hash = "a4bde28dd358d820a731f3366230ac6c738da81edb2a2c8865b4d0baa7d35b6f"
+run_id = "wf_f2a0ea14-d8f"
+session = "173f3017-1b8b-4cc8-a49a-a6b4764ed3a2"
+started = 2026-12-22T20:27:24Z
+finished = 2026-12-22T20:28:05Z
+skip_reason = ""
+outcome = "ok"
+tasks = [31]
+digest_at = 2026-12-22T20:27:17Z
+
+[run.store_digest]
+changes = "44d8be8d623c857e"
+milestones = "5ce781e1fc75fcb8"
+rest = "c73eb66bd82ab8cc"
+rows = "3616f99a88393457"
+specs = "bc731068c002b070"
+
+[[run]]
+step = "checkpoint:A-fixes"
+run_id = ""
+session = "173f3017-1b8b-4cc8-a49a-a6b4764ed3a2"
+started = 2026-12-22T20:35:45Z
+finished = ""
+skip_reason = ""
+
 [[handover]]
 id = "H1"
 reason = "restart"
@@ -1246,6 +1300,263 @@ result = "pass"
 command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(owner_note)'"
 result = "pass"
 
+[[attempt]]
+task = 26
+run_id = "wf_5a40e45f-ad3"
+milestone = "A-fixes"
+status = "done"
+summary = "both verbs record owners through `concern_owners::record_each`"
+block = "present"
+files_touched = [
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/review/reconcile.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/concern_owners.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/reconcile.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/update.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -qE 'concern_owners::append|\.replaced' tomlctl/src/tasks/update.rs tomlctl/src/review/reconcile.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(reconcile_appends_owner) | test(owner_note)'"
+result = "pass"
+
+[[attempt]]
+task = 27
+run_id = "wf_5a40e45f-ad3"
+milestone = "A-fixes"
+status = "done"
+summary = "a file entry touches a glob only when the glob matches it; folder entries are unchanged"
+block = "present"
+files_touched = [
+    "tomlctl/src/generated.rs",
+    "tomlctl/src/concern_owners.rs",
+    "claude/skills/tomlctl/references/generated.md",
+    "claude/skills/tomlctl/references/owners.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/concern_owners.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/generated.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(glob_entry)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^generated::/) | test(/^concern_owners::/) | test(/^plan_view::/)'"
+result = "pass"
+
+[[attempt]]
+task = 28
+run_id = "wf_5a40e45f-ad3"
+milestone = "A-fixes"
+status = "done"
+summary = "the write that creates a covered store first brings a local clone's exclude block up to date"
+block = "present"
+files_touched = [
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/io.rs",
+    "tomlctl/tests/flow_tracking.rs",
+    "claude/skills/tomlctl/references/flow.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/flow/tracking.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/io.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/flow_tracking.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(exclude_refresh)'"
+result = "pass"
+
+[[attempt]]
+task = 29
+run_id = "wf_5a40e45f-ad3"
+milestone = "A-fixes"
+status = "done"
+summary = "all six places feed git through `git_stdin::output_with_input`"
+block = "present"
+files_touched = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/plan/worktree.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/backlog/evidence_ops.rs",
+    "tomlctl/src/plan/gate/list.rs",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "the shared function returns the result of the stdin write beside git's output, not the output alone"
+why = "three callers (plan/worktree.rs, flow/tracking.rs, plan/gate/list.rs) treat a failed write as a failure and two ignore it, so dropping it or raising it inside would change one group"
+means = ""
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/evidence_ops.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/flow/tracking.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/gate/base.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/git_stdin.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/lib.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/gate/list.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/worktree.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/survey.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """test "$(grep -rlF 'stdin(Stdio::piped())' tomlctl/src --include='*.rs')" = tomlctl/src/git_stdin.rs && ! grep -q 'tempfile::tempfile' tomlctl/src/review/survey.rs"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_base::/) | test(/^review_survey::/) | test(/^flow_tracking/) | test(evidence) | test(worktree)'"
+result = "pass"
+
+[[attempt]]
+task = 30
+run_id = "wf_5a40e45f-ad3"
+milestone = "A-fixes"
+status = "done"
+summary = "the store, finder-key and apply_when lists name the owner store, flow_base and flow_at"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/references/output-options.md",
+    "claude/skills/tomlctl/references/flow.md",
+    "claude/skills/tomlctl/references/write.md",
+    "claude/skills/tomlctl/references/review-runs.md",
+    "claude/skills/tomlctl/references/review.md",
+    "docs/design/review-system.md",
+    "tomlctl/src/cli/types/shared.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/shared.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "d=claude/skills/tomlctl/references; grep -q '^| `owners list` |' $d/output-options.md && grep -q '^| `tomlctl owners list` |' $d/flow.md && grep -q '^| `.claude/owners.toml` |' $d/write.md && grep -q 'claude/owners.toml' $d/review-runs.md && grep -q 'flow_base' $d/review.md"
+result = "pass"
+
+[[attempt.checks]]
+command = """test "$(grep -c 'flow_at' docs/design/review-system.md)" -ge 3 && grep -q 'raw-store' tomlctl/src/cli/types/shared.rs && grep -q 'owners' tomlctl/src/cli/types/shared.rs"""
+result = "pass"
+
+[[attempt]]
+task = 31
+run_id = "wf_f2a0ea14-d8f"
+milestone = "A-fixes"
+status = "done"
+summary = "migrate lists the rewritten exclude block for a local-mode clone"
+block = "present"
+files_touched = ["xtask/src/migrate/apply.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate/apply.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path xtask/Cargo.toml -E 'test(local_exclude_block)'"
+result = "pass"
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -1837,6 +2148,257 @@ command = "cargo xtask install"
 outcome = "pass"
 exit = 0
 duration_s = 335
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round]]
+milestone = "A-fixes"
+round = 0
+seq = 1
+at = 2026-12-22T20:34:24Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/concern_owners.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/reconcile.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/update.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''! grep -qE 'concern_owners::append|\.replaced' tomlctl/src/tasks/update.rs tomlctl/src/review/reconcile.rs'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(reconcile_appends_owner) | test(owner_note)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.053s] 11 tests run: 11 passed, 3881 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/flow/tracking.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/io.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/flow_tracking.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(exclude_refresh)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.026s] 5 tests run: 5 passed, 3887 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-xtask"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 10
+summary = "Summary [  10.249s] 3892 tests run: 3892 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 15
+summary = "Summary [   0.825s] 798 tests run: 798 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.060s] 63 tests run: 63 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(reconcile_appends_owner) | test(owner_note)'"
+outcome = "pass"
+duration_s = 0
+summary = "11 passed tests match test(~reconcile_appends_owner) | test(~owner_note)"
+failed_ids = []
+log = ""
+source = "accept:26:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(glob_entry)'"
+outcome = "pass"
+duration_s = 0
+summary = "3 passed tests match test(~glob_entry)"
+failed_ids = []
+log = ""
+source = "accept:27:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^generated::/) | test(/^concern_owners::/) | test(/^plan_view::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "79 passed tests match (test(/^generated::/) | test(/^concern_owners::/)) | test(/^plan_view::/)"
+failed_ids = []
+log = ""
+source = "accept:27:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(exclude_refresh)'"
+outcome = "pass"
+duration_s = 0
+summary = "5 passed tests match test(~exclude_refresh)"
+failed_ids = []
+log = ""
+source = "accept:28:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_base::/) | test(/^review_survey::/) | test(/^flow_tracking/) | test(evidence) | test(worktree)'"
+outcome = "pass"
+duration_s = 0
+summary = "133 passed tests match (((test(/^gate_base::/) | test(/^review_survey::/)) | test(/^flow_tracking/)) | test(~evidence)) | test(~worktree)"
+failed_ids = []
+log = ""
+source = "accept:29:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path xtask/Cargo.toml -E 'test(local_exclude_block)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(~local_exclude_block)"
+failed_ids = []
+log = ""
+source = "accept:31:0"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 327
 summary = ""
 failed_ids = []
 log = ""
