@@ -14,9 +14,13 @@ export const meta = {
 // Each entry carries `error`: the agent's thrown error, with status `error`,
 // and null otherwise.
 const SCRIPT_VERSION = '2'
-const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
+/*
+<!-- SHARED-BLOCK:workflow-milestone-id START -->
+*/
 const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
-const ESCALATION_CHARS = 2000
+/*
+<!-- SHARED-BLOCK:workflow-milestone-id END -->
+*/
 
 // An agent that wrote nothing returns `note` as an empty string.
 const RETURN_SCHEMA = {
@@ -31,15 +35,43 @@ const RETURN_SCHEMA = {
   additionalProperties: false,
 }
 
+/*
+<!-- SHARED-BLOCK:workflow-base START -->
+*/
+const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
+const ESCALATION_CHARS = 2000
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
+// RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
+const matches = (re, value) => typeof value === 'string' && re.test(value)
+const SUBJECT_CHARS = 60
+// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+const agentLabel = (id, subject) => {
+  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
+  if (!chars.length) return id
+  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
+  return [id, cut.join('')].join(' · ')
+}
+/*
+<!-- SHARED-BLOCK:workflow-base END -->
+*/
+/*
+<!-- SHARED-BLOCK:workflow-escalation START -->
+*/
+// `key` is the entry's field naming what the agent ran for, as `{ lens: id }`.
+const collectEscalation = (name, key, ret) => {
+  if (!ret || typeof ret.escalate !== 'string' || !ret.escalate.trim()) return
+  const text = ret.escalate.trim()
+  log(`${name} escalated: ${text}`)
+  escalations.push({ ...key, text: text.slice(0, ESCALATION_CHARS) })
+}
+/*
+<!-- SHARED-BLOCK:workflow-escalation END -->
+*/
 
 const a = args || {}
 const index = (reads) => ({ slug: a.slug || null, reads, errors, script_version: SCRIPT_VERSION, escalations })
-
-// RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
-const matches = (re, value) => typeof value === 'string' && re.test(value)
 
 const argProblems = () => {
   const problems = []
@@ -89,11 +121,17 @@ ${m.tasks.map(fetchLines).join('\n')}
 
 Read the milestone as a worker and write your note at that path, as your procedure says. If a file is already at that path, write nothing and return \`note\` as an empty string. Return only \`{unactionable, false_premises, note}\`.`
 
+/*
+<!-- SHARED-BLOCK:workflow-names-note START -->
+*/
 // `note` is compared by suffix because an agent may report the path it resolved.
 const namesNote = (returned, expected) => {
   const path = returned.replace(/\\/g, '/')
   return path === expected || path.endsWith(`/${expected}`)
 }
+/*
+<!-- SHARED-BLOCK:workflow-names-note END -->
+*/
 
 const toEntry = (m, ret) => {
   const expected = notePath(m.id)
@@ -117,6 +155,9 @@ const toEntry = (m, ret) => {
   return { id: m.id, status: 'ok', ...counts, note: expected, error: null }
 }
 
+/*
+<!-- SHARED-BLOCK:workflow-caught START -->
+*/
 // The schema forbids extra keys, so a real return never carries `thrown`.
 const caught = async (run) => {
   try {
@@ -125,22 +166,20 @@ const caught = async (run) => {
     return { thrown: String((e && e.message) || e) }
   }
 }
+/*
+<!-- SHARED-BLOCK:workflow-caught END -->
+*/
 
+phase('plan cold read')
 phase('Cold read')
 // Each thunk catches its own throw so the entry can name it; an uncaught one would resolve to null.
 const returns = await parallel(a.milestones.map((m) => () => caught(() => agent(milestonePrompt(m), {
   agentType: 'plan-cold-reader',
   schema: RETURN_SCHEMA,
-  label: `milestone ${m.id}`,
+  label: agentLabel(`milestone ${m.id}`, `${m.tasks.length} task${m.tasks.length === 1 ? '' : 's'}`),
   phase: 'Cold read',
 }))))
 
-a.milestones.forEach((m, i) => {
-  const raw = returns[i] && returns[i].escalate
-  if (typeof raw !== 'string' || !raw.trim()) return
-  const text = raw.trim()
-  log(`milestone ${m.id} escalated: ${text}`)
-  escalations.push({ milestone: m.id, text: text.length > ESCALATION_CHARS ? text.slice(0, ESCALATION_CHARS) : text })
-})
+a.milestones.forEach((m, i) => collectEscalation(`milestone ${m.id}`, { milestone: m.id }, returns[i]))
 
 return index(a.milestones.map((m, i) => toEntry(m, returns[i])))

@@ -313,6 +313,8 @@ pub(crate) const FEATURES: &[&str] = &[
     "survey_test_lines",
     "launch_conflicts",
     "tasks_owner_notes",
+    // `plan next` naming the duplicate check owed before a milestone's gate.
+    "plan_next_duplicates",
 ];
 
 /// User-facing top-level subcommand names, as they appear in

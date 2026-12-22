@@ -6,6 +6,7 @@ mode = "judgement"
 produces = ["defect", "cleanup", "advisory"]
 owns = ["criteria-fidelity", "decision-fidelity"]
 activation = "opt-in"
+apply_when = { flow_at = "quick" }
 slice = "whole-scope"
 methods = ["trace"]
 +++

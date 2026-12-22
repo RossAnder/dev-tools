@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { findWorkflow, listWorkflows, runWorkflow } from '../extensions/claude-compat/workflow-host.ts'
+import { displayName, findWorkflow, listWorkflows, runWorkflow } from '../extensions/claude-compat/workflow-host.ts'
 import { jsonInText, schemaProblems } from '../extensions/claude-compat/structured.ts'
 
 const host = (respond) => {
@@ -32,13 +32,13 @@ test('every saved workflow is found by name', () => {
 
 test('plan-investigate runs one agent per lens and returns its index', async () => {
   const h = host((prompt, opts) => {
-    const id = opts.label.split(' ')[1]
+    const id = opts.label.match(/^lens ([a-z]+)/)[1]
     return { id, verdict: 'answered', note: `docs/flows/demo/notes/${id}.md` }
   })
   const index = await runWorkflow('plan-investigate', { slug: 'demo', lenses: [{ id: 'a', question: 'q1' }, { id: 'b', question: 'q2' }] }, h.hooks, tmpdir())
   assert.deepEqual(index.notes.map((n) => [n.id, n.status]), [['a', 'ok'], ['b', 'ok']])
   assert.deepEqual(index.errors, [])
-  assert.deepEqual(h.phases, ['Investigate'])
+  assert.match(h.phases[0], /investigate/i)
   assert.equal(h.calls[0].opts.agentType, 'plan-investigator')
   assert.equal(h.calls[0].opts.schema.type, 'object')
   // The result crosses out of the vm context as plain data.
@@ -54,7 +54,7 @@ test('refused args launch no agent and still return an index', async () => {
 
 test('a thrown agent and a null return become entries, not a rejected run', async () => {
   const h = host((prompt, opts) => {
-    if (opts.label === 'lens a') throw new Error('boom')
+    if (/^lens a\b/.test(opts.label)) throw new Error('boom')
     return null
   })
   const index = await runWorkflow('plan-investigate', { slug: 'demo', lenses: [{ id: 'a', question: 'q' }, { id: 'b', question: 'q' }] }, h.hooks, tmpdir())
@@ -88,6 +88,30 @@ return args.n + 1
   assert.equal(out.hasProcess, 'undefined')
   assert.deepEqual(h.logs, ['inner ran'])
   await assert.rejects(runWorkflow('nope', {}, h.hooks, cwd), /unknown workflow/)
+})
+
+test('stage: a run is shown under its first phase title, and by file name without one', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'wf-stage-'))
+  const dir = join(cwd, '.claude', 'workflows')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'staged.js'), `export const meta = { name: 'staged' }
+await agent('before', {})
+phase('implement ' + args.milestone)
+await agent('after', {})
+phase('Run')
+await agent('later', {})
+`)
+  writeFileSync(join(dir, 'silent.js'), `export const meta = { name: 'silent' }
+await agent('only', {})
+`)
+  const shownAtEachAgent = async (name) => {
+    const shown = []
+    const h = host(() => { shown.push(displayName(name, h.phases[0])) })
+    await runWorkflow(name, { milestone: 'B' }, h.hooks, cwd)
+    return shown
+  }
+  assert.deepEqual(await shownAtEachAgent('staged'), ['staged', 'implement B', 'implement B'])
+  assert.deepEqual(await shownAtEachAgent('silent'), ['silent'])
 })
 
 test('schemaProblems covers the keywords the scripts use', () => {

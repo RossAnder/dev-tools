@@ -44,6 +44,10 @@ export function listWorkflows(cwd: string): string[] {
 	return [...new Set(names)].sort();
 }
 
+/** The text a run is shown under: the first phase title its script announced, its file name until then.
+ * Display only; the file name and run id stay the run's keys. */
+export const displayName = (name: string, firstPhase?: string): string => firstPhase || name;
+
 const settle = async (run: () => unknown) => {
 	try {
 		return await run();

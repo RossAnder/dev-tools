@@ -7,7 +7,9 @@ argument-hint: '[<flow slug>] [--depth quick|standard|deep] [--probe "<question>
 
 Reviews a flow's plan against the codebase with coverage composed for this plan: floor plan lenses, a dry run per task, the whole-plan `plan-checks` cell, and whatever lenses and probes the plan's signals call for. The plan is the flow's records: `.claude/flows/<slug>/plan.toml`, its task store, and `docs/flows/<slug>/brief.md` with its `design/*.md`. Every defect and cleanup finding is verified before it is offered back, and accepted findings are applied to those records by tier.
 
-Invoke the `review-engine` skill before anything else and run its stages in order. It owns the pipeline: pre-flight, run start, survey, compose, waves, resolve and digest, audit, triage and close, the steering flags and the depth envelopes. The procedure for the plan family is the engine's `references/plan-flow.md`; this file adds only the stage 0 bind, the fallback compose rules, the stage 7 presentation and the stage 8 close below. Where it says nothing, the engine's text stands.
+Before anything else, invoke the `flow-preflight` skill and run its `review-plan` row. Any failure it reports stops the command.
+
+Then invoke the `review-engine` skill and run its stages in order. It owns the pipeline: run start, survey, compose, waves, resolve and digest, audit, triage and close, the steering flags and the depth envelopes. The procedure for the plan family is the engine's `references/plan-flow.md`; this file adds only the stage 0 bind, the fallback compose rules, the stage 7 presentation and the stage 8 close below. Where it says nothing, the engine's text stands.
 
 ## Bindings
 
@@ -19,9 +21,7 @@ Invoke the `review-engine` skill before anything else and run its stages in orde
 | scope | `docs/flows/<slug>/brief.md` plus every `docs/flows/<slug>/design/*.md` |
 | depth | `--depth`, default `standard` |
 
-## Stage 0 — pre-flight
-
-Invoke the `tomlctl` skill before the first `tomlctl` call. Invoke the `dialogue` skill before the first question or report to the user: it is the rule for every question and report of the run, triage and the close included, and where the engine's text differs on how to ask or report, it wins.
+## Stage 0 — bind the flow
 
 **Bind the flow.** The argument is a flow slug; `--flow <slug>` is the same argument. In place of the engine's stage 0 resolve call, make one of these:
 
@@ -37,7 +37,7 @@ The first when a slug was given, the second otherwise. When the output's `resolv
 
 This command never runs flow-less: a run with no plan flow bound has nothing to review.
 
-**Then run `plan-flow.md` section 1** for the capability check, the `plan stage` read and the settling of any unfinished plan-family review run by section 13. On `approved`, `running` or `done`, section 12 governs every edit this run makes. The engine's stage 0 listing of parked advisory and open blocked findings still runs.
+**Then run `plan-flow.md` section 1** for the `plan stage` read and the settling of any unfinished plan-family review run by section 13. On `approved`, `running` or `done`, section 12 governs every edit this run makes. The engine's stage 0 listing of parked advisory and open blocked findings still runs.
 
 ## Stages 1 to 6
 

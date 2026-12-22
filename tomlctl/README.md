@@ -294,7 +294,8 @@ downstream flow-command templates can feature-gate at boot without parsing
                "ui_describe", "relative_transcripts", "audit_read_paths",
                "agents_guard", "owners", "finding_owner",
                "plan_spec_no_precedent", "review_flow_at", "review_flow_base",
-               "survey_test_lines", "launch_conflicts", "tasks_owner_notes"],
+               "survey_test_lines", "launch_conflicts", "tasks_owner_notes",
+               "plan_next_duplicates"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "capabilities", "flow", "json",
                   "backlog", "tasks", "agents", "inputs", "owners",
@@ -580,3 +581,4 @@ Feature meanings:
 | `survey_test_lines` | a health signal's `test_lines` detect key also raises it on test lines per 1000 production lines |
 | `launch_conflicts` | each task `plan emit launch-args` prints carries its `title` and the ids of the dispatched tasks whose files overlap its own (`conflicts`) |
 | `tasks_owner_notes` | `tasks update` stamping a done row's commit records an owner for each file noted `(owns: <concern>)` |
+| `plan_next_duplicates` | `plan next` names the step `duplicates` once, before the first gate run of a milestone of more than one task, until a `duplicates:<id>` run is finished or skipped |

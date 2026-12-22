@@ -18,11 +18,11 @@ Holding only what its implementer will hold, can each task in this slice be carr
 
 ## Owns
 
-`executor-decisions` — a choice the task leaves to whoever executes it that the task, its spec and the decisions, contracts and design sections bound to it do not settle: a name, a signature, a field or enum value, an error shape, an ordering, a default, an architectural placement, or a sentence with two readings that lead to different code.
+`executor-decisions` — a choice the task leaves to whoever executes it that the task, its spec and the decisions, contracts and design sections bound to it do not settle: a name, a signature, a field or enum value, an error shape, an ordering, a default, an architectural placement, or a sentence with two readings that lead to different code, or where a capability lives that another task of the milestone needs too, when no earlier task builds it.
 
 `files-parity` — a mismatch between the files the task's work creates, edits or deletes and its `files`: an edit target the action, detail or accept checks name that `files` omits, a listed file the work never touches, a file marked new that already exists, or a file a task with no dependency path to this one also edits.
 
-`runnable-acceptance` — an accept check that cannot run as the executor will type it, or cannot fail: a path that will not exist after the task, a flag the tool does not take, a test name the task does not create, a `forward` check that already passes today, a `falsifier` that does not hold on the current tree.
+`runnable-acceptance` — an accept check that cannot run as the executor will type it, or cannot fail: a path that will not exist after the task, a flag the tool does not take, a test name the task does not create, a `forward` check that already passes today, a `falsifier` that does not hold on the current tree, or the lack of any entry that fails while the symbol or file a replacing task retires is still there.
 
 `task-sizing` — a task whose dry run spans clearly more than its effort tag, that could not land in one focused session, or whose file count is far beyond what one focused session can hold without the parts being inseparable.
 
@@ -39,18 +39,20 @@ Run the `dry-run` method once per task in the slice, from the context an impleme
 - Every claim the task makes about current code that the step depends on — a signature, a file's location, a type's fields, what a command prints, which caller exists — is checked at its `file:line` before the step is judged. A false premise that breaks the step is a finding here; a confirmed one is a coverage-note line.
 - A task that only works with context its implementer does not receive — what `plan view --for worker` withholds: another task's row or spec, the planner's notes under `docs/flows/<slug>/notes/`, a decision, contract or design section not bound to the task — when its detail does not name that record or file.
 - Size: compare the dry run's breadth with the effort tag and with what one worker can carry in one session. Name the split when you flag one: which files and which steps go in each part.
+- Two or more tasks of one milestone that each need the same capability, such as the same helper, parser or lookup, with no earlier task that builds it for the others to need: each will write its own. The worker view shows one task, so list the milestone's others with `tomlctl tasks list --slug <slug> --where milestone=<id> --select id,title,files --lines`, and open the ones that could need the same thing with `tomlctl tasks show <n> --slug <slug> --with spec`, whether or not they are in the slice. It is an executor decision, filed on the later task, naming the others.
+- A task whose outcome replaces existing behaviour with no accept entry that fails while the replaced symbol or file is still there: the old path will stand beside the new one.
 
 ## Does not flag
 
 - Confirmations: a task that dry-runs clean, a premise that holds and an accept check that probes healthy are coverage-note lines, never rows.
 - Decisions the records bound to the task settle — its decisions, contracts and design sections — even when the task does not restate them; the implementer receives them in its view.
 - Implementation detail any competent executor resolves the same way from the surrounding code's idiom; a decision is a finding only when two reasonable executors would diverge on something that matters.
-- Whole-plan concerns: missing or wrong dependency edges and milestone coherence (plan-dependencies), goal coverage, plan-wide alignment, enumeration drift and unmentioned consumers (plan-grounding), and cross-task accept-check contradictions or the whole-plan two-control sweep (the plan-checks cell). A single task's own `files` and accept checks stay here.
+- Whole-plan concerns: missing or wrong dependency edges and milestone coherence (plan-dependencies), goal coverage, plan-wide alignment, enumeration drift and unmentioned consumers (plan-grounding), and cross-task accept-check contradictions or the whole-plan two-control sweep (the plan-checks cell). A single task's own `files` and accept checks stay here, and so does a capability two tasks of one milestone would each build.
 - Line-number drift in a citation the task does not depend on to act; that is plan-grounding's alignment sweep.
 - A task's design choice the plan records as deliberate; raise it as advisory with `angle = challenge` if it still seems wrong.
 - Speculative failures with no step of the dry run that produces them, and style-only preferences about how a task is worded.
 - Effort tags that are off by one step but still land in one session.
-- Tasks outside the cell's slice, and anything the `STORE CHECK` fence already reports.
+- Tasks outside the cell's slice, read only to compare them with one inside it, and anything the `STORE CHECK` fence already reports.
 
 ## Edit forms
 

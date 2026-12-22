@@ -98,7 +98,7 @@ id = 2
 [record.spec]
 [[record.spec.accept]]
 behaviour = "fetch calls the guard"
-check = "grep -q 'retry::guard(' src/a.rs"
+check = "grep -q 'backoff::guard(' src/a.rs"
 kind = "forward"
 writes_build = false
 [[record.spec.accept]]

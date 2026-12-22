@@ -72,29 +72,23 @@ A compaction keeps this skill's text but drops every reference you had read: aft
 
 ### Stage 0 — Pre-flight
 
-1. Invoke the `dialogue` skill and the `tomlctl` skill before the first `tomlctl` call. The first holds the rule for every question and report in the run. The `tomlctl` skill's guidance canon holds here: tomlctl output is never piped into a text tool (`--select`, `--get`, `--limit` and `--max-chars` trim it at the source), never redirected with `2>/dev/null`, and payloads are staged as files rather than fed through heredocs.
-2. Check the installed binary carries the review group:
+The carrier's pre-flight has already loaded the `tomlctl` and `dialogue` skills and checked the installed binary, by its row of the `flow-preflight` skill. The `tomlctl` skill's guidance canon holds for the whole run: tomlctl output is never piped into a text tool (`--select`, `--get`, `--limit` and `--max-chars` trim it at the source), never redirected with `2>/dev/null`, and payloads are staged as files rather than fed through heredocs.
 
-   ```bash
-   tomlctl capabilities --require review_add,review_survey,review_catalogue,review_run_head,review_run_show,review_ruled_out,review_same_as_link,review_blocked_on,review_settle,review_triage_answer,review_schedule,review_reconcile,review_anchor,review_reproduce,review_stats_apply,review_digest_with,review_propose_kinds,review_plan_ceiling,review_escalations,tasks_show_ref,review_same_as_advisory,capabilities_require,review_converted_from,review_apply_picks,review_flow_bounds,review_unreviewed,backlog_check_batch
-   ```
-
-   It prints `{"ok":true}` when every name is present. When it exits 1 it names each missing feature: halt, telling the user to run `cargo xtask install tomlctl` in the dev-tools checkout and restart. A binary older than `--require` refuses the flag itself, which halts the same way.
-3. Resolve the flow with one call:
+1. Resolve the flow with one call:
 
    ```bash
    tomlctl flow resolve [--flow <slug>] [--path <p>]... --branch "$(git branch --show-current)"
    ```
 
    With no argument, pass only `--branch`. A `--flow <slug>` argument passes `--flow <slug>`, and each path in the scope passes one `--path <p>`. When the output's `resolved` is `true`, bind its top-level `slug` and use `--slug <slug>`; when it is `false`, no flow is bound, and you derive `<scope>` by the flow-less rule above and use `--scope <scope>`. A non-zero exit, which an explicit `--flow` naming no flow gives, stops the run with the error the call printed; it never falls back to a flow-less scope. Implicit resolution skips a complete flow, but an explicit `--flow` on a closed flow still binds it. A review run skips the user-inputs sweep.
-4. List what earlier runs left without a landing place — parked advisory, and open findings still blocked, grouped by what they are blocked on — and report both in the run's opening lines, so the user sees them before new findings arrive:
+2. List what earlier runs left without a landing place — parked advisory, and open findings still blocked, grouped by what they are blocked on — and report both in the run's opening lines, so the user sees them before new findings arrive:
 
    ```bash
    tomlctl review list --slug <slug> --status parked
    tomlctl review list --slug <slug> --status open --blocked-on any
    ```
 
-5. **Plan family only.** `references/plan-flow.md` takes over from here.
+3. **Plan family only.** `references/plan-flow.md` takes over from here.
 
 ### Stage 1 — Run start
 
@@ -156,14 +150,14 @@ Workflow({
     depth: "<depth>",
     pack_path: "<run-dir>/pack.md",
     mechanical_lenses: ["hygiene", "ripple"],
-    cells: [ { id: "C1", agentType: "review-finder" } ],
+    cells: [ { id: "C1", agentType: "review-finder", lenses: ["correctness", "type-design"] } ],
     schemas: { cell_return: <cell-return schema>, verdict_return: <verdict-return schema> }
   }
 })
 ```
 
 - `store` is `{ scope: "<scope>" }` for a flow-less store, and `ledger_line` is then omitted.
-- `cells` lists this wave's cells only, each with the `agent` the composed map gave it.
+- `cells` lists this wave's cells only, each with the `agent` the composed map gave it and, as `lenses`, the `concerns` `review plan` printed for it, which the agent's label shows.
 - `mechanical_lenses` is the ids of the catalogue's `mode = "mechanical"` lenses that are not disabled, read once per run with `tomlctl review catalogue --family <family> --rows entries --where type=lens --where mode=mechanical --where disabled=false --select id --lines`; a checker may refute a cleanup row a sweeper did not write only when its lens is one of them.
 - After the launch reports `async_launched`, end your turn. Resume on the task notification.
 

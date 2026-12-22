@@ -1,9 +1,6 @@
 // Runs the saved Workflow scripts review-pipeline.js, plan-review.js,
 // plan-investigate.js, plan-prove.js and implement-milestone.js under
-// stubbed runtime globals. A script's top-level
-// `return` makes it unimportable as a module, so each is loaded as the body of an
-// AsyncFunction whose parameters are the globals, and its `return` becomes the
-// value that function resolves to.
+// stubbed runtime globals.
 //
 // Stub semantics, matching the Workflow runtime's documented behaviour:
 // - `agent(prompt, opts)` returns the canned object a test's responder picks by
@@ -21,29 +18,14 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const WORKFLOWS = join(dirname(fileURLToPath(import.meta.url)), '..')
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
-const GLOBALS = ['args', 'agent', 'parallel', 'pipeline', 'phase', 'log', 'workflow']
-
-const load = (file) => {
-  const source = readFileSync(join(WORKFLOWS, file), 'utf8')
-  const meta = /^export const meta\b/m
-  assert.match(source, meta, `${file} must open its meta with \`export const meta\``)
-  const body = source.replace(meta, 'const meta')
-  assert.doesNotMatch(body, /^export\b/m, `${file} exports something besides meta, which this loader cannot strip`)
-  return new AsyncFunction(...GLOBALS, body)
-}
+import { load } from './load.mjs'
 
 const SCRIPTS = {
-  'review-pipeline': load('review-pipeline.js'),
-  'plan-review': load('plan-review.js'),
-  'implement-milestone': load('implement-milestone.js'),
-  'plan-investigate': load('plan-investigate.js'),
-  'plan-prove': load('plan-prove.js'),
+  'review-pipeline': load('review-pipeline.js').script,
+  'plan-review': load('plan-review.js').script,
+  'implement-milestone': load('implement-milestone.js').script,
+  'plan-investigate': load('plan-investigate.js').script,
+  'plan-prove': load('plan-prove.js').script,
 }
 
 const settle = async (run) => {
@@ -369,7 +351,7 @@ test('plan-investigate: an escalate is trimmed and capped, a blank one dropped, 
 test('plan-prove: an escalate is trimmed and capped, a blank one dropped, and escalations sits last', async () => {
   const escalates = { A: 'q'.repeat(2500), B: '   ' }
   const rt = runtime((prompt, opts) => {
-    const id = opts.label.replace(/^milestone /, '')
+    const id = opts.label.split(' ')[1]
     const ret = { unactionable: 0, false_premises: 0, note: lineOf(prompt, 'note') }
     return id in escalates ? { ...ret, escalate: escalates[id] } : ret
   })
@@ -417,7 +399,7 @@ test('plan-review: an id the reverify batch omits counts as unverified', async (
 })
 
 const milestoneArgs = (tasks, extra) => ({ slug: 'demo', milestone: 'D', root: '/repo', tasks, ...extra })
-const task = (id, files, fields) => ({ id, executor: 'lite', needs: [], files, ...fields })
+const task = (id, files, fields) => ({ id, executor: 'lite', needs: [], files, conflicts: [], ...fields })
 const workerReturn = (id, status = 'done', extra) => ({
   task: id,
   status,
@@ -490,65 +472,72 @@ test('implement-milestone: an after task is blocked when its target fails', asyn
   assert.deepEqual(out.tasks.map((t) => [t.id, t.status]), [[1, 'failed'], [2, 'blocked']])
 })
 
-test('implement-milestone: two tasks sharing a file are never in flight together', async () => {
+test('conflicts: two tasks naming each other are never in flight together', async () => {
   const rt = runtime(null, { deferred: true })
-  // One file, spelled with a different case and separator.
+  // Every task holds its own file, so only `conflicts` can keep 1 and 2 apart.
   const done = rt.run('implement-milestone', milestoneArgs([
-    task(1, ['src/Lib.rs']),
-    task(2, ['src\\lib.rs', 'b.rs']),
+    task(1, ['a.rs'], { conflicts: [2] }),
+    task(2, ['b.rs'], { conflicts: [1] }),
     task(3, ['c.rs']),
   ]))
-  const overlap = () => assert.ok(!(inFlight(rt).includes(1) && inFlight(rt).includes(2)), 'tasks 1 and 2 overlap')
   await tick()
-  overlap()
   assert.deepEqual(started(rt), [1, 3])
   await finish(rt, 3)
-  overlap()
   assert.deepEqual(inFlight(rt), [1])
   await finish(rt, 1)
-  overlap()
   assert.deepEqual(inFlight(rt), [2])
   await finish(rt, 2)
   const out = await done
   assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done', 'done'])
 })
 
-test('implement-milestone: a folder task and a task holding a file under it are never in flight together', async () => {
+test('conflicts: a task waits until every running task that names it has returned', async () => {
   const rt = runtime(null, { deferred: true })
-  // The folder is spelled with a trailing slash, a leading ./ and another case.
   const done = rt.run('implement-milestone', milestoneArgs([
-    task(1, ['./Packages/']),
-    task(2, ['packages/a.ts']),
-    task(3, ['packagesX/b.ts']),
+    task(1, ['a.rs'], { conflicts: [3] }),
+    task(2, ['b.rs'], { conflicts: [3] }),
+    task(3, ['c.rs'], { conflicts: [1, 2] }),
   ]))
-  const overlap = () => assert.ok(!(inFlight(rt).includes(1) && inFlight(rt).includes(2)), 'tasks 1 and 2 overlap')
   await tick()
-  overlap()
-  assert.deepEqual(started(rt), [1, 3])
+  assert.deepEqual(started(rt), [1, 2])
   await finish(rt, 1)
-  overlap()
-  assert.deepEqual(inFlight(rt).sort(), [2, 3])
+  assert.deepEqual(inFlight(rt), [2])
   await finish(rt, 2)
+  assert.deepEqual(inFlight(rt), [3])
   await finish(rt, 3)
-  const out = await done
-  assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done', 'done'])
+  await done
 })
 
-test('implement-milestone: a file task holds back a later folder task over it', async () => {
+test('conflicts: two tasks with empty lists run together whatever their files', async () => {
   const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-milestone', milestoneArgs([
-    task(1, ['packages/a.ts']),
-    task(2, ['packages']),
-    task(3, ['packagesX']),
-  ]))
+  const done = rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['a.rs'])]))
   await tick()
-  assert.deepEqual(started(rt), [1, 3])
+  assert.deepEqual(inFlight(rt), [1, 2])
   await finish(rt, 1)
-  assert.deepEqual(inFlight(rt).sort(), [2, 3])
-  await finish(rt, 3)
   await finish(rt, 2)
-  const out = await done
-  assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'done', 'done'])
+  await done
+})
+
+test('conflicts: a launch whose tasks carry no conflicts key is refused, naming the install command', async () => {
+  const rt = runtime(() => { throw new Error('no agent should start') })
+  const out = await rt.run('implement-milestone', milestoneArgs([
+    task(1, ['a.rs'], { conflicts: undefined }),
+    task(2, ['b.rs'], { conflicts: undefined }),
+  ]))
+  assert.deepEqual(rt.calls, [])
+  assert.deepEqual(out.tasks, [])
+  assert.equal(out.errors.length, 2)
+  assert.match(out.errors[0], /^no conflicts key on task 1, task 2: .*`cargo xtask install tomlctl`/)
+  assert.equal(out.errors.at(-1), 'no agent launched')
+})
+
+test('conflicts: a malformed list refuses the launch', async () => {
+  for (const bad of ['2', null, [9], ['2']]) {
+    const rt = runtime(() => { throw new Error('no agent should start') })
+    const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs'], { conflicts: bad }), task(2, ['b.rs'])]))
+    assert.deepEqual(rt.calls, [], `conflicts ${JSON.stringify(bad)}`)
+    assert.ok(out.errors.some((e) => e.startsWith('task 1: conflicts ')), `conflicts ${JSON.stringify(bad)}`)
+  }
 })
 
 test('implement-milestone: needs_files reaches the index', async () => {
@@ -562,7 +551,7 @@ test('implement-milestone: needs_files reaches the index', async () => {
   assert.deepEqual(out.tasks[1].needs_files, [])
   assert.equal(out.tasks[0].error, null)
   assert.deepEqual(out.errors, [])
-  assert.deepEqual(rt.phases, ['Run'])
+  assert.deepEqual(rt.phases, ['implement D', 'Run'])
 })
 
 test('implement-milestone: a malformed needs_files is dropped and reported, the status kept', async () => {
@@ -623,8 +612,8 @@ test('implement-milestone: without max_compile_parallel, every ready file-disjoi
   const ids = Array.from({ length: 12 }, (_, i) => i + 1)
   const rt = runtime(null, { deferred: true })
   const done = rt.run('implement-milestone', milestoneArgs([
-    ...ids.map((id) => task(id, [`src/m${id}.rs`])),
-    task(13, ['src/m1.rs']),
+    ...ids.map((id) => task(id, [`src/m${id}.rs`], id === 1 ? { conflicts: [13] } : {})),
+    task(13, ['src/m1.rs'], { conflicts: [1] }),
   ]))
   await tick()
   assert.deepEqual(started(rt), ids)
@@ -689,9 +678,9 @@ test('implement-milestone: a malformed max_build_parallel refuses the launch', a
 test('implement-milestone: a drain return stops new starts, lets the tasks in flight finish and reports the rest held', async () => {
   const rt = runtime(null, { deferred: true })
   const done = rt.run('implement-milestone', milestoneArgs([
-    task(1, ['a.md']),
+    task(1, ['a.md'], { conflicts: [3] }),
     task(2, ['b.md']),
-    task(3, ['a.md']),
+    task(3, ['a.md'], { conflicts: [1] }),
     task(4, ['d.md'], { needs: [1] }),
   ]))
   await tick()
@@ -764,9 +753,9 @@ test('implement-milestone: an escalate string surfaces capped at 2000 characters
 test('implement-milestone: a thrown agent type not found stops new starts and yields one index error', async () => {
   const rt = runtime(null, { deferred: true })
   const done = rt.run('implement-milestone', milestoneArgs([
-    task(1, ['a.rs']),
+    task(1, ['a.rs'], { conflicts: [3] }),
     task(2, ['b.rs'], { executor: 'deep' }),
-    task(3, ['a.rs']),
+    task(3, ['a.rs'], { conflicts: [1] }),
     task(4, ['d.rs'], { needs: [3] }),
   ]))
   await tick()
@@ -806,6 +795,72 @@ test('implement-milestone: a malformed max_compile_parallel refuses the launch',
     assert.ok(out.errors.some((e) => e.startsWith('max_compile_parallel ')), `max_compile_parallel ${JSON.stringify(bad)}`)
     assert.equal(out.errors.at(-1), 'no agent launched')
   }
+})
+
+test('label: a task carries its title, cut to 60 characters, and its executor', async () => {
+  const rt = runtime((prompt, opts) => workerReturn(taskOf({ opts })))
+  await rt.run('implement-milestone', milestoneArgs([
+    task(1, ['a.rs'], { title: 'Add  the\nowner store', executor: 'deep' }),
+    task(2, ['b.rs'], { title: 'é'.repeat(61) }),
+    task(3, ['c.rs'], { title: 'é'.repeat(60) }),
+    task(4, ['d.rs']),
+  ]))
+  assert.deepEqual(rt.calls.map((c) => c.opts.label), [
+    'task 1 · Add the owner store (deep)',
+    `task 2 · ${'é'.repeat(59)}… (lite)`,
+    `task 3 · ${'é'.repeat(60)} (lite)`,
+    'task 4 (lite)',
+  ])
+})
+
+test('label: a lens carries its question', async () => {
+  const rt = runtime((prompt) => ({ id: lineOf(prompt, 'lens'), verdict: 'answered', note: lineOf(prompt, 'note') }))
+  await rt.run('plan-investigate', { slug: 'demo', lenses: [{ id: 'owners', question: 'who owns the store?' }] })
+  assert.deepEqual(rt.calls.map((c) => c.opts.label), ['lens owners · who owns the store?'])
+  assert.deepEqual(rt.phases, ['plan investigate', 'Investigate'])
+})
+
+test('label: a cold-read milestone carries its task count', async () => {
+  const rt = runtime((prompt) => ({ unactionable: 0, false_premises: 0, note: lineOf(prompt, 'note') }))
+  await rt.run('plan-prove', { slug: 'demo', milestones: [{ id: 'A', tasks: [1, 2] }, { id: 'B', tasks: [3] }] })
+  assert.deepEqual(rt.calls.map((c) => c.opts.label), ['milestone A · 2 tasks', 'milestone B · 1 task'])
+  assert.deepEqual(rt.phases, ['plan cold read', 'Cold read'])
+})
+
+test('label: a cell given lenses carries them, and one without keeps its agent type', async () => {
+  const rt = runtime(reviewResponder({}))
+  await rt.run('review-pipeline', reviewArgs({
+    wave: 2,
+    cells: [
+      { id: 'C1', agentType: 'review-finder', lenses: ['correctness', 'type-design'] },
+      { id: 'C2', agentType: 'review-sweeper' },
+    ],
+  }))
+  assert.deepEqual(rt.calls.map((c) => c.opts.label), ['cell C1 · correctness, type-design', 'cell C2 review-sweeper'])
+  assert.deepEqual(rt.phases, ['review wave 2', 'Cells', 'Verify'])
+})
+
+test('label: a reproduce unit keeps its id alone under its own stage', async () => {
+  const rt = runtime(reproduceResponder({}))
+  await rt.run('review-pipeline', reproduceArgs([{ task: 'fix-a', files: ['a.rs'], findings: ['F1'] }]))
+  assert.deepEqual(rt.calls.map((c) => c.opts.label), ['reproduce fix-a'])
+  assert.deepEqual(rt.phases, ['reproduce D', 'Reproduce'])
+})
+
+test('label: a plan review names its baselines and hands the lead\'s lenses to the wave', async () => {
+  const plan = planResponder({
+    survey: { digest: 'profile: plan', verification: [{ key: 'tests', command: 'cargo test' }, { key: 'lint', command: 'cargo clippy' }] },
+    baselines: () => ({ baselines: [] }),
+  })
+  const rt = runtime((prompt, opts) => (opts.label.startsWith('lead compose')
+    ? { wave: 1, cells: [{ id: 'C1', agentType: 'review-finder', lenses: ['intent-fidelity'] }] }
+    : plan(prompt, opts)))
+  await rt.run('plan-review', planArgs())
+  assert.deepEqual(labels(rt.calls, 'baselines '), ['baselines x2 · tests, lint'])
+  assert.deepEqual(labels(rt.calls, 'cell '), ['cell C1 · intent-fidelity'])
+  assert.equal(rt.phases[0], 'plan review')
+  const cells = rt.calls.find((c) => c.opts.label.startsWith('lead compose')).opts.schema.properties.cells
+  assert.ok('lenses' in cells.items.properties)
 })
 
 test('workflow stub throws on an unknown name', async () => {

@@ -320,9 +320,10 @@ fn rust_test_growth_counts_test_attributes() {
     let Some(fx) = Fixture::new() else {
         return;
     };
+    let production: String = (0..12).map(|n| format!("pub fn f{n}() {{}}\n")).collect();
     fx.write("Cargo.toml", "[package]\nname = \"lib\"\n").write(
         "src/lib.rs",
-        "pub fn f() {}\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn a() {}\n}\n",
+        &format!("{production}\n#[cfg(test)]\nmod tests {{\n    #[test]\n    fn a() {{}}\n}}\n"),
     );
     let out = fx.survey();
     assert_eq!(
@@ -337,7 +338,9 @@ fn rust_test_growth_counts_test_attributes() {
     fx.write("Cargo.toml", "[package]\nname = \"lib\"\n")
         .write(
             "src/lib.rs",
-            "pub fn f() {}\n\n#[cfg(test)]\nmod tests {\n    #[testing]\n    #[test_case(1)]\n    fn a() {}\n}\n",
+            &format!(
+                "{production}\n#[cfg(test)]\nmod tests {{\n    #[testing]\n    #[test_case(1)]\n    fn a() {{}}\n}}\n"
+            ),
         );
     let out = fx.survey();
     assert_eq!(roots(&out, "lang:rust"), one("."));
@@ -347,6 +350,24 @@ fn rust_test_growth_counts_test_attributes() {
         "attributes that only start with #[test are not counted"
     );
     assert_eq!(unknown(&out, "test-growth"), None);
+}
+
+#[test]
+fn rust_test_growth_counts_test_lines() {
+    let Some(fx) = Fixture::new() else {
+        return;
+    };
+    fx.write("Cargo.toml", "[package]\nname = \"lib\"\n")
+        .write(
+            "src/lib.rs",
+            "pub fn f() {}\n\n#[cfg(test)]\nmod tests {\n    #[testing]\n    #[test_case(1)]\n    fn a() {}\n}\n",
+        );
+    let out = fx.survey();
+    assert_eq!(
+        roots(&out, "test-growth"),
+        one("."),
+        "test lines reaching production lines raise the signal with no counted attribute"
+    );
 }
 
 const ROUTING_VOCABULARY: &str = r#"

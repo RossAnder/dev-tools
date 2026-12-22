@@ -15,8 +15,6 @@ export const meta = {
 // and null otherwise.
 const SCRIPT_VERSION = '2'
 const MAX_LENSES = 6
-const ESCALATION_CHARS = 2000
-const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
 const LENS_ID = /^[a-z0-9][a-z0-9-]*$/
 
 // An agent that wrote nothing returns `note` as an empty string.
@@ -32,15 +30,43 @@ const RETURN_SCHEMA = {
   additionalProperties: false,
 }
 
+/*
+<!-- SHARED-BLOCK:workflow-base START -->
+*/
+const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
+const ESCALATION_CHARS = 2000
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
+// RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
+const matches = (re, value) => typeof value === 'string' && re.test(value)
+const SUBJECT_CHARS = 60
+// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+const agentLabel = (id, subject) => {
+  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
+  if (!chars.length) return id
+  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
+  return [id, cut.join('')].join(' · ')
+}
+/*
+<!-- SHARED-BLOCK:workflow-base END -->
+*/
+/*
+<!-- SHARED-BLOCK:workflow-escalation START -->
+*/
+// `key` is the entry's field naming what the agent ran for, as `{ lens: id }`.
+const collectEscalation = (name, key, ret) => {
+  if (!ret || typeof ret.escalate !== 'string' || !ret.escalate.trim()) return
+  const text = ret.escalate.trim()
+  log(`${name} escalated: ${text}`)
+  escalations.push({ ...key, text: text.slice(0, ESCALATION_CHARS) })
+}
+/*
+<!-- SHARED-BLOCK:workflow-escalation END -->
+*/
 
 const a = args || {}
 const index = (notes) => ({ slug: a.slug || null, notes, errors, script_version: SCRIPT_VERSION, escalations })
-
-// RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
-const matches = (re, value) => typeof value === 'string' && re.test(value)
 
 const argProblems = () => {
   const problems = []
@@ -79,11 +105,17 @@ note: ${notePath(lens.id)}
 
 Answer the question and write your note at that path, as your procedure says. If a file is already at that path, write nothing, return \`note\` as an empty string and say so in \`verdict\`. Return only \`{id, verdict, note}\`.`
 
+/*
+<!-- SHARED-BLOCK:workflow-names-note START -->
+*/
 // `note` is compared by suffix because an agent may report the path it resolved.
 const namesNote = (returned, expected) => {
   const path = returned.replace(/\\/g, '/')
   return path === expected || path.endsWith(`/${expected}`)
 }
+/*
+<!-- SHARED-BLOCK:workflow-names-note END -->
+*/
 
 const toEntry = (lens, ret) => {
   const expected = notePath(lens.id)
@@ -106,6 +138,9 @@ const toEntry = (lens, ret) => {
   return { id: lens.id, status: 'ok', verdict: ret.verdict, note: expected, error: null }
 }
 
+/*
+<!-- SHARED-BLOCK:workflow-caught START -->
+*/
 // The schema forbids extra keys, so a real return never carries `thrown`.
 const caught = async (run) => {
   try {
@@ -114,22 +149,20 @@ const caught = async (run) => {
     return { thrown: String((e && e.message) || e) }
   }
 }
+/*
+<!-- SHARED-BLOCK:workflow-caught END -->
+*/
 
+phase('plan investigate')
 phase('Investigate')
 // Each thunk catches its own throw so the entry can name it; an uncaught one would resolve to null.
 const returns = await parallel(a.lenses.map((lens) => () => caught(() => agent(lensPrompt(lens), {
   agentType: 'plan-investigator',
   schema: RETURN_SCHEMA,
-  label: `lens ${lens.id}`,
+  label: agentLabel(`lens ${lens.id}`, lens.question),
   phase: 'Investigate',
 }))))
 
-a.lenses.forEach((lens, i) => {
-  const raw = returns[i] && returns[i].escalate
-  if (typeof raw !== 'string' || !raw.trim()) return
-  const text = raw.trim()
-  log(`lens ${lens.id} escalated: ${text}`)
-  escalations.push({ lens: lens.id, text: text.length > ESCALATION_CHARS ? text.slice(0, ESCALATION_CHARS) : text })
-})
+a.lenses.forEach((lens, i) => collectEscalation(`lens ${lens.id}`, { lens: lens.id }, returns[i]))
 
 return index(a.lenses.map((lens, i) => toEntry(lens, returns[i])))

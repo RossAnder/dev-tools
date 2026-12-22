@@ -7,6 +7,8 @@ argument-hint: '[paths | globs | feature | branch1..branch2 [focus]] [--depth qu
 
 Researches code for performance and efficiency opportunities. Coverage is composed per run from the change's signals and the shared lens catalogue rather than from a fixed set of lenses, and every matched concern and scope file is either covered or waived. Agents write their own findings, of three kinds, to the store, and each defect and routed cleanup row is verified before you see it. **Research-only**: this command changes no code. Findings you choose to apply are handed to `/apply`, which fixes them through a flow.
 
+Before anything else, invoke the `flow-preflight` skill and run its `optimise` row. Any failure it reports stops the command.
+
 The pipeline belongs to the engine. **Invoke the `review-engine` skill** and run its stages 0 to 8 in order, with the bindings and deltas below. Do not restate a stage here or in a prompt; where this file is silent, the engine governs.
 
 ## Bindings
@@ -18,7 +20,7 @@ The pipeline belongs to the engine. **Invoke the `review-engine` skill** and run
 | baseline check (stage 2) | `profile-baseline`, fence `PROFILE BASELINE`, plus every project check whose `families` include `perf` |
 | apply hand-off (stage 8) | `/apply <slug> <finding ids>` when a flow is bound, else `/apply --scope <scope> <finding ids>` |
 
-At stage 0, invoke the `tomlctl` skill before the first `tomlctl` call, and invoke the `dialogue` skill before the first question or report to the user; that skill is the rule for every question and report of the run, and where the engine's text differs on how to ask or report, it wins. Then resolve the flow with the engine's stage 0 `flow resolve` call, passing `--path <p>` once per path token of the scope and `--flow <slug>` for `--flow`. Bind the store flag from its output, or derive `<scope>` by the engine's flow-less rule when no flow resolved.
+At stage 0, resolve the flow with the engine's stage 0 `flow resolve` call, passing `--path <p>` once per path token of the scope and `--flow <slug>` for `--flow`. Bind the store flag from its output, or derive `<scope>` by the engine's flow-less rule when no flow resolved.
 
 ```bash
 tomlctl review run start --slug <slug> --command optimise --family perf --depth standard --base <base-sha> --set-json 'scope=["src/api/**"]' --set substrate=workflow

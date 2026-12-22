@@ -72,6 +72,7 @@ Representative entries:
 | `survey_test_lines` | a health signal's `test_lines` detect key also raises it on test lines per 1000 production lines |
 | `launch_conflicts` | each task `plan emit launch-args` prints carries its `title` and the ids of the dispatched tasks whose files overlap its own, as `conflicts` ([references/plan-engine.md](plan-engine.md)) |
 | `tasks_owner_notes` | `tasks update` stamping a done row's commit records an owner for each file noted `(owns: <concern>)` ([references/tasks-write.md](tasks-write.md)) |
+| `plan_next_duplicates` | `plan next` names the step `duplicates` once, before the first gate run of a milestone of more than one task, until a `duplicates:<id>` run is finished or skipped ([references/plan-next.md](plan-next.md)) |
 | `tasks_show_auto_with` / `header_fallback` / `tasks_show_ref` | `tasks show` adding the section a requested path lives in; header fields read without `--header`; `tasks show` taking a `ref` or `task:<ref>` |
 | `tasks_ready_milestone` | `tasks ready --milestone <ID>`: every list keeps only that milestone's rows, while dependencies in other milestones still gate ([references/tasks.md](tasks.md#tasks-ready)) |
 | `tasks_update_echo` / `tasks_update_dry_run` | `tasks update` accepting a spec echoed from `tasks show --with spec`; `tasks update --dry-run` |

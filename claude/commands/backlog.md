@@ -17,21 +17,13 @@ Walks `.claude/backlog.toml` — the repo-scoped store of tangential discoveries
 
 Invoke the `backlog-capture` skill (`claude/skills/backlog-capture/SKILL.md`) for the capture discipline — the mint test, the `backlog check` gate and its verdict ladder, the `kind`, `need` and `status` vocabularies, the prose fields, the orchestrator-only writer rule, and the evidence-publication rules. That skill owns all of them and this carrier does not restate any. Consult it whenever the user dictates a new item mid-sweep, and mint through the same `check`-then-`add` gate every other carrier uses. Read its `references/in-a-flow.md` ([Working the backlog inside a flow](../skills/backlog-capture/references/in-a-flow.md)) before Step 1: it owns what you may close unasked and how a direction is posed.
 
-Invoke the `dialogue` skill (`claude/skills/dialogue/SKILL.md`) before the first question or report: it owns how each is put, and where a picked answer's reason comes from.
-
 ## Step 0: Pre-flight (binary, inputs, then live set)
 
 There is **no flow envelope**. The store is repo-scoped and shared by every flow in the worktree, so this command resolves no flow, dispatches no bootstrap agent, and takes no `--flow` argument.
 
-Invoke the `tomlctl` skill before the first `tomlctl` call: every flow-store read and write in this command goes through it, and its output options shape each report, so tomlctl output is never piped into `jq`, `python` or `head`.
+Before anything else, invoke the `flow-preflight` skill (`claude/skills/flow-preflight/SKILL.md`) and run its `backlog` row. Any failure it reports stops the command.
 
-Two gates, with the input drain between them:
-
-```bash
-tomlctl capabilities --require backlog_rows,backlog_seen,backlog_directions,backlog_touching
-```
-
-Exit 1 or 2 (an older binary rejects `--require` itself) means a stale binary: print the error, tell the user to reinstall with `cargo xtask install tomlctl`, and halt.
+Every flow-store read and write in this command goes through `tomlctl`, whose output options shape each report, so its output is never piped into `jq`, `python` or `head`.
 
 **A conversion.** An old-format store is converted by the first command that writes to it, and that write's envelope carries [`converted`](../skills/tomlctl/references/backlog.md#backlog-add). So print the whole envelope of this session's first backlog write, with no `-q` or projection. When it carries `converted`, open the next thing you tell the user with it: how many items were converted, how many of them are unsorted, and where the backup of the old file is.
 

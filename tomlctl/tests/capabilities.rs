@@ -1810,6 +1810,8 @@ fn capabilities_features_contains_every_plan_feature() {
         "survey_test_lines",
         "launch_conflicts",
         "tasks_owner_notes",
+        // `plan next` naming the duplicate check owed before a milestone's gate.
+        "plan_next_duplicates",
     ];
     for name in expected {
         assert!(

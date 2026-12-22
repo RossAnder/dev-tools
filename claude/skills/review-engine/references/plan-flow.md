@@ -31,13 +31,7 @@ Sections 10 to 13 keep a stub here naming the trigger on which their file is rea
 
 ## 1. Pre-flight
 
-1. The installed binary must carry the apply verb:
-
-   ```bash
-   tomlctl capabilities --require review_apply,review_run_head,review_run_show,review_ruled_out,review_same_as_link,review_blocked_on,review_settle,review_triage_answer,review_addressed,review_digest_with,capabilities_require,tasks_show_ref,review_apply_digest_refresh,review_converted_from,handover_review_edits
-   ```
-
-   Exit 1 or 2 means a stale binary: print the error, name `cargo xtask install tomlctl` in the dev-tools checkout and a restart, and stop.
+1. When run from `/plan`, invoke the `flow-preflight` skill and run its `review-plan` row, since the `plan` row does not hold the names this review needs. Any failure it reports stops the review. Under `/review-plan` the carrier has already run that row.
 2. Bind `<slug>`. `/plan` has it already. `/review-plan` takes it from the `flow resolve` call its engine stage 0 made. The engine's stage 0 listing of parked advisory and open blocked findings still runs.
 3. Read where the plan stands:
 

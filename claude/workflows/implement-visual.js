@@ -27,14 +27,24 @@ const GROUP_SIZE = 4
 const DEFECTS_PER_STATE = 1
 const LOCATION_CHARS = 80
 const DETAIL_CHARS = 160
-const ESCALATION_CHARS = 2000
 const CUT_MARK = ' [cut; see note]'
-const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
-const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
 // A state name becomes a capture file name and an `--only` value.
 const STATE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/
-const ONE_LINE = /^[^\r\n]+$/
 const VERDICTS = ['pass', 'fail', 'unsure']
+/*
+<!-- SHARED-BLOCK:workflow-milestone-id START -->
+*/
+const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
+/*
+<!-- SHARED-BLOCK:workflow-milestone-id END -->
+*/
+/*
+<!-- SHARED-BLOCK:workflow-one-line START -->
+*/
+const ONE_LINE = /^[^\r\n]+$/
+/*
+<!-- SHARED-BLOCK:workflow-one-line END -->
+*/
 
 const DEFECT_SCHEMA = {
   type: 'object',
@@ -70,9 +80,27 @@ const RETURN_SCHEMA = {
   additionalProperties: false,
 }
 
+/*
+<!-- SHARED-BLOCK:workflow-base START -->
+*/
+const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
+const ESCALATION_CHARS = 2000
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
+// RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
+const matches = (re, value) => typeof value === 'string' && re.test(value)
+const SUBJECT_CHARS = 60
+// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+const agentLabel = (id, subject) => {
+  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
+  if (!chars.length) return id
+  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
+  return [id, cut.join('')].join(' · ')
+}
+/*
+<!-- SHARED-BLOCK:workflow-base END -->
+*/
 
 const a = args || {}
 const index = (states) => ({ states, errors, script_version: SCRIPT_VERSION, escalations })
@@ -83,8 +111,6 @@ const capDefect = (d) => (isObject(d) && typeof d.location === 'string' && typeo
   ? { ...d, location: cap(d.location, LOCATION_CHARS), detail: cap(d.detail, DETAIL_CHARS) }
   : d)
 
-// RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
-const matches = (re, value) => typeof value === 'string' && re.test(value)
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 const nameListProblems = (key, list, { nonEmpty }) => {
@@ -214,11 +240,17 @@ ${looks.length ? looks.map(({ k, look }) => `- ${k}: ${JSON.stringify({ task: lo
 Judge these states as your procedure says, write your note at that path, and return only \`{states}\`, one entry per state above in its order.`
 }
 
-// `note` is compared by suffix because an inspector may report the path it resolved.
+/*
+<!-- SHARED-BLOCK:workflow-names-note START -->
+*/
+// `note` is compared by suffix because an agent may report the path it resolved.
 const namesNote = (returned, expected) => {
   const path = returned.replace(/\\/g, '/')
   return path === expected || path.endsWith(`/${expected}`)
 }
+/*
+<!-- SHARED-BLOCK:workflow-names-note END -->
+*/
 
 const entry = (u, status, fields) => ({
   state: u.state,
@@ -232,6 +264,9 @@ const entry = (u, status, fields) => ({
   ...fields,
 })
 
+/*
+<!-- SHARED-BLOCK:workflow-caught START -->
+*/
 // The schema forbids extra keys, so a real return never carries `thrown`.
 const caught = async (run) => {
   try {
@@ -240,6 +275,9 @@ const caught = async (run) => {
     return { thrown: String((e && e.message) || e) }
   }
 }
+/*
+<!-- SHARED-BLOCK:workflow-caught END -->
+*/
 
 const toEntries = (group, n, ret) => {
   const expected = notePath(n)
@@ -301,11 +339,12 @@ const toEntries = (group, n, ret) => {
   })
 }
 
+phase(`implement visual ${a.milestone}`)
 phase('Inspect')
 const returns = await Promise.all(groups.map((group, i) => caught(() => agent(inspectorPrompt(group, i + 1), {
   agentType: 'ui-inspector',
   schema: RETURN_SCHEMA,
-  label: `inspect ${i + 1} x${group.length}`,
+  label: agentLabel(`inspect ${i + 1}`, [...group].sort(byName).map((u) => u.state).join(', ')),
   phase: 'Inspect',
 }))))
 

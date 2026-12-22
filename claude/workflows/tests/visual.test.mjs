@@ -1,30 +1,14 @@
 // Runs the saved Workflow script implement-visual.js under stubbed runtime
-// globals, loaded as an AsyncFunction body the way harness.test.mjs loads the
-// others. The loader is repeated here because importing a test file would
-// register its tests a second time under `node --test`.
+// globals.
 //
 // `agent(prompt, opts)` returns what the test's responder gives for the call,
 // null standing for a dead agent; a responder that throws makes the call reject.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { load } from './load.mjs'
 
-const WORKFLOWS = join(dirname(fileURLToPath(import.meta.url)), '..')
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
 const CUT_MARK = ' [cut; see note]'
-const GLOBALS = ['args', 'agent', 'parallel', 'pipeline', 'phase', 'log', 'workflow']
-
-const load = (file) => {
-  const source = readFileSync(join(WORKFLOWS, file), 'utf8')
-  const meta = /^export const meta\b/m
-  assert.match(source, meta, `${file} must open its meta with \`export const meta\``)
-  const body = source.replace(meta, 'const meta')
-  assert.doesNotMatch(body, /^export\b/m, `${file} exports something besides meta, which this loader cannot strip`)
-  return { source, script: new AsyncFunction(...GLOBALS, body) }
-}
 
 const { source: SOURCE, script: VISUAL } = load('implement-visual.js')
 
@@ -115,7 +99,13 @@ test('implement-visual: ten states and two controls make three groups of at most
   assert.equal(out.script_version, '2')
   assert.deepEqual(out.escalations, [])
   assert.equal(Object.keys(out).at(-1), 'escalations')
-  assert.deepEqual(rt.phases, ['Inspect'])
+  assert.deepEqual(rt.phases, ['implement visual B', 'Inspect'])
+})
+
+test('label: an inspector is named by its number and its states, in name order', async () => {
+  const rt = runtime(judging(['planted']))
+  await rt.run(visualArgs())
+  assert.deepEqual(rt.calls.map((c) => c.opts.label), ['inspect 1 · narrow, planted, wide'])
 })
 
 test('implement-visual: a long defect is cut with a marker, a short one kept whole, and later defects counted', async () => {

@@ -70,7 +70,11 @@ tool strips `export const meta`, runs the body in `node:vm` with those globals, 
 - `parallel` / `pipeline` get a concurrency cap;
 - runs in the background and posts its result with `pi.sendMessage`, matching the engines'
   "launch, end the turn, resume on the notification" contract;
-- has no journal or resume, which the engines already forbid (`never resumeFromRunId`).
+- has no journal or resume, which the engines already forbid (`never resumeFromRunId`);
+- shows a run under the first phase title its script announced, and under its file name until
+  then or when it announces none: in the status line and the `/workflows` list, each with the
+  latest phase title after it when that differs, in the task label and in the completion
+  notice's summary. The file name and run id stay the run's keys.
 
 `claude/workflows/tests` can exercise the host.
 

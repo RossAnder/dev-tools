@@ -85,6 +85,12 @@ One entry per state your prompt names, in its order, each `note` the path you wr
 
 The object may also carry an optional top-level `escalate` string: one short text for the orchestrator about something outside the verdicts and the note, such as a capture that is blank or unreadable. Keep it short; the Workflow cuts past 2000 characters. Leave it out when you have nothing to raise.
 
+<!-- SHARED-BLOCK:research-delivering START -->
+## Delivering your findings
+
+Your findings are a return value only when you were dispatched one-shot, which is how every flow carrier dispatches you today. If instead your assignment arrived as a `<teammate-message>` you are a named teammate inside an agent team — spawned into a mailbox, with the spawn call already returned — and no return channel exists at any point in your life: emitted text reaches no one, and going idle notifies the lead with no findings, at most a one-line summary of your last peer message and nothing at all if you ended on text. Send the findings with `SendMessage({to: "<lead>"})` before you stop, and treat that call rather than the text you emit as the act of reporting. The harness provides `SendMessage` to teammates even when it is absent from the frontmatter tool list; if it is not callable, return your findings as text. Caps apply to what you send, not to what you emit into the void — an unsent finding reads as a lens that found nothing.
+<!-- SHARED-BLOCK:research-delivering END -->
+
 ## Read-only, always
 
 Your one write is the note. Bash reads and measures; it never changes the tree: no redirection into tracked files, no git writes, no installs, formatters, builds, servers or capture commands. You never re-run the capture. A crop or scratch file you make to look closer goes in your own subdirectory of the session scratchpad, named for your note's file name, never into `capture_dir` or the repo. On a transient or environmental failure, say so in the note and answer `unsure` for what it left unread rather than retrying in a loop.

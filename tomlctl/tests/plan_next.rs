@@ -508,6 +508,115 @@ fn a_done_reproduce_fix_round_gives_reproduce_until_a_check_runs_after_it() {
         vec![finding("F1", "scheduled", json!({}))],
         vec![reproduction("F1", "reproduces"), gone],
     );
+    assert_step(&flow.next(), "duplicates", None);
+}
+
+fn duplicates_run(outcome: &str) -> Value {
+    json!({
+        "step": "duplicates:A",
+        "run_id": "agent-1",
+        "session": "s-1",
+        "started": "2026-11-06T10:00:00Z",
+        "finished": "2026-11-06T10:30:00Z",
+        "outcome": outcome,
+    })
+}
+
+/// The add entry of `id`, made after [`duplicates_run`] finished.
+fn added(id: u32, reason: &str) -> Value {
+    json!({
+        "at": "2026-11-06T11:00:00Z", "ref": format!("row-{id}"), "field": "*", "old": "",
+        "new": format!("row-{id}"), "actor": "orchestrator", "reason": reason,
+    })
+}
+
+#[test]
+fn duplicates_step_is_owed_until_its_run_finishes_or_is_skipped() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(vec![row(1, "done"), row(2, "done")], json!({})));
+    flow.plan(&approved(json!({})));
+    assert_step(&flow.next(), "duplicates", None);
+
+    flow.plan(&approved(json!({ "run": [duplicates_run("abandoned")] })));
+    assert_step(&flow.next(), "duplicates", None);
+
+    let mut other = duplicates_run("ok");
+    other["step"] = json!("duplicates:B");
+    flow.plan(&approved(json!({ "run": [other] })));
+    assert_step(&flow.next(), "duplicates", None);
+
+    for outcome in ["ok", "errors"] {
+        flow.plan(&approved(json!({ "run": [duplicates_run(outcome)] })));
+        assert_step(&flow.next(), "gate", None);
+    }
+
+    flow.plan(&approved(json!({ "run": [{
+        "step": "duplicates:A",
+        "started": "2026-11-06T10:00:00Z",
+        "skip_reason": "the user left it",
+    }]})));
+    assert_step(&flow.next(), "gate", None);
+}
+
+#[test]
+fn duplicates_step_lists_its_open_run_under_settle() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(vec![row(1, "done"), row(2, "done")], json!({})));
+    let mut open = duplicates_run("ok");
+    open.as_object_mut().unwrap().remove("finished");
+    open.as_object_mut().unwrap().remove("outcome");
+    flow.plan(&approved(json!({ "run": [open] })));
+    let out = flow.next();
+    assert_step(&out, "duplicates", None);
+    assert_eq!(
+        out["settle"],
+        json!([{
+            "kind": "open-run", "ids": ["agent-1"], "step": "duplicates:A", "session": "s-1",
+        }]),
+        "{out}"
+    );
+}
+
+#[test]
+fn duplicates_step_never_holds_for_one_task_or_after_a_gate_run() {
+    let flow = Flow::new();
+    flow.plan(&approved(json!({})));
+    flow.tasks(&tasks(vec![row(1, "done")], json!({})));
+    assert_step(&flow.next(), "gate", None);
+
+    for reason in [
+        "gate A round 1: the suite failed",
+        "duplicates A: one parser",
+    ] {
+        flow.tasks(&tasks(
+            vec![row(1, "done"), row(2, "done")],
+            json!({ "changes": [added(2, reason)] }),
+        ));
+        assert_step(&flow.next(), "gate", None);
+    }
+
+    flow.tasks(&tasks(vec![row(1, "done"), row(2, "done")], json!({})));
+    flow.plan(&approved(json!({ "gate_round": [
+        gate_run(0, 1, "narrow", "pass", "2026-11-06T12:00:00Z"),
+    ]})));
+    assert_step(&flow.next(), "gate", None);
+}
+
+#[test]
+fn duplicates_step_does_not_return_for_the_rows_the_check_minted() {
+    let flow = Flow::new();
+    flow.plan(&approved(json!({ "run": [duplicates_run("ok")] })));
+    let changes = json!({ "changes": [added(3, "duplicates A: two parsers of one date")] });
+    flow.tasks(&tasks(
+        vec![row(1, "done"), row(2, "done"), row(3, "pending")],
+        changes.clone(),
+    ));
+    assert_step(&flow.next(), "launch", None);
+
+    flow.tasks(&tasks(
+        vec![row(1, "done"), row(2, "done"), row(3, "done")],
+        changes,
+    ));
     assert_step(&flow.next(), "gate", None);
 }
 

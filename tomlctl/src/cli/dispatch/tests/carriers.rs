@@ -179,33 +179,43 @@ fn carrier_invokes_required_skills() {
     // invoke. The test self-skips when `claude/commands/` is absent (a
     // packaged or partial checkout), so it guards this repo's own tree
     // rather than every checkout.
+    //
+    // The flow carriers load `tomlctl` and `dialogue` through the pre-flight
+    // skill, so its own entry is what keeps those two invocations in place.
     let expected: &[(&str, &[&str])] = &[
         ("test-bootstrap.md", &["flow-contract-showcase-bundle"]),
         (
+            "../skills/flow-preflight/SKILL.md",
+            &["tomlctl", "dialogue"],
+        ),
+        (
             "backlog.md",
-            &["tomlctl", "backlog-capture", "flow-contract-user-inputs"],
+            &[
+                "flow-preflight",
+                "backlog-capture",
+                "flow-contract-user-inputs",
+            ],
         ),
         (
             "review.md",
-            &["tomlctl", "dialogue", "review-engine", "backlog-capture"],
+            &["flow-preflight", "review-engine", "backlog-capture"],
         ),
         (
             "optimise.md",
-            &["tomlctl", "dialogue", "review-engine", "backlog-capture"],
+            &["flow-preflight", "review-engine", "backlog-capture"],
         ),
         (
             "review-plan.md",
-            &["tomlctl", "dialogue", "review-engine", "backlog-capture"],
+            &["flow-preflight", "review-engine", "backlog-capture"],
         ),
         (
             "plan.md",
-            &["tomlctl", "dialogue", "plan-engine", "commit-conventions"],
+            &["flow-preflight", "plan-engine", "commit-conventions"],
         ),
         (
             "implement.md",
             &[
-                "tomlctl",
-                "dialogue",
+                "flow-preflight",
                 "implement-engine",
                 "commit-conventions",
                 "backlog-capture",
@@ -214,8 +224,7 @@ fn carrier_invokes_required_skills() {
         (
             "apply.md",
             &[
-                "tomlctl",
-                "dialogue",
+                "flow-preflight",
                 "apply-engine",
                 "commit-conventions",
                 "backlog-capture",

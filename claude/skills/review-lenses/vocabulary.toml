@@ -170,21 +170,23 @@ detect = { files = [
 
 [signals.test-growth]
 kind = "health"
-meaning = "Over the last 90 days, net test declarations added per 1000 source lines added reached 40: the suite is growing faster than the code."
+meaning = "Over the last 90 days, net test declarations added per 1000 source lines added reached 40, or net test lines added reached net production lines added: the suite is growing faster than the code."
 
 [signals.test-growth.detect]
 window = 90
 threshold = { per_kloc = 40 }
+test_lines = { per_kloc_source = 1000 }
 count."lang:rust" = { files = ["**/*.rs"], patterns = ["#[test]", "#[tokio::test", "#[rstest", "#[sqlx::test"] }
 count."lang:csharp" = { files = ["**/*.cs"], patterns = ["[Fact", "[Theory", "[Test]", "[TestCase(", "[TestMethod"] }
 count."lang:ts" = { files = ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs"], patterns = ["\ntest(", "\nit(", " test(", " it(", "\ttest(", "\tit("] }
 
 [signals.test-ratio-high]
 kind = "health"
-meaning = "At HEAD, a stack holds at least 25 test declarations per 1000 source lines: tests are roughly half the code."
+meaning = "At HEAD, a stack holds at least 25 test declarations per 1000 source lines, or test lines have reached production lines: tests are roughly half the code."
 
 [signals.test-ratio-high.detect]
 threshold = { per_kloc = 25 }
+test_lines = { per_kloc_source = 1000 }
 count."lang:rust" = { files = ["**/*.rs"], patterns = ["#[test]", "#[tokio::test", "#[rstest", "#[sqlx::test"] }
 count."lang:csharp" = { files = ["**/*.cs"], patterns = ["[Fact", "[Theory", "[Test]", "[TestCase(", "[TestMethod"] }
 count."lang:ts" = { files = ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mjs"], patterns = ["\ntest(", "\nit(", " test(", " it(", "\ttest(", "\tit("] }

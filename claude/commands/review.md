@@ -25,9 +25,8 @@ This carrier skips the user-inputs sweep.
 
 ## Run
 
-1. Invoke the `tomlctl` skill before the first `tomlctl` call.
-2. Invoke the `dialogue` skill before the first question or report to the user. It is the rule for every question and report of the run, triage and the close included; where the engine's text differs on how to ask or report, the skill wins.
-3. Invoke the `review-engine` skill and run its stages 0 to 8 with the bindings above. The engine is the contract for every stage; apply the deltas below at the stage each names, and nothing else.
+1. Before anything else, invoke the `flow-preflight` skill and run its `review` row. Any failure it reports stops the command.
+2. Invoke the `review-engine` skill and run its stages 0 to 8 with the bindings above. The engine is the contract for every stage; apply the deltas below at the stage each names, and nothing else.
 
 ## Deltas
 

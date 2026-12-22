@@ -19,27 +19,58 @@ export const meta = {
 // the waves' cell escalations, which the lead's settle phase disposes of; it sits
 // last so a cut result loses those texts first.
 const SCRIPT_VERSION = '4'
-const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
 const RUN = /^U[1-9][0-9]*$/
 const CELL = /^C[1-9][0-9]*$/
-const FINDING = /^F[1-9][0-9]*$/
 const BASELINE_KEY = /^[a-z0-9][a-z0-9-]*$/
 const MODES = ['full', 'recheck']
 const DEPTHS = ['quick', 'standard', 'deep']
 // The first wave plus the follow-up allowance; `quick` adds its one escalation probe wave.
 const MAX_WAVES = { quick: 2, standard: 2, deep: 3 }
 const BASELINE_TIMEOUT = 540
-const ESCALATION_CHARS = 2000
 
+/*
+<!-- SHARED-BLOCK:workflow-base START -->
+*/
+const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
+const ESCALATION_CHARS = 2000
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
-const collect = (from, ret) => {
+// RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
+const matches = (re, value) => typeof value === 'string' && re.test(value)
+const SUBJECT_CHARS = 60
+// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+const agentLabel = (id, subject) => {
+  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
+  if (!chars.length) return id
+  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
+  return [id, cut.join('')].join(' · ')
+}
+/*
+<!-- SHARED-BLOCK:workflow-base END -->
+*/
+/*
+<!-- SHARED-BLOCK:workflow-escalation START -->
+*/
+// `key` is the entry's field naming what the agent ran for, as `{ lens: id }`.
+const collectEscalation = (name, key, ret) => {
   if (!ret || typeof ret.escalate !== 'string' || !ret.escalate.trim()) return
   const text = ret.escalate.trim()
-  log(`${from} escalated: ${text}`)
-  escalations.push({ from, text: text.length > ESCALATION_CHARS ? text.slice(0, ESCALATION_CHARS) : text })
+  log(`${name} escalated: ${text}`)
+  escalations.push({ ...key, text: text.slice(0, ESCALATION_CHARS) })
 }
+/*
+<!-- SHARED-BLOCK:workflow-escalation END -->
+*/
+const collect = (from, ret) => collectEscalation(from, { from }, ret)
+/*
+<!-- SHARED-BLOCK:workflow-review-args START -->
+*/
+const FINDING = /^F[1-9][0-9]*$/
+const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
+/*
+<!-- SHARED-BLOCK:workflow-review-args END -->
+*/
 
 const a = args || {}
 const signals = a.signals || {}
@@ -61,9 +92,6 @@ const index = () => ({
   escalations,
 })
 
-// RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
-const matches = (re, value) => typeof value === 'string' && re.test(value)
-const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
 const lineList = (value) => Array.isArray(value) && value.every(oneLine)
 
 const argProblems = () => {
@@ -98,12 +126,17 @@ if (problems.length) {
   return index()
 }
 
+phase('plan review')
+
 const recheck = a.mode === 'recheck'
 const storeFlag = `--slug ${a.slug}`
 const runDir = a.run_dir.replace(/[\\/]+$/, '')
 const steering = signals.steering && signals.steering.length ? signals.steering : ['none']
 
-// The schema forbids extra keys on every return here, so a real return never carries `thrown`.
+/*
+<!-- SHARED-BLOCK:workflow-caught START -->
+*/
+// The schema forbids extra keys, so a real return never carries `thrown`.
 const caught = async (run) => {
   try {
     return await run()
@@ -111,17 +144,20 @@ const caught = async (run) => {
     return { thrown: String((e && e.message) || e) }
   }
 }
+/*
+<!-- SHARED-BLOCK:workflow-caught END -->
+*/
 const failed = (ret) => !ret || ret.thrown !== undefined
 const why = (ret) => (!ret ? 'returned nothing' : `failed: ${ret.thrown}`)
 
 const STR = { type: 'string' }
 const strings = (...keys) => Object.fromEntries(keys.map((k) => [k, STR]))
+const IDS = { type: 'array', items: STR }
 const CELL_LIST = {
   type: 'array',
-  items: { type: 'object', properties: strings('id', 'agentType'), required: ['id', 'agentType'], additionalProperties: false },
+  items: { type: 'object', properties: { ...strings('id', 'agentType'), lenses: IDS }, required: ['id', 'agentType'], additionalProperties: false },
 }
 const WAVE = { type: 'object', properties: { wave: { type: 'integer' }, cells: CELL_LIST }, required: ['wave', 'cells'], additionalProperties: false }
-const IDS = { type: 'array', items: STR }
 
 // Every return schema this script owns takes an optional `escalate`; the verifier
 // schemas arrive in `args`, and `next` is a wave, so neither carries it.
@@ -305,7 +341,7 @@ if (!recheck) {
     ].join('\n')
     const b = await caught(() => {
       agents++
-      return agent(prompt, { agentType: 'verification', schema: BASELINE_SCHEMA, label: `baselines x${toRun.length}`, phase: 'Survey' })
+      return agent(prompt, { agentType: 'verification', schema: BASELINE_SCHEMA, label: agentLabel(`baselines x${toRun.length}`, toRun.map((v) => v.key).join(', ')), phase: 'Survey' })
     })
     collect(`baselines x${toRun.length}`, b)
     if (failed(b)) fail(`baselines: verification ${why(b)}`)

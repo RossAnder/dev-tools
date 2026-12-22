@@ -18,7 +18,7 @@ Then write `docs/flows/<slug>/design/direction.md` with the Write tool: an `## O
 
 ```toml
 [[record]]
-decision = "Put the retry loop in its own module and call it from fetch."
+decision = "Put the retry guard beside the delay helpers in src/backoff.rs and call it from fetch."
 why = "fetch is called from four places and only one of them wants retries."
 provenance = "agent-assumed"
 door = "two-way"
@@ -41,9 +41,9 @@ tomlctl plan decide --slug <slug> --ndjson <scratch>/decide.toml --new
 ```toml
 [[record]]
 kind = "interface"
-claim = "retry::guard takes the request and returns the final response or the last error."
-check = "grep -q 'pub fn guard' src/retry.rs"
-provides = "retry::guard"
+claim = "backoff::guard takes the request and returns the final response or the last error."
+check = "grep -q 'pub fn guard' src/backoff.rs"
+provides = "backoff::guard"
 consumes = "fetch"
 ```
 
@@ -171,13 +171,13 @@ tomlctl tasks list --slug <slug> --select id --lines
 
 An empty result means the batch's rows are numbered 1, 2, 3 in file order, so `needs`, `coupling` and a premise's `after:<id>` can name a row later in the same file. When rows already exist, this is a revision, not a first Write: change existing rows with `tasks update --ndjson`, add new ones with `needs` only on ids that already exist, and add edges between new rows afterwards with a `set.needs` update naming the `rows[].id` the add printed. An id once issued is never reused, even after its row is removed, so never predict one on a store that has had rows.
 
-**A row** carries the fields a worker and the scheduler read (`title`, `effort`, `files`, `needs`, `milestone`, `action`, `detail`) and the `spec` that `plan view --for worker` inlines. `file_notes` annotates a path as `(new)` or `(delete)`, and `closes` and `refs` link backlog ids. The spec's keys and their accepted values are in the `tomlctl` skill's `references/tasks-write.md`, under `tasks add-many`; an `accept` entry's `positive`, `writes_build` and `probe` keys are in its `references/tasks-store.md`.
+**A row** carries the fields a worker and the scheduler read (`title`, `effort`, `files`, `needs`, `milestone`, `action`, `detail`) and the `spec` that `plan view --for worker` inlines. `file_notes` annotates a path as `(new)`, `(delete)` or `(owns: <concern>)`, and `closes` and `refs` link backlog ids. The spec's keys and their accepted values are in the `tomlctl` skill's `references/tasks-write.md`, under `tasks add-many`; an `accept` entry's `positive`, `writes_build` and `probe` keys are in its `references/tasks-store.md`.
 
 ```toml
 [[record]]
 title = "Add the retry guard"
 effort = "S"
-files = ["src/retry.rs", "tests/retry.rs"]
+files = ["src/backoff.rs", "tests/fetch.rs"]
 milestone = "A"
 action = "Wait for the Retry-After delay before retrying a 429."
 [record.spec]
@@ -187,8 +187,8 @@ design = ["design/direction.md#milestone-a"]
 precedent = ["src/backoff.rs"]
 executor = "lite"
 [[record.spec.accept]]
-behaviour = "the retry guard lives in its own module"
-check = "test -f src/retry.rs"
+behaviour = "the retry guard is defined in src/backoff.rs"
+check = "grep -q 'pub fn guard' src/backoff.rs"
 kind = "forward"
 writes_build = false
 [[record.spec.accept]]
@@ -200,8 +200,7 @@ claim = "fn parse exists in src/a.rs"
 check = "grep -q 'fn parse' src/a.rs"
 at = "base"
 [record.file_notes]
-"src/retry.rs" = "(new)"
-"tests/retry.rs" = "(new)"
+"src/backoff.rs" = "(owns: retry delays)"
 
 [[record]]
 title = "Call the retry guard from fetch"
@@ -212,14 +211,15 @@ milestone = "A"
 [record.spec]
 outcome = "fetch goes through the retry guard."
 design = ["design/direction.md#milestone-a"]
+precedent = ["src/a.rs, fn fetch"]
 executor = "lite"
 [[record.spec.accept]]
 behaviour = "fetch calls the guard"
-check = "grep -q 'retry::guard(' src/a.rs"
+check = "grep -q 'backoff::guard(' src/a.rs"
 kind = "forward"
 writes_build = false
 [[record.spec.means]]
-text = "Call retry::guard, not a local loop."
+text = "Call backoff::guard, not a local loop."
 binding = "required"
 detail = "A local loop would bypass the backoff cap the guard enforces."
 ```
@@ -228,7 +228,7 @@ detail = "A local loop would bypass the backoff cap the guard enforces."
 tomlctl tasks add-many --slug <slug> --ndjson <scratch>/tasks.toml
 ```
 
-In this example the `test -f` and `grep` entries prove internal facts, where the code sits and what calls what. The one behaviour a user of `fetch` meets, the retry after a 429, is accepted by the test that drives it, never by a read of the source. That entry is right as written, the narrow command and nothing more: it builds, so the gate owns it; when the milestone's suite gate is a nextest run, the gate list proves it from the suite's own results rather than running it again, and the worker's task check runs it before the row is done.
+In this example the first task extends the module that already holds the delay helpers and adds its test to an existing test file; a new file is for work no existing one can hold. The two `grep` entries prove internal facts, where the code sits and what calls what. The one behaviour a user of `fetch` meets, the retry after a 429, is accepted by the test that drives it, never by a read of the source. That test entry is right as written, the narrow command and nothing more: it builds, so the gate owns it; when the milestone's suite gate is a nextest run, the gate list proves it from the suite's own results rather than running it again, and the worker's task check runs it before the row is done.
 
 The batch is all-or-nothing: an unknown key, a dangling edge or a cycle lands nothing, and the refusal names the record.
 
@@ -236,6 +236,9 @@ The batch is all-or-nothing: an unknown key, a dangling edge or a cycle lands no
 
 - `outcome` is what must be true afterwards, in the brief's terms.
 - `design` cites, on every task, the section of `design/direction.md` that applies to it: its milestone's section, or `#overarching` where the milestone has none of its own. A UI row also cites its surface's section of `design/ui-<milestone>.md`. The worker view inlines each cited section, which is how the flow's direction reaches the worker.
+- `precedent` names, on every `lite` or `deep` task, the helper, module or file the task extends or follows, or holds one entry saying none was found and the search that was run, such as `none found: rg -n retry src`. Before writing the rows, list the project's owner record with `tomlctl owners list`, and name an owner as the precedent of every task whose work touches its concern.
+- A shared capability has one owner. When two or more tasks of a milestone need the same capability, one earlier task builds it in a named file and the others name that task in `needs`; none writes its own. The building task gives the file that will hold the capability a file note of the form `(owns: <concern>)`, after `(new)` when the file is new, as in `(new) (owns: ISO date parsing)`; tomlctl records that owner when the task's commit is stamped.
+- A task that replaces existing behaviour proves what it retires: an accept entry that fails while the retired symbol or file is still there, read-only, with `run_by = "gate"` and `writes_build = false`. Scope it to named paths, such as `! git grep -qw old_retry -- src tests` for a symbol or `test ! -e src/old_retry.rs` for a file. The task needs the tasks that move the callers, and a removed file is also in its `files` with a `(delete)` file note.
 - `behaviour` is yours. It states what must be observably true, and nobody else may change what it asserts: a cold reader may turn it into a `check`, never rewrite it, because a model left to write an oracle captures the code's actual behaviour rather than the intended one.
 - `check` must exit non-zero when the behaviour does not hold, the contract a `success:` key has. `kind` is `forward` (fails now, passes after the work), `falsifier` (passes now, naming a check that binds what the task changes) or `guard` (passes now and after, beside a row that discriminates). `positive` is an optional positive-control command, left out when there is none.
 - A behaviour the user sees or meets is never accepted on a read-only check alone, since a `grep` or `test -f` proves where code is, not what it does. Give it a check that drives it, such as a test that runs the command or the view, or, in a milestone that declares `ui_states`, a look entry: `run_by = "look"`, `states` naming states from the milestone's `ui_states` and never a control, the `behaviour` written as the criterion the inspector judges, and an empty `check`. Read-only checks are for internal facts, such as a symbol's location or a registration line.
@@ -255,7 +258,7 @@ states = ["settings-empty", "settings-many", "settings-short-window"]
 - `premises` are the code facts the task stands on, each with a `check` that exits 0 while the fact holds. `at` is `base` for a fact true now, or `after:<id>` for one an earlier task makes true.
 - A row whose `files` match an `input` in `.claude/generated.toml` holds each output that generator writes, and its `detail` names the regenerate command, unless a dependent row holds the output and regenerates.
 - `executor` is `tool`, `clerk`, `lite` or `deep`. Choose `lite` when the spec states the edit itself and it stays inside one or two files: a doc section, a table row, a flag threaded through, a test for behaviour already written. Choose `deep` when the worker must decide something the spec leaves open, reason across files, or touch security-sensitive code. `deep` is not the safe default: it costs several times the time and context of `lite` on the same task, and a spec too loose for `lite` is usually a spec to tighten.
-- A file where every new verb, type or test case is registered, such as a dispatch table or a `mod.rs` of re-exports, is claimed by every task that adds one. Say so in `files` rather than leaving it out to keep tasks disjoint: a task that cannot reach its registration point fails or bends its design to avoid it. Order those tasks with `needs` and keep the per-task work in files only that task holds. A new `tomlctl review` verb puts its clap arguments and its `Verb` impl in its own `tomlctl/src/review/<verb>.rs` and registers in `tomlctl/src/review/mod.rs` alone: the `mod` line, the `ReviewOp` variant whose doc comment is the verb's help, and a one-line `dispatch` arm. A `review run` leaf registers in `tomlctl/src/review/runs.rs` instead. Outside the group, the `FEATURES` list in `tomlctl/src/cli/types/mod.rs` is claimed by a task that adds a capability, together with the three places a test pins to it or that read it: `tomlctl/tests/capabilities.rs`, the sample block and feature table in `tomlctl/README.md`, and the pre-flight list in `claude/commands/implement.md` when the engine depends on the feature; and `tomlctl/tests/output_options.rs` by every task that adds a leaf verb.
+- A file where every new verb, type or test case is registered, such as a dispatch table or a `mod.rs` of re-exports, is claimed by every task that adds one. Say so in `files` rather than leaving it out to keep tasks disjoint: a task that cannot reach its registration point fails or bends its design to avoid it. Order those tasks with `needs` and keep the per-task work in files only that task holds. A new `tomlctl review` verb puts its clap arguments and its `Verb` impl in its own `tomlctl/src/review/<verb>.rs` and registers in `tomlctl/src/review/mod.rs` alone: the `mod` line, the `ReviewOp` variant whose doc comment is the verb's help, and a one-line `dispatch` arm. A `review run` leaf registers in `tomlctl/src/review/runs.rs` instead. Outside the group, the `FEATURES` list in `tomlctl/src/cli/types/mod.rs` is claimed by a task that adds a capability, together with the three places a test pins to it or that read it: `tomlctl/tests/capabilities.rs`, the sample block and feature table in `tomlctl/README.md`, and, when an engine depends on the feature, that engine's row in the table of the `flow-preflight` skill (`claude/skills/flow-preflight/SKILL.md`); and `tomlctl/tests/output_options.rs` by every task that adds a leaf verb.
 - A step that edits no file, such as a git tag, a push or an external action, is not a task. It is a handover (`plan handover set`) when only a person can do it, or a gate command on the milestone when an agent can; `plan check` refuses a task with no `files` as `plan/task-no-files`.
 
 **Retitling a row.** A row's `ref` derives from its title, so `tasks update` refuses a new `title` alone. Give the new ref as a row key beside `id`, never inside `set`, and update every design anchor and finding target that names the old ref:

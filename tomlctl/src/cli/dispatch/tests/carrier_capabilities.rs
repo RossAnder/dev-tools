@@ -1,55 +1,44 @@
-//! The `tomlctl capabilities --require` lists in the `/implement` and
-//! `/apply` carriers: apply hands its milestones to the implement
-//! engine, so its list must hold every name implement's does, and every
-//! name in either list must be one the verb reports.
+//! The capability names in the `flow-preflight` skill's table: each engine
+//! hands its row to `tomlctl capabilities --require`, so every name must be
+//! one the verb reports.
 
-use std::collections::BTreeSet;
 use std::path::Path;
 
 use crate::cli::{FEATURES, SUBCOMMANDS};
 
-/// The names after `tomlctl capabilities --require ` up to the closing backtick.
-fn required_names(text: &str) -> BTreeSet<String> {
-    let marker = "tomlctl capabilities --require ";
-    let start = text
-        .find(marker)
-        .unwrap_or_else(|| panic!("no `{marker}` in the carrier"))
-        + marker.len();
-    let end = text[start..]
-        .find('`')
-        .unwrap_or_else(|| panic!("unterminated `--require` list"));
-    text[start..start + end]
-        .split(',')
-        .map(|name| name.trim().to_string())
-        .filter(|name| !name.is_empty())
+/// The names in the last cell of each table row, a row being a line whose
+/// first cell opens with a code span. A dash cell holds none.
+fn table_names(text: &str) -> Vec<&str> {
+    text.lines()
+        .filter(|line| line.starts_with("| `"))
+        .filter_map(|line| line.trim_end().trim_end_matches('|').rsplit('|').next())
+        .filter_map(|cell| cell.trim().strip_prefix('`')?.strip_suffix('`'))
+        .flat_map(|names| names.split(','))
+        .map(str::trim)
         .collect()
 }
 
 #[test]
-fn carrier_capability_lists_agree_and_are_reported() {
+fn preflight_table_names_are_reported() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .expect("repo root");
-    let read = |rel: &str| {
-        std::fs::read_to_string(repo_root.join(rel))
-            .unwrap_or_else(|e| panic!("cannot read {rel}: {e}"))
-    };
     if !repo_root.join("claude").exists() {
         eprintln!("carrier_capabilities: claude/ dir not found, skipping");
         return;
     }
-    let implement = required_names(&read("claude/commands/implement.md"));
-    let apply = required_names(&read("claude/commands/apply.md"));
+    let path = repo_root.join("claude/skills/flow-preflight/SKILL.md");
+    let text = std::fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
 
-    let not_in_apply: Vec<&String> = implement.difference(&apply).collect();
+    let names = table_names(&text);
     assert!(
-        not_in_apply.is_empty(),
-        "apply's capability list lacks names implement requires: {not_in_apply:?}"
+        !names.is_empty(),
+        "no capability names found in the flow-preflight table"
     );
-
-    let unknown: Vec<&String> = implement
-        .union(&apply)
-        .filter(|name| !FEATURES.contains(&name.as_str()) && !SUBCOMMANDS.contains(&name.as_str()))
+    let unknown: Vec<&str> = names
+        .into_iter()
+        .filter(|name| !FEATURES.contains(name) && !SUBCOMMANDS.contains(name))
         .collect();
     assert!(
         unknown.is_empty(),

@@ -23,11 +23,36 @@ const CELL_AGENTS = ['review-finder', 'review-finder-cf', 'review-sweeper', 'pla
 const CONTEXT_FREE_AGENT = 'review-finder-cf'
 const CHECKER_BATCH = 20
 const PANEL_SEATS = 3
-const ESCALATION_CHARS = 2000
 
+/*
+<!-- SHARED-BLOCK:workflow-base START -->
+*/
+const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
+const ESCALATION_CHARS = 2000
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
+// RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
+const matches = (re, value) => typeof value === 'string' && re.test(value)
+const SUBJECT_CHARS = 60
+// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+const agentLabel = (id, subject) => {
+  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
+  if (!chars.length) return id
+  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
+  return [id, cut.join('')].join(' · ')
+}
+/*
+<!-- SHARED-BLOCK:workflow-base END -->
+*/
+/*
+<!-- SHARED-BLOCK:workflow-review-args START -->
+*/
+const FINDING = /^F[1-9][0-9]*$/
+const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
+/*
+<!-- SHARED-BLOCK:workflow-review-args END -->
+*/
 // Incremented beside every dispatch, so the count matches the launches the run paid for.
 let agents = 0
 
@@ -36,16 +61,11 @@ const a = args || {}
 // Reproduce mode runs no cells, takes no pack and no schemas, and returns its own
 // index; the store's reproductions, not this return, are what the engine acts on.
 if (a.mode === 'reproduce') {
-  const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
   const TASK_REF = /^[a-z0-9_-]+$/
   const MILESTONE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
-  const FINDING = /^F[1-9][0-9]*$/
   const REPRODUCE_VERDICTS = ['gone', 'reproduces', 'unsettled']
   const CHECKER_VERDICTS = ['gone', 'unsettled']
   const UNIT_ROUTES = ['verifier', 'checker']
-  // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
-  const matches = (re, value) => typeof value === 'string' && re.test(value)
-  const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
 
   const rStore = a.store || {}
   const units = Array.isArray(a.units) ? a.units : []
@@ -210,6 +230,7 @@ An apply task has landed a fix for each finding above; the task that fixed each 
     }))
   }
 
+  phase(`reproduce ${a.milestone}`)
   phase('Reproduce')
   const isChecker = (u) => u.route === 'checker'
   const verifierUnits = units.filter((u) => !isChecker(u))
@@ -344,13 +365,18 @@ const poolChecker = (ids, agentType) => {
   while (pool.length >= CHECKER_BATCH) launchChecker(pool.splice(0, CHECKER_BATCH))
 }
 
+// `lenses` is optional and only names the cell for a reader; the store holds its concerns.
+const cellLabel = (cell) => (Array.isArray(cell.lenses) && cell.lenses.length
+  ? agentLabel(`cell ${cell.id}`, cell.lenses.join(', '))
+  : `cell ${cell.id} ${cell.agentType}`)
+
 const runCell = async (cell) => {
   if (!cell || !cell.id || !CELL_AGENTS.includes(cell.agentType)) {
     fail(`skipped cell ${cell && cell.id ? cell.id : '(no id)'}: agentType ${cell && cell.agentType ? cell.agentType : '(none)'} is not one of ${CELL_AGENTS.join(', ')}`)
     return { skipped: true }
   }
   agents++
-  const ret = await agent(cellPrompt(cell), { agentType: cell.agentType, schema: schemas.cell_return, label: `cell ${cell.id} ${cell.agentType}`, phase: 'Cells' })
+  const ret = await agent(cellPrompt(cell), { agentType: cell.agentType, schema: schemas.cell_return, label: cellLabel(cell), phase: 'Cells' })
   if (!ret) fail(`cell ${cell.id}: agent returned nothing; the digest shows whether it sealed`)
   return ret
 }
@@ -401,6 +427,7 @@ const routeCell = async (ret, cell) => {
   return { id: cell.id, status: ret.status || null, findings: findings.length, escalated: escalate.length }
 }
 
+phase(`review wave ${a.wave}`)
 phase('Cells')
 const cells = await pipeline(a.cells, runCell, routeCell)
 

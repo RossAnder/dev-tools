@@ -301,7 +301,15 @@ fn step(
                         && next_round_rows(tasks, &refs, milestone, run.round))
             });
         if gate {
-            return Ok(Some(("gate", None)));
+            let step = if latest.is_none()
+                && several_tasks(tasks, &refs)
+                && !duplicates_settled(plan, milestone)
+            {
+                "duplicates"
+            } else {
+                "gate"
+            };
+            return Ok(Some((step, None)));
         }
         if let Standing::Failed {
             round,
@@ -435,6 +443,28 @@ fn reproduce_ran_since(plan: &PlanStore, milestone: &str, since: Timestamp) -> b
         run.step == step
             && run.state() == RunState::Finished
             && instant(&run.started).is_some_and(|at| at > since)
+    })
+}
+
+/// Whether `refs` names more than one row, those a gate fix round or the
+/// duplicate check minted left out: they repair the tasks' work.
+fn several_tasks(tasks: &Store, refs: &BTreeSet<&str>) -> bool {
+    let minted: BTreeSet<&str> = added_rows(tasks, refs)
+        .filter(|change| {
+            change.reason.starts_with("gate ") || change.reason.starts_with("duplicates ")
+        })
+        .map(|change| change.r#ref.as_str())
+        .collect();
+    refs.len() - minted.len() > 1
+}
+
+/// A `duplicates:<milestone>` run that finished, with any outcome, or was
+/// skipped. The check runs once, so rows added since never void it; an
+/// abandoned run never compared anything.
+fn duplicates_settled(plan: &PlanStore, milestone: &str) -> bool {
+    let step = format!("duplicates:{milestone}");
+    plan.runs.iter().any(|run| {
+        run.step == step && matches!(run.state(), RunState::Finished | RunState::Skipped)
     })
 }
 

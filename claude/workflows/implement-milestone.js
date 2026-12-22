@@ -12,8 +12,8 @@ export const meta = {
 // moved past. Workers write their own notes, so this returns only an index.
 // The pool has no size of its own: whenever one returns, every task that can
 // start does, in args order, being one whose `needs` and `after` ids all
-// returned `done`, whose files no running task holds, and which a full compile
-// cap does not hold back. The optional `max_compile_parallel` caps the running
+// returned `done`, which no running task names in its `conflicts`, and which a
+// full compile cap does not hold back. The optional `max_compile_parallel` caps the running
 // tasks holding a crate source file (`.rs` or `Cargo.toml`), since their
 // compile checks contend on one build lock. A task marked `builds` runs its own building
 // check, so at most `max_build_parallel` (default 2) of those run at once; the
@@ -26,14 +26,24 @@ export const meta = {
 // one line for it. The first return carrying `drain: true` stops new starts the
 // same way: the tasks in flight finish, the rest are reported `held`, and the
 // index gains `drained: true`. `escalations` sits last so a cut result loses those texts first.
-const SCRIPT_VERSION = '9'
+const SCRIPT_VERSION = '10'
 const DEFAULT_BUILD_PARALLEL = 2
 const MAX_NEEDS_FILES = 16
-const ESCALATION_CHARS = 2000
 const MISSING_AGENT = /agent type\b.*\bnot found/i
-const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
+/*
+<!-- SHARED-BLOCK:workflow-milestone-id START -->
+*/
 const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
+/*
+<!-- SHARED-BLOCK:workflow-milestone-id END -->
+*/
+/*
+<!-- SHARED-BLOCK:workflow-one-line START -->
+*/
 const ONE_LINE = /^[^\r\n]+$/
+/*
+<!-- SHARED-BLOCK:workflow-one-line END -->
+*/
 
 const WORKERS = {
   lite: { agentType: 'plan-worker-lite' },
@@ -61,9 +71,40 @@ const RETURN_SCHEMA = {
   additionalProperties: false,
 }
 
+/*
+<!-- SHARED-BLOCK:workflow-base START -->
+*/
+const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/
+const ESCALATION_CHARS = 2000
 const errors = []
 const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
+// RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
+const matches = (re, value) => typeof value === 'string' && re.test(value)
+const SUBJECT_CHARS = 60
+// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+const agentLabel = (id, subject) => {
+  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
+  if (!chars.length) return id
+  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
+  return [id, cut.join('')].join(' · ')
+}
+/*
+<!-- SHARED-BLOCK:workflow-base END -->
+*/
+/*
+<!-- SHARED-BLOCK:workflow-escalation START -->
+*/
+// `key` is the entry's field naming what the agent ran for, as `{ lens: id }`.
+const collectEscalation = (name, key, ret) => {
+  if (!ret || typeof ret.escalate !== 'string' || !ret.escalate.trim()) return
+  const text = ret.escalate.trim()
+  log(`${name} escalated: ${text}`)
+  escalations.push({ ...key, text: text.slice(0, ESCALATION_CHARS) })
+}
+/*
+<!-- SHARED-BLOCK:workflow-escalation END -->
+*/
 // Set by the first return carrying `drain: true`; once set, nothing new starts.
 let drained = false
 
@@ -74,8 +115,6 @@ const index = (tasks) => ({
   escalations,
 })
 
-// RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
-const matches = (re, value) => typeof value === 'string' && re.test(value)
 const isId = (n) => Number.isInteger(n) && n >= 1
 const hasWorker = (executor) => typeof executor === 'string' && Object.prototype.hasOwnProperty.call(WORKERS, executor)
 
@@ -123,6 +162,7 @@ const argProblems = () => {
     else ids.add(id)
   })
   let shaped = true
+  const unmarked = []
   a.tasks.forEach((t, i) => {
     const name = isId(t && t.id) ? `task ${t.id}` : `task ${i}`
     if (!hasWorker(t && t.executor)) problems.push(`${name}: executor ${JSON.stringify(t && t.executor)} is neither lite nor deep`)
@@ -154,10 +194,17 @@ const argProblems = () => {
         })
       }
     }
+    const conflicts = t && t.conflicts
+    if (conflicts === undefined) unmarked.push(name)
+    else if (!Array.isArray(conflicts)) problems.push(`${name}: conflicts must be an array`)
+    else conflicts.forEach((n) => { if (!ids.has(n)) problems.push(`${name}: conflicts names ${JSON.stringify(n)}, which is not in tasks`) })
     const files = t && t.files
     if (!Array.isArray(files) || !files.length) problems.push(`${name}: files must be a non-empty array`)
     else files.forEach((f) => { if (!matches(ONE_LINE, f)) problems.push(`${name}: file ${JSON.stringify(f)} is not a one-line path`) })
   })
+  if (unmarked.length) {
+    problems.push(`no conflicts key on ${unmarked.join(', ')}: the installed tomlctl is too old to say which tasks share files; run \`cargo xtask install tomlctl\`, emit the args again and relaunch`)
+  }
   if (shaped && ids.size === a.tasks.length) {
     const cycle = cycleMembers(a.tasks)
     if (cycle.length) problems.push(`needs and after form a cycle through tasks ${cycle.join(', ')}`)
@@ -174,21 +221,6 @@ if (problems.length) {
 
 const notePath = (id) => `docs/flows/${a.slug}/notes/run/task-${id}.md`
 
-// Paths are compared slash-normalised and case-folded, since two spellings of
-// one file on a case-insensitive filesystem are one file.
-const fileKey = (f) => f.replace(/\\/g, '/').toLowerCase()
-
-// A `files` entry owns itself and every path beneath it on a `/` boundary, so
-// a folder entry claims what is under it. This is tomlctl's ownership rule,
-// with empty and `.` segments dropped and case folded.
-const ownerKey = (f) => {
-  const key = fileKey(f)
-  const joined = key.split('/').filter((s) => s !== '' && s !== '.').join('/')
-  return key.startsWith('/') ? `/${joined}` : joined
-}
-const owns = (entry, path) => entry !== '' && (path === entry || path.startsWith(`${entry}/`))
-const overlaps = (a, b) => owns(a, b) || owns(b, a)
-
 const workerPrompt = (t, siblings) => `slug: ${a.slug}
 task: ${t.id}
 agent: ${WORKERS[t.executor].agentType}
@@ -202,11 +234,17 @@ Fetch your task with the first command, run as given; run the second only when y
 
 Carry out this one task as your procedure says, write your note at that path, and return only \`{task, status, note, files_touched, deviations, handover}\`, adding \`needs_files\` when you fail because the task needs files outside its own, and \`drain: true\` when your last act finds a drain request.`
 
-// `note` is compared by suffix because a worker may report the path it resolved.
+/*
+<!-- SHARED-BLOCK:workflow-names-note START -->
+*/
+// `note` is compared by suffix because an agent may report the path it resolved.
 const namesNote = (returned, expected) => {
   const path = returned.replace(/\\/g, '/')
   return path === expected || path.endsWith(`/${expected}`)
 }
+/*
+<!-- SHARED-BLOCK:workflow-names-note END -->
+*/
 
 // The drain widens a row's `files` with these paths unedited, so each must be
 // one repo-relative path that cannot climb out of the repository.
@@ -249,11 +287,7 @@ const toEntry = (t, ret) => {
     drained = true
     log(`task ${t.id} returned drain: true; no further task starts, the tasks in flight finish`)
   }
-  if (typeof ret.escalate === 'string' && ret.escalate.trim()) {
-    const text = ret.escalate.trim()
-    log(`task ${t.id} escalated: ${text}`)
-    escalations.push({ task: t.id, text: text.length > ESCALATION_CHARS ? text.slice(0, ESCALATION_CHARS) : text })
-  }
+  collectEscalation(`task ${t.id}`, { task: t.id }, ret)
   if (ret.task !== t.id) {
     const error = `returned task ${ret.task}; expected ${t.id}`
     fail(`task ${t.id}: worker ${error}`)
@@ -280,6 +314,9 @@ const toEntry = (t, ret) => {
   return entry(t.id, ret.status, { ...fields, note: expected })
 }
 
+/*
+<!-- SHARED-BLOCK:workflow-caught START -->
+*/
 // The schema forbids extra keys, so a real return never carries `thrown`.
 const caught = async (run) => {
   try {
@@ -288,6 +325,9 @@ const caught = async (run) => {
     return { thrown: String((e && e.message) || e) }
   }
 }
+/*
+<!-- SHARED-BLOCK:workflow-caught END -->
+*/
 
 const results = new Map()
 let pending = a.tasks.slice()
@@ -312,11 +352,13 @@ const settleBlocked = () => {
 
 // id -> { t, run }, where `run` resolves to { t, ret } and never rejects.
 const inFlight = new Map()
-// Owner keys of the in-flight tasks, one entry per held file; no two in-flight
-// tasks hold overlapping keys.
-const held = []
+// The ids no worker may start on while the in-flight tasks hold their files.
+const heldIds = () => new Set([...inFlight.values()].flatMap((r) => r.t.conflicts))
 
 const COMPILE_CAP = a.max_compile_parallel === undefined ? Infinity : a.max_compile_parallel
+// Slash-normalised and case-folded, since `Cargo.toml` and `cargo.toml` name one
+// file on a case-insensitive filesystem.
+const fileKey = (f) => f.replace(/\\/g, '/').toLowerCase()
 const compiles = (t) => t.files.some((f) => /(\.rs|(^|\/)cargo\.toml)$/.test(fileKey(f)))
 const compilingInFlight = () => [...inFlight.values()].filter((r) => compiles(r.t)).length
 
@@ -326,12 +368,11 @@ const buildingInFlight = () => [...inFlight.values()].filter((r) => builds(r.t))
 
 const isDone = (id) => results.has(id) && results.get(id).status === 'done'
 const canStart = (t) => gates(t).every(isDone)
-  && !t.files.some((f) => held.some((h) => overlaps(ownerKey(f), h)))
+  && !heldIds().has(t.id)
   && (!compiles(t) || compilingInFlight() < COMPILE_CAP)
   && (!builds(t) || buildingInFlight() < BUILD_CAP)
 
 const start = (t) => {
-  t.files.forEach((f) => held.push(ownerKey(f)))
   pending = pending.filter((p) => p.id !== t.id)
   const siblings = [...pending, ...[...inFlight.values()].map((r) => r.t)].flatMap((s) => s.files)
   log(`pool: task ${t.id} started`)
@@ -339,12 +380,13 @@ const start = (t) => {
   const run = caught(() => agent(workerPrompt(t, siblings), {
     agentType: worker.agentType,
     schema: RETURN_SCHEMA,
-    label: `task ${t.id} (${t.executor})`,
+    label: `${agentLabel(`task ${t.id}`, t.title)} (${t.executor})`,
     phase: 'Run',
   })).then((ret) => ({ t, ret }))
   inFlight.set(t.id, { t, run })
 }
 
+phase(`implement ${a.milestone}`)
 phase('Run')
 settleBlocked()
 while (pending.length || inFlight.size) {
@@ -376,7 +418,6 @@ while (pending.length || inFlight.size) {
   }
   const { t, ret } = await Promise.race([...inFlight.values()].map((r) => r.run))
   inFlight.delete(t.id)
-  t.files.forEach((f) => held.splice(held.indexOf(ownerKey(f)), 1))
   results.set(t.id, toEntry(t, ret))
   settleBlocked()
 }

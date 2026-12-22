@@ -45,13 +45,14 @@ and `git`, which behave the same either way.
 
 ## Step 0: Pre-flight and the run record
 
+Before anything else, invoke the `flow-preflight` skill and run its `backlog-clear` row. With no
+skill tool, read it at [../flow-preflight/SKILL.md](../flow-preflight/SKILL.md) instead. Any
+failure it reports stops the run.
+
 ```bash
-tomlctl capabilities --require backlog_rows
 tomlctl backlog list --open --need ready --where-in kind=defect,debt --where-not tier=deep --where-not tier=human --sort-by created:asc
 git rev-parse HEAD                   # this run's base commit
 ```
-
-When the first command fails, stop and say the installed tomlctl is too old.
 
 The list is this run's candidates, oldest first. Work the rows carrying `focus` before the
 others, lowest first: that is the order the user queued them in. A missing store reads as empty rather than erroring. When the list is
