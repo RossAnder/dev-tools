@@ -86,7 +86,7 @@ A project's `[[checks]]` in `.claude/review-lenses/config.toml` are always `veri
 
 | Fence | Written from | Holds |
 |---|---|---|
-| `CONSTRAINTS` | repo-root and in-scope `CLAUDE.md` (or `AGENTS.md` where a directory has no `CLAUDE.md`) | at most 10 rules, quoted verbatim |
+| `CONSTRAINTS` | repo-root and in-scope `CLAUDE.md` (or `AGENTS.md` where a directory has no `CLAUDE.md`), and the `.claude/rules/*.md` files that cover the scope | at most 10 rules, quoted verbatim |
 | `BACKLOG` | `tomlctl backlog list` | open backlog items in scope, at most 15 |
 | `STORE CHECK`, `DEV SERVER` | surveyor checks | each check's result, or why it did not run |
 | `CALIBRATION` | `tomlctl review stats --calibration` | exemplars by area, or `none yet` |
