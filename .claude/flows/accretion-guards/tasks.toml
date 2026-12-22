@@ -1,5 +1,5 @@
 schema_version = 8
-last_updated = 2026-12-16
+last_updated = 2026-12-22
 audit = true
 
 [[file_notes]]
@@ -35,6 +35,11 @@ note = "(new)"
 [[file_notes]]
 ref = "hold-the-workflow-scripts-helpers-as-shared-blocks-and-take-file-conflicts-from-launch-args"
 file = "claude/workflows/tests/load.mjs"
+note = "(new)"
+
+[[file_notes]]
+ref = "feed-git-its-input-through-one-function"
+file = "tomlctl/src/git_stdin.rs"
 note = "(new)"
 
 [[backlog_links]]
@@ -89,6 +94,35 @@ ref = "cut-the-root-claudemds-engine-sections-to-pointers"
 closes = ["B-250eb77e"]
 refs = []
 
+[[backlog_links]]
+ref = "record-owners-through-one-append-and-report-loop"
+closes = ["B-a127979e"]
+refs = []
+
+[[backlog_links]]
+ref = "match-a-glob-only-against-files-it-can-match"
+closes = ["B-211bf9a3"]
+refs = []
+
+[[backlog_links]]
+ref = "refresh-a-local-clones-exclude-block-when-a-store-is-created"
+closes = ["B-33db294d"]
+refs = []
+
+[[backlog_links]]
+ref = "feed-git-its-input-through-one-function"
+closes = ["B-9423039e"]
+refs = []
+
+[[backlog_links]]
+ref = "name-the-owner-store-flow_base-and-flow_at-where-the-docs-list-their-neighbours"
+closes = [
+    "B-7458e527",
+    "B-55faff33",
+    "B-a24b871f",
+]
+refs = []
+
 [[specs]]
 ref = "add-the-owner-store-module-and-register-the-store"
 outcome = "A project's record of which module owns which concern is a store tomlctl owns, and the crate can load it, ask which entries bear on a set of files, and append to it."
@@ -130,7 +164,7 @@ check = '''grep -q 'FLOW_DATA_FILES: \[&str; 3\]' tomlctl/src/layout.rs'''
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -140,7 +174,7 @@ check = "grep -q 'pub(crate) fn load' tomlctl/src/generated.rs && grep -q 'pub(c
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -202,7 +236,7 @@ check = "grep -q 'Inputs' tomlctl/src/cli/types/cmd.rs && grep -q 'Cmd::Inputs' 
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -230,7 +264,7 @@ check = """grep -q 'bullets(out, "Generators", &generator_lines(row))' tomlctl/s
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -284,7 +318,7 @@ check = """grep -q 'field(Finding, "fix_files"' tomlctl/src/review/fields.rs"""
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -294,7 +328,7 @@ check = "grep -q 'FindingStatus::Resolved' tomlctl/src/review/reconcile.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -343,7 +377,7 @@ check = "grep -q 'fn row_spec_findings' tomlctl/src/plan/check.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -392,7 +426,7 @@ check = '''grep -q 'APPLY_WHEN_KEYS: &\[&str\] = &\["signals", "paths", "min_dep
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -402,7 +436,7 @@ check = '''grep -q 'pick_lenses(&catalogue, run, &signals, &scope, &\[\])' tomlc
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -451,7 +485,7 @@ check = """grep -q 'row.insert("base".into(), json!(run.base))' tomlctl/src/revi
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -500,7 +534,7 @@ check = "grep -q 'PerKloc(i64)' tomlctl/src/review/survey.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -510,7 +544,7 @@ check = "grep -q 'const DETECT_KEYS' tomlctl/src/review/catalogue.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -559,7 +593,7 @@ check = """grep -q '"files": task.files' tomlctl/src/plan/emit.rs"""
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -569,7 +603,7 @@ check = "grep -q 'fn owns_folded' tomlctl/src/plan/claims.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -1511,7 +1545,7 @@ check = "grep -q 'fn of_note' tomlctl/src/tasks/schema.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
+at = "f6a865990fb1fc1d57287cc765678a8ee17183fb"
 neg_rc = 0
 verdict = "holds"
 
@@ -1524,6 +1558,176 @@ at = "after:1"
 text = "Name the new tests with owner_note in their names."
 binding = "required"
 detail = "The accept check selects them by that name."
+
+[[specs]]
+ref = "record-owners-through-one-append-and-report-loop"
+outcome = "One function on the owner module appends a list of entries and builds both report lists, and tasks update and review reconcile call it."
+constraints = [
+    "Touch no file outside this task's files.",
+    "The output of tasks update and review reconcile does not change: same keys, same values, same order.",
+    "A refused entry is still reported and never stops the entries after it, nor fails the verb.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = ["tomlctl/src/concern_owners.rs append and append_all"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "neither caller appends to the record or words the action itself"
+check = '''! grep -qE 'concern_owners::append|\.replaced' tomlctl/src/tasks/update.rs tomlctl/src/review/reconcile.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "both verbs report the entries they wrote and the ones refused as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(reconcile_appends_owner) | test(owner_note)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "both callers append through concern_owners::append"
+check = "grep -q 'concern_owners::append' tomlctl/src/tasks/update.rs && grep -q 'concern_owners::append' tomlctl/src/review/reconcile.rs"
+at = "base"
+
+[[specs]]
+ref = "match-a-glob-only-against-files-it-can-match"
+outcome = "A file entry touches a glob only when the glob matches it, and a folder entry still touches every glob that could match something beneath it, for generators and owner entries alike."
+constraints = [
+    "Touch no file outside this task's files.",
+    "What an entry is, in order: a directory on disk, or an entry written with a trailing slash, is a folder; a file on disk is a file; a path not on disk is a file when its last segment has an extension and a folder otherwise.",
+    "An existing folder whose name holds a dot is never read as a file.",
+    "A folder entry touches exactly what it touches today.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = ["tomlctl/src/generated.rs PathGlobs and folder_holds"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "schema/x.ts does not touch schema/**/*.json, new or on disk; schema/x.json, the folder schema and an existing folder schema/v1.2 do; an owner entry's paths follow the same rule"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(glob_entry)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the generators and owner entries matched today by a folder or an exact file still are"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^generated::/) | test(/^concern_owners::/) | test(/^plan_view::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "a double-star segment matches any entry"
+check = '''grep -q 'if \*pattern == "\*\*"' tomlctl/src/generated.rs'''
+at = "base"
+
+[[specs.means]]
+text = "Name the new tests with glob_entry in their names."
+binding = "required"
+detail = "The accept check selects them by that name."
+
+[[specs.means]]
+text = "Give PathGlobs the repository root when it is built, since both loaders already hold it."
+binding = "suggested"
+detail = "The callers of touched, touching_entries and outputs_of then need no change."
+
+[[specs]]
+ref = "refresh-a-local-clones-exclude-block-when-a-store-is-created"
+outcome = "In a clone whose mode is local, the write that creates a store the current patterns cover first brings an out-of-date exclude block up to date, so the new store never shows as untracked."
+constraints = [
+    "Touch no file outside this task's files.",
+    "A write to a store that already exists runs no git process for this.",
+    "A clone whose mode is tracked or unset is left alone, and so is a path no pattern covers.",
+    "A refresh that fails warns on stderr and never fails the store write.",
+    "The rest of the exclude file is kept byte for byte, as write_block keeps it.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "tomlctl/src/flow/tracking.rs write_block",
+    "tomlctl/src/layout.rs stamp_if_fresh, a first-write step called from tomlctl/src/io.rs",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "in a local clone whose block lacks the owner store's pattern, the first owners add leaves the store ignored and the user's other exclude lines unchanged; a tracked clone's exclude file is not touched"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(exclude_refresh)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "the store writer calls the layout's first-write step"
+check = "grep -q 'crate::layout::stamp_if_fresh(path)' tomlctl/src/io.rs"
+at = "base"
+
+[[specs.means]]
+text = "Name the new tests with exclude_refresh in their names."
+binding = "required"
+detail = "The accept check selects them by that name."
+
+[[specs]]
+ref = "feed-git-its-input-through-one-function"
+outcome = "One crate-private function runs a prepared git command with input on its stdin and returns its output, and all six places call it."
+constraints = [
+    "Touch no file outside this task's files.",
+    "The input is written from a thread, so a full output pipe cannot stall git.",
+    "Each caller keeps its own command, environment, stderr handling, error text and reading of the exit code.",
+    "Move no other git helper.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = ["tomlctl/src/gate/base.rs git_stdin"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "only the shared module pipes a child's stdin, and the survey no longer goes through a temporary file"
+check = """test "$(grep -rlF 'stdin(Stdio::piped())' tomlctl/src --include='*.rs')" = tomlctl/src/git_stdin.rs && ! grep -q 'tempfile::tempfile' tomlctl/src/review/survey.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "the callers behave as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^gate_base::/) | test(/^review_survey::/) | test(/^flow_tracking/) | test(evidence) | test(worktree)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "the survey feeds git through a temporary file"
+check = "grep -q 'tempfile::tempfile' tomlctl/src/review/survey.rs"
+at = "base"
+
+[[specs]]
+ref = "name-the-owner-store-flow_base-and-flow_at-where-the-docs-list-their-neighbours"
+outcome = "Each table and sentence that lists the stores, the finder's keys or the apply_when keys names the ones milestone A added."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Add only the entries the detail lists; reword nothing else.",
+    "Check the owners list header and the flow_at order against claude/skills/tomlctl/references/owners.md and claude/skills/review-lenses/SKILL.md; when they differ from the detail, follow them.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = ["the inputs entry beside each addition"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the tomlctl references name the owner store and flow_base"
+check = "d=claude/skills/tomlctl/references; grep -q '^| `owners list` |' $d/output-options.md && grep -q '^| `tomlctl owners list` |' $d/flow.md && grep -q '^| `.claude/owners.toml` |' $d/write.md && grep -q 'claude/owners.toml' $d/review-runs.md && grep -q 'flow_base' $d/review.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "the design doc names flow_at in its three places and the flag help names owners"
+check = """test "$(grep -c 'flow_at' docs/design/review-system.md)" -ge 3 && grep -q 'raw-store' tomlctl/src/cli/types/shared.rs && grep -q 'owners' tomlctl/src/cli/types/shared.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "the references do not list the owner store yet"
+check = "! grep -q 'owners' claude/skills/tomlctl/references/output-options.md"
+at = "base"
 
 [[milestones]]
 id = "A"
@@ -1554,6 +1758,22 @@ serves = [
 ]
 
 [[milestones]]
+id = "A-fixes"
+rationale = "What milestone A left loose is tidied before milestone B builds on it: one loop records owners, a glob touches only the files it can match, a local clone hides a store added later, git is fed its input in one way, and the references and the design doc name the new surface"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "fixes for what milestone A raised"
+
+[[milestones]]
 id = "B"
 rationale = "The plan rules, lenses, catalogue entries, the duplicate-check step, the one pre-flight skill, the Workflow scripts, the pi run line and the root CLAUDE.md use what milestone A installed, and the harness holds each repeated part once"
 gates = [
@@ -1567,7 +1787,10 @@ gates = [
 ]
 elaboration = "upfront"
 defer_reason = ""
-after = ["A"]
+after = [
+    "A",
+    "A-fixes",
+]
 external_gates = [
     "cargo xtask install",
     "bash scripts/link-claude.sh",
@@ -1590,12 +1813,84 @@ serves = [
     "S15",
 ]
 
+[[changes]]
+at = 2026-12-22T20:12:51Z
+ref = "warn-on-a-task-that-names-no-precedent"
+field = "files"
+old = '["tomlctl/src/plan/check.rs","tomlctl/tests/plan_check.rs","claude/skills/tomlctl/references/plan.md"]'
+new = '["tomlctl/src/plan/check.rs","tomlctl/tests/plan_check.rs","claude/skills/tomlctl/references/plan.md","tomlctl/tests/plan_lifecycle.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q1: plan_lifecycle.rs asserts an exact plan check class list over an unapproved plan whose lite and deep rows name no precedent, which the new warning breaks; a precedent is added to those two fixture specs"
+
+[[changes]]
+at = 2026-12-22T20:21:40Z
+ref = "milestone:A-fixes"
+field = "*"
+old = ""
+new = "What milestone A left loose is tidied before milestone B builds on it: one loop records owners, a glob touches only the files it can match, a local clone hides a store added later, git is fed its input in one way, and the references and the design doc name the new surface"
+actor = "orchestrator"
+reason = "user: fix the backlog items milestone A raised (B-a127979e, B-211bf9a3, B-33db294d, B-7458e527, B-55faff33, B-a24b871f, B-9423039e)"
+
+[[changes]]
+at = 2026-12-22T20:21:40Z
+ref = "milestone:B"
+field = "after"
+old = '["A"]'
+new = '["A","A-fixes"]'
+actor = "orchestrator"
+reason = "user: fix the backlog items milestone A raised (B-a127979e, B-211bf9a3, B-33db294d, B-7458e527, B-55faff33, B-a24b871f, B-9423039e)"
+
+[[changes]]
+at = 2026-12-22T20:21:40Z
+ref = "record-owners-through-one-append-and-report-loop"
+field = "*"
+old = ""
+new = "Record owners through one append-and-report loop"
+actor = "orchestrator"
+reason = "user: fix the backlog items milestone A raised; B-a127979e"
+
+[[changes]]
+at = 2026-12-22T20:21:40Z
+ref = "match-a-glob-only-against-files-it-can-match"
+field = "*"
+old = ""
+new = "Match a glob only against files it can match"
+actor = "orchestrator"
+reason = "user: fix the backlog items milestone A raised; B-211bf9a3"
+
+[[changes]]
+at = 2026-12-22T20:21:40Z
+ref = "refresh-a-local-clones-exclude-block-when-a-store-is-created"
+field = "*"
+old = ""
+new = "Refresh a local clone's exclude block when a store is created"
+actor = "orchestrator"
+reason = "user: fix the backlog items milestone A raised; B-33db294d"
+
+[[changes]]
+at = 2026-12-22T20:21:40Z
+ref = "feed-git-its-input-through-one-function"
+field = "*"
+old = ""
+new = "Feed git its input through one function"
+actor = "orchestrator"
+reason = "user: fix the backlog items milestone A raised; B-9423039e"
+
+[[changes]]
+at = 2026-12-22T20:21:40Z
+ref = "name-the-owner-store-flow_base-and-flow_at-where-the-docs-list-their-neighbours"
+field = "*"
+old = ""
+new = "Name the owner store, flow_base and flow_at where the docs list their neighbours"
+actor = "orchestrator"
+reason = "user: fix the backlog items milestone A raised; B-7458e527, B-55faff33, B-a24b871f"
+
 [[items]]
 id = 1
 ref = "add-the-owner-store-module-and-register-the-store"
 title = "Add the owner store module and register the store"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/concern_owners.rs",
@@ -1612,15 +1907,15 @@ needs = []
 coupling = []
 action = "Add the module that owns .claude/owners.toml and register that path as a store everywhere .claude/inputs.toml is registered."
 detail = "The store holds schema_version = 1 and [[owners]] rows: id (O1, O2, ..., minted by the module, never reused), concern (one line of text), owner (a repo-relative path, no .. and not absolute), paths (optional globs naming where the concern arises), source (text) and added (a date). The module offers three things to the rest of the crate: load(root), shaped like generated::load, where a missing file is no entries and a malformed file is one message naming the row and the key; touched(entries, files), returning the entries that bear on a set of repo-relative files, an entry bearing on a file when its owner is that file or owns it by claims::owns_folded, or when one of its paths globs matches it by the matcher generated.rs already uses for inputs; and append(root, row), which adds a row or, when a row with the same concern (compared lowercased, with runs of whitespace collapsed) exists, replaces that row's owner, paths and source and keeps its id. Writes take the same lock and write the same integrity sidecar as the inputs store. Register the path at each site: layout.rs FLOW_DATA_FILES, store_guard.rs (set and set-json refuse it, naming the owners verbs), flow/tracking.rs (the ignore patterns), plan/claims.rs and plan/holders.rs (a worker may not hold it), review/bounds.rs (a store path, not reviewed code). Make generated.rs's glob matcher reachable from this module; do not write a second matcher."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c05fbd09fb38f5a2934fce95c8c9d6ba6260f15f"
 
 [[items]]
 id = 2
 ref = "add-the-owners-verbs"
 title = "Add the owners verbs"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/cli/types/owners.rs",
@@ -1641,15 +1936,15 @@ needs = [1]
 coupling = []
 action = "Add the tomlctl owners group (add, remove, list) over the owner store, its capability name and its reference file."
 detail = "owners add takes --json (one row, inline or '@<path>') or --ndjson <path> (several), each row holding concern, owner, and optionally paths and source (default manual); it appends or replaces by concern through concern_owners::append and prints ok, path, added (ids) and replaced (ids). It refuses a blank concern, and an owner that is absolute or holds a .. segment, with kind=validation naming the row. owners remove takes ids, comma- or space-separated, and refuses an unknown id before writing anything. owners list prints the rows, and with --touching <path>, repeatable, only the rows concern_owners::touched returns for those paths. All three take the global output options; add and remove carry the shared write bundle and list the read bundle, as the inputs verbs do. Add owners to SUBCOMMANDS, the list capabilities prints of top-level groups, and the capability name owners to FEATURES with its pins in tests/capabilities.rs and the README sample and table, a case per leaf verb in tests/output_options.rs, and the mod line in tests/it.rs. Write references/owners.md: the store shape, the three flag tables with one example each, who writes (these verbs, review reconcile for a finding that carries an owner, and tasks update when it stamps the commit of a task whose file note declares one) and who reads (the worker view, the planner at Write). Give the tomlctl skill one quick-reference row and one References bullet for it, and capabilities.md its feature row."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c05fbd09fb38f5a2934fce95c8c9d6ba6260f15f"
 
 [[items]]
 id = 3
 ref = "print-owner-entries-in-the-worker-view"
 title = "Print owner entries in the worker view"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/view.rs",
@@ -1659,15 +1954,15 @@ needs = [1]
 coupling = []
 action = "Print an Owners list in a task's worker view, holding the owner entries that bear on the row's files."
 detail = """In task_block, directly after the Generators bullets, add bullets(out, "Owners", &owner_lines(row)). Write owner_lines beside generator_lines and to the same pattern: resolve the root with repo_or_cwd_root, call concern_owners::load, and on an error return one line naming the problem; otherwise return one line per entry of concern_owners::touched(&entries, &row.files), reading '<concern>: owned by `<owner>`'. An empty list prints nothing, as for Generators."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c05fbd09fb38f5a2934fce95c8c9d6ba6260f15f"
 
 [[items]]
 id = 4
 ref = "record-the-owner-a-findings-fix-settles-on"
 title = "Record the owner a finding's fix settles on"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/review/fields.rs",
@@ -1681,34 +1976,35 @@ needs = [1]
 coupling = []
 action = "Give a finding an optional owner field and have review reconcile append an owner entry when it resolves a finding that carries one."
 detail = "Add two fields to the finding field catalogue beside fix_files, writable where fix_files is writable and readable by the same roles: owner, an optional repo-relative path, refused when absolute or holding a .. segment; and owner_concern, an optional noun phrase of at most 80 characters naming what the owner owns, such as 'ISO date parsing', refused without an owner. The reconcile verb runs its pure reconcile() function twice, once on a trial copy and once inside store::mutate, and prints the second report, so never append from inside that function. After store::mutate has written the review store, walk the printed report's resolved list and, for each finding resolved in this call whose owner is non-empty, call concern_owners::append once with concern = the finding's owner_concern, or its summary when that is empty, owner = the owner field, paths = the finding's file followed by its instances, and source = '<store path> <finding id>'. Report each append under a new owners key of the reconcile output as {finding, id, action}, action being added or replaced. A refused owner write is reported under owner_errors with its message and never leaves the finding unresolved. Add both fields' rows to both finding tables of the review-method skill that carry fix_files, the defect one and the cleanup one, saying a finder sets it on a finding whose fix settles one home for duplicated logic or a duplicated fact, and document the two output keys in review-apply.md's reconcile section."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c05fbd09fb38f5a2934fce95c8c9d6ba6260f15f"
 
 [[items]]
 id = 5
 ref = "warn-on-a-task-that-names-no-precedent"
 title = "Warn on a task that names no precedent"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/check.rs",
     "tomlctl/tests/plan_check.rs",
     "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/tests/plan_lifecycle.rs",
 ]
 needs = []
 coupling = []
 action = "Add the plan check warning plan/spec-no-precedent."
 detail = "Report one warning per row, naming its id, when all of these hold: the plan carries no approval yet (plan.approvals.is_empty(), the condition run already applies before file_chain_findings; row_spec_findings and its caller receive no plan today, so pass that state down or add a pass of its own), the row's milestone is not deferred, the row's spec executor is lite or deep, and its spec.precedent is empty. Any non-blank precedent entry satisfies it, a free-text one such as 'none found: rg -n retry src' included. The class is a string literal at its call site. Add its row to the class table in references/plan.md, saying what satisfies it, and add the class to the module doc list at the head of check.rs. Fixtures elsewhere in the plan tests build lite and deep rows with no precedent: where a test in this task's files asserts an empty findings list, give its fixture rows a precedent; a failing assertion in another test file is a scope request, never an edit outside this task's files."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c05fbd09fb38f5a2934fce95c8c9d6ba6260f15f"
 
 [[items]]
 id = 6
 ref = "add-the-flow_at-catalogue-key"
 title = "Add the flow_at catalogue key"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/review/catalogue.rs",
@@ -1726,15 +2022,15 @@ needs = [4]
 coupling = []
 action = "Add the apply_when key flow_at, which makes a lens owed a cell or a waiver on a flow-bound code run at a depth and above."
 detail = "flow_at takes a depth word, parsed as min_depth and always_at are. A run is flow-bound when its store lies under .claude/flows/<slug>/ and that directory holds plan.toml. Neither pick_lenses nor coverage_accounting can tell that from what it receives today: a Run and a Store carry no path, and only the callers hold the Target that add.rs's store_slug reads. Work it out once at each caller, cells/propose.rs, cells/append.rs, runs.rs (run finish) and digest.rs, and pass it down. In pick_lenses, a lens whose flow_at is at or below the run's depth on a flow-bound run is picked in a tier of its own, ordered after Forced and before Signal, and is accountable, so coverage_accounting lists it as unselected until a cell carries it or a waiver names it. On any other run the key changes nothing, and a lens's activation still decides. A user's --lens -<id> still takes the lens out of the proposal; the run then owes the waiver. review catalogue prints the key beside min_depth and always_at. No catalogue entry uses the key in this task: a later task sets it on two lenses. Document the key in the apply_when table and the activation section of the review-lenses skill, and where references/review.md describes apply_when."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c05fbd09fb38f5a2934fce95c8c9d6ba6260f15f"
 
 [[items]]
 id = 7
 ref = "give-a-finder-the-flows-base"
 title = "Give a finder the flow's base"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/review/query.rs",
@@ -1746,15 +2042,15 @@ needs = [1]
 coupling = []
 action = "Add flow_base to a finder's assignment on a flow-bound run."
 detail = "On a run whose store is bound to a flow with stamped commits, the finder projection of every cell that is not a context-free cell gains flow_base: the first parent of the oldest commit any row of the flow's task store is stamped with, whether or not an earlier finished run reviewed it. It differs from the run's own base whenever the run was started with --unreviewed after an earlier review. A flow with no stamped commit, and a run not bound to a flow, carry no flow_base. Where the existing bounds code would refuse, because the stamps lie on two ancestry lines, the oldest stamp has no parent or a stamp does not resolve, leave flow_base out and never fail the projection: every finder dispatch reads it. Compute it in bounds.rs beside the existing flow bounds and reuse what that code already reads. Document the key in the Bounds section of references/review-runs.md."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c05fbd09fb38f5a2934fce95c8c9d6ba6260f15f"
 
 [[items]]
 id = 8
 ref = "measure-test-lines-against-production-lines-in-the-health-signals"
 title = "Measure test lines against production lines in the health signals"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/review/survey.rs",
@@ -1767,15 +2063,15 @@ needs = [6]
 coupling = []
 action = "Add a line measure to count-style health signals: test lines per 1000 production lines, beside the declaration count."
 detail = "A health signal's detect table gains an optional key test_lines = { per_kloc_source = N }. When present, the signal is also raised when test lines times 1000 is at least N times production lines, for any stack the signal's count entries name; either measure raising it is enough. Test lines of a stack are the lines of its files that the tests-touched signal's globs match, plus, for Rust, the lines inside #[cfg(test)] modules of its other files; production lines are the stack's remaining lines. When the run's catalogue holds no tests-touched signal with files globs, a signal setting test_lines records unknown naming tests-touched. A signal with no window measures the tracked files at HEAD. A signal with a window compares two snapshots, the tree at the newest commit older than the window and HEAD, and uses net test lines added against net production lines added, since a zero-context hunk cannot say whether a line sits inside a test module; when no commit is older than the window, the earlier snapshot is the empty tree; a negative or zero production growth raises nothing. Record the measured numbers as the signal's evidence where the survey records evidence for a signal. Accept the key in DETECT_KEYS and refuse a malformed value with the message shape the other detect keys use. No vocabulary entry uses the key in this task: a later task sets it on two signals. Document the key where the review-lenses skill documents detect tables, and where docs/design/review-system.md describes the test signals."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c05fbd09fb38f5a2934fce95c8c9d6ba6260f15f"
 
 [[items]]
 id = 9
 ref = "emit-task-titles-and-file-conflicts-in-launch-args"
 title = "Emit task titles and file conflicts in launch-args"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/emit.rs",
@@ -1786,15 +2082,15 @@ needs = []
 coupling = []
 action = "Add title and conflicts to each task plan emit launch-args prints."
 detail = "Each entry of the dispatched tasks gains title, the row's title, and conflicts, the ascending ids of the other dispatched tasks one of whose files overlaps one of this task's, either owning the other by claims::owns_folded. Case is folded because the Workflow that reads this folds case today. An entry with no overlapping task carries an empty conflicts list. Document both keys in the launch-args output table of references/plan-engine.md."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c05fbd09fb38f5a2934fce95c8c9d6ba6260f15f"
 
 [[items]]
 id = 10
 ref = "register-milestone-as-capabilities"
 title = "Register milestone A's capabilities"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/cli/types/mod.rs",
@@ -1815,8 +2111,8 @@ needs = [
 coupling = []
 action = "Add seven capability names to FEATURES and to the places pinned to it."
 detail = "Add exactly these seven names to the FEATURES list in tomlctl/src/cli/types/mod.rs: finding_owner, plan_spec_no_precedent, review_flow_at, review_flow_base, survey_test_lines, launch_conflicts, tasks_owner_notes. For each, add what the owners name added by an earlier task already has: its pin in tomlctl/tests/capabilities.rs, its entry in the README's sample block and feature table, and its row in references/capabilities.md, each row saying in one line what the binary can now do."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c05fbd09fb38f5a2934fce95c8c9d6ba6260f15f"
 
 [[items]]
 id = 11
@@ -2115,7 +2411,7 @@ id = 25
 ref = "record-the-owner-a-task-declares-when-its-commit-is-stamped"
 title = "Record the owner a task declares when its commit is stamped"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/tasks/update.rs",
@@ -2135,5 +2431,135 @@ needs = [
 coupling = []
 action = "Have tasks update append an owner entry for each file a row notes as '(owns: <concern>)' when it stamps that row's commit, and have the flow-store commit carry the owner store."
 detail = "A file note may hold the form '(owns: <concern>)', alone or after '(new)', as in '(new) (owns: ISO date parsing)'; FileKind::of_note keeps reading such a note as new, delete or edit exactly as it would without the owns part. When tasks update, on a flow's store, sets a row's commit and the row is done, then after the task store's write has landed it calls concern_owners::append once per such note of that row, with concern = the text after 'owns: ' up to the closing parenthesis, trimmed, owner = the noted file, no paths, and source = '<slug> task <ref>'. The update's output gains owners, a list of {task, id, action} with action added or replaced; a refused owner write is listed under owner_errors with its message and never fails or undoes the stamp. A row stamped a second time with the same commit appends nothing new, since append replaces by concern. An update on a store given by --file, with no flow, appends nothing. plan emit commit-paths --for flow lists .claude/owners.toml and its sidecar whenever either differs from HEAD or is untracked, so the flow-store commit carries what the stamp and review reconcile wrote. Document the note form where tasks-store.md describes file notes, the two output keys in tasks-write.md's tasks update section, and the two paths in the commit-paths section of plan-engine.md."
+agent = "plan-worker-deep"
+commit = "c05fbd09fb38f5a2934fce95c8c9d6ba6260f15f"
+
+[[items]]
+id = 26
+ref = "record-owners-through-one-append-and-report-loop"
+title = "Record owners through one append-and-report loop"
+effort = "S"
+status = "pending"
+milestone = "A-fixes"
+files = [
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/review/reconcile.rs",
+]
+needs = [
+    2,
+    4,
+    25,
+]
+coupling = []
+action = ""
+detail = "tasks::update::record_owners and review::reconcile::record_owners each append NewOwner entries one at a time through concern_owners::append, turn Appended.replaced into the word added or replaced, and collect an owners list and an owner_errors list. They differ only in the key that names where an entry came from: `task` with the row's numeric id, or `finding` with the finding's id string."
+agent = ""
+commit = ""
+
+[[items]]
+id = 27
+ref = "match-a-glob-only-against-files-it-can-match"
+title = "Match a glob only against files it can match"
+effort = "S"
+status = "pending"
+milestone = "A-fixes"
+files = [
+    "tomlctl/src/generated.rs",
+    "tomlctl/src/concern_owners.rs",
+    "claude/skills/tomlctl/references/generated.md",
+    "claude/skills/tomlctl/references/owners.md",
+]
+needs = [
+    1,
+    26,
+]
+coupling = []
+action = ""
+detail = "PathGlobs::touches in generated.rs reads every entry as a possible folder: folder_holds returns true at the first `**` segment, so schema/x.ts touches schema/**/*.json. The generators and the owner record both match through it."
+agent = ""
+commit = ""
+
+[[items]]
+id = 28
+ref = "refresh-a-local-clones-exclude-block-when-a-store-is-created"
+title = "Refresh a local clone's exclude block when a store is created"
+effort = "S"
+status = "pending"
+milestone = "A-fixes"
+files = [
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/io.rs",
+    "tomlctl/tests/flow_tracking.rs",
+    "claude/skills/tomlctl/references/flow.md",
+]
+needs = [1]
+coupling = []
+action = ""
+detail = "tracking::write_block runs only from `flow tracking --set` and from the migration, so a clone set to local before a store pattern existed never gains it. io::write_serialized_with_sidecar is the one place every store is written, and calls layout::stamp_if_fresh there for a similar first-write step."
+agent = ""
+commit = ""
+
+[[items]]
+id = 29
+ref = "feed-git-its-input-through-one-function"
+title = "Feed git its input through one function"
+effort = "M"
+status = "pending"
+milestone = "A-fixes"
+files = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/plan/worktree.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/backlog/evidence_ops.rs",
+    "tomlctl/src/plan/gate/list.rs",
+]
+needs = [
+    1,
+    8,
+    28,
+]
+coupling = []
+action = ""
+detail = "Six places run git with input on its stdin: git_stdin in gate/base.rs (thread), read_tree in review/survey.rs (temporary file), and spawns in plan/worktree.rs (thread), backlog/evidence_ops.rs (thread), flow/tracking.rs (inline) and plan/gate/list.rs (inline)."
+agent = ""
+commit = ""
+
+[[items]]
+id = 30
+ref = "name-the-owner-store-flow_base-and-flow_at-where-the-docs-list-their-neighbours"
+title = "Name the owner store, flow_base and flow_at where the docs list their neighbours"
+effort = "S"
+status = "pending"
+milestone = "A-fixes"
+files = [
+    "claude/skills/tomlctl/references/output-options.md",
+    "claude/skills/tomlctl/references/flow.md",
+    "claude/skills/tomlctl/references/write.md",
+    "claude/skills/tomlctl/references/review-runs.md",
+    "claude/skills/tomlctl/references/review.md",
+    "docs/design/review-system.md",
+    "tomlctl/src/cli/types/shared.rs",
+]
+needs = [
+    4,
+    6,
+    7,
+    8,
+    28,
+]
+coupling = []
+action = ""
+detail = """
+1. output-options.md, table under Rows and header per command: after the `inputs list` row add `| `owners list` | owner entry | `path` |`.
+2. flow.md, the --verify-integrity table: after the `tomlctl inputs list` row add `| `tomlctl owners list` | yes |`. In the exclude-block sentence, `the backlog, inputs and active-flow stores` becomes `the backlog, inputs, owners and active-flow stores`.
+3. write.md: in the opening paragraph add `owners` after `inputs` in the list of verb groups; in the sentence on stamping, `The tasks, backlog, inputs and agents writes stamp their own stores` gains `owners` after `inputs`; in the Owned stores table add `| `.claude/owners.toml` | `owners` |` after the inputs row.
+4. review-runs.md, the --flow-bounds paragraph: add `.claude/owners.toml` after `.claude/inputs.toml` in the parenthesised list of the flow's own records.
+5. review.md, the `finder` row of the role projection table: add that every cell but the context-free one carries `flow_base` on a flow's store, linking the Bounds section of review-runs.md.
+6. docs/design/review-system.md: add `flow_at` to the apply_when keys in the lens row of the entry-type table. In Selection order, say that after the floor and forced lenses come the lenses whose `flow_at` the run's depth reaches, on a code run bound to a flow that has a plan, then the signal-tier lenses. In Activation tiers, say what `flow_at` does and that an experimental lens is not picked by it.
+7. cli/types/shared.rs: add owners to the store list in the --raw-store help, and `owners list` beside `inputs list` in the strict_read doc comment."""
 agent = ""
 commit = ""
