@@ -124,6 +124,18 @@ expect_drive() {
   cat "$tmp/drive.log" >&2
 }
 
+# drive_stored_page <name> <page> <script> <output>
+drive_stored_page() {
+  local out
+  # The renderer writes its working copies beside the page.
+  mkdir -p "$tmp/$1"
+  cp "$2" "$tmp/$1/" || { fail "no $1 page to drive"; return; }
+  out=$(bash "$RENDER" --drive "$3" "$tmp/$1/${2##*/}" 2>"$tmp/$1.log")
+  [ "$out" = "$4" ] && return
+  fail "the $1 page does not answer as it should: '$out'"
+  cat "$tmp/$1.log" >&2
+}
+
 test_drive() {
   mkdir -p "$tmp/drive"
   cat >"$tmp/drive/page.html" <<'EOF'
@@ -152,14 +164,17 @@ document.documentElement.setAttribute('data-drive', document.getElementById('pic
 # The page `tomlctl plan page` writes, stored as an example: a click opens a picture at its full size,
 # a second closes it, and the text has a colour of its own in the light and the dark setting.
 test_plan_page() {
-  local out
-  # The renderer writes its working copies beside the page.
-  mkdir -p "$tmp/plan-page"
-  cp "$SCRIPT_DIR/drive/plan-page.html" "$tmp/plan-page/" || { fail "no example page to drive"; return; }
-  out=$(bash "$RENDER" --drive "$SCRIPT_DIR/drive/plan-page.js" "$tmp/plan-page/plan-page.html" 2>"$tmp/plan-page.log")
-  [ "$out" = $'full size\nclosed\ntwo colours\nlight dark' ] && return
-  fail "the example of plan page does not answer as it should: '$out'"
-  cat "$tmp/plan-page.log" >&2
+  drive_stored_page plan-page "$SCRIPT_DIR/drive/plan-page.html" "$SCRIPT_DIR/drive/plan-page.js" \
+    $'full size\nclosed\ntwo colours\nlight dark'
+}
+
+# The page a design session shows its choices on, driven over the two example pairs it ships with.
+test_specimens() {
+  local want
+  want=$'whole, side by side at one size\nwhole, side by side at one size\n'
+  want+='Specimens | next tide: 2 (next tide marked by size), note "the size does it, not the colour" | row height: neither'
+  drive_stored_page specimens "$SCRIPT_DIR/../../design-language/assets/specimens.html" \
+    "$SCRIPT_DIR/drive/specimens.js" "$want"
 }
 
 test_qml() {
@@ -189,5 +204,6 @@ test_web
 test_two_states
 test_drive
 test_plan_page
+test_specimens
 [ "$failed" -eq 0 ] || exit 1
 echo "self-test: pass"

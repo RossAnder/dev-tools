@@ -184,6 +184,7 @@ fn carrier_invokes_required_skills() {
     // skill, so its own entry is what keeps those two invocations in place.
     let expected: &[(&str, &[&str])] = &[
         ("test-bootstrap.md", &["flow-contract-showcase-bundle"]),
+        ("design.md", &["flow-preflight", "design-language"]),
         (
             "../skills/flow-preflight/SKILL.md",
             &["tomlctl", "dialogue"],

@@ -69,5 +69,6 @@ When it prints nothing, name the setup command from that file and stop: every co
 | `review-plan` | 1, 2, 3 | `review` | `review_apply,review_addressed,review_apply_digest_refresh,handover_review_edits` |
 | `backlog` | 1, 2, 3 | — | `backlog_rows,backlog_seen,backlog_directions,backlog_touching` |
 | `backlog-clear` | 3 | — | `backlog_rows` |
+| `design` | 1, 2, 3, 4 | — | `design_home,capture_check` |
 
 A row without check 4 or 5 does not need that tool: the review engine falls back to Agent waves when `Workflow` is absent, `/backlog` puts its choices in plain chat when `AskUserQuestion` is, and `backlog-clear` runs unattended. In a harness with no skill tool, read a named skill at `claude/skills/<name>/SKILL.md` in the dev-tools checkout instead of invoking it.
