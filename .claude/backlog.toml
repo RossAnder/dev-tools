@@ -1,5 +1,5 @@
 schema_version = 2
-last_updated = 2026-12-22
+last_updated = 2026-12-23
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -21657,3 +21657,49 @@ resolution = "resolved by flow `accretion-guards` (tasks send-every-converted-fi
 resolved_flow = "accretion-guards"
 resolved_tasks = ["send-every-converted-finding-to-a-verifier-that-can-see-its-edit"]
 resolved_commits = ["4018060c6abb77fa58aba4a579ccb3842547e38d"]
+
+[[backlog]]
+id = "B-2eecfd5f"
+kind = "defect"
+summary = "A vitest rerun in a package below the repository root names its files from the root, so it finds no test file"
+area = "tomlctl/src/gate"
+tags = [
+    "gate",
+    "vitest",
+]
+status = "open"
+created = 2026-12-23T11:47:17Z
+last_seen = 2026-12-23T11:47:17Z
+seen_count = 1
+fingerprints = ["2eecfd5fe7763074"]
+origin = "implement"
+problem = "In a repo whose web app is in a subfolder, a gate such as `bun run --cwd <folder> test` fails and its vitest report gives the failed file as `<folder>/src/x.spec.ts`. The narrow rerun is filled as `bun run --cwd <folder> test -- '<folder>/src/x.spec.ts'`. Vitest filters by paths below its own root, prints `No test files found` and exits 1. The base rerun then reads as unchecked and says nothing about the base, and the narrow list of a fix round fails whatever the fix did, which would spend a round. Seen with vitest 5.1.2. Workaround: skip the narrow list and run the full list with `--after-round`."
+base_sha = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+evidence = ["tomlctl/src/gate/run_list.rs"]
+need = "ready"
+proposal = "Fill a vitest rerun with paths relative to the command's working folder, read from its `--cwd` or leading `cd`, or treat `No test files found` on a rerun as a rerun that did not run rather than a failure."
+value = "Without it every failed web gate in such a repo costs a full gate run and loses its base check."
+
+[[backlog]]
+id = "B-16c7f48e"
+kind = "direction"
+summary = "A plan review cannot propose an exact edit to a milestone's surface, so a vague must-have can be described but not fixed in one pick"
+area = "tomlctl/src/review"
+tags = [
+    "plan-review",
+    "ui",
+]
+status = "open"
+created = 2026-12-23T15:05:15Z
+last_seen = 2026-12-23T15:05:15Z
+seen_count = 1
+fingerprints = ["16c7f48e1b88bdcc"]
+origin = "plan"
+flow = "ui-design-path"
+problem = "The edit targets of a plan review cover the brief, the design files, decisions, contracts, handovers and a task's fields. A surface, which flow `ui-design-path` adds to a milestone with its job, states, must-haves and parts, has no target. A reviewer who finds a vague must-have can only write it up; the planner then rewrites the surface by hand with the surface verb and marks the finding addressed."
+base_sha = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+need = "waiting"
+waits_on = "the surface record and the two real tests of flow `ui-design-path`"
+proposal = "Add a target form for a milestone's surface fields, naming the milestone, the surface and the field, and let the apply step write it through the same code as the surface verb, so its checks hold."
+value = "A fix to a surface is accepted in one pick like any other plan edit, instead of a hand rewrite each time."
+settled_by = "How often the two real tests of the new path produce a review finding on a surface's own fields."
