@@ -12389,18 +12389,23 @@ kind = "debt"
 summary = "tomlctl plan reference sits at 593 lines against the 600-line skill reference ceiling"
 area = "claude/skills/tomlctl/references/plan.md"
 tags = []
-status = "resolved"
+status = "open"
 created = 2026-11-11T11:24:12Z
-last_seen = 2026-11-11T11:24:12Z
-seen_count = 1
-fingerprints = ["e555f13ce7260e04"]
+last_seen = 2026-12-23T23:05:42Z
+seen_count = 2
+fingerprints = [
+    "e555f13ce7260e04",
+    "751fd4905c6cd919",
+]
 origin = "implement-v2"
 flow = "v2-harness-tuning"
 problem = "The next plan verb or check-class row will push plan.md past skill_references_under_line_ceiling, which the pre-commit hook and every milestone gate run. The `plan emit` leaves are documented as prose bullets under one heading for this reason; moving `plan emit` or `plan stage` into its own reference would give them flag tables and the file its headroom. Same shape as the review.md row."
 base_sha = "a28f93dcdf1f95e21e6e3e361d65fca1707c472f"
 related = ["B-fca0c14f"]
-resolved = 2026-11-11
-resolution = "fixed in commit cfac4ed1"
+evidence = ["claude/skills/tomlctl/references/plan.md"]
+reopen_rationale = "The file is back at 597 lines on 2026-12-24, after flow ui-design-path added its surface classes, so the move that fixed this in November bought only one more flow. Reopened by the orchestrator, which was told to make its own judgements."
+need = "ready"
+proposal = "Move the check classes to a reference of their own, link it from plan.md and the tomlctl skill's list, and point the finding-class test at the new file. The classes are the part that grows with every flow, so moving them is what lasts."
 
 [[backlog]]
 id = "B-68a8161f"
@@ -21723,3 +21728,194 @@ evidence = ["claude/skills/ui-capture/scripts/render.sh"]
 need = "ready"
 proposal = "Give the working copy a name part of its own in open_page, such as <prefix>-page-<name>, and add a page of that name to the self-test."
 value = "A project whose page is called host.html gets a misleading message and no capture."
+
+[[backlog]]
+id = "B-5d5461d5"
+kind = "debt"
+summary = "A worker is not shown the recorded owner of a general helper when its task writes new files, so it writes the helper again"
+area = "tomlctl/src/plan/view.rs"
+tags = [
+    "duplicate-check",
+    "owners",
+]
+status = "open"
+created = 2026-12-23T22:59:48Z
+last_seen = 2026-12-23T22:59:48Z
+seen_count = 1
+fingerprints = ["5d5461d52734a6a9"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "`owner_lines` prints only the owner entries whose paths touch the row's own files. In milestone B of ui-design-path two workers each wrote the whitespace fold by hand in the new design module, although the owner record names tomlctl/src/convert.rs as its home. Their views listed one owner, the capture module, because no path of the convert.rs entry lies in the new folder. The duplicate check found both copies afterwards, and a fix task had to take them out."
+base_sha = "e76676c6c434e8e1e703ffb10f2cc8859cd8fd09"
+evidence = [
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/concern_owners.rs",
+]
+related = ["B-c86fc697"]
+need = "ready"
+proposal = "For a row that creates files, also print the owners whose module lies in the same crate or top-level folder, by concern and path alone. The whole record was 25 entries on 2026-12-24, so the list stays short."
+value = "A copy that is never written costs nothing, while one found later costs its share of a check, a fix task and a second round of worker checks."
+settled_by = "Whether a later milestone that adds a module still rewrites a helper the owner record names."
+
+[[backlog]]
+id = "B-78dd28da"
+kind = "debt"
+summary = "A home built by an earlier task of the same milestone reaches no sibling's view, because its owner is recorded only when the commit is stamped"
+area = "tomlctl/src/plan/view.rs"
+tags = [
+    "duplicate-check",
+    "owners",
+]
+status = "open"
+created = 2026-12-23T22:59:48Z
+last_seen = 2026-12-23T22:59:48Z
+seen_count = 1
+fingerprints = ["78dd28da1b658dd1"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "An `(owns: <concern>)` file note becomes an owner entry at the milestone's commit, so while the milestone runs its later tasks see none of the homes its earlier ones made. In milestone B of ui-design-path, 16 of the 19 duplicates found were copies written within the milestone itself, many of them in a later task's file beside an earlier task's module."
+base_sha = "e76676c6c434e8e1e703ffb10f2cc8859cd8fd09"
+evidence = [
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/tasks/update.rs",
+]
+related = [
+    "B-52c4b519",
+    "B-c86fc697",
+]
+need = "ready"
+proposal = "Have the worker view also list the `owns` notes of the milestone's done rows, marked as not committed yet. The notes are already in tasks.toml, so nothing new has to be stored."
+value = "Most duplicates the check finds are of this kind, so this is where fewer fix tasks can come from. It will not stop all of them, since a note names a module and not each function in it, and some copies were made inside one task."
+settled_by = "The share of duplicates written within the milestone, before and after, over two or three milestones of similar size."
+
+[[backlog]]
+id = "B-152f2d5c"
+kind = "debt"
+summary = "The duplicate check asks for one fix task per duplicate and gives no size below which a copy may stay"
+area = "claude/skills/implement-engine/references/duplicate-check.md"
+tags = ["duplicate-check"]
+status = "open"
+created = 2026-12-23T22:59:48Z
+last_seen = 2026-12-23T22:59:48Z
+seen_count = 1
+fingerprints = ["152f2d5cbca67c57"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "The rule was written for a few duplicates. One milestone brought 19 over the same handful of files, where 19 tasks would have queued behind each other and compiled each time. The orchestrator put them into four tasks by the files they share, against the letter of the rule. The step also lets a duplicate be dropped only when the copies merely look alike, so a one-line fold and a test helper have to be fixed like a rule whose copies could give two different answers."
+base_sha = "e76676c6c434e8e1e703ffb10f2cc8859cd8fd09"
+evidence = ["claude/skills/implement-engine/references/duplicate-check.md"]
+related = ["B-26b4fd10"]
+need = "ready"
+proposal = "Let one fix row take every duplicate that shares its files, with one grep for each. Have the note sort its findings into copies that can drift into different answers, rewrites of an existing helper, and small repeats, and let the orchestrator leave the last kind with a line in the report."
+value = "Fewer compiles and shorter fix rounds, with the effort going to the copies that can cause a fault."
+
+[[backlog]]
+id = "B-e9511a9e"
+kind = "debt"
+summary = "The duplicate check can name a home that a later milestone of the same plan is about to remove"
+area = "claude/skills/implement-engine/references/duplicate-check.md"
+tags = ["duplicate-check"]
+status = "open"
+created = 2026-12-23T22:59:48Z
+last_seen = 2026-12-23T22:59:48Z
+seen_count = 1
+fingerprints = ["e9511a9e9b639633"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "The agent is given the milestone's files and nothing of the plan ahead. In ui-design-path it chose the old visual pass's module as the home of a payload check, although the plan's last milestone removes that pass. The orchestrator noticed only because it listed the later tasks holding the file."
+base_sha = "e76676c6c434e8e1e703ffb10f2cc8859cd8fd09"
+evidence = ["claude/skills/implement-engine/references/duplicate-check.md"]
+related = ["B-26b4fd10"]
+need = "ready"
+proposal = "Before minting a fix row, list the pending rows of later milestones that hold its home, and choose another home when one of them removes or replaces the module. The listing is already needed to order those rows after the fix, so only the choice of home is new."
+value = "Avoids moving a helper twice, or building new code on code that is about to go."
+
+[[backlog]]
+id = "B-eae13d71"
+kind = "debt"
+summary = "Nothing records how many duplicates a check found, fixed and dropped, so whether the step earns its cost cannot be read from the stores"
+area = "tomlctl/src/plan"
+tags = [
+    "duplicate-check",
+    "measurement",
+]
+status = "open"
+created = 2026-12-23T22:59:48Z
+last_seen = 2026-12-23T22:59:48Z
+seen_count = 1
+fingerprints = ["eae13d711729b484"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "The run record of the step holds its times and an outcome of ok. The number found stands only in the note's prose, and what was dropped or left stands nowhere unless the report happens to say so. The first three live runs found 7, 7 and 19, which had to be gathered from two notes and a commit message."
+base_sha = "e76676c6c434e8e1e703ffb10f2cc8859cd8fd09"
+evidence = ["claude/skills/implement-engine/references/duplicate-check.md"]
+related = ["B-26b4fd10"]
+need = "ready"
+proposal = "Let `plan run finish` take the counts found, fixed, dropped and left for a `duplicates:<id>` step, store them on the run, and print them with the time the step and its fix tasks took."
+value = "The step was added on the understanding that it would be judged after a few flows. With counts and times that judgement takes one query."
+
+[[backlog]]
+id = "B-10cf453b"
+kind = "defect"
+summary = "A plan review's delta misses the removal of a milestone's last surface, so the plan can be approved without a fresh look"
+area = "tomlctl/src/plan/target.rs"
+tags = ["ui-surface"]
+status = "open"
+created = 2026-12-23T23:05:42Z
+last_seen = 2026-12-23T23:05:42Z
+seen_count = 1
+fingerprints = ["10cf453b2a44b19a"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "`review_delta` compares the keys the plan has now with the digests of the finished reviews. A milestone with no surface adds no key, so when its last surface is taken out after a review the removal shows nowhere. An added or changed surface is seen."
+base_sha = "e76676c6c434e8e1e703ffb10f2cc8859cd8fd09"
+evidence = ["tomlctl/src/plan/target.rs"]
+need = "ready"
+proposal = "Also report a digested key the plan no longer has, for a milestone that is still stored, and test it by removing the only surface after a finished review."
+value = "The delta is what tells the user that a plan changed after its review, and removing the UI work is a change worth seeing."
+
+[[backlog]]
+id = "B-d793de7b"
+kind = "debt"
+summary = "Base64 encoding is written twice in the workspace, in the plan page writer and in glimpse's clipboard code"
+area = "tomlctl/src/plan/page.rs"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-23T23:05:42Z
+last_seen = 2026-12-23T23:05:42Z
+seen_count = 1
+fingerprints = ["d793de7b8e1afce2"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "Each holds a private `base64` function with the same doc line and the same test of the RFC 4648 vectors."
+base_sha = "e76676c6c434e8e1e703ffb10f2cc8859cd8fd09"
+evidence = [
+    "tomlctl/src/plan/page.rs",
+    "glimpse/src/clipboard.rs",
+]
+need = "ready"
+proposal = "Export one from tomlctl's library, which glimpse already links, and drop glimpse's copy with its test."
+value = "One encoder and one test instead of two."
+
+[[backlog]]
+id = "B-a13f8795"
+kind = "debt"
+summary = "The milestone drop verb holds its own copy of the milestone lookup and its not-found message"
+area = "tomlctl/src/plan/drop.rs"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-23T23:05:42Z
+last_seen = 2026-12-23T23:05:42Z
+seen_count = 1
+fingerprints = ["a13f8795221910ae"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "`milestone_index` in plan/milestone.rs is now the shared lookup for the milestone and surface verbs, and `plan milestone drop` still finds the row and words the refusal itself."
+base_sha = "e76676c6c434e8e1e703ffb10f2cc8859cd8fd09"
+evidence = [
+    "tomlctl/src/plan/drop.rs",
+    "tomlctl/src/plan/milestone.rs",
+]
+need = "ready"
+proposal = "Call `milestone_index` from plan/milestone.rs in place of the `position` lookup."
+value = "The two refusals cannot drift apart."

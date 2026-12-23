@@ -9,6 +9,7 @@ scope = []
 C = 6
 D = 27
 H = 4
+Q = 3
 
 [[decision]]
 id = "D1"
@@ -836,6 +837,78 @@ started = 2026-12-23T21:32:50Z
 finished = ""
 skip_reason = "Decided by the orchestrator: the user asked for the flow to run without questions. The milestone ran clean, and one review over the finished path is worth more than one per milestone"
 
+[[run]]
+step = "implement:B"
+workflow = "implement-milestone"
+args_hash = "a3209a0407541633ec80fb5133d9d453251a64c0d97caab4662f7df5c7872c41"
+run_id = "wf_ca51dfc5-59a"
+session = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+started = 2026-12-23T21:33:22Z
+finished = 2026-12-23T22:46:55Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+]
+digest_at = 2026-12-23T21:33:00Z
+
+[run.store_digest]
+changes = "7c743aa9ac96880b"
+milestones = "1467a38793cacc97"
+rest = "42e56f46b8548831"
+rows = "33449189acc36f36"
+specs = "7b61240aca7fbff7"
+
+[[run]]
+step = "duplicates:B"
+run_id = ""
+session = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+started = 2026-12-23T22:47:38Z
+finished = 2026-12-23T22:54:58Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:B"
+workflow = "implement-milestone"
+args_hash = "8fff199ec76158b2c58711576aa4220162f51246971149a7b4385786aee935b9"
+run_id = "wf_c747ed6a-cf0"
+session = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+started = 2026-12-23T22:55:08Z
+finished = 2026-12-23T23:03:23Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    41,
+    42,
+    43,
+    44,
+]
+digest_at = 2026-12-23T22:54:58Z
+
+[run.store_digest]
+changes = "4e0596c5c4aa1e3b"
+milestones = "1467a38793cacc97"
+rest = "5d7ac8add3c3d5e4"
+rows = "f95b93be57a37781"
+specs = "350f8c9971dc8a8d"
+
+[[run]]
+step = "checkpoint:B"
+run_id = ""
+started = 2026-12-23T23:12:21Z
+finished = ""
+skip_reason = "Decided by the orchestrator: the user asked for the flow to run without questions. The gate passed first time and the duplicate check already compared the tasks with each other; one review over the finished path is worth more than one per milestone"
+
 [[handover]]
 id = "H1"
 reason = "attended"
@@ -1536,6 +1609,1616 @@ result = "pass"
 command = "grep -E 'capture check' tomlctl/README.md | grep -q -- '--against' && grep -E 'capture check' claude/skills/tomlctl/SKILL.md | grep -q -- '--against' && grep -E 'capture_check' claude/skills/tomlctl/references/capabilities.md | grep -q -- '--against'"
 result = "pass"
 
+[[attempt]]
+task = 9
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+status = "done"
+summary = "`tomlctl design show` and `design check` read `.claude/design.toml` and say which grade holds for given paths"
+block = "present"
+files_touched = [
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/cli/types/design.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/cli/dispatch.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/design.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/design.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "`design show` prints the grade, area and reason that hold at the top and nests the file under `declaration`"
+why = "the file has its own `grade` and `reason`; side by side with the ones that hold, a caller reading `grade` would take the project's for the area's"
+means = ""
+
+[[attempt.deviations]]
+what = "an area must have a `name`, unique in the file, and a `reason`"
+why = "the report names the area and gives its reason; the design section only says an area needs `paths` or `passages`. Optional keys printed as null were the alternative, and would leave a caller without the reason it asked for"
+means = ""
+
+[[attempt.deviations]]
+what = "two areas whose matching globs are equally long: the first in the file holds"
+why = "the design section settles only the longer glob; file order is predictable and easy to change"
+means = ""
+
+[[attempt.deviations]]
+what = "`design check` also fails on a missing `also` document, and passes with `declared: false` when there is no declaration"
+why = "`also` documents hold passages just as the main one does; the spec gives the no-file answer for `design show` alone"
+means = ""
+
+[[attempt.deviations]]
+what = "`tokens` entries may be globs"
+why = "the later looks check skips files matching `tokens`; a plain path still works, even for a file git ignores"
+means = ""
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/cmd.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/design.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/lib.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/design.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/it.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::/)'"
+result = "pass"
+
+[[attempt]]
+task = 10
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+status = "done"
+summary = "`tomlctl design passages` prints single passages of any Markdown document by their opening words, and `design check` covers passages and the parts table"
+block = "present"
+files_touched = [
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/cli/types/design.rs",
+    "tomlctl/tests/design.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/design.md",
+]
+
+[[attempt.deviations]]
+what = "a bold word that a wrapped line happens to begin with is no start: inside a paragraph, only a line after the end of a sentence or a hard break counts"
+why = "taken literally, `line opening in bold` would silently cut a passage in the middle of a sentence; a bold line missed this way fails loudly as a name that opens nothing"
+means = ""
+
+[[attempt.deviations]]
+what = "a bullet opening in bold is no start, and neither is a numbered item nested in another list item or one that is only a link to a heading"
+why = "a bullet does not open in bold, and as a start it would cut its list off the paragraph above; a nested item would end its parent; a table of contents would make every heading's name ambiguous"
+means = ""
+
+[[attempt.deviations]]
+what = "names match on whole words, and an item answers with or without its number"
+why = "the design says opening words; `Table` should not mean `Tables`. The outline prints the number, so a printed name has to work as `--opens`"
+means = ""
+
+[[attempt.deviations]]
+what = "`design passages` fails with kind=not_found when there is no declaration, unlike `design show`"
+why = "the caller asked for text that cannot be given; an exit of 0 would read as an empty answer"
+means = ""
+
+[[attempt.deviations]]
+what = "a table with no `parts` in the declaration gives a warning, not a failure per row"
+why = "nothing says where the parts are, as for a terminal project whose parts are not files"
+means = ""
+
+[[attempt.deviations]]
+what = "`design check` also fails on two passages headed `Choosing a part`, on that passage holding no table with the four columns, and on a row naming no part in backticks"
+why = "each would otherwise pass as a table with nothing in it"
+means = ""
+
+[[attempt.deviations]]
+what = "the heading test is a pattern of its own in passages.rs, not `atx_heading`"
+why = "`atx_heading` is visible in the plan module alone and its file belongs to another task; the fence tracker is shared"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/SKILL.md"
+summary = "The tomlctl skill, tomlctl/README.md and references/capabilities.md describe the design group as `design show` and `design check` only"
+why = "an agent choosing a verb from the skill's table does not learn of `design passages`; the three files are held by other tasks"
+proposal = "name `design passages --core|--outline|--opens <text>` in the skill's table row and list entry, the README's command list and the `design_home` rows, and say that `design check` covers passages and parts"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/capture/compare.rs"
+summary = "`PathBuf` is imported and not used in a non-test build"
+why = "every clippy run and build prints the warning"
+proposal = "drop the import, or move it into the tests module if only they use it"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/design.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/parts.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/passages.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/design.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::passage_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::parts_/)'"
+result = "pass"
+
+[[attempt]]
+task = 11
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+status = "done"
+summary = "`tomlctl design looks` lists literal colours, sizes and radii outside the token files and shared parts, and counts what it cannot read"
+block = "present"
+files_touched = [
+    "tomlctl/src/design/looks.rs",
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/cli/types/design.rs",
+    "tomlctl/tests/design.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/design.md",
+]
+
+[[attempt.deviations]]
+what = "the report has a third key, `warnings`: a --path that matches no file, a file too large, binary or unreadable, and what git could not list"
+why = "each would otherwise give an empty list that reads as a clean one; `design check` already prints warnings this way"
+means = ""
+
+[[attempt.deviations]]
+what = "without --path, `.claude/` and `docs/flows/` are left out, as `sweep` does; a --path into them reads them"
+why = "flow records hold mock pages, which are no screens of the project"
+means = ""
+
+[[attempt.deviations]]
+what = "a utility class is listed when its value holds a colour or a px, rem or em size, so `w-[320px]` is and `grid-cols-[1fr_auto]` is not"
+why = "the report is about colours, sizes and radii; listing every class with a value would bury them"
+means = ""
+
+[[attempt.deviations]]
+what = "outside a stylesheet a hex word counts only as a whole string or on a property that holds a colour"
+why = '`href="#add"`, a selector and an issue number look the same; the alternative, every hex word, would list them'
+means = ""
+
+[[attempt.deviations]]
+what = "in QML also `font.pointSize`, the four corner radii, and 1 passed over as 0 is; a number in arithmetic, as `height / 2`, is not listed"
+why = "they are the same looks under another name, 1 is the 1px of the other kinds, and a sum follows what it is built from"
+means = ""
+
+[[attempt.deviations]]
+what = "one entry per declaration, at its first literal size, with `kind` one of colour, size, radius and class"
+why = "the detail names the key and not its values; four entries for one padding say nothing more"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/SKILL.md"
+summary = "The tomlctl skill, tomlctl/README.md and references/capabilities.md do not name `design looks`"
+why = "an agent choosing a verb from the skill's table does not learn of it; the three files are held by other tasks, and `design passages` is missing from them too"
+proposal = "name `design looks [--path <path>]...` beside `design passages` in the skill's table row and list entry, the README's command list and the `design_home` rows"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/design.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/looks.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/design.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::looks_found_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::looks_unread_/)'"
+result = "pass"
+
+[[attempt]]
+task = 12
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+status = "done"
+summary = "a milestone can hold its surfaces through `tomlctl plan surface set|list|remove`, a row names the one it builds, and a store with neither keeps its bytes"
+block = "present"
+files_touched = [
+    "tomlctl/src/tasks/surfaces.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/tasks/mod.rs",
+    "tomlctl/src/tasks/add.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/show.rs",
+    "tomlctl/src/tasks/snapshot.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/surface.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/store_guard.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_surface.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "claude/skills/tomlctl/references/tasks.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/flow-contract-task-store/SKILL.md",
+]
+
+[[attempt.deviations]]
+what = "a change to a row's spec key `surface` does not show in `review_delta`"
+why = "the plan digest holds one key per row for every spec field it covers, so covering this one would mark every row of an already reviewed plan as changed; the alternative, a key only when set, needs an edit to plan/target.rs"
+means = ""
+
+[[attempt.deviations]]
+what = "a review edit aimed at `milestone:<id>.surfaces` is refused, naming `plan surface set`"
+why = "a must-have marked as the user's could otherwise be written by a review edit; a review can still target the field"
+means = ""
+
+[[attempt.deviations]]
+what = "`--ui-control` and `--ui-describe` are refused on a milestone holding surfaces, as `--ui-state` is, and `plan surface set` is refused beside any of the three"
+why = "either list alone would leave capture keys beside surfaces, which is the mix the rule is there to stop"
+means = ""
+
+[[attempt.deviations]]
+what = "`set` accepts a surface with no states, and a part with no `why`; a spec's `surface` is stored without looking for the surface"
+why = "the plan check's surface classes report these, and a surface is set twice while planning"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/review-method/references/plan-records.md"
+summary = "the list of milestone fields a review finding may target does not name `surfaces`"
+why = "a plan reviewer would not know a surface can be targeted, nor that an edit to it is refused"
+proposal = "add `surfaces` to the milestone fields, with the note that it takes no review edit"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/plan/target.rs"
+summary = "taking out a milestone's last surface after a review leaves `review_delta` empty"
+why = "a milestone with no surface adds no digest key, and the delta looks only at keys the plan has now, so the removal goes unseen"
+proposal = "also report a digested key the plan no longer has, for a milestone that is still stored"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/capture/compare.rs"
+summary = "a non-test build warns of an unused `PathBuf` import"
+why = "the warning is in the committed code and shows on every build of the crate"
+proposal = "drop `PathBuf` from the import"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/plan.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/lane.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/milestone.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/store.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/store_guard.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/add.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/milestones.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/remove.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/show.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/snapshot.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/surfaces.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/update.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/it.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_surface.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -Eq 'SCHEMA_VERSION: i64 = 8;' tomlctl/src/tasks/schema.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_surface::/)'"
+result = "pass"
+
+[[attempt]]
+task = 13
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+status = "done"
+summary = "the worker view of a row that builds a surface prints all it has to keep, and `tomlctl plan emit surface-args` prints the one object a critic is given, for a surface and for a test pair"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+
+[[attempt.deviations]]
+what = "a new module, surface_brief.rs, chooses the grade, the area and the passages a surface is held to"
+why = "the view and the critic's object need the same choice and the critique will need it too; surface_round.rs owns names and paths only, and either of the other two files would have had to export it"
+means = ""
+
+[[attempt.deviations]]
+what = "an area is found by the surface's paths first, and only when none matches by one of the surface's passages standing in one of the area's; the first such area in the file holds"
+why = "the design says both keys decide the area and settles only the longer of two globs"
+means = ""
+
+[[attempt.deviations]]
+what = "a passage that stands inside a firm one is marked firm too"
+why = "naming a whole section firm means the rules in it"
+means = ""
+
+[[attempt.deviations]]
+what = "a state has its theme in its captured name only when the project's `themes` is declared and the theme is not its first"
+why = "the capture report names files so; with no `themes` declared the command cannot be told a theme"
+means = ""
+
+[[attempt.deviations]]
+what = "with no design declaration the critic's object has `grade = null` and no passages, and the view says the project declares none"
+why = "a surface can be planned before a design home exists, and the alternative, a refusal, would leave such a surface with no critic"
+means = ""
+
+[[attempt.deviations]]
+what = "a design home or capture config that cannot be read is one line in the view and a refusal in surface-args"
+why = "the view already treats a malformed generator or owner file so; a critic judging without the rules would give a verdict that looks whole"
+means = ""
+
+[[attempt.deviations]]
+what = "`shared_parts` is `{rows, internal}` as parsed, the same for a pair, and `outline` is an empty list for a pair and under a placeholder"
+why = "the keys have to be the same in both forms, and the table has one parser"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/references/plan-surface.md"
+summary = "it says a state with a theme is captured as `<name>+<theme>`"
+why = "in the project's first theme the capture is called `<name>`, as the capture report and the code have it"
+proposal = "say that the theme is added only when it is not the first of `themes` in .claude/ui-capture.toml"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/README.md"
+summary = "the README's list of `plan emit` leaves and the tomlctl skill's table do not name `surface-args`"
+why = "an agent choosing a verb from either does not learn of it; both files are held by other tasks"
+proposal = "add `surface-args` with its two forms to both"
+
+[[attempt.tangential]]
+kind = "defect"
+area = "tomlctl/src/plan/surface_round.rs"
+summary = "two surfaces of one milestone named `x` and `x-change` or `x-after` can share a critic note: round `change-1` of the first and round 1 of the second are both `ui-B-x-change-1-1.md`"
+why = "one critic would overwrite the other's note"
+proposal = "have `plan surface set` or `plan check` refuse a surface id that ends in `-change` or `-after`"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/plan.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/parts.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/passages.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/emit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface_brief.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface_round.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/view.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/ui_capture.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_emit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_view.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::surface_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::surface_args_round_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::surface_args_pair_/)'"
+result = "pass"
+
+[[attempt]]
+task = 14
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+status = "done"
+summary = "`plan check` refuses a surface with no builder, no states or an unconfirmed must-have, and warns about its must-haves, parts, passages and a missing design home"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/tests/plan_check.rs",
+    "claude/skills/tomlctl/references/plan.md",
+]
+
+[[attempt.deviations]]
+what = "a look decision is a decision of class `look`, and it binds the building row by the row's id"
+why = "`look` is the decision class the planner already records a pick under. Taking any decision of the user's would let an unrelated one hide a must-have nobody confirmed; a decision bound only to a file is not bound to the row"
+means = ""
+
+[[attempt.deviations]]
+what = "a vetoed look decision counts as the user's word"
+why = "when the user picks another option the record is set to vetoed and its text rewritten to the user's own answer"
+means = ""
+
+[[attempt.deviations]]
+what = "`plan/surface-must-have-unconfirmed` is not raised while no row builds the surface"
+why = "there is no row a decision could bind. Outside a deferred milestone `plan/surface-unbuilt` already refuses the plan, and in a deferred one the building row does not exist yet"
+means = ""
+
+[[attempt.deviations]]
+what = "a row minted for a change is recognised through `rounds_opened_by`, which wants the whole form `look <id> round <n>: ` with a number"
+why = "it is the one reader of that reason, so the check and the builder's view cannot disagree; a malformed reason counts as a second builder and is reported"
+means = ""
+
+[[attempt.deviations]]
+what = "a design declaration or document that cannot be read is one `plan/design-home-missing` finding naming no row; `plan/surface-passage-dead` also covers a name that opens several passages"
+why = "the capture config's malformed case is handled the same way, and a builder's view refuses an ambiguous name as it does an unknown one"
+means = ""
+
+[[attempt.deviations]]
+what = "a milestone whose every row is committed raises neither `plan/design-home-missing` nor `plan/surface-passage-dead`"
+why = "both read the project as it is today, so a later edit of the design document would warn for ever about finished work"
+means = ""
+
+[[attempt.deviations]]
+what = "a few introductory lines of plan.md were tightened"
+why = "the new class rows took the file over the 600-line limit of the reference files"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/references/plan.md"
+summary = "the reference stands a few lines under its 600-line limit"
+why = "every new check class needs a row in it, so the next tasks that add to the file will hit the limit"
+proposal = "move the check classes to a reference of their own and point `PLAN_DOCUMENTED` in the finding-class test at it"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/check/surfaces.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::surface_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::/)'"
+result = "pass"
+
+[[attempt]]
+task = 15
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+status = "done"
+summary = "`tomlctl plan critique open|read|score` lays out a surface's round blind, decides by command what stops it, and counts a critic against the test pairs"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/emit.rs",
+]
+
+[[attempt.deviations]]
+what = "`open` prints one JSON object whose `readings` each hold `args`; `--get args` gives the one line per reading the detail asks for"
+why = "every verb honours the output options, and a caller also needs the unchanged states and whether the earlier critique stands"
+means = ""
+
+[[attempt.deviations]]
+what = "a round that is read does not open again, except `after-<n>` when `final/` has changed since; `after-<n>` opens only for the n the looks give"
+why = "without the first, a builder could lay out round 2 again for a third build; the after round belongs to the orchestrator, and a later gate can change its capture"
+means = ""
+
+[[attempt.deviations]]
+what = "opening a round again on changed pictures deletes the critic's notes on it"
+why = "the note would be read as a verdict on pictures it never saw; key.toml holds a digest of the layout to tell the two apart"
+means = ""
+
+[[attempt.deviations]]
+what = "`open` copies `final/` into the folder of the after round"
+why = "the next gate overwrites `final/`, and a later change round compares its states with that build"
+means = ""
+
+[[attempt.deviations]]
+what = "a note is unread when `better` is not the first of `order`, a dull candidate has no `bolder` move, or a letter or state is missing; an unknown kind of blocker is refused and not unread"
+why = "each of the first would be a guess at what the critic meant; a remark dressed as a blocker has to be refused by the rule on what blocks"
+means = ""
+
+[[attempt.deviations]]
+what = "`against` is null where there was nothing to compare with"
+why = "`no-difference` would say a comparison was made"
+means = ""
+
+[[attempt.deviations]]
+what = "a rule quoted by a single word is refused"
+why = "one word stands somewhere in any document, so it would pass as a rule"
+means = ""
+
+[[attempt.deviations]]
+what = "in `score`, a planted break counts as named only with a blocker a round would take, while any blocker at all on the clean side counts against the critic; dull and wrong parts agree only when the same sides are named"
+why = "the looser reading of each would let a critic that calls everything broken or dull pass"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/references/plan.md"
+summary = "its opening paragraph and contents do not name `plan critique` or `plan surface`, whose references stand beside it"
+why = "a reader who starts there does not find either; a later row of this milestone holds the file"
+proposal = "name both with links to plan-critique.md and plan-surface.md"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/references/capabilities.md"
+summary = "the feature table has no row for `plan_run_look`"
+why = "the capability is listed by the binary and the README only"
+proposal = "copy the README's row, with a link to plan-run.md"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/plan.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/passages.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique_score.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/emit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_note.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface_brief.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface_round.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/it.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::read_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::score_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::unchanged_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::grade_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::part_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::reread_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::worse_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::block_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::new_state_/)'"
+result = "pass"
+
+[[attempt]]
+task = 16
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+status = "done"
+summary = "`tomlctl plan run look` records the user's answer on each finished surface as a `[[look]]` row, and a run note may list `new_patterns`"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+]
+
+[[attempt.deviations]]
+what = "a surface given without `departures` or `new_patterns` takes them from the newest attempt of each row that builds it; a list given, `[]` included, is stored as given"
+why = "the design says both come from the builder's run note but not who copies them; requiring them in the payload would lose a pattern the caller forgot, and never taking them would leave no way to drop a deviation that is not about the design"
+means = ""
+
+[[attempt.deviations]]
+what = "`blockers` is required on every surface, `[]` meaning none"
+why = "nothing in the plan store says what blocks, so a payload that left the key out would land a blocked surface unnoticed"
+means = ""
+
+[[attempt.deviations]]
+what = "a look is refused when it leaves out a surface whose newest answer is not `land` or `keep-old`"
+why = "the newest row decides the commit, so a surface nobody answered for could be committed; asking for every surface each time was the alternative, and it would make the look after a `keep-old` read `change` again"
+means = ""
+
+[[attempt.deviations]]
+what = "the row's `answer` is checked against its surfaces and refused when they disagree"
+why = "the detail has the payload carry it and the design derives it; the check keeps both true"
+means = ""
+
+[[attempt.deviations]]
+what = "an attempt with `new_patterns` and no look in the store raises no version stamp"
+why = "the constraint fixes the version of a store holding no look; an older binary would drop the key at its next write, and `plan run notes` reads it from the note again while that run is the milestone's latest"
+means = ""
+
+[[attempt.deviations]]
+what = "`tomlctl/src/plan/store.rs` was not edited"
+why = "it takes the version and the conversions from schema.rs, so nothing in it depends on the new array"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/SKILL.md"
+summary = "the index entry of references/plan-run.md lists four leaves and leaves out `plan run look`"
+why = "a reader choosing a reference by that line does not find where the verb is described"
+proposal = "add `plan run look` to that entry; later rows of this milestone hold the file"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/plan"
+summary = "run_visual.rs, request.rs and run_look.rs each hold private helpers that read a JSON payload: known keys, a text, a list"
+why = "their refusals drift in wording, and a fourth payload verb would copy them again"
+proposal = "one small module of payload readers that the three call"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/plan.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_note.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_notes.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/schema_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/store.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_run_records.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_version_/)'"
+result = "pass"
+
+[[attempt]]
+task = 17
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+status = "done"
+summary = "`plan next` sends a surface milestone through `before`, `look` and `change` to the commit, and `plan checkpoint` counts its critic rounds as `surface_rounds`"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/tests/plan_next.rs",
+    "tomlctl/tests/plan_checkpoint.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "a row counts as minted for the newest look when its reason opens `look <id> round ` and it was added at or after that look; its round number is not compared"
+why = "the number counts looks that asked for a change, so the row of a look that only keeps the old screen has no settled number; the time tells the newest look's rows from an earlier one's in every case"
+means = ""
+
+[[attempt.deviations]]
+what = "a landing is also stale when a row of the milestone was added after it"
+why = "a milestone with no gate has no gate run to be older than; with a gate, an added row already owes a new run"
+means = ""
+
+[[attempt.deviations]]
+what = "`surface_rounds` is printed only for a milestone with surfaces"
+why = "the constraint keeps the answers for other milestones as they are, and existing tests compare the whole object"
+means = ""
+
+[[attempt.deviations]]
+what = "`before` holds for any pending row while its run is unsettled, even when an implement run was already launched"
+why = "the constraint lets only an `ok` or skipped run settle the step; dropping the step once a run was launched was the alternative, and it would pass over a missing capture in silence"
+means = ""
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/checkpoint.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_checkpoint.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_step_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_keep_old_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_checkpoint::surface_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::/) | test(/^plan_checkpoint::/)'"
+result = "pass"
+
+[[attempt]]
+task = 18
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+status = "done"
+summary = "`tomlctl plan page --kind directions|finished` writes one local HTML file with its pictures inside it, and self-test.sh drives a stored example of it"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/page.html",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_page.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.js",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.html",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+
+[[attempt.deviations]]
+what = "a picture stands at its real size only up to the width of its column, and a click opens it at its full size"
+why = "two or more wide screens at their real size do not fit side by side, and a click that opens a picture larger needs one shown smaller"
+means = ""
+
+[[attempt.deviations]]
+what = "when no row of the document's table names a new part's job in the same words, the page shows up to two rows that share the most words and says they are only the closest"
+why = "both texts are free prose, so an exact match alone would often hide the shared part the user has to see"
+means = ""
+
+[[attempt.deviations]]
+what = "the builder's answer on a part is each recorded deviation that names the part, and the page says when there is none"
+why = "the run note has no key of its own for such an answer"
+means = ""
+
+[[attempt.deviations]]
+what = "the page names each state whose picture changed since the critic read it, and lists the breaks measured in such a picture under what blocks"
+why = "the critic's word would otherwise be read as a word on a picture it never saw"
+means = ""
+
+[[attempt.deviations]]
+what = "a surface whose old screen the user kept is one line, and one answered `land` or `change` before says so"
+why = "a second page after a change would ask again about something already settled"
+means = ""
+
+[[attempt.deviations]]
+what = "files that could not be read for looks are told by ending and count, as `1 file ending in .ts`, and by name only where the search names them"
+why = "that is what the search in design/looks.rs reports"
+means = ""
+
+[[attempt.deviations]]
+what = "a word of the critic is given with its round and reading, and a folded list says what each letter stood for"
+why = "the critic knows the candidates by letters alone, and the letters change places between readings"
+means = ""
+
+[[attempt.deviations]]
+what = "the light and dark check sets `color-scheme` on the page in place of the reader's setting"
+why = "render.sh --drive cannot change the setting; the page takes every colour from light-dark(), which follows color-scheme, and the check also reads that the page declares both"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/plan/page.rs"
+summary = "base64 encoding is now written twice in the workspace, here and in glimpse/src/clipboard.rs"
+why = "glimpse links tomlctl as a library, so one of the two could serve both"
+proposal = "export the encoder from tomlctl's library and drop glimpse's copy"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/plan.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/it.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::directions_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_parts_/)'"
+result = "pass"
+
+[[attempt]]
+task = 41
+run_id = "wf_c747ed6a-cf0"
+milestone = "B"
+status = "done"
+summary = "each rule the design module and its readers share now stands in one place"
+block = "present"
+files_touched = [
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/design/looks.rs",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/page.rs",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The shared `opening` starts after the design home and its documents are loaded, so those two statements stay in both `held_to` and `rules_quoted`"
+why = "What it returns borrows from the home and the documents. Sharing only the grade and `area_passages` was the other way, and would have left the order of the steps written twice"
+means = "one function for the opening of `held_to` and `rules_quoted`"
+
+[[attempt.deviations]]
+what = "`rules_quoted` now looks up the `firm` passages before the surface's area, as `held_to` does. A declaration with both a dead `firm` name and a dead passage of an area is still refused, but `plan critique read` names the `firm` one first"
+why = "The two functions had opposite orders and one function has one"
+means = "what every command prints is unchanged"
+
+[[attempt.deviations]]
+what = "`design check` no longer counts a listed entry that is a folder on the disk, such as a submodule, as a file. A glob in an area's `paths`, or in `tokens`, that matches only such an entry is now reported as matching nothing"
+why = "The task's detail asks for `is_file` in the shared function, where `design check` tested `exists`"
+means = "no command refuses anything it did not before"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/convert.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/looks.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/parts.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/passages.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/check/surfaces.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/emit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface_brief.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/ui_capture.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE 'split_whitespace\(\)\.collect|fn (literal|pattern)\(|Git still lists a file' tomlctl/src/design/looks.rs tomlctl/src/design/passages.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE 'Grade::Placeholder, Grade::Forming|fn rank\(|map_or\(\(?home\.grade' tomlctl/src/plan/emit.rs tomlctl/src/plan/surface_brief.rs tomlctl/src/design/mod.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE 'miss\.hint\(\)|PartTable::read\(' tomlctl/src/design/mod.rs tomlctl/src/plan/surface_brief.rs tomlctl/src/plan/check/surfaces.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE 'load_command\(|one_line\([a-z]+\)\.to_lowercase' tomlctl/src/plan/critique.rs tomlctl/src/plan/page.rs tomlctl/src/plan/emit.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(design|plan_critique|plan_page|plan_emit|plan_check|plan_view)::/)'"
+result = "pass"
+
+[[attempt]]
+task = 42
+run_id = "wf_c747ed6a-cf0"
+milestone = "B"
+status = "done"
+summary = "each rule about a surface's looks, blockers and words now stands in one place"
+block = "present"
+files_touched = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/tasks/surfaces.rs",
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/run_visual.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/view.rs",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The test for dull is shared only as far as one reading: `Heard::calls_dull` gives none when the reading does not show the candidate. The build and the directions each still join the readings by their own rule"
+why = "The build counts a reading that does not show it as not dull, and the directions skip one. One function for both would change the answer of one of them on such a reading; leaving both as they were would repeat the lookup"
+means = "share the test for dull only if both keep their answer"
+
+[[attempt.deviations]]
+what = "`Shown::names` in `plan/page.rs` is renamed `state_names`"
+why = "The accept check for the removed free function `names` also matched this method, which gives the names of a surface's states"
+means = "the accept check on `fn names(`"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/check/surfaces.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique_score.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/emit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_visual.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/schema_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface_brief.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface_round.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/view.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/surfaces.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE 'fn lf_all\(|map\(.text. lf\(text\)\)|fn check_keys\(' tomlctl/src/plan/schema_look.rs tomlctl/src/tasks/surfaces.rs tomlctl/src/plan/run_visual.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE 'look\.milestone == |fn surface_of|spec\.r#ref == row\.r#ref' tomlctl/src/plan/run_look.rs tomlctl/src/plan/page.rs tomlctl/src/plan/check/surfaces.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE 'fn entry_of|locator\.is_empty|"must-have"|fn names\(|"look [{]' tomlctl/src/plan/page.rs tomlctl/src/plan/next.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = '''test "$(grep -c 'grounds\.judge(' tomlctl/src/plan/critique.rs)" -le 1'''
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nE 'const (BY_USER|NEW|SIDES|NO_DIFFERENCE)' tomlctl/src/plan/surface_brief.rs tomlctl/src/plan/page.rs tomlctl/src/plan/critique_score.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(plan_critique|plan_page|plan_run_records|plan_next|plan_checkpoint|plan_surface|plan_check|plan_view|plan_emit)::/)'"
+result = "pass"
+
+[[attempt]]
+task = 43
+run_id = "wf_c747ed6a-cf0"
+milestone = "B"
+status = "done"
+summary = "surface ids that would share a critic's note are refused, the name rule and milestone lookup have one home, and the new verbs are in each index"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/plan/surface.rs",
+    "tomlctl/tests/plan_surface.rs",
+    "tomlctl/src/capture/compare.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/review-method/references/plan-records.md",
+]
+deviations = []
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/plan/drop.rs"
+summary = "`plan milestone drop` holds its own copy of the milestone lookup and its not-found message"
+why = "`milestone_index` in plan/milestone.rs is now the shared lookup, so the two messages can drift apart"
+proposal = "call `milestone_index` from plan/milestone.rs in place of the `position` lookup"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/compare.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/milestone.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_surface.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_surface::id_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(plan_surface|plan_milestone)::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nE 'at most 64 characters|fn milestone_index|PathBuf' tomlctl/src/plan/surface.rs tomlctl/src/capture/compare.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = """for f in claude/skills/tomlctl/SKILL.md tomlctl/README.md; do for v in 'design passages' 'design looks' 'surface-args' 'run look'; do grep -q "$v" "$f" || exit 1; done; done; grep -q 'plan_run_look' claude/skills/tomlctl/references/capabilities.md && grep -q 'surfaces' claude/skills/review-method/references/plan-records.md"""
+result = "pass"
+
+[[attempt]]
+task = 44
+run_id = "wf_c747ed6a-cf0"
+milestone = "B"
+status = "done"
+summary = "each test file writes a file, and judges a round, by one helper"
+block = "present"
+files_touched = [
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/plan_page.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = """test "$(grep -c 'fs::create_dir_all(path.parent' tomlctl/tests/plan_critique.rs)" = 1"""
+result = "pass"
+
+[[attempt.checks]]
+command = """test "$(grep -c '"critique"' tomlctl/tests/plan_page.rs)" = 1"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(plan_critique|plan_page)::/)'"
+result = "pass"
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -1964,3 +3647,1438 @@ summary = ""
 failed_ids = []
 log = ""
 tier = "suite"
+
+[[gate_round]]
+milestone = "B"
+round = 0
+seq = 1
+at = 2026-12-23T23:12:00Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/cmd.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/design.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/lib.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/design.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/it.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.149s] 37 tests run: 37 passed, 4080 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/parts.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/passages.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::passage_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.037s] 9 tests run: 9 passed, 4108 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::parts_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.016s] 4 tests run: 4 passed, 4113 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/design/looks.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::looks_found_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.049s] 2 tests run: 2 passed, 4115 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::looks_unread_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.025s] 2 tests run: 2 passed, 4115 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/plan.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/lane.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/milestone.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/store.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/store_guard.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/add.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/milestones.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/remove.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/show.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/snapshot.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/surfaces.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/update.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_surface.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -Eq 'SCHEMA_VERSION: i64 = 8;' tomlctl/src/tasks/schema.rs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_surface::/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.078s] 13 tests run: 13 passed, 4104 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/emit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface_brief.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface_round.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/view.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/ui_capture.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_emit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_view.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::surface_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.022s] 4 tests run: 4 passed, 4113 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::surface_args_round_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.028s] 6 tests run: 6 passed, 4111 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::surface_args_pair_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.032s] 2 tests run: 2 passed, 4115 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/check/surfaces.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::surface_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.092s] 15 tests run: 15 passed, 4102 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.369s] 133 tests run: 133 passed, 3984 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique_score.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_note.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::read_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.072s] 8 tests run: 8 passed, 4109 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.050s] 6 tests run: 6 passed, 4111 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::score_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.023s] 4 tests run: 4 passed, 4113 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::unchanged_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.028s] 2 tests run: 2 passed, 4115 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::grade_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.040s] 1 test run: 1 passed, 4116 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::part_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.038s] 2 tests run: 2 passed, 4115 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::reread_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.050s] 2 tests run: 2 passed, 4115 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::worse_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.028s] 2 tests run: 2 passed, 4115 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::block_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.029s] 2 tests run: 2 passed, 4115 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::new_state_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.019s] 1 test run: 1 passed, 4116 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_notes.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/schema_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_run_records.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.044s] 6 tests run: 6 passed, 4111 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_version_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.021s] 1 test run: 1 passed, 4116 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/checkpoint.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_checkpoint.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_step_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.054s] 4 tests run: 4 passed, 4113 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_keep_old_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.030s] 1 test run: 1 passed, 4116 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_checkpoint::surface_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.029s] 1 test run: 1 passed, 4116 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::/) | test(/^plan_checkpoint::/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.118s] 43 tests run: 43 passed, 4074 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.107s] 8 tests run: 8 passed, 4109 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::directions_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.089s] 3 tests run: 3 passed, 4114 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_parts_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.104s] 2 tests run: 2 passed, 4115 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/convert.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''! grep -nE 'split_whitespace\(\)\.collect|fn (literal|pattern)\(|Git still lists a file' tomlctl/src/design/looks.rs tomlctl/src/design/passages.rs'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''! grep -nE 'Grade::Placeholder, Grade::Forming|fn rank\(|map_or\(\(?home\.grade' tomlctl/src/plan/emit.rs tomlctl/src/plan/surface_brief.rs tomlctl/src/design/mod.rs'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''! grep -nE 'miss\.hint\(\)|PartTable::read\(' tomlctl/src/design/mod.rs tomlctl/src/plan/surface_brief.rs tomlctl/src/plan/check/surfaces.rs'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''! grep -nE 'load_command\(|one_line\([a-z]+\)\.to_lowercase' tomlctl/src/plan/critique.rs tomlctl/src/plan/page.rs tomlctl/src/plan/emit.rs'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(design|plan_critique|plan_page|plan_emit|plan_check|plan_view)::/)'"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = "Summary [   0.874s] 381 tests run: 381 passed, 3736 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+outcome = "pass"
+exit = 0
+duration_s = 16
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 11
+summary = "Summary [  11.242s] 4117 tests run: 4117 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 30
+summary = "Summary [   0.875s] 798 tests run: 798 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "37 passed tests match test(/^design::/)"
+failed_ids = []
+log = ""
+source = "accept:9:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::passage_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "9 passed tests match test(/^design::passage_/)"
+failed_ids = []
+log = ""
+source = "accept:10:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::parts_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "4 passed tests match test(/^design::parts_/)"
+failed_ids = []
+log = ""
+source = "accept:10:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::looks_found_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "2 passed tests match test(/^design::looks_found_/)"
+failed_ids = []
+log = ""
+source = "accept:11:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::looks_unread_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "2 passed tests match test(/^design::looks_unread_/)"
+failed_ids = []
+log = ""
+source = "accept:11:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_surface::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "13 passed tests match test(/^plan_surface::/)"
+failed_ids = []
+log = ""
+source = "accept:12:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::surface_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "4 passed tests match test(/^plan_view::surface_/)"
+failed_ids = []
+log = ""
+source = "accept:13:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::surface_args_round_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "6 passed tests match test(/^plan_emit::surface_args_round_/)"
+failed_ids = []
+log = ""
+source = "accept:13:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::surface_args_pair_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "2 passed tests match test(/^plan_emit::surface_args_pair_/)"
+failed_ids = []
+log = ""
+source = "accept:13:2"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::surface_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "15 passed tests match test(/^plan_check::surface_/)"
+failed_ids = []
+log = ""
+source = "accept:14:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "133 passed tests match test(/^plan_check::/)"
+failed_ids = []
+log = ""
+source = "accept:14:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::read_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "8 passed tests match test(/^plan_critique::read_/)"
+failed_ids = []
+log = ""
+source = "accept:15:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "6 passed tests match test(/^plan_critique::open_/)"
+failed_ids = []
+log = ""
+source = "accept:15:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::score_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "4 passed tests match test(/^plan_critique::score_/)"
+failed_ids = []
+log = ""
+source = "accept:15:2"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::unchanged_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "2 passed tests match test(/^plan_critique::unchanged_/)"
+failed_ids = []
+log = ""
+source = "accept:15:3"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::grade_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_critique::grade_/)"
+failed_ids = []
+log = ""
+source = "accept:15:4"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::part_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "2 passed tests match test(/^plan_critique::part_/)"
+failed_ids = []
+log = ""
+source = "accept:15:5"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::reread_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "2 passed tests match test(/^plan_critique::reread_/)"
+failed_ids = []
+log = ""
+source = "accept:15:6"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::worse_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "2 passed tests match test(/^plan_critique::worse_/)"
+failed_ids = []
+log = ""
+source = "accept:15:7"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::block_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "2 passed tests match test(/^plan_critique::block_/)"
+failed_ids = []
+log = ""
+source = "accept:15:8"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::new_state_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_critique::new_state_/)"
+failed_ids = []
+log = ""
+source = "accept:15:9"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "6 passed tests match test(/^plan_run_records::look_row_/)"
+failed_ids = []
+log = ""
+source = "accept:16:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_version_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_run_records::look_version_/)"
+failed_ids = []
+log = ""
+source = "accept:16:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_step_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "4 passed tests match test(/^plan_next::surface_step_/)"
+failed_ids = []
+log = ""
+source = "accept:17:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_keep_old_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_next::surface_keep_old_/)"
+failed_ids = []
+log = ""
+source = "accept:17:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_checkpoint::surface_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_checkpoint::surface_/)"
+failed_ids = []
+log = ""
+source = "accept:17:2"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::/) | test(/^plan_checkpoint::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "43 passed tests match test(/^plan_next::/) | test(/^plan_checkpoint::/)"
+failed_ids = []
+log = ""
+source = "accept:17:3"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "8 passed tests match test(/^plan_page::finished_page_/)"
+failed_ids = []
+log = ""
+source = "accept:18:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::directions_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "3 passed tests match test(/^plan_page::directions_/)"
+failed_ids = []
+log = ""
+source = "accept:18:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_parts_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "2 passed tests match test(/^plan_page::finished_parts_/)"
+failed_ids = []
+log = ""
+source = "accept:18:3"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 409
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[request]]
+id = "Q1"
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+task = 13
+at = 2026-12-23T22:07:22Z
+status = "ruled"
+ruled_at = 2026-12-23T22:07:35Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/src/plan/surface_brief.rs"
+why = "new file: which grade, area and passages of the design home a surface is held to, read by view.rs and emit.rs and later by the critique; neither of those nor surface_round.rs, which owns names and paths, is its place"
+ruling = "granted"
+by = "orchestrator"
+reason = "both the view and the critic's object need the same choice of passages, and the critique reads it later, so it earns one owner of its own; no other row holds the file"
+
+[[request.paths]]
+path = "tomlctl/src/design/passages.rs"
+why = "add accessors for a found passage's place and name, whether it holds another, and the outline of the passages not given; the module owns the splitting and exposes only cut JSON"
+ruling = "granted"
+by = "orchestrator"
+reason = "the outline and the passages in full are asked for by the spec, and passages.rs owns the splitting; its row is done and no running row holds the file"
+
+[[request.paths]]
+path = "tomlctl/src/capture/mod.rs"
+why = "expose the names of the states a capture folder holds; this owner's state_files is private and a second reader of the folder would be a copy"
+ruling = "granted"
+by = "orchestrator"
+reason = "the spec has surface-args read the states from the reading's folders, and the capture module already owns that reading; a second reader would be a copy"
+
+[[request.paths]]
+path = "tomlctl/src/design/parts.rs"
+why = "drop the two allow(dead_code) marks and their comment, since the critic's object now reads not_for and use_instead"
+ruling = "granted"
+by = "orchestrator"
+reason = "the marks say the two fields are not read yet, which stops being true with this task"
+
+[[request]]
+id = "Q2"
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+task = 15
+at = 2026-12-23T22:28:32Z
+status = "ruled"
+ruled_at = 2026-12-23T22:28:48Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/src/plan/surface_round.rs"
+why = "add the paths of a round's key.toml and of a direction's folder (today/ included), and open LETTERS: contract C6 has every name and path of a round come from this module"
+ruling = "granted"
+by = "orchestrator"
+reason = "the module owns every name and path of a round, and the spec's critique needs the key file and the direction folders; no running row holds it"
+
+[[request.paths]]
+path = "tomlctl/src/capture/mod.rs"
+why = "open the check to the crate as a function that returns its report, and give the files of a capture cut to a surface's own states; this module owns reading a capture directory and exposes neither"
+ruling = "granted"
+by = "orchestrator"
+reason = "the spec has a measured break block although no reading names it, so the critique needs the capture check's own report; calling it beats a second reading of the folder"
+
+[[request.paths]]
+path = "tomlctl/src/plan/surface_brief.rs"
+why = "say where a quoted rule stands: in a firm passage, or in an area less settled than the surface; it already picks the area and the firm passages for the critic, and a second reader could disagree with it"
+ruling = "granted"
+by = "orchestrator"
+reason = "the grade checks turn on which passages are firm and which area is less settled, which this module already decides for the critic; one answer for both"
+
+[[request.paths]]
+path = "tomlctl/src/design/passages.rs"
+why = "find the passages a quoted sentence stands in; the module owns the documents' text and splitting and finds a passage by its opening words only"
+ruling = "granted"
+by = "orchestrator"
+reason = "an invented quote is refused only by looking for the sentence in the documents, whose text and splitting this module owns"
+
+[[request.paths]]
+path = "tomlctl/src/plan/run_note.rs"
+why = "let the finder of a fenced block take the info string, and open its three TOML readers to the plan module, so the critic's block has no second copy of them; decision D5 binds this file"
+ruling = "granted"
+by = "orchestrator"
+reason = "it is the precedent the spec names for a fenced block in a note, and opening it avoids a copy; what it accepts in a worker's run note stays as it is"
+
+[[request.paths]]
+path = "tomlctl/src/plan/emit.rs"
+why = "open the reader of a test pair's brief, the captured states and the optional plan store to the plan module, and move the lookup of a surface and of a round name into two functions, so plan critique reads each the same way surface-args does"
+ruling = "granted"
+by = "orchestrator"
+reason = "the critique has to read a surface, a round name and a test pair exactly as surface-args does; the move changes no output of surface-args"
+
+[[request.paths]]
+path = "claude/skills/tomlctl/references/capabilities.md"
+why = "add the row for the new capability plan_critique"
+ruling = "granted"
+by = "orchestrator"
+reason = "a new capability needs its row in the feature table"
+
+[[request]]
+id = "Q3"
+run_id = "wf_ca51dfc5-59a"
+milestone = "B"
+task = 18
+at = 2026-12-23T22:40:32Z
+status = "ruled"
+ruled_at = 2026-12-23T22:40:50Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/src/plan/critique.rs"
+why = "open the reader of key.toml and critique.json, the walk back to the round that landed, the count of changes asked and the list of directions to the page, which would otherwise hold a second copy of each"
+ruling = "granted"
+by = "orchestrator"
+reason = "the page shows what the critique decided, so it has to read the round's records through the module that writes them; its row is done and no running row holds the file"
+
+[[request.paths]]
+path = "tomlctl/src/plan/run_look.rs"
+why = "open attempts_building to the page, which shows the same builders' departures and new patterns the look records"
+ruling = "granted"
+by = "orchestrator"
+reason = "the page and the finished look must name the same departures and new patterns, so one function gives both"
+
+[[request.paths]]
+path = "claude/skills/tomlctl/references/capabilities.md"
+why = "the feature table needs the row of the new capability plan_page, as every other capability of this milestone has"
+ruling = "granted"
+by = "orchestrator"
+reason = "a new capability needs its row in the feature table"

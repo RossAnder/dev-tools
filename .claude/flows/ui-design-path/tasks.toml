@@ -213,11 +213,6 @@ file = "tomlctl/src/design/parts.rs"
 note = "(new) (owns: reading the Choosing a part table)"
 
 [[file_notes]]
-ref = "hand-a-surface-to-its-builder-and-its-critic"
-file = "tomlctl/src/plan/surface_round.rs"
-note = "(new) (owns: the names and paths of a surface's rounds)"
-
-[[file_notes]]
 ref = "check-the-surfaces-of-a-plan"
 file = "tomlctl/src/plan/check/surfaces.rs"
 note = "(new) (owns: the plan check's findings about surfaces)"
@@ -321,6 +316,31 @@ note = "(owns: reading a JSON file of a capture)"
 ref = "state-each-fact-of-the-capture-contract-once-and-name-the-new-flag"
 file = "claude/skills/ui-capture/SKILL.md"
 note = "(owns: the capture contract a project implements)"
+
+[[file_notes]]
+ref = "hand-a-surface-to-its-builder-and-its-critic"
+file = "tomlctl/src/plan/surface_round.rs"
+note = "(new) (owns: the names and paths of a surface's rounds)"
+
+[[file_notes]]
+ref = "hand-a-surface-to-its-builder-and-its-critic"
+file = "tomlctl/src/plan/surface_brief.rs"
+note = "(new) (owns: which grade, area and passages of the design home a surface is held to)"
+
+[[file_notes]]
+ref = "read-the-design-home-by-one-set-of-helpers"
+file = "tomlctl/src/convert.rs"
+note = "(owns: folding text to one line)"
+
+[[file_notes]]
+ref = "read-the-design-home-by-one-set-of-helpers"
+file = "tomlctl/src/design/mod.rs"
+note = "(owns: reading a project's design home)"
+
+[[file_notes]]
+ref = "read-a-surfaces-looks-blockers-and-words-by-one-set-of-helpers"
+file = "tomlctl/src/plan/schema_look.rs"
+note = "(owns: the user's answers on finished surfaces)"
 
 [[backlog_links]]
 ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
@@ -807,7 +827,7 @@ check = "grep -q 'plan/ui-controls-missing' tomlctl/src/plan/check.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+at = "e76676c6c434e8e1e703ffb10f2cc8859cd8fd09"
 neg_rc = 0
 verdict = "holds"
 
@@ -1752,6 +1772,188 @@ positive = ""
 writes_build = false
 run_by = "worker"
 
+[[specs]]
+ref = "read-the-design-home-by-one-set-of-helpers"
+outcome = "Each rule the design module and its readers share is written in one place, and what every command prints is unchanged"
+constraints = [
+    "No command accepts or refuses anything it did not before. One wording may change: a dead passage of an area always names the area.",
+    "A function shared by two callers that differ keeps the difference in the callers. When the opening that `held_to` and `rules_quoted` share cannot be one function because of what it borrows, share the grade and `area_passages` and say so in the note.",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "No copy of a shared helper is left outside its home"
+check = '''! grep -nE 'split_whitespace\(\)\.collect|fn (literal|pattern)\(|Git still lists a file' tomlctl/src/design/looks.rs tomlctl/src/design/passages.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The grades are listed, ordered and chosen for an area in the design module alone"
+check = '''! grep -nE 'Grade::Placeholder, Grade::Forming|fn rank\(|map_or\(\(?home\.grade' tomlctl/src/plan/emit.rs tomlctl/src/plan/surface_brief.rs tomlctl/src/design/mod.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "No caller words a passage name that finds nothing, or reads the parts table, by itself"
+check = '''! grep -nE 'miss\.hint\(\)|PartTable::read\(' tomlctl/src/design/mod.rs tomlctl/src/plan/surface_brief.rs tomlctl/src/plan/check/surfaces.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The capture config's refusal and the caseless compare have one home each"
+check = '''! grep -nE 'load_command\(|one_line\([a-z]+\)\.to_lowercase' tomlctl/src/plan/critique.rs tomlctl/src/plan/page.rs tomlctl/src/plan/emit.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Every command over the design home and over surfaces answers as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(design|plan_critique|plan_page|plan_emit|plan_check|plan_view)::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "read-a-surfaces-looks-blockers-and-words-by-one-set-of-helpers"
+outcome = "Each rule about a surface's looks, blockers and words is written in one place, and what every command prints is unchanged"
+constraints = [
+    "No command accepts or refuses anything it did not before, and no refusal changes its words. The page may now find a part that a builder's note names in Markdown marks.",
+    "The stored bytes of plan.toml and tasks.toml stay as they are.",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The string arrays and the payload key check have one home each"
+check = '''! grep -nE 'fn lf_all\(|map\(.text. lf\(text\)\)|fn check_keys\(' tomlctl/src/plan/schema_look.rs tomlctl/src/tasks/surfaces.rs tomlctl/src/plan/run_visual.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The newest answer on a surface is found in one place, and so are the rows that build it"
+check = '''! grep -nE 'look\.milestone == |fn surface_of|spec\.r#ref == row\.r#ref' tomlctl/src/plan/run_look.rs tomlctl/src/plan/page.rs tomlctl/src/plan/check/surfaces.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The page takes a blocker's place, kinds and words from the critique, and the next step takes the look prefix from the rounds"
+check = '''! grep -nE 'fn entry_of|locator\.is_empty|"must-have"|fn names\(|"look [{]' tomlctl/src/plan/page.rs tomlctl/src/plan/next.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "A named blocker is judged by one piece of code"
+check = '''test "$(grep -c 'grounds\.judge(' tomlctl/src/plan/critique.rs)" -le 1'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "No word of a shared vocabulary is named a second time"
+check = "! grep -nE 'const (BY_USER|NEW|SIDES|NO_DIFFERENCE)' tomlctl/src/plan/surface_brief.rs tomlctl/src/plan/page.rs tomlctl/src/plan/critique_score.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Every command over surfaces, looks and critiques answers as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(plan_critique|plan_page|plan_run_records|plan_next|plan_checkpoint|plan_surface|plan_check|plan_view|plan_emit)::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "keep-a-surfaces-notes-apart-and-name-the-new-verbs-where-a-reader-looks"
+outcome = "Two surfaces of one milestone never share a critic's note, and every verb this milestone added is found in each index of the tool"
+constraints = [
+    "A store that already holds such an id is still read.",
+    "Each index entry stays one short line or row in the style of its neighbours; the references hold the detail.",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "A surface id ending in -change or -after is refused with the reason, and one holding either word elsewhere is not"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_surface::id_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Surfaces and milestones are refused in the same words as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(plan_surface|plan_milestone)::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The name rule and the milestone lookup have one home, and the unused import is gone"
+check = "! grep -nE 'at most 64 characters|fn milestone_index|PathBuf' tomlctl/src/plan/surface.rs tomlctl/src/capture/compare.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Every new verb stands in the skill's index and the README"
+check = """for f in claude/skills/tomlctl/SKILL.md tomlctl/README.md; do for v in 'design passages' 'design looks' 'surface-args' 'run look'; do grep -q "$v" "$f" || exit 1; done; done; grep -q 'plan_run_look' claude/skills/tomlctl/references/capabilities.md && grep -q 'surfaces' claude/skills/review-method/references/plan-records.md"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "write-the-critiques-test-steps-once"
+outcome = "Each of the two test files writes a file, and judges a round, by one helper"
+constraints = ["Every assertion the tests make now is still made, what `plan critique open` printed for the directions included."]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "plan_critique.rs has one function that writes a file"
+check = """test "$(grep -c 'fs::create_dir_all(path.parent' tomlctl/tests/plan_critique.rs)" = 1"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The directions test judges its round through the shared helper"
+check = """test "$(grep -c '"critique"' tomlctl/tests/plan_page.rs)" = 1"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The tests still pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(plan_critique|plan_page)::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Let `judge` take the note for a reading with fewer candidates and return what `open` printed"
+binding = "suggested"
+detail = "The directions test fills the smaller readings with two candidates, where `judge` has one fixed text"
+
 [[milestones]]
 id = "A"
 rationale = "Captures measure what a person would notice: the web probe sees inline icons and painted boxes and leaves sticky bars alone, a shared QML walker reports the same kinds, a terminal grid has its columns and borders checked, and tomlctl capture check reports faults of the capture itself and which captures did not change"
@@ -1814,7 +2016,7 @@ serves = [
 gate = "bash claude/skills/ui-capture/fixtures/self-test.sh"
 probe = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
 verdict = "holds"
-at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+at = "e76676c6c434e8e1e703ffb10f2cc8859cd8fd09"
 
 [[milestones]]
 id = "C"
@@ -1987,6 +2189,87 @@ old = "[3,4]"
 new = "[3,4,37]"
 actor = "orchestrator"
 reason = "duplicates A: its self-test renders with geometry-probe.js, which task 37 edits, so the two may not run side by side"
+
+[[changes]]
+at = 2026-12-23T22:47:30Z
+ref = "hand-a-surface-to-its-builder-and-its-critic"
+field = "files"
+old = '["tomlctl/src/plan/view.rs","tomlctl/src/plan/emit.rs","tomlctl/src/cli/types/plan.rs","tomlctl/tests/plan_view.rs","tomlctl/tests/plan_emit.rs","tomlctl/tests/output_options.rs","claude/skills/tomlctl/references/plan.md","claude/skills/tomlctl/references/plan-engine.md","tomlctl/src/plan/surface_round.rs","tomlctl/src/plan/mod.rs","tomlctl/src/ui_capture.rs"]'
+new = '["tomlctl/src/plan/view.rs","tomlctl/src/plan/emit.rs","tomlctl/src/cli/types/plan.rs","tomlctl/tests/plan_view.rs","tomlctl/tests/plan_emit.rs","tomlctl/tests/output_options.rs","claude/skills/tomlctl/references/plan.md","claude/skills/tomlctl/references/plan-engine.md","tomlctl/src/plan/surface_round.rs","tomlctl/src/plan/mod.rs","tomlctl/src/ui_capture.rs","tomlctl/src/plan/surface_brief.rs","tomlctl/src/design/passages.rs","tomlctl/src/capture/mod.rs","tomlctl/src/design/parts.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q1: surface_brief.rs is the one owner of which grade, area and passages a surface is held to; passages.rs exposes a found passage and the outline; capture/mod.rs exposes the names of the states a folder holds; parts.rs drops two dead-code marks that no longer hold"
+
+[[changes]]
+at = 2026-12-23T22:47:30Z
+ref = "hand-a-surface-to-its-builder-and-its-critic"
+field = "file_notes"
+old = """{"tomlctl/src/plan/surface_round.rs":"(new) (owns: the names and paths of a surface's rounds)"}"""
+new = """{"tomlctl/src/plan/surface_brief.rs":"(new) (owns: which grade, area and passages of the design home a surface is held to)","tomlctl/src/plan/surface_round.rs":"(new) (owns: the names and paths of a surface's rounds)"}"""
+actor = "orchestrator"
+reason = "granted scope Q1: surface_brief.rs is the one owner of which grade, area and passages a surface is held to; passages.rs exposes a found passage and the outline; capture/mod.rs exposes the names of the states a folder holds; parts.rs drops two dead-code marks that no longer hold"
+
+[[changes]]
+at = 2026-12-23T22:47:30Z
+ref = "read-a-critique-and-say-what-the-builder-does-next"
+field = "files"
+old = '["tomlctl/src/plan/critique.rs","tomlctl/src/plan/mod.rs","tomlctl/src/plan/dispatch.rs","tomlctl/src/cli/types/plan.rs","tomlctl/src/cli/types/mod.rs","tomlctl/README.md","tomlctl/tests/plan_critique.rs","tomlctl/tests/it.rs","tomlctl/tests/capabilities.rs","tomlctl/tests/output_options.rs","claude/skills/tomlctl/SKILL.md","claude/skills/tomlctl/references/plan-critique.md","tomlctl/src/plan/critique_score.rs"]'
+new = '["tomlctl/src/plan/critique.rs","tomlctl/src/plan/mod.rs","tomlctl/src/plan/dispatch.rs","tomlctl/src/cli/types/plan.rs","tomlctl/src/cli/types/mod.rs","tomlctl/README.md","tomlctl/tests/plan_critique.rs","tomlctl/tests/it.rs","tomlctl/tests/capabilities.rs","tomlctl/tests/output_options.rs","claude/skills/tomlctl/SKILL.md","claude/skills/tomlctl/references/plan-critique.md","tomlctl/src/plan/critique_score.rs","tomlctl/src/plan/surface_round.rs","tomlctl/src/capture/mod.rs","tomlctl/src/plan/surface_brief.rs","tomlctl/src/design/passages.rs","tomlctl/src/plan/run_note.rs","tomlctl/src/plan/emit.rs","claude/skills/tomlctl/references/capabilities.md"]'
+actor = "orchestrator"
+reason = "granted scope Q2: the round's key and direction paths, the capture check's report, where a quoted rule stands, the passages a sentence stands in, the fenced-block readers and the readers surface-args uses are each opened in the module that owns them; capabilities.md takes the row of plan_critique"
+
+[[changes]]
+at = 2026-12-23T22:47:30Z
+ref = "write-the-pages-the-user-looks-at"
+field = "files"
+old = '["tomlctl/src/plan/page.rs","tomlctl/src/plan/page.html","tomlctl/src/plan/mod.rs","tomlctl/src/plan/dispatch.rs","tomlctl/src/cli/types/plan.rs","tomlctl/src/cli/types/mod.rs","tomlctl/README.md","tomlctl/tests/plan_page.rs","tomlctl/tests/it.rs","tomlctl/tests/output_options.rs","tomlctl/tests/capabilities.rs","claude/skills/tomlctl/references/plan-surface.md","claude/skills/tomlctl/references/plan.md","claude/skills/tomlctl/SKILL.md","claude/skills/ui-capture/fixtures/drive/plan-page.js","claude/skills/ui-capture/fixtures/drive/plan-page.html","claude/skills/ui-capture/fixtures/self-test.sh"]'
+new = '["tomlctl/src/plan/page.rs","tomlctl/src/plan/page.html","tomlctl/src/plan/mod.rs","tomlctl/src/plan/dispatch.rs","tomlctl/src/cli/types/plan.rs","tomlctl/src/cli/types/mod.rs","tomlctl/README.md","tomlctl/tests/plan_page.rs","tomlctl/tests/it.rs","tomlctl/tests/output_options.rs","tomlctl/tests/capabilities.rs","claude/skills/tomlctl/references/plan-surface.md","claude/skills/tomlctl/references/plan.md","claude/skills/tomlctl/SKILL.md","claude/skills/ui-capture/fixtures/drive/plan-page.js","claude/skills/ui-capture/fixtures/drive/plan-page.html","claude/skills/ui-capture/fixtures/self-test.sh","tomlctl/src/plan/critique.rs","tomlctl/src/plan/run_look.rs","claude/skills/tomlctl/references/capabilities.md"]'
+actor = "orchestrator"
+reason = "granted scope Q3: critique.rs and run_look.rs open the readers the page shares with them; capabilities.md takes the row of plan_page"
+
+[[changes]]
+at = 2026-12-23T22:54:50Z
+ref = "read-the-design-home-by-one-set-of-helpers"
+field = "*"
+old = ""
+new = "Read the design home by one set of helpers"
+actor = "orchestrator"
+reason = "duplicates B: the note's findings 1, 4, 5, 11, 13, 14, 15 and 18, which write the whitespace fold, the grade words, the grade that holds for an area, the caseless compare, the refusal for a passage name, the choice of the one parts table, the capture config refusal, the literal pattern helper and the files on disk more than once; the homes are convert.rs, the design module, surface_brief.rs and ui_capture.rs"
+
+[[changes]]
+at = 2026-12-23T22:54:50Z
+ref = "read-a-surfaces-looks-blockers-and-words-by-one-set-of-helpers"
+field = "*"
+old = ""
+new = "Read a surface's looks, blockers and words by one set of helpers"
+actor = "orchestrator"
+reason = "duplicates B: the note's findings 2, 3, 6, 7, 8, 9, 10, 12 and 17, which write the LF string arrays, the payload key check, the newest answer on a surface, the reason of a row minted for a look, a blocker's place and kind, the judging of named blockers, the rows that build a surface, the whole-word search and four vocabularies more than once; the homes are tasks/schema.rs, tasks/surfaces.rs, schema_look.rs, run_look.rs, critique.rs and surface_round.rs"
+
+[[changes]]
+at = 2026-12-23T22:54:50Z
+ref = "keep-a-surfaces-notes-apart-and-name-the-new-verbs-where-a-reader-looks"
+field = "*"
+old = ""
+new = "Keep a surface's notes apart and name the new verbs where a reader looks"
+actor = "orchestrator"
+reason = "duplicates B: finding 16 of the note, the name rule in words and the lookup of a milestone, both written again in surface.rs beside milestone.rs; with the small leftovers this milestone's workers reported in files no row still held"
+
+[[changes]]
+at = 2026-12-23T22:54:50Z
+ref = "write-the-critiques-test-steps-once"
+field = "*"
+old = ""
+new = "Write the critique's test steps once"
+actor = "orchestrator"
+reason = "duplicates B: finding 19 of the note, `PairRig::write` beside `Rig::write` in plan_critique.rs, and the directions test of plan_page.rs beside `Rig::judge`; each file keeps one"
+
+[[changes]]
+at = 2026-12-23T22:54:55Z
+ref = "remove-the-old-visual-path-and-its-planted-controls"
+field = "needs"
+old = "[33]"
+new = "[33,42]"
+actor = "orchestrator"
+reason = "duplicates B: task 42 moves the payload key check out of run_visual.rs and the look prefix out of next.rs, both of which this row edits later"
 
 [[items]]
 id = 1
@@ -2209,7 +2492,7 @@ id = 9
 ref = "read-a-projects-design-home"
 title = "Read a project's design home"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "tomlctl/src/design/mod.rs",
@@ -2236,15 +2519,15 @@ detail = """
 `design check` exits 1 when the document or a token file is not there, or an area's glob matches nothing. Passages and parts are checked once the passage reader exists.
 
 .claude/design.toml needs no entry in DECLARED_CONFIGS of plan/holders.rs: that list is read only for a file with a .sha256 sidecar, and this one has none, so a worker may already stage a copy of it for the orchestrator to write. Paths resolve inside the repository; one that leaves it is refused. One capability, `design_home`."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
 
 [[items]]
 id = 10
 ref = "read-one-passage-of-a-long-design-document"
 title = "Read one passage of a long design document"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "tomlctl/src/design/passages.rs",
@@ -2263,15 +2546,15 @@ Passage starts, their rank, naming by opening words, ambiguity and the 12 KB cut
 
 `design check` now also fails on a `core`, `firm` or area passage that names nothing or more than one, and on the parts list: when the document has a passage headed "Choosing a part", every file matching `parts` has its stem in the Part column or on the `Internal:` line, and every part in the Part column exists. The table's form is in the cited section; its one parser is parts.rs, which the critic's arguments use too. With no such passage it prints a warning and does not fail.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
 
 [[items]]
 id = 11
 ref = "find-looks-written-outside-the-tokens-and-shared-parts"
 title = "Find looks written outside the tokens and shared parts"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "tomlctl/src/design/looks.rs",
@@ -2287,15 +2570,15 @@ action = "Add `tomlctl design looks [--path <p>]...`, which lists literal colour
 detail = """
 Report {path, line, kind, text} for: a hex, rgb, hsl or oklch colour; a px, rem or em size on a font-size, padding, margin, gap or radius; an arbitrary-value utility class such as text-[11px] or bg-[#fff]; and in QML a colour literal or a number bound to font.pixelSize or radius. Only files ending .css, .scss, .less, .svelte, .vue, .jsx, .tsx, .html, .astro or .qml are read, with or without --path. The report also gives `not_read`, a count by ending of the files under the paths it cannot read, such as a terminal interface's source, so an empty list is never taken for a clean one; without --path it counts none. Files matching `tokens` or `parts` are skipped, as are 0, 1px and values built from a token such as calc(var(--x) * 2). A line carrying the comment word `design-ok` is skipped. Without a declaration it is refused, naming the missing file. The exit code is 0 whatever is found: this is a report.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
 
 [[items]]
 id = 12
 ref = "store-a-milestones-surfaces"
 title = "Store a milestone's surfaces"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "tomlctl/src/tasks/schema.rs",
@@ -2337,15 +2620,15 @@ detail = """
 The shape is in the cited design section. The struct, its reading and its writing go in tasks/surfaces.rs, with schema.rs holding only the field and the two calls. `set` takes --ndjson rows keyed by milestone and id, creates or replaces whole surfaces, needs --reason on an audited store and appends a [[changes]] row as other milestone edits do. It is refused on a milestone holding ui_states, and `plan milestone add|update --ui-state` is refused on one holding surfaces. A state's name and theme together are unique within a milestone, so one state can be listed once per theme, and a name belongs to one surface only.
 
 The version constant stays at 8: the key is written only when set and read when present, as ui_describe is. A binary without this change drops the key at its next write, so the new capability `plan_surfaces` is what a carrier requires first."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
 
 [[items]]
 id = 13
 ref = "hand-a-surface-to-its-builder-and-its-critic"
 title = "Hand a surface to its builder and its critic"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "tomlctl/src/plan/view.rs",
@@ -2359,6 +2642,10 @@ files = [
     "tomlctl/src/plan/surface_round.rs",
     "tomlctl/src/plan/mod.rs",
     "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/design/parts.rs",
 ]
 needs = [
     10,
@@ -2373,15 +2660,15 @@ The worker view of a row with `surface` gains a Surface section: the job; the gr
 
 `plan emit surface-args --pair <dir> --reading <k> --out <dir>` prints the same object from a test pair, with no flow and no store, as the cited section on a test pair says. The two forms exclude each other.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
 
 [[items]]
 id = 14
 ref = "check-the-surfaces-of-a-plan"
 title = "Check the surfaces of a plan"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "tomlctl/src/plan/check.rs",
@@ -2400,15 +2687,15 @@ Errors: `plan/surface-unbuilt`, a surface no row names or more than one does, no
 
 On a milestone with surfaces the ui-controls, ui-describe and ui-accept classes stay silent; `plan/ui-capture-missing` and `plan/ui-milestone-no-states` count surfaces as states. `plan/look-without-states` and `plan/look-state-unknown` stay as they are, so an accept entry judged by an inspector's look is still an error on a surface row: a surface is judged by its critic and by the user. Each class is a string literal on its `class:` field or a helper's first argument, and has its row in plan.md in the same edit, or the dispatch tests fail.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
 
 [[items]]
 id = 15
 ref = "read-a-critique-and-say-what-the-builder-does-next"
 title = "Read a critique and say what the builder does next"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "tomlctl/src/plan/critique.rs",
@@ -2424,6 +2711,13 @@ files = [
     "claude/skills/tomlctl/SKILL.md",
     "claude/skills/tomlctl/references/plan-critique.md",
     "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/emit.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
 ]
 needs = [
     10,
@@ -2440,15 +2734,15 @@ detail = """
 
 `score` is the last cited section's: it reads the notes a run over the test pairs left and answers.toml, and shares the block reader and the joining of two readings with `read`.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
 
 [[items]]
 id = 16
 ref = "record-the-finished-look"
 title = "Record the finished look"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "tomlctl/src/plan/schema.rs",
@@ -2475,15 +2769,15 @@ detail = """
 The row's shape is in the cited section. `plan run look --slug --milestone --json @<path>` takes answer, why, backlog and the surfaces, each with its own answer; it refuses `land` with a blocker standing and no backlog id, a surface the milestone lacks, `keep-old` for a surface that replaces nothing, and a milestone with ui_states, naming `plan run visual` for that. The row, its parsing and its writing live in schema_look.rs, and the store's version stamp gains one step for a store holding looks, as the module's header explains for the others.
 
 new_patterns is an optional list of strings in the worker's run-note block; an unknown key makes a note malformed today, so the reader has to learn it before any worker writes it. The attempt row carries it. Capability `plan_run_look`."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
 
 [[items]]
 id = 17
 ref = "send-a-surface-milestone-from-the-gate-to-the-finished-look"
 title = "Send a surface milestone from the gate to the finished look"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "tomlctl/src/plan/next.rs",
@@ -2503,15 +2797,15 @@ For a milestone with surfaces: before launch, the step `before` while any surfac
 
 `plan checkpoint` gains surface_rounds, the critic rounds the critic's notes show for the milestone, by the name the cited critique section gives them, beside visual_fix_rounds, which stays.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
 
 [[items]]
 id = 18
 ref = "write-the-pages-the-user-looks-at"
 title = "Write the pages the user looks at"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "tomlctl/src/plan/page.rs",
@@ -2531,6 +2825,9 @@ files = [
     "claude/skills/ui-capture/fixtures/drive/plan-page.js",
     "claude/skills/ui-capture/fixtures/drive/plan-page.html",
     "claude/skills/ui-capture/fixtures/self-test.sh",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
 ]
 needs = [
     11,
@@ -2546,8 +2843,8 @@ One file with no network fetch: PNGs as base64 data URIs from a small encoder in
 
 self-test.sh drives a stored example page with `render.sh --drive`: a click on a picture opens it at full size and a second closes it, and the page's text differs in colour between the light and dark settings. A Rust test compares the stored example with what the verb writes today, dates aside, so it cannot go stale.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
 
 [[items]]
 id = 19
@@ -2946,7 +3243,10 @@ files = [
     "tomlctl/src/cli/types/plan.rs",
     "scripts/shared-blocks.toml",
 ]
-needs = [33]
+needs = [
+    33,
+    42,
+]
 coupling = []
 action = "Take out the layout mocks, the inspector, its Workflow, the visual pass and the demand for controls, and keep old stores readable."
 detail = ""
@@ -3068,3 +3368,138 @@ action = ""
 detail = ""
 agent = "plan-worker-lite"
 commit = "956917ea9cea8f68c328a9263609d320153155dc"
+
+[[items]]
+id = 41
+ref = "read-the-design-home-by-one-set-of-helpers"
+title = "Read the design home by one set of helpers"
+effort = "M"
+status = "done"
+milestone = "B"
+files = [
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/design/looks.rs",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/page.rs",
+]
+needs = [
+    14,
+    18,
+]
+coupling = []
+action = ""
+detail = """
+The sites, each with its home. docs/flows/ui-design-path/notes/run/duplicates-B.md holds the lines under the same numbers.
+
+1. `squeezed` in design/looks.rs and `plain` in design/passages.rs fold whitespace by hand: call `convert::one_line`. The cut in the one and the mark stripping in the other stay.
+4. `grade` in design/mod.rs and `PairBrief::parse` in plan/emit.rs each find a grade by its word: one `Grade::parse`. `rank` in surface_brief.rs restates the order of the grades: derive it on `Grade`.
+5. `held_to` and `rules_quoted` in surface_brief.rs open with the same steps, and three sites choose the area's grade or else the project's: one function for the opening, one method of `DesignHome` for the grade and reason. `held_to` reads the area's passages without `area_passages`, so one fault has two wordings.
+11. `must_have` and `Sorted::holds` in plan/critique.rs and the job lookup in plan/page.rs compare folded lower-case text: one function beside `one_line`. `passages::key` also strips Markdown marks and stays a rule of its own.
+13. Four sites write `<source> <name> <detail>; <hint>` for a passage name that opens nothing or several: one method of `Miss`. The problem row in design/mod.rs uses the detail alone and stays.
+14. `part_table` in design/mod.rs and `shared_parts` in surface_brief.rs both decide between no passage headed "Choosing a part", one with a table, one without and several: design/parts.rs decides, each caller words its result. `shared_parts` also takes the table of a test pair as plain text, so the function takes texts.
+15. plan/critique.rs, plan/page.rs and plan/emit.rs refuse an unreadable capture config in the same words: one function of ui_capture.rs. plan/view.rs prints the reason instead, so `load_command` stays.
+18. `literal` in design/looks.rs, `pattern` in design/passages.rs and two statics in design/parts.rs build a regex from a literal, and design/mod.rs and design/looks.rs keep the listed files that are on the disk: one function each in design/mod.rs, testing `is_file`."""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
+
+[[items]]
+id = 42
+ref = "read-a-surfaces-looks-blockers-and-words-by-one-set-of-helpers"
+title = "Read a surface's looks, blockers and words by one set of helpers"
+effort = "M"
+status = "done"
+milestone = "B"
+files = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/tasks/surfaces.rs",
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/run_visual.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/view.rs",
+]
+needs = [
+    17,
+    41,
+]
+coupling = []
+action = ""
+detail = """
+The sites, each with its home. docs/flows/ui-design-path/notes/run/duplicates-B.md holds the lines under the same numbers.
+
+2. `lf_all` in plan/schema_look.rs and `put_texts` in tasks/surfaces.rs repeat `lf_array` and `lf_arr_value` of tasks/schema.rs: open those two to the crate and call them. The test for an empty list in `put_texts` stays.
+3. The second half of `object_of` in plan/run_look.rs is `check_keys` of plan/run_visual.rs, message included. The home is run_look.rs and not run_visual.rs, since the old visual pass is to be removed: move the function there and call it from both.
+6. `check_none_unanswered` in plan/run_look.rs and `last_answer` in plan/page.rs each find the user's newest answer on a surface: one function in schema_look.rs that gives the look and its entry.
+7. `rounds_opened_by` in plan/surface_round.rs and `look_step` in plan/next.rs both write the opening `look <milestone> round `: one function in surface_round.rs.
+8. plan/page.rs repeats the place of a measured break, its `kind: detail` text, the three kinds of blocker and `entry_of` from plan/critique.rs: open those of critique.rs and call them. The page drops a break it already lists by comparing the finished markup, so a difference would show one break twice.
+9. In plan/critique.rs the build and the directions judge a named blocker by the same match: one method of `Sorted`. The test for dull differs in readings that do not show the candidate, so share it only if both keep their answer.
+10. `attempts_building` in plan/run_look.rs joins rows to specs by hand: move `surface_of` of plan/check/surfaces.rs beside `spec_for` in tasks/schema.rs and use it in both. `attempts_building` keeps the rows minted for a change.
+12. `names` in plan/page.rs and `passages::says` both look for whole words in a text: call `says`. It also ignores Markdown marks, which suits a part named in backticks.
+17. One name for each word: `user` and `new` as constants in tasks/surfaces.rs that `MUST_HAVE_BY` and `PART_HOW` are built from, `none` as `critique::NONE`, the two sides of a pair in surface_round.rs, the list of rounds in the refusal of `parse_round` beside `Round::parse`, and the kinds in the refusal of `--kind` from `KINDS`. The two help texts of `--round` stay."""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
+
+[[items]]
+id = 43
+ref = "keep-a-surfaces-notes-apart-and-name-the-new-verbs-where-a-reader-looks"
+title = "Keep a surface's notes apart and name the new verbs where a reader looks"
+effort = "S"
+status = "done"
+milestone = "B"
+files = [
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/plan/surface.rs",
+    "tomlctl/tests/plan_surface.rs",
+    "tomlctl/src/capture/compare.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/review-method/references/plan-records.md",
+]
+needs = [18]
+coupling = []
+action = ""
+detail = """
+1. plan/surface.rs writes the name rule in words twice more, and `milestone_index` repeats the lookup `patch_milestone` holds in plan/milestone.rs. The sentence becomes one constant beside `ui_name_well_formed` in milestone.rs, used at all four sites, and `milestone_index` moves to milestone.rs, where `patch_milestone` uses it too.
+2. A critic's note is named `ui-<milestone>-<surface>-<round>-<reading>.md`. Round `change-1` of a surface `x` and round 1 of a surface `x-change` give the same name, and so do `after-1` and `x-after`, so one critic would write over the other. `plan surface set` refuses an id that ends in `-change` or `-after` and says why. plan-surface.md gives the rule in the row of `id`.
+3. tomlctl/src/capture/compare.rs imports `PathBuf` and does not use it, which every build warns of.
+4. A reader who picks a verb from an index does not find these:
+   - `design passages` and `design looks`, missing from the design row and the list entry of references/design.md in the tomlctl skill, from the README's command list, and from the `design_home` rows of the README and capabilities.md. `design check` also covers passages and the parts table.
+   - `plan emit surface-args`, missing from the tomlctl skill's row and its list entry of references/plan-engine.md, and from the README's command list.
+   - `plan run look`, missing from the skill's list entry of references/plan-run.md, and its capability `plan_run_look` from the table of capabilities.md.
+   - `surfaces`, missing from the milestone fields a review finding may name in review-method's plan-records.md. A finding may name it, and an edit to it is refused in favour of `plan surface set`."""
+agent = "plan-worker-deep"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
+
+[[items]]
+id = 44
+ref = "write-the-critiques-test-steps-once"
+title = "Write the critique's test steps once"
+effort = "S"
+status = "done"
+milestone = "B"
+files = [
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/plan_page.rs",
+]
+needs = [42]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"

@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-23
-last_id = 25
+last_id = 39
 
 [[owners]]
 id = "O1"
@@ -137,8 +137,26 @@ paths = [
     "tomlctl/src/backlog/evidence.rs",
     "tomlctl/src/plan/run_note.rs",
     "tomlctl/src/io.rs",
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/design/looks.rs",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/tasks/surfaces.rs",
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/run_visual.rs",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/next.rs",
 ]
-source = ".claude/flows/accretion-guards/review.toml F134"
+source = "ui-design-path task read-the-design-home-by-one-set-of-helpers"
 added = 2026-12-22
 
 [[owners]]
@@ -327,4 +345,541 @@ paths = [
     "tomlctl/README.md",
 ]
 source = "ui-design-path task state-each-fact-of-the-capture-contract-once-and-name-the-new-flag"
+added = 2026-12-23
+
+[[owners]]
+id = "O26"
+concern = "the design home and its grades"
+owner = "tomlctl/src/design/mod.rs"
+paths = [
+    "tomlctl/src/cli/types/design.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/cli/dispatch.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/design.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/design.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/src/design/looks.rs",
+]
+source = "ui-design-path task read-a-projects-design-home"
+added = 2026-12-23
+
+[[owners]]
+id = "O27"
+concern = "splitting a design document into passages"
+owner = "tomlctl/src/design/passages.rs"
+paths = [
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/cli/types/design.rs",
+    "tomlctl/tests/design.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/design.md",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+]
+source = "ui-design-path task read-one-passage-of-a-long-design-document"
+added = 2026-12-23
+
+[[owners]]
+id = "O28"
+concern = "reading the Choosing a part table"
+owner = "tomlctl/src/design/parts.rs"
+paths = [
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/cli/types/design.rs",
+    "tomlctl/tests/design.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/design.md",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+]
+source = "ui-design-path task read-one-passage-of-a-long-design-document"
+added = 2026-12-23
+
+[[owners]]
+id = "O29"
+concern = "finding looks outside the tokens"
+owner = "tomlctl/src/design/looks.rs"
+paths = [
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/cli/types/design.rs",
+    "tomlctl/tests/design.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/design.md",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/page.html",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_page.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.js",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.html",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+]
+source = "ui-design-path task find-looks-written-outside-the-tokens-and-shared-parts"
+added = 2026-12-23
+
+[[owners]]
+id = "O30"
+concern = "the shape of a surface"
+owner = "tomlctl/src/tasks/surfaces.rs"
+paths = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/tasks/mod.rs",
+    "tomlctl/src/tasks/milestones.rs",
+    "tomlctl/src/tasks/add.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/show.rs",
+    "tomlctl/src/tasks/snapshot.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/surface.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_surface.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/flow-contract-task-store/SKILL.md",
+    "claude/skills/tomlctl/references/tasks.md",
+    "tomlctl/src/store_guard.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/tests/plan_critique.rs",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+]
+source = "ui-design-path task store-a-milestones-surfaces"
+added = 2026-12-23
+
+[[owners]]
+id = "O31"
+concern = "the names and paths of a surface's rounds"
+owner = "tomlctl/src/plan/surface_round.rs"
+paths = [
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/tests/plan_next.rs",
+    "tomlctl/tests/plan_checkpoint.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+]
+source = "ui-design-path task hand-a-surface-to-its-builder-and-its-critic"
+added = 2026-12-23
+
+[[owners]]
+id = "O32"
+concern = "which grade, area and passages of the design home a surface is held to"
+owner = "tomlctl/src/plan/surface_brief.rs"
+paths = [
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/tests/plan_next.rs",
+    "tomlctl/tests/plan_checkpoint.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+]
+source = "ui-design-path task hand-a-surface-to-its-builder-and-its-critic"
+added = 2026-12-23
+
+[[owners]]
+id = "O33"
+concern = "the plan check's findings about surfaces"
+owner = "tomlctl/src/plan/check/surfaces.rs"
+paths = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/tests/plan_check.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/design/looks.rs",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/page.rs",
+]
+source = "ui-design-path task check-the-surfaces-of-a-plan"
+added = 2026-12-23
+
+[[owners]]
+id = "O34"
+concern = "what a critique may block"
+owner = "tomlctl/src/plan/critique.rs"
+paths = [
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/emit.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/page.html",
+    "tomlctl/tests/plan_page.rs",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.js",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.html",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "tomlctl/src/plan/run_look.rs",
+]
+source = "ui-design-path task read-a-critique-and-say-what-the-builder-does-next"
+added = 2026-12-23
+
+[[owners]]
+id = "O35"
+concern = "scoring the critic against stored answers"
+owner = "tomlctl/src/plan/critique_score.rs"
+paths = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/emit.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/page.html",
+    "tomlctl/tests/plan_page.rs",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.js",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.html",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "tomlctl/src/plan/run_look.rs",
+]
+source = "ui-design-path task read-a-critique-and-say-what-the-builder-does-next"
+added = 2026-12-23
+
+[[owners]]
+id = "O36"
+concern = "recording what the user said of a finished surface"
+owner = "tomlctl/src/plan/run_look.rs"
+paths = [
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/it.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/plan/emit.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/tests/plan_next.rs",
+    "tomlctl/tests/plan_checkpoint.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/page.html",
+    "tomlctl/tests/plan_page.rs",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.js",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.html",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+source = "ui-design-path task record-the-finished-look"
+added = 2026-12-23
+
+[[owners]]
+id = "O37"
+concern = "the local comparison pages"
+owner = "tomlctl/src/plan/page.rs"
+paths = [
+    "tomlctl/src/plan/page.html",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_page.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.js",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.html",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/design/looks.rs",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/plan/surface.rs",
+    "tomlctl/tests/plan_surface.rs",
+    "tomlctl/src/capture/compare.rs",
+    "claude/skills/review-method/references/plan-records.md",
+]
+source = "ui-design-path task write-the-pages-the-user-looks-at"
+added = 2026-12-23
+
+[[owners]]
+id = "O38"
+concern = "reading a project's design home"
+owner = "tomlctl/src/design/mod.rs"
+paths = [
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/design/looks.rs",
+    "tomlctl/src/design/parts.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/tasks/surfaces.rs",
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/run_visual.rs",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/view.rs",
+]
+source = "ui-design-path task read-the-design-home-by-one-set-of-helpers"
+added = 2026-12-23
+
+[[owners]]
+id = "O39"
+concern = "the user's answers on finished surfaces"
+owner = "tomlctl/src/plan/schema_look.rs"
+paths = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/tasks/surfaces.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/run_visual.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/view.rs",
+    "claude/skills/plan-engine/references/ui-layout.md",
+    "claude/skills/implement-engine/references/visual.md",
+    "claude/workflows/implement-visual.js",
+    "claude/workflows/tests/visual.test.mjs",
+    "claude/agents/ui-inspector.md",
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/skills/ui-capture/references/defects.md",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "scripts/shared-blocks.toml",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/plan_page.rs",
+]
+source = "ui-design-path task read-a-surfaces-looks-blockers-and-words-by-one-set-of-helpers"
 added = 2026-12-23
