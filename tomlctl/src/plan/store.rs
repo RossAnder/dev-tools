@@ -818,6 +818,7 @@ summary = "Not a plan finding."
             design: Vec::new(),
             precedent: Vec::new(),
             executor: String::new(),
+            surface: String::new(),
         });
         tasks
     }

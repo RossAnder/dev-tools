@@ -25,6 +25,8 @@ use toml::Value as TomlValue;
 use toml::map::Map;
 use toml::value::Datetime;
 
+use super::surfaces::{Surface, surfaces_from_toml, surfaces_to_toml};
+
 /// The one version this binary reads and writes. A store at any other version
 /// predates the layout this binary knows, and the migration brings it across.
 pub(crate) const SCHEMA_VERSION: i64 = 8;
@@ -224,6 +226,8 @@ pub(crate) struct TaskSpec {
     pub(crate) design: Vec<String>,
     pub(crate) precedent: Vec<String>,
     pub(crate) executor: String,
+    /// The id of the milestone surface the row builds, `""` for none.
+    pub(crate) surface: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -408,6 +412,9 @@ pub(crate) struct MilestoneSpec {
     pub(crate) dropped_rows: Vec<u32>,
     /// The files those rows claimed, in `normal_path` form.
     pub(crate) dropped_files: Vec<String>,
+    /// The surfaces the milestone builds or reshapes. A milestone holds these
+    /// or the `ui_*` lists, never both.
+    pub(crate) surfaces: Vec<Surface>,
 }
 
 /// The template that reruns only the failed tests of `gate`, one of its
@@ -481,6 +488,7 @@ impl MilestoneSpec {
             drop_reason: String::new(),
             dropped_rows: Vec::new(),
             dropped_files: Vec::new(),
+            surfaces: Vec::new(),
         }
     }
 
@@ -594,6 +602,13 @@ impl Store {
 
     pub(crate) fn spec_for(&self, r#ref: &str) -> Option<&TaskSpec> {
         self.specs.iter().find(|entry| entry.r#ref == r#ref)
+    }
+
+    /// The surface `row` builds, `None` when its spec names none.
+    pub(crate) fn surface_of(&self, row: &TaskRow) -> Option<&str> {
+        self.spec_for(&row.r#ref)
+            .map(|spec| spec.surface.as_str())
+            .filter(|surface| !surface.is_empty())
     }
 
     pub(crate) fn in_deferred_milestone(&self, row: &TaskRow) -> bool {
@@ -1017,6 +1032,7 @@ fn spec_from_toml(value: &TomlValue, index: usize) -> Result<TaskSpec> {
         design: str_array(table, "design"),
         precedent: str_array(table, "precedent"),
         executor: str_or(table, "executor", ""),
+        surface: str_or(table, "surface", ""),
     })
 }
 
@@ -1034,6 +1050,7 @@ fn spec_to_toml(entry: &TaskSpec) -> TomlValue {
         design,
         precedent,
         executor,
+        surface,
     } = entry;
     let mut table = Table::new();
     table.insert("ref".to_string(), TomlValue::String(r#ref.clone()));
@@ -1069,6 +1086,9 @@ fn spec_to_toml(entry: &TaskSpec) -> TomlValue {
     }
     if !executor.is_empty() {
         table.insert("executor".to_string(), TomlValue::String(executor.clone()));
+    }
+    if !surface.is_empty() {
+        table.insert("surface".to_string(), TomlValue::String(surface.clone()));
     }
     TomlValue::Table(table)
 }
@@ -1321,6 +1341,7 @@ fn milestone_from_toml(value: &TomlValue, index: usize) -> Result<MilestoneSpec>
         drop_reason: lf(&str_or(table, "drop_reason", "")),
         dropped_rows: id_array(table, "dropped_rows", &format!("milestones[{index}]"))?,
         dropped_files: lf_array(table, "dropped_files"),
+        surfaces: surfaces_from_toml(table, index)?,
     })
 }
 
@@ -1468,6 +1489,7 @@ fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
         drop_reason,
         dropped_rows,
         dropped_files,
+        surfaces,
     } = entry;
     table.insert("gates".to_string(), lf_arr_value(gates));
     table.insert(
@@ -1567,6 +1589,9 @@ fn milestone_to_toml(entry: &MilestoneSpec) -> TomlValue {
     }
     if !dropped_files.is_empty() {
         table.insert("dropped_files".to_string(), lf_arr_value(dropped_files));
+    }
+    if !surfaces.is_empty() {
+        table.insert("surfaces".to_string(), surfaces_to_toml(surfaces));
     }
     TomlValue::Table(table)
 }
@@ -1752,7 +1777,7 @@ pub(crate) fn str_array(table: &Table, key: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn lf_array(table: &Table, key: &str) -> Vec<String> {
+pub(crate) fn lf_array(table: &Table, key: &str) -> Vec<String> {
     str_array(table, key).iter().map(|s| lf(s)).collect()
 }
 
@@ -1813,7 +1838,7 @@ pub(crate) fn str_arr_value(values: &[String]) -> TomlValue {
     )
 }
 
-fn lf_arr_value(values: &[String]) -> TomlValue {
+pub(crate) fn lf_arr_value(values: &[String]) -> TomlValue {
     TomlValue::Array(values.iter().map(|s| TomlValue::String(lf(s))).collect())
 }
 
@@ -2146,6 +2171,7 @@ mod tests {
                 design: vec!["design/store.md#locking".to_string()],
                 precedent: vec!["src/b.rs:40".to_string()],
                 executor: "lite".to_string(),
+                surface: "library".to_string(),
             }],
             milestones: vec![MilestoneSpec {
                 gates: vec!["cargo nextest run --manifest-path x/Cargo.toml".to_string()],

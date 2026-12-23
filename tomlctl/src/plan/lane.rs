@@ -714,6 +714,7 @@ mod tests {
                 design: Vec::new(),
                 precedent: Vec::new(),
                 executor: "lite".to_string(),
+                surface: String::new(),
             }],
             ..Store::default()
         }
@@ -910,6 +911,7 @@ mod tests {
             design: Vec::new(),
             precedent: Vec::new(),
             executor: "lite".to_string(),
+            surface: String::new(),
         }
     }
 

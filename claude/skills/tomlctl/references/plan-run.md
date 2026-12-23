@@ -1,9 +1,10 @@
 # tomlctl — plan run records reference
 
-The four `plan run` leaves that record what an `/implement` invocation did, in `plan.toml`:
+The five `plan run` leaves that record what an `/implement` invocation did, in `plan.toml`:
 `plan run notes` (one `[[attempt]]` per dispatched task), `plan run gate` (one `[[gate_round]]` per
-gate run, or with `--accept` one `[[gate_accept]]` per settled round), `plan run report` (one `[[report]]` per invocation) and `plan run visual` (one
-`[[visual_accept]]` per accepted visual round). Each takes the required `--slug`
+gate run, or with `--accept` one `[[gate_accept]]` per settled round), `plan run report` (one `[[report]]` per invocation), `plan run visual` (one
+`[[visual_accept]]` per accepted visual round) and `plan run look` (one `[[look]]` each time the user
+looked at a milestone's finished surfaces). Each takes the required `--slug`
 and the write bundle described in [plan.md](plan.md), which also holds `plan run start`, `finish`,
 `abandon` and `skip` and every other `plan` verb. The arrays' keys are
 [plan-store.md](plan-store.md)'s. Which drain step reaches for each leaf is owned by the
@@ -15,6 +16,7 @@ and the write bundle described in [plan.md](plan.md), which also holds `plan run
 - [`plan run gate`](#plan-run-gate)
 - [`plan run report`](#plan-run-report)
 - [`plan run visual`](#plan-run-visual)
+- [`plan run look`](#plan-run-look)
 
 ## `plan run notes`
 
@@ -272,3 +274,38 @@ tomlctl plan run visual --slug <slug> --milestone <id> --round <n> --accept --js
 An unknown key, in the payload or in an entry, is refused naming the accepted set. Each refusal above is `kind=validation` and writes nothing.
 
 Prints `{"ok":true,"milestone":"A","round":1}`.
+
+## `plan run look`
+
+Records what the user said of a milestone's finished surfaces as one `[[look]]`, and writes no other part of `plan.toml`. Every call appends a row, even one that repeats the last, so make it once for each time the user looked. `at` is the time of the call; an undeclared milestone is refused as in [`plan emit`](plan-engine.md#plan-emit), and one with `ui_states` is refused naming `plan run visual`. A store holding a look is stamped `11` (see [plan-store.md](plan-store.md)).
+
+```bash
+tomlctl plan run look --slug <slug> --milestone <id> --json @<path>
+```
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--milestone` | id | The milestone whose surfaces the user looked at. | required |
+| `--json` | source | The payload below, `-` for stdin or `@<path>` for a file (a `.toml` path is a [record file](write.md)). | required |
+
+| Payload key | Meaning | Default |
+|---|---|---|
+| `answer` | `land` when every surface named lands, otherwise `change`; refused when the surfaces say the other. | required |
+| `why` | The user's own words; refused when blank. | required |
+| `backlog` | The backlog item that follows up a blocker landed standing. | `""` |
+| `surfaces` | At least one entry with the keys below, each surface named once. A surface of the milestone may be left out only when its newest answer is `land` or `keep-old`. | required |
+
+| `surfaces` key | Meaning | Default |
+|---|---|---|
+| `id` | A surface of the milestone. | required |
+| `answer` | `land`, `change`, or `keep-old` to go back to the screen it replaces, refused for a surface without `replaces`. | required |
+| `blockers` | What still blocks the surface, each a line; `[]` says nothing does. `land` with one standing is refused without a `backlog`. | required |
+| `word` | The critic's word on the surface; leave it out when no critic read it. | `""` |
+| `departures` | What the build changed from the picked direction. | the `what` of each deviation in the builders' notes |
+| `new_patterns` | The patterns the build added, by name. | the `new_patterns` of the builders' notes |
+
+The builders' notes are the newest `[[attempt]]` of each row of the milestone whose spec names the surface as `surface`, so run [`plan run notes`](#plan-run-notes) first; a list given, `[]` included, is stored as given.
+
+An unknown key, in the payload or in an entry, is refused naming the accepted set. Each refusal above is `kind=validation` and writes nothing.
+
+Prints `{"ok":true,"milestone":"B","answer":"land","surfaces":[{"id":"library","answer":"land","blockers":[],"departures":["filters moved into the heading"],"new_patterns":["Shelf"]}]}`; `--lines` splits on `surfaces`.

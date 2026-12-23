@@ -45,8 +45,9 @@ impl OwnedStore {
                  concern already recorded, or `owners remove`"
             }
             Self::Tasks => {
-                "the `tasks` verbs own it: use `tasks update` or `tasks add` for rows, and \
-                 `plan milestone` for `[[milestones]]`, which no other verb writes"
+                "the `tasks` verbs own it: use `tasks update` or `tasks add` for rows, \
+                 `plan milestone` for `[[milestones]]` and `plan surface` for a milestone's \
+                 surfaces"
             }
             Self::Plan => {
                 "the `plan` verbs own it: use `plan decide`, `plan contract`, `plan handover`, \

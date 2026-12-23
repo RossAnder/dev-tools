@@ -6,12 +6,13 @@
 //! [binding] / [id_high_water]
 //! [[decision]] / [[contract]] / [[approval]] / [[run]] / [[handover]]
 //! [[attempt]] / [[gate_round]] / [[report]] / [[request]] / [[visual_accept]]
-//! [[gate_accept]]
+//! [[gate_accept]] / [[look]]
 //! ```
 //!
 //! `to_toml` inserts keys in that order and `preserve_order` holds it, so a
 //! write is byte-stable with no sort step. A write stamps
-//! `HELD_SCHEMA_VERSION` when the store holds any shape
+//! `LOOK_SCHEMA_VERSION` when the store holds a look,
+//! `HELD_SCHEMA_VERSION` when it otherwise holds any shape
 //! [`PlanStore::holds_held_shapes`] names,
 //! `PROOF_SCHEMA_VERSION` when it otherwise holds any shape
 //! [`PlanStore::holds_proof_shapes`] names,
@@ -25,7 +26,9 @@
 //! carries a `class`, `RUN_RECORDS_SCHEMA_VERSION` when the store otherwise
 //! holds an attempt, gate round or report, and `BASE_SCHEMA_VERSION` else, so
 //! that a binary predating those keys refuses the store rather than dropping
-//! them. Each root key but `schema_version` is omitted while empty. Free text is LF-normalised on both read and write,
+//! them. An attempt's `new_patterns` raises no stamp: the run note holds it,
+//! and `plan run notes` reads it again. Each root key but `schema_version` is
+//! omitted while empty. Free text is LF-normalised on both read and write,
 //! because a lone `\r` forces `toml`'s escaped string form. Unknown keys are
 //! dropped: the store is tool-owned and every write re-emits it from this shape.
 
@@ -36,13 +39,17 @@ use toml::Value as TomlValue;
 use toml::map::Map;
 use toml::value::Datetime;
 
+use super::schema_look::{Look, look_from_toml, look_to_toml};
 use super::schema_request::{Request, request_from_toml, request_to_toml};
 use crate::tasks::schema::{
     as_date as as_datetime, id_array, lf, normal_path, str_arr_value, str_array,
 };
 
 /// The newest stamp this build reads.
-pub(crate) const SCHEMA_VERSION: i64 = HELD_SCHEMA_VERSION;
+pub(crate) const SCHEMA_VERSION: i64 = LOOK_SCHEMA_VERSION;
+
+/// The stamp of a store holding a look.
+pub(crate) const LOOK_SCHEMA_VERSION: i64 = 11;
 
 /// The stamp of a store holding a gate command with a `held` or an
 /// `unjudged` mark.
@@ -76,6 +83,7 @@ pub(crate) const RUN_RECORDS_SCHEMA_VERSION: i64 = 3;
 /// decision class, and the version an unstamped store reads as.
 pub(crate) const BASE_SCHEMA_VERSION: i64 = 2;
 
+const _: () = assert!(LOOK_SCHEMA_VERSION > HELD_SCHEMA_VERSION);
 const _: () = assert!(HELD_SCHEMA_VERSION > PROOF_SCHEMA_VERSION);
 const _: () = assert!(PROOF_SCHEMA_VERSION > NARROW_SCHEMA_VERSION);
 const _: () = assert!(NARROW_SCHEMA_VERSION > GATE_ACCEPT_SCHEMA_VERSION);
@@ -310,6 +318,8 @@ pub(crate) struct PlanStore {
     pub(crate) requests: Vec<Request>,
     pub(crate) visual_accepts: Vec<VisualAccept>,
     pub(crate) gate_accepts: Vec<GateAccept>,
+    /// In the order the user looked.
+    pub(crate) looks: Vec<Look>,
 }
 
 /// The branch and scope a draft holds here until approval, so that it matches
@@ -514,6 +524,9 @@ pub(crate) struct Attempt {
     pub(crate) checks: Vec<CheckRun>,
     /// The sources the worker verified; omitted from the TOML while empty.
     pub(crate) sources: Vec<Source>,
+    /// The interface parts or patterns the worker made that the project had
+    /// none of; omitted from the TOML while empty.
+    pub(crate) new_patterns: Vec<String>,
     /// Omitted from the TOML while `None`.
     pub(crate) handover: Option<ProposedHandover>,
     /// What `plan run notes` found wrong with the note; omitted while `""`.
@@ -727,6 +740,7 @@ impl Default for PlanStore {
             requests: Vec::new(),
             visual_accepts: Vec::new(),
             gate_accepts: Vec::new(),
+            looks: Vec::new(),
         }
     }
 }
@@ -734,7 +748,9 @@ impl Default for PlanStore {
 impl PlanStore {
     /// The stamp a write gives this store.
     pub(crate) fn write_version(&self) -> i64 {
-        if self.holds_held_shapes() {
+        if !self.looks.is_empty() {
+            LOOK_SCHEMA_VERSION
+        } else if self.holds_held_shapes() {
             HELD_SCHEMA_VERSION
         } else if self.holds_proof_shapes() {
             PROOF_SCHEMA_VERSION
@@ -866,6 +882,7 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<PlanStore> {
         requests: records(root, "request", request_from_toml)?,
         visual_accepts: records(root, "visual_accept", visual_accept_from_toml)?,
         gate_accepts: records(root, "gate_accept", gate_accept_from_toml)?,
+        looks: records(root, "look", look_from_toml)?,
     })
 }
 
@@ -886,6 +903,7 @@ pub(crate) fn to_toml(store: &PlanStore) -> TomlValue {
         requests,
         visual_accepts,
         gate_accepts,
+        looks,
     } = store;
 
     let mut root = Table::new();
@@ -921,6 +939,7 @@ pub(crate) fn to_toml(store: &PlanStore) -> TomlValue {
         visual_accept_to_toml,
     );
     insert_records(&mut root, "gate_accept", gate_accepts, gate_accept_to_toml);
+    insert_records(&mut root, "look", looks, look_to_toml);
     TomlValue::Table(root)
 }
 
@@ -1450,6 +1469,7 @@ fn attempt_from_toml(table: &Table, context: &str) -> Result<Attempt> {
                 version: str_or(entry, "version"),
             })
         })?,
+        new_patterns: str_array(table, "new_patterns"),
         handover: match table.get("handover") {
             None => None,
             Some(TomlValue::Table(entry)) => Some(ProposedHandover {
@@ -1477,6 +1497,7 @@ fn attempt_to_toml(attempt: &Attempt) -> TomlValue {
         tangential,
         checks,
         sources,
+        new_patterns,
         handover,
         problem,
     } = attempt;
@@ -1555,6 +1576,9 @@ fn attempt_to_toml(attempt: &Attempt) -> TomlValue {
             "sources".to_string(),
             TomlValue::Array(sources.iter().map(source_to_toml).collect()),
         );
+    }
+    if !new_patterns.is_empty() {
+        table.insert("new_patterns".to_string(), str_arr_value(new_patterns));
     }
     if !problem.is_empty() {
         table.insert("problem".to_string(), TomlValue::String(lf(problem)));
@@ -2223,6 +2247,7 @@ pub(crate) mod tests {
             requests: Vec::new(),
             visual_accepts: Vec::new(),
             gate_accepts: Vec::new(),
+            looks: Vec::new(),
         }
     }
 
@@ -2252,6 +2277,7 @@ pub(crate) mod tests {
                 result: CheckResult::Pass,
             }],
             sources: Vec::new(),
+            new_patterns: Vec::new(),
             handover: Some(ProposedHandover {
                 reason: "restart".to_string(),
                 action: "Restart glimpse.".to_string(),

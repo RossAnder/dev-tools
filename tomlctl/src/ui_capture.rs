@@ -6,6 +6,7 @@ use std::path::Path;
 
 use globset::{Glob, GlobBuilder, GlobMatcher, GlobSet, GlobSetBuilder};
 
+use crate::errors::{ErrorKind, tagged_err};
 use crate::io::parse_toml_reason;
 
 pub(crate) const CONFIG: &str = ".claude/ui-capture.toml";
@@ -64,6 +65,66 @@ pub(crate) fn load_shapes(root: &Path) -> Result<Vec<Shape>, String> {
             })
         })
         .collect()
+}
+
+/// How the project captures its states.
+#[derive(Default)]
+pub(crate) struct CaptureCommand {
+    /// Run through the shell from the repo root; `None` with no config or no
+    /// `command`.
+    pub(crate) command: Option<String>,
+    /// The themes the command knows, the first being what it captures in when
+    /// told no theme.
+    themes: Vec<String>,
+}
+
+impl CaptureCommand {
+    /// What a capture of state `name` in `theme` is called: the theme is part of
+    /// the name only when it is one the command has to be told.
+    pub(crate) fn captured_name(&self, name: &str, theme: &str) -> String {
+        match self.themes.first() {
+            Some(first) if !theme.is_empty() && first != theme => format!("{name}+{theme}"),
+            _ => name.to_string(),
+        }
+    }
+}
+
+/// The config's `command` and `themes` under `root`. `Err` names the problem
+/// when the config cannot be read or a key is not of its type.
+pub(crate) fn load_command(root: &Path) -> Result<CaptureCommand, String> {
+    let table = load_table(root)?;
+    let command = match table.get("command") {
+        None => None,
+        Some(raw) => Some(
+            raw.as_str()
+                .ok_or_else(|| "`command` must be a string".to_string())?,
+        ),
+    };
+    let wrong = || "`themes` must be an array of strings".to_string();
+    let themes = match table.get("themes") {
+        None => Vec::new(),
+        Some(raw) => raw
+            .as_array()
+            .ok_or_else(wrong)?
+            .iter()
+            .map(|theme| theme.as_str().map(str::to_string).ok_or_else(wrong))
+            .collect::<Result<_, _>>()?,
+    };
+    Ok(CaptureCommand {
+        command: command
+            .filter(|text| !text.trim().is_empty())
+            .map(str::to_string),
+        themes,
+    })
+}
+
+/// [`load_command`] for a verb that cannot go on without it: a config it cannot
+/// read is refused by name.
+pub(crate) fn command_or_refusal(root: &Path) -> anyhow::Result<CaptureCommand> {
+    load_command(root).map_err(|reason| {
+        let message = format!("{CONFIG}: {reason}");
+        tagged_err(ErrorKind::Validation, None, message)
+    })
 }
 
 /// The whole config, empty when there is none.

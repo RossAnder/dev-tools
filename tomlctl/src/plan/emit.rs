@@ -11,6 +11,7 @@ use std::process::Command;
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 use sha2::{Digest, Sha256};
+use toml::Value as TomlValue;
 
 use super::claims;
 use super::gate::list::{
@@ -22,20 +23,28 @@ use super::gate::run_dir::{self, RunEntry};
 use super::schema::{CheckResult, GateAcceptKind, PlanStore, RunState};
 use super::schema_request::Request;
 use super::store;
+use super::surface_brief::{self, HeldPassage};
+use super::surface_round;
+use crate::capture::state_names;
 use crate::cli::{
     PlanEmitCommitNotesArgs, PlanEmitGateListArgs, PlanEmitLaunchArgs, PlanEmitOp,
-    PlanEmitReproduceUnitsArgs, ReadIntegrityArgs,
+    PlanEmitReproduceUnitsArgs, PlanEmitSurfaceArgs, ReadIntegrityArgs,
 };
+use crate::convert::toml_to_json;
+use crate::design::Grade;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::gates_config::GatesConfig;
+use crate::generated::canonical_path;
 use crate::integrity::hex_lower;
-use crate::io::repo_or_cwd_root;
+use crate::io::{read_toml, repo_or_cwd_root};
 use crate::output::print_json_line;
 use crate::review::reproduce_state;
 use crate::tasks::schema::{
     MilestoneSpec, Premise, RUN_BY_WORKER, Status, Store, TaskRow, TaskSpec, premise_target,
 };
+use crate::tasks::surfaces::{MustHave, Surface, SurfaceState, unknown_key};
 use crate::tasks::{load_store, resolve_store_path};
+use crate::ui_capture::{self, CaptureCommand};
 
 /// The `spec.executor` values a worker is launched for.
 pub(super) const EXECUTORS: [&str; 2] = ["lite", "deep"];
@@ -60,6 +69,7 @@ pub(super) fn dispatch(op: PlanEmitOp) -> Result<()> {
         PlanEmitOp::CommitPaths(args) => super::commit_paths::run(args),
         PlanEmitOp::CommitNotes(args) => commit_notes(args),
         PlanEmitOp::Schedule(args) => super::schedule::run(args),
+        PlanEmitOp::SurfaceArgs(args) => surface_args(args),
     }
 }
 
@@ -208,8 +218,315 @@ fn commit_notes(args: PlanEmitCommitNotesArgs) -> Result<()> {
     print_json_line(&json!({ "tasks": rows }))
 }
 
+/// Everything a critic is given. A round and a test pair both fill it, so the
+/// two are asked the same way; what would tell the new candidate from the old,
+/// the picked direction and the builder's reasons have no field here.
+struct CriticArgs {
+    job: String,
+    grade: Option<Grade>,
+    passages: Vec<HeldPassage>,
+    /// The document's other passages by name, empty under a placeholder.
+    outline: JsonValue,
+    must_haves: Vec<MustHave>,
+    /// Named as their captures are.
+    states: Vec<SurfaceState>,
+    /// The text of the document's "Choosing a part", as in [`surface_brief::HeldTo`].
+    part_tables: Vec<String>,
+    candidates: Vec<(char, String)>,
+    note: String,
+}
+
+impl CriticArgs {
+    fn to_json(&self) -> Result<JsonValue> {
+        let passages: Vec<JsonValue> = self
+            .passages
+            .iter()
+            .map(|p| json!({ "name": p.name, "text": p.text, "firm": p.firm }))
+            .collect();
+        let must_haves: Vec<JsonValue> = surface_brief::users_first(&self.must_haves)
+            .into_iter()
+            .map(|m| json!({ "text": m.text, "by": m.by }))
+            .collect();
+        let states: Vec<JsonValue> = self
+            .states
+            .iter()
+            .map(|s| {
+                json!({
+                    "name": s.name,
+                    "shows": s.shows,
+                    "size": s.size,
+                    "theme": s.theme,
+                    "must_fit": s.must_fit,
+                })
+            })
+            .collect();
+        let candidates: Vec<JsonValue> = self
+            .candidates
+            .iter()
+            .map(|(letter, dir)| json!({ "letter": letter, "dir": dir }))
+            .collect();
+        Ok(json!({
+            "job": self.job,
+            "grade": self.grade.map(Grade::as_str),
+            "passages": passages,
+            "outline": self.outline,
+            "must_haves": must_haves,
+            "states": states,
+            "shared_parts": surface_brief::shared_parts(&self.part_tables)?,
+            "candidates": candidates,
+            "note": self.note,
+        }))
+    }
+}
+
+fn surface_args(args: PlanEmitSurfaceArgs) -> Result<()> {
+    let root = repo_or_cwd_root()?;
+    let critic = match (&args.pair, &args.out) {
+        (Some(pair), Some(out)) => pair_critic_args(&root, pair, out, args.reading)?,
+        _ => round_critic_args(&root, &args)?,
+    };
+    print_json_line(&critic.to_json()?)
+}
+
+/// The round `--round` names.
+pub(super) fn parse_round(name: &str) -> Result<surface_round::Round> {
+    surface_round::Round::parse(name).ok_or_else(|| {
+        refuse(format!(
+            "`--round {name}` is no round: expected {}",
+            surface_round::Round::NAMES
+        ))
+    })
+}
+
+/// The surface `id` of `milestone`.
+pub(super) fn surface_in<'a>(tasks: &'a Store, milestone: &str, id: &str) -> Result<&'a Surface> {
+    tasks
+        .milestones
+        .iter()
+        .filter(|spec| spec.id == milestone)
+        .flat_map(|spec| &spec.surfaces)
+        .find(|surface| surface.id == id)
+        .ok_or_else(|| {
+            tagged_err(
+                ErrorKind::NotFound,
+                None,
+                format!("milestone `{milestone}` holds no surface `{id}`"),
+            )
+        })
+}
+
+fn round_critic_args(root: &Path, args: &PlanEmitSurfaceArgs) -> Result<CriticArgs> {
+    let (Some(slug), Some(milestone), Some(id), Some(round)) =
+        (&args.slug, &args.milestone, &args.surface, &args.round)
+    else {
+        return Err(refuse(
+            "a surface is named by `--slug`, `--milestone`, `--surface` and `--round`".to_string(),
+        ));
+    };
+    let round = parse_round(round)?;
+    let tasks = load_milestone_store(slug, milestone, args.integrity.verify_integrity)?;
+    let surface = surface_in(&tasks, milestone, id)?;
+    let paths = surface_round::SurfacePaths {
+        slug,
+        milestone,
+        surface: id,
+    };
+    let reading = paths.reading(round, args.reading);
+    let candidates = surface_round::candidates(root, &reading);
+    if candidates.is_empty() {
+        return Err(tagged_err(
+            ErrorKind::NotFound,
+            Some(root.join(&reading)),
+            format!(
+                "{reading} holds no candidate: the round is not laid out, or has no such reading"
+            ),
+        ));
+    }
+    let capture = ui_capture::command_or_refusal(root)?;
+    let states = captured_states(root, &candidates, &surface.states, &capture)?;
+    let held = surface_brief::held_to(root, surface)?;
+    let (grade, passages, outline, part_tables) = match held {
+        Some(held) => {
+            let outline = match held.grade {
+                Grade::Placeholder => json!([]),
+                Grade::Forming | Grade::Settled => held.rest,
+            };
+            (Some(held.grade), held.passages, outline, held.part_tables)
+        }
+        None => (None, Vec::new(), json!([]), Vec::new()),
+    };
+    Ok(CriticArgs {
+        job: surface.job.clone(),
+        grade,
+        passages,
+        outline,
+        must_haves: surface.must_haves.clone(),
+        states,
+        part_tables,
+        candidates,
+        note: paths.note(round, args.reading),
+    })
+}
+
+fn pair_critic_args(root: &Path, pair: &Path, out: &Path, reading: u32) -> Result<CriticArgs> {
+    let dir = canonical_path(&pair.to_string_lossy());
+    let name = surface_round::pair_name(&dir).ok_or_else(|| {
+        refuse(format!(
+            "`--pair {}` names no folder under a `pairs/` folder",
+            pair.display()
+        ))
+    })?;
+    let sides = surface_round::pair_sides(reading).ok_or_else(|| {
+        refuse(format!(
+            "`--reading {reading}`: a test pair has readings 1 and 2"
+        ))
+    })?;
+    let brief = PairBrief::read(&root.join(&dir))?;
+    let candidates: Vec<(char, String)> = sides
+        .into_iter()
+        .map(|(letter, side)| (letter, format!("{dir}/{side}")))
+        .collect();
+    let states = captured_states(
+        root,
+        &candidates,
+        &brief.surface.states,
+        &CaptureCommand::default(),
+    )?;
+    Ok(CriticArgs {
+        job: brief.surface.job,
+        grade: Some(brief.grade),
+        passages: brief.passages,
+        outline: json!([]),
+        must_haves: brief.surface.must_haves,
+        states,
+        part_tables: brief.part_table.into_iter().collect(),
+        candidates,
+        note: surface_round::pair_note(&out.to_string_lossy(), &name, reading),
+    })
+}
+
+/// Those of `states` a candidate's folder holds a capture of, each under its
+/// captured name. A round leaves out a state that did not change, so one that
+/// is in no folder is none of the critic's.
+pub(super) fn captured_states(
+    root: &Path,
+    candidates: &[(char, String)],
+    states: &[SurfaceState],
+    capture: &CaptureCommand,
+) -> Result<Vec<SurfaceState>> {
+    let mut held = BTreeSet::new();
+    for (_, dir) in candidates {
+        held.extend(state_names(&root.join(dir))?);
+    }
+    let captured: Vec<SurfaceState> = states
+        .iter()
+        .map(|state| SurfaceState {
+            name: capture.captured_name(&state.name, &state.theme),
+            ..state.clone()
+        })
+        .filter(|state| held.contains(&state.name))
+        .collect();
+    if captured.is_empty() {
+        let dirs: Vec<&str> = candidates.iter().map(|(_, dir)| dir.as_str()).collect();
+        return Err(refuse(format!(
+            "no state of the surface has a picture or grid in {}",
+            dirs.join(", ")
+        )));
+    }
+    Ok(captured)
+}
+
+/// What a test pair's `brief.toml` says in place of a surface and a design home.
+pub(super) struct PairBrief {
+    /// Its job, states and must-haves alone.
+    pub(super) surface: Surface,
+    pub(super) grade: Grade,
+    pub(super) passages: Vec<HeldPassage>,
+    part_table: Option<String>,
+}
+
+impl PairBrief {
+    pub(super) fn read(dir: &Path) -> Result<Self> {
+        let path = dir.join("brief.toml");
+        let doc = read_toml(&path)?;
+        Self::parse(doc).map_err(|reason| {
+            let message = format!("{}: {reason}", path.display());
+            tagged_err(ErrorKind::Validation, Some(path.clone()), message)
+        })
+    }
+
+    fn parse(doc: TomlValue) -> std::result::Result<Self, String> {
+        let TomlValue::Table(mut table) = doc else {
+            return Err("not a table".to_string());
+        };
+        let grade = table.remove("grade");
+        let grade = grade
+            .as_ref()
+            .and_then(TomlValue::as_str)
+            .and_then(Grade::parse)
+            .ok_or("`grade` must be placeholder, forming or settled")?;
+        let part_table = match table.remove("parts_table") {
+            None => None,
+            Some(TomlValue::String(text)) => Some(text),
+            Some(_) => return Err("`parts_table` must be a string".to_string()),
+        };
+        let passages = match table.remove("passages") {
+            None => Vec::new(),
+            Some(TomlValue::Array(entries)) => entries
+                .iter()
+                .map(pair_passage)
+                .collect::<Option<Vec<_>>>()
+                .ok_or(PASSAGE_SHAPE)?,
+            Some(_) => return Err(PASSAGE_SHAPE.to_string()),
+        };
+        if let Some(key) = table
+            .keys()
+            .find(|key| !["job", "states", "must_haves"].contains(&key.as_str()))
+        {
+            return Err(format!("unknown key `{key}`"));
+        }
+        table.insert("id".to_string(), TomlValue::String("pair".to_string()));
+        let row = TomlValue::Table(table);
+        if let Some(problem) = toml_to_json(&row).as_object().and_then(unknown_key) {
+            return Err(problem);
+        }
+        let surface = Surface::from_toml(&row, "brief").map_err(|e| format!("{e:#}"))?;
+        if surface.job.trim().is_empty() {
+            return Err("`job` is missing".to_string());
+        }
+        Ok(Self {
+            surface,
+            grade,
+            passages,
+            part_table,
+        })
+    }
+}
+
+const PASSAGE_SHAPE: &str =
+    "`passages` must be a list of tables with a `name`, a `text` and an optional `firm`";
+
+fn pair_passage(entry: &TomlValue) -> Option<HeldPassage> {
+    let table = entry.as_table()?;
+    if table
+        .keys()
+        .any(|key| !["name", "text", "firm"].contains(&key.as_str()))
+    {
+        return None;
+    }
+    Some(HeldPassage {
+        place: String::new(),
+        name: table.get("name")?.as_str()?.to_string(),
+        text: table.get("text")?.as_str()?.to_string(),
+        firm: match table.get("firm") {
+            None => false,
+            Some(firm) => firm.as_bool()?,
+        },
+    })
+}
+
 /// The flow's plan store, `None` when the flow has no `plan.toml`.
-fn optional_plan(slug: &str, verify_integrity: bool) -> Result<Option<PlanStore>> {
+pub(super) fn optional_plan(slug: &str, verify_integrity: bool) -> Result<Option<PlanStore>> {
     let path = store::resolve(slug)?;
     if !path.is_file() {
         return Ok(None);

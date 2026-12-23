@@ -14,6 +14,7 @@ use clap::{Args, Parser, ValueEnum};
 mod backlog;
 mod capture;
 mod cmd;
+mod design;
 mod flow;
 mod inputs;
 mod items;
@@ -26,6 +27,7 @@ mod tasks;
 pub(crate) use backlog::*;
 pub(crate) use capture::*;
 pub(crate) use cmd::*;
+pub(crate) use design::*;
 pub(crate) use flow::*;
 pub(crate) use inputs::*;
 pub(crate) use items::*;
@@ -319,6 +321,18 @@ pub(crate) const FEATURES: &[&str] = &[
     "plan_next_duplicates",
     // Judging a UI capture directory: the `capture` subcommand cluster.
     "capture_check",
+    // The project's `.claude/design.toml`: the `design` subcommand cluster.
+    "design_home",
+    // A milestone's `[[milestones.surfaces]]` and the spec key `surface`, which
+    // a binary without this feature drops at its next write.
+    "plan_surfaces",
+    // `plan run look` and the run note's `new_patterns`, which a binary without
+    // this feature reads as a malformed block.
+    "plan_run_look",
+    // `plan critique open`, `read` and `score`.
+    "plan_critique",
+    // `plan page`: the local pages the user looks at.
+    "plan_page",
 ];
 
 /// User-facing top-level subcommand names, as they appear in
@@ -348,6 +362,7 @@ pub(crate) const SUBCOMMANDS: &[&str] = &[
     "plan",
     "gate",
     "capture",
+    "design",
 ];
 
 #[derive(Parser)]

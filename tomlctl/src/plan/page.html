@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#f6f6f4, #17181a);
+  --panel: light-dark(#ffffff, #202225);
+  --ink: light-dark(#1d1f21, #e6e6e3);
+  --quiet: light-dark(#5c6066, #a2a6ab);
+  --line: light-dark(#d9d9d4, #383b40);
+  --bad: light-dark(#a3271b, #ff9d8f);
+  --bad-ground: light-dark(#fbeae7, #3a201d);
+  --mark: light-dark(#76500a, #edc16c);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 2rem clamp(1rem, 3vw, 3rem) 5rem;
+  background: var(--ground);
+  color: var(--ink);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+h1, h2, h3, h4, p, ul, figure, pre { margin: 0; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.75rem; line-height: 1.2; }
+h3 { font-size: 1.125rem; }
+h4 { margin-top: 1.75rem; font-size: 1rem; }
+p, li { max-width: 72ch; overflow-wrap: anywhere; }
+ul { padding-left: 1.25rem; }
+.word + ul, .state + ul { margin-top: 0.5rem; }
+li + li { margin-top: 0.25rem; }
+small, .quiet, figcaption { color: var(--quiet); font-size: 0.875rem; font-weight: 400; }
+nav { margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+a { color: inherit; }
+section { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+.job { font-size: 1.125rem; }
+.word { margin-top: 1rem; font-size: 1.125rem; }
+.bad { color: var(--bad); font-weight: 600; }
+.mark { color: var(--mark); font-size: 0.875rem; }
+.blocks { max-width: 80ch; padding: 0.75rem 1rem; border-radius: 6px; background: var(--bad-ground); }
+.state { margin-top: 2.5rem; }
+.side { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); gap: 1.25rem; margin-top: 0.75rem; }
+/* A grid of text cannot shrink as a picture does, so grids stand below each
+   other when they do not fit beside each other. */
+.side.grids { display: flex; flex-wrap: wrap; }
+figure { min-width: 0; max-width: 100%; }
+figcaption { margin-bottom: 0.375rem; }
+.shot { display: block; max-width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.shot img { display: block; max-width: 100%; height: auto; }
+.shot img, pre, .absent { outline: 1px solid var(--line); }
+.shot:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+pre { padding: 0.75rem; overflow: auto; background: var(--panel); font: 0.8125rem/1.25 ui-monospace, monospace; }
+.absent { padding: 1.5rem 1rem; color: var(--quiet); }
+.table { overflow-x: auto; }
+table { margin-top: 0.5rem; border-collapse: collapse; }
+th, td { padding: 0.5rem 1.25rem 0.5rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; max-width: 40ch; overflow-wrap: anywhere; }
+th { color: var(--quiet); font-size: 0.875rem; font-weight: 400; }
+details { margin-top: 0.5rem; }
+summary { cursor: pointer; }
+code { font: 0.875em ui-monospace, monospace; }
+dialog { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: auto; background: var(--ground); cursor: zoom-out; }
+dialog img { display: block; max-width: none; margin: 0 auto; }
+@media (max-width: 45rem) {
+  .side { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+{{body}}
+<dialog id="large" aria-label="The picture at its full size"></dialog>
+<script>
+(function () {
+  var large = document.getElementById('large');
+  document.addEventListener('click', function (event) {
+    if (large.open) {
+      large.close();
+      return;
+    }
+    var shot = event.target.closest('.shot');
+    if (!shot) return;
+    large.replaceChildren(shot.querySelector('img').cloneNode());
+    large.showModal();
+  });
+})();
+</script>
+</body>
+</html>

@@ -43,11 +43,11 @@ pub(crate) fn dispatch(op: CaptureOp) -> Result<()> {
 
 /// One line of the report. `state` is empty when the whole capture is meant,
 /// `locator` when the whole state is.
-struct Entry {
-    state: String,
-    kind: String,
-    locator: String,
-    detail: String,
+pub(crate) struct Entry {
+    pub(crate) state: String,
+    pub(crate) kind: String,
+    pub(crate) locator: String,
+    pub(crate) detail: String,
 }
 
 impl Entry {
@@ -71,13 +71,13 @@ impl Entry {
 }
 
 #[derive(Default)]
-struct Report {
+pub(crate) struct Report {
     states: usize,
-    faults: Vec<Entry>,
-    breaks: Vec<Entry>,
-    evidence: Vec<Entry>,
+    pub(crate) faults: Vec<Entry>,
+    pub(crate) breaks: Vec<Entry>,
+    pub(crate) evidence: Vec<Entry>,
     /// `None` when no earlier capture was given to compare with.
-    unchanged: Option<Vec<String>>,
+    pub(crate) unchanged: Option<Vec<String>>,
 }
 
 impl Report {
@@ -122,6 +122,14 @@ enum Measured {
 }
 
 fn check(root: &Path, args: &CaptureCheckArgs) -> Result<Report> {
+    let mut report = measure(root, args)?;
+    shapes::check(root, &mut report);
+    Ok(report)
+}
+
+/// The report on the capture alone. The project's `[[shapes]]` fixtures are no
+/// part of it.
+pub(crate) fn measure(root: &Path, args: &CaptureCheckArgs) -> Result<Report> {
     let dir = capture_dir(root, &args.dir)?;
     let against = match &args.against {
         Some(given) => Some(capture_dir(root, given)?),
@@ -129,7 +137,6 @@ fn check(root: &Path, args: &CaptureCheckArgs) -> Result<Report> {
     };
     let mut report = Report::default();
     check_states(&dir, against.as_deref(), args, &mut report)?;
-    shapes::check(root, &mut report);
     Ok(report)
 }
 
@@ -220,6 +227,43 @@ fn check_states(
         report.unchanged = Some(same);
     }
     Ok(())
+}
+
+/// The states `dir` holds a picture or a grid of, by their captured names.
+pub(crate) fn state_names(dir: &Path) -> Result<BTreeSet<String>> {
+    Ok(state_files(dir)?.into_keys().collect())
+}
+
+/// The capture in `dir` cut to `states`: each file's name and bytes, the two
+/// JSON files holding the keys of those states alone. A state that is not there
+/// is left out.
+pub(crate) fn files_of(dir: &Path, states: &[String]) -> Result<Vec<(String, Vec<u8>)>> {
+    let unreadable = |path: PathBuf, reason: String| {
+        let message = format!("{}: {reason}", path.display());
+        tagged_err(ErrorKind::Validation, Some(path), message)
+    };
+    let held = state_files(dir)?;
+    let mut files = Vec::new();
+    for state in states {
+        let Some(found) = held.get(state) else {
+            continue;
+        };
+        for (path, extension) in [(&found.picture, "png"), (&found.grid, "txt")] {
+            if let Some(path) = path {
+                let bytes = fs::read(path).map_err(|e| unreadable(path.clone(), e.to_string()))?;
+                files.push((format!("{state}.{extension}"), bytes));
+            }
+        }
+    }
+    for file in [GEOMETRY, CAPTURE] {
+        let path = dir.join(file);
+        let Some(mut keys) = read_states(&path).map_err(|e| unreadable(path, e))? else {
+            continue;
+        };
+        keys.retain(|state, _| states.contains(state));
+        files.push((file.to_string(), serde_json::to_vec_pretty(&keys)?));
+    }
+    Ok(files)
 }
 
 fn state_files(dir: &Path) -> Result<BTreeMap<String, StateFiles>> {

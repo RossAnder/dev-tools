@@ -17,6 +17,7 @@ mod capture;
 mod cli;
 mod concern_owners;
 mod convert;
+mod design;
 mod errors;
 mod fields;
 mod flow;

@@ -3,15 +3,15 @@
 The `tomlctl plan` verbs over a flow's `.claude/flows/<slug>/plan.toml`, `docs/flows/<slug>/brief.md`
 and task store: each verb's flags and output, and the check classes. `plan probes`, with its scripts and
 verdicts, is [plan-probes.md](plan-probes.md), `plan stage`, `plan drift` and `plan emit` are
-[plan-engine.md](plan-engine.md), `plan next` and `plan checkpoint` are [plan-next.md](plan-next.md), the run-record leaves `plan run notes`, `gate` and `report` are
-[plan-run.md](plan-run.md), the flag tables of `plan milestone add`, `update` and `drop` are
-[plan-milestone.md](plan-milestone.md), `plan task-check` is [plan-task-check.md](plan-task-check.md), and the
-`plan request` leaves are [plan-request.md](plan-request.md). The
-shape of `plan.toml` and what its fields mean are [plan-store.md](plan-store.md). The side tables a plan
-adds to `tasks.toml` (`[[specs]]`, `[[milestones]]`, `[[changes]]`, `audit`) are
-[tasks-store.md](tasks-store.md), and the `spec`, `reason` and `file_notes` row keys that fill them are
-[`tasks add-many`](tasks-write.md#tasks-add-many). Which verb a carrier reaches for at which step of
-planning is owned by the [`plan-engine` skill](../../plan-engine/SKILL.md).
+[plan-engine.md](plan-engine.md), `plan next` and `plan checkpoint` are [plan-next.md](plan-next.md),
+`plan run notes`, `gate` and `report` are [plan-run.md](plan-run.md), `plan milestone` is
+[plan-milestone.md](plan-milestone.md), `plan surface` and `plan page` are
+[plan-surface.md](plan-surface.md), `plan critique` is [plan-critique.md](plan-critique.md),
+`plan task-check` is [plan-task-check.md](plan-task-check.md) and `plan request` is [plan-request.md](plan-request.md). The shape of `plan.toml` and what its fields mean
+are [plan-store.md](plan-store.md). The side tables a plan adds to `tasks.toml` (`[[specs]]`,
+`[[milestones]]`, `[[changes]]`, `audit`) are [tasks-store.md](tasks-store.md), and the row keys that fill
+them are [`tasks add-many`](tasks-write.md#tasks-add-many). Which verb a carrier reaches for at which
+step is owned by the [`plan-engine` skill](../../plan-engine/SKILL.md).
 
 ## Contents
 
@@ -111,16 +111,14 @@ tomlctl plan open --slug <slug> [--from <id>[,<id>...]] [--branch <branch>] [--s
 
 Idempotent on its own flow: an existing brief or note is never replaced, and a re-run with no change
 leaves `plan.toml`'s bytes alone. On an approved plan it writes nothing and warns about any flag
-given. A brief or note
-that would land outside the repo root once symlinks are resolved is refused with `kind=validation`;
-`--allow-outside` governs the stores only and does not lift this.
+given. A brief or note that would land outside the repo root once symlinks are resolved is refused with
+`kind=validation`; `--allow-outside` governs the stores only and does not lift this.
 
 ```json
 {"ok":true,"slug":"<slug>","brief":"docs/flows/<slug>/brief.md","created":["<path>"]}
 ```
 
-`created` lists what this call wrote: `context.toml`, `tasks.toml`, any
-note, `brief.md` and `plan.toml` on a first run, and nothing on a re-run.
+`created` lists what this call wrote, which on a re-run is nothing.
 
 ## `plan decide`
 
@@ -303,15 +301,13 @@ needs-human report in `plan.toml`; their flags and output are [plan-run.md](plan
 
 ## `plan milestone add`
 
-Writes a milestone's `[[milestones]]` row, with its goal, gates, gate
-metadata, base-tree declarations, ordering, UI states and deferral; its flag table and output are
+Writes a milestone's `[[milestones]]` row; its flag table and output are
 [plan-milestone.md](plan-milestone.md#plan-milestone-add).
 
 ## `plan milestone update`
 
-Changes a milestone's goal, gates, gate metadata, base-tree declarations, ordering, UI states or
-elaboration, with one `[[changes]]` row per changed field on an audited store; its flag table and
-output are [plan-milestone.md](plan-milestone.md#plan-milestone-update).
+Changes a milestone's row, with one `[[changes]]` row per changed field on an audited store; its flag
+table and output are [plan-milestone.md](plan-milestone.md#plan-milestone-update).
 
 ## `plan check`
 
@@ -359,6 +355,13 @@ tomlctl plan view --slug <slug> --for worker --task <id>
   `worker`, `gate`, or ``gate (covered by `<command>`)``; what each owner's check runs under is the
   accept owner's table. `human` prints the same accept lines. A last `## Handovers the plan holds` section lists
   every undone handover, the task's own first, and is left out when there is none.
+  A row whose spec names a `surface` also gets a `## Surface` section, before the cited design sections,
+  which it outranks: the job, the grade that holds and why, the states under their captured names, the
+  must-haves with the user's first, the parts, the picked direction and its patch, the capture command,
+  the folders of the rounds the row opens, the names of the design document's other passages, then in
+  full the passages the surface is held to ([which those are](plan-engine.md#plan-emit-surface-args)).
+  A row whose add reason opens `look <milestone> round <n>: ` opens `change-<n>`, any other row rounds
+  `1` and `2`. A design home or capture config that cannot be read gives a line naming the problem.
 - **`digest`**: one JSON object for an orchestrator re-entering a plan. Works with no `tasks.toml`,
   which reads as empty.
 
@@ -514,8 +517,8 @@ to run, are [plan-engine.md](plan-engine.md#plan-drift).
 
 The `schedule`, `launch-args`, `gate-list`, `reproduce-units`, `lane-check` and `commit-paths`
 leaves the execution engine picks its next milestone, builds its Workflow input, gate command list
-and reproduce launches, checks a worker's lane and stages its two commits from; their flags and
-output are [plan-engine.md](plan-engine.md#plan-emit).
+and reproduce launches, checks a worker's lane and stages its two commits from, and `surface-args`,
+the one object a critic of a surface is given; their flags and output are [plan-engine.md](plan-engine.md#plan-emit).
 
 ## Check classes
 
@@ -523,7 +526,8 @@ output are [plan-engine.md](plan-engine.md#plan-emit).
 A row or file that `plan milestone drop` removed is known, not unknown: a contract, handover or
 decision bind naming one raises none of the `-unknown` classes, and a contract whose every task was
 dropped is not checked at all. While a dropped milestone holds no row it raises none of the gate,
-deferral, `after`, UI, `serves` or ordering classes.
+deferral, `after`, UI, surface, `serves` or ordering classes. A milestone holding surfaces is not held
+to the `plan/ui-controls-missing`, `plan/ui-describe-*` and `plan/ui-accept-structural` classes.
 
 | Class | Severity | Meaning |
 |---|---|---|
@@ -538,7 +542,7 @@ deferral, `after`, UI, `serves` or ordering classes.
 | `plan/handover-blocks-unknown` | error | A handover's `blocks` names a task id no row carries. |
 | `plan/handover-blocks-done` | warning | An undone handover's `blocks` names a task already done, so it held nothing back. |
 | `plan/baseline-gate-unproved` | warning | A baseline gate of a milestone that is not deferred has no standing proof: no proof, a `fail` proof no user-stated or confirmed decision accepts, or a `null-control` proof whose task is no row of the milestone or holds no accept entry. |
-| `plan/ui-capture-missing` | warning | A milestone that is not deferred, recorded with `--ui yes`, declares no `ui_states`, so its visual pass captures nothing. |
+| `plan/ui-capture-missing` | warning | A milestone that is not deferred, recorded with `--ui yes`, declares no `ui_states` and holds no surface, so its visual pass captures nothing. |
 | `plan/decision-bind-unknown` | error | A `binds` entry is empty, a task id no row carries, or a path neither on a row's `files` nor under the repo root. |
 | `plan/task-no-spec` | error | A row has no `[[specs]]` entry. |
 | `plan/task-no-files` | error | A row has empty `files`, so `plan emit launch-args` drops it. A git or external step is a handover or a gate, not a task. A done row with a `commit` is not checked. |
@@ -551,7 +555,7 @@ deferral, `after`, UI, `serves` or ordering classes.
 | `plan/ui-controls-missing` | error | A milestone declares `ui_states` and no `ui_controls`, so nothing shows its inspector fails a planted defect. `ids` names the milestone's rows. |
 | `plan/ui-describe-unknown` | warning | A milestone's `ui_describe` names a state in neither its `ui_states` nor its `ui_controls`, so no inspector is shown that description. `ids` names the milestone's rows. |
 | `plan/ui-describe-missing` | warning | A milestone not dropped and not yet committed declares `ui_states`, and a state or control of it has no `ui_describe` entry; the visual pass shows descriptions only when every name has one, so no inspector is shown any. `ids` names the milestone's rows. |
-| `plan/look-without-states` | error | A task's `look` accept entry sits in a milestone that declares no `ui_states`. |
+| `plan/look-without-states` | error | A task's `look` accept entry sits in a milestone that declares no `ui_states`, one holding surfaces included: a surface is judged by its critic and by the user, never by an inspector's look. |
 | `plan/look-state-unknown` | error | A `look` entry's `states` names a state the milestone's `ui_states` does not list. A name that is a `ui_controls` state is called out, since a control is the inspector's to fail and never a `look` entry's. |
 | `plan/accept-owner-invalid` | error | An `accept` entry's `run_by` is not `worker`, `gate`, `covered` or `look`; is `covered` with no `covered_by`; or a `covered_by` is set without `covered`. |
 | `plan/accept-cover-unknown` | error | An `accept` entry's `covered_by` equals no gate of its row's milestone. |
@@ -576,7 +580,15 @@ deferral, `after`, UI, `serves` or ordering classes.
 | `plan/proof-unreadable` | warning | An `accept` entry with `run_by = "covered"`, in a milestone that is not deferred, whose `covered_by` is a suite gate of that milestone and whose `check` is not that gate's own command, is one the runner module cannot read as a selection of the gate's tests, so the gate trusts it unproved. A check holding a shell operator never reads. Add a `[[gate]]` entry for its runner to `.claude/gates.toml`, or make the check gate-owned. `ids` names the row. |
 | `plan/base-link-tracked` | warning | A `base_links` path of a milestone that is not deferred has files `git ls-files` shows tracked under it, so a base tree's checkout already holds it and the link can never be made; store it in `base_overlays` instead. Outside a git work tree nothing is reported. `ids` names the milestone's rows. |
 | `plan/ui-accept-structural` | warning | A pending row, in a milestone that declares `ui_states` and is not deferred, has no `look` entry and every `accept` entry is `writes_build = false`, so its behaviour is accepted on reads alone. A row whose files match none of the capture config's `paths` is exempt when the project declares `paths`. |
-| `plan/ui-milestone-no-states` | warning | A milestone that is not deferred and declares no `ui_states` holds rows whose `files` match a `paths` glob of the project's `.claude/ui-capture.toml`; `ids` names those rows. A config that cannot be read or parsed is one finding naming no row. |
+| `plan/ui-milestone-no-states` | warning | A milestone that is not deferred and declares neither `ui_states` nor surfaces holds rows whose `files` match a `paths` glob of the project's `.claude/ui-capture.toml`; `ids` names those rows. A config that cannot be read or parsed is one finding naming no row. |
+| `plan/surface-unknown` | error | A row's spec key `surface` names a surface its milestone does not hold. `ids` names the row. |
+| `plan/surface-unbuilt` | error | A [surface](plan-surface.md#a-surface) of a milestone that is not deferred is built by no row, or by more than one. A row builds it by naming it in its spec key `surface`; one whose add reason opens `look <milestone> round <n>: `, minted for a change the user asked for at the finished look, is not counted. `ids` names the rows that build it, or the milestone's rows when none does. |
+| `plan/surface-no-states` | error | A surface has no `states`, so nothing of it is captured or judged. |
+| `plan/surface-must-have-unconfirmed` | error | A surface holds a must-have with `by = "user"`, and no decision of class `look` with a provenance of `user-stated` or `user-confirmed` names the row that builds it, by id, in its `binds`. Not raised while no row builds the surface. `ids` names that row. |
+| `plan/surface-many-must-haves` | warning | A surface holds more than five must-haves with `by = "user"`. |
+| `plan/surface-part-no-why` | warning | An entry of a surface's `parts` has a blank `why`; one finding per surface naming the parts. |
+| `plan/surface-passage-dead` | warning | An entry of a surface's `passages` opens no passage of the project's design documents, or several; one finding per surface. A milestone whose every row is committed is not checked. |
+| `plan/design-home-missing` | warning | A milestone holds surfaces and the project has no `.claude/design.toml`; one finding per milestone. A declaration or document that cannot be read is one finding naming no row and the problem. A milestone whose every row is committed is not checked. |
 | `plan/file-case-collision` | warning | A file a pending row creates has the same stem, the name without its last extension, as another file in its directory, on disk or planned by any row, spelled with different case. One stem under two extensions, or the same spelling twice, is no collision. |
 | `plan/spec-git-index` | warning | A row's action, detail, means or accept checks hold `git rm`, `git add`, `git mv`, `git stage`, `git commit` or `git restore --staged`, which a worker never runs; the orchestrator stages and commits. A git read (`status`, `diff`, `show`, `log`) is never reported. `ids` names the row. |
 | `plan/generated-output-unheld` | warning | A pending row of a milestone that is not deferred holds an input of a generator declared in [`.claude/generated.toml`](generated.md) but not every output of it. `ids` names the row. A malformed config is one finding naming no row. |

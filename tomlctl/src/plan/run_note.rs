@@ -37,6 +37,7 @@ pub(crate) struct RunNote {
     pub(crate) tangential: Vec<Tangential>,
     pub(crate) checks: Vec<CheckRun>,
     pub(crate) sources: Vec<Source>,
+    pub(crate) new_patterns: Vec<String>,
     pub(crate) handover: Option<ProposedHandover>,
 }
 
@@ -66,6 +67,7 @@ struct BlockFields {
     tangential: Vec<Tangential>,
     checks: Vec<CheckRun>,
     sources: Vec<Source>,
+    new_patterns: Vec<String>,
     handover: Option<ProposedHandover>,
     dropped: Vec<String>,
 }
@@ -89,10 +91,11 @@ pub(crate) fn parse(text: &str) -> Result<RunNote, NoStatusLine> {
         tangential: Vec::new(),
         checks: Vec::new(),
         sources: Vec::new(),
+        new_patterns: Vec::new(),
         handover: None,
     };
 
-    match find_block(&rest) {
+    match find_block(&rest, INFO_STRING) {
         None => note.tangential = prose_tangential(&rest),
         Some(Err(reason)) => {
             note.block = NoteBlock::Malformed;
@@ -106,6 +109,7 @@ pub(crate) fn parse(text: &str) -> Result<RunNote, NoStatusLine> {
                 note.tangential = fields.tangential;
                 note.checks = fields.checks;
                 note.sources = fields.sources;
+                note.new_patterns = fields.new_patterns;
                 note.handover = fields.handover;
                 note.reason = fields.dropped.join("; ");
             }
@@ -163,9 +167,10 @@ fn fence_closes(line: &str, ch: char, len: usize) -> bool {
     indent <= 3 && trimmed.len() >= len && trimmed.chars().all(|c| c == ch)
 }
 
-/// The first `toml run-note` fence outside any other fence. `None` when the
-/// note has none; `Err` when it follows prose or is never closed.
-fn find_block(lines: &[&str]) -> Option<Result<String, String>> {
+/// The first fence of `info_string` outside any other fence, in the `lines`
+/// after a note's first. `None` when the note has none; `Err` when it follows
+/// prose or is never closed.
+pub(super) fn find_block(lines: &[&str], info_string: &str) -> Option<Result<String, String>> {
     let mut prose_before = false;
     let mut index = 0;
     while index < lines.len() {
@@ -179,15 +184,14 @@ fn find_block(lines: &[&str]) -> Option<Result<String, String>> {
             .iter()
             .position(|l| fence_closes(l, ch, len))
             .map(|offset| index + 1 + offset);
-        if info == INFO_STRING {
+        if info == info_string {
             if prose_before {
-                return Some(Err(
-                    "the `toml run-note` block does not directly follow the Status line"
-                        .to_string(),
-                ));
+                return Some(Err(format!(
+                    "the `{info_string}` block does not directly follow the note's first line"
+                )));
             }
             let Some(close) = close else {
-                return Some(Err("the `toml run-note` block is never closed".to_string()));
+                return Some(Err(format!("the `{info_string}` block is never closed")));
             };
             return Some(Ok(lines[index + 1..close].join("\n")));
         }
@@ -245,17 +249,8 @@ fn read_block(body: &str) -> Result<BlockFields, String> {
     let mut fields = BlockFields::default();
     for (key, value) in &table {
         match key.as_str() {
-            "files_touched" => {
-                fields.files_touched = value
-                    .as_array()
-                    .and_then(|items| {
-                        items
-                            .iter()
-                            .map(|i| i.as_str().map(str::to_string))
-                            .collect::<Option<Vec<_>>>()
-                    })
-                    .ok_or("`files_touched` is not an array of strings")?;
-            }
+            "files_touched" => fields.files_touched = string_list(value, key)?,
+            "new_patterns" => fields.new_patterns = string_list(value, key)?,
             "deviations" => {
                 fields.deviations = tables(value, "deviations", |entry| {
                     let [what, why, means] =
@@ -324,6 +319,18 @@ fn read_block(body: &str) -> Result<BlockFields, String> {
     Ok(fields)
 }
 
+pub(super) fn string_list(value: &TomlValue, key: &str) -> Result<Vec<String>, String> {
+    value
+        .as_array()
+        .and_then(|items| {
+            items
+                .iter()
+                .map(|item| item.as_str().map(str::to_string))
+                .collect()
+        })
+        .ok_or_else(|| format!("`{key}` is not an array of strings"))
+}
+
 /// One `[[sources]]` entry. `Err` names what is wrong with it, so the caller
 /// drops that entry alone rather than the whole block.
 fn source(item: &TomlValue) -> Result<Source, String> {
@@ -365,7 +372,7 @@ fn source(item: &TomlValue) -> Result<Source, String> {
 }
 
 /// Each table of an array of tables, read by `read`.
-fn tables<T>(
+pub(super) fn tables<T>(
     value: &TomlValue,
     key: &str,
     read: impl Fn(&Table) -> Result<T, String>,
@@ -385,7 +392,7 @@ fn tables<T>(
 
 /// The string fields `keys` of `entry`, each `""` when absent; any other key,
 /// or a value that is not a string, is an error.
-fn strings<const N: usize>(
+pub(super) fn strings<const N: usize>(
     entry: &Table,
     parent: &str,
     keys: [&str; N],
@@ -477,6 +484,18 @@ TANGENTIAL: bug | ignored.rs | prose is not read | the block wins
         assert!(note.files_touched.is_empty() && note.deviations.is_empty());
         assert!(note.tangential.is_empty() && note.checks.is_empty());
         assert_eq!(note.handover, None);
+    }
+
+    #[test]
+    fn new_patterns_is_an_optional_list_of_strings() {
+        let block = |line: &str| format!("Status: done — x\n\n```toml run-note\n{line}\n```\n");
+        let note = parse(&block(r#"new_patterns = ["Shelf"]"#)).expect("parses");
+        assert_eq!(note.block, NoteBlock::Present);
+        assert_eq!(note.new_patterns, ["Shelf"]);
+
+        let note = parse(&block(r#"new_patterns = "Shelf""#)).expect("parses");
+        assert_eq!(note.block, NoteBlock::Malformed);
+        assert_eq!(note.reason, "`new_patterns` is not an array of strings");
     }
 
     #[test]

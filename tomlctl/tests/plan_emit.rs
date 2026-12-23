@@ -4347,3 +4347,404 @@ fn run_dir_base_skips_a_held_command_and_writes_no_cleanup_without_one() {
     assert_eq!(rows.len(), 3, "{rows:?}");
     assert_eq!(rows[0], (SUITE.to_string(), true, "gate".to_string()));
 }
+
+const SURFACE_DOCUMENT: &str = "## Look\nLook-marker.\n\n## Layout\nLayout-marker.\n\n\
+    **Nothing scrolls sideways.** Firm-marker.\n\n## Tables\nTables-marker.\n\n\
+    ## Shelves\nShelves-marker.\n\n## Character\nCharacter-marker.\n\n\
+    ## Choosing a part\n\n| Job | Part | Not for | Use instead |\n|---|---|---|---|\n\
+    | pick one of a few | `SegmentedControl` | many options | `Select` |\n\nInternal: `Portal`\n";
+
+fn surface_home(grade: &str) -> String {
+    format!(
+        "document = \"docs/DESIGN.md\"\ngrade = \"{grade}\"\ngraded_on = 2026-01-31\n\
+         reason = \"reason-marker\"\ncore = [\"Look\"]\nfirm = [\"Nothing scrolls sideways\"]\n\n\
+         [[area]]\nname = \"shelves\"\ngrade = \"{grade}\"\nreason = \"open\"\n\
+         passages = [\"Shelves\"]\n"
+    )
+}
+
+const SURFACE_DIR: &str = ".implement-runs/fixture-tasks-flow/ui/M/library";
+
+/// A surface with two states, laid out for the readings of rounds 1 and 2, the
+/// second holding the first state alone.
+fn surface_round_fixture(root: &Path, grade: &str) {
+    let surface = json!({
+        "id": "library",
+        "job": "find one book",
+        "replaces": true,
+        "paths": ["web/library/**"],
+        "direction": "docs/direction-marker.png",
+        "patch": "runs/patch-marker.patch",
+        "passages": ["Tables"],
+        "states": [
+            { "name": "library-01", "shows": "no books", "theme": "dark" },
+            { "name": "library-02", "shows": "four hundred books", "size": "1280x800" },
+        ],
+        "must_haves": [
+            { "text": "a count", "by": "drafter" },
+            { "text": "the title stays readable", "by": "user" },
+        ],
+        "parts": [{ "use": "filter", "part": "Card", "how": "new", "why": "why-marker" }],
+    });
+    let extra = json!({ "milestones": [{ "id": MILESTONE, "surfaces": [surface] }] });
+    seed_tasks(root, &store(vec![], vec![], extra));
+    write(root, "docs/DESIGN.md", SURFACE_DOCUMENT);
+    write(root, ".claude/design.toml", &surface_home(grade));
+    write(
+        root,
+        ".claude/ui-capture.toml",
+        "command = \"x\"\nthemes = [\"light\", \"dark\"]\n",
+    );
+    for (reading, letters, states) in [
+        (
+            "round-1/reading-1",
+            &["a", "b"][..],
+            &["library-01+dark", "library-02"][..],
+        ),
+        (
+            "round-2/reading-1",
+            &["a", "b", "c"][..],
+            &["library-01+dark"][..],
+        ),
+        (
+            "round-directions/reading-2",
+            &["a", "b", "c", "d"][..],
+            &["library-02"][..],
+        ),
+    ] {
+        for letter in letters {
+            for state in states {
+                write(
+                    root,
+                    &format!("{SURFACE_DIR}/{reading}/{letter}/{state}.txt"),
+                    "x\n",
+                );
+            }
+        }
+    }
+    write(
+        root,
+        &format!("{SURFACE_DIR}/round-1/key.toml"),
+        "a = \"before\"\n",
+    );
+}
+
+fn surface_args(root: &Path, flags: &[&str]) -> assert_cmd::assert::Assert {
+    cli(root)
+        .args(["--error-format", "json"])
+        .args(["plan", "emit", "surface-args"])
+        .args(flags)
+        .assert()
+}
+
+fn surface_reading(root: &Path, round: &str, reading: &str) -> assert_cmd::assert::Assert {
+    surface_args(
+        root,
+        &[
+            "--slug",
+            TASKS_SLUG,
+            "--milestone",
+            MILESTONE,
+            "--surface",
+            "library",
+            "--round",
+            round,
+            "--reading",
+            reading,
+        ],
+    )
+}
+
+fn names(list: &Value, key: &str) -> Vec<String> {
+    list.as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry[key].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn surface_args_round_gives_what_judging_needs_and_nothing_that_steers() {
+    let (_dir, root) = sandbox();
+    surface_round_fixture(&root, "settled");
+    let out = stdout_json(&surface_reading(&root, "1", "1").success());
+
+    assert_eq!(out["job"], json!("find one book"));
+    assert_eq!(out["grade"], json!("settled"));
+    assert_eq!(
+        out["must_haves"],
+        json!([
+            { "text": "the title stays readable", "by": "user" },
+            { "text": "a count", "by": "drafter" },
+        ])
+    );
+    assert_eq!(
+        names(&out["states"], "name"),
+        ["library-01+dark", "library-02"]
+    );
+    assert_eq!(
+        names(&out["states"], "shows"),
+        ["no books", "four hundred books"]
+    );
+    let passages: Vec<(String, bool)> = out["passages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| {
+            (
+                p["name"].as_str().unwrap().to_string(),
+                p["firm"] == json!(true),
+            )
+        })
+        .collect();
+    assert_eq!(
+        passages,
+        [
+            ("Look".to_string(), false),
+            ("Character".to_string(), false),
+            ("Tables".to_string(), false),
+            ("Nothing scrolls sideways.".to_string(), true),
+        ]
+    );
+    assert_eq!(
+        names(&out["outline"][0]["passages"], "name"),
+        ["Layout", "Shelves", "Choosing a part"]
+    );
+    assert_eq!(
+        out["shared_parts"],
+        json!({
+            "rows": [{
+                "job": "pick one of a few",
+                "parts": ["SegmentedControl"],
+                "not_for": "many options",
+                "use_instead": "`Select`",
+            }],
+            "internal": ["Portal"],
+        })
+    );
+    assert_eq!(
+        out["candidates"],
+        json!([
+            { "letter": "a", "dir": format!("{SURFACE_DIR}/round-1/reading-1/a") },
+            { "letter": "b", "dir": format!("{SURFACE_DIR}/round-1/reading-1/b") },
+        ])
+    );
+    assert_eq!(
+        out["note"],
+        json!(format!(
+            "docs/flows/{TASKS_SLUG}/notes/run/ui-M-library-1-1.md"
+        ))
+    );
+
+    let text = out.to_string();
+    for absent in [
+        "direction-marker",
+        "patch-marker",
+        "why-marker",
+        "reason-marker",
+        "before",
+        "key.toml",
+        "replaces",
+        "Card",
+    ] {
+        assert!(!text.contains(absent), "{absent}: {text}");
+    }
+}
+
+#[test]
+fn surface_args_round_reads_letters_and_states_from_the_folders() {
+    let (_dir, root) = sandbox();
+    surface_round_fixture(&root, "forming");
+    let second = stdout_json(&surface_reading(&root, "2", "1").success());
+    assert_eq!(names(&second["candidates"], "letter"), ["a", "b", "c"]);
+    assert_eq!(names(&second["states"], "name"), ["library-01+dark"]);
+    let drawn = stdout_json(&surface_reading(&root, "directions", "2").success());
+    assert_eq!(names(&drawn["candidates"], "letter"), ["a", "b", "c", "d"]);
+    assert!(
+        drawn["note"]
+            .as_str()
+            .unwrap()
+            .ends_with("/ui-M-library-directions-2.md"),
+        "{drawn}"
+    );
+}
+
+#[test]
+fn surface_args_round_under_a_placeholder_leaves_the_outline_empty() {
+    let (_dir, root) = sandbox();
+    surface_round_fixture(&root, "placeholder");
+    let out = stdout_json(&surface_reading(&root, "1", "1").success());
+    assert_eq!(out["outline"], json!([]));
+    assert_eq!(out["passages"].as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn surface_args_round_takes_the_area_its_own_passage_stands_in() {
+    let (_dir, root) = sandbox();
+    surface_round_fixture(&root, "settled");
+    let home = surface_home("settled")
+        .replace(
+            "name = \"shelves\"\ngrade = \"settled\"",
+            "name = \"shelves\"\ngrade = \"forming\"",
+        )
+        .replace(
+            "passages = [\"Shelves\"]",
+            "passages = [\"Tables\", \"Shelves\"]",
+        );
+    write(&root, ".claude/design.toml", &home);
+    let out = stdout_json(&surface_reading(&root, "1", "1").success());
+    assert_eq!(out["grade"], json!("forming"));
+    assert!(
+        names(&out["passages"], "name").contains(&"Shelves".to_string()),
+        "{out}"
+    );
+}
+
+#[test]
+fn surface_args_round_gives_a_long_passage_whole() {
+    let (_dir, root) = sandbox();
+    surface_round_fixture(&root, "settled");
+    let long = format!("Look-marker. {}End-marker.", "word ".repeat(4000));
+    write(
+        &root,
+        "docs/DESIGN.md",
+        &SURFACE_DOCUMENT.replace("Look-marker.", &long),
+    );
+    let out = stdout_json(&surface_reading(&root, "1", "1").success());
+    assert!(
+        out["passages"][0]["text"]
+            .as_str()
+            .unwrap()
+            .ends_with("End-marker."),
+        "cut"
+    );
+}
+
+#[test]
+fn surface_args_round_refuses_what_it_cannot_give() {
+    let (_dir, root) = sandbox();
+    surface_round_fixture(&root, "settled");
+    for (round, reading, kind) in [
+        ("3", "1", "validation"),
+        ("change-0", "1", "validation"),
+        ("1", "3", "not_found"),
+        ("after-0", "1", "not_found"),
+    ] {
+        let refused = surface_reading(&root, round, reading).failure();
+        let stderr = String::from_utf8_lossy(&refused.get_output().stderr).to_string();
+        assert_eq!(
+            parse_json_error_envelope(&stderr)["kind"],
+            json!(kind),
+            "{round} {reading}: {stderr}"
+        );
+    }
+    surface_args(
+        &root,
+        &[
+            "--slug",
+            TASKS_SLUG,
+            "--pair",
+            "pairs/07",
+            "--out",
+            "o",
+            "--reading",
+            "1",
+        ],
+    )
+    .failure()
+    .code(2);
+}
+
+const PAIR_BRIEF: &str = r#"job = "pick a train"
+grade = "forming"
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| pick one | `Row` | a menu | `Menu` |
+"""
+states = [{ name = "trains-01", shows = "nine trains" }]
+must_haves = [{ text = "the time leads", by = "user" }]
+passages = [
+    { name = "Look", text = "Quiet." },
+    { name = "Fit", text = "Nothing is cut.", firm = true },
+]
+"#;
+
+fn pair_fixture(root: &Path, pair: &str) {
+    write(root, &format!("{pair}/brief.toml"), PAIR_BRIEF);
+    for side in ["one", "two"] {
+        write(root, &format!("{pair}/{side}/index.html"), "<p>x</p>\n");
+        write(root, &format!("{pair}/{side}/trains-01.png"), "x");
+    }
+}
+
+fn pair_reading(root: &Path, pair: &str, reading: &str) -> assert_cmd::assert::Assert {
+    surface_args(
+        root,
+        &["--pair", pair, "--reading", reading, "--out", "runs/set"],
+    )
+}
+
+#[test]
+fn surface_args_pair_has_a_surfaces_keys_and_swaps_its_sides() {
+    let (_dir, root) = sandbox();
+    pair_fixture(&root, "x/pairs/breaks/2");
+    let first = stdout_json(&pair_reading(&root, "x/pairs/breaks/2/", "1").success());
+    let second = stdout_json(&pair_reading(&root, "x/pairs/breaks/2", "2").success());
+    let side = |letter: &str, side: &str| json!({ "letter": letter, "dir": format!("x/pairs/breaks/2/{side}") });
+    assert_eq!(
+        first["candidates"],
+        json!([side("a", "one"), side("b", "two")])
+    );
+    assert_eq!(
+        second["candidates"],
+        json!([side("a", "two"), side("b", "one")])
+    );
+    assert_eq!(first["note"], json!("runs/set/breaks/2-1.md"));
+    assert_eq!(second["note"], json!("runs/set/breaks/2-2.md"));
+    assert_eq!(
+        first["passages"],
+        json!([
+            { "name": "Look", "text": "Quiet.", "firm": false },
+            { "name": "Fit", "text": "Nothing is cut.", "firm": true },
+        ])
+    );
+
+    surface_round_fixture(&root, "settled");
+    let surface = stdout_json(&surface_reading(&root, "1", "1").success());
+    let keys =
+        |value: &Value| -> Vec<String> { value.as_object().unwrap().keys().cloned().collect() };
+    assert_eq!(keys(&first), keys(&surface));
+    for list in ["passages", "must_haves", "states", "candidates"] {
+        assert_eq!(keys(&first[list][0]), keys(&surface[list][0]), "{list}");
+    }
+    assert_eq!(
+        keys(&first["shared_parts"]["rows"][0]),
+        keys(&surface["shared_parts"]["rows"][0])
+    );
+}
+
+#[test]
+fn surface_args_pair_refuses_a_bad_folder_reading_or_brief() {
+    let (_dir, root) = sandbox();
+    pair_fixture(&root, "x/pairs/07");
+    pair_fixture(&root, "x/07");
+    pair_reading(&root, "x/07", "1").failure().code(1);
+    pair_reading(&root, "x/pairs/07", "3").failure().code(1);
+    pair_reading(&root, "x/pairs/08", "1").failure().code(1);
+    for (from, to) in [
+        ("grade = \"forming\"", "grade = \"good\""),
+        ("job = ", "jobs = "),
+        ("firm = true", "firm = \"yes\""),
+        ("shows = ", "show = "),
+    ] {
+        write(
+            &root,
+            "x/pairs/07/brief.toml",
+            &PAIR_BRIEF.replacen(from, to, 1),
+        );
+        let refused = pair_reading(&root, "x/pairs/07", "1").failure().code(1);
+        let stderr = String::from_utf8_lossy(&refused.get_output().stderr).to_string();
+        assert!(stderr.contains("brief.toml"), "{to}: {stderr}");
+    }
+}

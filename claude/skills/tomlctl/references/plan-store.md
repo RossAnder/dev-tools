@@ -209,17 +209,33 @@ backlog = "B-1234abcd"
 [[gate_accept.commands]]
 command = "bun run test:ui"
 failed_ids = ["|browser| src/a.test.ts > renders"]
+
+[[look]]
+milestone = "B"
+at = 2026-12-23T16:00:00Z
+answer = "land"
+why = "Land it"
+backlog = ""
+
+[[look.surfaces]]
+id = "library"
+answer = "land"
+word = "no longer dull; the shelf carries it"
+blockers = []
+departures = ["filters moved into the heading"]
+new_patterns = ["Shelf"]
 ```
 
 Keys are written in that order, each root key but `schema_version` omitted while empty. Every write
 restamps `last_updated`, re-emits the store from this shape, so an unknown key is dropped, and
 LF-normalises free text. A `schema_version` newer than the binary's is refused rather than read.
 
-The stamp is `10` while the store holds a gate command with a `held` or an `unjudged` mark. Otherwise it is `9` while the store holds a `[[gate_round]]` with `pre_gate`, or a gate command with a `source`, `tier` or `base` mark or the outcome `not_run`. Otherwise it is `8` while the store holds a `[[gate_round]]` with `scope = "narrow"` or a `[[request]]` with a `writes` item. Otherwise it is `7` while the store holds any of: a `[[gate_accept]]`, a gate command with `base_checked`, `base_failed_ids` or `base_whole_failed` set, a gate round with a `tree`, a handover with `blocks`, `ready_check` or `note`, an attempt with `sources`, or an approval with a `delta_waiver`. Each of those keys is written only when set, so a store using none of them keeps its stamp. Otherwise the stamp is `6` while the store holds a `[[visual_accept]]`, otherwise `5` while it holds a `[[request]]`, otherwise `4` while any decision carries a `class`, otherwise `3` while the store holds an
+The stamp is `11` while the store holds a `[[look]]`. Otherwise it is `10` while the store holds a gate command with a `held` or an `unjudged` mark. Otherwise it is `9` while the store holds a `[[gate_round]]` with `pre_gate`, or a gate command with a `source`, `tier` or `base` mark or the outcome `not_run`. Otherwise it is `8` while the store holds a `[[gate_round]]` with `scope = "narrow"` or a `[[request]]` with a `writes` item. Otherwise it is `7` while the store holds any of: a `[[gate_accept]]`, a gate command with `base_checked`, `base_failed_ids` or `base_whole_failed` set, a gate round with a `tree`, a handover with `blocks`, `ready_check` or `note`, an attempt with `sources`, or an approval with a `delta_waiver`. Each of those keys is written only when set, so a store using none of them keeps its stamp. Otherwise the stamp is `6` while the store holds a `[[visual_accept]]`, otherwise `5` while it holds a `[[request]]`, otherwise `4` while any decision carries a `class`, otherwise `3` while the store holds an
 `[[attempt]]`, `[[gate_round]]` or `[[report]]`, and `2` while it holds none of those. A binary that
 predates those keys or arrays therefore refuses such a store rather than rewriting it without them,
 and a store that holds none reads and writes as it did before they existed. Removing what raised the
-stamp returns it to the lower value. An absent `schema_version` reads as `2`.
+stamp returns it to the lower value. An attempt's `new_patterns` raises no stamp: a binary that
+predates it drops the key, and `plan run notes` reads it from the note again. An absent `schema_version` reads as `2`.
 
 `[binding]` holds the branch and scope a draft keeps here until approval, so that it matches no
 flow-resolver step before then.
@@ -314,6 +330,7 @@ never write `plan.toml`, so a worker's `tasks update` cannot drop them.
 | `tangential` | Each `{kind, area, summary, why}`, plus `proposal`, what would fix it, when the note gave one: the note block's `[[tangential]]` entries, or the `TANGENTIAL:` lines of an older note, which carry no proposal. `kind` is kept as written. |
 | `checks` | Each `{command, result}`, `result` one of `pass`, `fail` or `not-run`. A note's check with any other `result` is left out and named in `problem`. |
 | `sources` | Each `{url, query, claim, how_verified, fetched_at, version}`, from the note block's `[[sources]]` table: an outside fact the worker verified. `claim` and one of `url` or `query` are required, `fetched_at` is a date and required, and `version` names the library, API or platform version the claim holds for, `""` when none. Absent while empty. |
+| `new_patterns` | The names of the interface parts or patterns the worker made that the project had none of, from the note block's `new_patterns`, a list of strings. Absent while empty. |
 | `problem` | The one line `plan run notes` reported as the row's `problem`: a missing or malformed note with the reason, a Status that disagrees with the task row, or the checks left out. Absent when there was none. |
 | `handover` | The handover the worker proposed, `{reason, action, when, done_when}`; absent when it proposed none. `reason` is kept as written. |
 
@@ -400,3 +417,14 @@ invocation.
 | `why` | Why the user settled it this way. |
 | `backlog` | The follow-up backlog item; required for `accept` and `base`, `""` for `extra-round`. |
 | `commands` | Each `{command, failed_ids}`. Each names a command whose outcome is `fail` in the round's latest gate run, with `failed_ids` a subset of that run's, or for an `accept` a held command of the milestone that did not run, or a command that run left unrun behind a failed tier, with no `failed_ids`. An `accept` names every failing and every such unrun command of that run, and the gate stands accepted only as [the standing](plan-run.md#narrow-runs) says. A `base` names only base or partial base failures, with `failed_ids` a subset of the command's `base_failed_ids`, or the command alone when `base_whole_failed` is true, and does not by itself satisfy the commit condition. |
+
+`[[look]]` is what the user said of a milestone's finished surfaces, one row for each time they looked, appended by `plan run look` ([plan-run.md](plan-run.md#plan-run-look)). The newest row of a milestone is the one in force.
+
+| `[[look]]` key | Meaning |
+|---|---|
+| `milestone` | The milestone looked at. Required. |
+| `at` | When the look was recorded. Required. |
+| `answer` | `land` when every surface of the row lands, otherwise `change`. An unknown value is refused. |
+| `why` | The user's own words. |
+| `backlog` | The backlog item that follows up a blocker landed standing, `""` when none. |
+| `surfaces` | Each `{id, answer, word, blockers, departures, new_patterns}`: `answer` is `land`, `change` or `keep-old`, `word` the critic's word or `""`, `blockers` what still blocked, `departures` what the build changed from the picked direction and `new_patterns` the patterns it added. A surface settled in an earlier row may be missing. |

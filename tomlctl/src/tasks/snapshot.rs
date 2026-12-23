@@ -272,9 +272,9 @@ fn task_json(store: &Store, row: &TaskRow) -> JsonValue {
 }
 
 /// Unlike `tasks show`, every accept entry carries `run_by`, `covered_by` and
-/// `states` even when empty, plus its derived `owner`; `effect` and
-/// `expected_s` appear only when set. `probeable` is the probe emitter's own skip rule, so a viewer
-/// never restates it.
+/// `states` even when empty, plus its derived `owner`; `effect`,
+/// `expected_s` and the spec's `surface` appear only when set. `probeable` is
+/// the probe emitter's own skip rule, so a viewer never restates it.
 fn spec_json(store: &Store, spec: &TaskSpec) -> JsonValue {
     let accept: Vec<JsonValue> = spec
         .accept
@@ -324,7 +324,7 @@ fn spec_json(store: &Store, spec: &TaskSpec) -> JsonValue {
             JsonValue::Object(map)
         })
         .collect();
-    json!({
+    let mut out = json!({
         "outcome": spec.outcome,
         "constraints": spec.constraints,
         "means": show::means_json(&spec.means),
@@ -333,7 +333,11 @@ fn spec_json(store: &Store, spec: &TaskSpec) -> JsonValue {
         "precedent": spec.precedent,
         "accept": accept,
         "premises": premises,
-    })
+    });
+    if !spec.surface.is_empty() {
+        out["surface"] = json!(spec.surface);
+    }
+    out
 }
 
 fn milestone_json(milestone: &MilestoneSpec) -> JsonValue {

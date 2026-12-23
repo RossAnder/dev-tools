@@ -126,6 +126,7 @@ fn read_attempt(
         tangential: Vec::new(),
         checks: Vec::new(),
         sources: Vec::new(),
+        new_patterns: Vec::new(),
         handover: None,
         problem: String::new(),
     };
@@ -176,6 +177,7 @@ fn read_attempt(
     attempt.tangential = note.tangential;
     attempt.checks = note.checks;
     attempt.sources = note.sources;
+    attempt.new_patterns = note.new_patterns;
     attempt.handover = note.handover;
     Ok(attempt)
 }

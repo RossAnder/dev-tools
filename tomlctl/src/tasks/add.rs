@@ -82,7 +82,7 @@ const ROW_FIELDS: [&str; 17] = [
     "settles",
 ];
 
-const SPEC_FIELDS: [&str; 8] = [
+const SPEC_FIELDS: [&str; 9] = [
     "outcome",
     "constraints",
     "accept",
@@ -91,6 +91,7 @@ const SPEC_FIELDS: [&str; 8] = [
     "design",
     "precedent",
     "executor",
+    "surface",
 ];
 const ACCEPT_FIELDS: [&str; 10] = [
     "behaviour",
@@ -150,6 +151,7 @@ pub(super) struct SpecPatch {
     design: Option<Vec<String>>,
     precedent: Option<Vec<String>>,
     executor: Option<String>,
+    surface: Option<String>,
 }
 
 pub(crate) fn add(
@@ -339,6 +341,7 @@ fn discarded_spec_advisory(spec: &TaskSpec) -> Option<String> {
         ("design", spec.design.is_empty()),
         ("precedent", spec.precedent.is_empty()),
         ("executor", spec.executor.is_empty()),
+        ("surface", spec.surface.is_empty()),
     ] {
         if !empty {
             discarded.push(field.to_string());
@@ -404,6 +407,7 @@ impl RowExtras {
                 design: Vec::new(),
                 precedent: Vec::new(),
                 executor: String::new(),
+                surface: String::new(),
             };
             patch.apply_to(&mut entry);
             store.specs.push(entry);
@@ -470,6 +474,11 @@ impl SpecPatch {
                 (SpecMode::Echo, Some(JsonValue::String(text))) if text.is_empty() => None,
                 _ => spec.one_of("executor", &EXECUTORS)?,
             },
+            // `plan check` reports a name the milestone holds no surface for,
+            // since a surface may be stored after the row that builds it.
+            surface: spec
+                .text("surface")?
+                .map(|surface| surface.trim().to_string()),
         })
     }
 
@@ -485,6 +494,7 @@ impl SpecPatch {
             design,
             precedent,
             executor,
+            surface,
         } = self;
         replace(&mut spec.outcome, outcome);
         replace(&mut spec.constraints, constraints);
@@ -494,6 +504,7 @@ impl SpecPatch {
         replace(&mut spec.design, design);
         replace(&mut spec.precedent, precedent);
         replace(&mut spec.executor, executor);
+        replace(&mut spec.surface, surface);
     }
 }
 

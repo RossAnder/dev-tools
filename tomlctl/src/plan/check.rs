@@ -3,14 +3,15 @@
 //! and the `design/` documents.
 //!
 //! Warnings are `plan/base-link-tracked`, `plan/baseline-gate-unproved`,
-//! `plan/criteria-unnumbered`, `plan/file-case-collision`, `plan/gate-no-files-form`,
-//! `plan/gate-stops-early`, `plan/gate-unrecognised`, `plan/generated-output-unheld`,
-//! `plan/handover-blocks-done`, `plan/milestone-no-gate`,
+//! `plan/criteria-unnumbered`, `plan/design-home-missing`, `plan/file-case-collision`,
+//! `plan/gate-no-files-form`, `plan/gate-stops-early`, `plan/gate-unrecognised`,
+//! `plan/generated-output-unheld`, `plan/handover-blocks-done`, `plan/milestone-no-gate`,
 //! `plan/milestone-order-unqualified`, `plan/milestone-unserved`,
 //! `plan/needs-gate-effect`, `plan/probe-absent`, `plan/proof-unreadable`,
-//! `plan/spec-git-index`, `plan/spec-no-precedent`, `plan/ui-accept-structural`,
-//! `plan/ui-capture-missing` and `plan/ui-milestone-no-states`,
-//! and `plan/file-only-chain` and `plan/milestone-width` are info; every other class
+//! `plan/spec-git-index`, `plan/spec-no-precedent`, `plan/surface-many-must-haves`,
+//! `plan/surface-part-no-why`, `plan/surface-passage-dead`, `plan/ui-accept-structural`,
+//! `plan/ui-capture-missing`, `plan/ui-describe-missing`, `plan/ui-describe-unknown` and
+//! `plan/ui-milestone-no-states`, and `plan/file-only-chain` and `plan/milestone-width` are info; every other class
 //! raised here, `plan/handover-blocks-unknown` among them, is an error.
 
 use std::collections::BTreeSet;
@@ -50,6 +51,7 @@ mod case_collision;
 mod generated_outputs;
 mod git_index;
 mod serves;
+mod surfaces;
 
 const DESIGN_DIR: &str = "design";
 const PREMISE_AT_BASE: &str = "base";
@@ -224,6 +226,7 @@ pub(crate) fn findings(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Vec<
     found.extend(ui_capture_findings(&tasks));
     found.extend(ui_describe_findings(&tasks));
     found.extend(ui_describe_missing_findings(&tasks));
+    found.extend(surfaces::surface_findings(&tasks, &plan, &root));
     found.extend(generated_outputs::generated_output_findings(&tasks, &root));
     found.extend(case_collision::case_collision_findings(&tasks, &root));
     found.extend(git_index::git_index_findings(&tasks));
@@ -1266,12 +1269,13 @@ fn null_control_gap(tasks: &Store, milestone: &str, task: Option<u32>) -> Option
 }
 
 /// Per milestone neither deferred nor dropped, recorded as adding or reshaping a UI
-/// surface and declaring no `ui_states`: its visual pass has nothing to judge.
+/// surface and declaring neither `ui_states` nor surfaces: there is nothing to judge.
 fn ui_capture_findings(tasks: &Store) -> Vec<Finding> {
     tasks
         .milestones
         .iter()
-        .filter(|m| m.ui == Some(true) && m.ui_states.is_empty() && !not_planned(tasks, m))
+        .filter(|m| m.ui == Some(true) && !not_planned(tasks, m))
+        .filter(|m| m.ui_states.is_empty() && m.surfaces.is_empty())
         .map(|milestone| Finding {
             class: "plan/ui-capture-missing",
             severity: WARNING,
@@ -1285,14 +1289,14 @@ fn ui_capture_findings(tasks: &Store) -> Vec<Finding> {
         .collect()
 }
 
-/// Per milestone not dropped, one finding naming each `ui_describe` key that is
-/// in neither `ui_states` nor `ui_controls`: the visual pass never shows that
-/// description to an inspector.
+/// Per milestone not dropped and holding no surface, one finding naming each
+/// `ui_describe` key that is in neither `ui_states` nor `ui_controls`: the visual
+/// pass never shows that description to an inspector.
 fn ui_describe_findings(tasks: &Store) -> Vec<Finding> {
     tasks
         .milestones
         .iter()
-        .filter(|m| !tasks.finished_by_drop(m))
+        .filter(|m| m.surfaces.is_empty() && !tasks.finished_by_drop(m))
         .filter_map(|milestone| {
             let unknown: Vec<String> = milestone
                 .ui_describe
@@ -1317,15 +1321,16 @@ fn ui_describe_findings(tasks: &Store) -> Vec<Finding> {
         .collect()
 }
 
-/// Per milestone not dropped and not yet committed that declares `ui_states`,
-/// one finding naming each state or control with no `ui_describe` entry: the
-/// visual pass shows a milestone's descriptions only when every name has one,
-/// so a single gap leaves every inspector without them.
+/// Per milestone not dropped and not yet committed that declares `ui_states` and
+/// holds no surface, one finding naming each state or control with no
+/// `ui_describe` entry: the visual pass shows a milestone's descriptions only
+/// when every name has one, so a single gap leaves every inspector without them.
 fn ui_describe_missing_findings(tasks: &Store) -> Vec<Finding> {
     tasks
         .milestones
         .iter()
-        .filter(|m| !m.ui_states.is_empty() && !tasks.finished_by_drop(m))
+        .filter(|m| !m.ui_states.is_empty() && m.surfaces.is_empty())
+        .filter(|m| !tasks.finished_by_drop(m))
         .filter(|m| !milestone_committed(tasks, &m.id))
         .filter_map(|milestone| {
             let missing: Vec<String> = milestone
@@ -1431,6 +1436,7 @@ fn ui_findings(tasks: &Store, capture_paths: Option<&globset::GlobSet>) -> Vec<F
     for milestone in &tasks.milestones {
         if !milestone.ui_states.is_empty()
             && milestone.ui_controls.is_empty()
+            && milestone.surfaces.is_empty()
             && !tasks.finished_by_drop(milestone)
         {
             findings.push(error(
@@ -1501,7 +1507,7 @@ fn ui_findings(tasks: &Store, capture_paths: Option<&globset::GlobSet>) -> Vec<F
         let structural =
             !spec.accept.is_empty() && spec.accept.iter().all(|accept| !accept.writes_build);
         if !states.is_empty()
-            && !milestone.is_some_and(MilestoneSpec::is_deferred)
+            && !milestone.is_some_and(|m| m.is_deferred() || !m.surfaces.is_empty())
             && row.status == Status::Pending
             && !looked
             && structural
@@ -1527,9 +1533,10 @@ fn ui_findings(tasks: &Store, capture_paths: Option<&globset::GlobSet>) -> Vec<F
     findings
 }
 
-/// Per milestone that is not deferred and declares no `ui_states`, the rows
-/// whose files match a `paths` glob of the project's capture config. The config
-/// belongs to the project, not the plan, so a malformed one is one warning.
+/// Per milestone that is not deferred and declares no `ui_states` and no
+/// surfaces, the rows whose files match a `paths` glob of the project's capture
+/// config. The config belongs to the project, not the plan, so a malformed one
+/// is one warning.
 fn ui_scope_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
     let globs = match ui_capture::load_paths(root) {
         Ok(globs) => globs,
@@ -1549,7 +1556,9 @@ fn ui_scope_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
     let mut findings = Vec::new();
     for id in declared {
         let milestone = tasks.milestones.iter().find(|m| m.id == id);
-        if milestone.is_some_and(|m| m.is_deferred() || !m.ui_states.is_empty()) {
+        if milestone
+            .is_some_and(|m| m.is_deferred() || !m.ui_states.is_empty() || !m.surfaces.is_empty())
+        {
             continue;
         }
         let mut rows: BTreeSet<u32> = BTreeSet::new();

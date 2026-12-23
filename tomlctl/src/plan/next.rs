@@ -17,12 +17,15 @@ use toml::value::Datetime;
 use super::gate::list::gate_sets;
 use super::gate::verdict::{self, Standing};
 use super::schema::{GateOutcome, GateRound, GateScope, PlanStore, RunOutcome, RunState};
+use super::schema_look::{LookAnswer, SurfaceAnswer};
+use super::surface_round::look_prefix;
 use super::{stage, store};
 use crate::cli::{PlanNextArgs, ReadIntegrityArgs};
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_line;
 use crate::review::reproduce_state;
 use crate::tasks::schema::{Status, Store, TaskRow};
+use crate::tasks::surfaces::Surface;
 use crate::tasks::{load_store, resolve_store_path};
 
 const DONE: &str = "done";
@@ -207,8 +210,16 @@ fn step(
     if unprobed_base {
         return Ok(Some(("premises", None)));
     }
+    let surfaces: &[Surface] = tasks
+        .milestones
+        .iter()
+        .find(|spec| spec.id == milestone)
+        .map_or(&[], |spec| &spec.surfaces);
     if rows.iter().any(|row| pending(&row)) {
-        return Ok(Some(("launch", None)));
+        let uncaptured =
+            surfaces.iter().any(|surface| surface.replaces) && !before_settled(plan, milestone);
+        let step = if uncaptured { "before" } else { "launch" };
+        return Ok(Some((step, None)));
     }
     if rows
         .iter()
@@ -335,6 +346,12 @@ fn step(
     if ui && passed && !waived && !recaptured && !visual_passed(plan, milestone, latest) {
         return Ok(Some(("visual", None)));
     }
+    if !surfaces.is_empty()
+        && passed
+        && let Some(step) = look_step(plan, tasks, &refs, milestone, latest)
+    {
+        return Ok(Some((step, None)));
+    }
     if rows.iter().any(|row| row.commit.is_empty()) {
         return Ok(Some(("commit", None)));
     }
@@ -434,6 +451,57 @@ fn visual_ok_since(plan: &PlanStore, milestone: &str, since: Timestamp) -> bool 
             && run.outcome == Some(RunOutcome::Ok)
             && instant(&run.started).is_some_and(|at| at > since)
     })
+}
+
+/// A `before:<milestone>` run that finished `ok` or was skipped. A failed or
+/// abandoned one left the replaced screens uncaptured.
+fn before_settled(plan: &PlanStore, milestone: &str) -> bool {
+    let step = format!("before:{milestone}");
+    plan.runs.iter().any(|run| {
+        run.step == step
+            && match run.state() {
+                RunState::Skipped => true,
+                RunState::Finished => run.outcome == Some(RunOutcome::Ok),
+                _ => false,
+            }
+    })
+}
+
+/// What a milestone with surfaces still owes the user's look once its gate
+/// stands passed; `None` when the commit follows.
+fn look_step(
+    plan: &PlanStore,
+    tasks: &Store,
+    refs: &BTreeSet<&str>,
+    milestone: &str,
+    latest: Option<&GateRound>,
+) -> Option<&'static str> {
+    let Some(look) = plan
+        .looks
+        .iter()
+        .rev()
+        .find(|look| look.milestone == milestone)
+    else {
+        return Some("look");
+    };
+    let looked = instant(&look.at);
+    if look.answer == LookAnswer::Land {
+        let gated = latest.and_then(|run| instant(&run.at));
+        // The rows are read too because a milestone with no gate has no run to
+        // show that one was added since.
+        let stale = looked <= gated || added_after(tasks, refs, &look.at);
+        return stale.then_some("look");
+    }
+    // Stamps hold whole seconds, so a row minted at once can share the look's.
+    let minted = latest_added(tasks, refs, Some(&look_prefix(milestone)));
+    if minted.is_none() || minted < looked {
+        return Some("change");
+    }
+    // Where every surface landed or went back, the user has already chosen.
+    look.surfaces
+        .iter()
+        .any(|surface| surface.answer == SurfaceAnswer::Change)
+        .then_some("look")
 }
 
 /// A `reproduce:<milestone>` run that finished, with any outcome, and started

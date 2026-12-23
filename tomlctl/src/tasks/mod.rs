@@ -1,8 +1,9 @@
 //! `tomlctl tasks` — the per-flow task DAG over `.claude/flows/<slug>/tasks.toml`.
 //!
-//! Leaf layout is one module per verb plus six shared substrates (`schema`,
-//! `slug`, `graph`, `store`, `markdown`, `finding`), with `dispatch` fanning
-//! `TasksOp` out to them, so parallel tasks each own one file.
+//! Leaf layout is one module per verb plus the shared substrates (`schema`,
+//! `surfaces`, `slug`, `graph`, `store`, `markdown`, `finding`), with
+//! `dispatch` fanning `TasksOp` out to them, so parallel tasks each own one
+//! file.
 //!
 //! The store's array is named `items` so the existing `[[items]]` machinery and
 //! `QueryArgs` apply unchanged. Only `needs` and `coupling` edges are stored:
@@ -40,6 +41,9 @@ pub(crate) mod schema;
 // milestone's upstream set, both off the store's own rows.
 pub(crate) mod milestones;
 pub(crate) mod slug;
+
+// `plan surface` writes and prints a milestone's surfaces in this shape.
+pub(crate) mod surfaces;
 
 // `backlog reconcile` joins a flow's links to its row statuses and writes
 // adopted links back through the same locked pipeline the verbs use.

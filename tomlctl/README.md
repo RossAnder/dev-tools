@@ -76,15 +76,24 @@ tomlctl inputs answer <question-id> [--pick <option>]... [--text <text>]   # ans
 tomlctl owners list [--touching <path>]...             # .claude/owners.toml as {path, owners}: which file or directory owns each concern
 tomlctl owners add --json '{"concern":"...","owner":"src/dates.rs"}'   # record an owner, or replace the entry of a concern already recorded; --ndjson takes several
 tomlctl owners remove <id>...                          # take entries out, all or none
-tomlctl plan open|decide|contract|handover|request|run|milestone|check|view|task-check|probes|stage|next|checkpoint|progress|drain|gate|approve|close|drift --slug <s>   # a flow's plan.toml, brief and task-store side tables; `plan open` creates the flow
+tomlctl plan open|decide|contract|handover|request|run|milestone|surface|critique|page|check|view|task-check|probes|stage|next|checkpoint|progress|drain|gate|approve|close|drift --slug <s>   # a flow's plan.toml, brief and task-store side tables; `plan open` creates the flow
 tomlctl plan emit launch-args|gate-list|reproduce-units|lane-check|commit-paths|commit-notes --slug <s> --milestone <id>   # what the execution engine passes on for one milestone, built from the stores; read-only
+tomlctl plan surface set --slug <s> --ndjson <src> [--reason <text>]   # write a milestone's surfaces whole, one {milestone, id, job, states, must_haves, parts, ...} per line; `surface list` prints them in the same shape, `surface remove <id>... --milestone <m>` takes them out
+tomlctl plan critique open|read --slug <s> --milestone <m> --surface <id> --round <round>   # lay out a round of a surface for a blind critic, then join its notes: {against, dull, blockers, refused, keep, next, ...}; `read --partial` takes the notes there are
+tomlctl plan critique score --pairs <dir> --notes <dir>   # how often a critic's notes on the test pairs agree with answers.toml; reads no flow, writes nothing
+tomlctl plan page --slug <s> --milestone <m> --kind directions|finished   # one local HTML file for the user to look at, pictures inside: the drawn directions beside today's screens, or the finished surfaces beside what they replace; prints its path
 tomlctl plan emit schedule --slug <s>                  # each milestone's state and the one /implement runs next
+tomlctl plan emit surface-args --slug <s> --milestone <m> --surface <id> --round <round> --reading <k>   # what a critic is given for one reading of a surface's round; `--pair <dir> --reading <k> --out <dir>` for a test pair
 tomlctl gate run --run-dir <dir> --id <id> --timeout-s <n> -- <cmd>...   # one gate command in a named job or session
 tomlctl gate run-list --run-dir <dir> [--resume]       # every command of the run directory's list.toml, in tier order, with retries and narrow reruns
 tomlctl gate extract --log <path> [--runner <id>]      # a gate log's summary and failed ids; `gate rerun` fills a rerun template with them
 tomlctl gate reap --run-dir <dir> [--lock <path>]...
 tomlctl gate base add|remove --at <dir>
 tomlctl capture check --dir <dir> [--state <name>]... [--must-fit <name>]... [--against <dir>]   # judge a UI capture directory: {ok, states, faults, breaks, evidence}, plus unchanged with --against; exits 1 on a fault or a break, writes nothing
+tomlctl design show [--path <path>]...                 # .claude/design.toml as {declared, grade, area, reason, declaration}: how settled the design is, for the project or for the area the paths fall in
+tomlctl design passages [--core] [--outline] [--opens <text>]...   # passages of the design documents: those `core` names, those opening with the given words, or a list of all by name; at least one flag
+tomlctl design looks [--path <path>]...                # literal colours, sizes and radii written outside the token and part files; a report, exits 0 whatever it finds
+tomlctl design check                                   # {ok, declared, problems, warnings}; exits 1 when a declared document, token file or passage is not there, an area's glob matches nothing, or the table of parts and the part files disagree
 tomlctl review run start --slug <s> --command review --family code --depth standard --base <rev> [--head <rev>] [--set-json scope=<json>]   # mint U<n>, validate the lens catalogue, create the run directory
 tomlctl review run update <U> --slug <s> --set-json waivers=<json>   # patch signals, waivers, audit, agents or baselines (--set / --set-file also)
 tomlctl review survey --slug <s> --run <U>             # record the vocabulary's detector signals with their roots
@@ -296,11 +305,13 @@ downstream flow-command templates can feature-gate at boot without parsing
                "agents_guard", "owners", "finding_owner",
                "plan_spec_no_precedent", "review_flow_at", "review_flow_base",
                "survey_test_lines", "launch_conflicts", "tasks_owner_notes",
-               "plan_next_duplicates", "capture_check"],
+               "plan_next_duplicates", "capture_check", "design_home",
+               "plan_surfaces", "plan_run_look", "plan_critique",
+               "plan_page"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "capabilities", "flow", "json",
                   "backlog", "tasks", "agents", "inputs", "owners",
-                  "sweep", "review", "plan", "gate", "capture"],
+                  "sweep", "review", "plan", "gate", "capture", "design"],
   "global_flags": {
     "--error-format": {"type": "enum", "required": false, "default": "text", "values": ["text","json"], "repeatable": false},
     "--select":       {"type": "string", "required": false, "repeatable": false},
@@ -584,3 +595,8 @@ Feature meanings:
 | `tasks_owner_notes` | `tasks update` stamping a done row's commit records an owner for each file noted `(owns: <concern>)` |
 | `plan_next_duplicates` | `plan next` names the step `duplicates` once, before the first gate run of a milestone of more than one task, until a `duplicates:<id>` run is finished or skipped |
 | `capture_check` | `capture check --dir <DIR>` judges what a UI capture command wrote: `faults` of the capture, `breaks` of the screen and `evidence` that blocks nothing, exiting 1 on a fault or a break; `--state` names the states that must be there and `--must-fit` those that must fit their window; `--against <DIR>` names an earlier capture and adds `unchanged` to the report |
+| `design_home` | `design show [--path <PATH>]...` prints the project's `.claude/design.toml` with the grade that holds for the paths, or `{"declared": false}`; `design passages` prints passages of its documents and `design looks` lists the looks written outside its tokens; `design check` exits 1 when something it names, a passage included, is not there, or the table of parts does not match the part files |
+| `plan_surfaces` | a milestone may hold its surfaces as `[[milestones.surfaces]]`, written by `plan surface set` and `remove` and printed by `plan surface list`, in place of `ui_states`; a row's spec may name the one it builds as `surface`. A binary without this drops both at its next write |
+| `plan_run_look` | `plan run look` records what the user said of a milestone's finished surfaces as a `[[look]]` in the plan store, and a run note's block may list `new_patterns`, which a binary without this reads as malformed |
+| `plan_critique` | `plan critique open` lays out a surface's round for a critic who is not told which candidate is new, `plan critique read` joins its notes into what blocks, which build to keep and what to do next, and `plan critique score` counts a critic's notes on the stored test pairs against their answers |
+| `plan_page` | `plan page --kind directions` or `finished` writes `.implement-runs/<slug>/pages/<milestone>-<kind>.html`, one file that loads nothing, showing a milestone's drawn directions beside today's screens or its finished surfaces beside what they replace |

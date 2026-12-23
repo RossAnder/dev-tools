@@ -718,6 +718,7 @@ fn empty_spec(r#ref: String) -> TaskSpec {
         design: Vec::new(),
         precedent: Vec::new(),
         executor: String::new(),
+        surface: String::new(),
     }
 }
 
@@ -789,6 +790,7 @@ fn spec_moves(before: &TaskSpec, after: &TaskSpec) -> Vec<Move> {
         design,
         precedent,
         executor,
+        surface,
     } = before;
     let mut moves = Vec::new();
     let mut note = |field, old: String, new: String| {
@@ -828,6 +830,7 @@ fn spec_moves(before: &TaskSpec, after: &TaskSpec) -> Vec<Move> {
         json!(after.precedent).to_string(),
     );
     note("spec.executor", executor.clone(), after.executor.clone());
+    note("spec.surface", surface.clone(), after.surface.clone());
     moves
 }
 
@@ -1419,6 +1422,8 @@ pub(crate) const REVIEW_ROW_FIELDS: [&str; 7] = [
     "needs",
 ];
 
+/// `surface` is absent: the plan digest holds a key per row for each of these,
+/// so adding one marks every row of an already reviewed plan as changed.
 pub(crate) const REVIEW_SPEC_FIELDS: [&str; 8] = [
     "accept",
     "constraints",

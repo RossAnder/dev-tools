@@ -5,7 +5,8 @@ add` (a new `[[milestones]]` row), `plan milestone update` (a change to one) and
 (one no longer wanted), with the gates,
 gate metadata, base-tree declarations, ordering, UI states, deferral and the success criteria each milestone serves. Each
 takes the required `--slug` and the write bundle described in [plan.md](plan.md), which also holds
-every other `plan` verb and the check classes that read these keys. Where the keys sit in
+every other `plan` verb and the check classes that read these keys. A milestone's surfaces are
+[plan-surface.md](plan-surface.md)'s. Where the keys sit in
 `tasks.toml` is [tasks-store.md](tasks-store.md).
 
 ## Contents
@@ -57,7 +58,8 @@ Changes a milestone stored in `[[milestones]]`. An unknown id is `kind=not_found
 after, UI states, controls or descriptions, serves, support, deferral or elaboration is refused, as is any change to a dropped milestone. On an audited store it needs
 `--reason`, and appends one `[[changes]]` row per changed field with `ref = "milestone:<id>"`,
 `field` being `goal` or the stored key the flag sets, such as `base_overlays` or `defer_reason`. A
-list field's `old` and `new` are compact JSON, such as `["a","b"]`.
+list field's `old` and `new` are compact JSON, such as `["a","b"]`. `--ui-state`, `--ui-control` and
+`--ui-describe` are refused on a milestone holding [surfaces](plan-surface.md#a-surface).
 
 ```bash
 tomlctl plan milestone update --slug <slug> --id <id> [--goal '<text>'] [--gate '<command>']... [--external-gate '<command>']... [--clear-gate] [--gate-probe '<gate> :: <probe>']... [--gate-rerun '<gate> :: <template>']... [--gate-lock '<gate> :: <path>']... [--base-link <path>]... [--base-copy <path>]... [--base-overlay <path>]... [--base-cleanup '<command>'] [--baseline-gate '<command>']... [--baseline-proof '<gate> :: <verdict>']... [--ui yes|no] [--after <id>]... [--clear-after] [--ui-state <name>]... [--ui-control <name>]... [--ui-describe '<name> :: <text>']... [--clear-ui] [--serves <ids>] [--support '<text>'] [--defer] [--elaborated] [--reason '<text>']

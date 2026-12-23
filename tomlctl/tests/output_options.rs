@@ -45,6 +45,12 @@ const GATE_IDS: &str = "gate.ids";
 /// A capture directory `capture check` passes: one grid and no `capture.json`,
 /// whose absence is a line of evidence.
 const CAPTURE_DIR: &str = "capture-out";
+/// A test pair `plan emit surface-args` reads without a flow.
+const TEST_PAIR: &str = "pairs/07";
+/// What a critic wrote of a surface or a pair, by the letters it was shown.
+const CRITIC_NOTE: &str = "It reads well.\n\n```toml ui-critique\nbetter = \"a\"\norder = [\"a\"]\n\n[[candidate]]\nletter = \"a\"\ndull = false\nparticular = \"none\"\nbolder = \"\"\n```\n";
+/// A design home `design check` passes with or without git: it has no glob.
+const DESIGN_HOME: &str = "document = \"docs/DESIGN.md\"\ngrade = \"forming\"\ngraded_on = 2026-01-31\nreason = \"half looked at\"\n";
 
 /// A ledger fixture for the generic readers and writers.
 const LEDGER_FIXTURE: &str = r#"schema_version = 1
@@ -359,6 +365,10 @@ const REQUEST_PAYLOAD: &str = r#"{"paths":[{"path":"src/new.rs","why":"a caller 
 /// A flow whose milestone `A` declares the UI state `list-full`, which is what
 /// `plan run visual --accept` checks a payload's states against.
 const VISUAL_SLUG: &str = "visual-accept";
+/// A flow whose milestone `A` holds the surface `guard-panel`.
+const SURFACE_SLUG: &str = "surface-fixture";
+const SURFACE_ROW: &str = r#"{"milestone":"A","id":"guard-panel","job":"see whether the guard holds","states":[{"name":"held","shows":"a guard"}]}"#;
+const LOOK_PAYLOAD: &str = r#"{"answer":"land","why":"land it","surfaces":[{"id":"guard-panel","answer":"land","blockers":[]}]}"#;
 const PROBE_CAPTURE: &str = "probe-capture.tsv";
 const PLAN_FILE: &str = "src/plan.rs";
 
@@ -798,6 +808,10 @@ fn cases() -> Vec<Case> {
         )
         .git(),
         read(&["capture", "check", "--dir", CAPTURE_DIR], One, "ok"),
+        read(&["design", "show", "--path", "ui/a.css"], One, "grade"),
+        read(&["design", "check"], One, "ok"),
+        read(&["design", "passages", "--opens", "Look"], One, "passages"),
+        read(&["design", "looks"], Field("looks"), "kind").git(),
         write(&["gate", "reap", "--run-dir", GATE_RUN_DIR], "reaped"),
         write(&["gate", "run-list", "--run-dir", GATE_LIST_DIR], "counts"),
         // `extract` writes its `.ids` and `.passed` files beside the log.
@@ -1221,6 +1235,22 @@ fn cases() -> Vec<Case> {
         write(
             &[
                 "plan",
+                "run",
+                "look",
+                "--slug",
+                SURFACE_SLUG,
+                "--milestone",
+                "A",
+                "--json",
+                "-",
+            ],
+            "id",
+        )
+        .rows("surfaces")
+        .stdin(LOOK_PAYLOAD),
+        write(
+            &[
+                "plan",
                 "milestone",
                 "add",
                 "--slug",
@@ -1259,6 +1289,97 @@ fn cases() -> Vec<Case> {
                 "fixture",
             ],
             "id",
+        ),
+        write(
+            &[
+                "plan",
+                "surface",
+                "set",
+                "--slug",
+                PLAN_SLUG,
+                "--ndjson",
+                "-",
+            ],
+            "id",
+        )
+        .rows("surfaces")
+        .stdin(SURFACE_ROW),
+        read(
+            &["plan", "surface", "list", "--slug", SURFACE_SLUG],
+            Top,
+            "id",
+        ),
+        write(
+            &[
+                "plan",
+                "surface",
+                "remove",
+                "guard-panel",
+                "--slug",
+                SURFACE_SLUG,
+                "--milestone",
+                "A",
+            ],
+            "removed",
+        ),
+        write(
+            &[
+                "plan",
+                "critique",
+                "open",
+                "--slug",
+                SURFACE_SLUG,
+                "--milestone",
+                "A",
+                "--surface",
+                "guard-panel",
+                "--round",
+                "1",
+            ],
+            "args",
+        )
+        .rows("readings"),
+        write(
+            &[
+                "plan",
+                "critique",
+                "read",
+                "--slug",
+                SURFACE_SLUG,
+                "--milestone",
+                "A",
+                "--surface",
+                "guard-panel",
+                "--round",
+                "1",
+            ],
+            "next",
+        ),
+        read(
+            &[
+                "plan",
+                "critique",
+                "score",
+                "--pairs",
+                "pairs",
+                "--notes",
+                "critic-notes",
+            ],
+            Field("pairs"),
+            "pair",
+        ),
+        write(
+            &[
+                "plan",
+                "page",
+                "--slug",
+                SURFACE_SLUG,
+                "--milestone",
+                "A",
+                "--kind",
+                "finished",
+            ],
+            "path",
         ),
         read(
             &["plan", "check", "--slug", PLAN_SLUG],
@@ -1403,6 +1524,21 @@ fn cases() -> Vec<Case> {
             &["plan", "emit", "schedule", "--slug", PLAN_SLUG],
             One,
             "pick",
+        ),
+        read(
+            &[
+                "plan",
+                "emit",
+                "surface-args",
+                "--pair",
+                TEST_PAIR,
+                "--reading",
+                "1",
+                "--out",
+                "critic-notes",
+            ],
+            One,
+            "candidates",
         ),
         read(
             &[
@@ -1678,6 +1814,46 @@ fn visual_flow(root: &Path) {
     );
 }
 
+fn surface_flow(root: &Path) {
+    open_plan(root, SURFACE_SLUG);
+    setup(
+        root,
+        &[
+            "plan",
+            "surface",
+            "set",
+            "--slug",
+            SURFACE_SLUG,
+            "--ndjson",
+            "-",
+        ],
+        SURFACE_ROW,
+    );
+    for folder in ["round-1", "final"] {
+        let dir = format!(".implement-runs/{SURFACE_SLUG}/ui/A/guard-panel/{folder}");
+        put(root, &format!("{dir}/held.txt"), "a row\n");
+    }
+    setup(
+        root,
+        &[
+            "plan",
+            "critique",
+            "open",
+            "--slug",
+            SURFACE_SLUG,
+            "--milestone",
+            "A",
+            "--surface",
+            "guard-panel",
+            "--round",
+            "1",
+        ],
+        "",
+    );
+    let note = format!("docs/flows/{SURFACE_SLUG}/notes/run/ui-A-guard-panel-1-1.md");
+    put(root, &note, CRITIC_NOTE);
+}
+
 /// The three flows `plan request` leaves read, each reaching its state
 /// through the verbs.
 fn request_flows(root: &Path) {
@@ -1731,6 +1907,7 @@ fn close_flow(root: &Path) {
 fn plan_flows(root: &Path) {
     request_flows(root);
     visual_flow(root);
+    surface_flow(root);
     close_flow(root);
     open_plan(root, PLAN_SLUG);
     open_plan(root, READY_SLUG);
@@ -1796,6 +1973,22 @@ fn fixture() -> Fixture {
     put(&root, GATE_LOG, GATE_LOG_TEXT);
     put(&root, GATE_IDS, "a::b\n");
     put(&root, &format!("{CAPTURE_DIR}/list-01.txt"), "a row\n");
+    put(
+        &root,
+        &format!("{TEST_PAIR}/brief.toml"),
+        "job = \"read a row\"\ngrade = \"forming\"\nstates = [{ name = \"list-01\", shows = \"a row\" }]\n",
+    );
+    for side in ["one", "two"] {
+        put(&root, &format!("{TEST_PAIR}/{side}/list-01.txt"), "a row\n");
+    }
+    put(
+        &root,
+        "pairs/answers.toml",
+        "[[answer]]\npair = \"07\"\nbetter = \"none\"\n",
+    );
+    put(&root, "docs/DESIGN.md", "# Look\n");
+    put(&root, ".claude/design.toml", DESIGN_HOME);
+    put(&root, "ui/a.css", "a { color: #fff; gap: 4px; }\n");
     put(
         &root,
         &format!("{GATE_LIST_DIR}/list.toml"),

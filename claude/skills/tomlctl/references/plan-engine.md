@@ -22,6 +22,7 @@ approved plan stands, and `plan checkpoint` are in [plan-next.md](plan-next.md).
 - [`plan emit lane-check`](#plan-emit-lane-check)
 - [`plan emit commit-paths`](#plan-emit-commit-paths)
 - [`plan emit commit-notes`](#plan-emit-commit-notes)
+- [`plan emit surface-args`](#plan-emit-surface-args)
 
 ## `plan stage`
 
@@ -94,7 +95,7 @@ local, so approval commit <commit> never held it`.
 ## `plan emit`
 
 Read-only leaves that build what the execution engine passes on from the stores, or check a
-run against them. Each but `schedule` takes `--milestone <id>`, refuses an id the task store does not declare,
+run against them. Each but `schedule` and `surface-args --pair` takes `--milestone <id>`, refuses an id the task store does not declare,
 prints one JSON object and runs no stored command. None writes anything, save `gate-list --run-dir`, which
 writes the [run directory](#run-directories) `tomlctl gate run-list` executes.
 
@@ -110,6 +111,8 @@ tomlctl plan emit lane-check --slug <slug> --milestone <id> [--preflight]
 tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for <commit>
 tomlctl plan emit commit-notes --slug <slug> --milestone <id>
 tomlctl plan emit schedule --slug <slug>
+tomlctl plan emit surface-args --slug <slug> --milestone <id> --surface <id> --round <round> --reading <k>
+tomlctl plan emit surface-args --pair <dir> --reading <k> --out <dir>
 ```
 
 ## `plan emit schedule`
@@ -472,6 +475,38 @@ milestone in store order. A flow with no `plan.toml` lists every row with empty 
 | `id`, `title` | The row's id and title in the task store. |
 | `summary` | The newest attempt's summary; `""` for a row no attempt records. |
 | `not_run` | The `command` of each check the newest attempt records as `not-run`, in note order; `[]` when every check ran or no attempt is recorded. A check stores only its command and result, so why it did not run stays in the run note. |
+
+## `plan emit surface-args`
+
+The one object a critic is given for one reading of a [surface](plan-surface.md#a-surface)'s round, or
+with `--pair` for one reading of a test pair, which reads no flow and no store. It names neither which
+candidate is new nor the picked direction, nor why the builder chose a part.
+
+| Flag | Value | Meaning | Default |
+|---|---|---|---|
+| `--slug`, `--milestone`, `--surface` | ids | The surface judged. | required without `--pair`, refused with it |
+| `--round` | `directions` \| `1` \| `2` \| `after-<n>` \| `change-<n>` | The round judged. | required without `--pair`, refused with it |
+| `--reading` | 1 or more | Which reading of the round. A pair has two, and the second swaps its sides. | required |
+| `--pair` | directory | The pair's folder, under a `pairs/` folder, holding `brief.toml`, `one/` and `two/`. Needs `--out`. | none |
+| `--out` | directory | Where the note on a pair goes. Needs `--pair`. | none |
+
+Both forms print the same keys:
+
+| Key | Holds |
+|---|---|
+| `job` | What a person does on the surface. |
+| `grade` | `placeholder`, `forming` or `settled`: the area's where one holds, else the project's; `null` with no `.claude/design.toml`. An area holds by the surface's `paths`, or, when none does, by one of the surface's `passages` standing in one of the area's. |
+| `passages[]` | `name`, the whole `text`, and `firm`, `true` for a passage that blocks at every grade. The `core` passages, those headed Character and Liked and disliked, the area's, the surface's own, then the `firm` ones, each once. |
+| `outline` | The document's other passages, as [`design passages --outline`](design.md#design-passages) prints them; `[]` under `placeholder` and for a pair. |
+| `must_haves[]` | `text` and `by`, the user's first. |
+| `states[]` | `name` as captured, `shows`, `size`, `theme`, `must_fit`. A state no candidate's folder holds a picture or grid of is left out. |
+| `shared_parts` | The document's "Choosing a part": `rows[]` of `job`, `parts`, `not_for`, `use_instead`, and `internal`. |
+| `candidates[]` | `letter` and `dir`, one per folder the reading holds, `a` to `d`. |
+| `note` | The path the critic writes its note to: `docs/flows/<slug>/notes/run/ui-<milestone>-<surface>-<round>-<k>.md`, or `<out>/<pair>-<k>.md` with `<pair>` the folder's path below `pairs/`. |
+
+A reading with no folder laid out, or an unknown surface, is `kind=not_found`. A round of another name,
+a reading that holds none of the surface's states, or a design home naming a passage that is not there
+once is refused.
 
 ## `plan drift`
 

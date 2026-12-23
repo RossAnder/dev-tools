@@ -149,6 +149,19 @@ document.documentElement.setAttribute('data-drive', document.getElementById('pic
   [ -z "$left" ] || fail "--drive left files behind: $left"
 }
 
+# The page `tomlctl plan page` writes, stored as an example: a click opens a picture at its full size,
+# a second closes it, and the text has a colour of its own in the light and the dark setting.
+test_plan_page() {
+  local out
+  # The renderer writes its working copies beside the page.
+  mkdir -p "$tmp/plan-page"
+  cp "$SCRIPT_DIR/drive/plan-page.html" "$tmp/plan-page/" || { fail "no example page to drive"; return; }
+  out=$(bash "$RENDER" --drive "$SCRIPT_DIR/drive/plan-page.js" "$tmp/plan-page/plan-page.html" 2>"$tmp/plan-page.log")
+  [ "$out" = $'full size\nclosed\ntwo colours\nlight dark' ] && return
+  fail "the example of plan page does not answer as it should: '$out'"
+  cat "$tmp/plan-page.log" >&2
+}
+
 test_qml() {
   local runner dir="$SCRIPT_DIR/faults/qml" files
   if [ "${UI_CAPTURE_SKIP_QML:-}" = 1 ]; then
@@ -175,5 +188,6 @@ test_qml
 test_web
 test_two_states
 test_drive
+test_plan_page
 [ "$failed" -eq 0 ] || exit 1
 echo "self-test: pass"

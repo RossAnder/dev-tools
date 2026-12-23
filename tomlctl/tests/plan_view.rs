@@ -1437,3 +1437,147 @@ fn owner_lines_name_a_malformed_store_without_failing_the_view() {
         "{worker}"
     );
 }
+
+const SURFACE: &str = r#"
+[[milestones.surfaces]]
+id = "library"
+job = "find one book among many"
+replaces = true
+paths = ["web/library/**"]
+direction = "docs/shelf.png"
+patch = "runs/shelf.patch"
+passages = ["Tables"]
+states = [
+    { name = "library-02", shows = "four hundred books", size = "1280x800", theme = "light", must_fit = true },
+    { name = "library-02", shows = "the same at night", theme = "dark" },
+]
+must_haves = [
+    { text = "a count of the books", by = "drafter" },
+    { text = "the title stays readable", by = "user" },
+]
+parts = [{ use = "choose a filter", part = "SegmentedControl", how = "reused", why = "named for this|use" }]
+"#;
+
+const DESIGN_HOME: &str = r#"document = "docs/DESIGN.md"
+grade = "settled"
+graded_on = 2026-01-31
+reason = "looked at twice"
+core = ["Look"]
+firm = ["Nothing scrolls sideways"]
+
+[[area]]
+name = "shelves"
+grade = "forming"
+paths = ["web/library/**"]
+passages = ["Shelves"]
+reason = "still open"
+"#;
+
+const DESIGN_DOCUMENT: &str = "## Look\nLook-marker.\n\n## Layout\nLayout-marker.\n\n\
+    **Nothing scrolls sideways.** Firm-marker.\n\n## Tables\nTables-marker.\n\n\
+    ## Shelves\nShelves-marker.\n\n## Character\nCharacter-marker.\n\n\
+    ## Liked and disliked\nLiked-marker.\n\n## Open questions\nOpen-marker.\n";
+
+/// The standard flow, its first row building the surface `library`.
+fn surface_flow(changes: &str) -> Flow {
+    let tasks = TASKS
+        .replacen(
+            "executor = \"deep\"\n",
+            "executor = \"deep\"\nsurface = \"library\"\n",
+            1,
+        )
+        .replacen(
+            "gates = [\"cargo test gate-marker\"]\nelaboration = \"upfront\"\ndefer_reason = \"\"\n",
+            &format!(
+                "gates = [\"cargo test gate-marker\"]\nelaboration = \"upfront\"\ndefer_reason = \"\"\n{SURFACE}"
+            ),
+            1,
+        );
+    let flow = Flow::seeded(
+        Some(&format!("{tasks}{changes}")),
+        PLAN,
+        Some(BRIEF.as_bytes()),
+    );
+    fs::write(flow.root.join(".claude/design.toml"), DESIGN_HOME).expect("design.toml");
+    fs::write(flow.root.join("docs/DESIGN.md"), DESIGN_DOCUMENT).expect("the document");
+    fs::write(
+        flow.root.join(".claude/ui-capture.toml"),
+        "command = \"bun run shots\"\nthemes = [\"light\", \"dark\"]\n",
+    )
+    .expect("ui-capture.toml");
+    flow
+}
+
+fn worker_of(flow: &Flow, task: &str) -> String {
+    flow.view(&["--for", "worker", "--task", task])
+}
+
+#[test]
+fn surface_section_gives_the_builder_all_it_has_to_keep() {
+    let worker = worker_of(&surface_flow(""), "1");
+    for line in [
+        "**Job:** find one book among many\n",
+        "**Grade:** forming in the area shelves: still open\n",
+        "- `library-02`: four hundred books (1280x800, theme light, must fit its window)\n",
+        "- `library-02+dark`: the same at night (theme dark)\n",
+        "- the title stays readable (the user's)\n- a count of the books (the drafter's, which blocks nothing)\n",
+        "| choose a filter | SegmentedControl | reused | named for this\\|use |\n",
+        "`docs/shelf.png`",
+        "`runs/shelf.patch`",
+        "**Capture command:** `bun run shots`\n",
+        "- `.implement-runs/plan-view/ui/A/library/before`: ",
+        "- `.implement-runs/plan-view/ui/A/library/round-1`: ",
+        "- `.implement-runs/plan-view/ui/A/library/round-2`: ",
+        "Look-marker.",
+        "Firm-marker.",
+        "Tables-marker.",
+        "Shelves-marker.",
+        "Character-marker.",
+        "Liked-marker.",
+        "- `docs/DESIGN.md`: Layout; Open questions\n",
+        "firm: it blocks at every grade)",
+    ] {
+        assert!(worker.contains(line), "{line}\n{worker}");
+    }
+    for absent in ["Layout-marker.", "Open-marker.", "round-change"] {
+        assert!(!worker.contains(absent), "{absent}\n{worker}");
+    }
+}
+
+#[test]
+fn surface_section_is_absent_for_a_row_that_builds_none() {
+    let with = surface_flow("");
+    let without = Flow::standard();
+    assert_eq!(worker_of(&with, "2"), worker_of(&without, "2"));
+    assert!(!worker_of(&without, "1").contains("## Surface"));
+}
+
+#[test]
+fn surface_row_minted_by_a_change_opens_that_changes_round_alone() {
+    let change = "\n[[changes]]\nat = 2026-11-06T10:00:00Z\nref = \"add-guard\"\nfield = \"*\"\n\
+                  old = \"\"\nnew = \"Add guard\"\nactor = \"implement\"\n\
+                  reason = \"look A round 2: the shelf is too dark\"\n";
+    let worker = worker_of(&surface_flow(change), "1");
+    assert!(worker.contains("library/round-change-2`: "), "{worker}");
+    assert!(worker.contains("library/final`: "), "{worker}");
+    for absent in ["library/round-1`", "library/round-2`"] {
+        assert!(!worker.contains(absent), "{absent}\n{worker}");
+    }
+}
+
+#[test]
+fn surface_section_names_a_problem_without_failing_the_view() {
+    let flow = surface_flow("");
+    fs::write(flow.root.join(".claude/design.toml"), "grade = 3\n").expect("design.toml");
+    fs::write(flow.root.join(".claude/ui-capture.toml"), "command = 3\n").expect("config");
+    let worker = worker_of(&flow, "1");
+    assert!(worker.contains("**Grade:** unknown: "), "{worker}");
+    assert!(
+        worker.contains("**Capture command:** unknown: "),
+        "{worker}"
+    );
+    assert!(worker.contains("the title stays readable"), "{worker}");
+
+    fs::remove_file(flow.root.join(".claude/design.toml")).expect("removed");
+    assert!(worker_of(&flow, "1").contains("**Grade:** none, since"));
+}

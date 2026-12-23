@@ -5,11 +5,13 @@
 use anyhow::Result;
 
 use super::{
-    approve, check, checkpoint, close, drift, drop, emit, gate, milestone, next, open, probes,
-    progress, records, request, run_notes, run_report, run_visual, stage, task_check, view,
+    approve, check, checkpoint, close, critique, drift, drop, emit, gate, milestone, next, open,
+    page, probes, progress, records, request, run_look, run_notes, run_report, run_visual, stage,
+    surface, task_check, view,
 };
 use crate::cli::{
     PlanHandoverOp, PlanMilestoneOp, PlanOp, PlanRequestOp, PlanRunAbandonArgs, PlanRunOp,
+    PlanSurfaceOp,
 };
 
 pub(crate) fn dispatch(op: PlanOp) -> Result<()> {
@@ -42,12 +44,20 @@ pub(crate) fn dispatch(op: PlanOp) -> Result<()> {
             PlanRunOp::Gate(args) => gate::record::run(args),
             PlanRunOp::Report(args) => run_report::run(args),
             PlanRunOp::Visual(args) => run_visual::run(args),
+            PlanRunOp::Look(args) => run_look::run(args),
         },
         PlanOp::Milestone { op } => match op {
             PlanMilestoneOp::Add(args) => milestone::add(args),
             PlanMilestoneOp::Update(args) => milestone::update(args),
             PlanMilestoneOp::Drop(args) => drop::run(args),
         },
+        PlanOp::Surface { op } => match op {
+            PlanSurfaceOp::Set(args) => surface::set(args),
+            PlanSurfaceOp::List(args) => surface::list(args),
+            PlanSurfaceOp::Remove(args) => surface::remove(args),
+        },
+        PlanOp::Critique { op } => critique::dispatch(op),
+        PlanOp::Page(args) => page::run(args),
         PlanOp::Check(args) => check::run(args),
         PlanOp::View(args) => view::run(args),
         PlanOp::TaskCheck(args) => task_check::run(args),

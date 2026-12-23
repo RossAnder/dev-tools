@@ -206,8 +206,9 @@ pub(crate) fn show(store: &Store, id: u32, parts: &[ShowPart]) -> Result<JsonVal
     Ok(JsonValue::Object(out))
 }
 
+/// `surface` is printed only when set.
 fn spec_json(spec: &TaskSpec) -> JsonValue {
-    json!({
+    let mut out = json!({
         "ref": spec.r#ref,
         "outcome": spec.outcome,
         "constraints": spec.constraints,
@@ -217,7 +218,11 @@ fn spec_json(spec: &TaskSpec) -> JsonValue {
         "design": spec.design,
         "precedent": spec.precedent,
         "executor": spec.executor,
-    })
+    });
+    if !spec.surface.is_empty() {
+        out["surface"] = json!(spec.surface);
+    }
+    out
 }
 
 pub(super) fn accept_json(entries: &[Accept]) -> JsonValue {
@@ -566,6 +571,7 @@ mod tests {
             design: Vec::new(),
             precedent: Vec::new(),
             executor: "lite".to_string(),
+            surface: String::new(),
         }];
 
         let out = show(&store, 12, &[ShowPart::Spec]).expect("task 12 shows");

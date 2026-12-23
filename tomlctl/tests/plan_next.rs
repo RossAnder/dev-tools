@@ -774,6 +774,215 @@ fn a_done_visual_fix_round_gives_visual_then_one_closing_gate() {
     assert_step(&flow.next(), "commit", None);
 }
 
+/// Milestone A holding `library`, which replaces a screen, and `loans`, which
+/// is new.
+fn surface_tasks(items: Vec<Value>, changes: Value) -> Value {
+    let mut doc = tasks(items, json!({ "changes": changes }));
+    doc["milestones"][0]["surfaces"] = json!([
+        { "id": "library", "job": "find one book", "replaces": true },
+        { "id": "loans", "job": "see what is due" },
+    ]);
+    doc
+}
+
+/// An approved plan holding `extra`, stamped for a store with looks.
+fn surface_plan(extra: Value) -> Value {
+    let mut doc = approved(extra);
+    doc["schema_version"] = json!(11);
+    doc
+}
+
+fn before_run(outcome: &str) -> Value {
+    json!({
+        "step": "before:A",
+        "run_id": "agent-1",
+        "started": "2026-11-06T09:00:00Z",
+        "finished": "2026-11-06T09:10:00Z",
+        "outcome": outcome,
+    })
+}
+
+fn look(at: &str, library: &str, loans: &str) -> Value {
+    let whole = if [library, loans] == ["land", "land"] {
+        "land"
+    } else {
+        "change"
+    };
+    json!({
+        "milestone": MILESTONE,
+        "at": at,
+        "answer": whole,
+        "why": "as I said",
+        "surfaces": [
+            { "id": "library", "answer": library },
+            { "id": "loans", "answer": loans },
+        ],
+    })
+}
+
+/// The add entry of row 2, minted for a look.
+fn look_row(at: &str, round: u32) -> Value {
+    json!({
+        "at": at, "ref": "row-2", "field": "*", "old": "", "new": "row-2",
+        "actor": "orchestrator", "reason": format!("look A round {round}: what the user asked for"),
+    })
+}
+
+#[test]
+fn surface_step_before_holds_until_its_run_is_ok_or_skipped() {
+    let flow = Flow::new();
+    let doc = surface_tasks(vec![row(1, "pending")], json!([]));
+    flow.tasks(&doc);
+    flow.plan(&surface_plan(json!({})));
+    assert_step(&flow.next(), "before", None);
+
+    for outcome in ["failed", "errors", "abandoned"] {
+        flow.plan(&surface_plan(json!({ "run": [before_run(outcome)] })));
+        assert_step(&flow.next(), "before", None);
+    }
+
+    let mut open = before_run("ok");
+    open.as_object_mut().unwrap().remove("finished");
+    open.as_object_mut().unwrap().remove("outcome");
+    let mut other = before_run("ok");
+    other["step"] = json!("before:B");
+    for run in [open, other] {
+        flow.plan(&surface_plan(json!({ "run": [run] })));
+        assert_step(&flow.next(), "before", None);
+    }
+
+    let skipped = json!({
+        "step": "before:A",
+        "started": "2026-11-06T09:00:00Z",
+        "skip_reason": "the screen does not start today",
+    });
+    for run in [before_run("ok"), skipped] {
+        flow.plan(&surface_plan(json!({ "run": [before_run("failed"), run] })));
+        assert_step(&flow.next(), "launch", None);
+    }
+
+    let mut new_only = doc;
+    new_only["milestones"][0]["surfaces"][0]["replaces"] = json!(false);
+    flow.tasks(&new_only);
+    flow.plan(&surface_plan(json!({})));
+    assert_step(&flow.next(), "launch", None);
+}
+
+#[test]
+fn surface_step_look_follows_the_gate_and_a_landing_newer_than_it_the_commit() {
+    let flow = Flow::new();
+    flow.tasks(&surface_tasks(vec![row(1, "done")], json!([])));
+    let first = gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z");
+    let landed = look("2026-11-06T12:30:00Z", "land", "land");
+
+    flow.plan(&surface_plan(json!({})));
+    assert_step(&flow.next(), "gate", None);
+    flow.plan(&surface_plan(json!({ "gate_round": [first.clone()] })));
+    assert_step(&flow.next(), "look", None);
+
+    let mut elsewhere = landed.clone();
+    elsewhere["milestone"] = json!("B");
+    flow.plan(&surface_plan(
+        json!({ "gate_round": [first.clone()], "look": [elsewhere] }),
+    ));
+    assert_step(&flow.next(), "look", None);
+
+    flow.plan(&surface_plan(
+        json!({ "gate_round": [first.clone()], "look": [landed.clone()] }),
+    ));
+    assert_step(&flow.next(), "commit", None);
+
+    let again = gate_run(0, 2, "full", "pass", "2026-11-06T13:00:00Z");
+    flow.plan(&surface_plan(
+        json!({ "gate_round": [first, again], "look": [landed] }),
+    ));
+    assert_step(&flow.next(), "look", None);
+}
+
+#[test]
+fn surface_step_change_mints_rows_that_lead_back_to_the_look() {
+    let flow = Flow::new();
+    let first = gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z");
+    let asked = look("2026-11-06T12:30:00Z", "land", "change");
+    let before = before_run("ok");
+    let plan = |gates: Value, looks: Value| {
+        flow.plan(&surface_plan(
+            json!({ "run": [before], "gate_round": gates, "look": looks }),
+        ));
+    };
+    plan(json!([first]), json!([asked]));
+    flow.tasks(&surface_tasks(vec![row(1, "done")], json!([])));
+    assert_step(&flow.next(), "change", None);
+
+    // The same second as the look: the stamps hold no finer time.
+    let minted = json!([look_row("2026-11-06T12:30:00Z", 1)]);
+    flow.tasks(&surface_tasks(
+        vec![row(1, "done"), row(2, "pending")],
+        minted.clone(),
+    ));
+    assert_step(&flow.next(), "launch", None);
+    flow.tasks(&surface_tasks(vec![row(1, "done"), row(2, "done")], minted));
+    assert_step(&flow.next(), "gate", None);
+
+    let second = gate_run(0, 2, "full", "pass", "2026-11-06T13:00:00Z");
+    plan(json!([first, second]), json!([asked]));
+    assert_step(&flow.next(), "look", None);
+
+    // A row minted for the first change does not answer the second.
+    let asked_again = look("2026-11-06T13:30:00Z", "land", "change");
+    plan(json!([first, second]), json!([asked, asked_again]));
+    assert_step(&flow.next(), "change", None);
+
+    let landed = look("2026-11-06T13:30:00Z", "land", "land");
+    plan(json!([first, second]), json!([asked, landed]));
+    assert_step(&flow.next(), "commit", None);
+}
+
+#[test]
+fn surface_step_leaves_a_milestone_with_capture_states_its_visual_pass() {
+    let flow = Flow::new();
+    let mut doc = tasks(vec![row(1, "pending")], json!({}));
+    doc["milestones"][0]["ui_states"] = json!(["empty"]);
+    flow.tasks(&doc);
+    flow.plan(&approved(json!({})));
+    assert_step(&flow.next(), "launch", None);
+
+    doc["items"] = json!([row(1, "done")]);
+    flow.tasks(&doc);
+    flow.plan(&approved(json!({ "gate_round": [
+        gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z"),
+    ]})));
+    assert_step(&flow.next(), "visual", None);
+}
+
+#[test]
+fn surface_keep_old_leads_from_the_next_passed_gate_to_the_commit() {
+    let flow = Flow::new();
+    let first = gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z");
+    let second = gate_run(0, 2, "full", "pass", "2026-11-06T13:00:00Z");
+    let kept = look("2026-11-06T12:30:00Z", "keep-old", "land");
+    let plan = |gates: Value, looks: Value| {
+        flow.plan(&surface_plan(json!({ "gate_round": gates, "look": looks })));
+    };
+
+    plan(json!([first]), json!([kept]));
+    flow.tasks(&surface_tasks(vec![row(1, "done")], json!([])));
+    assert_step(&flow.next(), "change", None);
+
+    // No look has asked for a change yet, so its row may name round 0.
+    flow.tasks(&surface_tasks(
+        vec![row(1, "done"), row(2, "done")],
+        json!([look_row("2026-11-06T12:40:00Z", 0)]),
+    ));
+    assert_step(&flow.next(), "gate", None);
+    plan(json!([first, second]), json!([kept]));
+    assert_step(&flow.next(), "commit", None);
+
+    let mixed = look("2026-11-06T12:30:00Z", "keep-old", "change");
+    plan(json!([first, second]), json!([mixed]));
+    assert_step(&flow.next(), "look", None);
+}
+
 #[test]
 fn all_rows_done_and_gated_give_commit() {
     let flow = Flow::new();

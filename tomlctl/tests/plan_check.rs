@@ -2380,6 +2380,295 @@ fn a_ui_milestone_with_no_capture_states_warns_with_or_without_a_config() {
     )));
 }
 
+const USERS_MUST_HAVE: &str =
+    r#"{ text = "the title stays readable at every width", by = "user" }"#;
+
+const PART: &str = r#"{ use = "choose a filter", part = "SegmentedControl", how = "reused", why = "named for this use" }"#;
+
+/// The base fixture, its milestone holding a sound surface that row 1 builds.
+fn surface_tasks() -> String {
+    let surface = format!(
+        r#"defer_reason = ""
+
+[[milestones.surfaces]]
+id = "library"
+job = "find one book among many and open it"
+paths = ["src/**"]
+passages = ["Tables"]
+states = [{{ name = "library-02", shows = "four hundred books" }}]
+must_haves = [{USERS_MUST_HAVE}, {{ text = "a quiet header", by = "drafter" }}]
+parts = [{PART}]"#
+    );
+    with_surface_key(&swap(TASKS, "defer_reason = \"\"", &surface), "library")
+}
+
+fn with_surface_key(tasks: &str, surface: &str) -> String {
+    swap(
+        tasks,
+        "outcome = \"the guard holds\"",
+        &format!("outcome = \"the guard holds\"\nsurface = \"{surface}\""),
+    )
+}
+
+/// The user's word on the look of what row 1 builds.
+const LOOK_DECISION: &str = "\n[[decision]]\nid = \"D2\"\ndecision = \"The shelf.\"\n\
+                             provenance = \"user-confirmed\"\ndoor = \"two-way\"\n\
+                             class = \"look\"\nbinds = [\"1\"]\n";
+
+fn write_design_home(flow: &Flow, declaration: &str) {
+    let dir = flow.root.join(".claude");
+    fs::create_dir_all(&dir).expect(".claude dir");
+    fs::write(dir.join("design.toml"), declaration).expect("design.toml");
+    fs::write(
+        flow.root.join("DESIGN.md"),
+        "# Design\n\n## Tables\n\nRows are quiet.\n\n## Forms\n\nOne column.\n",
+    )
+    .expect("DESIGN.md");
+}
+
+const DESIGN_HOME: &str = "document = \"DESIGN.md\"\ngrade = \"forming\"\n\
+                           graded_on = 2026-11-01\nreason = \"young\"\n";
+
+/// A flow of `tasks` and the base plan with `decision` added, in a project
+/// with a design home.
+fn surface_flow(tasks: &str, decision: &str) -> Flow {
+    let flow = Flow::seeded(tasks, &format!("{PLAN}{decision}"), BRIEF.as_bytes());
+    write_design_home(&flow, DESIGN_HOME);
+    flow
+}
+
+/// Row 2 of milestone A, building `library` beside row 1.
+const SECOND_BUILDER: &str = r#"
+[[specs]]
+ref = "rework"
+outcome = "the shelf is quieter"
+surface = "library"
+accept = [{ behaviour = "it is quieter", check = "cargo test quieter", kind = "forward", positive = "", writes_build = false, probe = { at = "abc", neg_rc = 1, pos_rc = 0, verdict = "healthy" } }]
+
+[[items]]
+id = 2
+ref = "rework"
+title = "Rework"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = ["src/b.rs"]
+"#;
+
+#[test]
+fn surface_a_sound_plan_reports_nothing() {
+    assert_clean(&surface_flow(&surface_tasks(), LOOK_DECISION));
+
+    let recorded_as_ui = swap(
+        &surface_tasks(),
+        "defer_reason = \"\"",
+        "defer_reason = \"\"\nui = true",
+    );
+    let flow = surface_flow(&recorded_as_ui, LOOK_DECISION);
+    write_capture_config(&flow, "paths = [\"src/**\"]\n");
+    assert_clean(&flow);
+}
+
+#[test]
+fn surface_with_no_builder_or_two_is_unbuilt() {
+    let none = swap(&surface_tasks(), "\nsurface = \"library\"", "");
+    let flow = surface_flow(&none, LOOK_DECISION);
+    assert_reports_error(&flow, "plan/surface-unbuilt");
+    assert_eq!(finding_ids(&flow, "plan/surface-unbuilt"), vec![1]);
+
+    let two = format!("{}{SECOND_BUILDER}", surface_tasks());
+    let flow = surface_flow(&two, LOOK_DECISION);
+    assert!(
+        flow.classes()
+            .contains(&("plan/surface-unbuilt".to_string(), "error".to_string())),
+        "{:?}",
+        flow.classes()
+    );
+    assert_eq!(finding_ids(&flow, "plan/surface-unbuilt"), vec![1, 2]);
+}
+
+#[test]
+fn surface_rows_minted_for_a_change_do_not_count_as_builders() {
+    let minted = |reason: &str| {
+        let added = swap(
+            &swap(ADDED, "ref = \"add-guard\"", "ref = \"rework\""),
+            "reason = \"a drain fix\"",
+            &format!("reason = \"{reason}\""),
+        );
+        surface_flow(
+            &format!("{}{SECOND_BUILDER}{added}", surface_tasks()),
+            LOOK_DECISION,
+        )
+    };
+    let unbuilt = "plan/surface-unbuilt".to_string();
+    let flow = minted("look A round 1: quieter rows");
+    assert!(!flow.class_names().contains(&unbuilt));
+    for other in ["a drain fix", "look B round 1: another milestone's"] {
+        assert!(minted(other).class_names().contains(&unbuilt), "{other}");
+    }
+
+    let only_minted = swap(
+        ADDED,
+        "reason = \"a drain fix\"",
+        "reason = \"look A round 1: quieter rows\"",
+    );
+    let flow = surface_flow(&format!("{}{only_minted}", surface_tasks()), LOOK_DECISION);
+    assert_reports_error(&flow, "plan/surface-unbuilt");
+}
+
+#[test]
+fn surface_a_draft_in_a_deferred_milestone_may_have_no_builder() {
+    let none = swap(&surface_tasks(), "\nsurface = \"library\"", "");
+    assert_clean(&surface_flow(&deferring(&none), ""));
+}
+
+#[test]
+fn surface_a_row_naming_one_its_milestone_lacks_is_an_error() {
+    let flow = Flow::with_tasks(&with_surface_key(TASKS, "library"));
+    assert_reports_error(&flow, "plan/surface-unknown");
+    assert_eq!(finding_ids(&flow, "plan/surface-unknown"), vec![1]);
+}
+
+#[test]
+fn surface_a_must_have_of_the_users_needs_their_look_decision_on_the_builder() {
+    let class = "plan/surface-must-have-unconfirmed";
+    let swapped = |from: &str, to: &str| swap(LOOK_DECISION, from, to);
+    for decision in [
+        String::new(),
+        swapped("user-confirmed", "agent-assumed"),
+        swapped("class = \"look\"\n", ""),
+        swapped("class = \"look\"", "class = \"cost\""),
+        swapped("binds = [\"1\"]", "binds = [\"src/a.rs\"]"),
+    ] {
+        let flow = surface_flow(&surface_tasks(), &decision);
+        assert_reports_error(&flow, class);
+        assert_eq!(finding_ids(&flow, class), vec![1], "{decision}");
+    }
+
+    let own_answer = swapped("user-confirmed\"", "user-stated\"\nvetoed = true");
+    assert_clean(&surface_flow(&surface_tasks(), &own_answer));
+
+    let drafters = swap(
+        &surface_tasks(),
+        USERS_MUST_HAVE,
+        &swap(USERS_MUST_HAVE, "user", "drafter"),
+    );
+    assert_clean(&surface_flow(&drafters, ""));
+}
+
+#[test]
+fn surface_with_no_states_is_an_error() {
+    let tasks = swap(
+        &surface_tasks(),
+        "states = [{ name = \"library-02\", shows = \"four hundred books\" }]\n",
+        "",
+    );
+    let flow = surface_flow(&tasks, LOOK_DECISION);
+    assert_reports_error(&flow, "plan/surface-no-states");
+}
+
+#[test]
+fn surface_with_more_than_five_must_haves_by_the_user_warns() {
+    let holding = |count: usize| {
+        swap(
+            &surface_tasks(),
+            USERS_MUST_HAVE,
+            &vec![USERS_MUST_HAVE; count].join(", "),
+        )
+    };
+    assert_clean(&surface_flow(&holding(5), LOOK_DECISION));
+    let flow = surface_flow(&holding(6), LOOK_DECISION);
+    assert_reports_warning(&flow, "plan/surface-many-must-haves");
+}
+
+#[test]
+fn surface_a_part_with_no_why_warns() {
+    let bare = swap(PART, ", why = \"named for this use\"", "");
+    let tasks = swap(&surface_tasks(), PART, &bare);
+    let flow = surface_flow(&tasks, LOOK_DECISION);
+    assert_reports_warning(&flow, "plan/surface-part-no-why");
+    assert!(details(&flow, "plan/surface-part-no-why")[0].contains("`SegmentedControl`"));
+}
+
+#[test]
+fn surface_a_passage_the_document_does_not_hold_warns() {
+    let tasks = swap(&surface_tasks(), "[\"Tables\"]", "[\"Forms\", \"Charts\"]");
+    let flow = surface_flow(&tasks, LOOK_DECISION);
+    assert_reports_warning(&flow, "plan/surface-passage-dead");
+    let detail = &details(&flow, "plan/surface-passage-dead")[0];
+    assert!(
+        detail.contains("Charts") && !detail.contains("Forms"),
+        "{detail}"
+    );
+}
+
+#[test]
+fn surface_in_a_project_with_no_readable_design_home_warns_once() {
+    let plan = format!("{PLAN}{LOOK_DECISION}");
+    let flow = Flow::seeded(&surface_tasks(), &plan, BRIEF.as_bytes());
+    assert_reports_warning(&flow, "plan/design-home-missing");
+    assert_eq!(finding_ids(&flow, "plan/design-home-missing"), vec![1]);
+
+    for broken in [
+        "document = 3\n".to_string(),
+        swap(DESIGN_HOME, "DESIGN.md", "GONE.md"),
+    ] {
+        write_design_home(&flow, &broken);
+        assert_reports_warning(&flow, "plan/design-home-missing");
+        assert!(finding_ids(&flow, "plan/design-home-missing").is_empty());
+    }
+}
+
+#[test]
+fn surface_a_committed_milestone_is_not_held_to_todays_design_home() {
+    let done = swap(
+        &surface_tasks(),
+        "status = \"pending\"",
+        "status = \"done\"\ncommit = \"abc1234\"",
+    );
+    assert_clean(&Flow::seeded(
+        &done,
+        &format!("{PLAN}{LOOK_DECISION}"),
+        BRIEF.as_bytes(),
+    ));
+}
+
+#[test]
+fn surface_a_look_entry_is_still_an_error_beside_surfaces() {
+    let tasks = swap(&surface_tasks(), " } }]", &format!(" }} }}{LOOK}"));
+    let flow = surface_flow(&tasks, LOOK_DECISION);
+    assert_reports_error(&flow, "plan/look-without-states");
+}
+
+#[test]
+fn surface_a_milestone_holding_capture_keys_too_raises_no_ui_class() {
+    let tasks = swap(
+        &surface_tasks(),
+        "defer_reason = \"\"",
+        "defer_reason = \"\"\nui_states = [\"list-empty\"]\nui_describe = { gone = \"it\" }",
+    );
+    assert_clean(&surface_flow(&tasks, LOOK_DECISION));
+}
+
+#[test]
+fn surface_a_dropped_milestone_raises_no_class() {
+    let surface = "\n[[milestones.surfaces]]\nid = \"cart\"\njob = \"pay\"\n\
+                   parts = [{ use = \"pay\", part = \"Button\", how = \"reused\" }]\n\
+                   must_haves = [{ text = \"the total shows\", by = \"user\" }]\n\n[[items]]\nid = 2";
+    let later = swap(
+        &swap(&unwanted(), "ui_states = [\"list-empty\"]\n", ""),
+        "ui_describe = { list-empty = \"the empty list, at /list\" }\n",
+        "",
+    );
+    let flow = Flow::with_tasks(&swap(&later, "\n[[items]]\nid = 2", surface));
+    let before = flow.class_names();
+    for class in ["plan/surface-no-states", "plan/surface-part-no-why"] {
+        assert!(before.contains(&class.to_string()), "{class}: {before:?}");
+    }
+    drop_b(&flow);
+    assert_clean(&flow);
+}
+
 /// The base fixture and a deferred milestone B, holding row 2, that raises
 /// findings of its own.
 fn unwanted() -> String {

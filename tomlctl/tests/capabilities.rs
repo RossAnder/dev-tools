@@ -152,8 +152,11 @@ fn write_subcommands_expose_all_integrity_flags_in_help() {
         &["plan", "run", "finish", "--help"],
         &["plan", "run", "abandon", "--help"],
         &["plan", "run", "skip", "--help"],
+        &["plan", "run", "look", "--help"],
         &["plan", "milestone", "add", "--help"],
         &["plan", "milestone", "update", "--help"],
+        &["plan", "surface", "set", "--help"],
+        &["plan", "surface", "remove", "--help"],
         &["plan", "probes", "--help"],
         &["plan", "approve", "--help"],
     ];
@@ -1627,7 +1630,7 @@ fn require_of_present_names_prints_ok() {
         .args([
             "capabilities",
             "--require",
-            "plan_store,tasks_show,plan,capture_check,capture",
+            "plan_store,tasks_show,plan,capture_check,capture,design_home,design,plan_surfaces,plan_run_look,plan_critique,plan_page",
         ])
         .write_stdin("")
         .assert()

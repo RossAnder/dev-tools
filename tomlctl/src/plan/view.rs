@@ -17,6 +17,8 @@ use super::schema::{
     Bind, Contract, Decision, Door, Handover, PlanStore, Provenance, RunOutcome, RunState,
 };
 use super::store::{self, BRIEF_FILE, brief_digest};
+use super::surface_brief;
+use super::surface_round::{self, Round, SurfacePaths};
 use crate::cli::{PlanViewArgs, ReadIntegrityArgs};
 use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
@@ -30,7 +32,9 @@ use crate::tasks::schema::{
     normal_path,
 };
 use crate::tasks::slug::derive_ref;
+use crate::tasks::surfaces::BY_USER;
 use crate::tasks::{load_store, resolve_store_path};
+use crate::ui_capture;
 
 /// The `--for` vocabulary, shared by validation and the capabilities report.
 pub(crate) const VIEW_ROLES: &[&str] = &["human", "digest", "worker"];
@@ -596,6 +600,7 @@ fn worker(view: &Plan<'_>, id: u32, integrity: &ReadIntegrityArgs) -> Result<Str
     task_block(&mut out, tasks, row, Some(&check_line));
     findings_block(&mut out, tasks, row, integrity);
     if let Some(spec) = tasks.spec_for(&row.r#ref) {
+        surface_block(&mut out, view, row, &spec.surface);
         let cited: Vec<&str> = spec.design.iter().map(String::as_str).collect();
         design_block(&mut out, view.authored_dir, &cited);
     }
@@ -1021,6 +1026,208 @@ fn spec_block(out: &mut String, spec: &TaskSpec, check_line: Option<&str>) {
     bullets(out, "Means", &means);
     bullets(out, "Precedent", &code_all(&spec.precedent));
     field(out, "Executor", &spec.executor);
+}
+
+/// The surface the row builds, `id` being `""` for a row that builds none. A
+/// design home or capture config that cannot be read prints one line naming the
+/// problem rather than failing the view.
+fn surface_block(out: &mut String, view: &Plan<'_>, row: &TaskRow, id: &str) {
+    if id.is_empty() {
+        return;
+    }
+    out.push_str("## Surface\n\n");
+    let milestone = view.tasks.milestones.iter().find(|m| m.id == row.milestone);
+    let Some(surface) = milestone.and_then(|m| m.surfaces.iter().find(|s| s.id == id)) else {
+        out.push_str(&format!(
+            "_Milestone `{}` holds no surface {}._\n\n",
+            row.milestone,
+            code(id)
+        ));
+        return;
+    };
+    out.push_str("Where a cited design file says otherwise, this section holds.\n\n");
+    field(out, "Id", &code(id));
+    field(out, "Job", &one_line(&surface.job));
+
+    let root = repo_or_cwd_root();
+    let held = match &root {
+        Ok(root) => surface_brief::held_to(root, surface),
+        Err(e) => Err(refusal(format!("{e:#}"))),
+    };
+    let grade = match &held {
+        Ok(Some(held)) => {
+            let area = match &held.area {
+                Some(area) => format!(" in the area {area}"),
+                None => String::new(),
+            };
+            let reason = one_line(&held.reason);
+            format!("{}{area}: {reason}", held.grade.as_str())
+        }
+        Ok(None) => format!(
+            "none, since the project has no {} to declare its design document",
+            code(crate::design::CONFIG)
+        ),
+        Err(e) => format!("unknown: {}", one_line(&format!("{e:#}"))),
+    };
+    field(out, "Grade", &grade);
+
+    let capture = match &root {
+        Ok(root) => ui_capture::load_command(root),
+        Err(e) => Err(format!("{e:#}")),
+    };
+    let named = capture.as_ref().ok();
+    let states: Vec<String> = surface
+        .states
+        .iter()
+        .map(|state| {
+            let name = match named {
+                Some(capture) => capture.captured_name(&state.name, &state.theme),
+                None => state.name.clone(),
+            };
+            let theme = match state.theme.as_str() {
+                "" => String::new(),
+                theme => format!("theme {theme}"),
+            };
+            let fit = if state.must_fit {
+                "must fit its window"
+            } else {
+                ""
+            };
+            let facts: Vec<&str> = [state.size.as_str(), theme.as_str(), fit]
+                .into_iter()
+                .filter(|fact| !fact.is_empty())
+                .collect();
+            let facts = match facts.is_empty() {
+                true => String::new(),
+                false => format!(" ({})", facts.join(", ")),
+            };
+            format!("{}: {}{facts}", code(&name), one_line(&state.shows))
+        })
+        .collect();
+    bullets(out, "States", &states);
+
+    let must_haves: Vec<String> = surface_brief::users_first(&surface.must_haves)
+        .into_iter()
+        .map(|must_have| {
+            let whose = if must_have.by == BY_USER {
+                "the user's"
+            } else {
+                "the drafter's, which blocks nothing"
+            };
+            format!("{} ({whose})", one_line(&must_have.text))
+        })
+        .collect();
+    bullets(out, "Must-haves", &must_haves);
+
+    if !surface.parts.is_empty() {
+        let cell = |text: &str| one_line(text).replace('|', "\\|");
+        out.push_str("**Parts:**\n\n| Use | Part | How | Why |\n|---|---|---|---|\n");
+        for part in &surface.parts {
+            out.push_str(&format!(
+                "| {} | {} | {} | {} |\n",
+                cell(&part.r#use),
+                cell(&part.part),
+                cell(&part.how),
+                cell(&part.why)
+            ));
+        }
+        out.push('\n');
+    }
+
+    let start: Vec<String> = [
+        ("the picture of the direction", &surface.direction),
+        ("the patch that drew it", &surface.patch),
+    ]
+    .into_iter()
+    .filter(|(_, path)| !path.is_empty())
+    .map(|(what, path)| format!("{what}: {}", code(path)))
+    .collect();
+    bullets(
+        out,
+        "Starting point, which no build is compared with",
+        &start,
+    );
+
+    let command = match &capture {
+        Ok(capture) => match &capture.command {
+            Some(command) => code(command),
+            None => format!("none declared in {}", code(ui_capture::CONFIG)),
+        },
+        Err(reason) => format!("unknown: {}: {reason}", code(ui_capture::CONFIG)),
+    };
+    field(out, "Capture command", &command);
+
+    let paths = SurfacePaths {
+        slug: view.slug,
+        milestone: &row.milestone,
+        surface: id,
+    };
+    let rounds = surface_round::rounds_opened_by(&view.tasks, row);
+    let mut folders: Vec<String> = Vec::new();
+    if surface.replaces {
+        folders.push(format!(
+            "{}: the capture of the screen it replaces",
+            code(&paths.before())
+        ));
+    }
+    if rounds.iter().any(|r| matches!(r, Round::Change(_))) {
+        folders.push(format!(
+            "{}: the capture the user asked to change",
+            code(&paths.after_gate())
+        ));
+    }
+    folders.extend(rounds.into_iter().map(|round| {
+        format!(
+            "{}: round `{round}`, which this task opens, with its patch at {} and, once read, \
+             its critique at {}",
+            code(&paths.round(round)),
+            code(&paths.patch(round)),
+            code(&paths.critique(round))
+        )
+    }));
+    bullets(out, "Capture folders", &folders);
+
+    if let Ok(Some(held)) = &held {
+        held_block(out, held);
+    }
+}
+
+/// The passages come last, since their own headings would take in whatever
+/// followed them.
+fn held_block(out: &mut String, held: &surface_brief::HeldTo) {
+    let rest: Vec<String> = held
+        .rest
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|document| {
+            let names: Vec<&str> = document["passages"]
+                .as_array()?
+                .iter()
+                .filter_map(|passage| passage["name"].as_str())
+                .collect();
+            let path = code(document["document"].as_str()?);
+            (!names.is_empty()).then(|| format!("{path}: {}", names.join("; ")))
+        })
+        .collect();
+    bullets(
+        out,
+        "Passages not given here, which `tomlctl design passages --opens <name>` prints",
+        &rest,
+    );
+    for passage in &held.passages {
+        let firm = if passage.firm {
+            ", firm: it blocks at every grade"
+        } else {
+            ""
+        };
+        out.push_str(&format!(
+            "### Passage {} ({}{firm})\n\n{}\n\n",
+            code(&passage.name),
+            passage.place,
+            passage.text
+        ));
+    }
 }
 
 /// A citation that resolves to nothing stays visible, because a reader told of a

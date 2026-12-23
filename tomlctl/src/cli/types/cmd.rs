@@ -9,7 +9,7 @@ use crate::convert::ScalarType;
 use crate::sweep::{DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_HITS};
 
 use super::{
-    BacklogOp, CaptureOp, FlowOp, InputsOp, ItemsOp, OwnersOp, PlanOp, RawStoreArg,
+    BacklogOp, CaptureOp, DesignOp, FlowOp, InputsOp, ItemsOp, OwnersOp, PlanOp, RawStoreArg,
     ReadIntegrityArgs, ReviewOp, StampArgs, TasksOp, WriteIntegrityArgs,
 };
 
@@ -239,6 +239,14 @@ pub(crate) enum Cmd {
     Capture {
         #[command(subcommand)]
         op: CaptureOp,
+    },
+
+    /// The project's design home, `.claude/design.toml`: where its design is
+    /// written down and how settled it is, for the project and for each area
+    /// graded apart. Reads only.
+    Design {
+        #[command(subcommand)]
+        op: DesignOp,
     },
 
     /// Regex hits over the repo's tracked files, as sorted `file:line`

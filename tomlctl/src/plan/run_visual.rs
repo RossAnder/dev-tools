@@ -11,6 +11,7 @@ use anyhow::{Context, Result};
 use serde_json::{Map, Value as JsonValue, json};
 
 use super::emit::load_milestone_store;
+use super::run_look::check_keys;
 use super::schema::{VisualAccept, WaivedDefect, WaivedLook};
 use super::store;
 use crate::cli::PlanRunVisualArgs;
@@ -226,16 +227,6 @@ fn check_looks(tasks: &Store, milestone: &str, looks: &[WaivedLook]) -> Result<(
         }
     }
     Ok(())
-}
-
-fn check_keys(object: &Row, allowed: &[&str], at: &str) -> Result<()> {
-    match object.keys().find(|key| !allowed.contains(&key.as_str())) {
-        Some(key) => Err(refusal(format!(
-            "{at}: unknown key `{key}` — expected one of {}",
-            allowed.join(", ")
-        ))),
-        None => Ok(()),
-    }
 }
 
 fn entries<'a>(object: &'a Row, key: &str) -> Result<Vec<&'a Row>> {

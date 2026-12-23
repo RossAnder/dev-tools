@@ -54,6 +54,25 @@ pub(crate) enum PlanOp {
         op: PlanMilestoneOp,
     },
 
+    /// Write, list or take out a milestone's surfaces, the screens, panels or
+    /// pages it builds or reshapes.
+    Surface {
+        #[command(subcommand)]
+        op: PlanSurfaceOp,
+    },
+
+    /// Lay out a surface's round for a critic, make one verdict of the notes it
+    /// wrote, or score a critic against the stored test pairs.
+    Critique {
+        #[command(subcommand)]
+        op: PlanCritiqueOp,
+    },
+
+    /// Write the page the user looks at, one HTML file with its pictures inside
+    /// it, and print its path: a milestone's drawn directions beside today's
+    /// screens, or its finished surfaces beside what they replace.
+    Page(PlanPageArgs),
+
     /// Run the task store's checks plus the plan classes. Exits 1 on any error.
     Check(PlanCheckArgs),
 
@@ -135,6 +154,9 @@ pub(crate) enum PlanEmitOp {
     CommitNotes(PlanEmitCommitNotesArgs),
     /// Print each milestone's state and the milestone /implement runs next
     Schedule(PlanEmitScheduleArgs),
+    /// The one object a critic is given for a reading of a surface's round, or
+    /// of a test pair with `--pair`.
+    SurfaceArgs(PlanEmitSurfaceArgs),
 }
 
 /// `plan handover` leaves.
@@ -187,6 +209,9 @@ pub(crate) enum PlanRunOp {
     /// Record the user's acceptance of a failed visual round: the states and
     /// look criteria waived and the backlog item that follows it up.
     Visual(PlanRunVisualArgs),
+    /// Record what the user said of a milestone's finished surfaces, one row
+    /// for each time they looked.
+    Look(PlanRunLookArgs),
 }
 
 /// `plan milestone` leaves.
@@ -199,6 +224,36 @@ pub(crate) enum PlanMilestoneOp {
     /// Drop a milestone no longer wanted: remove its rows, none of which a
     /// worker may have held, and keep the milestone as a finished record.
     Drop(PlanMilestoneDropArgs),
+}
+
+/// `plan surface` leaves.
+#[derive(Subcommand)]
+pub(crate) enum PlanSurfaceOp {
+    /// Add surfaces, or replace each one already stored whole, all or nothing.
+    /// Refused on a milestone holding capture states; on an audited store this
+    /// needs `--reason`.
+    Set(PlanSurfaceSetArgs),
+    /// Every surface, one row each with its milestone, in the shape `set`
+    /// reads. A key that holds nothing is left out.
+    List(PlanSurfaceListArgs),
+    /// Take surfaces out of a milestone, all or nothing.
+    Remove(PlanSurfaceRemoveArgs),
+}
+
+/// `plan critique` leaves.
+#[derive(Subcommand)]
+pub(crate) enum PlanCritiqueOp {
+    /// Copy a round's candidates under neutral letters, once in each order, and
+    /// print the `plan emit surface-args` flags of each reading. Refused for a
+    /// round the surface does not have yet, or one already read.
+    Open(PlanCritiqueRoundArgs),
+    /// Join the critic's notes on a round: what blocks, what is refused as a
+    /// blocker, which build to keep and what to do next. Saved as the round's
+    /// critique.json, unless a note cannot be read.
+    Read(PlanCritiqueReadArgs),
+    /// Count how often a critic's notes on the test pairs agree with the stored
+    /// answers. No flow is read and nothing is written.
+    Score(PlanCritiqueScoreArgs),
 }
 
 /// The flow a verb works on.
@@ -639,6 +694,26 @@ pub(crate) struct PlanRunVisualArgs {
 }
 
 #[derive(Args)]
+pub(crate) struct PlanRunLookArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(
+        long = "milestone",
+        value_name = "ID",
+        help = "The milestone whose finished surfaces the user looked at"
+    )]
+    pub(crate) milestone: String,
+    #[arg(
+        long = "json",
+        value_name = "SRC",
+        help = "{\"answer\",\"why\",\"backlog\",\"surfaces\":[{\"id\",\"answer\",\"word\",\"blockers\":[..],\"departures\":[..],\"new_patterns\":[..]}]}; pass `-` to read from stdin or `@<path>` to read a file (a `.toml` path is a record file)"
+    )]
+    pub(crate) json: String,
+    #[command(flatten)]
+    pub(crate) integrity: WriteIntegrityArgs,
+}
+
+#[derive(Args)]
 pub(crate) struct PlanMilestoneAddArgs {
     #[command(flatten)]
     pub(crate) target: PlanTarget,
@@ -980,6 +1055,131 @@ pub(crate) struct PlanMilestoneDropArgs {
 }
 
 #[derive(Args)]
+pub(crate) struct PlanSurfaceSetArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(
+        long = "ndjson",
+        value_name = "SRC",
+        help = "Surfaces, one JSON object per line, each with its `milestone` and `id`: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+    )]
+    pub(crate) ndjson: String,
+    #[arg(
+        long = "reason",
+        value_name = "TEXT",
+        help = "Why the surfaces change; required on an audited store"
+    )]
+    pub(crate) reason: Option<String>,
+    #[command(flatten)]
+    pub(crate) integrity: WriteIntegrityArgs,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanSurfaceListArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(
+        long = "milestone",
+        value_name = "ID",
+        help = "List only this milestone's surfaces"
+    )]
+    pub(crate) milestone: Option<String>,
+    #[command(flatten)]
+    pub(crate) integrity: ReadIntegrityArgs,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanSurfaceRemoveArgs {
+    #[arg(value_name = "ID", required = true, value_delimiter = ',')]
+    pub(crate) ids: Vec<String>,
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(
+        long = "milestone",
+        value_name = "ID",
+        help = "The milestone holding the surfaces"
+    )]
+    pub(crate) milestone: String,
+    #[arg(
+        long = "reason",
+        value_name = "TEXT",
+        help = "Why the surfaces go; required on an audited store"
+    )]
+    pub(crate) reason: Option<String>,
+    #[command(flatten)]
+    pub(crate) integrity: WriteIntegrityArgs,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanCritiqueRoundArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(
+        long = "milestone",
+        value_name = "ID",
+        help = "The milestone holding the surface"
+    )]
+    pub(crate) milestone: String,
+    #[arg(long = "surface", value_name = "ID", help = "The surface judged")]
+    pub(crate) surface: String,
+    #[arg(
+        long = "round",
+        value_name = "ROUND",
+        help = "The round: directions|1|2|after-<n>|change-<n>"
+    )]
+    pub(crate) round: String,
+    #[command(flatten)]
+    pub(crate) integrity: ReadIntegrityArgs,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanCritiqueReadArgs {
+    #[command(flatten)]
+    pub(crate) round: PlanCritiqueRoundArgs,
+    #[arg(
+        long = "partial",
+        help = "Take the readings that can be read and name the others under `unread`"
+    )]
+    pub(crate) partial: bool,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanCritiqueScoreArgs {
+    #[arg(
+        long = "pairs",
+        value_name = "DIR",
+        help = "The folder holding the test pairs and answers.toml"
+    )]
+    pub(crate) pairs: PathBuf,
+    #[arg(
+        long = "notes",
+        value_name = "DIR",
+        help = "The folder the critic's notes on them went under, `--out` of `plan emit surface-args`"
+    )]
+    pub(crate) notes: PathBuf,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanPageArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(
+        long = "milestone",
+        value_name = "ID",
+        help = "The milestone whose surfaces are shown"
+    )]
+    pub(crate) milestone: String,
+    #[arg(
+        long = "kind",
+        value_name = "KIND",
+        help = "The page: directions|finished"
+    )]
+    pub(crate) kind: String,
+    #[command(flatten)]
+    pub(crate) integrity: ReadIntegrityArgs,
+}
+
+#[derive(Args)]
 pub(crate) struct PlanCheckArgs {
     #[command(flatten)]
     pub(crate) target: PlanTarget,
@@ -1265,6 +1465,66 @@ pub(crate) struct PlanEmitCommitNotesArgs {
 pub(crate) struct PlanEmitScheduleArgs {
     #[command(flatten)]
     pub(crate) target: PlanTarget,
+    #[command(flatten)]
+    pub(crate) integrity: ReadIntegrityArgs,
+}
+
+/// A test pair belongs to no flow, so `--slug` is not [`PlanTarget`]'s here.
+#[derive(Args)]
+pub(crate) struct PlanEmitSurfaceArgs {
+    #[arg(
+        long = "slug",
+        value_name = "SLUG",
+        required_unless_present = "pair",
+        conflicts_with = "pair",
+        help = "Flow whose surface is judged"
+    )]
+    pub(crate) slug: Option<String>,
+    #[arg(
+        long = "milestone",
+        value_name = "ID",
+        required_unless_present = "pair",
+        conflicts_with = "pair",
+        help = "The milestone holding the surface"
+    )]
+    pub(crate) milestone: Option<String>,
+    #[arg(
+        long = "surface",
+        value_name = "ID",
+        required_unless_present = "pair",
+        conflicts_with = "pair",
+        help = "The surface judged"
+    )]
+    pub(crate) surface: Option<String>,
+    #[arg(
+        long = "round",
+        value_name = "ROUND",
+        required_unless_present = "pair",
+        conflicts_with = "pair",
+        help = "The round judged: directions|1|2|after-<n>|change-<n>"
+    )]
+    pub(crate) round: Option<String>,
+    #[arg(
+        long = "reading",
+        value_name = "K",
+        value_parser = clap::value_parser!(u32).range(1..),
+        help = "Which reading of the round, from 1; a test pair has two"
+    )]
+    pub(crate) reading: u32,
+    #[arg(
+        long = "pair",
+        value_name = "DIR",
+        requires = "out",
+        help = "Judge the test pair in this folder, which stands under a `pairs/` folder, instead of a surface; no flow is read"
+    )]
+    pub(crate) pair: Option<PathBuf>,
+    #[arg(
+        long = "out",
+        value_name = "DIR",
+        requires = "pair",
+        help = "The folder the note on a test pair goes under"
+    )]
+    pub(crate) out: Option<PathBuf>,
     #[command(flatten)]
     pub(crate) integrity: ReadIntegrityArgs,
 }

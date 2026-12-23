@@ -20,6 +20,7 @@ use crate::tasks::schema::{
     ELABORATION_DEFERRED, ELABORATION_ELABORATED, ELABORATION_UPFRONT, GateLock, GateProbe,
     GateRerun, MILESTONE_REF_PREFIX, MilestoneSpec, Status, Store,
 };
+use crate::tasks::surfaces::surfaces_json;
 use crate::tasks::{
     ReviewEditOutcome, load_store, mutate_store, resolve_store_path, unwritten_outcome,
     written_only,
@@ -136,7 +137,7 @@ fn parse_gate_pairs(
 
 /// Refuses a path that is empty, absolute or climbs out of the repository,
 /// since the base tree and a reap act on it under the repository root.
-fn check_repo_path(flag: &str, path: &str) -> Result<()> {
+pub(super) fn check_repo_path(flag: &str, path: &str) -> Result<()> {
     let normal = path.trim().replace('\\', "/");
     let absolute = normal.starts_with('/') || normal.as_bytes().get(1) == Some(&b':');
     if normal.is_empty() || absolute || normal.split('/').any(|part| part == "..") {
@@ -428,8 +429,13 @@ fn gate_probes_json(probes: &[GateProbe]) -> String {
     JsonValue::Array(pairs).to_string()
 }
 
-/// Whether `name` matches `^[a-z0-9][a-z0-9-]{0,63}$`, the capture-state name form.
-fn ui_name_well_formed(name: &str) -> bool {
+/// The rule [`ui_name_well_formed`] checks, in words for a refusal.
+pub(super) const UI_NAME_RULE: &str = "lowercase letters, digits and `-`, starting with a letter or \
+                                       digit, at most 64 characters";
+
+/// Whether `name` matches `^[a-z0-9][a-z0-9-]{0,63}$`, the form of a capture
+/// state's name and a surface's id.
+pub(super) fn ui_name_well_formed(name: &str) -> bool {
     let mut chars = name.chars();
     name.len() <= 64
         && chars
@@ -452,8 +458,7 @@ pub(super) fn parse_ui_describe(raw: &[String]) -> Result<BTreeMap<String, Strin
         let name = name.trim();
         if !ui_name_well_formed(name) {
             return Err(refuse(format!(
-                "`--ui-describe {name} :: ...` does not name a state: lowercase letters, digits \
-                 and `-`, starting with a letter or digit, at most 64 characters"
+                "`--ui-describe {name} :: ...` does not name a state: {UI_NAME_RULE}"
             )));
         }
         described.insert(name.to_string(), text.trim().to_string());
@@ -467,8 +472,7 @@ fn check_ui_names(flag: &str, names: &[String]) -> Result<()> {
     for (index, name) in names.iter().enumerate() {
         if !ui_name_well_formed(name) {
             return Err(refuse(format!(
-                "`{flag} {name}` is not a state name: lowercase letters, digits and `-`, \
-                 starting with a letter or digit, at most 64 characters"
+                "`{flag} {name}` is not a state name: {UI_NAME_RULE}"
             )));
         }
         if names[..index].contains(name) {
@@ -541,7 +545,7 @@ fn check_after(store: &Store, id: &str, after: &[String]) -> Result<()> {
 }
 
 /// A drop is final: the row stays as its record, and nothing revives it.
-fn refuse_dropped(spec: &MilestoneSpec) -> Result<()> {
+pub(super) fn refuse_dropped(spec: &MilestoneSpec) -> Result<()> {
     if !spec.is_dropped() {
         return Ok(());
     }
@@ -549,6 +553,23 @@ fn refuse_dropped(spec: &MilestoneSpec) -> Result<()> {
         "milestone `{}` was dropped (\"{}\") and is not changed again: add a new milestone for \
          work that is wanted after all",
         spec.id, spec.drop_reason
+    )))
+}
+
+/// Refuses capture states, controls or descriptions for a milestone holding
+/// surfaces, whose own states say what is captured.
+fn refuse_beside_surfaces(spec: &MilestoneSpec, patch: &MilestonePatch) -> Result<()> {
+    let given = |list: &Option<Vec<String>>| list.as_ref().is_some_and(|names| !names.is_empty());
+    if spec.surfaces.is_empty()
+        || !(given(&patch.ui_states) || given(&patch.ui_controls) || !patch.ui_describe.is_empty())
+    {
+        return Ok(());
+    }
+    Err(refuse(format!(
+        "milestone `{}` holds surfaces, so it takes no `--ui-state`, `--ui-control` or \
+         `--ui-describe`: give each surface its states with `plan surface set`, or take the \
+         surfaces out with `plan surface remove` first",
+        spec.id
     )))
 }
 
@@ -666,6 +687,7 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
             drop_reason: String::new(),
             dropped_rows: Vec::new(),
             dropped_files: Vec::new(),
+            surfaces: Vec::new(),
         };
         match slot {
             Some(at) => store.milestones.insert(at, spec),
@@ -922,6 +944,20 @@ struct MilestonePatch {
     defer_reason: Option<String>,
 }
 
+pub(super) fn milestone_index(store: &Store, id: &str) -> Result<usize> {
+    store
+        .milestones
+        .iter()
+        .position(|spec| spec.id == id)
+        .ok_or_else(|| {
+            tagged_err(
+                ErrorKind::NotFound,
+                None,
+                format!("no milestone `{id}` in the store"),
+            )
+        })
+}
+
 /// Writes `patch` to milestone `id` and audits each field that changed under
 /// `actor`. Only a deferred milestone can become `elaborated`, and a milestone left
 /// deferred by the patch needs a `defer_reason`.
@@ -937,14 +973,9 @@ fn patch_milestone(
             "this store is audited: pass --reason <text> to update a milestone".to_string(),
         ));
     }
-    let Some(index) = store.milestones.iter().position(|entry| entry.id == id) else {
-        return Err(tagged_err(
-            ErrorKind::NotFound,
-            None,
-            format!("no milestone `{id}` in the store"),
-        ));
-    };
+    let index = milestone_index(store, id)?;
     refuse_dropped(&store.milestones[index])?;
+    refuse_beside_surfaces(&store.milestones[index], patch)?;
     if let Some(after) = &patch.after {
         check_after(store, id, after)?;
     }
@@ -1247,9 +1278,13 @@ const ELABORATIONS: [&str; 3] = [
     ELABORATION_ELABORATED,
 ];
 
-/// `goal` is the milestone row's `rationale`; the rest are its fields of the
-/// same name.
-pub(super) const REVIEW_FIELDS: [&str; 4] = ["goal", "gates", "elaboration", "defer_reason"];
+const SURFACES: &str = "surfaces";
+
+/// The milestone fields a review targets and the plan digest covers. `goal` is
+/// the milestone row's `rationale`; the rest are its fields of the same name.
+/// A review edit reaches every one but `surfaces`.
+pub(super) const REVIEW_FIELDS: [&str; 5] =
+    ["goal", "gates", "elaboration", "defer_reason", SURFACES];
 
 /// One compare-and-set edit to a milestone field. `expect` is required and
 /// `new` is the field's whole value: a string, or an array of strings for
@@ -1311,6 +1346,12 @@ fn milestone_edit(store: &mut Store, edit: &MilestoneEdit<'_>) -> Result<ReviewE
             REVIEW_FIELDS.join(", ")
         )));
     }
+    if edit.field == SURFACES {
+        return Err(refuse_edit(
+            "a review edit cannot rewrite a surface, whose must-haves are the user's: change it \
+             with `plan surface set`",
+        ));
+    }
     let Some(expect) = edit.expect else {
         return Err(refuse_edit("the edit needs `expect`"));
     };
@@ -1359,7 +1400,8 @@ fn milestone_edit(store: &mut Store, edit: &MilestoneEdit<'_>) -> Result<ReviewE
     Ok(ReviewEditOutcome::Applied)
 }
 
-/// The field as a review edit sees it.
+/// The field as a review reads it. A milestone with no surface has no
+/// `surfaces` value, so the plan digest gains no key for it.
 pub(super) fn milestone_value(store: &Store, id: &str, field: &str) -> Option<JsonValue> {
     let spec = store.milestones.iter().find(|entry| entry.id == id)?;
     Some(match field {
@@ -1367,6 +1409,7 @@ pub(super) fn milestone_value(store: &Store, id: &str, field: &str) -> Option<Js
         "gates" => json!(spec.gates),
         "elaboration" => json!(spec.elaboration),
         "defer_reason" => json!(spec.defer_reason),
+        SURFACES if !spec.surfaces.is_empty() => surfaces_json(&spec.surfaces),
         _ => return None,
     })
 }
@@ -1536,6 +1579,7 @@ mod tests {
             edit("gates", Some(&upfront), &values[3]),
             edit("goal", None, &values[4]),
             edit("id", Some(&upfront), &values[5]),
+            edit("surfaces", Some(&upfront), &values[5]),
         ];
         for case in &cases {
             assert!(

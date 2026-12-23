@@ -15,10 +15,12 @@ use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 use toml::value::Datetime;
 
+use super::claims::FlowPaths;
 use super::gate::verdict::{Standing, run_standing};
 use super::schema::{GateRound, PlanStore, RunState};
 use super::stage::{self, CHECKPOINT_PREFIX};
 use super::store;
+use super::surface_round::{self, Round};
 use crate::backlog::schema::{self as backlog, ARRAY_BACKLOG};
 use crate::cli::{PlanCheckpointArgs, ReadIntegrityArgs};
 use crate::convert::toml_to_json;
@@ -91,7 +93,7 @@ pub(super) fn run(args: PlanCheckpointArgs) -> Result<()> {
         .collect();
     let rough: Vec<JsonValue> = unreviewed
         .iter()
-        .map(|id| rough(&plan, &tasks, id, &root))
+        .map(|id| rough(slug, &plan, &tasks, id, &root))
         .collect::<Result<_>>()?;
     let remaining: Vec<JsonValue> = unfinished
         .iter()
@@ -238,7 +240,13 @@ fn answered(plan: &PlanStore, milestone: &str) -> Option<&'static str> {
 }
 
 /// How the milestone's run went, as the gate, attempt and audit records hold it.
-fn rough(plan: &PlanStore, tasks: &Store, milestone: &str, root: &Path) -> Result<JsonValue> {
+fn rough(
+    slug: &str,
+    plan: &PlanStore,
+    tasks: &Store,
+    milestone: &str,
+    root: &Path,
+) -> Result<JsonValue> {
     let attempted = |status: &str| -> BTreeSet<u32> {
         plan.attempts
             .iter()
@@ -246,14 +254,68 @@ fn rough(plan: &PlanStore, tasks: &Store, milestone: &str, root: &Path) -> Resul
             .map(|attempt| attempt.task)
             .collect()
     };
-    Ok(json!({
+    let mut facts = json!({
         "milestone": milestone,
         "failed_gate_rounds": failed_gate_rounds(plan, tasks, milestone, root)?,
         "visual_fix_rounds": visual_fix_rounds(tasks, milestone),
         "failed": attempted(ATTEMPT_FAILED),
         "parked": attempted(ATTEMPT_PARKED),
         "respecified": respecified(plan, tasks, milestone),
-    }))
+    });
+    if let Some(spec) = spec_of(tasks, milestone).filter(|spec| !spec.surfaces.is_empty()) {
+        facts["surface_rounds"] = json!(surface_rounds(slug, spec, root)?);
+    }
+    Ok(facts)
+}
+
+/// The rounds the critic's notes show for the milestone's surfaces, each
+/// counted once however often it was read. The directions are drawn while
+/// planning, so their round says nothing of how the run went.
+fn surface_rounds(slug: &str, spec: &MilestoneSpec, root: &Path) -> Result<usize> {
+    let dir = FlowPaths::new(slug).run_notes_dir;
+    let folder = root.join(&dir);
+    if !folder.is_dir() {
+        return Ok(0);
+    }
+    let unread = |e: std::io::Error| {
+        tagged_err(
+            ErrorKind::Io,
+            Some(folder.clone()),
+            format!("reading {dir}: {e}"),
+        )
+    };
+    let mut read = BTreeSet::new();
+    for entry in std::fs::read_dir(&folder).map_err(unread)? {
+        let name = entry.map_err(unread)?.file_name();
+        if let Some((surface, round)) = name
+            .to_str()
+            .and_then(|name| round_read(slug, spec, &format!("{dir}{name}")))
+            .filter(|(_, round)| *round != Round::Directions)
+        {
+            read.insert((surface, round.to_string()));
+        }
+    }
+    Ok(read.len())
+}
+
+/// The surface and round the critic's note at `path` is on, `None` for any
+/// other file. A round's own name may hold a `-`, as a surface's id may, so a
+/// reading of the name counts only when it leads back to `path`.
+fn round_read<'a>(slug: &str, spec: &'a MilestoneSpec, path: &str) -> Option<(&'a str, Round)> {
+    let (rest, reading) = path.strip_suffix(".md")?.rsplit_once('-')?;
+    let reading: u32 = reading.parse().ok()?;
+    rest.rmatch_indices('-').take(2).find_map(|(at, _)| {
+        let round = Round::parse(&rest[at + 1..])?;
+        let surface = spec.surfaces.iter().find(|surface| {
+            let paths = surface_round::SurfacePaths {
+                slug,
+                milestone: &spec.id,
+                surface: &surface.id,
+            };
+            paths.note(round, reading) == path
+        })?;
+        Some((surface.id.as_str(), round))
+    })
 }
 
 /// The rounds whose last gate run stands [`Standing::Failed`], so a rerun

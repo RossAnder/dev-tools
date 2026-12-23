@@ -549,6 +549,54 @@ fn missing_stores_read_as_empty() {
 }
 
 #[test]
+fn surface_rounds_count_each_round_the_critic_read_once() {
+    let Some(flow) = Flow::new() else { return };
+    let (a, b) = (flow.commit("a"), flow.commit("b"));
+    flow.tasks(
+        json!([
+            {
+                "id": "A", "rationale": "the shelf",
+                "surfaces": [
+                    { "id": "library", "job": "find one book" },
+                    { "id": "library-late", "job": "see what is due" },
+                ],
+            },
+            { "id": "B", "rationale": "the store" },
+        ]),
+        json!([row(1, "A", "done", &a), row(2, "B", "done", &b)]),
+        json!([]),
+    );
+    flow.plan(json!({}));
+    let rough = |at: usize| flow.checkpoint()["rough"][at].clone();
+    assert_eq!(rough(0)["surface_rounds"], json!(0), "no note yet");
+
+    let notes = flow.root.join(format!("docs/flows/{SLUG}/notes/run"));
+    fs::create_dir_all(&notes).unwrap();
+    for name in [
+        "ui-A-library-directions-1",
+        "ui-A-library-1-1",
+        "ui-A-library-1-2",
+        "ui-A-library-1-3",
+        "ui-A-library-2-1",
+        "ui-A-library-after-0-1",
+        "ui-A-library-change-1-1",
+        "ui-A-library-change-1-2",
+        "ui-A-library-late-1-1",
+        "ui-A-library-3-1",
+        "ui-A-loans-1-1",
+        "ui-B-library-1-1",
+        "task-1",
+    ] {
+        fs::write(notes.join(format!("{name}.md")), "read\n").unwrap();
+    }
+    let shelf = rough(0);
+    assert_eq!(shelf["surface_rounds"], json!(5), "{shelf}");
+    assert_eq!(shelf["visual_fix_rounds"], json!(0), "{shelf}");
+    let store = rough(1);
+    assert!(store.get("surface_rounds").is_none(), "{store}");
+}
+
+#[test]
 fn an_answer_outlives_later_fix_milestones() {
     let Some(flow) = Flow::new() else { return };
     let mut milestones = vec![json!({ "id": "Z", "rationale": "another" })];

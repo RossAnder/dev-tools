@@ -2,7 +2,8 @@
 //! traversal helpers. Pure functions only — no I/O and no CLI coupling.
 //!
 //! Public surface:
-//! - `one_line` — prose folded to a single line
+//! - `one_line` — prose folded to a single line, and `same_text`, which compares
+//!   two texts so folded without case
 //! - `ScalarType` — explicit scalar-type override for `set`
 //! - `parse_scalar` / `infer_type` / `looks_like_date`
 //! - `toml_to_json` / `json_to_toml`
@@ -22,6 +23,11 @@ use crate::errors::{ErrorKind, tagged_err};
 /// space.
 pub(crate) fn one_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Whether the two say the same, however either is spaced, wrapped or cased.
+pub(crate) fn same_text(a: &str, b: &str) -> bool {
+    one_line(a).to_lowercase() == one_line(b).to_lowercase()
 }
 
 #[derive(Clone, Copy, ValueEnum)]

@@ -419,6 +419,7 @@ mod tests {
             design: Vec::new(),
             precedent: Vec::new(),
             executor: String::new(),
+            surface: String::new(),
         }
     }
 

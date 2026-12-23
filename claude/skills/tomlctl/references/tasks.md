@@ -84,7 +84,7 @@ positional ids; it is not listed in `--help`, so write the ids positionally. Eve
 
 | Key | Value | Meaning |
 |---|---|---|
-| `spec` | object | The `spec` part: the row's `[[specs]]` entry (`outcome`, `constraints`, `accept`, `premises`, `means`, `design`, `precedent`, `executor`); the key is absent when the row has no spec. |
+| `spec` | object | The `spec` part: the row's `[[specs]]` entry (`outcome`, `constraints`, `accept`, `premises`, `means`, `design`, `precedent`, `executor`, and `surface` only when set); the key is absent when the row has no spec. |
 | `id` | id | Always emitted, whatever `--with` selects, so a fetched row can be matched back to the id that was asked for. |
 | `ref`, `title`, `effort`, `status`, `milestone`, `needs`, `coupling` | row fields | The `summary` part; field meanings are the [store's](tasks-store.md#store-shape). |
 | `files` | paths | Under `summary` or `files`. |

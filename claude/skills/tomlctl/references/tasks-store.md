@@ -73,7 +73,8 @@ An entry with no `ref`, or with neither `fixes` nor `settles`, is not stored: it
 and on write, and the table is omitted while empty.
 
 `[[specs]]`: one entry per row, keyed on `ref` — `outcome`, `constraints`, `accept`, `premises`,
-`means`, `design`, `precedent` and `executor`. `accept` entries carry `behaviour`, `check`, `kind`,
+`means`, `design`, `precedent`, `executor` and `surface`, the id of the milestone's surface the row
+builds, written only when set. `accept` entries carry `behaviour`, `check`, `kind`,
 `positive`, `writes_build` (absent reads `true`), the optional `run_by` and `covered_by` below, the
 optional `expected_s` below, and a `probe` only `plan probes --record` writes; `kind` is absent while `check` is empty. A `premises` entry carries `claim`, `check`, `at` and the same
 optional `probe`, written only by `plan probes --record --premises`. Only those two verbs write a
@@ -120,7 +121,7 @@ an entry the gate does not run; `plan check` reports the same as
 goal), `gates`, `gate_probes`, `elaboration` (`upfront`
 when absent, `deferred`, `elaborated` once a deferred milestone's tasks exist, or `dropped`) and
 `defer_reason`, `serves` (the brief's success criteria ids it works towards) and `support` (one line on what kind of support work it is when it serves none), both set by `plan milestone add|update` and omitted while empty, and `after`, the earlier milestone ids this one runs after, set by
-`plan milestone add|update --after` and omitted while empty. A `dropped` milestone, written by `plan milestone drop`, keeps its row with `drop_reason`, `dropped_rows` (the removed task ids) and `dropped_files`, each omitted while empty; it holds no task, is never scheduled, and its id is never reused. `ui_states` lists the capture states the milestone's visual pass judges and `ui_controls` the planted-defect states the inspector must fail; each is omitted while empty. `ui_describe` is a table from a state or control name to what it shows, with its route and fixture, written by `--ui-describe` and omitted while empty; nothing in it marks a control. `external_gates` lists the gates, each the exact command of one of `gates`, whose effect reaches outside the working tree; it is omitted while empty. `gate_probes` is a list of `{gate, probe, verdict, at}` tables written as
+`plan milestone add|update --after` and omitted while empty. A `dropped` milestone, written by `plan milestone drop`, keeps its row with `drop_reason`, `dropped_rows` (the removed task ids) and `dropped_files`, each omitted while empty; it holds no task, is never scheduled, and its id is never reused. `ui_states` lists the capture states the milestone's visual pass judges and `ui_controls` the planted-defect states the inspector must fail; each is omitted while empty. `ui_describe` is a table from a state or control name to what it shows, with its route and fixture, written by `--ui-describe` and omitted while empty; nothing in it marks a control. `surfaces` holds the screens, panels or pages the milestone builds or reshapes, in place of those three keys and never beside them: written as `[[milestones.surfaces]]` by [`plan surface set`](plan-surface.md), whose page lists its keys, and omitted while empty. `external_gates` lists the gates, each the exact command of one of `gates`, whose effect reaches outside the working tree; it is omitted while empty. `gate_probes` is a list of `{gate, probe, verdict, at}` tables written as
 `[[milestones.gate_probes]]` and omitted while empty: `gate` is one of the milestone's `gates`,
 `probe` a cheap command that fails where that gate cannot pass here, and `verdict` (`holds`, `fails`
 or `broken`) and `at` (the capture's head) are written only by `plan probes --record --gates`
@@ -226,7 +227,7 @@ The envelope's keys, in emission order:
 | `slug` | the flow slug |
 | `running_milestone` | the `<id>` of the oldest open run in `plan.toml` whose `step` is `implement:<id>`, `""` with no such run or no `plan.toml` |
 | `tasks` | one object per row in store order: `id`, `ref`, `title`, `effort`, `status`, `milestone`, `files`, `needs`, `coupling`, `action`, `detail`, `agent`, `commit`, then the keys below |
-| task `spec` | the row's spec, absent when the store holds none for its `ref`: `outcome`, `constraints`, `means`, `executor`, `design`, `precedent`, `accept`, `premises`; each accept and premise entry carries `probeable`, `false` when the probe emitter would skip it, and `probe` once recorded, and an accept entry `expected_s` when it declares one |
+| task `spec` | the row's spec, absent when the store holds none for its `ref`: `outcome`, `constraints`, `means`, `executor`, `design`, `precedent`, `accept`, `premises`, and `surface` only when set; each accept and premise entry carries `probeable`, `false` when the probe emitter would skip it, and `probe` once recorded, and an accept entry `expected_s` when it declares one |
 | task `file_notes` | object of path to note for the row's `ref`, `{}` when none |
 | task `closes`, `refs` | the backlog ids of the row's backlog link, `[]` when none |
 | task `finding` | `{store, fixes, settles}` from the row's finding link, absent when none |
@@ -235,7 +236,7 @@ The envelope's keys, in emission order:
 | `edges` | the `tasks edges` list, every kind |
 | `milestone_groups` | per `[[milestones]]` row: `id`, `rationale`, `members`, `maximal`, `valid_cut` |
 | `agents` | every `[[agents]]` row of `agents.toml` verbatim, unknown keys included |
-| `milestones` | one object per `[[milestones]]` row recording more than its id and rationale, holding only `id`, `gates`, `elaboration`, `defer_reason`, `after`, `serves` and `support`, each absent while empty, `gate_probes` (`gate`, `probe`, `verdict`, `at`) and `gate_passed`, `true` while the milestone's gate stands passed and absent otherwise; the other milestone keys, such as `external_gates`, the `ui_*` and `baseline_*` lists, `ui` and the gate metadata, are read with `tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones` |
+| `milestones` | one object per `[[milestones]]` row recording more than its id and rationale, holding only `id`, `gates`, `elaboration`, `defer_reason`, `after`, `serves` and `support`, each absent while empty, `gate_probes` (`gate`, `probe`, `verdict`, `at`) and `gate_passed`, `true` while the milestone's gate stands passed and absent otherwise; the other milestone keys, such as `external_gates`, `surfaces`, the `ui_*` and `baseline_*` lists, `ui` and the gate metadata, are read with `tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones` |
 | `changes` | the `[[changes]]` trail in stored order: `at`, `ref`, `field`, `old`, `new`, `actor`, `reason` |
 | `plan` | the `plan.toml` store as JSON in its own shape, `null` when the flow has no `plan.toml` |
 

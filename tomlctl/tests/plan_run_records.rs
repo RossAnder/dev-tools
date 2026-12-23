@@ -1,8 +1,9 @@
 //! Black-box coverage for the `plan run` leaves that record what a milestone's
 //! run left behind: `plan run notes` reading each worker's run note into an
 //! `[[attempt]]`, `plan run gate` recording a gate run as a `[[gate_round]]`,
-//! `plan run report` appending what an invocation left for a person, and
-//! `plan run visual --accept` recording an accepted visual round.
+//! `plan run report` appending what an invocation left for a person,
+//! `plan run visual --accept` recording an accepted visual round, and
+//! `plan run look` recording the user's answer on finished surfaces.
 
 use serde_json::{Value, json};
 use std::fs;
@@ -2746,6 +2747,242 @@ fn a_store_without_an_acceptance_keeps_its_version() {
     let doc = plan_doc(&root);
     assert_eq!(doc["schema_version"].as_integer(), Some(3), "{doc}");
     assert!(doc.get("visual_accept").is_none(), "{doc}");
+}
+
+/// A flow whose milestone holds the surfaces `library`, which replaces a screen
+/// and which task 1 builds, and `loans`, which is new.
+fn look_flow() -> (tempfile::TempDir, PathBuf) {
+    let (dir, root) = sandbox();
+    let doc = json!({
+        "schema_version": TASKS_SCHEMA_VERSION,
+        "milestones": [{
+            "id": MILESTONE,
+            "rationale": "this one",
+            "surfaces": [
+                { "id": "library", "job": "find one book", "replaces": true },
+                { "id": "loans", "job": "see what is due" },
+            ],
+        }],
+        "items": [row(1, "done")],
+        "specs": [{
+            "ref": "row-1",
+            "outcome": "the library is a shelf",
+            "executor": "deep",
+            "surface": "library",
+        }],
+    });
+    seed_tasks(&root, &toml::to_string(&doc).unwrap());
+    fs::write(
+        flow_dir(&root).join("plan.toml"),
+        format!(
+            "schema_version = 2\n{}",
+            implement_run(RUN_ID, &[1], "2026-11-05T11:00:00Z")
+        ),
+    )
+    .unwrap();
+    (dir, root)
+}
+
+fn look(root: &Path, payload: &Value) -> assert_cmd::assert::Assert {
+    cli(root)
+        .args(["--error-format", "json"])
+        .args(["plan", "run", "look", "--slug", TASKS_SLUG])
+        .args(["--milestone", MILESTONE, "--json", "-"])
+        .write_stdin(payload.to_string())
+        .assert()
+}
+
+fn look_refused(root: &Path, payload: &Value, needle: &str) {
+    let before = plan_text(root);
+    let assert = look(root, payload).failure();
+    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+    let err = parse_json_error_envelope(&stderr);
+    assert_eq!(err["kind"], json!("validation"), "{payload}: {err}");
+    assert!(
+        err["message"].as_str().unwrap().contains(needle),
+        "{payload}: {err}"
+    );
+    assert_eq!(plan_text(root), before);
+}
+
+/// Both surfaces landed clean, `library` with `change` laid over its keys.
+fn landed(answer: &str, change: &Value) -> Value {
+    let mut library = json!({ "id": "library", "answer": "land", "blockers": [] });
+    for (key, value) in change.as_object().expect("an object") {
+        library[key] = value.clone();
+    }
+    json!({
+        "answer": answer,
+        "why": "as they said it",
+        "surfaces": [library, { "id": "loans", "answer": "land", "blockers": [] }],
+    })
+}
+
+const PATTERN_NOTE: &str = r#"Status: done — the library is a shelf
+
+```toml run-note
+files_touched = ["src/row1.rs"]
+new_patterns = ["Shelf"]
+
+[[deviations]]
+what = "filters moved into the heading"
+why = "they were read before the titles"
+means = "the picked direction"
+```
+"#;
+
+#[test]
+fn look_row_lands_a_clean_surface_with_no_backlog_item() {
+    let (_dir, root) = look_flow();
+    let payload = landed("land", &json!({ "word": "the shelf carries it" }));
+    let out = stdout_json(&look(&root, &payload).success());
+    assert_eq!(out["answer"], json!("land"));
+    assert_eq!(out["surfaces"][0]["id"], json!("library"));
+
+    let looks = plan_doc(&root)["look"].as_array().unwrap().clone();
+    assert_eq!(looks.len(), 1);
+    assert_eq!(looks[0]["milestone"].as_str(), Some(MILESTONE));
+    assert!(looks[0]["at"].as_datetime().is_some());
+    assert_eq!(looks[0]["answer"].as_str(), Some("land"));
+    assert_eq!(looks[0]["why"].as_str(), Some("as they said it"));
+    assert_eq!(looks[0]["backlog"].as_str(), Some(""));
+    let library = &looks[0]["surfaces"][0];
+    assert_eq!(library["answer"].as_str(), Some("land"));
+    assert_eq!(library["word"].as_str(), Some("the shelf carries it"));
+    assert_eq!(library["blockers"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn look_row_lands_a_blocked_surface_only_with_a_backlog_item() {
+    let (_dir, root) = look_flow();
+    let mut payload = landed("land", &json!({ "blockers": ["the title is cut"] }));
+    look_refused(&root, &payload, "`backlog`");
+
+    payload["backlog"] = json!("B-1a2b3c4d");
+    look(&root, &payload).success();
+    let doc = plan_doc(&root);
+    let look = &doc["look"][0];
+    assert_eq!(look["backlog"].as_str(), Some("B-1a2b3c4d"));
+    assert_eq!(
+        look["surfaces"][0]["blockers"][0].as_str(),
+        Some("the title is cut")
+    );
+}
+
+#[test]
+fn look_row_takes_new_patterns_and_departures_from_the_builders_note() {
+    let (_dir, root) = look_flow();
+    write_note(&root, 1, PATTERN_NOTE);
+    let out = stdout_json(&notes(&root).success());
+    assert_eq!(rows(&out)[0]["block"], json!("present"), "{out}");
+    assert_eq!(rows(&out)[0]["problem"], json!(""), "{out}");
+    let attempt = attempt_of(&attempts(&root), 1, RUN_ID);
+    assert_eq!(attempt["new_patterns"][0].as_str(), Some("Shelf"));
+
+    let out = stdout_json(&look(&root, &landed("land", &json!({}))).success());
+    assert_eq!(out["surfaces"][0]["new_patterns"], json!(["Shelf"]));
+    assert_eq!(
+        out["surfaces"][0]["departures"],
+        json!(["filters moved into the heading"])
+    );
+    assert_eq!(out["surfaces"][1]["new_patterns"], json!([]));
+
+    let given = landed("land", &json!({ "departures": [], "new_patterns": [] }));
+    let out = stdout_json(&look(&root, &given).success());
+    assert_eq!(out["surfaces"][0]["new_patterns"], json!([]));
+    assert_eq!(out["surfaces"][0]["departures"], json!([]));
+}
+
+#[test]
+fn look_row_is_added_each_time_and_may_leave_out_a_settled_surface() {
+    let (_dir, root) = look_flow();
+    let mut first = landed("change", &json!({ "answer": "keep-old" }));
+    first["surfaces"][1]["answer"] = json!("change");
+    look(&root, &first).success();
+
+    let only = |id: &str| {
+        json!({
+            "answer": "land",
+            "why": "better",
+            "surfaces": [{ "id": id, "answer": "land", "blockers": [] }],
+        })
+    };
+    look_refused(&root, &only("library"), "no answer for loans");
+    look(&root, &only("loans")).success();
+
+    let doc = plan_doc(&root);
+    let looks = doc["look"].as_array().unwrap();
+    assert_eq!(looks.len(), 2, "{looks:?}");
+    assert_eq!(looks[0]["answer"].as_str(), Some("change"));
+    assert_eq!(looks[0]["surfaces"][0]["answer"].as_str(), Some("keep-old"));
+    assert_eq!(looks[1]["answer"].as_str(), Some("land"));
+}
+
+#[test]
+fn look_row_refuses_what_the_milestone_or_the_answers_do_not_bear_out() {
+    let (_dir, root) = look_flow();
+    let mut new_kept = landed("change", &json!({}));
+    new_kept["surfaces"][1]["answer"] = json!("keep-old");
+    let mut twice = landed("land", &json!({}));
+    twice["surfaces"][1]["id"] = json!("library");
+    let mut no_blockers = landed("land", &json!({}));
+    no_blockers["surfaces"][1]
+        .as_object_mut()
+        .unwrap()
+        .remove("blockers");
+    let mut silent = landed("land", &json!({}));
+    silent["why"] = json!(" ");
+    for (payload, needle) in [
+        (
+            landed("land", &json!({ "id": "checkout" })),
+            "holds no surface `checkout`: it holds library, loans",
+        ),
+        (new_kept, "`loans` replaces nothing"),
+        (twice, "named twice"),
+        (no_blockers, "`blockers` is missing"),
+        (silent, "`why`"),
+        (landed("change", &json!({})), "make it `land`"),
+        (
+            landed("land", &json!({ "answer": "change" })),
+            "make it `change`",
+        ),
+        (
+            landed("land", &json!({ "answer": "undo" })),
+            "land, change, keep-old",
+        ),
+        (
+            landed("land", &json!({ "stray": 1 })),
+            "unknown key `stray`",
+        ),
+    ] {
+        look_refused(&root, &payload, needle);
+    }
+}
+
+#[test]
+fn look_row_is_refused_on_a_milestone_with_ui_states() {
+    let (_dir, root) = visual_flow();
+    look_refused(&root, &landed("land", &json!({})), "`plan run visual`");
+}
+
+#[test]
+fn look_version_rises_only_in_a_store_holding_a_look() {
+    let (_dir, root) = look_flow();
+    write_note(&root, 1, PATTERN_NOTE);
+    notes(&root).success();
+    let doc = plan_doc(&root);
+    assert_eq!(doc["schema_version"].as_integer(), Some(3), "{doc}");
+    assert!(doc.get("look").is_none(), "{doc}");
+
+    let payload = landed("land", &json!({ "word": "the shelf carries it" }));
+    look(&root, &payload).success();
+    let doc = plan_doc(&root);
+    assert_eq!(doc["schema_version"].as_integer(), Some(11), "{doc}");
+
+    report(&root, "the user landed it", None).success();
+    let after = plan_doc(&root);
+    assert_eq!(after["look"], doc["look"]);
+    assert_eq!(after["schema_version"].as_integer(), Some(11));
 }
 
 const NARROW_SUITE: &str = "cargo test";
