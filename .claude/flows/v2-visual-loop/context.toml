@@ -1,8 +1,8 @@
 slug = "v2-visual-loop"
 plan_path = "docs/flows/v2-visual-loop/brief.md"
-status = "draft"
+status = "complete"
 created = 2026-12-06
-updated = 2026-12-06
+updated = 2026-12-23
 scope = []
 
 [tasks]

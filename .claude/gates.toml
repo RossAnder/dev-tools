@@ -57,3 +57,11 @@ match = '^bash scripts/verify-shared-blocks\.sh$'
 tier = "cheap"
 files = "bash scripts/verify-shared-blocks.sh"
 paths = ["claude/agents/**", "scripts/shared-blocks.toml", "scripts/doc-diff-gate.sh", "tomlctl/src/test_support.rs", "tomlctl/tests/common/mod.rs"]
+
+# Needs a Chromium-family browser and Qt's qmltestrunner, so the commit hook
+# does not run it.
+[[gate]]
+match = '^bash claude/skills/ui-capture/fixtures/self-test\.sh$'
+tier = "cheap"
+files = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+paths = ["claude/skills/ui-capture/scripts/**", "claude/skills/ui-capture/fixtures/**"]

@@ -1,0 +1,812 @@
+schema_version = 7
+last_updated = 2026-12-23
+
+[binding]
+branch = "main"
+scope = []
+
+[id_high_water]
+C = 6
+D = 27
+H = 4
+
+[[decision]]
+id = "D1"
+decision = "Take the direction surface-first: make the surface the unit that is planned, built, judged and shown, with one record for it, one critic used while planning and while building, one owner for the capture check, a design-document skill, and the critic loop inside the builder's own task."
+why = "Being worse than before, dull or built from the wrong part are judgements about a whole surface, and today's records, agents and rounds only know single captures."
+provenance = "user-confirmed"
+door = "one-way"
+class = "architecture"
+binds = [
+    "12",
+    "13",
+    "27",
+    "29",
+]
+evidence = "notes/structure-challenge.md, whose claims were read at implement-visual.js GROUP_SIZE and RETURN_SCHEMA, check.rs ui_findings, next.rs and run_visual.rs; notes/plan-records.md and notes/builder-loop.md"
+if_false = "the present state-keyed records stay and the new questions are added to them, or the engine rather than the builder runs the critic rounds"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "grow-in-place: keep the state-keyed records and files, and rewrite the text, the inspector and the layout step around them"
+because = "inspectors get at most four states each, so a surface of six is split between two and no one can say whether it is dull or worse than before; the finished look has no record to land in"
+
+[[decision.rejected]]
+option = "surface-first with the engine running the critic rounds through fix tasks"
+because = "every revision starts with a builder that has lost what was tried and why; a round took 10 to 25 minutes that way in the post-mortem's run"
+
+[[decision]]
+id = "D2"
+decision = "Build the critic's test set from 12 invented pairs, and have the user answer each pair blind, once, on a local page, before the set is trusted."
+why = "Designers agree only weakly with each other on such pairs, so the set can only show that the critic sees what this user sees."
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "24",
+    "25",
+]
+rejected = []
+evidence = "notes/critic-character.md, findings 4 and 10"
+if_false = "the answers are the drafter's own, and a critic that shares the drafter's taste passes a set that says nothing about the user's"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D3"
+decision = "Adopt the drafted structure of notes/structure-challenge.md as this plan's own, with its critic loop run by the builder rather than through fix rows."
+why = "Its nine claims against the present path hold in the code, and the one change rests on a live test the draft did not have."
+provenance = "user-confirmed"
+door = "one-way"
+class = "structure"
+binds = [
+    "claude/workflows/implement-visual.js",
+    "claude/skills/implement-engine/references/visual.md",
+    "23",
+    "27",
+    "29",
+    "30",
+]
+evidence = "notes/structure-challenge.md; the cited lines read in implement-visual.js, check.rs, next.rs and run_visual.rs; the user picked this structure as D1 on 2026-12-23, with its unit, its one critic and the rounds inside the builder's task named in the option"
+if_false = "D1 falls with it"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "keep the present structure"
+because = "judgements about a whole surface have no agent, record or step to land in"
+
+[[decision]]
+id = "D4"
+decision = "Let the builder call the critic through a skill with `context: fork` that names the ui-critic agent, and take the verdict from the note the critic writes, never from the skill's reply. UI milestones run under Claude Code only: a builder that gets the skill's own text back stops calling it, judges nothing itself and says so."
+why = "The builder keeps what it tried and saw, and the note is the one channel that arrives."
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+    "23",
+    "29",
+]
+evidence = "live test of 2026-12-23, Workflow run wf_a43b832b-b56 on Claude Code 2.1.357: the builder waited both times and kept a word it had told nobody, the critic read a PNG, saw nothing of the builder's context and wrote its note before the builder went on; the reply came back empty because the critic ended on the builder's StructuredOutput tool. The critic's transcript is kept in the session's own subagents folder, not the Workflow's."
+if_false = "the engine runs the critic between workers and the loop is rebuilt around fix rows"
+revisit_if = "a Claude Code release changes how forked skills return inside a Workflow"
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "a critic stage in the Workflow script"
+because = "agent() cannot continue an earlier agent, so each revision starts with a builder that has lost its context"
+
+[[decision.rejected]]
+option = "give workers the Agent tool"
+because = "the documentation promises the wait for a forked skill and not for an Agent call, and the worker could then start any agent"
+
+[[decision]]
+id = "D5"
+decision = "Judge a critique by command: the critic's note carries one fenced block, and `tomlctl plan critique` reads the readings of a round and prints what blocks, whether to be bolder, and whether the round limit is reached. It refuses a blocker that is not a measured break, a quoted rule found in the design document, or a listed must-have."
+why = "Three things may block and nothing else, and an instruction alone would not hold that line."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/run_note.rs",
+    "15",
+]
+evidence = "run_note.rs already parses a fenced block from a worker's note; notes/builder-loop.md on enforcing the two-round cap; notes/critic-character.md, finding 3"
+if_false = "the builder decides for itself which remarks bind it"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "leave the rule to the critic's instructions"
+because = "today's inspector is told what counts as a defect and still passes and fails the same pixels"
+
+[[decision]]
+id = "D6"
+decision = "Read each comparison twice, in both picture orders, and treat an answer that changes with the order as no clear difference."
+why = "Order bias on interface pairs is large, and a split answer must not cost a revision."
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = [
+    "docs/flows/ui-design-path/notes/critic-character.md",
+    "15",
+    "23",
+    "25",
+]
+evidence = "notes/critic-character.md, finding 2; shown to the user in the second read-back"
+if_false = "each round costs one critic call instead of two"
+revisit_if = "the test set shows the critic holding its answer on nearly every pair"
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "one reading a round"
+because = "one published test had a Claude model right on 26% of pairs in one order and 87% in the other"
+
+[[decision]]
+id = "D7"
+decision = "Store a surface as `[[milestones.surfaces]]` in tasks.toml, an optional table within schema version 8, written by `tomlctl plan surface`. A milestone holds surfaces or the old `ui_states` keys, never both, and the old keys stay readable and writable."
+why = "One bump would make every stored flow in every project refuse to load, and two unfinished flows elsewhere still hold the old keys."
+provenance = "user-confirmed"
+door = "one-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "12",
+]
+evidence = "tasks/schema.rs from_toml; ui_describe was added within version 8 the same way; notes/plan-records.md on the stored flows"
+if_false = "a migration task and a release step in every project"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "schema version 9"
+because = "the reader accepts one version only, so every project's stores would need a migration"
+
+[[decision.rejected]]
+option = "keep surfaces as prose in design/ui-<milestone>.md"
+because = "plan next, plan check and the critic's arguments cannot read prose reliably"
+
+[[decision]]
+id = "D8"
+decision = "Record the finished look as a `[[look]]` row in plan.toml, written by `tomlctl plan run look`, and have `plan next` go from the gate to the step `look` and from there to the commit for a milestone with surfaces."
+why = "The present record demands a failing state and a backlog item, so it cannot say that the user looked and landed a clean surface."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/run_visual.rs",
+    "16",
+    "17",
+]
+evidence = "run_visual.rs refuses an empty states list; next.rs goes from a passed visual run to commit"
+if_false = "the answer lives in a decision's text that plan next has to match"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "a run row look:<id> alone"
+because = "it holds no answer, no open blockers and no accepted pattern, and a new session would ask again"
+
+[[decision]]
+id = "D9"
+decision = "Declare the design home in `.claude/design.toml`: the document's path, the grade with its date and the user's words, areas graded differently, where tokens and shared parts live, and the passages always read. `tomlctl design` reads it."
+why = "A grade change is then one line the user can check, a design can exist before any capture command, and both existing documents stay as they are."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/ui_capture.rs",
+    "9",
+    "19",
+]
+evidence = "notes/design-document.md; notes/plan-records.md prefers the capture config but names no reader that needs it there; the user saw the file named in the second read-back"
+if_false = "the pointer moves, and the reader with it"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "a design key in .claude/ui-capture.toml"
+because = "a file holding only that key would silence the question of whether the project has a UI to capture"
+
+[[decision.rejected]]
+option = "front matter in the document"
+because = "it needs an edit to every existing document and a front-matter reader"
+
+[[decision]]
+id = "D10"
+decision = "Address a long design document by passage: a heading, a numbered item, or a line that opens in bold, selected by its opening words. Agents read the core passages, then an outline, then only the passages their surface names."
+why = "One section of the settled document is 52 KB, so headings alone would flood a worker."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/check.rs",
+    "10",
+]
+evidence = "notes/design-document.md: the rule split the 98 KB document into 100 passages with no edits, about 7 KB of core and 7 KB of outline"
+if_false = "agents read whole sections or the planner copies passages that go stale"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "cite sections as design files are cited today"
+because = "check.rs section() has no size limit, and design_path accepts only the flow's own design folder"
+
+[[decision]]
+id = "D11"
+decision = "Keep geometry.json as it is, with its four kinds, and write everything else a capture measures to capture.json beside it: size, whether the content fitted, logged errors, alignment evidence, and the probe's version. `tomlctl capture check` reads both and decides."
+why = "/review reports every geometry.json entry as a defect, so evidence that must never block cannot go there."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/skills/review-lenses/lenses/ui-visual.md",
+    "3",
+    "5",
+]
+evidence = "lenses/ui-visual.md, Measured geometry; notes/measurement.md"
+if_false = "the review lens changes in the same milestone, which the brief rules out"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "new kinds in geometry.json"
+because = "the ui-visual lens would turn each misalignment into a finding"
+
+[[decision]]
+id = "D12"
+decision = "Give QML its own shared walker that reports the same kinds as the web probe, and check a terminal grid's borders, row widths and number columns in `tomlctl capture check`."
+why = "The QML project wrote its own walker for one card, and a script in the browser cannot see a QML tree."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "4",
+    "6",
+]
+evidence = "notes/measurement.md, answer table"
+if_false = "each QML project goes on writing its own"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "one set of rules over boxes collected on each stack"
+because = "the rules need facts only each stack has, such as contentWidth, truncation and CSS stacking"
+
+[[decision]]
+id = "D13"
+decision = "Build each direction in its own detached worktree outside the repository, made by `tomlctl gate base add --at`, by one direction-builder agent each, inside the `ui-directions` Workflow, which then runs the critic. Copy dependency folders, never link them."
+why = "The main tree, and for QML the user's running desktop, must not change while directions are drawn."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/gate/base.rs",
+    "claude/skills/plan-engine/references/ui-layout.md",
+    "26",
+    "27",
+]
+evidence = "notes/directions-in-app.md: exports of both projects captured in 3 to 5 s a state, two at once; a linked node_modules was written through"
+if_false = "directions are built one at a time in the base tree"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "a switch inside one tree"
+because = "it mixes the designs in one file and has to be stripped out later"
+
+[[decision.rejected]]
+option = "the runtime's own worktree isolation"
+because = "it starts from the remote's default branch and brings no ignored files"
+
+[[decision]]
+id = "D14"
+decision = "Let a builder start from the picked direction's patch: it may run `git apply` on the one patch its surface names, limited with `--include` to its own files, and reads the rest of the patch as reference."
+why = "Redrawing the pick from a picture loses real work, and the file check keeps the worker in its lane."
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "claude/agents/plan-worker-deep.md",
+    "29",
+]
+evidence = "notes/directions-in-app.md; git apply without --index writes no git state"
+if_false = "the builder works from the picture and the patch as reading matter"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "read the patch and retype it"
+because = "the trial's patch was 64 KB over 15 files"
+
+[[decision]]
+id = "D15"
+decision = "Keep directions, captures and comparison pages local, under .implement-runs/<slug>/, and commit only the picked direction's picture and the critics' notes."
+why = "One project already holds hundreds of rejected mock pictures in its history, and nothing reads them again."
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = [
+    "claude/skills/implement-engine/references/visual.md",
+    "18",
+    "27",
+    "30",
+]
+evidence = "the design folders of a private project; visual.md, Keep the evidence"
+if_false = "history holds every direction, and a second machine can see them"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "commit every picture, as today"
+because = "three directions in seven states on every surface grow the repository with each milestone"
+
+[[decision]]
+id = "D16"
+decision = "Write the pages the user opens with `tomlctl plan page`, one self-contained HTML file with the pictures inside it: the directions beside today's screen, and the finished surface beside what it replaces."
+why = "The trial's page was built by hand with a script that no longer exists, and an orchestrator should not write HTML."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/dispatch.rs",
+    "18",
+]
+evidence = "the trial's before-after.html, 1.6 MB with embedded PNGs; surfaces, notes and look rows are read in tomlctl already"
+if_false = "a script beside render.sh reads tomlctl's JSON"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "a script in the ui-capture skill"
+because = "it would need its own reader of the plan's records, and a runtime the other projects may lack"
+
+[[decision]]
+id = "D17"
+decision = "Leave the old visual path in place, untouched, beside the new one. A milestone with `ui_states` runs it, a milestone with surfaces runs the new path, and the last milestone removes it once no unfinished flow uses it."
+why = "Reference files reach a running session at once, so an edit in place would split another project's running milestone between the two."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "claude/skills/implement-engine/references/visual.md",
+    "claude/agents/ui-inspector.md",
+    "claude/workflows/implement-visual.js",
+    "28",
+    "31",
+    "35",
+]
+evidence = "notes/plan-records.md, stored flows; CLAUDE.md on what a running session reads live"
+if_false = "those flows finish first and this one waits"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "rewrite the old files in place"
+because = "two unfinished flows in other projects hold milestones planned for them, one with a run open"
+
+[[decision]]
+id = "D18"
+decision = "Ask about dullness at every grade, but by what the grade settles: under a placeholder only whether another arrangement or part would serve the job better, and with a forming or settled design also whether the surface has the document's character."
+why = "The pages the user called dull were built under a placeholder, whose plain looks are intended."
+provenance = "user-confirmed"
+door = "two-way"
+class = "look"
+binds = [
+    "docs/flows/ui-design-path/design/direction.md",
+    "19",
+    "23",
+]
+rejected = []
+evidence = "second read-back, 2026-12-23, confirmed by the user"
+if_false = "placeholder pages are never called dull, or are called dull for looks the user wants plain"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D19"
+decision = "Keep every new pattern visible: the builder names it in its note, the finished look shows it, and on the user's yes the orchestrator writes it into the design document, which is staged with the milestone's work."
+why = "Accepted patterns that never reach the document are how it went stale in both projects."
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/skills/implement-engine/references/finish.md",
+    "16",
+    "30",
+]
+rejected = []
+evidence = "notes/design-document.md: one document lists 18 of 21 shared parts, the other names 7 of 21; brief S16"
+if_false = "the design session has to rediscover them"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D20"
+decision = "Under a placeholder design, let only the rules the document marks as firm block a surface. Every other rule of it is advice until the design settles."
+why = "A placeholder's rules are mostly starting values the owner will redesign, and holding a build to them would stop the layout experiments."
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "docs/flows/ui-design-path/design/direction.md",
+    "9",
+    "15",
+    "19",
+]
+rejected = []
+evidence = "the placeholder document calls its values a starting point; notes/design-document.md, answer 8"
+if_false = "every written rule blocks at every grade, or none does under a placeholder"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D21"
+decision = "Judge no milestone of this flow a UI milestone. The one thing it adds that a person looks at is the comparison page, a plain frame around the project's own pictures, which the user sees at the first real surface."
+why = "The only visual pass available while this flow runs is the old one it replaces, with its planted controls."
+provenance = "user-confirmed"
+door = "two-way"
+class = "look"
+binds = ["docs/flows/ui-design-path/brief.md"]
+rejected = []
+evidence = "the milestones' goals; ui-layout.md, section 1"
+if_false = "the milestone that builds the page gets a layout round, capture states and a planted control on the old path"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D22"
+decision = "Run the capture scripts' own test as a milestone gate and declare it in .claude/gates.toml, so a worker that edits a capture script also gets it from its task check. No commit hook runs it."
+why = "The script tests need a browser and a QML runner, which a commit hook on another machine may lack."
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    ".claude/gates.toml",
+    "1",
+]
+evidence = "2026-12-23: render.sh --self-test passed here in 1.5 s; qmltestrunner passed offscreen in 2 ms of test time once QT_QPA_PLATFORMTHEME=gtk3 was cleared, and failed with it set. The repository has no CI definitions, so there are no CI steps to match."
+if_false = "the entry is left out and only the milestone gate runs the test"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "leave the gate undeclared"
+because = "a broken probe is then found only at the milestone's gate, after the worker has gone"
+
+[[decision.rejected]]
+option = "add it to the commit hook"
+because = "every commit touching claude/ would need a browser on that machine"
+
+[[decision]]
+id = "D23"
+decision = "Cut six milestones: measuring, records, the design session, the path, then one deferred round of corrections after each proof, the last of which also removes the old path."
+why = "The records must be installed before any text names them, the user asked for the design session as its own milestone, and each proof is a point to replan from."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = ["docs/flows/ui-design-path/design/direction.md"]
+evidence = "the Self-edits and How many rules in write-and-prove.md; the user's answers of 2026-12-23 on the design skill and on the order of the proofs"
+if_false = "milestones are merged or split before the rows are written"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "one milestone for records and path"
+because = "the agents and references would name verbs the installed tomlctl lacks while they run"
+
+[[decision.rejected]]
+option = "one round of corrections after both proofs"
+because = "the QML surface would be built on faults the web proof had already shown"
+
+[[decision]]
+id = "D24"
+decision = "When the user keeps the old screen at the finished look, the milestone goes to its commit once the old files are back and the gate has passed, with no second look."
+why = "No second look"
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "16",
+    "17",
+    "30",
+]
+rejected = []
+evidence = "plan review finding on the finished look, 2026-12-23"
+if_false = "the user is asked again about a screen they already chose"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D25"
+decision = "The critic passes its test set only when it also calls dull on 3 of 4 of the pairs the user called dull, and names a wrong part on 3 of 4 of the pairs where the user saw one."
+why = "Score dull and parts"
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "15",
+    "25",
+]
+rejected = []
+evidence = "plan review finding on the test set, 2026-12-23"
+if_false = "a critic that never says dull and never names a wrong part passes"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D26"
+decision = "The finished page lists each part built new beside the part the design document names for the same job, from the surface's record and the builder's note. The blind critic stays as it is."
+why = "List new parts"
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = ["18"]
+rejected = []
+evidence = "plan review finding on the critic, which judges parts from pictures alone, 2026-12-23"
+if_false = "a hand-made copy of a shared part lands unnoticed"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D27"
+decision = "A state the replaced screen never had is left out of the two readings that compare and shown to the critic in one further reading without the old screen, from which only blockers, parts and remarks are taken."
+why = "Make all of them"
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "13",
+    "15",
+]
+rejected = []
+evidence = "the re-check of the plan, 2026-12-23: a state only one side holds tells the critic which candidate is new"
+if_false = "the comparison of a redesign that adds states is not blind"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[contract]]
+id = "C1"
+kind = "interface"
+claim = "A capture made by this repository's own command is read whole by the capture check: no fault, and the planted breaks among its states reported."
+check = """d=$(mktemp -d); bash claude/skills/ui-capture/fixtures/capture.sh --out "$d/c" >/dev/null && { cargo run -q --manifest-path tomlctl/Cargo.toml -- capture check --dir "$d/c" > "$d/out.json"; node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1]));process.exit(r.faults.length===0&&r.breaks.length>0?0:1)' "$d/out.json"; }; s=$?; rm -rf "$d"; exit $s"""
+tasks = [
+    3,
+    5,
+    6,
+]
+provides = "geometry.json and capture.json"
+consumes = "tomlctl capture check"
+
+[[contract]]
+id = "C2"
+kind = "interface"
+claim = "The critic writes the block the reader parses: the same info string and the same keys."
+check = """grep -q 'toml ui-critique' tomlctl/src/plan/critique.rs && for k in better order candidate letter dull particular bolder blocker part remark; do grep -rqw "$k" claude/agents/ui-critic.md claude/skills/ui-critique || exit 1; done"""
+tasks = [
+    15,
+    23,
+]
+provides = "tomlctl plan critique read"
+consumes = "the ui-critic agent's note"
+
+[[contract]]
+id = "C3"
+kind = "interface"
+claim = "The critic reads its assignment from the surface-args verb and from nowhere else, for a surface and for a test pair alike."
+check = "grep -rq 'emit surface-args' claude/skills/ui-critique"
+tasks = [
+    13,
+    23,
+    25,
+    26,
+]
+provides = "tomlctl plan emit surface-args"
+consumes = "the ui-critique skill"
+
+[[contract]]
+id = "C4"
+kind = "interface"
+claim = "A builder names new patterns under the run-note key the reader knows."
+check = "grep -q 'new_patterns' tomlctl/src/plan/run_note.rs && grep -q 'new_patterns' claude/skills/implement-engine/references/surface-loop.md"
+tasks = [
+    16,
+    29,
+    30,
+]
+provides = "the run-note key new_patterns"
+consumes = "the builder's note and the finished look"
+
+[[contract]]
+id = "C5"
+kind = "invariant"
+claim = "The old visual path's own files stay as they are until the milestone that removes them."
+check = "git diff --quiet 0f5da302 -- claude/skills/plan-engine/references/ui-layout.md claude/skills/implement-engine/references/visual.md claude/workflows/implement-visual.js claude/agents/ui-inspector.md"
+tasks = [
+    28,
+    29,
+    30,
+    31,
+]
+provides = ""
+consumes = ""
+
+[[contract]]
+id = "C6"
+kind = "interface"
+claim = "The names and paths of a surface's rounds come from one module, which the critic's arguments, the critique, the run's next step and the page all use."
+check = "for f in emit critique checkpoint page; do grep -q 'surface_round::' tomlctl/src/plan/$f.rs || exit 1; done"
+tasks = [
+    13,
+    15,
+    17,
+    18,
+]
+provides = "tomlctl/src/plan/surface_round.rs"
+consumes = "emit, critique, next and page"
+
+[[run]]
+step = "investigate"
+workflow = "plan-investigate"
+args_hash = "152ccd0f65076e9b381b4734fcc09384853f1b075674d704ec42e78e27b58bad"
+run_id = "wf_d7f8848b-ad1"
+session = "6bc33456-dd14-42a8-a2b8-a5fd4cf0c839"
+started = 2026-12-23T13:03:39Z
+finished = 2026-12-23T13:27:50Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "challenge"
+run_id = ""
+session = "6bc33456-dd14-42a8-a2b8-a5fd4cf0c839"
+started = 2026-12-23T13:28:07Z
+finished = 2026-12-23T13:32:03Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "surface"
+run_id = ""
+session = "6bc33456-dd14-42a8-a2b8-a5fd4cf0c839"
+started = 2026-12-23T13:50:45Z
+finished = 2026-12-23T13:50:45Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read"
+workflow = "plan-prove"
+args_hash = "fc134671b0220467dd645ad7ce620fd4e8f55c75613cf2cc72c062b0407ca069"
+run_id = "wf_13a43a90-9df"
+session = "6bc33456-dd14-42a8-a2b8-a5fd4cf0c839"
+started = 2026-12-23T14:12:52Z
+finished = 2026-12-23T14:15:37Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "review"
+workflow = "plan-review"
+run_id = "wf_4d050e1e-c13"
+session = "6bc33456-dd14-42a8-a2b8-a5fd4cf0c839"
+started = 2026-12-23T14:21:25Z
+finished = 2026-12-23T15:34:31Z
+skip_reason = ""
+outcome = "ok"
+
+[[handover]]
+id = "H1"
+reason = "attended"
+action = """
+1. Open claude/skills/ui-critique/pairs/answers.html in Firefox.
+2. For each of the twelve pairs say which one does its job better, and whether either is dull or uses a wrong part.
+3. Paste the line the page ends with into the chat. Claude saves the answers over the drafter's, runs the critic over the test set and tells you its score."""
+when = "After milestone D is committed and before the web proof starts."
+done_when = "answers.toml holds twelve answers of the user's and none of the drafter's."
+source_task = 36
+done = false
+blocks = [33]
+ready_check = """test -f claude/skills/ui-critique/pairs/answers.toml && ! grep -q 'by = "drafter"' claude/skills/ui-critique/pairs/answers.toml"""
+
+[[handover]]
+id = "H2"
+reason = "attended"
+action = """
+1. Start a new Claude Code session in the private web project, so the new agents load.
+2. Run /design there to declare its present document as a placeholder and add the part table.
+3. Have its capture command brought up to the new contract as an ordinary task.
+4. Plan its next real UI milestone with /plan and run it with /implement.
+5. Come back here and say what was right and wrong, by stops, dullness, parts, and pixels against feel."""
+when = "After milestone D is committed, the twelve pairs are answered, and the critic has been run over the test set, scored against those answers, and any failure told to the user."
+done_when = "One real UI milestone of the web project has landed on this path, its captures made to the new contract with a capture.json beside them, and the user has said what they think of it."
+source_task = 32
+done = false
+blocks = [33]
+
+[[handover]]
+id = "H3"
+reason = "attended"
+action = """
+1. Start a new Claude Code session in the private QML project.
+2. Run /design there to declare its present document as settled, naming the areas that are still open.
+3. Have its capture brought up to the new contract with the shared QML script.
+4. Plan one surface with /plan and run it with /implement.
+5. Come back here and say what was right and wrong."""
+when = "After milestone E is committed."
+done_when = "One surface of the QML project has landed on this path, its captures made to the new contract with a capture.json beside them, and the user has said what they think of it."
+source_task = 33
+done = false
+blocks = [34]
+
+[[handover]]
+id = "H4"
+reason = "external"
+action = "Finish or replan, in their own projects, the two unfinished flows whose UI milestones were planned with capture states and planted controls."
+when = "Before the old visual path is removed in milestone F."
+done_when = "No unfinished flow in any project holds a milestone with capture states."
+source_task = 31
+done = false
+blocks = [35]

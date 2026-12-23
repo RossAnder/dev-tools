@@ -1,5 +1,8 @@
 # v2-visual-loop
 
+> Closed on 2026-12-23 without a plan. `docs/flows/ui-design-path/brief.md` replaces it and covers every
+> subject below; this brief stays as the record of the post-mortem's options.
+
 > Draft opened 2026-12-06 to hold this plan's context. No interview has been held: the Intent below is
 > the user's request and the backlog rows only, and the Success criteria are a proposal to confirm in
 > the interview before anything else is written. Plan 2 of three; see Background.

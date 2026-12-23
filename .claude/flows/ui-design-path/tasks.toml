@@ -1,0 +1,2764 @@
+schema_version = 8
+last_updated = 2026-12-23
+
+[[file_notes]]
+ref = "test-the-web-probe-and-let-it-see-icons-and-painted-boxes"
+file = "claude/skills/ui-capture/fixtures/self-test.sh"
+note = "(new) (owns: testing the capture scripts)"
+
+[[file_notes]]
+ref = "test-the-web-probe-and-let-it-see-icons-and-painted-boxes"
+file = "claude/skills/ui-capture/fixtures/faults/web/"
+note = "(new)"
+
+[[file_notes]]
+ref = "measure-a-qml-window-with-one-shared-script"
+file = "claude/skills/ui-capture/scripts/geometry-walker.js"
+note = "(new) (owns: measuring a QML item tree)"
+
+[[file_notes]]
+ref = "measure-a-qml-window-with-one-shared-script"
+file = "claude/skills/ui-capture/fixtures/faults/qml/"
+note = "(new)"
+
+[[file_notes]]
+ref = "check-a-capture-directory-by-command"
+file = "tomlctl/src/capture/mod.rs"
+note = "(new) (owns: judging a capture directory)"
+
+[[file_notes]]
+ref = "check-a-capture-directory-by-command"
+file = "tomlctl/src/cli/types/capture.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "check-a-capture-directory-by-command"
+file = "tomlctl/tests/capture_check.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "check-a-capture-directory-by-command"
+file = "claude/skills/tomlctl/references/capture.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "check-the-lines-and-columns-of-a-terminal-grid"
+file = "tomlctl/src/capture/grid.rs"
+note = "(new) (owns: reading a terminal grid)"
+
+[[file_notes]]
+ref = "say-which-captures-did-not-change-and-whether-fixtures-are-true-to-the-data"
+file = "tomlctl/src/capture/compare.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "say-which-captures-did-not-change-and-whether-fixtures-are-true-to-the-data"
+file = "tomlctl/src/capture/shapes.rs"
+note = "(new) (owns: comparing a fixture with real data)"
+
+[[file_notes]]
+ref = "write-the-new-parts-of-the-capture-contract"
+file = "claude/skills/ui-capture/references/report.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "read-a-projects-design-home"
+file = "tomlctl/src/design/mod.rs"
+note = "(new) (owns: the design home and its grades)"
+
+[[file_notes]]
+ref = "read-a-projects-design-home"
+file = "tomlctl/src/cli/types/design.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "read-a-projects-design-home"
+file = "tomlctl/tests/design.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "read-a-projects-design-home"
+file = "claude/skills/tomlctl/references/design.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "find-looks-written-outside-the-tokens-and-shared-parts"
+file = "tomlctl/src/design/looks.rs"
+note = "(new) (owns: finding looks outside the tokens)"
+
+[[file_notes]]
+ref = "store-a-milestones-surfaces"
+file = "tomlctl/src/tasks/surfaces.rs"
+note = "(new) (owns: the shape of a surface)"
+
+[[file_notes]]
+ref = "store-a-milestones-surfaces"
+file = "tomlctl/src/plan/surface.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "store-a-milestones-surfaces"
+file = "tomlctl/tests/plan_surface.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "store-a-milestones-surfaces"
+file = "claude/skills/tomlctl/references/plan-surface.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "record-the-finished-look"
+file = "tomlctl/src/plan/schema_look.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "record-the-finished-look"
+file = "tomlctl/src/plan/run_look.rs"
+note = "(new) (owns: recording what the user said of a finished surface)"
+
+[[file_notes]]
+ref = "say-what-a-design-document-holds-and-what-each-grade-means"
+file = "claude/skills/design-language/references/document.md"
+note = "(new) (owns: what a design document holds)"
+
+[[file_notes]]
+ref = "say-what-a-design-document-holds-and-what-each-grade-means"
+file = "claude/skills/design-language/references/grades.md"
+note = "(new) (owns: what a grade changes)"
+
+[[file_notes]]
+ref = "write-the-design-session"
+file = "claude/skills/design-language/SKILL.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "write-the-design-session"
+file = "claude/skills/design-language/references/session.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-design-command"
+file = "claude/commands/design.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
+file = "claude/agents/ui-critic.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
+file = "claude/skills/ui-critique/SKILL.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
+file = "claude/skills/ui-critique/references/judging.md"
+note = "(new) (owns: how a surface is judged)"
+
+[[file_notes]]
+ref = "measure-the-critic-on-the-test-pairs"
+file = "claude/workflows/ui-judge.js"
+note = "(new)"
+
+[[file_notes]]
+ref = "measure-the-critic-on-the-test-pairs"
+file = "claude/workflows/tests/ui-judge.test.mjs"
+note = "(new)"
+
+[[file_notes]]
+ref = "measure-the-critic-on-the-test-pairs"
+file = "claude/skills/ui-critique/references/test-set.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "build-directions-in-the-projects-real-interface"
+file = "claude/agents/direction-builder.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "build-directions-in-the-projects-real-interface"
+file = "claude/workflows/ui-directions.js"
+note = "(new)"
+
+[[file_notes]]
+ref = "build-directions-in-the-projects-real-interface"
+file = "claude/workflows/tests/ui-directions.test.mjs"
+note = "(new)"
+
+[[file_notes]]
+ref = "write-how-directions-are-planned-and-shown"
+file = "claude/skills/plan-engine/references/ui-directions.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "let-a-builder-see-its-screen-and-answer-a-critic"
+file = "claude/skills/implement-engine/references/surface-loop.md"
+note = "(new) (owns: the builder's critic loop)"
+
+[[file_notes]]
+ref = "write-the-finished-look"
+file = "claude/skills/implement-engine/references/finished-look.md"
+note = "(new) (owns: the stop before a UI commit)"
+
+[[file_notes]]
+ref = "read-one-passage-of-a-long-design-document"
+file = "tomlctl/src/design/passages.rs"
+note = "(new) (owns: splitting a design document into passages)"
+
+[[file_notes]]
+ref = "read-one-passage-of-a-long-design-document"
+file = "tomlctl/src/design/parts.rs"
+note = "(new) (owns: reading the Choosing a part table)"
+
+[[file_notes]]
+ref = "hand-a-surface-to-its-builder-and-its-critic"
+file = "tomlctl/src/plan/surface_round.rs"
+note = "(new) (owns: the names and paths of a surface's rounds)"
+
+[[file_notes]]
+ref = "check-the-surfaces-of-a-plan"
+file = "tomlctl/src/plan/check/surfaces.rs"
+note = "(new) (owns: the plan check's findings about surfaces)"
+
+[[file_notes]]
+ref = "read-a-critique-and-say-what-the-builder-does-next"
+file = "tomlctl/src/plan/critique.rs"
+note = "(new) (owns: what a critique may block)"
+
+[[file_notes]]
+ref = "read-a-critique-and-say-what-the-builder-does-next"
+file = "tomlctl/tests/plan_critique.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "read-a-critique-and-say-what-the-builder-does-next"
+file = "claude/skills/tomlctl/references/plan-critique.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "read-a-critique-and-say-what-the-builder-does-next"
+file = "tomlctl/src/plan/critique_score.rs"
+note = "(new) (owns: scoring the critic against stored answers)"
+
+[[file_notes]]
+ref = "write-the-pages-the-user-looks-at"
+file = "tomlctl/src/plan/page.rs"
+note = "(new) (owns: the local comparison pages)"
+
+[[file_notes]]
+ref = "write-the-pages-the-user-looks-at"
+file = "tomlctl/src/plan/page.html"
+note = "(new)"
+
+[[file_notes]]
+ref = "write-the-pages-the-user-looks-at"
+file = "tomlctl/tests/plan_page.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "write-the-pages-the-user-looks-at"
+file = "claude/skills/ui-capture/fixtures/drive/plan-page.js"
+note = "(new)"
+
+[[file_notes]]
+ref = "write-the-pages-the-user-looks-at"
+file = "claude/skills/ui-capture/fixtures/drive/plan-page.html"
+note = "(new) a page the verb wrote from invented data"
+
+[[file_notes]]
+ref = "give-the-session-a-page-of-specimens"
+file = "claude/skills/design-language/assets/specimens.html"
+note = "(new)"
+
+[[file_notes]]
+ref = "give-the-session-a-page-of-specimens"
+file = "claude/skills/design-language/references/specimens.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "give-the-session-a-page-of-specimens"
+file = "claude/skills/ui-capture/fixtures/drive/specimens.js"
+note = "(new)"
+
+[[file_notes]]
+ref = "draw-the-twelve-test-pairs"
+file = "claude/skills/ui-critique/pairs/"
+note = "(new) (owns: the critic's test set)"
+
+[[file_notes]]
+ref = "build-the-page-the-pairs-are-answered-on"
+file = "claude/skills/ui-critique/pairs/answers.html"
+note = "(new)"
+
+[[file_notes]]
+ref = "build-the-page-the-pairs-are-answered-on"
+file = "claude/skills/ui-capture/fixtures/drive/answers.js"
+note = "(new)"
+
+[[backlog_links]]
+ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
+closes = []
+refs = ["B-d9f51ed8"]
+
+[[specs]]
+ref = "test-the-web-probe-and-let-it-see-icons-and-painted-boxes"
+outcome = "The web probe reports an icon or a painted box drawn over text, and says nothing about a sticky bar or a marked overlay, proved by a test that runs in one command."
+constraints = [
+    "geometry.json keeps its four kinds and its entry shape.",
+    "No package is added: a browser, node and bash are all the test may need.",
+    "The probe stays one dependency-free browser script.",
+]
+design = [
+    "design/direction.md#milestone-a",
+    "design/capture-report.md#files",
+]
+precedent = [
+    "claude/skills/ui-capture/scripts/render.sh, its --self-test",
+    "claude/skills/ui-capture/scripts/geometry-probe.js, checkOverlap",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "an inline icon and a painted box over text are reported, and a sticky bar, a label inside a painted box and a marked overlay are not"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs.accept]]
+behaviour = "the renderer's own test still passes"
+check = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a page driven by a script prints what the script left, and a script that leaves nothing fails"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs.premises]]
+claim = "the probe looks tag names up in REPLACED_TAGS without folding their case"
+check = "grep -qF 'REPLACED_TAGS[el.tagName]' claude/skills/ui-capture/scripts/geometry-probe.js"
+at = "base"
+
+[specs.premises.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "report-only-cut-and-spilled-content-a-person-can-see"
+outcome = "A cut or spilled piece of content is reported when a person would see it, and the three known false alarms are gone."
+constraints = [
+    "The planted 12 px spill is reported: a rule that misses it is not done.",
+    "geometry.json keeps its four kinds.",
+]
+design = [
+    "design/direction.md#milestone-a",
+    "design/capture-report.md#files",
+]
+precedent = ["claude/skills/ui-capture/scripts/geometry-probe.js, checkOverflow and clipFor"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a spill, a cut row and a too-wide number are reported, and a long input value, a clamped text, a negative-margin footer and a half-scrolled row are not"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs.premises]]
+claim = "the overflow rule compares scrollWidth with clientWidth"
+check = "grep -qF 'el.scrollWidth - el.clientWidth' claude/skills/ui-capture/scripts/geometry-probe.js"
+at = "base"
+
+[specs.premises.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "write-what-else-a-web-capture-measured-to-capturejson"
+outcome = "A web capture leaves a capture.json saying its size, whether its content fitted, what was logged, what covered it and which block is out of line."
+constraints = ["No alignment entry ever goes into geometry.json."]
+design = [
+    "design/direction.md#milestone-a",
+    "design/capture-report.md#capturejson",
+]
+precedent = ["claude/skills/ui-capture/scripts/render.sh, the merge into geometry.json"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a page with a console error, a help button over a price, a block 7 px out of line and a page taller than its window each show in capture.json, and a page of indented and centred text shows no alignment entry"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs.accept]]
+behaviour = "this repository's own capture command still captures every state it lists, and capture.json holds a size for each"
+check = '''d=$(mktemp -d) && bash claude/skills/ui-capture/fixtures/capture.sh --out "$d" && bash claude/skills/ui-capture/fixtures/capture.sh --list > "$d/list" && node -e 'const f=require("fs"),d=process.argv[1],c=JSON.parse(f.readFileSync(d+"/capture.json"));const n=f.readFileSync(d+"/list","utf8").split(/\s+/).filter(Boolean);process.exit(n.length>0&&n.every(s=>Array.isArray((c[s]||{}).size))?0:1)' "$d"; s=$?; rm -rf "$d"; exit $s'''
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "measure-a-qml-window-with-one-shared-script"
+outcome = "A QML project measures a window by importing one shared file and passing its root item, and gets the same kinds as a web capture."
+constraints = [
+    "Pure JavaScript with no import beyond QtQuick's own item properties, so any QML project can load it.",
+    "Name no private project in the file, its fixtures or the note.",
+]
+design = [
+    "design/direction.md#milestone-a",
+    "design/capture-report.md#capturejson",
+]
+precedent = ["claude/skills/ui-capture/scripts/geometry-probe.js, for the rules; none found for a QML walker: rg -l 'contentWidth' claude tomlctl glimpse"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "each planted QML fault is reported with its kind, and each clean sibling, the marked fade and the half-scrolled row report nothing"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs]]
+ref = "check-a-capture-directory-by-command"
+outcome = "One command says whether a capture can be trusted, what is broken on the screen, and what is only worth telling, with an exit code."
+constraints = [
+    "No new dependency.",
+    "The verb writes nothing.",
+]
+design = [
+    "design/direction.md#milestone-a",
+    "design/capture-report.md#what-the-check-reports",
+    "design/capture-report.md#capturejson",
+]
+precedent = [
+    "tomlctl/src/cli/types/owners.rs and owners_dispatch in tomlctl/src/cli/dispatch.rs, for a new group",
+    "tomlctl/src/io.rs, for reading files and one-line parse errors",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a missing state, a picture of the wrong size, a logged error, a covered price and a page that should fit and does not are each a named fault with exit 1; a tall page with no must_fit and a directory without capture.json are not"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the capability is advertised"
+check = """grep -q '"capture_check"' tomlctl/src/cli/types/mod.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "a page taller than its window whose capture.json does not mention must_fit is the fault did-not-fit when --must-fit names its state, and no fault without the flag"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::must_fit_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "check-the-lines-and-columns-of-a-terminal-grid"
+outcome = "A broken border or a row that runs over is reported from the grid alone, and a number out of line is told and never blocks."
+constraints = [
+    "No new dependency.",
+    "A border that simply ends is left alone: only a gap between two vertical borders, or two box-drawing characters that do not meet, is a break.",
+]
+design = [
+    "design/direction.md#milestone-a",
+    "design/capture-report.md#what-the-check-reports",
+]
+precedent = ["claude/skills/ui-capture/fixtures/tui/, the shipped grids; none found for cell width: rg -n 'unicode.width|wcwidth' tomlctl glimpse"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "over the shipped grids, the broken border is a break, the shifted number is evidence, and the five clean grids report nothing"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::grid_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "one row longer than the declared width is a row-width break, a grid whose rows are all off or whose row count differs is a size fault, and a row of wide characters that fills the width is neither"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::width_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "say-which-captures-did-not-change-and-whether-fixtures-are-true-to-the-data"
+outcome = "A later round can tell which states need no second judgement, and a fixture that has drifted from the real data is named."
+constraints = ["No capture is run and no network is touched."]
+design = [
+    "design/direction.md#milestone-a",
+    "design/capture-report.md#what-the-check-reports",
+]
+precedent = [
+    "tomlctl/src/ui_capture.rs, load_paths",
+    "tomlctl/src/integrity.rs, for hashing file bytes",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "two runs with one changed picture name every other state as unchanged"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::against_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a fixture with a renamed key is a fault naming that key"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::shape_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a capture measured by an older script is told as such and blocks nothing, and the versions the check knows are those of the shipped scripts"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::old_probe_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "write-the-new-parts-of-the-capture-contract"
+outcome = "A project can bring its capture command up to the new contract from the skill alone, on web, QML and terminal."
+constraints = [
+    "The skill keeps its description's meaning and its Controls section.",
+    "Name no private project.",
+]
+design = [
+    "design/direction.md#milestone-a",
+    "design/capture-report.md#files",
+    "design/capture-report.md#capturejson",
+]
+precedent = ["claude/skills/ui-capture/SKILL.md, Outputs and Meeting the contract per stack"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the skill names the new file and its reference, the overlay mark, both flags, the shapes key, the QML script and the check; the review check names the new file; and the rubric no longer teaches the replaced overflow measure"
+check = "f=claude/skills/ui-capture/SKILL.md; grep -q 'capture.json' $f && grep -q 'references/report.md' $f && grep -q 'data-capture-overlay' $f && grep -q -- '--size' $f && grep -q -- '--theme' $f && grep -q 'shapes' $f && grep -q 'geometry-walker.js' $f && grep -q 'tomlctl capture check' $f && grep -q 'capture.json' claude/skills/review-lenses/checks/ui-capture.md && ! grep -q 'scrollWidth' claude/skills/ui-capture/references/defects.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "links, commands and length limits of the skill files hold"
+check = "bash scripts/gate-stamp.sh run dispatch-tests"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
+
+[[specs.accept]]
+behaviour = "a capture made by this repository's own command is read whole by the capture check: no fault, and the planted breaks reported"
+check = """d=$(mktemp -d); bash claude/skills/ui-capture/fixtures/capture.sh --out "$d/c" >/dev/null && { cargo run -q --manifest-path tomlctl/Cargo.toml -- capture check --dir "$d/c" > "$d/out.json"; node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1]));process.exit(r.faults.length===0&&r.breaks.length>0?0:1)' "$d/out.json"; }; s=$?; rm -rf "$d"; exit $s"""
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "read-a-projects-design-home"
+outcome = "Any agent can ask in one call where a project's design lives, how settled it is, and how settled the part it is working on is."
+constraints = [
+    "The verb never writes the file: a grade is changed by a design session on the user's word.",
+    "No new dependency.",
+]
+design = [
+    "design/direction.md#milestone-b",
+    "design/records.md#the-design-home",
+]
+precedent = [
+    "tomlctl/src/gates_config.rs and tomlctl/src/ui_capture.rs, for a declared config",
+    "tomlctl/src/cli/types/owners.rs, for a new group",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a file inside a placeholder area of a settled project reads as placeholder with that area's reason, the longer matching glob wins, and a project with no declaration is said to have none"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "read-one-passage-of-a-long-design-document"
+outcome = "A builder or critic reads the few passages its surface needs, by their opening words, from a document of any length and with no edit to it."
+constraints = ["Any Markdown file is accepted: no front matter and no fixed headings are required."]
+design = [
+    "design/direction.md#milestone-b",
+    "design/records.md#passages",
+    "design/records.md#choosing-a-part",
+]
+precedent = ["tomlctl/src/plan/check.rs, atx_heading and design_section_in"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a heading, a numbered item and a bold opening are each found by their first words, an ambiguous name lists its candidates, and a long passage is cut and says so"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::passage_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a shared part missing from the document fails the check, and a document with no such table only warns"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::parts_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "find-looks-written-outside-the-tokens-and-shared-parts"
+outcome = "A screen that carries looks of its own, and so would not follow a new design, is named with the line that carries them."
+constraints = [
+    "It never fails a build and is no blocker anywhere.",
+    "Only files git tracks or would track are read.",
+]
+design = [
+    "design/direction.md#milestone-b",
+    "design/records.md#the-design-home",
+]
+precedent = ["tomlctl/src/sweep.rs, for walking the tracked tree"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "an arbitrary text size, a hex colour in a component and a QML pixel size are listed, and the token file, a shared part, a 1px border and a token calculation are not"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::looks_found_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a terminal source file under the paths is counted as not read and named by its ending, never passed over in silence"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^design::looks_unread_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "store-a-milestones-surfaces"
+outcome = "A milestone can hold its surfaces with their job, states, must-haves and parts, and every flow stored today loads and saves unchanged."
+constraints = [
+    "SCHEMA_VERSION stays 8.",
+    "ui_states, ui_controls, ui_describe and ui keep being read and written.",
+    "The plan review's digest covers a milestone's surfaces: `surfaces` joins the milestone fields milestone.rs gives the digest, so a surface changed after the review shows in `review_delta`. A milestone with no surface adds no key, so a plan reviewed before this change keeps an empty delta.",
+]
+design = [
+    "design/direction.md#milestone-b",
+    "design/records.md#surfaces",
+]
+precedent = [
+    "tomlctl/src/tasks/schema.rs, ui_describe_from_toml",
+    "tomlctl/src/plan/milestone.rs, how an audited edit is recorded",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a surface survives a write and a read, a store with capture states and controls is written back byte for byte, and a milestone cannot hold both kinds"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_surface::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the task store's version did not move"
+check = "grep -Eq 'SCHEMA_VERSION: i64 = 8;' tomlctl/src/tasks/schema.rs"
+kind = "guard"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 0
+verdict = "healthy"
+
+[[specs]]
+ref = "hand-a-surface-to-its-builder-and-its-critic"
+outcome = "A builder reads everything its surface has to keep in its own view, and a critic is given what it needs to judge and nothing that would steer it."
+constraints = [
+    "The critic's object carries no key that tells old from new.",
+    "The view and the critic's object both hold in full the core passages, the `firm` ones, each marked as firm, the area's and the surface's own, and the passages headed Character and Liked and disliked where the document has them; under forming and settled the critic's object also holds the outline of the rest.",
+    "surface-args reads the letters and the states from the reading's own folders: a state of the record with no picture or grid there, because `plan critique open` left it out as unchanged since the round before, is not in the object.",
+    "The Surface section names the rounds this row opens: `change-<n>` for a row whose add reason opens `look <milestone> round <n>: `, where n is the number of `change` answers recorded when it was minted, and rounds 1 and 2 for any other row.",
+    "In `<out>/<pair>-<k>.md`, `<pair>` is the folder's path below `pairs/`, as answers.toml names it, so a planted break's note is `<out>/breaks/2-1.md`; one function in surface_round.rs makes the name, for `critique score` to use too.",
+]
+design = [
+    "design/direction.md#milestone-b",
+    "design/records.md#surfaces",
+    "design/records.md#the-run-directory",
+    "design/records.md#choosing-a-part",
+    "design/records.md#a-test-pair",
+    "design/records.md#the-critique-block",
+]
+precedent = [
+    "tomlctl/src/plan/view.rs, design_block and spec_block",
+    "tomlctl/src/plan/emit.rs, launch-args",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the builder's view shows must-haves, parts and the grade's passages, and a row with no surface reads as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::surface_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the critic's arguments for a round of a surface hold the must-haves and passages, and neither the direction, the builder's reasons nor which candidate is new"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::surface_args_round_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a test pair gives an object with the same keys as a surface, its two sides swapped in the second reading"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::surface_args_pair_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "check-the-surfaces-of-a-plan"
+outcome = "A plan whose surface has no builder, no states or a must-have the user never confirmed cannot be approved."
+constraints = [
+    "Milestones with ui_states get exactly the findings they get today.",
+    "A dropped milestone that holds no row raises none of the surface classes, as plan.md says of the UI classes, and `plan/surface-unbuilt` is silent on a deferred milestone, whose surface is recorded as a draft before its building row exists.",
+]
+design = [
+    "design/direction.md#milestone-b",
+    "design/records.md#surfaces",
+]
+precedent = ["tomlctl/src/plan/check.rs, ui_findings and ui_describe_findings"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "each new class is reported on a plan built to break it, a sound plan with surfaces has none, and plans with capture states keep their findings"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::surface_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "every finding of today is still reported as it was"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "states without controls are an error today"
+check = "grep -q 'plan/ui-controls-missing' tomlctl/src/plan/check.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "read-a-critique-and-say-what-the-builder-does-next"
+outcome = "What stops a surface is decided by a command that refuses anything but a measured break, a rule really in the document or a must-have, and the two-round limit cannot be passed by an agent that forgets it."
+constraints = [
+    "Dull, a wrong part and a misalignment never appear among the blockers.",
+    "The verbs reach .implement-runs through `runs_root` in tomlctl/src/flow/tracking.rs, as the gate and progress writers do, so a project with no ignore rule of its own never shows a capture as untracked.",
+    "For `change-<n>` and `after-<n>` the round before is the one that was landed, by the `keep` of the critique before it, never a round that was given up: unchanged states are found against that build's capture, and their verdicts and blockers are carried over from that round's critique.",
+    "When a surface that replaces one has no `before/` capture, because that step was skipped, `open` lays out the round without it, as for a new surface, and `read` says that the old screen was not compared, for the finished look.",
+    "A state that `before/`, or `today/` in the directions round, does not hold goes into no reading that compares with it: `open` lays out one further reading for those states, as the cited run-directory section says, and `read` takes blockers, parts and remarks from it and nothing else.",
+]
+design = [
+    "design/direction.md#milestone-b",
+    "design/records.md#the-critique-block",
+    "design/records.md#reading-a-critique",
+    "design/records.md#the-run-directory",
+    "design/records.md#a-test-pair",
+]
+precedent = ["tomlctl/src/plan/run_note.rs, for a fenced block in an agent's note"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "an invented quote, a break nothing measured and a remark dressed as a blocker are refused; a split pair of readings is no difference; a dull first round asks for a bolder version; and a worse second round keeps the first"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::read_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a third round is refused, as is round 2 before round 1 is read, and a reopened round gets the same layout"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "over a made-up set, a pair answered right in both orders agrees, one that changes with the order is no difference, and a planted break left unblocked is counted"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::score_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a state left out of round 2 because its capture did not change keeps round 1's blockers, so round 2 gives `stop` and lists them, and a state that did change is judged by round 2 alone"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::unchanged_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a real rule of the document outside the firm passages is refused as a blocker under placeholder and stands under settled, a firm one stands under placeholder, and under forming a rule inside an area of a lower grade is refused"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::grade_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a part both readings call forced, needless-new or wrong-job asks for a second version in round 1, is listed after it, and is never a blocker"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::part_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "an unreadable reading leaves the round unread, and --partial reads the round with the missing reading named"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::reread_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "round 2 of a surface that replaces one lays out before/ as a third candidate, and the critique lists under worse_states each state where both readings prefer before/, and no state where only one does"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::worse_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a break the capture check measured in the surface's own capture blocks although no reading names it, and a second round that is better but holds a blocker gives way to a first round that holds none"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::block_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a state the old screen never had is in neither comparing reading, gets one further reading without the old screen, and a blocker named there stands"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::new_state_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "record-the-finished-look"
+outcome = "What the user said at the finished look is on disk with what still blocked, the critic's word, the departures and any new pattern, so no session asks twice."
+constraints = [
+    "[[visual_accept]] rows and `plan run visual` keep working as they are.",
+    "A plan store holding no look is written with the version it has today.",
+]
+design = [
+    "design/direction.md#milestone-b",
+    "design/records.md#the-finished-look",
+]
+precedent = [
+    "tomlctl/src/plan/run_visual.rs and tomlctl/src/plan/schema.rs, VisualAccept and write_version",
+    "tomlctl/src/plan/schema_request.rs, for a record kept in its own file",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a clean surface can be landed with nothing blocking and no backlog item, a blocked one needs a backlog item, and a note naming a new pattern reads as present"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a plan store holding a look is written with the new schema version and reads back whole, and one holding none is written with the version it has today"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_version_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "send-a-surface-milestone-from-the-gate-to-the-finished-look"
+outcome = "Any session asks `plan next` and is sent to the one stop after the gate, and never past it to the commit."
+constraints = [
+    "The answers for milestones with capture states and for non-UI milestones do not change.",
+    "Only a `before:<milestone>` run that finished `ok`, or one that was skipped, settles the step `before`; a failed or abandoned one does not.",
+    "surface_rounds counts each surface's rounds once, whatever the number of readings, summed over the milestone's surfaces, and leaves out the `directions` round, which belongs to planning.",
+]
+design = [
+    "design/direction.md#milestone-b",
+    "design/records.md#the-finished-look",
+    "design/records.md#the-run-directory",
+    "design/records.md#the-critique-block",
+]
+precedent = [
+    "tomlctl/src/plan/next.rs, step, visual_passed and visual_ok_since",
+    "tomlctl/src/plan/checkpoint.rs, visual_fix_rounds",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a milestone with a replacing surface goes to `before` until its before run has finished `ok` or been skipped, a failed or abandoned run leaving it there, and only then to launch; after a passed gate a surface milestone goes to the look, after a landing to the commit, after a change with no row minted to `change`, after its rows back through launch and gate, and an old milestone still goes to its visual pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_step_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "after a look that lands some surfaces and keeps the old screen for the rest, the next passed gate leads to the commit"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_keep_old_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the checkpoint counts a surface milestone's critic rounds as surface_rounds, beside visual_fix_rounds"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_checkpoint::surface_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "milestones without surfaces get the answers they get today"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::/) | test(/^plan_checkpoint::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "write-the-pages-the-user-looks-at"
+outcome = "The user opens one local file and sees the directions, or the finished surface beside what it replaces, with everything they need to answer on the same page."
+constraints = [
+    "No new dependency.",
+    "The page loads nothing from the network and is never committed.",
+]
+design = [
+    "design/direction.md#milestone-b",
+    "design/records.md#surfaces",
+    "design/records.md#the-run-directory",
+    "design/records.md#the-finished-look",
+]
+precedent = ["none found for HTML output: rg -n 'text/html|<html' tomlctl/src glimpse/src"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the finished page holds both pictures of a state, the blockers, the departures, the new pattern and the critic's word on each surface, saying in words when one is dull and which states are worse than before; a note's angle brackets are escaped; and the file names no http address"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the directions page holds every direction and today's screen for a state, each with the critic's word, and marks the drafter's must-haves"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::directions_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a click opens a picture at full size and closes it again, and both colour settings are drawn"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs.accept]]
+behaviour = "a part built new is shown beside the document's part for that job, and one the critic called forced is named with the part it would use"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_parts_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "say-what-a-design-document-holds-and-what-each-grade-means"
+outcome = "Everyone who writes, plans, builds or judges by a design document reads one account of what is in it and what its grade lets them do."
+constraints = [
+    "Only the user changes a grade, and the text says so once, plainly.",
+    "Accessibility is named as a rule a project may choose to write, not one the harness adds.",
+    "Name no private project.",
+]
+design = [
+    "design/direction.md#milestone-c",
+    "design/direction.md#overarching",
+    "design/records.md#the-design-home",
+    "design/records.md#passages",
+    "design/records.md#choosing-a-part",
+]
+precedent = [
+    "docs/flows/ui-design-path/notes/design-document.md",
+    "claude/skills/ui-capture/references/defects.md, for a reference several agents read",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the table names all three grades and the document reference has the part table's four columns"
+check = "g=claude/skills/design-language/references; grep -q 'placeholder' $g/grades.md && grep -q 'forming' $g/grades.md && grep -q 'settled' $g/grades.md && grep -qi 'new pattern' $g/grades.md && grep -Eqi 'job.*part.*not for.*use instead' $g/document.md && grep -q 'Choosing a part' $g/document.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs]]
+ref = "write-the-design-session"
+outcome = "The user can start a design session at any time, bring images and links, talk it through, and come out with a document agents can quote and a grade that is theirs."
+constraints = [
+    "A placeholder can be written in a handful of questions: the session is as long as the user wants it.",
+    "The skill writes no screen of the project.",
+    "SKILL.md links references/document.md, for what the document and .claude/design.toml hold, and references/grades.md, for what each grade means; session.md points at them and restates neither.",
+]
+design = [
+    "design/direction.md#milestone-c",
+    "design/records.md#the-design-home",
+]
+precedent = [
+    "claude/skills/dialogue/SKILL.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md, the interview in section 1",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the skill names its four modes, asks through the dialogue rule, ends by running the design check, and points at the session's steps, which name the draft a stopped session resumes from"
+check = "f=claude/skills/design-language/SKILL.md; grep -q 'tomlctl design check' $f && grep -q 'dialogue' $f && grep -qi 'first session' $f && grep -qi 'revision' $f && grep -qi 'placeholder' $f && grep -qi 'accepted pattern' $f && grep -q 'specimens.md' $f && grep -q 'session.md' $f && grep -q 'draft.md' claude/skills/design-language/references/session.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "links, commands and length limits of the skill files hold"
+check = "bash scripts/gate-stamp.sh run dispatch-tests"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
+
+[[specs]]
+ref = "give-the-session-a-page-of-specimens"
+outcome = "The user chooses by looking at two real specimens, not by reading descriptions of them."
+constraints = [
+    "The page stores and sends nothing.",
+    "It works opened from disk in Firefox.",
+]
+design = ["design/direction.md#milestone-c"]
+precedent = ["claude/skills/ui-capture/fixtures/web/panel.html, for a standalone page"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the page renders its example pair with nothing cut, spilled or overlapping"
+check = """d=$(mktemp -d) && bash claude/skills/ui-capture/scripts/render.sh --size 1280x800 claude/skills/design-language/assets/specimens.html "$d" page && node -e 'const g=require(process.argv[1]);process.exit(g.page.length?1:0)' "$d/geometry.json"; s=$?; rm -rf "$d"; exit $s"""
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the page names no network address"
+check = "test -f claude/skills/design-language/assets/specimens.html && ! grep -Eq 'https?://' claude/skills/design-language/assets/specimens.html"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "answering the example pairs by key, with a note, gives one line holding both answers and the note"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs]]
+ref = "add-the-design-command"
+outcome = "/design starts a design session in any project, and stops with a plain message when the installed tomlctl is too old for it."
+constraints = ["The command restates nothing of the skill."]
+design = ["design/direction.md#milestone-c"]
+precedent = [
+    "claude/commands/plan.md",
+    "claude/skills/flow-preflight/SKILL.md, Rows",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the command invokes the pre-flight and the skill, and the pre-flight has its row"
+check = "grep -q 'design-language' claude/commands/design.md && grep -q 'flow-preflight' claude/commands/design.md && grep -q '^| `design` |' claude/skills/flow-preflight/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the carrier test covers the new command"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::carriers"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the new command is in the carrier test's table"
+check = "grep -q 'design.md' tomlctl/src/cli/dispatch/tests/carriers.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
+outcome = "A fresh critic that does not know what is new says which candidate is better, calls a dull page dull, names a wrong part, and blocks only on evidence."
+constraints = [
+    "No example in the text is taken from the test pairs.",
+    "The critic edits no code and asks the user nothing.",
+    "Model and effort live only in the agent's frontmatter.",
+    "UI milestones run under Claude Code only. The skill's body opens by telling an agent that was not started as ui-critic to stop, judge nothing and write no note, since a harness that does not fork would hand the critic's work to the builder.",
+]
+design = [
+    "design/direction.md#milestone-d",
+    "design/records.md#the-critique-block",
+]
+precedent = [
+    "claude/agents/ui-inspector.md, for the agent's shape and its note",
+    "docs/flows/ui-design-path/notes/critic-character.md",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the skill forks into the critic, and the shared blocks the critic carries match the others"
+check = "grep -q '^context: fork' claude/skills/ui-critique/SKILL.md && grep -q '^agent: ui-critic' claude/skills/ui-critique/SKILL.md && bash scripts/verify-shared-blocks.sh"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the note's block is shown with the info string and every key the reader parses"
+check = '''f=claude/agents/ui-critic.md; grep -q 'toml ui-critique' $f && for k in 'better = ' 'dull = ' 'particular = ' 'bolder = ' 'order = ' '\[\[candidate\]\]' 'letter = ' '\[\[state\]\]' 'name = ' 'why = ' '\[\[blocker\]\]' 'candidate = ' 'state = ' 'kind = ' 'quote = ' 'locator = ' 'detail = ' '\[\[part\]\]' 'part = ' 'verdict = ' 'instead = ' '\[\[remark\]\]' 'text = ' 'change = '; do grep -q "^$k" $f || exit 1; done'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the skill sends the critic to its judging reference and to the one verb that gives its assignment"
+check = "test -s claude/skills/ui-critique/references/judging.md && grep -q 'judging.md' claude/skills/ui-critique/SKILL.md && grep -q 'emit surface-args' claude/skills/ui-critique/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "draw-the-twelve-test-pairs"
+outcome = "There is a small set of surfaces, on all three stacks, with the user's own answers, against which any change to the critic can be measured."
+constraints = [
+    "Every pair is invented: nothing is copied from a private project.",
+    "No file a critic reads holds an answer.",
+    "self-test.sh also checks that the broken side of each folder in pairs/breaks/ reports its planted break, in geometry.json or through `tomlctl capture check`.",
+]
+design = [
+    "design/direction.md#milestone-d",
+    "design/records.md#a-test-pair",
+]
+precedent = [
+    "claude/skills/ui-capture/fixtures/, the planted panel and grids",
+    "claude/skills/design-language/assets/specimens.html, for a page answered by keys",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "twelve pairs exist, each renders on its stack, and the clean siblings measure clean"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs.accept]]
+behaviour = "there are twelve briefs, and none names an answer"
+check = """p=claude/skills/ui-critique/pairs; test -d $p/breaks && test "$(find $p -name brief.toml -not -path '*/breaks/*' | wc -l)" -eq 12 && test "$(find $p/breaks -name brief.toml | wc -l)" -eq 3 && ! grep -rqiE '^(answer|better|expected|broken)' $p --include=brief.toml"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "measure-the-critic-on-the-test-pairs"
+outcome = "One launch says how often the critic agrees with the user, and in which kind of pair it fails."
+constraints = ["The Workflow passes no answer and no pair kind to a critic."]
+design = [
+    "design/direction.md#milestone-d",
+    "design/records.md#a-test-pair",
+]
+precedent = ["claude/workflows/implement-visual.js and claude/workflows/tests/visual.test.mjs"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every pair is launched twice with its candidates swapped, a critic that dies is named in the result, and no prompt holds an answer or a kind"
+check = "node --test claude/workflows/tests/ui-judge.test.mjs"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the page scores by command and states the pass mark"
+check = '''f=claude/skills/ui-critique/references/test-set.md; grep -q 'plan critique score' $f && grep -q '9 of 12' $f && grep -qi 'dull.*3 of 4\|3 of 4.*dull' $f'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs]]
+ref = "build-directions-in-the-projects-real-interface"
+outcome = "The user's first look is at real screens of their own app, already compared by a critic, with the working tree and a running app untouched."
+constraints = [
+    "In the main tree an agent writes only its own folder under round-directions/ and the critic its note. None stages, commits, or creates or removes a tree.",
+    "Dependency directories are copied into a tree and never linked, since a link writes through to the project.",
+    "The args also carry `root`, the repository root. The script launches nothing when a tree's path is not absolute, is `root`, or lies under it.",
+    "direction-builder captures inside its tree and copies the captures into its folder under round-directions/ only once every state is there, since a folder holding any capture is taken as a candidate.",
+    "When a state is one the project's capture command does not list, direction-builder teaches the command that state inside its own tree and leaves that change out of changes.patch, since a row of the milestone makes it for good.",
+]
+design = [
+    "design/direction.md#milestone-d",
+    "design/records.md#the-run-directory",
+    "design/records.md#surfaces",
+]
+precedent = [
+    "claude/workflows/implement-visual.js",
+    "claude/workflows/plan-review.js, for a `verification` agent inside a Workflow",
+    "claude/agents/plan-worker-deep.md, for an agent that edits",
+    "docs/flows/ui-design-path/notes/directions-in-app.md",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "builders run side by side and the critic after them, a failed direction is named and the rest judged, and a tree inside the repository is refused"
+check = "node --test claude/workflows/tests/ui-directions.test.mjs"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the direction builder is told where its folder is, to leave its patch and its notes there, to copy captures only once every state is there, and to keep the must-haves"
+check = "f=claude/agents/direction-builder.md; grep -q 'round-directions/' $f && grep -q 'changes.patch' $f && grep -q 'notes.md' $f && grep -Eqi 'every state' $f && grep -qi 'must-have' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs]]
+ref = "write-how-directions-are-planned-and-shown"
+outcome = "Planning a UI milestone stops the user once, on real screens, and leaves a record that tells a builder what must hold and leaves the rest open."
+constraints = [
+    "No HTML imitation of a surface where the project has an app to build it in.",
+    "No pixel value among the must-haves unless the user gave it.",
+    "The cap of five is on a surface's must-haves alone; its states and parts are as many as it needs.",
+    "For a mix, the surface's `direction` and `patch` name the main pick, and its look decision says what to take from the other and names that one's picture; it is never written as a must-have.",
+    "The states of a surface include the interaction it turns on, such as an open menu or a field in focus, and at least one state in each further theme `.claude/ui-capture.toml` declares under `themes`.",
+    "A state the capture command's `--list` does not print is new: a row of the milestone teaches the command to reach it, with the command's source in its files, and the row that builds the surface needs that row. For the directions, direction-builder teaches the command inside its own tree, and that change stays out of changes.patch.",
+    "`today/` holds only the states the present capture command lists.",
+    "Before directions are drawn again, `round-directions/` and that round's critic notes are moved aside as the cited run-directory section says, and `today/` is put back.",
+]
+design = [
+    "design/direction.md#milestone-d",
+    "design/direction.md#overarching",
+    "design/records.md#surfaces",
+    "design/records.md#the-run-directory",
+]
+precedent = ["claude/skills/plan-engine/references/ui-layout.md, which it stands beside"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the reference uses the new verbs and Workflow, and neither publishes a page nor plants a control"
+check = "f=claude/skills/plan-engine/references/ui-directions.md; grep -q 'plan surface set' $f && grep -q 'ui-directions' $f && grep -q 'plan page' $f && grep -q 'design show' $f && ! grep -qE -- '--ui-control|Artifact' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs]]
+ref = "send-ui-planning-down-the-new-path"
+outcome = "Every UI milestone planned from now on goes through surfaces, and one planned before finishes as it was planned."
+constraints = [
+    "ui-layout.md is unchanged.",
+    "open-and-challenge.md repeats the rule on runs that belong to /implement and are never abandoned or relaunched; it gains `before:<id>` there too, in the same words as SKILL.md.",
+]
+design = ["design/direction.md#milestone-d"]
+precedent = ["docs/flows/ui-design-path/notes/plan-records.md, Sites: skills, agents, Workflows"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the engine, Write, elaboration and Open each reach the new reference, both open-run rules leave a before run to /implement, Prove names the surface findings, and the old reference is untouched"
+check = "d=claude/skills/plan-engine; for f in $d/SKILL.md $d/references/write-and-prove.md $d/references/elaborate.md $d/references/open-and-challenge.md; do grep -q 'ui-directions.md' $f || exit 1; done; for f in $d/SKILL.md $d/references/open-and-challenge.md; do grep -q '`before:' $f || exit 1; done; grep -q 'plan/surface-' $d/references/prove.md && grep -qi 'must-have' claude/agents/plan-cold-reader.md && git diff --quiet 0f5da302 -- $d/references/ui-layout.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "let-a-builder-see-its-screen-and-answer-a-critic"
+outcome = "The agent that builds a surface sees every state of it, answers a fresh critic at most twice, and makes a dull page bolder rather than tidier, before the gate runs."
+constraints = [
+    "Both worker agents carry the same shared block.",
+    "A row with no surface may capture no more than it may today.",
+    "The worker still never commits, stages or stashes: git apply without --index is the one new git command. For a row with a surface, the forbidden-ops block also names what else it may write: the surface's round directories under .implement-runs/<slug>/ui/, by the capture command, by saving changes.patch, and by `tomlctl plan critique open` and `read`.",
+    "surface-loop.md says how a round is saved and landed: each round's changes.patch is `git diff HEAD -- <the task's tracked files>` followed by `git diff --no-index -- /dev/null <file>` for each file the builder created, and landing an earlier round runs `git apply -R` with the present round's patch and then `git apply` with the kept one.",
+    "On `reread` the builder invokes the critic once more for each reading that could not be read and reads the round again; if one is still unread, it runs `read --partial`, goes on with the readings there are, and says so in its note, for the finished look.",
+    "surface-loop.md opens with what the builder is free to change: the picked direction is a starting point, whatever a decision binding the row says of it; the grade the view prints sets what may vary and where looks come from, as grades.md has it; and `tomlctl design looks` runs over the task's files before each critic call, what it lists moving into a token or a shared part.",
+    "surface-loop.md says a design choice on a surface row is never a question to the user: the document, the must-haves and the critic settle it, and what they leave open the builder decides and reports in its note for the finished look.",
+    "A part the critic calls forced, needless-new or wrong-job is answered while a round is left, by using the part it names or declining with a reason in the note.",
+    "When the ui-critique skill's own text comes back in place of a finished critic, the harness does not fork: the builder stops calling it, judges nothing itself, and says in its note that no critic ran.",
+]
+design = [
+    "design/direction.md#milestone-d",
+    "design/records.md#the-run-directory",
+    "design/records.md#reading-a-critique",
+]
+precedent = [
+    "claude/agents/plan-worker-deep.md, the exception for a visual fix task",
+    "docs/flows/ui-design-path/notes/builder-loop.md",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "both workers point at the loop, let a surface row capture and apply its patch, and their shared blocks agree"
+check = "for f in claude/agents/plan-worker-deep.md claude/agents/plan-worker-lite.md; do grep -q 'surface-loop.md' $f && grep -Eqi 'surface.*captur|captur.*surface' $f && grep -q 'git apply' $f || exit 1; done; bash scripts/verify-shared-blocks.sh"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the loop captures sizes between the declared ones, runs the check, the critic and the reader, and never past its rounds"
+check = "f=claude/skills/implement-engine/references/surface-loop.md; grep -q 'tomlctl capture check' $f && grep -q -- '--size' $f && grep -q 'plan critique open' $f && grep -q 'plan critique read' $f && grep -q 'ui-critique' $f && grep -q 'change-<n>' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs]]
+ref = "write-the-finished-look"
+outcome = "After approval a UI milestone that goes well stops the user once, at a page that shows the finished screens beside the old ones and says honestly what is weak."
+constraints = [
+    "No second question about something the page already settles.",
+    "A worse state is named before the question, never only on the page.",
+    "Each part the critic called forced, needless-new or wrong-job in what lands is named before the question and on the page, with the part it would put there and the builder's answer.",
+]
+design = [
+    "design/direction.md#milestone-d",
+    "design/records.md#the-finished-look",
+    "design/records.md#the-run-directory",
+]
+precedent = [
+    "claude/skills/implement-engine/references/visual.md, which it stands beside",
+    "claude/skills/dialogue/SKILL.md",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the reference uses the before run, the check, the page and the look record, and names the three answers"
+check = "f=claude/skills/implement-engine/references/finished-look.md; grep -q 'before:<' $f && grep -q 'capture check' $f && grep -q 'plan page' $f && grep -q 'plan run look' $f && grep -qi 'worse' $f && grep -qi 'dull' $f && grep -qi 'land' $f && grep -q 'change-<n>' $f && grep -Eqi 'keep(ing)? the old screen' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs]]
+ref = "send-surface-milestones-down-the-new-path"
+outcome = "Running a plan with surfaces goes before capture, build, gate, finished look, commit, with one stop, and a plan with capture states runs as it always did."
+constraints = [
+    "visual.md, implement-visual.js and ui-inspector.md are unchanged.",
+    "reentry.md maps every step `plan next` can print for a surface milestone, `change` included, which goes to the answers of finished-look.md, and an open `before:<id>` run is named in its open-run rule and in the stale in-progress rule of run-milestone.md.",
+]
+design = [
+    "design/direction.md#milestone-d",
+    "design/records.md#the-finished-look",
+]
+precedent = ["docs/flows/ui-design-path/notes/plan-records.md, Sites: skills, agents, Workflows"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the engine and every reference the route passes through name the new path, re-entry maps the `change` step and an open before run, both pre-flight rows require the new verbs, and the old path's files are untouched"
+check = "r=claude/skills/implement-engine/references; p=claude/skills/flow-preflight/SKILL.md; grep -q 'finished-look.md' claude/skills/implement-engine/SKILL.md && grep -q 'finished-look.md' $r/reentry.md && grep -q '`change`' $r/reentry.md && grep -q '`before:' $r/reentry.md && grep -q '`before:' $r/run-milestone.md && grep -q 'ui-critic' $r/run-milestone.md && grep -qi 'surface' $r/gate.md && grep -q '`look`' $r/gate-fix.md && grep -qi 'surface' $r/finish-reentry.md && grep -qi 'surface' $r/drain.md && grep -qi 'design document' $r/finish.md && grep -qi 'critic' $r/report.md && grep -q 'surface_rounds' $r/checkpoint.md && grep -q '^| `plan` |.*plan_critique' $p && grep -q '^| `implement` |.*plan_run_look' $p && git diff --quiet 0f5da302 -- $r/visual.md claude/workflows/implement-visual.js claude/agents/ui-inspector.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "describe-the-path-where-a-reader-looks-first"
+outcome = "Someone new to the repository learns from one paragraph how UI work runs and where each rule lives."
+constraints = ["No rule is stated here that a skill already owns."]
+design = ["design/direction.md#milestone-d"]
+precedent = ["CLAUDE.md, Planning and Implement"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "CLAUDE.md names the design command, the critic and the design home"
+check = "grep -q '/design' CLAUDE.md && grep -q 'ui-critic' CLAUDE.md && grep -q 'design.toml' CLAUDE.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "correct-the-path-by-what-the-test-pairs-and-the-web-proof-showed"
+outcome = "What the user found wrong in the first real web milestone, and the pairs the critic missed, are corrected before a second project runs on the path."
+constraints = [
+    "Judge the proof by the user's words on stops, dullness, parts and pixels before any count.",
+    "No correction quotes a test pair.",
+]
+design = ["design/direction.md#milestone-e"]
+precedent = ["docs/flows/ui-design-path/brief.md, S18 to S22"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "each fault the user or the notes of the web proof named is corrected, or answered with a reason they accepted"
+check = ""
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the critic passes its test set after its last change"
+check = ""
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "correct-the-path-by-what-the-qml-proof-showed"
+outcome = "What the user found wrong in a surface built under a settled design is corrected."
+constraints = ["Judge the proof by the user's words before any count."]
+design = ["design/direction.md#milestone-f"]
+precedent = ["docs/flows/ui-design-path/brief.md, S14 and S18"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "each fault the user or the notes of the QML proof named is corrected, or answered with a reason they accepted"
+check = ""
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "remove-the-old-visual-path-and-its-planted-controls"
+outcome = "One path is left for UI work, and every finished flow that used the old one still loads."
+constraints = [
+    "It starts only when no unfinished flow in any project holds a milestone with ui_states.",
+    "The stored keys and [[visual_accept]] rows stay readable, since finished flows hold them.",
+    "The defect classes /review uses stay.",
+]
+design = ["design/direction.md#milestone-f"]
+precedent = ["docs/flows/ui-design-path/notes/plan-records.md, its keep, change and remove tables"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "nothing in the harness launches, names or requires the old path, and a finished flow with capture states still loads, views and checks"
+check = ""
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "build-the-page-the-pairs-are-answered-on"
+outcome = "The user answers twelve pairs in one sitting, on one local page, and gives the answers back as one line."
+constraints = [
+    "No pair number, folder name, side name or expected answer shows on the page.",
+    "The page stores and sends nothing, and works opened from disk in Firefox.",
+]
+design = [
+    "design/direction.md#milestone-d",
+    "design/records.md#a-test-pair",
+]
+precedent = ["claude/skills/design-language/assets/specimens.html, a page answered by keys that ends in one line"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the answer page shows twelve pairs with no label of ours, and answering them all gives the one line"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[milestones]]
+id = "A"
+rationale = "Captures measure what a person would notice: the web probe sees inline icons and painted boxes and leaves sticky bars alone, a shared QML walker reports the same kinds, a terminal grid has its columns and borders checked, and tomlctl capture check reports faults of the capture itself and which captures did not change"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "bash claude/skills/ui-capture/fixtures/self-test.sh",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+ui = false
+serves = [
+    "S8",
+    "S9",
+    "S10",
+    "S11",
+]
+
+[[milestones.gate_probes]]
+gate = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+probe = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
+verdict = "holds"
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+
+[[milestones]]
+id = "B"
+rationale = "tomlctl holds the records of the new path: the design home with its grade and passages, surfaces with their must-haves and parts, the reading of a critique, the finished look, the local comparison pages, and plan next in the new order, with old milestones still running as they were planned"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "bash claude/skills/ui-capture/fixtures/self-test.sh",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+after = ["A"]
+external_gates = ["cargo xtask install"]
+ui = false
+serves = [
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S10",
+    "S12",
+    "S14",
+    "S15",
+    "S16",
+]
+
+[[milestones.gate_probes]]
+gate = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+probe = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
+verdict = "holds"
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+
+[[milestones]]
+id = "C"
+rationale = "A design session, run alone or from a plan, that reads the code and the references the user brings, settles colours, type, parts and character with them, grades how settled the design is, and writes or revises the one design document"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "bash claude/skills/ui-capture/fixtures/self-test.sh",
+    "bash scripts/link-claude.sh",
+]
+elaboration = "upfront"
+defer_reason = ""
+after = ["B"]
+external_gates = ["bash scripts/link-claude.sh"]
+ui = false
+serves = [
+    "S12",
+    "S13",
+    "S14",
+    "S16",
+    "S21",
+    "S22",
+]
+
+[[milestones.gate_probes]]
+gate = "bash scripts/link-claude.sh"
+probe = "bash scripts/link-claude.sh --dry-run"
+verdict = "holds"
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+
+[[milestones.gate_probes]]
+gate = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+probe = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
+verdict = "holds"
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+
+[[milestones]]
+id = "D"
+rationale = "UI milestones are planned and built on surfaces: directions made in the real interface, a builder that captures its own screen and has a fresh critic judge it twice at most, one finished look before the commit, and a set of test pairs the critic is measured on"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "bash claude/skills/ui-capture/fixtures/self-test.sh",
+    "bash scripts/link-claude.sh",
+]
+elaboration = "upfront"
+defer_reason = ""
+after = ["C"]
+external_gates = ["bash scripts/link-claude.sh"]
+ui = false
+serves = [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S14",
+    "S15",
+    "S16",
+    "S17",
+    "S19",
+    "S20",
+    "S21",
+    "S22",
+]
+
+[[milestones.gate_probes]]
+gate = "bash scripts/link-claude.sh"
+probe = "bash scripts/link-claude.sh --dry-run"
+verdict = "holds"
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+
+[[milestones.gate_probes]]
+gate = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+probe = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
+verdict = "holds"
+at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+
+[[milestones]]
+id = "E"
+rationale = "The path is corrected by what the test pairs and the web proof showed, before the QML proof runs on it"
+gates = [
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+]
+elaboration = "deferred"
+defer_reason = "its rows are the faults the test pairs and the web proof show, which nobody can name before both have run"
+after = ["D"]
+ui = false
+serves = [
+    "S18",
+    "S19",
+    "S20",
+]
+
+[[milestones]]
+id = "F"
+rationale = "The path is corrected by what the QML proof showed, and the old visual path with its planted controls is removed"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "bash claude/skills/ui-capture/fixtures/self-test.sh",
+    "cargo xtask install",
+    "bash scripts/link-claude.sh",
+]
+elaboration = "deferred"
+defer_reason = "it waits for the QML proof and for two unfinished flows in other projects that still run the old visual path"
+after = ["E"]
+external_gates = [
+    "cargo xtask install",
+    "bash scripts/link-claude.sh",
+]
+ui = false
+serves = [
+    "S17",
+    "S18",
+]
+
+[[items]]
+id = 1
+ref = "test-the-web-probe-and-let-it-see-icons-and-painted-boxes"
+title = "Test the web probe and let it see icons and painted boxes"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "claude/skills/ui-capture/fixtures/faults/web/",
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "claude/skills/ui-capture/scripts/render.sh",
+]
+needs = []
+coupling = []
+action = "Add a self-test over small fault pages and a way to drive a page from a script, then correct the probe's overlap rule until it passes."
+detail = """
+self-test.sh renders every page under fixtures/faults/web/ with scripts/render.sh into a temporary directory and compares each page's geometry.json entries (kind and locator) with the expected list the page names. It exits 0 when every page matches and 1 naming each page that does not; compare JSON with node, which the repository's tests already need. Later tasks add a QML section to the same script, so keep one function per stack.
+
+render.sh gains `--drive <script.js> <html>`: it loads the page as it does for a capture, runs the script after load, and prints the value the script leaves in the `data-drive` attribute of the html element, exiting 1 when there is none. It writes no file. Later tasks use it to press the keys of a page a person answers.
+
+Pages to write, each with its clean sibling: an inline svg over text; an empty element with a background over text; text over text; a position: sticky bar over scrolled rows (clean); a label wholly inside a painted box (clean); two painted boxes crossing (clean); a part-filled bar under a label carrying data-capture-overlay (clean); two chart labels colliding inside one svg.
+
+Probe changes, in uiCaptureGeometry and checkOverlap: compare tag names in upper case, so an inline svg counts as replaced; treat position: sticky as a layer of its own, as absolute and fixed are; add an empty element with a visible background as an item; never compare paint with paint, nor text lying wholly inside a painted box; leave out an element with data-capture-overlay and all inside it; compare text boxes inside one svg with each other.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 2
+ref = "report-only-cut-and-spilled-content-a-person-can-see"
+title = "Report only cut and spilled content a person can see"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "claude/skills/ui-capture/fixtures/faults/web/",
+]
+needs = [1]
+coupling = []
+action = "Measure text, images and painted boxes against the nearest visible edge or clip, in place of scrollWidth against clientWidth."
+detail = """
+checkOverflow reports any scrollWidth excess, which is a false alarm for a long value in an input, for text shortened by line-clamp with its ellipsis, and for a sticky footer with negative margins. Replace it: an item whose own box crosses the edge of its nearest clipping ancestor is clipping; one that crosses the edge of its own painted or bordered container, where nothing clips it, is overflow; one outside the window sideways or above is offscreen. Text the browser shortened with an ellipsis is neither.
+
+A scratch version of this rule missed a planted 12 px spill that the present rule reports. Add that page first: a label spilling 12 px out of a bordered box. Fault pages to add: the spill; a list row cut at a card's edge; a number wider than its cell. Clean pages: a long input value; a two-line clamp; a footer with negative margins; a row half scrolled out of a list."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 3
+ref = "write-what-else-a-web-capture-measured-to-capturejson"
+title = "Write what else a web capture measured to capture.json"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "claude/skills/ui-capture/scripts/render.sh",
+    "claude/skills/ui-capture/fixtures/capture.sh",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "claude/skills/ui-capture/fixtures/faults/web/",
+]
+needs = [2]
+coupling = []
+action = "Add uiCaptureReport to the probe and have render.sh merge its answer into capture.json."
+detail = """
+The probe gains window.uiCaptureReport(options), returning the object capture-report.md defines for one state; options may carry must_fit and theme. Text the browser shortened with an ellipsis goes under truncated. Alignment is the narrow rule only: the left edge of one block against three or more stacked peers that share one, a report from 2 px, and a number off the right edge its column shares. Baselines and centred text are never compared, since a broad rule raised 92 reports over 37 clean screens. covered lists a fixed or absolute box lying over text or a control and carrying no overlay mark. probe is a version string in the script, raised whenever a rule changes.
+
+render.sh writes the state's key into capture.json beside geometry.json, collects page errors and console errors, and takes --must-fit. fixtures/capture.sh passes each state's size through and writes a size for its terminal states in cells.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 4
+ref = "measure-a-qml-window-with-one-shared-script"
+title = "Measure a QML window with one shared script"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "claude/skills/ui-capture/scripts/geometry-walker.js",
+    "claude/skills/ui-capture/fixtures/faults/qml/",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+needs = [3]
+coupling = []
+action = "Write a QML JavaScript library that walks an item tree and reports what the web probe reports."
+detail = """
+geometry-walker.js is a .pragma library with walk(root, options), returning {geometry, report}: geometry in the shape of one geometry.json value, report in the shape of one capture.json value. Rules: a Text whose contentWidth or contentHeight exceeds its box with no elide is overflow; an item crossing a clip: true ancestor is clipping, but not a row half scrolled out of a Flickable; two visible texts crossing are overlap, and a painted box over text as on the web; an item outside root is offscreen. A Text whose truncated is true goes under the report's truncated key and is no overflow. content comes from Flickable.contentHeight. An item whose captureOverlay is truthy is left out with everything in it. Locators use objectName, else the type and index path.
+
+fixtures/faults/qml/ holds TestCase files whose tests assert the report for a fault and its clean sibling: a label wider than its box, a row cut by a card, two labels crossing, an edge fade marked captureOverlay, a half-scrolled row, a block 7 px off its peers. self-test.sh runs them with qmltestrunner, found on PATH or under /usr/lib/qt6/bin, with QT_QPA_PLATFORM=offscreen and QT_QPA_PLATFORMTHEME cleared, since a gtk3 theme makes it exit on a machine with no display. With no qmltestrunner it says the QML part was not run and exits 1, unless UI_CAPTURE_SKIP_QML=1.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 5
+ref = "check-a-capture-directory-by-command"
+title = "Check a capture directory by command"
+effort = "L"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/cli/types/capture.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/cli/dispatch.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/capture_check.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/capture.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+]
+needs = []
+coupling = []
+action = "Add `tomlctl capture check --dir <dir> [--state <name>]... [--must-fit <name>]...`, which reports faults, breaks and evidence."
+detail = """
+A new top-level group beside `owners`, slug-free like `gate`. `--state` names the states that must be there; without it, the states are the picture and grid files found. Read the PNG's width and height from its IHDR chunk, with no image crate. The report's keys, its kinds, the four keys of an entry and the exit codes are in the cited design section, with an example; the grid's own kinds arrive with the grid check. A capture.json that is not there, as from an older project script, is a `not-read` evidence line and never a fault; a named state with no picture and no grid is the fault `missing`, and an image state with no key in geometry.json is `missing` too, so with no geometry.json at all every image state is `missing`. A directory of grids alone needs no geometry.json.
+
+Register the group in SUBCOMMANDS and one capability, `capture_check`, in FEATURES, with the README sample block and feature table and the new references/capture.md, linked from the tomlctl skill.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 6
+ref = "check-the-lines-and-columns-of-a-terminal-grid"
+title = "Check the lines and columns of a terminal grid"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/capture/grid.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/tests/capture_check.rs",
+    "claude/skills/tomlctl/references/capture.md",
+]
+needs = [5]
+coupling = []
+action = "Have the capture check read each text grid for broken borders, rows of the wrong width and numbers off their column."
+detail = """
+The rules for `size`, `row-width`, `border` and `number-column` on a grid are in the cited design section. On 2026-12-23 a scratch version of `border` and `number-column` over the nine shipped grids gave exactly one entry for tui-07 (row 6, column 80), one for tui-02 (row 7) and none for the other seven. A wide character counts as two cells: the ranges of East Asian Wide and Fullwidth plus emoji presentation, in a small table in the module.
+
+The nine grids in claude/skills/ui-capture/fixtures/tui are the test data: tui-07 is a break, tui-02 is evidence, and the five clean ones say nothing. tui-05 and tui-09 plant faults no grid can show; the test states that they pass.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 7
+ref = "say-which-captures-did-not-change-and-whether-fixtures-are-true-to-the-data"
+title = "Say which captures did not change and whether fixtures are true to the data"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/capture/compare.rs",
+    "tomlctl/src/capture/shapes.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/cli/types/capture.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/tests/capture_check.rs",
+    "claude/skills/tomlctl/references/capture.md",
+]
+needs = [
+    3,
+    4,
+    5,
+]
+coupling = []
+action = "Add `--against <dir>` and read `[[shapes]]` from .claude/ui-capture.toml."
+detail = """
+--against lists as `unchanged` each state whose picture or grid has the same bytes there and whose geometry.json value is equal. A state one side lacks is not unchanged.
+
+`[[shapes]]` entries hold `fixture`, a glob of JSON files, and `real`, one JSON sample of the real data. Compare them key by key: a key missing from the fixture, a key the sample lacks and a value of another JSON type are each a `shape` fault naming the path inside the JSON. Compare every element of a fixture's array with the first element of the sample's; null in either matches any type. The loader ignores other keys, as load_paths does.
+
+A state whose `probe` is older than the script this repository ships is the evidence `old-probe`, naming both versions. The shipped versions are two constants in the capture module, and a test reads geometry-probe.js and geometry-walker.js and fails when either differs, as the carrier tests read the skills."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 8
+ref = "write-the-new-parts-of-the-capture-contract"
+title = "Write the new parts of the capture contract"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/skills/ui-capture/references/report.md",
+    "claude/skills/review-lenses/checks/ui-capture.md",
+    "claude/skills/ui-capture/references/defects.md",
+]
+needs = [
+    3,
+    4,
+    6,
+    7,
+]
+coupling = []
+action = "Tell a project what to write, what to mark and which check to run, without breaking a project that captures today."
+detail = """
+SKILL.md gains: capture.json as a third output, its keys in references/report.md; the overlay mark per stack; the two optional flags --size and --theme, with how each is declared, what it does without the flag and how its output is named, all from the cited Files section; `[[shapes]]`; an interaction as an ordinary state (an open menu, a drag half done, focus on a field), reached by the project's own driver; and `tomlctl capture check` as the reader of all of it. The QML paragraph points at scripts/geometry-walker.js in place of the advice to compare sibling bounds, and says to keep a surface's content in an item apart from its window, since a PanelWindow does not load offscreen. The terminal paragraph says a grid's size goes in capture.json.
+
+State plainly that every new key and file is optional for a project that has not updated yet. The review check for captures names capture.json among the outputs and the declaration's new keys, and defects.md's web overflow example uses the new measure in place of scrollWidth against clientWidth. The Controls section and the other judging rules stay as they are: they serve the old visual path.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 9
+ref = "read-a-projects-design-home"
+title = "Read a project's design home"
+effort = "L"
+status = "pending"
+milestone = "B"
+files = [
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/cli/types/design.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/cli/dispatch.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/design.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/design.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+]
+needs = []
+coupling = []
+action = "Add `tomlctl design show [--path <p>]...` and `tomlctl design check` over .claude/design.toml."
+detail = """
+`design show` prints the declaration with the grade that holds for the given paths, the area it came from and the reason. With no file it prints {"declared": false} and exits 0, so a caller branches without an error. An unknown key, an unknown grade or an area with neither paths nor passages is refused with the key's name.
+
+`design check` exits 1 when the document or a token file is not there, or an area's glob matches nothing. Passages and parts are checked once the passage reader exists.
+
+.claude/design.toml needs no entry in DECLARED_CONFIGS of plan/holders.rs: that list is read only for a file with a .sha256 sidecar, and this one has none, so a worker may already stage a copy of it for the orchestrator to write. Paths resolve inside the repository; one that leaves it is refused. One capability, `design_home`."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 10
+ref = "read-one-passage-of-a-long-design-document"
+title = "Read one passage of a long design document"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/cli/types/design.rs",
+    "tomlctl/tests/design.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/design.md",
+    "tomlctl/src/design/parts.rs",
+]
+needs = [9]
+coupling = []
+action = "Add `tomlctl design passages` with --outline, --core and repeated --opens <text>, and check passages and parts in `design check`."
+detail = """
+Passage starts, their rank, naming by opening words, ambiguity and the 12 KB cut are in the cited design section. A rank runs heading level first, then numbered item, then bold opening. Starts inside a fenced block or an HTML comment do not count. Matching ignores case, Markdown marks and runs of space.
+
+`design check` now also fails on a `core`, `firm` or area passage that names nothing or more than one, and on the parts list: when the document has a passage headed "Choosing a part", every file matching `parts` has its stem in the Part column or on the `Internal:` line, and every part in the Part column exists. The table's form is in the cited section; its one parser is parts.rs, which the critic's arguments use too. With no such passage it prints a warning and does not fail.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 11
+ref = "find-looks-written-outside-the-tokens-and-shared-parts"
+title = "Find looks written outside the tokens and shared parts"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "tomlctl/src/design/looks.rs",
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/cli/types/design.rs",
+    "tomlctl/tests/design.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/design.md",
+]
+needs = [9]
+coupling = []
+action = "Add `tomlctl design looks [--path <p>]...`, which lists literal colours, sizes and radii outside the token files and shared parts."
+detail = """
+Report {path, line, kind, text} for: a hex, rgb, hsl or oklch colour; a px, rem or em size on a font-size, padding, margin, gap or radius; an arbitrary-value utility class such as text-[11px] or bg-[#fff]; and in QML a colour literal or a number bound to font.pixelSize or radius. Only files ending .css, .scss, .less, .svelte, .vue, .jsx, .tsx, .html, .astro or .qml are read, with or without --path. The report also gives `not_read`, a count by ending of the files under the paths it cannot read, such as a terminal interface's source, so an empty list is never taken for a clean one; without --path it counts none. Files matching `tokens` or `parts` are skipped, as are 0, 1px and values built from a token such as calc(var(--x) * 2). A line carrying the comment word `design-ok` is skipped. Without a declaration it is refused, naming the missing file. The exit code is 0 whatever is found: this is a report.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 12
+ref = "store-a-milestones-surfaces"
+title = "Store a milestone's surfaces"
+effort = "L"
+status = "pending"
+milestone = "B"
+files = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/tasks/surfaces.rs",
+    "tomlctl/src/tasks/mod.rs",
+    "tomlctl/src/tasks/milestones.rs",
+    "tomlctl/src/tasks/add.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/show.rs",
+    "tomlctl/src/tasks/snapshot.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/surface.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_surface.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/flow-contract-task-store/SKILL.md",
+    "claude/skills/tomlctl/references/tasks.md",
+    "tomlctl/src/store_guard.rs",
+]
+needs = []
+coupling = []
+action = "Add the optional [[milestones.surfaces]] table, the spec key `surface`, and `tomlctl plan surface set|list|remove`."
+detail = """
+The shape is in the cited design section. The struct, its reading and its writing go in tasks/surfaces.rs, with schema.rs holding only the field and the two calls. `set` takes --ndjson rows keyed by milestone and id, creates or replaces whole surfaces, needs --reason on an audited store and appends a [[changes]] row as other milestone edits do. It is refused on a milestone holding ui_states, and `plan milestone add|update --ui-state` is refused on one holding surfaces. A state's name and theme together are unique within a milestone, so one state can be listed once per theme, and a name belongs to one surface only.
+
+The version constant stays at 8: the key is written only when set and read when present, as ui_describe is. A binary without this change drops the key at its next write, so the new capability `plan_surfaces` is what a carrier requires first."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 13
+ref = "hand-a-surface-to-its-builder-and-its-critic"
+title = "Hand a surface to its builder and its critic"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/ui_capture.rs",
+]
+needs = [
+    10,
+    12,
+]
+coupling = []
+action = "Print the surface in the worker view of the row that builds it, and add `tomlctl plan emit surface-args`."
+detail = """
+The worker view of a row with `surface` gains a Surface section: the job; the grade that holds and its reason; the core passages and the surface's own in full; the outline of the rest; the states; the must-haves, the user's first and the drafter's marked as such; the parts table; the direction picture and patch; the capture command; and the round directories. When the record and a cited design file disagree, the record is what is printed.
+
+`plan emit surface-args --slug <s> --milestone <m> --surface <id> --round <round> --reading <k>` prints the only object a critic is given: job, grade, passages, must-haves, states with what they show, the shared parts from the document's "Choosing a part", the candidate directories under their letters, and the note path. It never names which candidate is new, the direction, the builder's reasons or the parts table's `how` and `why`. The round names, who opens each, its candidates and every path are in the cited run-directory section; they live in surface_round.rs, which the critique, `plan next` and the page read too. In the `directions` round there are up to four candidates, a to d.
+
+`plan emit surface-args --pair <dir> --reading <k> --out <dir>` prints the same object from a test pair, with no flow and no store, as the cited section on a test pair says. The two forms exclude each other.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 14
+ref = "check-the-surfaces-of-a-plan"
+title = "Check the surfaces of a plan"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/tests/plan_check.rs",
+    "claude/skills/tomlctl/references/plan.md",
+]
+needs = [
+    10,
+    12,
+]
+coupling = []
+action = "Add the plan check's findings about surfaces, and keep the old ones for milestones with capture states."
+detail = """
+Errors: `plan/surface-unbuilt`, a surface no row names or more than one does, not counting the rows a `change` answer at the finished look minted, whose add entry's reason opens `look <id> round `; `plan/surface-unknown`, a row naming a surface its milestone lacks; `plan/surface-must-have-unconfirmed`, a must-have by the user with no look decision that is user-stated or user-confirmed and binds the building row; `plan/surface-no-states`. Warnings: `plan/surface-many-must-haves`, more than five by the user; `plan/surface-part-no-why`; `plan/surface-passage-dead`, a passage the document does not hold; `plan/design-home-missing`, a surface in a project with no .claude/design.toml.
+
+On a milestone with surfaces the ui-controls, ui-describe and ui-accept classes stay silent; `plan/ui-capture-missing` and `plan/ui-milestone-no-states` count surfaces as states. `plan/look-without-states` and `plan/look-state-unknown` stay as they are, so an accept entry judged by an inspector's look is still an error on a surface row: a surface is judged by its critic and by the user. Each class is a string literal on its `class:` field or a helper's first argument, and has its row in plan.md in the same edit, or the dispatch tests fail.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 15
+ref = "read-a-critique-and-say-what-the-builder-does-next"
+title = "Read a critique and say what the builder does next"
+effort = "L"
+status = "pending"
+milestone = "B"
+files = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "tomlctl/src/plan/critique_score.rs",
+]
+needs = [
+    10,
+    12,
+    13,
+    16,
+]
+coupling = []
+action = "Add `tomlctl plan critique open`, `tomlctl plan critique read` and `tomlctl plan critique score`."
+detail = """
+`open --slug --milestone --surface --round <round>` lays out the readings of a round: it copies the candidates' pictures, grids, geometry.json and capture.json into reading-1 under letters and into reading-2 with the order reversed, writes key.toml, and prints one line per reading, the flags `tomlctl plan emit surface-args` takes for it. The order in reading 1 comes from a hash of slug, surface and round, so a restarted builder gets the same layout. The rounds and who opens each are in the cited run-directory section. A round that table does not name is refused, as is round 2 while round 1 has no critique.json, and `change-<n>` with fewer than n `change` answers recorded. In the `directions` round every folder holding a capture is a candidate, so a direction that failed is left out. States the capture check calls unchanged since the last round are left out of round 2 and keep their verdict.
+
+`read` with the same flags parses the notes' `toml ui-critique` blocks and prints the object the cited section defines, which it also saves as the round's critique.json. A note with no block, a malformed one or an unknown key is reported as an unread reading, and `next` is then `reread`, never a pass, with no critique.json saved; `read --partial` takes the readings there are and names the missing one. Rules that block at a grade, refusals, keep and next are all in the cited sections; put them in pure functions with a test each. Capability `plan_critique`.
+
+`score` is the last cited section's: it reads the notes a run over the test pairs left and answers.toml, and shares the block reader and the joining of two readings with `read`.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 16
+ref = "record-the-finished-look"
+title = "Record the finished look"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+]
+needs = [12]
+coupling = []
+action = "Add [[look]] to plan.toml, `tomlctl plan run look`, and the run-note key `new_patterns`."
+detail = """
+The row's shape is in the cited section. `plan run look --slug --milestone --json @<path>` takes answer, why, backlog and the surfaces, each with its own answer; it refuses `land` with a blocker standing and no backlog id, a surface the milestone lacks, `keep-old` for a surface that replaces nothing, and a milestone with ui_states, naming `plan run visual` for that. The row, its parsing and its writing live in schema_look.rs, and the store's version stamp gains one step for a store holding looks, as the module's header explains for the others.
+
+new_patterns is an optional list of strings in the worker's run-note block; an unknown key makes a note malformed today, so the reader has to learn it before any worker writes it. The attempt row carries it. Capability `plan_run_look`."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 17
+ref = "send-a-surface-milestone-from-the-gate-to-the-finished-look"
+title = "Send a surface milestone from the gate to the finished look"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/tests/plan_next.rs",
+    "tomlctl/tests/plan_checkpoint.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+]
+needs = [
+    13,
+    16,
+]
+coupling = []
+action = "Teach `plan next` the step `look`, and `plan checkpoint` to count critic rounds."
+detail = """
+For a milestone with surfaces: before launch, the step `before` while any surface of the milestone has `replaces` and no `before:<milestone>` run has finished, one run capturing them all; after its gate passes, `look` until the newest [[look]] row says land and is newer than that gate; then `commit`. A `change` answer mints rows whose reason opens `look <id> round <n>: `, which run and gate like any others and lead back to `look`. While the newest answer is `change` and no row minted since names it, the step is `change`, so a session that resumes there mints the rows and does not ask again. When no surface of the newest row was answered `change`, only `land` or `keep-old`, the gate that passes after the old files are back leads to the commit, with no second look. A milestone with ui_states keeps the step `visual` and its order.
+
+`plan checkpoint` gains surface_rounds, the critic rounds the critic's notes show for the milestone, by the name the cited critique section gives them, beside visual_fix_rounds, which stays.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 18
+ref = "write-the-pages-the-user-looks-at"
+title = "Write the pages the user looks at"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/page.html",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_page.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.js",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.html",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+needs = [
+    11,
+    15,
+    16,
+]
+coupling = []
+action = "Add `tomlctl plan page --kind directions|finished`, which writes one HTML file with the pictures inside it."
+detail = """
+`directions`: per surface, its job, the proposed must-haves with the drafter's marked, the parts table, and the directions side by side with today's screen in the same states, each with the critic's word. The pictures are under the surface's round-directions/, today's screen in its today/, and the critic's word is that round's critique.json, all as the cited run-directory section lays them out. `finished`: per surface, each state beside what it replaces, what still blocks, the critic's word, the builder's departures, the new patterns, each part marked new in the surface's record or its builder's note beside the document's row for the same job, each part the critic called other than right with the builder's answer, and a list of looks written outside the tokens, with a line saying which of the surface's files could not be read for it. Both write to .implement-runs/<slug>/pages/<milestone>-<kind>.html and print the path.
+
+One file with no network fetch: PNGs as base64 data URIs from a small encoder in the module, grids in <pre>, a plain system font, light and dark by the reader's setting, pictures at their real size that open larger on a click, and state names as headings so the user can say which one they mean. Everything taken from a note or a store is escaped. Capability `plan_page`.
+
+self-test.sh drives a stored example page with `render.sh --drive`: a click on a picture opens it at full size and a second closes it, and the page's text differs in colour between the light and dark settings. A Rust test compares the stored example with what the verb writes today, dates aside, so it cannot go stale.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 19
+ref = "say-what-a-design-document-holds-and-what-each-grade-means"
+title = "Say what a design document holds and what each grade means"
+effort = "M"
+status = "pending"
+milestone = "C"
+files = [
+    "claude/skills/design-language/references/document.md",
+    "claude/skills/design-language/references/grades.md",
+]
+needs = []
+coupling = []
+action = "Write the two references the design session, planners, builders and critics all read."
+detail = """
+document.md: the parts of a design document and who reads each: Character, in a few sentences that would not fit another app, with what it never does; Tokens, where they live and what each name is for, never a second copy of the values; Choosing a part, one row per job with job, part, not for, use instead, and a paragraph per pair people confuse; Rules, each one sentence that can be quoted and broken; Layout; Open questions; References, each with link, date, what was taken and what was left; Liked and disliked, screens of the project the user called good or dull, with their words, for calibrating a critic. Then the .claude/design.toml keys. An existing document keeps its text and order and gains only what it lacks.
+
+grades.md: the table of placeholder, forming and settled: what directions vary in, where looks come from, what the critic asks, which rules block, what becomes of a new pattern. The cited Overarching section settles the first two. What becomes of a new pattern: placeholder, it needs a reason and is kept cheap to restyle; forming, it is proposed for the document; settled, it may be built, is named as new at the finished look, and is written into the document when the user accepts it. A placeholder document is a page or two: light, clear, functional, simple tokens, freedom in layout, every look through a token or shared part so the screens can move to a new design. Name the signs that a grade is out of date, as something to tell the user and never to act on.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 20
+ref = "write-the-design-session"
+title = "Write the design session"
+effort = "L"
+status = "pending"
+milestone = "C"
+files = [
+    "claude/skills/design-language/SKILL.md",
+    "claude/skills/design-language/references/session.md",
+]
+needs = [21]
+coupling = []
+action = "Write the skill that leads a user from their code and references to a design document with a grade."
+detail = """
+Seven steps, each saved before the next in a draft beside the design document, named `<stem>.draft.md` (`docs/DESIGN.draft.md` when the project has no document yet), so a stopped session resumes from it. The draft opens by saying it is unsettled, `.claude/design.toml` never names it, and it is never staged. Step 7 carries what was settled into the document and deletes the draft once the user has confirmed. A session that finds a draft offers to go on from it. Adding one accepted pattern writes no draft. (1) Read the code: tokens, fonts, shared parts with how often each is used, screens, what is inconsistent; ask nothing it answers. (2) References one at a time, an image, a link or another app: ask what to take and what to leave, and save the link, date, take and leave. An image the user drops in is read; a page is fetched; a site that cannot be read is described by the user. (3) Study each and say what makes it work in terms of type, density, colour, shape and motion. (4) Play back the character in a few sentences and let the user correct them. (5) Show choices as specimens in pairs, on one local page, assets/specimens.html filled as references/specimens.md says, with real parts and real data of the project: type, colour, density, the main controls, one screen. (6) Go area by area and ask how settled each is, in the user's words. (7) Write or revise the document and .claude/design.toml, show the change, run `tomlctl design check`, and confirm.
+
+Modes: a first session; a revision, which starts from what changed since; a short one from a UI plan with no document, which may stop at a placeholder in a few questions; and adding one accepted pattern, with no conversation. The caller may name one area of the design, and the session then keeps to it. Questions follow the dialogue skill, and open ones about feel go to plain chat. Never publish a page or upload a reference. Commit only when asked, except where a plan's own commit carries it.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 21
+ref = "give-the-session-a-page-of-specimens"
+title = "Give the session a page of specimens"
+effort = "M"
+status = "pending"
+milestone = "C"
+files = [
+    "claude/skills/design-language/assets/specimens.html",
+    "claude/skills/design-language/references/specimens.md",
+    "claude/skills/ui-capture/fixtures/drive/specimens.js",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+needs = [19]
+coupling = []
+action = "Write a standalone page the session fills with pairs to choose between, and how to fill it."
+detail = """
+One HTML file with no network fetch and a data block at its top: a list of pairs, each with a question in plain words, two specimens (HTML with the project's own token values pasted in, or an image path) and room for a note. The page shows one pair at a time, large, side by side, with keys 1, 2 and 0 for "neither", and ends with the answers as one line of text the user pastes into the chat, since nothing leaves the page. specimens.md says how to draw a fair pair: one difference at a time, real words and data from the project, the same size and place, and never a generic template.
+
+The page ships with two example pairs. self-test.sh drives it with `render.sh --drive`: it answers the first pair with key 2, writes a note, answers the second with 0, and reads the last line.
+
+A QML or terminal project gets images or grids captured from its own parts, not an HTML imitation of them.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 22
+ref = "add-the-design-command"
+title = "Add the design command"
+effort = "S"
+status = "pending"
+milestone = "C"
+files = [
+    "claude/commands/design.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "tomlctl/src/cli/dispatch/tests/carriers.rs",
+]
+needs = [20]
+coupling = []
+action = "Add /design as a thin carrier over the design-language skill, with its pre-flight row."
+detail = """
+The command takes free text (what the user wants to work on), with any image paths or links in it, and an optional `--area <name>`, declared in argument-hint and a Bindings table as plan.md does, runs the flow-preflight row `design` and invokes the skill. The row: checks 1, 2, 3 and 4, names of none, own names `design_home,capture_check`. Add design.md with flow-preflight and design-language to the table in carrier_invokes_required_skills.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 23
+ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
+title = "Add the critic and the skill a builder calls it through"
+effort = "L"
+status = "pending"
+milestone = "D"
+files = [
+    "claude/agents/ui-critic.md",
+    "claude/skills/ui-critique/SKILL.md",
+    "claude/skills/ui-critique/references/judging.md",
+    "scripts/shared-blocks.toml",
+]
+needs = []
+coupling = []
+action = "Write one critic that compares candidates blind, and a forked skill that starts it from inside a builder's task."
+detail = """
+The skill has `context: fork` and `agent: ui-critic`, takes one of the lines `plan critique open` prints, and tells the critic to run `tomlctl plan emit surface-args` with it, read every picture or grid of each candidate it names, two as a rule and up to four when directions are compared, and write its note. Its spoken reply reaches nobody, so the note is the whole result: say so in the skill.
+
+judging.md, in this order. Name what the surface is for and what a first-time reader would misread. State by state, which candidate is better for the job, and why. Overall, which has more of the character the document describes, asked only where the grade is forming or settled. The cover test: cover the name and the data, could this be any app's page? Name the one thing particular to this job, or say none; dull needs `none` and a better shape you can name. Per part: what is the reader doing here, what does this part promise, which listed part serves that use? Then blockers, only the three kinds, each with its evidence. Then at most three remarks, each naming a token or a part. For a dull or worse surface, one bold move: what to remove, what to build the page around, which part carries it; spacing or colour alone is not one. Under a placeholder, dull is about arrangement and parts and never about plain looks.
+
+The agent takes ui-inspector's model and effort. The critic is told to measure nothing by eye, to read no key.toml, flow store or run note, and to say so in its note if it meets one. Whether a frontmatter hook would enforce that inside a forked skill is unverified (the linked backlog question), so the note's own honesty and `plan critique read` are what the design rests on.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 24
+ref = "draw-the-twelve-test-pairs"
+title = "Draw the twelve test pairs"
+effort = "L"
+status = "pending"
+milestone = "D"
+files = [
+    "claude/skills/ui-critique/pairs/",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+needs = []
+coupling = []
+action = "Draw twelve invented pairs of small surfaces, three planted breaks, and the file that holds the answers."
+detail = """
+Four pairs where one is correct but dull; four on parts (a forced one, a needless new one, a wrong job, and one where the new part is right); two where the bolder one is worse; two with no real difference. Eight are web pages, two QML windows, two terminal grids. The form of a pair, of a planted break and of answers.toml is in the cited section. No folder name, brief or side hints at the answer, and the better side is one/ about as often as two/. The faults are the size real ones are. pairs/breaks/ holds three small planted breaks for the blocker side: a 12 px spill, a row cut at a card's edge, an icon on a label, each with a clean sibling.
+
+answers.toml is written from the line the answer page gives and holds the date; it ships with the drafter's expected answers marked `by = "drafter"`, which the user's replace. self-test.sh gains a check that every pair renders and that the clean siblings measure clean.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 25
+ref = "measure-the-critic-on-the-test-pairs"
+title = "Measure the critic on the test pairs"
+effort = "M"
+status = "pending"
+milestone = "D"
+files = [
+    "claude/workflows/ui-judge.js",
+    "claude/workflows/tests/ui-judge.test.mjs",
+    "claude/skills/ui-critique/references/test-set.md",
+    "pi/tests/workflow-host.test.mjs",
+    "scripts/shared-blocks.toml",
+]
+needs = [
+    23,
+    24,
+]
+coupling = []
+action = "Add a saved Workflow that shows the critic each pair in both orders, and a page saying when to run it and what counts as a pass."
+detail = """
+Args: the twelve pairs and the three planted breaks with their directories, and a run directory. One critic per folder and reading, 30 in all, each given the flags `--pair <dir> --reading <k> --out <run directory>` for `tomlctl plan emit surface-args` and nothing else. The script returns note paths only. test-set.md says to score them with `tomlctl plan critique score` and gives the pass mark, 9 of 12 pairs in agreement, dull called on 3 of 4 of the pairs the user called dull, a wrong part named on 3 of 4 of the pairs where the user saw one, and every planted break blocked with no clean sibling blocked. It says to run the set when judging.md, the critic's frontmatter or its model changes, that a pass shows a critic that is not broken and no more, and that a failure is told to the user with the pairs it missed and never tuned away by quoting those pairs in the prompt.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 26
+ref = "build-directions-in-the-projects-real-interface"
+title = "Build directions in the project's real interface"
+effort = "L"
+status = "pending"
+milestone = "D"
+files = [
+    "claude/agents/direction-builder.md",
+    "claude/workflows/ui-directions.js",
+    "claude/workflows/tests/ui-directions.test.mjs",
+    "pi/tests/workflow-host.test.mjs",
+    "scripts/shared-blocks.toml",
+]
+needs = [23]
+coupling = []
+action = "Add an agent that builds one direction in its own tree, and a Workflow that runs two or three of them and then the critic."
+detail = """
+direction-builder gets a tree outside the repository, one surface with its job, must-haves, passages and grade, and one direction named by its idea (what the page is built around), never by a layout recipe. It edits only inside its tree, reuses the project's real parts and data, captures the surface's states there, corrects what it sees broken, and leaves its captures, changes.patch, made from its explicit list of source paths so nothing generated gets in, and notes.md, what it tried, in its own folder under the surface's round-directions/. It takes plan-worker-deep's model and effort. Under a settled grade directions differ in arrangement only; under a placeholder, in layout, with every look from tokens and shared parts.
+
+The Workflow's args: surfaces, each with two or three directions and their trees, today's screen already captured into today/. It builds in parallel, at most three at once. Then one `verification` agent runs `tomlctl plan critique open --round directions` per surface, since a script cannot; one critic per surface and reading compares every candidate at once; and a second `verification` agent runs `tomlctl plan critique read` per surface. A reading that cannot be read is asked for once more and the round read again, with `--partial` when one is still missing. It returns paths, and names each reading that stayed unread. It never asks and never picks: it ends before the user's look. A direction whose capture fails is reported and left out, and one surviving direction is still judged against today's screen.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 27
+ref = "write-how-directions-are-planned-and-shown"
+title = "Write how directions are planned and shown"
+effort = "L"
+status = "pending"
+milestone = "D"
+files = ["claude/skills/plan-engine/references/ui-directions.md"]
+needs = [26]
+coupling = []
+action = "Write the planner's half of the path: from which milestones are UI to a confirmed surface record."
+detail = """
+Sections: judging which milestones are UI, taken over from ui-layout.md; the design home, where `tomlctl design show` finding none starts the design-language skill's short mode first; no capture command, where the first milestone sets one up and the UI milestones are deferred until it stands; the surfaces, their job, states, parts and must-haves, at most five each, one visible claim a line, the drafter's own marked; directions, two or three that differ in what the page is built around, read against sibling screens and the document; the trees, made with `tomlctl gate base add --at` outside the repository, each dependency directory then copied in by the planner with `cp -a --reflink=auto`, because the verb's own --copy takes files only and its --link and --overlay would write through to the project; removed once each direction's folder under round-directions/ is complete; the draft record, set with `plan surface set` before the launch, every must-have the drafter's, since the critic's arguments and the page read the store; today's screen, captured into today/ when there is one; the launch of ui-directions; the page and the one stop; recording.
+
+The stop: every surface of the milestone on one page, opened from its local path, never published. In that one sitting the user picks a direction per surface and confirms, strikes or adds must-haves. A mix of two directions is written into the record as the pick with what to take from the other; it is not redrawn and asked again unless the user asks. Recording: the surface set again with the pick and the must-haves the user confirmed as theirs, one look decision per surface binding its building row, the picked picture committed under design/ui-<milestone>/, and the rows: one row builds the surface and holds all its files, takes the `deep` executor, and depends on rows that change tokens or shared parts it uses. Before the first launch, check that the session lists direction-builder and ui-critic among its agent types, and stop with the message flow-preflight gives for a missing one.
+
+When a direction needs a part the document lacks, it is planned as new with its why, and is not avoided for being new.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 28
+ref = "send-ui-planning-down-the-new-path"
+title = "Send UI planning down the new path"
+effort = "M"
+status = "pending"
+milestone = "D"
+files = [
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/prove.md",
+    "claude/agents/plan-cold-reader.md",
+]
+needs = [27]
+coupling = []
+action = "Point every place that names the layout step, look entries or controls at ui-directions.md for new milestones."
+detail = """
+Sites: write-and-prove.md, UI milestones, the handover paragraph on ui_states, and the design, look-entry and precedent rules of Write; elaborate.md, its Surface and decide step and its record of states; open-and-challenge.md, the capture question, which has to test for a `command` in .claude/ui-capture.toml and not for the file; prove.md, the UI findings; SKILL.md, the reference list and the Workflow rule, which gains ui-directions as a fan-out, and the open-run rule, which gains `before:<id>` among the runs that belong to /implement. plan-cold-reader reports a surface with no job, states or must-haves; it reports an open layout choice only in a milestone that holds ui_states.
+
+A milestone already holding ui_states, one being elaborated included, stays with ui-layout.md; say so in one sentence at each fork, by what the store holds. ui-layout.md itself is not edited.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 29
+ref = "let-a-builder-see-its-screen-and-answer-a-critic"
+title = "Let a builder see its screen and answer a critic"
+effort = "L"
+status = "pending"
+milestone = "D"
+files = [
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+    "claude/skills/implement-engine/references/surface-loop.md",
+]
+needs = [23]
+coupling = []
+action = "Give the worker procedure a section for a row that builds a surface, and lift the capture ban for that row only."
+detail = """
+surface-loop.md holds the loop and the shared worker block points at it in a few lines, so ordinary workers do not carry it. The loop: read the Surface section of the view and the pictures; when the surface names a patch, run `git apply --check` and then `git apply`, each with `--include=<file>` for every one of the task's own files, and read the rest of the patch as reference, since its token and shared-part changes belong to other rows; build; capture every state into round-1/, and a few sizes between the declared ones when the command takes --size; run `tomlctl capture check`, with `--must-fit` for each state the surface marks so, and correct what it shows; look at every state; save round-1/changes.patch; run `tomlctl plan critique open`, invoke the ui-critique skill once per reading, wait, and run `tomlctl plan critique read`.
+
+Then by `next`: `fix`, clear the blockers; `bolder`, make a second version around the one move the critic named or a better one of the builder's own, changing arrangement, emphasis or a part and not spacing; `done` or `stop`, go on. A row a `change` answer minted opens `change-<n>` in place of rounds 1 and 2, and has that one round. After round 2, land the round `keep` names, from its patch. A remark is taken or declined with a reason. The critic outranks nobody: the document and the must-haves come first. The round is read from the disk, so a restarted worker goes on where it was.
+
+The note lists departures from the direction, remarks declined, new patterns and what still blocks. The task is `done` with a blocker standing after round 2: the finished look settles it. A capture command that fails for a reason outside the task's files is noted and not repaired. The milestone Workflow needs no change: the worker finds its surface in its own view, and the pool already keeps rows that share files apart.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 30
+ref = "write-the-finished-look"
+title = "Write the finished look"
+effort = "M"
+status = "pending"
+milestone = "D"
+files = ["claude/skills/implement-engine/references/finished-look.md"]
+needs = [29]
+coupling = []
+action = "Write what the orchestrator does before a surface milestone's first launch and between its gate and its commit."
+detail = """
+Before the launch, on the clean tree: capture, of every surface with `replaces`, the states its capture command lists there into before/, by the verification agent as today, and record one `before:<milestone>` run.
+
+After the gate: capture every state once into final/, run `tomlctl capture check --against` the round the builder landed, with `--must-fit` for each state its surface marks so, and only for a surface whose capture changed open the round `after-<n>`, call the critic once per reading and read it. A fault of the capture alone is told and mints no fix row. Then `tomlctl plan page --kind finished`, open it from its local path, and stop once for all the milestone's surfaces. Chat text before the question: what blocks, the critic's word on each surface in its own sentence, dull included, whether any state is worse than before, what the builder changed from the direction, and each new pattern by name.
+
+Answers: land; change, in the user's words, which mints one row per surface with the reason `look <id> round <n>: ` and the spec key `surface`, whose builder gets the one round `change-<n>`; or, for a surface that replaces one, keep the old screen, recorded for that surface as `keep-old`, whose one row takes the surface's change out as the cited section says, never another row's work in a shared file, and, carrying no `surface` key, runs no loop and opens no round. A look where every surface lands or keeps the old screen is not asked again: once the old files are back and the gate has passed, the commit follows. A round read with `--partial`, or with no critic at all, is said before the question. Record with `plan run look`. A new pattern the user accepts is written into the design document by the design-language skill's adding mode, and the document is staged with the milestone's work. Landing with a blocker standing records the backlog item first. The critic's notes are committed; captures and pages are not.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 31
+ref = "send-surface-milestones-down-the-new-path"
+title = "Send surface milestones down the new path"
+effort = "M"
+status = "pending"
+milestone = "D"
+files = [
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/implement-engine/references/gate.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/references/report.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+]
+needs = [30]
+coupling = []
+action = "Route a milestone with surfaces through the before capture, the builder's loop and the finished look, wherever the engine names the visual pass."
+detail = """
+SKILL.md: the step table gains Before capture and Finished look, the Visual pass row says it is for a milestone with ui_states, the commit row accepts a landed look, and the list of questions the engine asks gains the finished look and loses nothing. run-milestone.md: the agent check names ui-critic and the ui-critique skill for a surface milestone, ui-inspector for an old one; the launch follows the before capture. gate.md and finish.md: what follows a passed gate is what `plan next` says; the work commit stages the design document when a pattern was accepted. drain.md: .implement-runs is no drift, and a surface note's blockers are not a failed row. reentry.md: the steps `before` and `look`. report.md: the critic's word and anything landed with a blocker standing. checkpoint.md: surface_rounds among the facts.
+
+flow-preflight: the plan row gains design_home, plan_surfaces, plan_critique, plan_page and capture_check; the implement row gains capture_check, plan_surfaces, plan_critique, plan_run_look and plan_page; check 6 says ui-critic is checked before a surface milestone's launch, as ui-inspector is for an old one, and direction-builder and ui-critic by the planner before it launches directions.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 32
+ref = "describe-the-path-where-a-reader-looks-first"
+title = "Describe the path where a reader looks first"
+effort = "S"
+status = "pending"
+milestone = "D"
+files = ["CLAUDE.md"]
+needs = [
+    28,
+    31,
+]
+coupling = []
+action = "Say in CLAUDE.md what a surface, a grade, the critic and the two looks are."
+detail = """
+CLAUDE.md gains a short UI section after Implement: the design home and /design, surfaces, the critic with its test set and when to run it, the two looks, that UI milestones run under Claude Code only, and that a milestone with capture states still runs the old visual pass. It points at the skills and restates none of them. The Flow agent tiers paragraph names ui-critic and direction-builder as fixed agents outside the buckets.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 33
+ref = "correct-the-path-by-what-the-test-pairs-and-the-web-proof-showed"
+title = "Correct the path by what the test pairs and the web proof showed"
+effort = "M"
+status = "pending"
+milestone = "E"
+files = [
+    "claude/skills/ui-critique/references/judging.md",
+    "claude/skills/implement-engine/references/surface-loop.md",
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/plan-engine/references/ui-directions.md",
+]
+needs = [
+    25,
+    32,
+]
+coupling = []
+action = "Turn the critic's score, the user's answers and the notes of the web proof into corrections."
+detail = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 34
+ref = "correct-the-path-by-what-the-qml-proof-showed"
+title = "Correct the path by what the QML proof showed"
+effort = "M"
+status = "pending"
+milestone = "F"
+files = [
+    "claude/skills/ui-capture/scripts/geometry-walker.js",
+    "claude/skills/ui-critique/references/judging.md",
+    "claude/skills/implement-engine/references/surface-loop.md",
+]
+needs = [33]
+coupling = []
+action = "Turn the notes of the QML surface, built under a settled design, into corrections."
+detail = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 35
+ref = "remove-the-old-visual-path-and-its-planted-controls"
+title = "Remove the old visual path and its planted controls"
+effort = "M"
+status = "pending"
+milestone = "F"
+files = [
+    "claude/skills/plan-engine/references/ui-layout.md",
+    "claude/skills/implement-engine/references/visual.md",
+    "claude/workflows/implement-visual.js",
+    "claude/workflows/tests/visual.test.mjs",
+    "claude/agents/ui-inspector.md",
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/skills/ui-capture/references/defects.md",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/run_visual.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "scripts/shared-blocks.toml",
+]
+needs = [33]
+coupling = []
+action = "Take out the layout mocks, the inspector, its Workflow, the visual pass and the demand for controls, and keep old stores readable."
+detail = ""
+agent = ""
+commit = ""
+
+[[items]]
+id = 36
+ref = "build-the-page-the-pairs-are-answered-on"
+title = "Build the page the pairs are answered on"
+effort = "S"
+status = "pending"
+milestone = "D"
+files = [
+    "claude/skills/ui-critique/pairs/answers.html",
+    "claude/skills/ui-capture/fixtures/drive/answers.js",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+needs = [24]
+coupling = []
+action = "Write the standalone page on which the user answers the twelve pairs without seeing any label of ours."
+detail = """
+answers.html shows each pair large and unlabelled, asks which is better for the stated job and whether either is dull or uses a wrong part, and ends with one line to paste into the chat, on the pattern of the design session's specimen page. It leaves out the planted breaks, which measure the critic and not taste. It shows a QML pair as its two pictures and a terminal pair as its two grids, and loads each pair's captures from beside it.
+
+self-test.sh drives it with `render.sh --drive`: it counts twelve unlabelled pairs, answers each by key, and reads the line.
+"""
+agent = ""
+commit = ""

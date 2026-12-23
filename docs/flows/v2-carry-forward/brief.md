@@ -16,7 +16,8 @@ Proposed, to confirm in the interview:
 
 - Gate command lists, worker test and format checks, the base tree, the worker view's size: plan 1,
   `v2-verify-early`.
-- The visual pass, builder captures, inspectors and controls: plan 2, `v2-visual-loop`.
+- The visual pass, builder captures, judges and layouts: `ui-design-path`, which replaced plan 2,
+  `v2-visual-loop`, on 2026-12-23.
 
 ## Scope budget
 
