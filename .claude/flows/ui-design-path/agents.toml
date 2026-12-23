@@ -2791,3 +2791,206 @@ turns = 8
 task_ids = [44]
 started_at = "2026-12-23T23:02:30.595550759Z"
 ended_at = "2026-12-23T23:03:15.31653671Z"
+
+[[agents]]
+id = "A96"
+harness = "claude-code"
+session_id = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+agent_id = "aaeece3c9e55f4c24"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-23T23:12:40.550462553Z"
+updated_at = "2026-12-23T23:14:30.77705938Z"
+ended_at = "2026-12-23T23:14:30.77705938Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/bad24d77-7ff7-41d1-8707-81f31dfe2667/subagents/workflows/wf_ca00c1b8-968/agent-aaeece3c9e55f4c24.jsonl"
+summary = ""
+context_tokens = 131121
+
+[agents.usage]
+input = 24
+cache_write = 130764
+cache_read = 934005
+output = 12093
+turns = 11
+
+[[agents.segments]]
+task_ids = [19]
+started_at = "2026-12-23T23:12:40.550462553Z"
+ended_at = "2026-12-23T23:14:30.77705938Z"
+
+[[agents]]
+id = "A97"
+harness = "claude-code"
+session_id = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+agent_id = "ad89ed8fc4409fd1b"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-23T23:14:30.790239577Z"
+updated_at = "2026-12-23T23:18:46.368374024Z"
+ended_at = "2026-12-23T23:18:46.368374024Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/bad24d77-7ff7-41d1-8707-81f31dfe2667/subagents/workflows/wf_ca00c1b8-968/agent-ad89ed8fc4409fd1b.jsonl"
+summary = ""
+context_tokens = 123813
+
+[agents.usage]
+input = 24
+cache_write = 106656
+cache_read = 872254
+output = 27768
+turns = 11
+
+[[agents.segments]]
+task_ids = [21]
+started_at = "2026-12-23T23:14:30.790239577Z"
+ended_at = "2026-12-23T23:18:46.368374024Z"
+
+[[agents]]
+id = "A98"
+harness = "claude-code"
+session_id = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+agent_id = "a18865ad274b9eeeb"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-23T23:18:46.383189302Z"
+updated_at = "2026-12-23T23:21:18.113896691Z"
+ended_at = "2026-12-23T23:21:18.113896691Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/bad24d77-7ff7-41d1-8707-81f31dfe2667/subagents/workflows/wf_ca00c1b8-968/agent-a18865ad274b9eeeb.jsonl"
+summary = ""
+context_tokens = 129152
+
+[agents.usage]
+input = 18
+cache_write = 112040
+cache_read = 592944
+output = 16499
+turns = 8
+
+[[agents.segments]]
+task_ids = [20]
+started_at = "2026-12-23T23:18:46.383189302Z"
+ended_at = "2026-12-23T23:21:18.113896691Z"
+
+[[agents]]
+id = "A99"
+harness = "claude-code"
+session_id = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+agent_id = "a92d3258fe9b94c9f"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-23T23:21:18.142005379Z"
+updated_at = "2026-12-23T23:21:49.821999789Z"
+ended_at = "2026-12-23T23:21:49.821999789Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/bad24d77-7ff7-41d1-8707-81f31dfe2667/subagents/workflows/wf_ca00c1b8-968/agent-a92d3258fe9b94c9f.jsonl"
+summary = ""
+context_tokens = 63752
+
+[agents.usage]
+input = 16
+cache_write = 63509
+cache_read = 330473
+output = 3292
+turns = 7
+
+[[agents.segments]]
+task_ids = [22]
+started_at = "2026-12-23T23:21:18.142005379Z"
+ended_at = "2026-12-23T23:21:49.821999789Z"
+
+[[agents]]
+id = "A100"
+harness = "claude-code"
+session_id = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+agent_id = "ab7079b2c08a0d98d"
+agent_type = "plan-investigator"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-23T23:22:07.022019671Z"
+updated_at = "2026-12-23T23:23:41.425407033Z"
+ended_at = "2026-12-23T23:23:41.425407033Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/bad24d77-7ff7-41d1-8707-81f31dfe2667/subagents/agent-ab7079b2c08a0d98d.jsonl"
+summary = '{"id": "duplicates-C", "verdict": "Yes, seven duplicates: one repeated shell procedure (`claude/skills/ui-capture/fixtures/self-test.sh:166` copies `test_plan_page` at line 154), one repeated picture viewer with no home to share (`claude/skills/design-language/assets/specimens.html:136`), and five facts written twice in the design-language prose.", "note": "docs/flows/ui-design-path/notes/run/duplicates-C.md"}'
+context_tokens = 122810
+
+[agents.usage]
+input = 18
+cache_write = 122589
+cache_read = 639519
+output = 11644
+turns = 8
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-23T23:22:07.022019671Z"
+ended_at = "2026-12-23T23:23:41.425407033Z"
+
+[[agents]]
+id = "A101"
+harness = "claude-code"
+session_id = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+agent_id = "a2ff1e84e539caf95"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-23T23:24:36.368707448Z"
+updated_at = "2026-12-23T23:28:44.27380419Z"
+ended_at = "2026-12-23T23:28:44.27380419Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/bad24d77-7ff7-41d1-8707-81f31dfe2667/subagents/workflows/wf_e5a9b1ee-689/agent-a2ff1e84e539caf95.jsonl"
+summary = ""
+context_tokens = 65441
+
+[agents.usage]
+input = 32
+cache_write = 48712
+cache_read = 754923
+output = 6577
+turns = 14
+
+[[agents.segments]]
+task_ids = [45]
+started_at = "2026-12-23T23:24:36.368707448Z"
+ended_at = "2026-12-23T23:28:44.27380419Z"
+
+[[agents]]
+id = "A102"
+harness = "claude-code"
+session_id = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+agent_id = "a40760504f869b4d3"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-23T23:24:36.379459491Z"
+updated_at = "2026-12-23T23:25:00.152949624Z"
+ended_at = "2026-12-23T23:25:00.152949624Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/bad24d77-7ff7-41d1-8707-81f31dfe2667/subagents/workflows/wf_e5a9b1ee-689/agent-a40760504f869b4d3.jsonl"
+summary = ""
+context_tokens = 62267
+
+[agents.usage]
+input = 16
+cache_write = 45626
+cache_read = 339317
+output = 3031
+turns = 7
+
+[[agents.segments]]
+task_ids = [46]
+started_at = "2026-12-23T23:24:36.379459491Z"
+ended_at = "2026-12-23T23:25:00.152949624Z"

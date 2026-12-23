@@ -21919,3 +21919,23 @@ evidence = [
 need = "ready"
 proposal = "Call `milestone_index` from plan/milestone.rs in place of the `position` lookup."
 value = "The two refusals cannot drift apart."
+
+[[backlog]]
+id = "B-8951cf52"
+kind = "debt"
+summary = "A granted change to a task's accept check reaches the store only at the drain, so the worker's own task check still runs the old command and records a failure"
+area = "tomlctl/src/plan/task_check.rs"
+tags = ["requests"]
+status = "open"
+created = 2026-12-23T23:29:09Z
+last_seen = 2026-12-23T23:29:09Z
+seen_count = 1
+fingerprints = ["8951cf523449f178"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "A worker may ask for a wrong accept check to be corrected, and the orchestrator grants it while the worker runs. `plan task-check` already counts granted paths as the task's files, but it reads the accept checks from the stored spec, which the drain amends later. In ui-design-path the task ended `done` with its check recorded as failed, the worker ran the corrected command by hand, and only the gate proved it."
+base_sha = "de9e6b390ec9017dd6bfdff6dd78625890f59313"
+evidence = ["tomlctl/src/plan/task_check.rs"]
+need = "ready"
+proposal = "Leave an accept check out of the task check when a granted, unapplied change of the same run names the `accept` field, and record it as not run with that reason. The gate then runs the amended check, as it does today. Running the corrected command itself would need the request to carry it as a field and not in prose."
+value = "The record stops showing a failure that is not one, and a worker does not have to explain it."

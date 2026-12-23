@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-23
-last_id = 39
+last_id = 41
 
 [[owners]]
 id = "O1"
@@ -192,7 +192,7 @@ paths = [
     "claude/skills/ui-capture/scripts/geometry-probe.js",
     "claude/skills/ui-capture/scripts/render.sh",
 ]
-source = "ui-design-path task test-the-web-probe-and-let-it-see-icons-and-painted-boxes"
+source = "ui-design-path task drive-a-stored-page-by-one-step-of-the-self-test"
 added = 2026-12-23
 
 [[owners]]
@@ -882,4 +882,34 @@ paths = [
     "tomlctl/tests/plan_page.rs",
 ]
 source = "ui-design-path task read-a-surfaces-looks-blockers-and-words-by-one-set-of-helpers"
+added = 2026-12-23
+
+[[owners]]
+id = "O40"
+concern = "what a design document holds"
+owner = "claude/skills/design-language/references/document.md"
+paths = [
+    "claude/skills/design-language/references/grades.md",
+    "claude/skills/design-language/assets/specimens.html",
+    "claude/skills/design-language/references/specimens.md",
+    "claude/skills/ui-capture/fixtures/drive/specimens.js",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "claude/skills/design-language/references/session.md",
+]
+source = "ui-design-path task say-what-a-design-document-holds-and-what-each-grade-means"
+added = 2026-12-23
+
+[[owners]]
+id = "O41"
+concern = "what a grade changes"
+owner = "claude/skills/design-language/references/grades.md"
+paths = [
+    "claude/skills/design-language/references/document.md",
+    "claude/skills/design-language/assets/specimens.html",
+    "claude/skills/design-language/references/specimens.md",
+    "claude/skills/ui-capture/fixtures/drive/specimens.js",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "claude/skills/design-language/references/session.md",
+]
+source = "ui-design-path task say-what-a-design-document-holds-and-what-each-grade-means"
 added = 2026-12-23

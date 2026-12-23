@@ -9,7 +9,7 @@ scope = []
 C = 6
 D = 27
 H = 4
-Q = 3
+Q = 4
 
 [[decision]]
 id = "D1"
@@ -908,6 +908,70 @@ run_id = ""
 started = 2026-12-23T23:12:21Z
 finished = ""
 skip_reason = "Decided by the orchestrator: the user asked for the flow to run without questions. The gate passed first time and the duplicate check already compared the tasks with each other; one review over the finished path is worth more than one per milestone"
+
+[[run]]
+step = "implement:C"
+workflow = "implement-milestone"
+args_hash = "b501b00f3db96592e85e32a173e3602297641f9f1cbad12d52cf9fe880e159f2"
+run_id = "wf_ca00c1b8-968"
+session = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+started = 2026-12-23T23:12:43Z
+finished = 2026-12-23T23:21:56Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    19,
+    20,
+    21,
+    22,
+]
+digest_at = 2026-12-23T23:12:35Z
+
+[run.store_digest]
+changes = "4e0596c5c4aa1e3b"
+milestones = "6bf0e03ccee248c2"
+rest = "5d7ac8add3c3d5e4"
+rows = "37e3793438dd4ce9"
+specs = "350f8c9971dc8a8d"
+
+[[run]]
+step = "duplicates:C"
+run_id = ""
+session = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+started = 2026-12-23T23:22:06Z
+finished = 2026-12-23T23:24:32Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:C"
+workflow = "implement-milestone"
+args_hash = "405b18d30bea70aa915b15cd631041c0bf3b7c01e682486cc7cce536a4aaa592"
+run_id = "wf_e5a9b1ee-689"
+session = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+started = 2026-12-23T23:24:39Z
+finished = 2026-12-23T23:28:47Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    45,
+    46,
+]
+digest_at = 2026-12-23T23:24:33Z
+
+[run.store_digest]
+changes = "0323592c8292ca80"
+milestones = "6bf0e03ccee248c2"
+rest = "bb27aee95d5aaf10"
+rows = "e98d1676250b5cd7"
+specs = "9dec422652ab38df"
+
+[[run]]
+step = "checkpoint:C"
+run_id = ""
+started = 2026-12-23T23:29:50Z
+finished = ""
+skip_reason = "Decided by the orchestrator: the user asked for the flow to run without questions. The gate passed first time, and one review over the finished path is worth more than one per milestone"
 
 [[handover]]
 id = "H1"
@@ -3219,6 +3283,219 @@ result = "pass"
 command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(plan_critique|plan_page)::/)'"
 result = "pass"
 
+[[attempt]]
+task = 19
+run_id = "wf_ca00c1b8-968"
+milestone = "C"
+status = "done"
+summary = "document.md says what a design document holds and what to put in `.claude/design.toml`; grades.md says what each grade changes"
+block = "present"
+files_touched = [
+    "claude/skills/design-language/references/document.md",
+    "claude/skills/design-language/references/grades.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "document.md says what to write in each key of .claude/design.toml, and links to the tomlctl design reference for the example and the refusals"
+why = "claude/skills/tomlctl/references/design.md already holds the format, and a second copy would drift from it"
+means = ""
+
+[[attempt.deviations]]
+what = "the settled column gives the same blocking test and the same critic question as forming, and a sentence says what then differs"
+why = "rule_refusal in tomlctl/src/plan/critique.rs treats the two alike, and so do the plan's decisions on dullness and on blocking"
+means = ""
+
+[[attempt.deviations]]
+what = "document.md advises naming Choosing a part, Rules, Layout and Tokens in `core`"
+why = "a builder's view prints whole only the core, Character, Liked and disliked, area, surface and firm passages, so the part table would otherwise reach it by name alone"
+means = ""
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "g=claude/skills/design-language/references; grep -q 'placeholder' $g/grades.md && grep -q 'forming' $g/grades.md && grep -q 'settled' $g/grades.md && grep -qi 'new pattern' $g/grades.md && grep -Eqi 'job.*part.*not for.*use instead' $g/document.md && grep -q 'Choosing a part' $g/document.md"
+result = "pass"
+
+[[attempt]]
+task = 20
+run_id = "wf_ca00c1b8-968"
+milestone = "C"
+status = "done"
+summary = "SKILL.md names the four modes and the rules, session.md holds the seven steps, the draft and what each mode does differently"
+block = "present"
+files_touched = [
+    "claude/skills/design-language/SKILL.md",
+    "claude/skills/design-language/references/session.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "A chosen value the token source lacks is listed before the confirmation, and the user is asked whether to change the token source now or leave it; if left, and always from a plan, it becomes one line under Open questions"
+why = "The document may hold no values and the draft is deleted, so a colour or size chosen from specimens would otherwise be lost. Always editing the tokens would restyle every screen unasked; never editing them would leave the choice nowhere."
+means = ""
+
+[[attempt.deviations]]
+what = "An accepted pattern in a document with no Choosing a part table is written as a bold-opening paragraph under Layout, and the caller is told"
+why = "A table with one row makes tomlctl design check report every other shared part as missing"
+means = ""
+
+[[attempt.deviations]]
+what = "The short mode's first question offers a placeholder, the whole session, or not now; a project with an undeclared document is offered the declaration of that one"
+why = "The dialogue rule asks for a leave-it option, and a missing design home is only a warning in the plan check"
+means = ""
+
+[[attempt.deviations]]
+what = "A link is fetched, and a screenshot is also asked for when the fetch gives only the words"
+why = "A fetched page often comes back as text, which shows nothing of its look"
+means = ""
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/design-language/SKILL.md; grep -q 'tomlctl design check' $f && grep -q 'dialogue' $f && grep -qi 'first session' $f && grep -qi 'revision' $f && grep -qi 'placeholder' $f && grep -qi 'accepted pattern' $f && grep -q 'specimens.md' $f && grep -q 'session.md' $f && grep -q 'draft.md' claude/skills/design-language/references/session.md"
+result = "pass"
+
+[[attempt]]
+task = 21
+run_id = "wf_ca00c1b8-968"
+milestone = "C"
+status = "done"
+summary = "specimens.html shows pairs to choose between and ends with one line to paste, specimens.md says how to fill it, and the self-test drives it"
+block = "present"
+files_touched = [
+    "claude/skills/design-language/assets/specimens.html",
+    "claude/skills/design-language/references/specimens.md",
+    "claude/skills/ui-capture/fixtures/drive/specimens.js",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The data block is a run of template elements, not a script holding a list"
+why = "Pasted markup and styles then need no escaping. A JSON list would need every quote escaped, and a script string breaks on backslashes and backticks."
+means = ""
+
+[[attempt.deviations]]
+what = "Each HTML specimen is drawn in an iframe of its own"
+why = "The project's :root, body and class names then work as pasted and cannot leak into the page or the other specimen. A shadow root would need :root rewritten. The cost is that the geometry probe does not see inside the frames, so the drive script checks the example specimens for cut content and specimens.md tells the session to look at its own."
+means = ""
+
+[[attempt.deviations]]
+what = "A key marks the choice and Enter goes on, rather than the key moving straight to the next pair"
+why = "The task answers a pair first and writes its note second, which leaves no room for the note if the key moves on."
+means = ""
+
+[[attempt.deviations]]
+what = "A pair too wide to stand side by side is put one below the other, and a pair can be skipped"
+why = "A wide terminal grid would otherwise be cut, and a skipped pair is a different answer from neither."
+means = ""
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "test -f claude/skills/design-language/assets/specimens.html && ! grep -Eq 'https?://' claude/skills/design-language/assets/specimens.html"
+result = "pass"
+
+[[attempt.checks]]
+command = """d=$(mktemp -d) && bash claude/skills/ui-capture/scripts/render.sh --size 1280x800 claude/skills/design-language/assets/specimens.html "$d" page && node -e 'const g=require(process.argv[1]);process.exit(g.page.length?1:0)' "$d/geometry.json"; s=$?; rm -rf "$d"; exit $s"""
+result = "pass"
+
+[[attempt]]
+task = 22
+run_id = "wf_ca00c1b8-968"
+milestone = "C"
+status = "done"
+summary = "added the `/design` command, its pre-flight row and its carrier-test entry"
+block = "present"
+files_touched = [
+    "claude/commands/design.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "tomlctl/src/cli/dispatch/tests/carriers.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch/tests/carriers.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'design-language' claude/commands/design.md && grep -q 'flow-preflight' claude/commands/design.md && grep -q '^| `design` |' claude/skills/flow-preflight/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'design.md' tomlctl/src/cli/dispatch/tests/carriers.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::carriers"
+result = "pass"
+
+[[attempt]]
+task = 45
+run_id = "wf_e5a9b1ee-689"
+milestone = "C"
+status = "done"
+summary = "both stored pages are driven through one helper; the self-test and the amended accept check pass"
+block = "present"
+files_touched = ["claude/skills/ui-capture/fixtures/self-test.sh"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = """test "$(grep -c 'The renderer writes its working copies beside the page' claude/skills/ui-capture/fixtures/self-test.sh)" -le 1 && test "$(grep -c 'bash "$RENDER" --drive "$SCRIPT_DIR/drive/' claude/skills/ui-capture/fixtures/self-test.sh)" -le 1"""
+result = "fail"
+
+[[attempt]]
+task = 46
+run_id = "wf_e5a9b1ee-689"
+milestone = "C"
+status = "done"
+summary = "the four repeated passages are cut and the task check passes"
+block = "present"
+files_touched = [
+    "claude/skills/design-language/references/document.md",
+    "claude/skills/design-language/references/session.md",
+    "claude/skills/design-language/assets/specimens.html",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "d=claude/skills/design-language; ! grep -nE 'SegmentedControl.svelte|Forcing the nearest part|lists the parts no screen' $d/references/document.md && ! grep -nE '^(shared|pair|specimen) +' $d/assets/specimens.html && ! grep -n 'Save for each: the link' $d/references/session.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'design.md#the-table-of-parts' claude/skills/design-language/references/document.md && grep -q 'document.md#references' claude/skills/design-language/references/session.md"
+result = "pass"
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -4955,6 +5232,143 @@ failed_ids = []
 log = ""
 tier = "suite"
 
+[[gate_round]]
+milestone = "C"
+round = 0
+seq = 1
+at = 2026-12-23T23:29:37Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "g=claude/skills/design-language/references; grep -q 'placeholder' $g/grades.md && grep -q 'forming' $g/grades.md && grep -q 'settled' $g/grades.md && grep -qi 'new pattern' $g/grades.md && grep -Eqi 'job.*part.*not for.*use instead' $g/document.md && grep -q 'Choosing a part' $g/document.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "f=claude/skills/design-language/SKILL.md; grep -q 'tomlctl design check' $f && grep -q 'dialogue' $f && grep -qi 'first session' $f && grep -qi 'revision' $f && grep -qi 'placeholder' $f && grep -qi 'accepted pattern' $f && grep -q 'specimens.md' $f && grep -q 'session.md' $f && grep -q 'draft.md' claude/skills/design-language/references/session.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "test -f claude/skills/design-language/assets/specimens.html && ! grep -Eq 'https?://' claude/skills/design-language/assets/specimens.html"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''test "$(grep -c 'The renderer writes its working copies beside the page\.$' claude/skills/ui-capture/fixtures/self-test.sh)" -le 1 && test "$(grep -c 'bash "$RENDER" --drive "$SCRIPT_DIR/drive/' claude/skills/ui-capture/fixtures/self-test.sh)" -le 1'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+outcome = "pass"
+exit = 0
+duration_s = 17
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = """d=$(mktemp -d) && bash claude/skills/ui-capture/scripts/render.sh --size 1280x800 claude/skills/design-language/assets/specimens.html "$d" page && node -e 'const g=require(process.argv[1]);process.exit(g.page.length?1:0)' "$d/geometry.json"; s=$?; rm -rf "$d"; exit $s"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::carriers"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "libtest x1: 2 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "bash scripts/link-claude.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[request]]
 id = "Q1"
 run_id = "wf_ca51dfc5-59a"
@@ -5082,3 +5496,21 @@ why = "the feature table needs the row of the new capability plan_page, as every
 ruling = "granted"
 by = "orchestrator"
 reason = "a new capability needs its row in the feature table"
+
+[[request]]
+id = "Q4"
+run_id = "wf_e5a9b1ee-689"
+milestone = "C"
+task = 45
+at = 2026-12-23T23:25:18Z
+status = "ruled"
+ruled_at = 2026-12-23T23:25:28Z
+applied = true
+
+[[request.changes]]
+field = "accept"
+what = '''In the first accept check, anchor the comment count to the whole line: replace the first grep pattern with 'The renderer writes its working copies beside the page\.$', keeping the -le 1 bound and the second grep as they are. The unanchored pattern also counts the comment in test_web, which copies the whole fault folder, is driven with --size and not --drive, and is not one of the two tests this task merges.'''
+evidence = "claude/skills/ui-capture/fixtures/self-test.sh:70"
+ruling = "granted"
+by = "orchestrator"
+reason = "the comment at line 70 stood in test_web before this milestone and is about another step, so the check counted a line the task has no business with; anchored, it still fails while both copies stand"

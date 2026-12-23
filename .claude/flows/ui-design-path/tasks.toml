@@ -342,6 +342,11 @@ ref = "read-a-surfaces-looks-blockers-and-words-by-one-set-of-helpers"
 file = "tomlctl/src/plan/schema_look.rs"
 note = "(owns: the user's answers on finished surfaces)"
 
+[[file_notes]]
+ref = "drive-a-stored-page-by-one-step-of-the-self-test"
+file = "claude/skills/ui-capture/fixtures/self-test.sh"
+note = "(owns: testing the capture scripts)"
+
 [[backlog_links]]
 ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
 closes = []
@@ -1954,6 +1959,66 @@ text = "Let `judge` take the note for a reading with fewer candidates and return
 binding = "suggested"
 detail = "The directions test fills the smaller readings with two candidates, where `judge` has one fixed text"
 
+[[specs]]
+ref = "drive-a-stored-page-by-one-step-of-the-self-test"
+outcome = "Both stored pages are driven through one helper, and the self-test passes and fails on the same things as before"
+constraints = ["Change no expected text and no page"]
+precedent = ["expect_drive in the same file: a helper that takes a name and the expected value"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The steps that copy a page in and drive it with a stored script stand once"
+check = '''test "$(grep -c 'The renderer writes its working copies beside the page\.$' claude/skills/ui-capture/fixtures/self-test.sh)" -le 1 && test "$(grep -c 'bash "$RENDER" --drive "$SCRIPT_DIR/drive/' claude/skills/ui-capture/fixtures/self-test.sh)" -le 1'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The self-test still passes"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs]]
+ref = "state-each-fact-of-the-design-sessions-references-once"
+outcome = "The table form, the fault of a new pattern, the pair format and what is kept of a reference are each stated once, and every place that needs one links to it"
+constraints = [
+    "Keep the heading Choosing a part and the example table with its four columns in document.md",
+    "Change nothing in the page outside its opening comment",
+    "Leave the short list of rules in SKILL.md as it is: the skill stays loaded for the whole session and its references may not",
+]
+precedent = ["document.md already links to the tomlctl design reference for the form of .claude/design.toml"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "None of the four copies is left"
+check = "d=claude/skills/design-language; ! grep -nE 'SegmentedControl.svelte|Forcing the nearest part|lists the parts no screen' $d/references/document.md && ! grep -nE '^(shared|pair|specimen) +' $d/assets/specimens.html && ! grep -n 'Save for each: the link' $d/references/session.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The document reference links to the home of the table form"
+check = "grep -q 'design.md#the-table-of-parts' claude/skills/design-language/references/document.md && grep -q 'document.md#references' claude/skills/design-language/references/session.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Links, commands and length limits of the skill files hold"
+check = "bash scripts/gate-stamp.sh run dispatch-tests"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
+
 [[milestones]]
 id = "A"
 rationale = "Captures measure what a person would notice: the web probe sees inline icons and painted boxes and leaves sticky bars alone, a shared QML walker reports the same kinds, a terminal grid has its columns and borders checked, and tomlctl capture check reports faults of the capture itself and which captures did not change"
@@ -2047,13 +2112,13 @@ serves = [
 gate = "bash scripts/link-claude.sh"
 probe = "bash scripts/link-claude.sh --dry-run"
 verdict = "holds"
-at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+at = "de9e6b390ec9017dd6bfdff6dd78625890f59313"
 
 [[milestones.gate_probes]]
 gate = "bash claude/skills/ui-capture/fixtures/self-test.sh"
 probe = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
 verdict = "holds"
-at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+at = "de9e6b390ec9017dd6bfdff6dd78625890f59313"
 
 [[milestones]]
 id = "D"
@@ -2270,6 +2335,33 @@ old = "[33]"
 new = "[33,42]"
 actor = "orchestrator"
 reason = "duplicates B: task 42 moves the payload key check out of run_visual.rs and the look prefix out of next.rs, both of which this row edits later"
+
+[[changes]]
+at = 2026-12-23T23:24:32Z
+ref = "drive-a-stored-page-by-one-step-of-the-self-test"
+field = "*"
+old = ""
+new = "Drive a stored page by one step of the self-test"
+actor = "orchestrator"
+reason = "duplicates C: test_plan_page and test_specimens in self-test.sh copy one page in, drive it with a stored script, compare the output and print the log by the same steps; the home is one helper in the same file"
+
+[[changes]]
+at = 2026-12-23T23:24:32Z
+ref = "state-each-fact-of-the-design-sessions-references-once"
+field = "*"
+old = ""
+new = "State each fact of the design session's references once"
+actor = "orchestrator"
+reason = "duplicates C: document.md repeats the table form tomlctl reads, whose home is the tomlctl skill's references/design.md, and what makes a new pattern a fault, whose home is grades.md; specimens.html's opening comment repeats the pair format, whose home is specimens.md; session.md repeats what is kept of a reference, whose home is document.md"
+
+[[changes]]
+at = 2026-12-23T23:28:55Z
+ref = "drive-a-stored-page-by-one-step-of-the-self-test"
+field = "spec.accept"
+old = '''[{"behaviour":"The steps that copy a page in and drive it with a stored script stand once","check":"test \"$(grep -c 'The renderer writes its working copies beside the page' claude/skills/ui-capture/fixtures/self-test.sh)\" -le 1 && test \"$(grep -c 'bash \"$RENDER\" --drive \"$SCRIPT_DIR/drive/' claude/skills/ui-capture/fixtures/self-test.sh)\" -le 1","kind":"forward","positive":"","writes_build":false,"run_by":"worker"},{"behaviour":"The self-test still passes","check":"bash claude/skills/ui-capture/fixtures/self-test.sh","kind":"guard","positive":"","writes_build":true,"run_by":"covered","covered_by":"bash claude/skills/ui-capture/fixtures/self-test.sh"}]'''
+new = '''[{"behaviour":"The steps that copy a page in and drive it with a stored script stand once","check":"test \"$(grep -c 'The renderer writes its working copies beside the page\\.$' claude/skills/ui-capture/fixtures/self-test.sh)\" -le 1 && test \"$(grep -c 'bash \"$RENDER\" --drive \"$SCRIPT_DIR/drive/' claude/skills/ui-capture/fixtures/self-test.sh)\" -le 1","kind":"forward","positive":"","writes_build":false,"run_by":"worker"},{"behaviour":"The self-test still passes","check":"bash claude/skills/ui-capture/fixtures/self-test.sh","kind":"guard","positive":"","writes_build":true,"run_by":"covered","covered_by":"bash claude/skills/ui-capture/fixtures/self-test.sh"}]'''
+actor = "orchestrator"
+reason = "granted amend Q4: the first accept check counts only the comment that stands alone on its line, since the one in test_web is older and about another step"
 
 [[items]]
 id = 1
@@ -2851,7 +2943,7 @@ id = 19
 ref = "say-what-a-design-document-holds-and-what-each-grade-means"
 title = "Say what a design document holds and what each grade means"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "claude/skills/design-language/references/document.md",
@@ -2865,15 +2957,15 @@ document.md: the parts of a design document and who reads each: Character, in a 
 
 grades.md: the table of placeholder, forming and settled: what directions vary in, where looks come from, what the critic asks, which rules block, what becomes of a new pattern. The cited Overarching section settles the first two. What becomes of a new pattern: placeholder, it needs a reason and is kept cheap to restyle; forming, it is proposed for the document; settled, it may be built, is named as new at the finished look, and is written into the document when the user accepts it. A placeholder document is a page or two: light, clear, functional, simple tokens, freedom in layout, every look through a token or shared part so the screens can move to a new design. Name the signs that a grade is out of date, as something to tell the user and never to act on.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "fe6b9b0e2410fc365a3127556b13ebc835d9a4e9"
 
 [[items]]
 id = 20
 ref = "write-the-design-session"
 title = "Write the design session"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "claude/skills/design-language/SKILL.md",
@@ -2887,15 +2979,15 @@ Seven steps, each saved before the next in a draft beside the design document, n
 
 Modes: a first session; a revision, which starts from what changed since; a short one from a UI plan with no document, which may stop at a placeholder in a few questions; and adding one accepted pattern, with no conversation. The caller may name one area of the design, and the session then keeps to it. Questions follow the dialogue skill, and open ones about feel go to plain chat. Never publish a page or upload a reference. Commit only when asked, except where a plan's own commit carries it.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "fe6b9b0e2410fc365a3127556b13ebc835d9a4e9"
 
 [[items]]
 id = 21
 ref = "give-the-session-a-page-of-specimens"
 title = "Give the session a page of specimens"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "claude/skills/design-language/assets/specimens.html",
@@ -2913,15 +3005,15 @@ The page ships with two example pairs. self-test.sh drives it with `render.sh --
 
 A QML or terminal project gets images or grids captured from its own parts, not an HTML imitation of them.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "fe6b9b0e2410fc365a3127556b13ebc835d9a4e9"
 
 [[items]]
 id = 22
 ref = "add-the-design-command"
 title = "Add the design command"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "claude/commands/design.md",
@@ -2934,8 +3026,8 @@ action = "Add /design as a thin carrier over the design-language skill, with its
 detail = """
 The command takes free text (what the user wants to work on), with any image paths or links in it, and an optional `--area <name>`, declared in argument-hint and a Bindings table as plan.md does, runs the flow-preflight row `design` and invokes the skill. The row: checks 1, 2, 3 and 4, names of none, own names `design_home,capture_check`. Add design.md with flow-preflight and design-language to the table in carrier_invokes_required_skills.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "fe6b9b0e2410fc365a3127556b13ebc835d9a4e9"
 
 [[items]]
 id = 23
@@ -3503,3 +3595,45 @@ action = ""
 detail = ""
 agent = "plan-worker-lite"
 commit = "d6ab3770175ca50fc7db226ab817a56bb34b265c"
+
+[[items]]
+id = 45
+ref = "drive-a-stored-page-by-one-step-of-the-self-test"
+title = "Drive a stored page by one step of the self-test"
+effort = "S"
+status = "done"
+milestone = "C"
+files = ["claude/skills/ui-capture/fixtures/self-test.sh"]
+needs = [21]
+coupling = []
+action = "Write one helper beside expect_drive that takes a name for the working directory and log, the page, the script and the expected text, and does what test_plan_page and test_specimens both do now. Have the two tests call it."
+detail = "The helper holds the comment on why the page is copied. Each test keeps its own doc comment, its page, its script and its expected text. A page that cannot be copied still fails the test by name, and a wrong answer still prints what came back and the log. expect_drive stays as it is: it writes its script inline and checks an exit code."
+agent = "plan-worker-lite"
+commit = "fe6b9b0e2410fc365a3127556b13ebc835d9a4e9"
+
+[[items]]
+id = 46
+ref = "state-each-fact-of-the-design-sessions-references-once"
+title = "State each fact of the design session's references once"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "claude/skills/design-language/references/document.md",
+    "claude/skills/design-language/references/session.md",
+    "claude/skills/design-language/assets/specimens.html",
+]
+needs = [
+    19,
+    20,
+    21,
+]
+coupling = []
+action = "Make the four cuts below and nothing else."
+detail = """
+1. document.md, "Choosing a part": keep the example and the bullets on Job, Not for, Use instead and the paragraph on confused pairs. Replace the bullets on Part and on `Internal:` with one sentence that links to ../../tomlctl/references/design.md#the-table-of-parts for how a part is written and what `Internal:` is, saying that `tomlctl` reads the table in that form.
+2. document.md, the last paragraph of the same section: drop its last sentence, on forcing a part and building a second one. The sentence before it already links to grades.md#what-becomes-of-a-new-pattern, which says both.
+3. specimens.html, the opening comment: keep that the file is copied and that everything down to "End of the pairs" is replaced and nothing below it, and that references/specimens.md in the design-language skill says how to fill the page and draw a fair pair. Drop the lines on shared, pair and specimen.
+4. session.md, step 2: the sentence listing what to save for each reference becomes one that saves what document.md#references lists. Keep that the image stays out of the repository only if the linked section would not say it; it does, so drop it."""
+agent = "plan-worker-lite"
+commit = "fe6b9b0e2410fc365a3127556b13ebc835d9a4e9"
