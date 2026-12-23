@@ -1,5 +1,5 @@
 schema_version = 9
-last_updated = 2026-12-22
+last_updated = 2026-12-23
 
 [binding]
 branch = "main"
@@ -765,8 +765,9 @@ step = "checkpoint:B"
 run_id = ""
 session = "173f3017-1b8b-4cc8-a49a-a6b4764ed3a2"
 started = 2026-12-22T21:41:42Z
-finished = ""
+finished = 2026-12-22T22:30:13Z
 skip_reason = ""
+outcome = "ok"
 
 [[run]]
 step = "implement:apply-2"
@@ -6464,6 +6465,468 @@ summary = ""
 failed_ids = []
 log = ""
 tier = "suite"
+
+[[report]]
+at = 2026-12-23T06:25:14Z
+milestone = "B"
+why = "every milestone of the flow is committed, its last checkpoint is finished and the user closed the flow"
+
+[[report.entries]]
+kind = "request"
+task = 5
+text = "task 5 Q1 p1 granted: plan_lifecycle.rs asserts an exact class list the new warning breaks"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 57
+text = "task 57 Q2 w1 granted: the staged gates.toml adds only the pi/** path of the dispatch-tests gate"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 66
+text = "task 66 Q3 p1 granted: the README's feature row states the rule this change makes false"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 70
+text = "task 70 Q4 c1 granted: tomlctl's lock files under .claude/.locks/ are left out of the tree comparison"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 71
+text = "task 71 Q5 c1 granted: a sealed cell's entry prints the finding's summary where it printed null"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a14e5e7e0f7c05ada: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::.*(duplicates|reproduce)/)' 2>&1 | tail -25; git diff -- tomlctl/src/plan/next.rs tomlctl/tests/... — allowed"
+ref = "agent-a14e5e7e0f7c05ada:4516f7c3"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-a167ac3e092d69ca4: cd /home/ross/Dev/dev-tools; node --test pi/tests/ 2>&1 | tail -12; rg -n "^import" pi/extensions/claude-compat/structured.ts; git ls-files pi | head -40; ls -a pi; git check-ignore -v pi/node_modules... — allowed'
+ref = "agent-a167ac3e092d69ca4:7bcb8e87"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-a167ac3e092d69ca4: .../778328153450/scratchpad; echo '{"writes":[{"path":".claude/gates.toml","from":".implement-runs/accretion-guards/gates.toml"}]}' > $S/req57.json; node --test pi/tests/ | grep -E '^. (pass|fail)|stage' — allowed"""
+ref = "agent-a167ac3e092d69ca4:d6a70318"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a255d1b7e7cc7fc98: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::spec_no_precedent/) | test(/^plan_check::.*(deferred|generated)/)' 2>&1 | tail -30; tomlctl pla... — allowed"
+ref = "agent-a255d1b7e7cc7fc98:89a34231"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-a47c974c0a2c0d921: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=capabilities::readme_feature_transcriptions_match_capabilities_features)' 2>&1 | tail -15; rg -n -i "expecte... — allowed"""
+ref = "agent-a47c974c0a2c0d921:bdd00adb"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a6508ea7d382b7888: cd /home/ross/Dev/dev-tools; node --test claude/workflows/tests/*.mjs 2>&1 | tail -60; bash scripts/verify-shared-blocks.sh | tail -5; git diff claude/workflows/tests | grep -c 𝛼 — breach"
+ref = "agent-a6508ea7d382b7888:c3e38307"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a6508ea7d382b7888: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^owners::/) | test(/owner_/) | test(/_owner/) | test(/signature_text/) | test(/^review_reconc... — allowed"
+ref = "agent-a6508ea7d382b7888:baa8c735"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aa34d69e1815cc226: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(path_globs_of_an_absent_extensionless_path) | test(folder_entry_above_a_braced_input)' 2>&1 | tail -15;... — allowed"
+ref = "agent-aa34d69e1815cc226:6d5b108a"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad1907e27a59407e6: tomlctl plan task-check --slug accretion-guards --task 64 --list; cargo nextest run -p xtask -E 'test(/migrate::(apply|classify)::/)' 2>&1 | tail -30; git diff --stat -- xtask; test -f .implement-runs... — allowed"
+ref = "agent-ad1907e27a59407e6:72273149"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad1907e27a59407e6: ...home/ross/Dev/dev-tools && tomlctl plan task-check --slug accretion-guards --task 64 --list; cargo nextest run -p xtask -E 'test(/migrate::(apply|classify)::/)' 2>&1 | tail -30; git diff --stat -- xta... — allowed"
+ref = "agent-ad1907e27a59407e6:7c23732e"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad09684ef6ed65280: cargo test -p xtask --locked migrate::apply 2>&1 | tail -30 — allowed"
+ref = "agent-ad09684ef6ed65280:f212da7c"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad09684ef6ed65280: cd /home/ross/Dev/dev-tools && cargo test -p xtask --locked migrate::apply 2>&1 | tail -30 — allowed"
+ref = "agent-ad09684ef6ed65280:c435ed8b"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad09684ef6ed65280: cargo test -p xtask --locked migrate:: 2>&1 | grep -v ' ok$' | tail -30 | cut -c1-600; tomlctl plan task-check --slug accretion-guards --task 70 — allowed"
+ref = "agent-ad09684ef6ed65280:3a3dc3b0"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad09684ef6ed65280: cd /home/ross/Dev/dev-tools && cargo test -p xtask --locked migrate:: 2>&1 | grep -v ' ok$' | tail -30 | cut -c1-600; tomlctl plan task-check --slug accretion-guards --task 70 — allowed"
+ref = "agent-ad09684ef6ed65280:ec5bfd41"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a6666c900c38f188b: ...s selfedit '.{0,100}next milestone.{0,100}' 6 s catalogue_validates '.{0,60}catalogue_validates.{0,60}' s settings '.{0,60}rerun .cargo xtask install.{0,60}' s intfid '.{0,100}intent-fidelity.{0,100}' — allowed"
+ref = "agent-a6666c900c38f188b:48380baf"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a6666c900c38f188b: ...s selfedit '.{0,100}next milestone.{0,100}' 6 s catalogue_validates '.{0,60}catalogue_validates.{0,60}' s settings '.{0,60}rerun .cargo xtask install.{0,60}' s intfid '.{0,100}intent-fidelity.{0,100}' — allowed"
+ref = "agent-a6666c900c38f188b:5103f5c0"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a84a8e8033c351ee8: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_next::/) + test(/^capabilities::/) + test(plan::next::)' 2>&1 | tail -25; test -f .implement-runs/accretion-guards/d... — allowed"
+ref = "agent-a84a8e8033c351ee8:dba86ac0"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a84a8e8033c351ee8: cd /home/ross/Dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_next::/) + test(/^capabilities::/) + test(plan::next::)' 2>&1 | tail -25; test -f .im... — allowed"
+ref = "agent-a84a8e8033c351ee8:41021b1f"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-ac47303a0bc6511b9: node --test pi/tests/workflow-host.test.mjs 2>&1 | grep -E '^(✖|ℹ (tests|pass|fail))'; grep -c '"conflicts"' "$(command -v tomlctl)"; ls -l ~/.claude-work/workflows/ | awk '{print $9,$10,$11}'; test -... — allowed"""
+ref = "agent-ac47303a0bc6511b9:3fb530a2"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-ac47303a0bc6511b9: cd /home/ross/Dev/dev-tools && node --test pi/tests/workflow-host.test.mjs 2>&1 | grep -E '^(✖|ℹ (tests|pass|fail))'; grep -c '"conflicts"' "$(command -v tomlctl)"; ls -l ~/.claude-work/workflows/ | a... — allowed"""
+ref = "agent-ac47303a0bc6511b9:7f486175"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a412736535edafaf9: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(tracking) | test(the_exclude_block) | test(local_mode)' 2>&1 | tail -30; git status --porcelain; test -f .imp... — allowed"
+ref = "agent-a412736535edafaf9:e623f6af"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a5916d050322a690f: cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_add::(a_sealed_cells_reply|sealed_cell_refuses)/)' 2>&1 | tail -20 — allowed"
+ref = "agent-a5916d050322a690f:808259cf"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a5916d050322a690f: cd /home/ross/Dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_add::(a_sealed_cells_reply|sealed_cell_refuses)/)' 2>&1 | tail -20 — allowed"
+ref = "agent-a5916d050322a690f:5ac888bb"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a1ec81a6e379e7a24: ...d /home/ross/Dev/dev-tools; tomlctl plan task-check --slug accretion-guards --task 9 --list; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::launch_/)' 2>&1 | tail -25; ls d... — allowed"
+ref = "agent-a1ec81a6e379e7a24:be0ed40c"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a3c3390959b89eaba: cd /home/ross/Dev/dev-tools; timeout 580 cargo test --manifest-path tomlctl/Cargo.toml --lib -- review::fields::tests 2>&1 | tail -30; cat .claude/gates.toml | head -5 >/dev/null; ls docs/flows/accret... — allowed"
+ref = "agent-a3c3390959b89eaba:3e4df5a0"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a6eeecc4b0d36967b: cd /home/ross/Dev/dev-tools; tomlctl plan task-check --slug accretion-guards --task 2; cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^(owners|output_options|capabilitie... — allowed"
+ref = "agent-a6eeecc4b0d36967b:43768f0b"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a9facdb8c8dcb876e: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_lifecycle::/)' 2>&1 | tail -30; git diff --stat -- tomlctl/src/plan/check.rs tomlctl/tests/plan_check.... — allowed"
+ref = "agent-a9facdb8c8dcb876e:03db7e3d"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac80990085be1cfc9: cd /home/ross/Dev/dev-tools; tomlctl plan task-check --slug accretion-guards --task 1; cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(/^(generated|layout|store_guard|flow::trackin... — allowed"
+ref = "agent-ac80990085be1cfc9:ca930a84"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-acd403dbc757d324f: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_survey::/)' 2>&1 | tail -5; git diff --stat -- tomlctl/src/review/survey.rs tomlctl/src/review/catal... — allowed"
+ref = "agent-acd403dbc757d324f:e39a1502"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a03c75cb90d0b50f5: ...-guards --task 44 --list; git diff -- tomlctl/src/plan/drift.rs tomlctl/tests/plan_drift.rs; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_drift::signature_text_in_the_log_hides_... — allowed"
+ref = "agent-a03c75cb90d0b50f5:5d023d06"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a03c75cb90d0b50f5: ...-guards --task 44 --list; git diff -- tomlctl/src/plan/drift.rs tomlctl/tests/plan_drift.rs; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_drift::signature_text_in_the_log_hides_... — allowed"
+ref = "agent-a03c75cb90d0b50f5:7b894fb9"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a03c75cb90d0b50f5: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-capture -E 'test(=plan_drift::signature_text_in_the_log_hides_no_changed_file)' 2>&1 | grep -ci skipping; ls docs/flows/accretion-guards/notes... — allowed"
+ref = "agent-a03c75cb90d0b50f5:cf86dea3"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a03c75cb90d0b50f5: cd /home/ross/Dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml --no-capture -E 'test(=plan_drift::signature_text_in_the_log_hides_no_changed_file)' 2>&1 | grep -ci skipping; ls do... — allowed"
+ref = "agent-a03c75cb90d0b50f5:8bfa77e3"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a0db4b4ddfccf898a: cargo test --manifest-path xtask/Cargo.toml a_failed_run_in_local_mode 2>&1 | tail -20; tomlctl plan task-check --slug accretion-guards --task 40 --list — allowed"
+ref = "agent-a0db4b4ddfccf898a:e414027a"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a0db4b4ddfccf898a: cd /home/ross/Dev/dev-tools && cargo test --manifest-path xtask/Cargo.toml a_failed_run_in_local_mode 2>&1 | tail -20; tomlctl plan task-check --slug accretion-guards --task 40 --list — allowed"
+ref = "agent-a0db4b4ddfccf898a:16b2f0d0"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a1071c30ca3d6a473: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/concern_owners::/) + test(/plan::claims::/) + test(/review::bounds::/) + test(/^tasks_write::... — allowed"
+ref = "agent-a1071c30ca3d6a473:d3b5ab16"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a1071c30ca3d6a473: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/flow_bounds_reads_no_signature/)' 2>&1 | grep -v '^ *Compiling' | tail -25; sed -n 340,385p tomlctl/src/plan... — allowed"
+ref = "agent-a1071c30ca3d6a473:d41b4212"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a1071c30ca3d6a473: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/flow_bounds/)' 2>&1 | tail -3; tomlctl plan task-check --slug accretion-guards --task 33; git diff tomlctl/s... — allowed"
+ref = "agent-a1071c30ca3d6a473:f93c9158"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-a37784af55ee51a8e: ...ols; rg -n "UNIX_EPOCH" -B2 -A14 tomlctl/tests/review_survey.rs | sed -n 20,60p; timeout 590 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^review_survey::/)' 2>&1 | ta... — allowed"""
+ref = "agent-a37784af55ee51a8e:3c4cc260"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a37784af55ee51a8e: cd /home/ross/Dev/dev-tools; timeout 590 cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^review_survey::/)' 2>&1 | grep -v PASS | tail -50; git diff -- tomlctl/src/revie... — allowed"
+ref = "agent-a37784af55ee51a8e:c840016b"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a394e300e04635c89: ...d; cd $(mktemp -d); git init -q .; git config user.name t; git config user.email t@e; echo a>a; git add a; git commit -qm a; git checkout -qb s; echo o>o; git add o; git commit -qm o; git checkout -q ... — allowed"
+ref = "agent-a394e300e04635c89:1c0373b7"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a394e300e04635c89: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^(owners::|tasks_write::owner_note|review_reconcile::|review_runs::(a_scoped|flow_bounds|unre... — allowed"
+ref = "agent-a394e300e04635c89:affe0db8"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a394e300e04635c89: cd $(mktemp -d); git init -q .; git config user.name t; git config user.email t@e; echo a>a; git add a; git commit -qm a; git checkout -qb s; echo o>o; git add o; git commit -qm o; git checkout -q -; ... — allowed"
+ref = "agent-a394e300e04635c89:674cac91"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aa0a78521b20c94eb: tomlctl plan task-check --slug accretion-guards --task 35 --list; cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(/^git_stdin::/)' 2>&1 | tail -20; git diff -- tomlctl/src/git_stdi... — allowed"
+ref = "agent-aa0a78521b20c94eb:7a83e0cd"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aa0a78521b20c94eb: ...home/ross/Dev/dev-tools && tomlctl plan task-check --slug accretion-guards --task 35 --list; cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(/^git_stdin::/)' 2>&1 | tail -20; git d... — allowed"
+ref = "agent-aa0a78521b20c94eb:57f29d96"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac356fd6711ef6292: cargo test --manifest-path tomlctl/Cargo.toml --lib -- generated::tests 2>&1 | tail -30 — allowed"
+ref = "agent-ac356fd6711ef6292:c1814480"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac356fd6711ef6292: cd /home/ross/Dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- generated::tests 2>&1 | tail -30 — allowed"
+ref = "agent-ac356fd6711ef6292:afba65d7"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad32191809aa8404a: ...Dev/dev-tools; tomlctl plan task-check --slug accretion-guards --task 38 --list; timeout 590 cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_propose_admission::/)' 2>&1 | tail -... — allowed"
+ref = "agent-ad32191809aa8404a:00286ab4"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-ad32191809aa8404a: cd /home/ross/Dev/dev-tools; timeout 590 cargo nextest run --no-fail-fast --manifest-path tomlctl/Cargo.toml -E 'test(/^review_propose_admission::/)' 2>&1 | rg "FAIL|panicked|Summary|error|merge to fi... — allowed"""
+ref = "agent-ad32191809aa8404a:3510ba95"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-ae18aaf3d448dcd26: tomlctl plan task-check --slug accretion-guards --task 45; echo "exit $?"; bash scripts/verify-shared-blocks.sh; echo "verify $?"; git diff --stat -- claude/agents — allowed'
+ref = "agent-ae18aaf3d448dcd26:f0381c43"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-ae18aaf3d448dcd26: cd /home/ross/Dev/dev-tools && tomlctl plan task-check --slug accretion-guards --task 45; echo "exit $?"; bash scripts/verify-shared-blocks.sh; echo "verify $?"; git diff --stat -- claude/agents — allowed'
+ref = "agent-ae18aaf3d448dcd26:391ed64a"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "handover"
+task = 13
+text = "H1 from task 13 (restart): 1. End every running session that uses this harness, in this repository and in each driven project. 2. Start a fresh session before the next /plan, /implement, /review or /apply, so the new pre-flight skill, carriers and engine text load. — when: After milestone B's commit and its link gate.; done when: A fresh session's /implement pre-flight invokes the flow-preflight skill."
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 16
+text = "H2 from task 16 (observe): 1. Let the next two flows of the main driven project each run to a code review. 2. Count their duplication and architecture findings and how many name a second or later copy of something an earlier flow consolidated. 3. Compare with the survey of 2026-12-16, and decide whether the owner record and the duplicate check earn their weight. — when: After two further flows of a driven project have been reviewed.; done when: The comparison is written into the backlog item that follows this flow, or the flow's close note."
+path = ""
+needs_person = true
 
 [[request]]
 id = "Q1"
