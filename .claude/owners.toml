@@ -1,6 +1,6 @@
 schema_version = 1
-last_updated = 2026-12-22
-last_id = 15
+last_updated = 2026-12-23
+last_id = 25
 
 [[owners]]
 id = "O1"
@@ -164,3 +164,167 @@ paths = [
 ]
 source = ".claude/flows/accretion-guards/review.toml F136"
 added = 2026-12-22
+
+[[owners]]
+id = "O16"
+concern = "testing the capture scripts"
+owner = "claude/skills/ui-capture/fixtures/self-test.sh"
+paths = [
+    "claude/skills/ui-capture/fixtures/faults/web/**",
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "claude/skills/ui-capture/scripts/render.sh",
+]
+source = "ui-design-path task test-the-web-probe-and-let-it-see-icons-and-painted-boxes"
+added = 2026-12-23
+
+[[owners]]
+id = "O17"
+concern = "measuring a QML item tree"
+owner = "claude/skills/ui-capture/scripts/geometry-walker.js"
+paths = [
+    "claude/skills/ui-capture/fixtures/faults/qml/**",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "tomlctl/src/capture/compare.rs",
+    "tomlctl/src/capture/shapes.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/cli/types/capture.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/tests/capture_check.rs",
+    "claude/skills/tomlctl/references/capture.md",
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/skills/ui-capture/references/report.md",
+    "claude/skills/review-lenses/checks/ui-capture.md",
+    "claude/skills/ui-capture/references/defects.md",
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "scripts/shared-blocks.toml",
+    "claude/skills/ui-capture/scripts/render.sh",
+]
+source = "ui-design-path task measure-a-qml-window-with-one-shared-script"
+added = 2026-12-23
+
+[[owners]]
+id = "O18"
+concern = "judging a capture directory"
+owner = "tomlctl/src/capture/mod.rs"
+paths = [
+    "tomlctl/src/cli/types/capture.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/cli/dispatch.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/capture_check.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/capture.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/src/capture/grid.rs",
+    "tomlctl/src/capture/compare.rs",
+    "tomlctl/src/capture/shapes.rs",
+    "tomlctl/src/ui_capture.rs",
+]
+source = "ui-design-path task check-a-capture-directory-by-command"
+added = 2026-12-23
+
+[[owners]]
+id = "O19"
+concern = "reading a terminal grid"
+owner = "tomlctl/src/capture/grid.rs"
+paths = [
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/tests/capture_check.rs",
+    "claude/skills/tomlctl/references/capture.md",
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/skills/ui-capture/references/report.md",
+    "claude/skills/review-lenses/checks/ui-capture.md",
+    "claude/skills/ui-capture/references/defects.md",
+]
+source = "ui-design-path task check-the-lines-and-columns-of-a-terminal-grid"
+added = 2026-12-23
+
+[[owners]]
+id = "O20"
+concern = "comparing a fixture with real data"
+owner = "tomlctl/src/capture/shapes.rs"
+paths = [
+    "tomlctl/src/capture/compare.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/cli/types/capture.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/tests/capture_check.rs",
+    "claude/skills/tomlctl/references/capture.md",
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/skills/ui-capture/references/report.md",
+    "claude/skills/review-lenses/checks/ui-capture.md",
+    "claude/skills/ui-capture/references/defects.md",
+    "claude/skills/ui-capture/fixtures/tui-sizes.txt",
+    "claude/skills/ui-capture/fixtures/capture.sh",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/README.md",
+]
+source = "ui-design-path task say-which-captures-did-not-change-and-whether-fixtures-are-true-to-the-data"
+added = 2026-12-23
+
+[[owners]]
+id = "O21"
+concern = "the measuring rules both geometry scripts share"
+owner = "claude/skills/ui-capture/scripts/geometry-probe.js"
+paths = [
+    "claude/skills/ui-capture/scripts/geometry-walker.js",
+    "scripts/shared-blocks.toml",
+    "claude/skills/ui-capture/scripts/render.sh",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+source = "ui-design-path task hold-the-measuring-rules-of-the-two-geometry-scripts-the-same"
+added = 2026-12-23
+
+[[owners]]
+id = "O22"
+concern = "loading a page in a headless browser at an exact size"
+owner = "claude/skills/ui-capture/scripts/render.sh"
+paths = ["claude/skills/ui-capture/fixtures/self-test.sh"]
+source = "ui-design-path task write-each-step-of-the-page-renderer-once"
+added = 2026-12-23
+
+[[owners]]
+id = "O23"
+concern = "the declared size of each terminal fixture"
+owner = "claude/skills/ui-capture/fixtures/tui-sizes.txt"
+paths = [
+    "claude/skills/ui-capture/fixtures/capture.sh",
+    "tomlctl/tests/capture_check.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/capture/shapes.rs",
+]
+source = "ui-design-path task declare-the-terminal-fixture-sizes-and-read-capture-json-in-one-place"
+added = 2026-12-23
+
+[[owners]]
+id = "O24"
+concern = "reading a JSON file of a capture"
+owner = "tomlctl/src/capture/mod.rs"
+paths = [
+    "claude/skills/ui-capture/fixtures/tui-sizes.txt",
+    "claude/skills/ui-capture/fixtures/capture.sh",
+    "tomlctl/tests/capture_check.rs",
+    "tomlctl/src/capture/shapes.rs",
+]
+source = "ui-design-path task declare-the-terminal-fixture-sizes-and-read-capture-json-in-one-place"
+added = 2026-12-23
+
+[[owners]]
+id = "O25"
+concern = "the capture contract a project implements"
+owner = "claude/skills/ui-capture/SKILL.md"
+paths = [
+    "claude/skills/ui-capture/references/report.md",
+    "claude/skills/tomlctl/references/capture.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/README.md",
+]
+source = "ui-design-path task state-each-fact-of-the-capture-contract-once-and-name-the-new-flag"
+added = 2026-12-23

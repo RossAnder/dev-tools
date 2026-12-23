@@ -297,6 +297,31 @@ ref = "build-the-page-the-pairs-are-answered-on"
 file = "claude/skills/ui-capture/fixtures/drive/answers.js"
 note = "(new)"
 
+[[file_notes]]
+ref = "hold-the-measuring-rules-of-the-two-geometry-scripts-the-same"
+file = "claude/skills/ui-capture/scripts/geometry-probe.js"
+note = "(owns: the measuring rules both geometry scripts share)"
+
+[[file_notes]]
+ref = "write-each-step-of-the-page-renderer-once"
+file = "claude/skills/ui-capture/scripts/render.sh"
+note = "(owns: loading a page in a headless browser at an exact size)"
+
+[[file_notes]]
+ref = "declare-the-terminal-fixture-sizes-and-read-capture-json-in-one-place"
+file = "claude/skills/ui-capture/fixtures/tui-sizes.txt"
+note = "(new) (owns: the declared size of each terminal fixture)"
+
+[[file_notes]]
+ref = "declare-the-terminal-fixture-sizes-and-read-capture-json-in-one-place"
+file = "tomlctl/src/capture/mod.rs"
+note = "(owns: reading a JSON file of a capture)"
+
+[[file_notes]]
+ref = "state-each-fact-of-the-capture-contract-once-and-name-the-new-flag"
+file = "claude/skills/ui-capture/SKILL.md"
+note = "(owns: the capture contract a project implements)"
+
 [[backlog_links]]
 ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
 closes = []
@@ -351,7 +376,7 @@ check = "grep -qF 'REPLACED_TAGS[el.tagName]' claude/skills/ui-capture/scripts/g
 at = "base"
 
 [specs.premises.probe]
-at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+at = "3495715c81f857afc0dec36b74d0d8d996df8380"
 neg_rc = 0
 verdict = "holds"
 
@@ -384,7 +409,7 @@ check = "grep -qF 'el.scrollWidth - el.clientWidth' claude/skills/ui-capture/scr
 at = "base"
 
 [specs.premises.probe]
-at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+at = "3495715c81f857afc0dec36b74d0d8d996df8380"
 neg_rc = 0
 verdict = "holds"
 
@@ -1585,6 +1610,148 @@ writes_build = true
 run_by = "covered"
 covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
 
+[[specs]]
+ref = "hold-the-measuring-rules-of-the-two-geometry-scripts-the-same"
+outcome = "The rules that name no stack stand in both geometry scripts as one shared block the parity check compares, and the web probe writes each of its own tests once."
+constraints = [
+    "Change no reported entry, kind, detail text or number, so PROBE_VERSION and WALKER_VERSION stay as they are.",
+    "Each script stays one dependency-free file: a project copies or loads one file for its stack.",
+    "The block holds only code that is the same rule on both stacks. What needs a fact only one stack has, such as faultAt, coveredBy, contentSize, checkOverlap and how a column or a family is collected, stays outside it.",
+    "An empty element with background-clip text draws nothing, so isPaintedBox may take that exception from hasGround.",
+    "The block's lines must be byte-identical in both files, its indentation included.",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "both scripts carry the block and the parity check compares them"
+check = """grep -q 'SHARED-BLOCK:ui-geometry-rules START' claude/skills/ui-capture/scripts/geometry-probe.js && grep -q 'SHARED-BLOCK:ui-geometry-rules START' claude/skills/ui-capture/scripts/geometry-walker.js && grep -q '^name = "ui-geometry-rules"' scripts/shared-blocks.toml && bash scripts/verify-shared-blocks.sh"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the probe has one test for whether a box is out of the window"
+check = '''! grep -nE 'function whollyOut\(' claude/skills/ui-capture/scripts/geometry-probe.js || ! grep -nE 'function inWindow\(' claude/skills/ui-capture/scripts/geometry-probe.js'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "every fault page and QML test still reports what it names"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs.means]]
+text = "Mark the block as claude/workflows/implement-visual.js marks its shared blocks, each marker alone on its line inside a JavaScript comment"
+binding = "suggested"
+detail = "The parity extractor matches a marker by whole-line equality"
+
+[[specs]]
+ref = "write-each-step-of-the-page-renderer-once"
+outcome = "The capture mode and the drive mode of render.sh share one function for each step they both take, and self-test.sh extracts and matches a page's expected list in one place."
+constraints = [
+    "Change no flag, exit code, printed line or error message of render.sh. A shared step whose two messages differ takes its wording as an argument.",
+    "Geometry entries still match exactly and capture entries by the start of their text: a prefix match alone would let #a pass for #ab.",
+    "Leave a step written twice when sharing it would take more lines than the two copies, and say so in the run note.",
+    "Working copies are still removed on every exit.",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the size is parsed in one place"
+check = """test "$(grep -c -- '--size takes WxH' claude/skills/ui-capture/scripts/render.sh)" -eq 1"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the expected list is extracted from a page in one place"
+check = """test "$(grep -c 'script type="application' claude/skills/ui-capture/fixtures/self-test.sh)" -eq 1"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "both modes and every fault page still pass"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs]]
+ref = "declare-the-terminal-fixture-sizes-and-read-capture-json-in-one-place"
+outcome = "The sizes of the shipped terminal grids stand in fixtures/tui-sizes.txt, read by both capture.sh and the Rust test, and one helper in the capture module reads a JSON file as a value, absent, or unreadable with its reason."
+constraints = [
+    "One line a state, `<name> <columns>x<rows>`, as fixtures/web/states.txt does for the web states. The file stands beside fixtures/tui/, not in it, since capture.sh takes every file there for a grid.",
+    "capture.sh fails and names the grid when one has no declared size, rather than guess it.",
+    "Change no output of capture.sh --list or of tomlctl capture check.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "no size of a shipped grid is written outside the sizes file"
+check = '''test -f claude/skills/ui-capture/fixtures/tui-sizes.txt && ! grep -nE 'echo 80x' claude/skills/ui-capture/fixtures/capture.sh && ! grep -nE '\{ 12 \} else \{ 24 \}' tomlctl/tests/capture_check.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "shapes.rs parses no JSON of its own"
+check = "! grep -n 'from_slice' tomlctl/src/capture/shapes.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the capture check behaves as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.means]]
+text = "A helper in capture/mod.rs returning Result<Option<JsonValue>, String>, which read_states and read_json both call"
+binding = "suggested"
+detail = "json.rs has a private read_json_file, but it returns tagged errors for a failing command, so it is not the home"
+
+[[specs]]
+ref = "state-each-fact-of-the-capture-contract-once-and-name-the-new-flag"
+outcome = "ui-capture/SKILL.md alone says how a sized or themed output is named and how [[shapes]] is declared, the other documents point there, and the README, the tomlctl skill and the capability rows name --against."
+constraints = [
+    "Move the example library-02+dark@800x600 to ui-capture/SKILL.md when it is taken out of report.md.",
+    "What the shape comparison reports belongs to the check and stays in references/capture.md.",
+    "The row of ui-capture/SKILL.md that sends a reader to report.md for the output naming changes with it.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the naming and the declaration each stand in one document"
+check = "! grep -nF '@<width>x<height>' claude/skills/ui-capture/references/report.md && ! grep -nE '^real = ' claude/skills/tomlctl/references/capture.md && grep -qF 'library-02+dark@800x600' claude/skills/ui-capture/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the README, the skill and the capability rows name the flag"
+check = "grep -E 'capture check' tomlctl/README.md | grep -q -- '--against' && grep -E 'capture check' claude/skills/tomlctl/SKILL.md | grep -q -- '--against' && grep -E 'capture_check' claude/skills/tomlctl/references/capabilities.md | grep -q -- '--against'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "Captures measure what a person would notice: the web probe sees inline icons and painted boxes and leaves sticky bars alone, a shared QML walker reports the same kinds, a terminal grid has its columns and borders checked, and tomlctl capture check reports faults of the capture itself and which captures did not change"
@@ -1612,7 +1779,7 @@ serves = [
 gate = "bash claude/skills/ui-capture/fixtures/self-test.sh"
 probe = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
 verdict = "holds"
-at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+at = "3495715c81f857afc0dec36b74d0d8d996df8380"
 
 [[milestones]]
 id = "B"
@@ -1776,12 +1943,57 @@ serves = [
     "S18",
 ]
 
+[[changes]]
+at = 2026-12-23T21:16:32Z
+ref = "hold-the-measuring-rules-of-the-two-geometry-scripts-the-same"
+field = "*"
+old = ""
+new = "Hold the measuring rules of the two geometry scripts the same"
+actor = "orchestrator"
+reason = "duplicates A: geometry-probe.js and geometry-walker.js each write the thresholds, NUMBER, SIDES, OPPOSITE, round, box, rectText, clipTo, isInside, pastLine, stacked and sharing; the home is one shared block, edited in geometry-probe.js first and held byte-identical by scripts/verify-shared-blocks.sh. Three tests are also written twice inside geometry-probe.js: inWindow and whollyOut, the out-of-window distance in faultAt and outermostOut, and the background test of isPaintedBox and hasGround"
+
+[[changes]]
+at = 2026-12-23T21:16:32Z
+ref = "write-each-step-of-the-page-renderer-once"
+field = "*"
+old = ""
+new = "Write each step of the page renderer once"
+actor = "orchestrator"
+reason = "duplicates A: in render.sh, drive repeats render's size parsing, HTML file check, browser lookup, working-copy names and viewport check, and drive_js repeats driver_js's removal of its own elements, error clean-up, posting with the viewport and wait for load; in self-test.sh, compare_geometry and compare_capture each extract a named list and match it as a multiset. The homes are shared functions in each file"
+
+[[changes]]
+at = 2026-12-23T21:16:32Z
+ref = "declare-the-terminal-fixture-sizes-and-read-capture-json-in-one-place"
+field = "*"
+old = ""
+new = "Declare the terminal fixture sizes and read capture JSON in one place"
+actor = "orchestrator"
+reason = "duplicates A: tui_size in fixtures/capture.sh and grid_faults_in_the_shipped_grids_are_found in tests/capture_check.rs each declare the sizes of the nine shipped grids, whose home is one sizes file; read_states in capture/mod.rs and read_json in capture/shapes.rs each read and parse a JSON file and tell absent from unreadable, whose home is one helper in capture/mod.rs"
+
+[[changes]]
+at = 2026-12-23T21:16:32Z
+ref = "state-each-fact-of-the-capture-contract-once-and-name-the-new-flag"
+field = "*"
+old = ""
+new = "State each fact of the capture contract once and name the new flag"
+actor = "orchestrator"
+reason = "duplicates A: the names of sized and themed outputs stand in full in ui-capture/SKILL.md and references/report.md, and the [[shapes]] declaration with its example in ui-capture/SKILL.md and tomlctl references/capture.md; the home of both is ui-capture/SKILL.md. The same documents also leave out what task-7.md names: the README usage line, the tomlctl skill's row and the capture_check feature rows do not mention --against"
+
+[[changes]]
+at = 2026-12-23T21:16:38Z
+ref = "write-each-step-of-the-page-renderer-once"
+field = "needs"
+old = "[3,4]"
+new = "[3,4,37]"
+actor = "orchestrator"
+reason = "duplicates A: its self-test renders with geometry-probe.js, which task 37 edits, so the two may not run side by side"
+
 [[items]]
 id = 1
 ref = "test-the-web-probe-and-let-it-see-icons-and-painted-boxes"
 title = "Test the web probe and let it see icons and painted boxes"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "claude/skills/ui-capture/fixtures/self-test.sh",
@@ -1801,15 +2013,15 @@ Pages to write, each with its clean sibling: an inline svg over text; an empty e
 
 Probe changes, in uiCaptureGeometry and checkOverlap: compare tag names in upper case, so an inline svg counts as replaced; treat position: sticky as a layer of its own, as absolute and fixed are; add an empty element with a visible background as an item; never compare paint with paint, nor text lying wholly inside a painted box; leave out an element with data-capture-overlay and all inside it; compare text boxes inside one svg with each other.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "956917ea9cea8f68c328a9263609d320153155dc"
 
 [[items]]
 id = 2
 ref = "report-only-cut-and-spilled-content-a-person-can-see"
 title = "Report only cut and spilled content a person can see"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "claude/skills/ui-capture/scripts/geometry-probe.js",
@@ -1822,15 +2034,15 @@ detail = """
 checkOverflow reports any scrollWidth excess, which is a false alarm for a long value in an input, for text shortened by line-clamp with its ellipsis, and for a sticky footer with negative margins. Replace it: an item whose own box crosses the edge of its nearest clipping ancestor is clipping; one that crosses the edge of its own painted or bordered container, where nothing clips it, is overflow; one outside the window sideways or above is offscreen. Text the browser shortened with an ellipsis is neither.
 
 A scratch version of this rule missed a planted 12 px spill that the present rule reports. Add that page first: a label spilling 12 px out of a bordered box. Fault pages to add: the spill; a list row cut at a card's edge; a number wider than its cell. Clean pages: a long input value; a two-line clamp; a footer with negative margins; a row half scrolled out of a list."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "956917ea9cea8f68c328a9263609d320153155dc"
 
 [[items]]
 id = 3
 ref = "write-what-else-a-web-capture-measured-to-capturejson"
 title = "Write what else a web capture measured to capture.json"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "claude/skills/ui-capture/scripts/geometry-probe.js",
@@ -1847,15 +2059,15 @@ The probe gains window.uiCaptureReport(options), returning the object capture-re
 
 render.sh writes the state's key into capture.json beside geometry.json, collects page errors and console errors, and takes --must-fit. fixtures/capture.sh passes each state's size through and writes a size for its terminal states in cells.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "956917ea9cea8f68c328a9263609d320153155dc"
 
 [[items]]
 id = 4
 ref = "measure-a-qml-window-with-one-shared-script"
 title = "Measure a QML window with one shared script"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "claude/skills/ui-capture/scripts/geometry-walker.js",
@@ -1870,15 +2082,15 @@ geometry-walker.js is a .pragma library with walk(root, options), returning {geo
 
 fixtures/faults/qml/ holds TestCase files whose tests assert the report for a fault and its clean sibling: a label wider than its box, a row cut by a card, two labels crossing, an edge fade marked captureOverlay, a half-scrolled row, a block 7 px off its peers. self-test.sh runs them with qmltestrunner, found on PATH or under /usr/lib/qt6/bin, with QT_QPA_PLATFORM=offscreen and QT_QPA_PLATFORMTHEME cleared, since a gtk3 theme makes it exit on a machine with no display. With no qmltestrunner it says the QML part was not run and exits 1, unless UI_CAPTURE_SKIP_QML=1.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "956917ea9cea8f68c328a9263609d320153155dc"
 
 [[items]]
 id = 5
 ref = "check-a-capture-directory-by-command"
 title = "Check a capture directory by command"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/capture/mod.rs",
@@ -1904,15 +2116,15 @@ A new top-level group beside `owners`, slug-free like `gate`. `--state` names th
 
 Register the group in SUBCOMMANDS and one capability, `capture_check`, in FEATURES, with the README sample block and feature table and the new references/capture.md, linked from the tomlctl skill.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "956917ea9cea8f68c328a9263609d320153155dc"
 
 [[items]]
 id = 6
 ref = "check-the-lines-and-columns-of-a-terminal-grid"
 title = "Check the lines and columns of a terminal grid"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/capture/grid.rs",
@@ -1928,15 +2140,15 @@ The rules for `size`, `row-width`, `border` and `number-column` on a grid are in
 
 The nine grids in claude/skills/ui-capture/fixtures/tui are the test data: tui-07 is a break, tui-02 is evidence, and the five clean ones say nothing. tui-05 and tui-09 plant faults no grid can show; the test states that they pass.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "956917ea9cea8f68c328a9263609d320153155dc"
 
 [[items]]
 id = 7
 ref = "say-which-captures-did-not-change-and-whether-fixtures-are-true-to-the-data"
 title = "Say which captures did not change and whether fixtures are true to the data"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/capture/compare.rs",
@@ -1960,15 +2172,15 @@ detail = """
 `[[shapes]]` entries hold `fixture`, a glob of JSON files, and `real`, one JSON sample of the real data. Compare them key by key: a key missing from the fixture, a key the sample lacks and a value of another JSON type are each a `shape` fault naming the path inside the JSON. Compare every element of a fixture's array with the first element of the sample's; null in either matches any type. The loader ignores other keys, as load_paths does.
 
 A state whose `probe` is older than the script this repository ships is the evidence `old-probe`, naming both versions. The shipped versions are two constants in the capture module, and a test reads geometry-probe.js and geometry-walker.js and fails when either differs, as the carrier tests read the skills."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "956917ea9cea8f68c328a9263609d320153155dc"
 
 [[items]]
 id = 8
 ref = "write-the-new-parts-of-the-capture-contract"
 title = "Write the new parts of the capture contract"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "claude/skills/ui-capture/SKILL.md",
@@ -1989,8 +2201,8 @@ SKILL.md gains: capture.json as a third output, its keys in references/report.md
 
 State plainly that every new key and file is optional for a project that has not updated yet. The review check for captures names capture.json among the outputs and the declaration's new keys, and defects.md's web overflow example uses the new measure in place of scrollWidth against clientWidth. The Controls section and the other judging rules stay as they are: they serve the old visual path.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "956917ea9cea8f68c328a9263609d320153155dc"
 
 [[items]]
 id = 9
@@ -2763,3 +2975,96 @@ self-test.sh drives it with `render.sh --drive`: it counts twelve unlabelled pai
 """
 agent = ""
 commit = ""
+
+[[items]]
+id = 37
+ref = "hold-the-measuring-rules-of-the-two-geometry-scripts-the-same"
+title = "Hold the measuring rules of the two geometry scripts the same"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "claude/skills/ui-capture/scripts/geometry-walker.js",
+    "scripts/shared-blocks.toml",
+]
+needs = [
+    3,
+    4,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "956917ea9cea8f68c328a9263609d320153155dc"
+
+[[items]]
+id = 38
+ref = "write-each-step-of-the-page-renderer-once"
+title = "Write each step of the page renderer once"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "claude/skills/ui-capture/scripts/render.sh",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+needs = [
+    3,
+    4,
+    37,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "956917ea9cea8f68c328a9263609d320153155dc"
+
+[[items]]
+id = 39
+ref = "declare-the-terminal-fixture-sizes-and-read-capture-json-in-one-place"
+title = "Declare the terminal fixture sizes and read capture JSON in one place"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "claude/skills/ui-capture/fixtures/tui-sizes.txt",
+    "claude/skills/ui-capture/fixtures/capture.sh",
+    "tomlctl/tests/capture_check.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/capture/shapes.rs",
+]
+needs = [
+    3,
+    7,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "956917ea9cea8f68c328a9263609d320153155dc"
+
+[[items]]
+id = 40
+ref = "state-each-fact-of-the-capture-contract-once-and-name-the-new-flag"
+title = "State each fact of the capture contract once and name the new flag"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/skills/ui-capture/references/report.md",
+    "claude/skills/tomlctl/references/capture.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/README.md",
+]
+needs = [
+    7,
+    8,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "956917ea9cea8f68c328a9263609d320153155dc"

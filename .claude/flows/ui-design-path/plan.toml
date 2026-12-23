@@ -1,4 +1,4 @@
-schema_version = 7
+schema_version = 9
 last_updated = 2026-12-23
 
 [binding]
@@ -766,6 +766,76 @@ finished = 2026-12-23T15:34:31Z
 skip_reason = ""
 outcome = "ok"
 
+[[run]]
+step = "implement:A"
+workflow = "implement-milestone"
+args_hash = "dc7ce0836af40e4c47060ba6055eaf77b5ee4912ef4fb677cfd43ac6f6981e8c"
+run_id = "wf_051b7436-b5e"
+session = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+started = 2026-12-23T20:35:19Z
+finished = 2026-12-23T21:12:44Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+]
+digest_at = 2026-12-23T20:34:54Z
+
+[run.store_digest]
+changes = "4f53cda18c2baa0c"
+milestones = "02baa68d0375d1a5"
+rest = "42839cea02acf5f8"
+rows = "d5b375c26e1e90c2"
+specs = "de5ce2366c101ab8"
+
+[[run]]
+step = "duplicates:A"
+run_id = ""
+session = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+started = 2026-12-23T21:13:02Z
+finished = 2026-12-23T21:16:38Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:A"
+workflow = "implement-milestone"
+args_hash = "b46fad1abda873bf0598763f722bfe37d1d6d928298d9e1721866efbe5356a79"
+run_id = "wf_5b7688da-2c0"
+session = "bad24d77-7ff7-41d1-8707-81f31dfe2667"
+started = 2026-12-23T21:16:48Z
+finished = 2026-12-23T21:25:23Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    37,
+    38,
+    39,
+    40,
+]
+digest_at = 2026-12-23T21:16:39Z
+
+[run.store_digest]
+changes = "7c743aa9ac96880b"
+milestones = "02baa68d0375d1a5"
+rest = "42e56f46b8548831"
+rows = "52868407adae33f6"
+specs = "e22aec63848a84d7"
+
+[[run]]
+step = "checkpoint:A"
+run_id = ""
+started = 2026-12-23T21:32:50Z
+finished = ""
+skip_reason = "Decided by the orchestrator: the user asked for the flow to run without questions. The milestone ran clean, and one review over the finished path is worth more than one per milestone"
+
 [[handover]]
 id = "H1"
 reason = "attended"
@@ -819,3 +889,1078 @@ done_when = "No unfinished flow in any project holds a milestone with capture st
 source_task = 31
 done = false
 blocks = [35]
+
+[[attempt]]
+task = 1
+run_id = "wf_051b7436-b5e"
+milestone = "A"
+status = "done"
+summary = "the web probe reports icons and painted boxes over text, stays quiet on sticky bars and marked overlays, and one command tests it"
+block = "present"
+files_touched = [
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "claude/skills/ui-capture/fixtures/faults/web/",
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "claude/skills/ui-capture/scripts/render.sh",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "An icon or painted box inside the element whose own words it crosses is now compared too, when it covers at least half the height of the lower box"
+why = "The probe skipped every ancestor and descendant pair, so an icon over the words of the button that holds it went unreported. The half-height floor keeps tight paragraph lines with inline icons quiet. The alternative, leaving the skip, misses the commonest form of the fault"
+means = "the listed probe changes"
+
+[[attempt.deviations]]
+what = "A painted box is compared with text only, not with images, inline svgs or form controls"
+why = "The spec rules out paint against paint and does not name these. A painted track or ground behind a control or icon is usual, so comparing them would raise false alarms"
+means = "the listed probe changes"
+
+[[attempt.deviations]]
+what = "Inside one svg, text that is slanted, on a path, in a foreignObject or in a part that is not drawn is left out"
+why = "The box of a slanted label is mostly empty corners: the base probe reported three collisions for ordinary slanted axis labels"
+means = "compare text boxes inside one svg with each other"
+
+[[attempt.deviations]]
+what = "The fault pages were created by a shell heredoc and one line of self-test.sh was changed with sed -i, not with the Write and Edit tools"
+why = "My slip against the file-edit rule. The files were read and tested afterwards, and only new files of this task were affected"
+means = "Edit and Write for file changes"
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
+result = "pass"
+
+[[attempt]]
+task = 2
+run_id = "wf_051b7436-b5e"
+milestone = "A"
+status = "done"
+summary = "the web probe reports cut and spilled content against the nearest visible edge or clip, and the three known false alarms are gone"
+block = "present"
+files_touched = [
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "claude/skills/ui-capture/fixtures/faults/web/",
+]
+
+[[attempt.deviations]]
+what = "Offscreen is measured on the same items as the other two kinds, and names the outermost block that is out on that side"
+why = "The spec defines all three kinds over an item. The old rule reported an empty wrapper with a negative margin, which nobody sees. The alternative, keeping the old offscreen test beside the new rule, keeps that false alarm"
+means = "replace checkOverflow"
+
+[[attempt.deviations]]
+what = "Placed content is judged more leniently: an absolute box or picture may stand over a visible edge, absolute text is reported only when it crosses the edge, and fixed content and a legend are never a spill. A picture or box pulled over an edge by its own negative margin is not a spill either. All are still reported when a clip cuts them, save an empty absolute painted box"
+why = "Corner badges, menus, avatars over a banner and legends stand over an edge on purpose. The spec does not name them, and judging them strictly would raise false alarms"
+means = "one that crosses the edge of its own painted or bordered container is overflow"
+
+[[attempt.deviations]]
+what = "Text is measured by the ink of its glyphs up and down, with 6% of its height as slack, and not by its line box"
+why = "A line box is taller than its glyphs, so a heading with line-height 1 on a coloured ground passed its edge with nothing visibly wrong"
+means = "measure text against the nearest visible edge"
+
+[[attempt.deviations]]
+what = "Labels inside an inline svg are also measured against the svg's own edge"
+why = "A chart label cut at the edge of its chart is cut text a person sees, and nothing else reported it"
+means = "measure text, images and painted boxes"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/ui-capture"
+summary = "SKILL.md's example entry and one example in references/defects.md quote a detail of the form scrollWidth above clientWidth, which the probe now writes only for a page wider than its window"
+why = "The two documents show a detail text that captures no longer hold"
+proposal = "Quote the new form, such as: text [57,81 714x14] spills 268px past the right edge of <selector>"
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt]]
+task = 3
+run_id = "wf_051b7436-b5e"
+milestone = "A"
+status = "done"
+summary = "a web capture now leaves a capture.json with its size, fit, logged errors, covers, stray blocks and shortened text"
+block = "present"
+files_touched = [
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "claude/skills/ui-capture/scripts/render.sh",
+    "claude/skills/ui-capture/fixtures/capture.sh",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "claude/skills/ui-capture/fixtures/faults/web/",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "A fixed or absolute bar along the top or bottom of the window, at least half its width and at most half its height, is not a cover while the content under it can still be scrolled clear of it"
+why = "covered is a fault, and a pinned bar over a page that scrolls is ordinary. Strict reading would fault every such page. A bar over the last row of a page that cannot scroll further is still reported"
+means = "covered lists a fixed or absolute box lying over text or a control"
+
+[[attempt.deviations]]
+what = "Over a control, a cover is reported when it hides half a form field's height or the middle of a button's or link's icon. A field's own label, and an absolute part lying inside the field, are not covers"
+why = "Counts on an icon's corner, search glasses, clear buttons and floating labels are ordinary design. The cost: an absolute box wrongly placed wholly inside a field goes unreported when both share a positioned parent"
+means = "covered lists a fixed or absolute box lying over text or a control"
+
+[[attempt.deviations]]
+what = "One covered entry per covering box, naming what it hides most of and how many more"
+why = "An unmarked panel over a list would otherwise give one fault for each row"
+means = "none suggested; a choice the spec leaves open"
+
+[[attempt.deviations]]
+what = "A block 16 px or more off its peers is read as an indent, and two blocks off by a similar small step as a second level; neither is reported. Blocks centred in their parent or set against its far side are left out"
+why = "The spec gives the lower bound of 2 px and no upper one, and indented and centred pages must stay clean"
+means = "the left edge of one block against three or more stacked peers"
+
+[[attempt.deviations]]
+what = "content adds, on each axis, what the inner scroller hiding the most still holds back to the page's own size"
+why = "A list 700 px tall in a 500 px box inside an 800 px window has to scroll, though 700 is less than 800. Taking the larger of the two heights would call that a fit"
+means = "content is the size the content wanted, the tallest inner scroller included"
+
+[[attempt.deviations]]
+what = "A picture, script or stylesheet that fails to load counts as a logged error; the browser's ResizeObserver loop notice does not"
+why = "The browser logs the first as an error, and the second is raised by layouts with nothing wrong"
+means = "collects page errors and console errors"
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = '''d=$(mktemp -d) && bash claude/skills/ui-capture/fixtures/capture.sh --out "$d" && bash claude/skills/ui-capture/fixtures/capture.sh --list > "$d/list" && node -e 'const f=require("fs"),d=process.argv[1],c=JSON.parse(f.readFileSync(d+"/capture.json"));const n=f.readFileSync(d+"/list","utf8").split(/\s+/).filter(Boolean);process.exit(n.length>0&&n.every(s=>Array.isArray((c[s]||{}).size))?0:1)' "$d"; s=$?; rm -rf "$d"; exit $s'''
+result = "pass"
+
+[[attempt]]
+task = 4
+run_id = "wf_051b7436-b5e"
+milestone = "A"
+status = "done"
+summary = "a QML project can measure a window with one shared script and gets the same kinds as a web capture"
+block = "present"
+files_touched = [
+    "claude/skills/ui-capture/scripts/geometry-walker.js",
+    "claude/skills/ui-capture/fixtures/faults/qml/",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "A text past a visible edge of the painted box it sits in is overflow too, a Rectangle laid under its siblings to fill their parent counting as that box"
+why = "A Text with no width set is as wide as its content, so a label too long for its button would never exceed its own box. The web probe reports the same case"
+means = "a Text whose contentWidth or contentHeight exceeds its box with no elide is overflow"
+
+[[attempt.deviations]]
+what = "Vertical cuts and crossings are measured on the estimated ink of the glyphs, from baselineOffset and font.pixelSize, and a text may stand 15% of a line outside its own box unreported"
+why = "A line's box is taller than its glyphs, so a 17 px high label at 16 px text would be a fault that nobody can see. The cost: a spill of a pixel or two past an invisible box goes unreported"
+means = "a Text whose contentWidth or contentHeight exceeds its box with no elide is overflow"
+
+[[attempt.deviations]]
+what = "Crossings that scrolling clears, and pinned list headers, section labels and scroll bars over rows, are not reported; an opaque box holding content over text goes under covered, and the texts it hides are not overlaps"
+why = "QML has no fixed or sticky position to tell a layer by, so the walker uses paint order and the flickables. Without this every bar over a scrolling list would be a fault"
+means = "two visible texts crossing are overlap, and a painted box over text as on the web"
+
+[[attempt.deviations]]
+what = "A row cut by a Flickable that no scrolling can bring into sight, because contentHeight or contentWidth is too small, is clipping"
+why = "In QML the content size is set by hand, so this fault exists there and not on the web"
+means = "not a row half scrolled out of a Flickable"
+
+[[attempt.deviations]]
+what = "UI_CAPTURE_SKIP_QML=1 leaves the QML part out even where qmltestrunner is installed, and says so"
+why = "The name says skip; the spec only states the case with no runner"
+means = "exits 1, unless UI_CAPTURE_SKIP_QML=1"
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt]]
+task = 5
+run_id = "wf_051b7436-b5e"
+milestone = "A"
+status = "done"
+summary = "`tomlctl capture check` reports faults, breaks and evidence over a capture directory, and exits 1 on a fault or a break."
+block = "present"
+files_touched = [
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/cli/types/capture.rs",
+    "tomlctl/src/cli/types/cmd.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/cli/dispatch.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/capture_check.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/capture.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "A state named only by --must-fit is judged too, and is the fault `missing` when it was not captured."
+why = "The spec leaves this case open. Ignoring the name would let a typo or an uncaptured state pass; refusing the call would lose the rest of the report."
+means = "none suggested; a choice the spec leaves open"
+
+[[attempt.deviations]]
+what = "A state that must fit but has no `content` measurement is a `not-read` evidence line, not a fault."
+why = "The design says a missing capture.json never faults, so an unmeasured fit cannot either; saying nothing would read as a pass."
+means = "none suggested; a choice the spec leaves open"
+
+[[attempt.deviations]]
+what = "A directory with no picture and no grid, and no state named, is one `missing` fault."
+why = "Reporting ok over nothing captured would be a false pass."
+means = "none suggested; a choice the spec leaves open"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/capture.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/cmd.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/lib.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capture_check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/it.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q '"capture_check"' tomlctl/src/cli/types/mod.rs"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::must_fit_/)'"
+result = "pass"
+
+[[attempt]]
+task = 6
+run_id = "wf_051b7436-b5e"
+milestone = "A"
+status = "done"
+summary = "`tomlctl capture check` reads each text grid for its size, broken borders, rows of the wrong width and numbers off their column."
+block = "present"
+files_touched = [
+    "tomlctl/src/capture/grid.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/tests/capture_check.rs",
+    "claude/skills/tomlctl/references/capture.md",
+]
+
+[[attempt.deviations]]
+what = "A straight line that stops at the side of a perpendicular straight line (`│───│`) is not a border break, though read strictly the two characters do not meet."
+why = "It is a line that ends, which the constraint leaves alone. Terminal UIs draw rules this way without tees, and a glimpse test expects `│─▶`. The cost: a corner replaced by a plain `│` goes unreported on that side."
+means = "the `border` rule of design/capture-report.md, read strictly"
+
+[[attempt.deviations]]
+what = "A block element or an up or down arrow between two vertical borders is not a gap."
+why = "A scrollbar drawn over a border puts its thumb and end arrows there, and a one-row thumb would be reported as a broken border. The cost: a stray block or arrow that really breaks a border goes unreported."
+means = "the `border` rule of design/capture-report.md, read strictly"
+
+[[attempt.deviations]]
+what = "A number is not told as off its column when every number of the column starts at the same cell as it does, or when its row already has a number in that column."
+why = "9 above 10, 11 and 12 is an ordinary left-aligned column, and a second number in a row belongs to another column. The cost: a short number wrongly aligned left under numbers that all have one width goes untold."
+means = "the `number-column` rule of design/capture-report.md, read strictly"
+
+[[attempt.deviations]]
+what = "When a grid's number of rows is wrong, only the size fault is reported and no single row's width."
+why = "The spec leaves this open. A capture of the wrong height is a fault of the capture, to be taken again before its rows are handed to a builder as breaks."
+means = "none suggested; a choice the spec leaves open"
+
+[[attempt.deviations]]
+what = "A grid captured beside a picture of the same state has no size check."
+why = "`size` is one pair, and beside a picture it is in pixels."
+means = "none suggested; a choice the spec leaves open"
+
+[[attempt.tangential]]
+kind = "defect"
+area = "claude/skills/ui-capture/SKILL.md"
+summary = "The terminal paragraph tells a project to write the buffer's symbols out row by row. A terminal buffer that keeps a blank cell behind a wide character would then give a row one cell too long."
+why = "The grid check counts a wide character as two cells, so such a capture would report a false `row-width` break and possibly a false `border` break. The buffer behaviour is from memory and was not checked against ratatui here."
+proposal = "Say there that the cell a wide character covers is skipped; references/capture.md of the tomlctl skill already says so."
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/grid.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capture_check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::grid_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::width_/)'"
+result = "pass"
+
+[[attempt.sources]]
+url = "https://www.unicode.org/Public/16.0.0/ucd/emoji/emoji-data.txt"
+query = ""
+claim = "The characters that are emoji by default are all East Asian Wide except the flag letters 1F1E6..1F1FF."
+how_verified = "The wide ranges were computed from Python's unicodedata 16.0.0 (east_asian_width W or F). The first 90 Emoji_Presentation lines of the file, up to 1F414, were read against them; the rest were not read."
+fetched_at = 2026-12-23
+version = "Unicode 16.0"
+
+[[attempt]]
+task = 7
+run_id = "wf_051b7436-b5e"
+milestone = "A"
+status = "done"
+summary = "`capture check` names the unchanged states, the fixtures that drifted from the real data and the captures measured by an older script"
+block = "present"
+files_touched = [
+    "tomlctl/src/capture/compare.rs",
+    "tomlctl/src/capture/shapes.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/cli/types/capture.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/tests/capture_check.rs",
+    "claude/skills/tomlctl/references/capture.md",
+]
+
+[[attempt.deviations]]
+what = "The same difference in several elements of one array is one `shape` fault, naming the first path and counting the rest"
+why = "One renamed key in a list of 200 rows would otherwise give 400 faults and bury any other. The cost: the later paths are counted and not listed"
+means = "a key missing, a key the sample lacks and a value of another JSON type are each a fault"
+
+[[attempt.deviations]]
+what = "A `real` sample that is not there is `not-read` evidence; a `fixture` glob that matches nothing is the fault `missing`; a broken config, a bad JSON file or a `real` path outside the repository is `unreadable`"
+why = "Real data may be kept out of a repository, so its absence cannot block. A glob that matches nothing means the declared check no longer checks, which must not pass quietly"
+means = "none suggested; a choice the spec leaves open"
+
+[[attempt.deviations]]
+what = "Fixtures are listed through the existing `tracked_files`, so a fixture git ignores is not found, and `[[shapes]]` needs a git repository"
+why = "The one directory walk that expands a glob is private to `gate/run_list.rs`, and a second copy would repeat it"
+means = "a glob of JSON files"
+
+[[attempt.deviations]]
+what = "A picture with no geometry.json value on either side is not unchanged, and an unreadable geometry.json in the earlier directory leaves no state unchanged and is told as `not-read`"
+why = "Calling it unchanged would keep a judgement nobody could have made. A grid needs no geometry, so two grids with none are compared by their bytes"
+means = "whose geometry.json value is equal"
+
+[[attempt.deviations]]
+what = "Pictures and grids are compared byte for byte, not by a hash"
+why = "Both files are at hand and no digest is stored, so a hash would add a step and nothing else"
+means = "precedent tomlctl/src/integrity.rs, for hashing file bytes"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/README.md"
+summary = "The usage line and feature row for `capture check` in the README, its row in the tomlctl skill, and references/capabilities.md do not name `--against`, `unchanged`, `[[shapes]]` or `old-probe`"
+why = "Those files are outside this task. Nothing they say is wrong, but a reader of them alone would not find the new flag"
+proposal = "Add `[--against <dir>]` to the README usage line and the skill's table row, and one clause to the `capture_check` feature rows"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/compare.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/shapes.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/capture.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/ui_capture.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capture_check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::against_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::shape_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::old_probe_/)'"
+result = "pass"
+
+[[attempt]]
+task = 8
+run_id = "wf_051b7436-b5e"
+milestone = "A"
+status = "done"
+summary = "the capture contract names capture.json, the overlay mark, --size and --theme, shapes, the QML walker and the check"
+block = "present"
+files_touched = [
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/skills/ui-capture/references/report.md",
+    "claude/skills/review-lenses/checks/ui-capture.md",
+    "claude/skills/ui-capture/references/defects.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/ui-capture/SKILL.md; grep -q 'capture.json' $f && grep -q 'references/report.md' $f && grep -q 'data-capture-overlay' $f && grep -q -- '--size' $f && grep -q -- '--theme' $f && grep -q 'shapes' $f && grep -q 'geometry-walker.js' $f && grep -q 'tomlctl capture check' $f && grep -q 'capture.json' claude/skills/review-lenses/checks/ui-capture.md && ! grep -q 'scrollWidth' claude/skills/ui-capture/references/defects.md"
+result = "pass"
+
+[[attempt.checks]]
+command = """d=$(mktemp -d); bash claude/skills/ui-capture/fixtures/capture.sh --out "$d/c" >/dev/null && { cargo run -q --manifest-path tomlctl/Cargo.toml -- capture check --dir "$d/c" > "$d/out.json"; node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1]));process.exit(r.faults.length===0&&r.breaks.length>0?0:1)' "$d/out.json"; }; s=$?; rm -rf "$d"; exit $s"""
+result = "pass"
+
+[[attempt]]
+task = 37
+run_id = "wf_5b7688da-2c0"
+milestone = "A"
+status = "done"
+summary = "both geometry scripts carry one block of shared measuring rules that the parity check compares, and what they report is unchanged"
+block = "present"
+files_touched = [
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "claude/skills/ui-capture/scripts/geometry-walker.js",
+    "scripts/shared-blocks.toml",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "In the probe the block stands at column zero with four-space bodies, inside the function that wraps the rest of the script at two spaces"
+why = "The lines must be byte-identical and the walker has no wrapper. Placed outside the wrapper, the helpers would become globals of the page under capture; re-indenting the walker instead would have changed all of it"
+means = "none suggested; a choice the spec leaves open"
+
+[[attempt.deviations]]
+what = "The block also holds the assembly of the capture.json object and the wording of the shared details, beside the thresholds, box arithmetic and stray rules"
+why = "Both were the same code on both stacks. The words for the window differ, so each script passes its own"
+means = "none suggested; a choice the spec leaves open"
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q 'SHARED-BLOCK:ui-geometry-rules START' claude/skills/ui-capture/scripts/geometry-probe.js && grep -q 'SHARED-BLOCK:ui-geometry-rules START' claude/skills/ui-capture/scripts/geometry-walker.js && grep -q '^name = "ui-geometry-rules"' scripts/shared-blocks.toml && bash scripts/verify-shared-blocks.sh"""
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE 'function whollyOut\(' claude/skills/ui-capture/scripts/geometry-probe.js || ! grep -nE 'function inWindow\(' claude/skills/ui-capture/scripts/geometry-probe.js'''
+result = "pass"
+
+[[attempt]]
+task = 38
+run_id = "wf_5b7688da-2c0"
+milestone = "A"
+status = "done"
+summary = "both modes of render.sh share one function per common step, and self-test.sh reads and matches a page's expected list in one function"
+block = "present"
+files_touched = [
+    "claude/skills/ui-capture/scripts/render.sh",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+
+[[attempt.deviations]]
+what = "The exit trap removes every file carrying the run's own prefix beside the page, with the paths shell-quoted, instead of a list of names"
+why = "One trap serves both modes, though render makes two more copies than drive. An unquoted form exited 2 on a page path holding an apostrophe; quoting keeps exit 0 and also removes the copies the earlier trap left behind there. The alternative, a list passed by each mode, repeats the names."
+means = "none; a choice the spec left open"
+
+[[attempt.deviations]]
+what = "The self-test's failure lines now name the report and the list in one form for both files"
+why = "One matcher prints for both. The constraint on messages covers render.sh only."
+means = "none; a choice the spec left open"
+
+[[attempt.tangential]]
+kind = "defect"
+area = "claude/skills/ui-capture/scripts/render.sh"
+summary = "A page named host.html cannot be captured: the run fails with 'the geometry probe returned nothing'"
+why = "Its working copy gets the same name as the host page written beside it, so one overwrites the other. Seen before and after this change."
+proposal = "Give the page's working copy a name part of its own in open_page, such as <prefix>-page-<name>"
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = """test "$(grep -c -- '--size takes WxH' claude/skills/ui-capture/scripts/render.sh)" -eq 1"""
+result = "pass"
+
+[[attempt.checks]]
+command = """test "$(grep -c 'script type="application' claude/skills/ui-capture/fixtures/self-test.sh)" -eq 1"""
+result = "pass"
+
+[[attempt]]
+task = 39
+run_id = "wf_5b7688da-2c0"
+milestone = "A"
+status = "done"
+summary = "terminal fixture sizes declared in one file, capture JSON read by one helper"
+block = "present"
+files_touched = [
+    "claude/skills/ui-capture/fixtures/tui-sizes.txt",
+    "claude/skills/ui-capture/fixtures/capture.sh",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/capture/shapes.rs",
+    "tomlctl/tests/capture_check.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/shapes.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capture_check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = '''test -f claude/skills/ui-capture/fixtures/tui-sizes.txt && ! grep -nE 'echo 80x' claude/skills/ui-capture/fixtures/capture.sh && ! grep -nE '\{ 12 \} else \{ 24 \}' tomlctl/tests/capture_check.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -n 'from_slice' tomlctl/src/capture/shapes.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::/)'"
+result = "pass"
+
+[[attempt]]
+task = 40
+run_id = "wf_5b7688da-2c0"
+milestone = "A"
+status = "done"
+summary = "the output naming and the `[[shapes]]` declaration stand in the ui-capture skill alone, and `--against` is named"
+block = "present"
+files_touched = [
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/skills/ui-capture/references/report.md",
+    "claude/skills/tomlctl/references/capture.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/README.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nF '@<width>x<height>' claude/skills/ui-capture/references/report.md && ! grep -nE '^real = ' claude/skills/tomlctl/references/capture.md && grep -qF 'library-02+dark@800x600' claude/skills/ui-capture/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -E 'capture check' tomlctl/README.md | grep -q -- '--against' && grep -E 'capture check' claude/skills/tomlctl/SKILL.md | grep -q -- '--against' && grep -E 'capture_check' claude/skills/tomlctl/references/capabilities.md | grep -q -- '--against'"
+result = "pass"
+
+[[gate_round]]
+milestone = "A"
+round = 0
+seq = 1
+at = 2026-12-23T21:32:16Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/dispatch.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/capture.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/cmd.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/lib.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capture_check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/it.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """grep -q '"capture_check"' tomlctl/src/cli/types/mod.rs"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.081s] 39 tests run: 39 passed, 3927 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::must_fit_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.017s] 5 tests run: 5 passed, 3961 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/grid.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::grid_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.033s] 5 tests run: 5 passed, 3961 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::width_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.022s] 4 tests run: 4 passed, 3962 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/compare.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/capture/shapes.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/ui_capture.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::against_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.021s] 5 tests run: 5 passed, 3961 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::shape_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.034s] 4 tests run: 4 passed, 3962 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::old_probe_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.020s] 2 tests run: 2 passed, 3964 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "f=claude/skills/ui-capture/SKILL.md; grep -q 'capture.json' $f && grep -q 'references/report.md' $f && grep -q 'data-capture-overlay' $f && grep -q -- '--size' $f && grep -q -- '--theme' $f && grep -q 'shapes' $f && grep -q 'geometry-walker.js' $f && grep -q 'tomlctl capture check' $f && grep -q 'capture.json' claude/skills/review-lenses/checks/ui-capture.md && ! grep -q 'scrollWidth' claude/skills/ui-capture/references/defects.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+outcome = "pass"
+exit = 0
+duration_s = 15
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 10
+summary = "Summary [  10.770s] 3966 tests run: 3966 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 26
+summary = "Summary [   0.863s] 798 tests run: 798 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = '''d=$(mktemp -d) && bash claude/skills/ui-capture/fixtures/capture.sh --out "$d" && bash claude/skills/ui-capture/fixtures/capture.sh --list > "$d/list" && node -e 'const f=require("fs"),d=process.argv[1],c=JSON.parse(f.readFileSync(d+"/capture.json"));const n=f.readFileSync(d+"/list","utf8").split(/\s+/).filter(Boolean);process.exit(n.length>0&&n.every(s=>Array.isArray((c[s]||{}).size))?0:1)' "$d"; s=$?; rm -rf "$d"; exit $s'''
+outcome = "pass"
+exit = 0
+duration_s = 7
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = """d=$(mktemp -d); bash claude/skills/ui-capture/fixtures/capture.sh --out "$d/c" >/dev/null && { cargo run -q --manifest-path tomlctl/Cargo.toml -- capture check --dir "$d/c" > "$d/out.json"; node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1]));process.exit(r.faults.length===0&&r.breaks.length>0?0:1)' "$d/out.json"; }; s=$?; rm -rf "$d"; exit $s"""
+outcome = "pass"
+exit = 0
+duration_s = 14
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "39 passed tests match test(/^capture_check::/)"
+failed_ids = []
+log = ""
+source = "accept:5:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::must_fit_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "5 passed tests match test(/^capture_check::must_fit_/)"
+failed_ids = []
+log = ""
+source = "accept:5:2"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::grid_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "5 passed tests match test(/^capture_check::grid_/)"
+failed_ids = []
+log = ""
+source = "accept:6:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::width_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "4 passed tests match test(/^capture_check::width_/)"
+failed_ids = []
+log = ""
+source = "accept:6:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::against_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "5 passed tests match test(/^capture_check::against_/)"
+failed_ids = []
+log = ""
+source = "accept:7:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::shape_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "4 passed tests match test(/^capture_check::shape_/)"
+failed_ids = []
+log = ""
+source = "accept:7:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::old_probe_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "2 passed tests match test(/^capture_check::old_probe_/)"
+failed_ids = []
+log = ""
+source = "accept:7:2"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capture_check::/)'"
+outcome = "pass"
+duration_s = 0
+summary = "39 passed tests match test(/^capture_check::/)"
+failed_ids = []
+log = ""
+source = "accept:39:2"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 313
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"

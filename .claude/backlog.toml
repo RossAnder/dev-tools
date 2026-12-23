@@ -21703,3 +21703,23 @@ waits_on = "the surface record and the two real tests of flow `ui-design-path`"
 proposal = "Add a target form for a milestone's surface fields, naming the milestone, the surface and the field, and let the apply step write it through the same code as the surface verb, so its checks hold."
 value = "A fix to a surface is accepted in one pick like any other plan edit, instead of a hand rewrite each time."
 settled_by = "How often the two real tests of the new path produce a review finding on a surface's own fields."
+
+[[backlog]]
+id = "B-607df667"
+kind = "defect"
+summary = "render.sh cannot capture a page named host.html: the run fails saying the geometry probe returned nothing"
+area = "claude/skills/ui-capture/scripts/render.sh"
+tags = []
+status = "open"
+created = 2026-12-23T21:32:43Z
+last_seen = 2026-12-23T21:32:43Z
+seen_count = 1
+fingerprints = ["607df667c7d3179e"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "The working copy of the page and the host page written beside it get the same name, <prefix>-host.html, so one overwrites the other. Renaming the page works around it."
+base_sha = "956917ea9cea8f68c328a9263609d320153155dc"
+evidence = ["claude/skills/ui-capture/scripts/render.sh"]
+need = "ready"
+proposal = "Give the working copy a name part of its own in open_page, such as <prefix>-page-<name>, and add a page of that name to the self-test."
+value = "A project whose page is called host.html gets a misleading message and no capture."
