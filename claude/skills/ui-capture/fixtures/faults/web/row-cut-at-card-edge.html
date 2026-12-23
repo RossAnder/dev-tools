@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>List row cut at the edge of a card that does not scroll</title>
+<script type="application/json" id="expected-geometry">[{"kind":"clipping","locator":"#third"}]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+#card { width: 320px; height: 78px; overflow: hidden; border: 1px solid #888; border-radius: 4px; }
+#card p { margin: 0; padding: 4px 8px; }
+</style>
+</head>
+<body>
+<div id="card"><p>Row one</p><p>Row two</p><p id="third">Row three</p><p>Row four</p></div>
+</body>
+</html>

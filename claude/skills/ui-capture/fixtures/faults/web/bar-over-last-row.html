@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A fixed bar over the last row of a page that cannot scroll clear of it</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<script type="application/json" id="expected-capture">{
+  "covered": [{"locator": "#bar", "detail": "covers text of #last by "}]
+}</script>
+<style>
+body { margin: 0; color: #1a1a1a; font: 16px/24px sans-serif; }
+#tall { height: 800px; }
+#last { height: 24px; }
+#bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 24px; background: #e7e4e0; }
+</style>
+</head>
+<body>
+<div id="tall">First row</div>
+<div id="last">Last row of the list</div>
+<div id="bar">Three <b>unsaved</b> changes</div>
+<script>
+window.scrollTo(0, 10000);
+</script>
+</body>
+</html>

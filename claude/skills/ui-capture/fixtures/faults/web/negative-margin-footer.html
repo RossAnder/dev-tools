@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sticky footer pulled over its card's padding by negative margins</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+#card { width: 320px; padding: 16px; border: 1px solid #888; }
+#card p { margin: 0 0 16px; }
+#foot { position: sticky; bottom: 0; margin: 0 -16px -16px; padding: 8px 16px; border-top: 1px solid #888; background: #e7e4e0; }
+</style>
+</head>
+<body>
+<div id="card"><form><p>Name of the series</p><p>Colour of the series</p><div id="foot"><button type="button">Save</button></div></form></div>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Text the browser shortened with an ellipsis, over two lines and on one</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<script type="application/json" id="expected-capture">{"truncated": [{"locator": "#clamped"}, {"locator": "#single"}]}</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+.card { width: 200px; margin-bottom: 8px; border: 1px solid #888; }
+#clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#single { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div class="card"><div id="clamped">Quarterly revenue by sales region, adjusted for <b>currency movement and seasonal returns</b>, with the late rows left out</div></div>
+<div class="card"><div id="single">Quarterly revenue by <b>sales region, adjusted</b> for currency</div></div>
+</body>
+</html>

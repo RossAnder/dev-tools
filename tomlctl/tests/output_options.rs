@@ -42,6 +42,9 @@ const GATE_LIST_DIR: &str = "gate-list-run";
 const GATE_LOG: &str = "gate.log";
 const GATE_LOG_TEXT: &str = "test a::b ... FAILED\ntest result: FAILED. 0 passed; 1 failed\n";
 const GATE_IDS: &str = "gate.ids";
+/// A capture directory `capture check` passes: one grid and no `capture.json`,
+/// whose absence is a line of evidence.
+const CAPTURE_DIR: &str = "capture-out";
 
 /// A ledger fixture for the generic readers and writers.
 const LEDGER_FIXTURE: &str = r#"schema_version = 1
@@ -794,6 +797,7 @@ fn cases() -> Vec<Case> {
             "exit",
         )
         .git(),
+        read(&["capture", "check", "--dir", CAPTURE_DIR], One, "ok"),
         write(&["gate", "reap", "--run-dir", GATE_RUN_DIR], "reaped"),
         write(&["gate", "run-list", "--run-dir", GATE_LIST_DIR], "counts"),
         // `extract` writes its `.ids` and `.passed` files beside the log.
@@ -1791,6 +1795,7 @@ fn fixture() -> Fixture {
     put(&root, &format!("{TRANSCRIPTS}/agent-a1.jsonl"), TRANSCRIPT);
     put(&root, GATE_LOG, GATE_LOG_TEXT);
     put(&root, GATE_IDS, "a::b\n");
+    put(&root, &format!("{CAPTURE_DIR}/list-01.txt"), "a row\n");
     put(
         &root,
         &format!("{GATE_LIST_DIR}/list.toml"),
@@ -2021,6 +2026,7 @@ const PATH_ARGS: &[&str] = &[
     GATE_LIST_DIR,
     GATE_LOG,
     GATE_IDS,
+    CAPTURE_DIR,
 ];
 
 /// Run `case` with `before` ahead of the subcommand and `after` behind it —

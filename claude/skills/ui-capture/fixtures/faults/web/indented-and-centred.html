@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Indents, centred and right-set blocks, a second level and numbers set on the left or the middle</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<script type="application/json" id="expected-capture">{}</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+.group { width: 320px; margin-bottom: 16px; }
+.group p { margin: 0; }
+.indent { padding-left: 24px; }
+#quote { margin-left: 24px; }
+.second { margin-left: 8px; }
+#narrow { width: 300px; margin: 0 auto; text-align: center; }
+.across p { text-align: center; }
+.end { display: flex; flex-direction: column; align-items: flex-end; }
+.end p { width: 200px; }
+#shorter { width: 190px; }
+td { width: 80px; padding: 0; }
+.middle td { text-align: center; }
+</style>
+</head>
+<body>
+<div class="group"><p>Opening words</p><p>More of them</p><p id="quote">A quoted line</p><p>And the close</p><p>Signed</p></div>
+<div class="group"><p>North</p><p class="second">Leeds</p><p class="second">York</p><p>South</p><p>East</p><p>West</p></div>
+<div class="group"><p>One</p><p>Two</p><p id="narrow">Centred block</p><p>Three</p></div>
+<div class="group across"><p>One</p><p>A centred line</p><p>A longer centred line</p><p>Two</p></div>
+<div class="group end"><p>One</p><p id="shorter">Two</p><p>Three</p><p>Four</p></div>
+<div class="group"><p>One</p><p class="indent">Two, set in by its padding</p><p>Three</p><p>Four</p></div>
+<table class="group"><tr><td>12</td></tr><tr><td>7</td></tr><tr><td>45</td></tr><tr><td>31</td></tr></table>
+<table class="group middle"><tr><td>12</td></tr><tr><td>7</td></tr><tr><td>45</td></tr><tr><td>31</td></tr></table>
+</body>
+</html>

@@ -50,7 +50,7 @@ Counts: a dialog that opens at full height for two lines of text; a panel whose 
 
 Counts: text or an icon cut at an edge; content drawn outside its box; a horizontal scrollbar on a region that should not scroll; any `overflow`, `clipping` or `offscreen` entry in `geometry.json`. Check the long-label and narrow states most closely. Does not count: a region designed to scroll, showing a scroll affordance.
 
-- Web: a long file name that runs past the right edge of its card and under the next one; `geometry.json` reports `scrollWidth` above `clientWidth`.
+- Web: a long file name that runs past the right edge of its card and under the next one; `geometry.json` reports an `overflow` whose detail says the text spills 40px past the right edge of the card.
 - QML: a `Text` without `elide` inside a clipped `Rectangle`, cut mid-word at the right edge.
 - Terminal: a table cell's text that runs into the next column instead of stopping at its border.
 

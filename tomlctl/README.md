@@ -84,6 +84,7 @@ tomlctl gate run-list --run-dir <dir> [--resume]       # every command of the ru
 tomlctl gate extract --log <path> [--runner <id>]      # a gate log's summary and failed ids; `gate rerun` fills a rerun template with them
 tomlctl gate reap --run-dir <dir> [--lock <path>]...
 tomlctl gate base add|remove --at <dir>
+tomlctl capture check --dir <dir> [--state <name>]... [--must-fit <name>]... [--against <dir>]   # judge a UI capture directory: {ok, states, faults, breaks, evidence}, plus unchanged with --against; exits 1 on a fault or a break, writes nothing
 tomlctl review run start --slug <s> --command review --family code --depth standard --base <rev> [--head <rev>] [--set-json scope=<json>]   # mint U<n>, validate the lens catalogue, create the run directory
 tomlctl review run update <U> --slug <s> --set-json waivers=<json>   # patch signals, waivers, audit, agents or baselines (--set / --set-file also)
 tomlctl review survey --slug <s> --run <U>             # record the vocabulary's detector signals with their roots
@@ -295,11 +296,11 @@ downstream flow-command templates can feature-gate at boot without parsing
                "agents_guard", "owners", "finding_owner",
                "plan_spec_no_precedent", "review_flow_at", "review_flow_base",
                "survey_test_lines", "launch_conflicts", "tasks_owner_notes",
-               "plan_next_duplicates"],
+               "plan_next_duplicates", "capture_check"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "capabilities", "flow", "json",
                   "backlog", "tasks", "agents", "inputs", "owners",
-                  "sweep", "review", "plan", "gate"],
+                  "sweep", "review", "plan", "gate", "capture"],
   "global_flags": {
     "--error-format": {"type": "enum", "required": false, "default": "text", "values": ["text","json"], "repeatable": false},
     "--select":       {"type": "string", "required": false, "repeatable": false},
@@ -582,3 +583,4 @@ Feature meanings:
 | `launch_conflicts` | each task `plan emit launch-args` prints carries its `title` and the ids of the dispatched tasks whose files overlap its own (`conflicts`) |
 | `tasks_owner_notes` | `tasks update` stamping a done row's commit records an owner for each file noted `(owns: <concern>)` |
 | `plan_next_duplicates` | `plan next` names the step `duplicates` once, before the first gate run of a milestone of more than one task, until a `duplicates:<id>` run is finished or skipped |
+| `capture_check` | `capture check --dir <DIR>` judges what a UI capture command wrote: `faults` of the capture, `breaks` of the screen and `evidence` that blocks nothing, exiting 1 on a fault or a break; `--state` names the states that must be there and `--must-fit` those that must fit their window; `--against <DIR>` names an earlier capture and adds `unchanged` to the report |

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swatches pushed wholly out of a card by a long label, and a button half out of one</title>
+<script type="application/json" id="expected-geometry">[{"kind":"overflow","locator":"#name"},{"kind":"overflow","locator":"#swatches"},{"kind":"overflow","locator":"#save"}]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+.card { display: flex; width: 160px; margin-bottom: 16px; padding: 8px; border: 1px solid #888; white-space: nowrap; }
+.card > * { flex: none; }
+#swatches { display: flex; margin-left: 8px; }
+#swatches i { width: 18px; height: 18px; background: #5a6f9e; }
+#swatches i + i { margin-left: 4px; background: #c0513c; }
+#save { width: 80px; margin-left: 120px; font: inherit; }
+</style>
+</head>
+<body>
+<div class="card"><span id="name">Quarterly revenue by region</span><span id="swatches"><i></i><i></i></span></div>
+<div class="card"><button id="save" type="button">Save</button></div>
+</body>
+</html>

@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Renders a standalone HTML file to the ui-capture contract's outputs with an installed
 # Chromium-family browser in headless mode: <out-dir>/<state>.png at a fixed size and scale 1,
-# and the state's key merged into <out-dir>/geometry.json from geometry-probe.js.
-# Exit 0 on success, 1 on a render or probe failure, 2 on bad usage or when no browser is found.
+# and the state's key merged into <out-dir>/geometry.json and <out-dir>/capture.json from
+# geometry-probe.js and the errors the page logged.
+# With --drive it runs a script in the page and prints its answer instead, writing no output file.
+# Exit 0 on success, 1 on a render, probe or drive failure, 2 on bad usage or when no browser is found.
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -13,15 +15,25 @@ VIRTUAL_TIME_MS=3000
 
 usage() {
   cat <<'EOF'
-Usage: render.sh [--size WxH] <html> <out-dir> <state>
+Usage: render.sh [--size WxH] [--must-fit] <html> <out-dir> <state>
+       render.sh [--size WxH] --drive <script.js> <html>
        render.sh --self-test
 
-Renders <html> at WxH (default 1280x800) and scale 1 to <out-dir>/<state>.png, and writes the
-state's layout violations into <out-dir>/geometry.json, creating it when absent and keeping the
-other states' keys.
+Renders <html> at WxH (default 1280x800) and scale 1 to <out-dir>/<state>.png, writes the state's
+layout violations into <out-dir>/geometry.json, and writes what else was measured into
+<out-dir>/capture.json: its size, whether the content fitted, the errors the page logged, what
+covers it and which block is out of line. Each file is created when absent and keeps the other
+states' keys.
+
+--must-fit records that the state is meant to fit its window without scrolling.
 
 The browser is $UI_CAPTURE_BROWSER, else chrome, chromium or msedge on PATH, else a standard
 Windows or macOS install, else the newest Chromium in the Playwright cache that starts.
+
+--drive loads <html> the same way, runs <script.js> in it once it has loaded, and prints the value
+the script leaves in the data-drive attribute of the html element. The script may set it later, from
+a timer or a promise, inside the page's settling time. It leaves no file behind, and exits 1 when the
+script leaves no value or an error is thrown once it has started.
 
 --self-test renders a clean page and a page with a planted overflow, and fails unless both PNGs
 exist, the clean state is empty and the overflow is reported.
@@ -152,18 +164,95 @@ run_browser() {
   fi
 }
 
+# Runs before the page's own scripts and keeps every error the page logs, for the driver to read.
+errors_js() {
+  cat <<'EOF'
+(function () {
+  var log = window.__uiCaptureErrors = { list: [], changed: null };
+  document.currentScript.remove();
+  function add(text) {
+    text = String(text).slice(0, 500);
+    if (log.list.length >= 50 || log.list.indexOf(text) >= 0) return;
+    log.list.push(text);
+    if (log.changed) log.changed();
+  }
+  function show(value) {
+    if (typeof value === 'string') return value;
+    if (value instanceof Error || typeof value !== 'object' || value === null) return String(value);
+    try {
+      return JSON.stringify(value);
+    } catch (e) {
+      return String(value);
+    }
+  }
+  // A resource that fails to load fires on its own element and does not bubble.
+  window.addEventListener('error', function (event) {
+    var el = event.target;
+    if (el && el !== window && el.tagName) {
+      add('could not load ' + el.tagName.toLowerCase() + ' ' + (el.getAttribute('src') || el.getAttribute('href') || ''));
+    } else if (!/^ResizeObserver loop/.test(event.message)) {
+      // The browser raises that one when a layout settles over two frames, and nothing is wrong.
+      add(event.error ? show(event.error) : event.message);
+    }
+  }, true);
+  window.addEventListener('unhandledrejection', function (event) { add(show(event.reason)); });
+  var logged = console.error;
+  console.error = function () {
+    logged.apply(console, arguments);
+    var parts = Array.prototype.slice.call(arguments);
+    if (typeof parts[0] === 'string') {
+      var format = parts.shift();
+      parts.unshift(format.replace(/%[sdifoOc]/g, function (mark) {
+        if (!parts.length) return mark;
+        var value = parts.shift();
+        return mark === '%c' ? '' : show(value);
+      }));
+    }
+    add(parts.map(show).join(' '));
+  };
+})();
+EOF
+}
+
+# Prints the page with <script src="$2"> as its first element. The tag follows the doctype, since
+# before it the page would be laid out in quirks mode, and it stays short, since the page's charset
+# is only looked for in its first 1024 bytes.
+with_first_script() {
+  LC_ALL=C awk -v src="$2" '
+    { page = page $0 "\n" }
+    END {
+      at = 1
+      if (substr(page, 1, 3) == "\357\273\277") at = 4
+      while (1) {
+        while (substr(page, at, 1) ~ /[ \t\r\n\f]/) at++
+        if (substr(page, at, 4) != "<!--") break
+        end = index(substr(page, at), "-->")
+        if (!end) break
+        at += end + 2
+      }
+      if (tolower(substr(page, at, 9)) == "<!doctype") at += index(substr(page, at), ">")
+      printf "%s<script src=\"%s\"></script>%s", substr(page, 1, at - 1), src, substr(page, at)
+    }' "$1"
+}
+
 # Page-side driver appended after the probe: waits for load, fonts and two frames, merges the
-# state's violations into the existing report, and posts the result to the host page, which
+# state's measurements into the existing reports, and posts the result to the host page, which
 # leaves it on its <html> for --dump-dom. The JSON is ASCII-only with its newlines carried as
 # U+0001, so it survives attribute serialisation as one line that sed can lift and tr can restore.
 driver_js() {
   cat <<'EOF'
 (function () {
-  var state = JSON.parse(document.getElementById('ui-capture-state').textContent);
-  var source = document.getElementById('ui-capture-existing');
-  var existingText = source.textContent;
+  function read(id) {
+    return document.getElementById(id).textContent;
+  }
+  var state = JSON.parse(read('ui-capture-state'));
+  var mustFit = JSON.parse(read('ui-capture-must-fit'));
+  var geometryText = read('ui-capture-geometry');
+  var captureText = read('ui-capture-capture');
+  var log = window.__uiCaptureErrors;
   var root = document.documentElement;
-  ['ui-capture-state', 'ui-capture-existing', 'ui-capture-probe', 'ui-capture-driver'].forEach(function (id) {
+  ['ui-capture-state', 'ui-capture-must-fit', 'ui-capture-geometry', 'ui-capture-capture', 'ui-capture-probe',
+    'ui-capture-driver'].forEach(function (id) {
     var node = document.getElementById(id);
     if (node) node.remove();
   });
@@ -174,17 +263,25 @@ driver_js() {
     result.uiCapture = 1;
     if (window.parent !== window) window.parent.postMessage(result, '*');
   }
+  function merge(file, existingText, value) {
+    var merged = JSON.parse(existingText);
+    if (!merged || typeof merged !== 'object' || Array.isArray(merged)) {
+      throw new Error('existing ' + file + ' is not an object keyed by state');
+    }
+    merged[state] = value;
+    return JSON.stringify(merged, null, 2)
+      .replace(/[\u007f-\uffff]/g, function (c) { return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); })
+      .replace(/\n/g, '\u0001');
+  }
   function finish() {
     try {
-      var merged = JSON.parse(existingText);
-      if (!merged || typeof merged !== 'object' || Array.isArray(merged)) {
-        throw new Error('existing geometry.json is not an object keyed by state');
-      }
-      merged[state] = window.uiCaptureGeometry();
-      var text = JSON.stringify(merged, null, 2)
-        .replace(/[\u007f-\uffff]/g, function (c) { return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4); })
-        .replace(/\n/g, '\u0001');
-      report({ geometry: text, viewport: window.innerWidth + 'x' + window.innerHeight });
+      var measured = window.uiCaptureReport({ must_fit: mustFit });
+      if (log.list.length) measured.errors = log.list;
+      report({
+        geometry: merge('geometry.json', geometryText, window.uiCaptureGeometry()),
+        capture: merge('capture.json', captureText, measured),
+        viewport: window.innerWidth + 'x' + window.innerHeight
+      });
     } catch (e) {
       report({ error: String(e && e.message || e).replace(/[^\x20-\x7e]/g, ' ') });
     }
@@ -193,6 +290,7 @@ driver_js() {
   // load has run, so the report is written at load and rewritten by each later settle point;
   // whichever ran last before the dump is the one read.
   function afterLoad() {
+    log.changed = finish;
     finish();
     setTimeout(finish, 0);
     requestAnimationFrame(function () { requestAnimationFrame(finish); });
@@ -204,12 +302,53 @@ driver_js() {
 EOF
 }
 
+# Page-side driver for --drive: runs the caller's script after load and posts data-drive to the host
+# page now and at each later change, since the DOM dump may come before or after a timer. Newlines
+# travel as U+0001, as the geometry's do.
+drive_js() {
+  cat <<'EOF'
+(function () {
+  var source = document.getElementById('ui-capture-drive').textContent;
+  var root = document.documentElement;
+  ['ui-capture-drive', 'ui-capture-driver'].forEach(function (id) {
+    document.getElementById(id).remove();
+  });
+  function post(result) {
+    result.uiCapture = 1;
+    result.viewport = window.innerWidth + 'x' + window.innerHeight;
+    window.parent.postMessage(result, '*');
+  }
+  function fail(reason) {
+    post({ error: String(reason && reason.message || reason).replace(/[^\x20-\x7e]/g, ' ') });
+  }
+  function report() {
+    var value = root.getAttribute('data-drive');
+    post(value === null ? {} : { drive: value.replace(/\r?\n/g, '\u0001') });
+  }
+  function run() {
+    root.removeAttribute('data-drive');
+    window.addEventListener('error', function (event) { fail(event.error || event.message); });
+    window.addEventListener('unhandledrejection', function (event) { fail(event.reason); });
+    new MutationObserver(report).observe(root, { attributes: true, attributeFilter: ['data-drive'] });
+    var script = document.createElement('script');
+    script.textContent = source;
+    document.body.appendChild(script);
+    script.remove();
+    report();
+  }
+  if (document.readyState === 'complete') run();
+  else window.addEventListener('load', run);
+})();
+EOF
+}
+
 # Host page for the --dump-dom pass. A page loaded top-level gets the window less the browser
 # frame, which varies by platform, and the window never lays out narrower than 500 px; an
 # iframe of exactly WxH gives the page that viewport at any size. The host copies the
 # driver's posted result onto its own <html>, the document --dump-dom serialises.
 host_html() {
-  local width=$1 height=$2 src=$3
+  local width=$1 height=$2 src
+  src=$(file_url "$3" | sed -e 's/&/\&amp;/g' -e 's/"/\&quot;/g')
   cat <<EOF
 <!doctype html>
 <html><head><meta charset="utf-8"><style>
@@ -219,7 +358,7 @@ iframe { display: block; border: 0; width: ${width}px; height: ${height}px; }
 window.addEventListener('message', function (event) {
   var data = event.data;
   if (!data || typeof data !== 'object' || data.uiCapture !== 1) return;
-  ['geometry', 'viewport', 'error'].forEach(function (key) {
+  ['geometry', 'capture', 'drive','viewport', 'error'].forEach(function (key) {
     if (typeof data[key] === 'string') document.documentElement.setAttribute('data-ui-capture-' + key, data[key]);
   });
 });
@@ -229,55 +368,129 @@ EOF
 }
 
 decode_attribute() {
-  sed -e 's/&quot;/"/g' -e "s/&#39;/'/g" -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&amp;/\&/g'
+  sed -e 's/&quot;/"/g' -e "s/&#39;/'/g" -e 's/&lt;/</g' -e 's/&gt;/>/g' \
+    -e $'s/&nbsp;/\xc2\xa0/g' -e 's/&amp;/\&/g'
+}
+
+# The functions from here to need_viewport are the steps both modes take. They share the variables
+# width, height, browser, page, work, beside and wrapper, which each mode declares local.
+parse_size() {
+  [[ "$1" =~ ^([0-9]+)x([0-9]+)$ ]] || die "--size takes WxH, such as 1280x800; got '$1'" 2
+  width=${BASH_REMATCH[1]} height=${BASH_REMATCH[2]}
+}
+
+# Picks the browser and names the working copies of the page <html>, all removed on exit.
+open_page() {
+  # find_browser names the failure itself.
+  browser=$(find_browser) || exit 2
+  page=$(abs_path "$1")
+  work=$(mktemp -d)
+  # The copies sit beside the page so its relative URLs resolve as the page's do.
+  beside="$(dirname "$page")/.ui-capture-$$"
+  wrapper="$beside-$(basename "$page")"
+  # shellcheck disable=SC2064
+  trap "rm -rf $(printf '%q %q' "$work" "$beside")-*" EXIT
+}
+
+die_with_log() {
+  cat "$work/$1.log" >&2
+  die "$2" 1
+}
+
+# Loads the wrapper page in a WxH frame of a host page and leaves the host's DOM in <work>/dom.html.
+# An error the page posted ends the run under the words <failure>.
+load_page() {
+  local failure=$1 host="$beside-host.html" win_w win_h error
+  host_html "$width" "$height" "$wrapper" >"$host"
+  # The window holds the WxH frame with room to spare, so the frame is never clipped or
+  # throttled as offscreen.
+  win_w=$((width > 500 ? width : 500))
+  win_w=$((win_w + 200))
+  win_h=$((height + 200))
+  run_browser "$browser" "$win_w" "$win_h" "$work/dom-profile" \
+    --dump-dom "$(file_url "$host")" >"$work/dom.html" 2>"$work/dom.log" || true
+  error=$(dumped error)
+  [ -z "$error" ] || die "$failure: $error" 1
+}
+
+# The value the page posted under <key>, decoded, empty when it posted none.
+dumped() {
+  sed -n "s/.*data-ui-capture-$1=\"\\([^\"]*\\)\".*/\\1/p" "$work/dom.html" | head -n 1 |
+    decode_attribute | tr '\001' '\n'
+}
+
+# Fails unless the page was laid out at WxH. The message reads <subject> a ... viewport ... <suffix>.
+need_viewport() {
+  local viewport
+  viewport=$(dumped viewport)
+  [ "$viewport" = "${width}x${height}" ] ||
+    die "$1 a ${viewport:-missing} viewport, not ${width}x${height}${2:-}" 1
+}
+
+drive() {
+  local size=$1 script=$2 html=$3
+  local width height browser page work beside wrapper
+  parse_size "$size"
+  [ -f "$script" ] || die "no script at '$script'" 2
+  [ -f "$html" ] || die "no HTML file at '$html'" 2
+
+  open_page "$html"
+  {
+    cat "$page"
+    printf '\n<script type="text/plain" id="ui-capture-drive">\n'
+    # A closing tag inside a string of the script would end the element that carries it.
+    sed -e 's#</\([sS][cC][rR][iI][pP][tT]\)#<\\/\1#g' "$script"
+    printf '\n</script>\n<script id="ui-capture-driver">\n'
+    drive_js
+    printf '</script>\n'
+  } >"$wrapper"
+
+  load_page "the page threw while driven"
+  [ -n "$(dumped viewport)" ] || die_with_log dom "the driven page did not load"
+  need_viewport "the driven page had"
+  grep -q 'data-ui-capture-drive="' "$work/dom.html" ||
+    die "the script left no data-drive attribute on the html element" 1
+  dumped drive
+}
+
+# A JSON file as it can stand inside a script element, an empty object when the file is absent.
+embedded_json() {
+  if [ -f "$1" ]; then sed -e 's/</\\u003c/g' "$1"; else printf '{}'; fi
 }
 
 render() {
-  local size=$1 html=$2 out=$3 state=$4
-  [[ "$size" =~ ^([0-9]+)x([0-9]+)$ ]] || die "--size takes WxH, such as 1280x800; got '$size'" 2
-  local width=${BASH_REMATCH[1]} height=${BASH_REMATCH[2]}
+  local size=$1 must_fit=$2 html=$3 out=$4 state=$5
+  local width height browser page work beside wrapper
+  parse_size "$size"
   [ -f "$html" ] || die "no HTML file at '$html'" 2
   [ -n "$state" ] || die "the state name is empty" 2
   case "$state" in */* | *\\* | .*) die "state '$state' must be a plain file name" 2 ;; esac
   [ -f "$PROBE" ] || die "geometry-probe.js is missing beside render.sh" 1
 
-  local browser
-  # find_browser names the failure itself.
-  browser=$(find_browser) || exit 2
+  open_page "$html"
+  local shot_host="$beside-shot-host.html" errors_script="$beside-errors.js"
 
   mkdir -p "$out"
-  local html_abs out_abs png geometry
-  html_abs=$(abs_path "$html")
+  local out_abs png geometry capture
   out_abs=$(cd "$out" && pwd)
   png="$out_abs/$state.png"
   geometry="$out_abs/geometry.json"
-
-  local work wrapper host shot_host
-  work=$(mktemp -d)
-  # The probe copy sits beside the page so its relative URLs resolve as the page's do.
-  wrapper="$(dirname "$html_abs")/.ui-capture-$$-$(basename "$html_abs")"
-  host="$(dirname "$html_abs")/.ui-capture-$$-host.html"
-  shot_host="$(dirname "$html_abs")/.ui-capture-$$-shot-host.html"
-  # shellcheck disable=SC2064
-  trap "rm -rf '$work' '$wrapper' '$host' '$shot_host'" EXIT
+  capture="$out_abs/capture.json"
 
   rm -f "$png"
-  host_html "$width" "$height" "$(file_url "$html_abs" | sed -e 's/&/\&amp;/g' -e 's/"/\&quot;/g')" >"$shot_host"
+  host_html "$width" "$height" "$page" >"$shot_host"
   run_browser "$browser" "$width" "$height" "$work/shot-profile" \
     "--screenshot=$(to_native "$png")" "$(file_url "$shot_host")" >"$work/shot.log" 2>&1 || true
-  if [ ! -s "$png" ]; then
-    cat "$work/shot.log" >&2
-    die "the browser wrote no screenshot at $png" 1
-  fi
+  [ -s "$png" ] || die_with_log shot "the browser wrote no screenshot at $png"
 
-  local existing='{}'
-  if [ -f "$geometry" ]; then existing=$(cat "$geometry"); fi
+  errors_js >"$errors_script"
   {
-    cat "$html_abs"
+    with_first_script "$page" "$(basename "$errors_script")"
     printf '\n<script type="application/json" id="ui-capture-state">"%s"</script>\n' \
       "$(printf '%s' "$state" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/</\\u003c/g')"
-    printf '<script type="application/json" id="ui-capture-existing">%s</script>\n' \
-      "$(printf '%s' "$existing" | sed -e 's/</\\u003c/g')"
+    printf '<script type="application/json" id="ui-capture-must-fit">%s</script>\n' "$must_fit"
+    printf '<script type="application/json" id="ui-capture-geometry">%s</script>\n' "$(embedded_json "$geometry")"
+    printf '<script type="application/json" id="ui-capture-capture">%s</script>\n' "$(embedded_json "$capture")"
     printf '<script id="ui-capture-probe">\n'
     cat "$PROBE"
     printf '\n</script>\n<script id="ui-capture-driver">\n'
@@ -285,29 +498,15 @@ render() {
     printf '</script>\n'
   } >"$wrapper"
 
-  # The window holds the WxH frame with room to spare, so the frame is never clipped or
-  # throttled as offscreen.
-  local src win_w win_h error encoded viewport
-  src=$(file_url "$wrapper" | sed -e 's/&/\&amp;/g' -e 's/"/\&quot;/g')
-  host_html "$width" "$height" "$src" >"$host"
-  win_w=$((width > 500 ? width : 500))
-  win_w=$((win_w + 200))
-  win_h=$((height + 200))
-  run_browser "$browser" "$win_w" "$win_h" "$work/dom-profile" \
-    --dump-dom "$(file_url "$host")" >"$work/dom.html" 2>"$work/dom.log" || true
-  error=$(sed -n 's/.*data-ui-capture-error="\([^"]*\)".*/\1/p' "$work/dom.html" | head -n 1 | decode_attribute)
-  [ -z "$error" ] || die "geometry probe failed for state '$state': $error" 1
-  encoded=$(sed -n 's/.*data-ui-capture-geometry="\([^"]*\)".*/\1/p' "$work/dom.html" | head -n 1)
-  if [ -z "$encoded" ]; then
-    cat "$work/dom.log" >&2
-    die "the geometry probe returned nothing for state '$state'" 1
-  fi
-  viewport=$(sed -n 's/.*data-ui-capture-viewport="\([0-9]*x[0-9]*\)".*/\1/p' "$work/dom.html" | head -n 1)
-  [ "$viewport" = "${width}x${height}" ] ||
-    die "the geometry probe measured a ${viewport:-missing} viewport, not ${width}x${height}, for state '$state'" 1
-  printf '%s\n' "$encoded" | decode_attribute | tr '\001' '\n' >"$work/geometry.json"
+  load_page "geometry probe failed for state '$state'"
+  dumped geometry >"$work/geometry.json"
+  dumped capture >"$work/capture.json"
+  [ -s "$work/geometry.json" ] && [ -s "$work/capture.json" ] ||
+    die_with_log dom "the geometry probe returned nothing for state '$state'"
+  need_viewport "the geometry probe measured" ", for state '$state'"
   mv -f "$work/geometry.json" "$geometry"
-  printf 'render.sh: %s -> %s, %s\n' "$state" "$png" "$geometry"
+  mv -f "$work/capture.json" "$capture"
+  printf 'render.sh: %s -> %s, %s, %s\n' "$state" "$png" "$geometry" "$capture"
 }
 
 self_test() {
@@ -333,9 +532,9 @@ body { margin: 24px; font: 16px sans-serif; }
 <body><div class="card"><p class="label" id="planted-label">A label far too long for the card it sits in</p></div></body></html>
 EOF
   local status=0
-  (render 800x600 "$dir/clean.html" "$dir/out" clean) || status=$?
+  (render 800x600 false "$dir/clean.html" "$dir/out" clean) || status=$?
   [ "$status" -eq 0 ] || { echo "self-test: rendering the clean page failed (exit $status)" >&2; exit "$status"; }
-  (render 800x600 "$dir/planted.html" "$dir/out" planted) || status=$?
+  (render 800x600 false "$dir/planted.html" "$dir/out" planted) || status=$?
   [ "$status" -eq 0 ] || { echo "self-test: rendering the planted page failed (exit $status)" >&2; exit "$status"; }
 
   local failed=0
@@ -357,17 +556,26 @@ EOF
 }
 
 size=$DEFAULT_SIZE
+must_fit=false
+drive_script=
 args=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --self-test) self_test; exit 0 ;;
     --size) [ $# -ge 2 ] || die "--size needs WxH" 2; size=$2; shift 2 ;;
     --size=*) size=${1#--size=}; shift ;;
+    --must-fit) must_fit=true; shift ;;
+    --drive) [ $# -ge 2 ] && [ -n "$2" ] || die "--drive needs a script" 2; drive_script=$2; shift 2 ;;
     -h | --help) usage; exit 0 ;;
     --) shift; args+=("$@"); break ;;
     -*) usage >&2; die "unknown option '$1'" 2 ;;
     *) args+=("$1"); shift ;;
   esac
 done
+if [ -n "$drive_script" ]; then
+  [ ${#args[@]} -eq 1 ] || { usage >&2; exit 2; }
+  drive "$size" "$drive_script" "${args[0]}"
+  exit 0
+fi
 [ ${#args[@]} -eq 3 ] || { usage >&2; exit 2; }
-render "$size" "${args[0]}" "${args[1]}" "${args[2]}"
+render "$size" "$must_fit" "${args[0]}" "${args[1]}" "${args[2]}"

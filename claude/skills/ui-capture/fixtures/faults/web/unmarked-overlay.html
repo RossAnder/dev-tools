@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Part-filled bar under a label, with no overlay mark</title>
+<script type="application/json" id="expected-geometry">[{"kind":"overlap","locator":"#fill | #label"}]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+.meter { display: grid; width: 240px; }
+.meter > * { grid-area: 1 / 1; }
+#fill { width: 96px; height: 24px; background: #93b77a; }
+#label { justify-self: center; }
+</style>
+</head>
+<body>
+<div class="meter"><i id="fill"></i><span id="label">40% of the quota used</span></div>
+</body>
+</html>

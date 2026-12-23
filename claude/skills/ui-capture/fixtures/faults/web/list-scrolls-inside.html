@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A page the size of its window whose list holds back 400 px, beside a shorter scroller</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<script type="application/json" id="expected-capture">{"size": [800, 600], "content": [800, 1000]}</script>
+<style>
+html, body { height: 100%; }
+body { display: flex; margin: 0; overflow: hidden; color: #1a1a1a; font: 16px/24px sans-serif; }
+.list { flex: 1; overflow: auto; }
+</style>
+</head>
+<body>
+<div class="list"><div style="height: 1000px">First row</div></div>
+<div class="list"><div style="height: 700px">First note</div></div>
+</body>
+</html>

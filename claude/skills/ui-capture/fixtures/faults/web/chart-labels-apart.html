@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chart labels that stand apart, slant or are not drawn</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+svg { display: block; font-size: 14px; }
+</style>
+</head>
+<body>
+<svg width="320" height="160" viewBox="0 0 320 160">
+<defs><text id="spare" x="40" y="60">Spare label</text></defs>
+<path d="M0 90 L160 40 L320 70" fill="none" stroke="#5a6f9e"/>
+<text x="40" y="60">North region</text>
+<text x="180" y="60">South <tspan font-weight="bold">region</tspan></text>
+<g opacity="0"><text x="44" y="62">Hidden tooltip</text></g>
+<text transform="translate(40 150) rotate(-45)">January</text>
+<text transform="translate(62 150) rotate(-45)">February</text>
+<text transform="translate(84 150) rotate(-45)">March</text>
+</svg>
+</body>
+</html>

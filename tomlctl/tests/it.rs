@@ -18,6 +18,7 @@ mod backlog_write;
 mod blocks;
 mod broken_pipe;
 mod capabilities;
+mod capture_check;
 mod doc_writes;
 mod field_flags;
 mod flow_active;

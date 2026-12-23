@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Things that stand over an edge on purpose or are not drawn, and tight lines whose glyphs stay inside</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<!-- A browser gives a fieldset 2 px side margins of its own. -->
+<script type="application/json" id="expected-capture">{
+  "alignment": [{"locator": "body > fieldset:nth-child(4)", "detail": "left edge 2 px off its 4 peers"}]
+}</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+.box { position: relative; width: 200px; margin-bottom: 64px; padding: 8px; border: 1px solid #888; }
+#badge { position: absolute; top: -10px; right: -10px; padding: 0 6px; border-radius: 10px; background: #c0513c; color: #fff; }
+#menu { position: absolute; top: 32px; left: 8px; width: 240px; background: #fff; border: 1px solid #888; }
+#banner { width: 200px; height: 48px; background: #7fb3c4; }
+#profile { width: 200px; background: #e7e4e0; }
+#avatar { display: block; width: 48px; height: 48px; margin: -24px 0 0 8px; }
+fieldset { width: 200px; border: 4px solid #888; }
+h1 { width: 200px; margin: 16px 0; background: #e7e4e0; font-size: 48px; line-height: 1; }
+#hidden { position: absolute; left: -9999px; }
+#logo { width: 48px; height: 24px; background: #5a6f9e; text-indent: -9999px; }
+</style>
+</head>
+<body>
+<div class="box">Messages<span id="badge">12</span><div id="menu">Mark every message read</div></div>
+<div id="banner"></div>
+<div id="profile"><svg id="avatar" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#c0513c"/></svg></div>
+<fieldset><legend>Series</legend>Neutral</fieldset>
+<details class="box"><summary>More</summary><p>Closed content</p></details>
+<h1>Eighty</h1>
+<a id="hidden" href="#logo">Skip to the content</a>
+<div id="logo">Home</div>
+</body>
+</html>

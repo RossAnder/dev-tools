@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rows half scrolled out of a list at both ends</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+#card { width: 320px; overflow: hidden; border: 1px solid #888; }
+#list { height: 96px; overflow-y: auto; }
+#list p { margin: 0; padding: 4px 8px; background: #e7e4e0; border-bottom: 1px solid #888; }
+</style>
+</head>
+<body>
+<div id="card"><div id="list"><p>Row one</p><p>Row two</p><p>Row three</p><p>Row four</p><p>Row five</p><p>Row six</p></div></div>
+<script>
+document.getElementById('list').scrollTop = 16;
+</script>
+</body>
+</html>

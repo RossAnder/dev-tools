@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A page that logs errors before, at and after load</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<script type="application/json" id="expected-capture">{
+  "content": [800, 600],
+  "errors": [
+    "3 rows were dropped: {\"from\":\"<café>\"}",
+    "could not load img missing.png",
+    "TypeError: rows is not a list",
+    "Error: too late"
+  ]
+}</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+</style>
+<script>
+console.error('%d rows were dropped:', 3, { from: '<café>' });
+</script>
+</head>
+<body>
+<p>Three rows</p>
+<img src="missing.png" alt="" width="24" height="24">
+<script>
+window.addEventListener('load', function () {
+  setTimeout(function () { Promise.reject(new Error('too late')); }, 300);
+  throw new TypeError('rows is not a list');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Numbers wider than their cells, one spilling right and one left</title>
+<script type="application/json" id="expected-geometry">[{"kind":"overflow","locator":"#total"},{"kind":"overflow","locator":"#change"}]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+table { table-layout: fixed; width: 240px; border-collapse: collapse; }
+td { padding: 4px; border: 1px solid #888; }
+.tile { display: flex; justify-content: flex-end; width: 64px; margin: 16px 0 0 80px; background: #e7e4e0; }
+</style>
+</head>
+<body>
+<table>
+<tr><td>Orders</td><td>1,204</td><td></td></tr>
+<tr><td>Total</td><td id="total">1,204,518,330.25</td><td></td></tr>
+</table>
+<div class="tile"><span id="change">+18,330.25</span></div>
+</body>
+</html>

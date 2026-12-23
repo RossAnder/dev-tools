@@ -13,6 +13,7 @@ mod anchor;
 mod backlog;
 mod blocks;
 mod capabilities;
+mod capture;
 mod cli;
 mod concern_owners;
 mod convert;

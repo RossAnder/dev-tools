@@ -12,6 +12,7 @@
 use clap::{Args, Parser, ValueEnum};
 
 mod backlog;
+mod capture;
 mod cmd;
 mod flow;
 mod inputs;
@@ -23,6 +24,7 @@ mod shared;
 mod tasks;
 
 pub(crate) use backlog::*;
+pub(crate) use capture::*;
 pub(crate) use cmd::*;
 pub(crate) use flow::*;
 pub(crate) use inputs::*;
@@ -315,6 +317,8 @@ pub(crate) const FEATURES: &[&str] = &[
     "tasks_owner_notes",
     // `plan next` naming the duplicate check owed before a milestone's gate.
     "plan_next_duplicates",
+    // Judging a UI capture directory: the `capture` subcommand cluster.
+    "capture_check",
 ];
 
 /// User-facing top-level subcommand names, as they appear in
@@ -343,6 +347,7 @@ pub(crate) const SUBCOMMANDS: &[&str] = &[
     "review",
     "plan",
     "gate",
+    "capture",
 ];
 
 #[derive(Parser)]

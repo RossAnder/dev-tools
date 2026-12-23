@@ -17,7 +17,7 @@ discover = [
 
 ## Runs
 
-The project's own capture command, once per run, before the cells, so the UI lens finders judge real captures of the changed UI rather than reading its source alone. The capture contract — `.claude/ui-capture.toml` with its `command`, `out`, `paths` and `controls` keys, the command's `--out`, `--only` and `--list` flags, the per-state `<state>.png` and `<state>.txt` outputs and the `geometry.json` layout report — is the `ui-capture` skill's; this check only runs it.
+The project's own capture command, once per run, before the cells, so the UI lens finders judge real captures of the changed UI rather than reading its source alone. The capture contract — `.claude/ui-capture.toml` with its `command`, `out`, `paths`, `controls`, `sizes`, `themes` and `shapes` keys, the command's `--out`, `--only`, `--list`, `--size` and `--theme` flags, the per-state `<state>.png` and `<state>.txt` outputs, the `geometry.json` layout report and the optional `capture.json` — is the `ui-capture` skill's; this check only runs it.
 
 The surveyor walks `discover` in order and stops at the first rung that settles the line. It runs nothing, and it never runs the capture command or its `--list` to see which states exist. A run whose signals lack `ui-change` resolves `none` on the first rung. Otherwise it reads `.claude/ui-capture.toml` at the repository root: when the file is absent, or holds no `command` string, the line resolves to `none — ui-capture: none; the project declares no .claude/ui-capture.toml`. When it holds one, the resolved command is that `command` with ` --out <run dir>/ui-capture` appended, `<run dir>` being the run's `dir`. The digest lists it on one `verification:` line keyed `ui-capture`.
 
@@ -34,7 +34,7 @@ A capture drives a browser, a window or a test backend, so it can take longer th
 
 The command's exit status and its output directory together say what the finders have:
 
-- **Exit 0.** Every state was captured. Under `<run dir>/ui-capture` each state has a `<state>.png`, a `<state>.txt`, or both, and `geometry.json` is an object keyed by state.
+- **Exit 0.** Every state was captured. Under `<run dir>/ui-capture` each state has a `<state>.png`, a `<state>.txt`, or both, and `geometry.json` is an object keyed by state. A `capture.json` may sit beside it; its absence is no fault.
 - **Exit 0, but an image state has no geometry key.** The capture ran, but at least one state written as `<state>.png` has no key in `geometry.json`, or `geometry.json` is missing altogether while a `<state>.png` exists. That capture is incomplete, not clean: a vision judge is near chance on clipping and overflow, so a missing measurement must never read as a clean one. A state written only as `<state>.txt` needs no key, since clipping and overflow show in its text.
 - **Any other exit.** At least one state was not captured: a capture failure, never a pass. Whatever the directory holds may be partial.
 - **No config.** `none — ui-capture: none; …` means no capture ran. The lenses fall back to the changed source and grade their findings as their `No capture` probe says.

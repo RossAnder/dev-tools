@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Text cut with no ellipsis, since a flex row draws none for its items</title>
+<script type="application/json" id="expected-geometry">[{"kind":"clipping","locator":"#name"}]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+#row { display: flex; width: 160px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div id="row"><span id="name">Quarterly revenue by sales region</span></div>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One block 7 px off its peers, one 2 px off, and one number off its column</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<script type="application/json" id="expected-capture">{
+  "alignment": [
+    {"locator": "#third", "detail": "left edge 7 px off its 4 peers"},
+    {"locator": "#slip", "detail": "left edge 2 px off its 3 peers"},
+    {"locator": "#off", "detail": "number ends 12 px left of the edge its 3 peers share"},
+    {"locator": "#far", "detail": "number ends 40 px left of the edge its 3 peers share"}
+  ]
+}</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+ul { width: 240px; margin: 0 0 16px; padding: 0; list-style: none; }
+#third { margin-left: 7px; }
+#slip { position: relative; left: 2px; }
+table { border-collapse: collapse; margin-bottom: 16px; }
+td { padding: 0 24px 0 0; }
+td + td { width: 120px; text-align: right; }
+#off { padding-right: 36px; }
+.row { display: flex; width: 240px; justify-content: space-between; }
+#far { margin-right: 40px; }
+</style>
+</head>
+<body>
+<ul><li>North</li><li>East</li><li id="third">South</li><li>West</li><li>Centre</li></ul>
+<ul><li>Open</li><li id="slip">Held</li><li>Closed</li><li>Late</li></ul>
+<table>
+<tr><td>North</td><td>1,204</td></tr>
+<tr><td>East</td><td>86</td></tr>
+<tr><td>South</td><td id="off">940</td></tr>
+<tr><td>West</td><td>12</td></tr>
+</table>
+<div>
+<div class="row"><span>Net</span><span>$ 1,204.00</span></div>
+<div class="row"><span>Tax</span><span id="far">$ 86.20</span></div>
+<div class="row"><span>Post</span><span>$ 4.00</span></div>
+<div class="row"><span>Sum</span><span>$ 1,294.20</span></div>
+</div>
+</body>
+</html>

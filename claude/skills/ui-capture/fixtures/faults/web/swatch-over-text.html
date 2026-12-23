@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Colour swatch over the label beside it</title>
+<script type="application/json" id="expected-geometry">[{"kind":"overlap","locator":"#name | #swatch"}]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+.row { display: flex; align-items: center; }
+#swatch { flex: none; width: 18px; height: 18px; margin-left: -14px; background: #5a6f9e; }
+</style>
+</head>
+<body>
+<div class="row"><span id="name">Accent cool</span><i id="swatch"></i></div>
+</body>
+</html>

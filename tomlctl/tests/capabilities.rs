@@ -1624,7 +1624,11 @@ fn require_lists_every_new_feature() {
 fn require_of_present_names_prints_ok() {
     let out = Command::cargo_bin("tomlctl")
         .unwrap()
-        .args(["capabilities", "--require", "plan_store,tasks_show,plan"])
+        .args([
+            "capabilities",
+            "--require",
+            "plan_store,tasks_show,plan,capture_check,capture",
+        ])
         .write_stdin("")
         .assert()
         .success();

@@ -9,8 +9,8 @@ use crate::convert::ScalarType;
 use crate::sweep::{DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_HITS};
 
 use super::{
-    BacklogOp, FlowOp, InputsOp, ItemsOp, OwnersOp, PlanOp, RawStoreArg, ReadIntegrityArgs,
-    ReviewOp, StampArgs, TasksOp, WriteIntegrityArgs,
+    BacklogOp, CaptureOp, FlowOp, InputsOp, ItemsOp, OwnersOp, PlanOp, RawStoreArg,
+    ReadIntegrityArgs, ReviewOp, StampArgs, TasksOp, WriteIntegrityArgs,
 };
 
 // The CLI subcommand enums carry a lot of `Vec<String>` / nested-struct
@@ -231,6 +231,14 @@ pub(crate) enum Cmd {
     Gate {
         #[command(subcommand)]
         op: GateOp,
+    },
+
+    /// What a project's UI capture command wrote, with no slug and no flow
+    /// store: whether the capture can be trusted and what is broken on the
+    /// screen.
+    Capture {
+        #[command(subcommand)]
+        op: CaptureOp,
     },
 
     /// Regex hits over the repo's tracked files, as sorted `file:line`

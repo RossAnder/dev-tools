@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chart label cut at the edge of its chart</title>
+<script type="application/json" id="expected-geometry">[{"kind":"clipping","locator":"#last"}]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+svg { display: block; font-size: 14px; }
+</style>
+</head>
+<body>
+<svg width="320" height="120" viewBox="0 0 320 120">
+<path d="M0 90 L160 40 L320 70" fill="none" stroke="#5a6f9e"/>
+<text x="0" y="112">January</text>
+<text id="last" x="290" y="112">December</text>
+</svg>
+</body>
+</html>

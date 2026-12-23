@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two labels of one chart colliding</title>
+<script type="application/json" id="expected-geometry">[{"kind":"overlap","locator":"#north | #south"}]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+svg { display: block; font-size: 14px; }
+</style>
+</head>
+<body>
+<svg width="320" height="120" viewBox="0 0 320 120">
+<path d="M0 90 L160 40 L320 70" fill="none" stroke="#5a6f9e"/>
+<text id="north" x="40" y="60">North region</text>
+<text id="south" x="90" y="64">South region</text>
+</svg>
+</body>
+</html>

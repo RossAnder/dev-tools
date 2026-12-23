@@ -241,6 +241,15 @@ files = [
   "claude/workflows/review-pipeline.js",
 ]
 
+# A project copies only the script of its own stack, so neither can import the rules from a
+# file beside it. Each marker sits alone inside `/* … */`.
+[[block]]
+name = "ui-geometry-rules"
+files = [
+  "claude/skills/ui-capture/scripts/geometry-probe.js",
+  "claude/skills/ui-capture/scripts/geometry-walker.js",
+]
+
 # Rust carriers rather than markdown: the bin crate's `#[cfg(test)]` module and
 # the integration-test helper cannot import from each other, so the fixture is
 # duplicated and held byte-identical here instead. Markers sit inside `/* … */`

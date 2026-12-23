@@ -7,6 +7,7 @@ set -uo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 WEB_DIR="$SCRIPT_DIR/web"
 TUI_DIR="$SCRIPT_DIR/tui"
+TUI_SIZES="$SCRIPT_DIR/tui-sizes.txt"
 RENDER="$SCRIPT_DIR/../scripts/render.sh"
 
 out=.ui-capture
@@ -21,7 +22,32 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# Each state is "<kind> <name> <size>"; the size is empty for a terminal state.
+# Columns and rows each grid was drawn at. They are declared in TUI_SIZES, not counted from the
+# file, so that the check can tell a grid of the wrong size.
+tui_size() {
+  local name size
+  while read -r name size || [ -n "$name" ]; do
+    size=${size%$'\r'}
+    if [ "$name" = "$1" ] && [ -n "$size" ]; then
+      echo "$size"
+      return 0
+    fi
+  done < "$TUI_SIZES"
+  return 1
+}
+
+# Writes the state's declared size into capture.json, keeping the other states' keys.
+write_size() {
+  node - "$out/capture.json" "$1" "$2" <<'EOF'
+const fs = require('fs');
+const [file, state, size] = process.argv.slice(2);
+const states = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+states[state] = { size: size.split('x').map(Number) };
+fs.writeFileSync(file, JSON.stringify(states, null, 2) + '\n');
+EOF
+}
+
+# Each state is "<kind> <name> <size>", in pixels for a web state and in cells for a terminal one.
 states=()
 while IFS= read -r line || [ -n "$line" ]; do
   line=${line%$'\r'}
@@ -33,7 +59,8 @@ done < "$WEB_DIR/states.txt"
 for f in "$TUI_DIR"/*.txt; do
   [ -e "$f" ] || continue
   b=$(basename "$f" .txt)
-  states+=("tui $b")
+  size=$(tui_size "$b") || { echo "capture.sh: no declared size for grid $b in $TUI_SIZES" >&2; exit 1; }
+  states+=("tui $b $size")
 done
 
 if [ "$list" -eq 1 ]; then
@@ -86,7 +113,7 @@ for w in "${wanted[@]}"; do
         bash "$RENDER" --size "$size" "$tmp/$name.html" "$out" "$name" || rc=$?
       fi
     else
-      cp "$TUI_DIR/$name.txt" "$out/$name.txt" || rc=1
+      { cp "$TUI_DIR/$name.txt" "$out/$name.txt" && write_size "$name" "$size"; } || rc=1
     fi
     if [ "$rc" -ne 0 ]; then
       echo "capture.sh: state $name failed with exit code $rc" >&2

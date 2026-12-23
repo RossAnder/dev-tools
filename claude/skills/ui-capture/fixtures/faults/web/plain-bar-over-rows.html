@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bar over rows in the flow, with nothing pinning it</title>
+<script type="application/json" id="expected-geometry">[{"kind":"overlap","locator":"#bar | #first"}]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+#bar { margin: 0 0 -14px; background: #fff; }
+#rows p { margin: 0; }
+</style>
+</head>
+<body>
+<div id="bar">Recent runs</div>
+<div id="rows"><p id="first">Row one</p><p>Row two</p></div>
+</body>
+</html>

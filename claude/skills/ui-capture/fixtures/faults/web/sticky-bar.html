@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sticky bar over scrolled rows</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+#list { height: 120px; width: 320px; overflow: auto; border: 1px solid #888; }
+#bar { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #888; }
+#list p { margin: 0; }
+</style>
+</head>
+<body>
+<div id="list">
+<div id="bar">Recent runs</div>
+<p>Row one</p><p>Row two</p><p>Row three</p><p>Row four</p><p>Row five</p>
+<p>Row six</p><p>Row seven</p><p>Row eight</p><p>Row nine</p><p>Row ten</p>
+</div>
+<script>
+document.getElementById('list').scrollTop = 60;
+</script>
+</body>
+</html>

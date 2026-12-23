@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Label wholly inside a painted box</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+.chip { display: grid; width: 160px; }
+.chip > * { grid-area: 1 / 1; }
+#ground { height: 32px; background: #e7e4e0; }
+#label { place-self: center; }
+</style>
+</head>
+<body>
+<div class="chip"><i id="ground"></i><span id="label">Neutral</span></div>
+</body>
+</html>

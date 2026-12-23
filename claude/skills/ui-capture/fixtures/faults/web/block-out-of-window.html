@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Block running out of the window on the left, and an empty wrapper doing so unseen</title>
+<script type="application/json" id="expected-geometry">[{"kind":"offscreen","locator":"#block"}]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+#block { position: relative; left: -40px; width: 240px; }
+#wrapper { margin-left: -40px; padding-left: 40px; }
+</style>
+</head>
+<body>
+<div id="block"><p>Orders this month</p><p>Returns this month</p></div>
+<div id="wrapper">Orders this year</div>
+</body>
+</html>

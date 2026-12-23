@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Labels spilling 12 px out of a bordered box, one in a child and one in the box itself</title>
+<script type="application/json" id="expected-geometry">[{"kind":"overflow","locator":"#label"},{"kind":"overflow","locator":"#own"}]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+.box { box-sizing: content-box; margin-bottom: 16px; padding-left: 8px; border: 1px solid #888; white-space: nowrap; }
+.box p { margin: 0; }
+</style>
+</head>
+<body>
+<div class="box"><p id="label"><span>Quarterly revenue</span></p></div>
+<div class="box" id="own"><span>Quarterly revenue</span></div>
+<script>
+document.querySelectorAll('.box').forEach(function (box) {
+  var text = box.querySelector('span');
+  box.style.width = text.getBoundingClientRect().width - 12 + 'px';
+  text.replaceWith(text.textContent);
+});
+</script>
+</body>
+</html>

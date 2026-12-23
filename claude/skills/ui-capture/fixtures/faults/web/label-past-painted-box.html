@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Label running out of its painted box</title>
+<script type="application/json" id="expected-geometry">[{"kind":"overlap","locator":"#ground | #label"}]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+.chip { display: grid; width: 160px; }
+.chip > * { grid-area: 1 / 1; }
+#ground { width: 48px; height: 32px; background: #e7e4e0; }
+#label { place-self: center start; padding-left: 8px; }
+</style>
+</head>
+<body>
+<div class="chip"><i id="ground"></i><span id="label">Neutral series</span></div>
+</body>
+</html>
