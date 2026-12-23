@@ -91,3 +91,10 @@ last_used = "2026-12-14T13:43:10.940067023Z"
 
 [active.binding]
 branch = "main"
+
+[[active]]
+slug = "ui-design-path"
+last_used = "2026-12-23T15:42:17.472154873Z"
+
+[active.binding]
+branch = "main"

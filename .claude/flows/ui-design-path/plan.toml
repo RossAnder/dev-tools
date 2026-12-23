@@ -707,6 +707,15 @@ tasks = [
 provides = "tomlctl/src/plan/surface_round.rs"
 consumes = "emit, critique, next and page"
 
+[[approval]]
+commit = "3c03db4ebe672b49f7e6454ab0762bacd7d732e3"
+at = 2026-12-23T15:42:17Z
+brief_sha256 = "01909db42afb1015cb219d81e1e40efb396af37568a4075e179ae3fccb67918d"
+by = "user"
+review = "ran"
+reason = ""
+delta_waiver = "Approve, waive the delta"
+
 [[run]]
 step = "investigate"
 workflow = "plan-investigate"
