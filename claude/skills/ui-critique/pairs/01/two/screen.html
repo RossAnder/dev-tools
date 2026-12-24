@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sowing</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+body { padding: 26px 36px; position: relative; }
+h1 { font-size: 26px; font-weight: normal; margin-bottom: 14px; }
+.months { margin-left: 160px; width: 400px; display: grid; grid-template-columns: 53px 58px 57px 58px 57px 59px 58px; font-size: 14px; color: var(--faint); padding-bottom: 6px; }
+.year { border-top: 1px solid var(--ink); position: relative; }
+.today { position: absolute; left: 296px; top: 0; bottom: 0; width: 1px; background: var(--ink); }
+h2 { font-size: 14px; font-weight: normal; font-style: italic; color: var(--faint); padding-top: 14px; }
+.row { display: grid; grid-template-columns: 112px 48px 400px 88px; align-items: center; height: 32px; }
+.row b { font-weight: normal; font-size: 17px; }
+.row i { font-style: normal; font-size: 14px; color: var(--faint); }
+.row em { font-style: normal; text-align: right; }
+.SeasonBar { position: relative; height: 12px; }
+.SeasonBar span { position: absolute; top: 0; height: 12px; border-radius: 6px; background: var(--leaf); }
+.soon em { color: var(--red-ink); }
+.soon b { font-size: 21px; }
+.soon .SeasonBar span { background: var(--red-ink); }
+.later { color: var(--faint); }
+.later .SeasonBar span { background: var(--leaf-soft); }
+</style></head><body>
+<h1>Tuesday 14 April</h1>
+<div class="months"><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span></div>
+<div class="year">
+<div class="today"></div>
+<h2>Last days</h2>
+<div class="row soon"><b>Broad bean</b><i>5 cm</i><div class="SeasonBar"><span style="left:17px;width:130px"></span></div><em>20 April</em></div>
+<div class="row soon"><b>Leek</b><i>1 cm</i><div class="SeasonBar"><span style="left:53px;width:104px"></span></div><em>25 April</em></div>
+<h2>Any time now</h2>
+<div class="row"><b>Kale</b><i>1 cm</i><div class="SeasonBar"><span style="left:119px;width:143px"></span></div><em>20 June</em></div>
+<div class="row"><b>Carrot</b><i>1 cm</i><div class="SeasonBar"><span style="left:79px;width:221px"></span></div><em>10 July</em></div>
+<div class="row"><b>Beetroot</b><i>2 cm</i><div class="SeasonBar"><span style="left:111px;width:198px"></span></div><em>15 July</em></div>
+<div class="row"><b>Lettuce</b><i>1 cm</i><div class="SeasonBar"><span style="left:89px;width:309px"></span></div><em>31 August</em></div>
+<h2>Not yet</h2>
+<div class="row later"><b>Squash</b><i>3 cm</i><div class="SeasonBar"><span style="left:168px;width:57px"></span></div><em>31 May</em></div>
+<div class="row later"><b>Runner bean</b><i>5 cm</i><div class="SeasonBar"><span style="left:185px;width:96px"></span></div><em>30 June</em></div>
+</div>
+</body></html>

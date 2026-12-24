@@ -1,0 +1,18 @@
+job = "choose an allotment plot from the free ones"
+grade = "forming"
+states = [{ name = "plots-01", shows = "six free plots of thirty-two, one of them picked", size = "720x520", must_fit = true }]
+must_haves = [
+  { text = "every free plot is shown with its size", by = "user" },
+  { text = "you can tell which plots are near a tap", by = "user" },
+]
+passages = [
+  { name = "Character", text = "The hand-drawn plan pinned inside the shed door. It knows the ground and the people who dig it, and it is neat because someone cared." },
+  { name = "Rules", text = "1. A plot is called by its number everywhere.\n2. Blue is water." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| choose one of many by name or date | `PickList` | things chosen for where they are | show them where they are |
+| read the facts of the one picked | `FactLine` | comparing several | `PickList` |
+| take what was picked | `PrimaryButton` | a second action | `TextLink` |
+"""

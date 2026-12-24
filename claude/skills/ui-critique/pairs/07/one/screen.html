@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Drying</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+.date { color: var(--faint); }
+h1 { font-size: 38px; line-height: 1.15; letter-spacing: -1px; margin: 6px 0 6px; }
+.why { font-size: 17px; margin-bottom: 26px; }
+.DayStrip { position: relative; height: 236px; width: 648px; }
+.rain { position: absolute; bottom: 30px; width: 46px; background: var(--rain); border-radius: 3px 3px 0 0; }
+.spell { position: absolute; left: 162px; width: 270px; top: 0; bottom: 30px; background: var(--dry); color: var(--dry-ink); padding: 16px 18px; }
+.spell b { display: block; font-size: 22px; }
+.hours { position: absolute; left: 0; right: 0; bottom: 0; height: 30px; border-top: 1px solid var(--ink); display: grid; grid-template-columns: repeat(12, 54px); padding-top: 7px; font-size: 14px; color: var(--faint); }
+</style></head><body>
+<p class="date">Thursday, 07:30</p>
+<h1>Out at 10, in by 15.</h1>
+<p class="why">Five dry hours with a good wind. The rain is back at 15:00.</p>
+<div class="DayStrip">
+<div class="rain" style="left:0;height:96px"></div>
+<div class="rain" style="left:54px;height:70px"></div>
+<div class="rain" style="left:108px;height:22px"></div>
+<div class="spell"><b>Dry</b>14 to 17 degrees<br>wind 18 km/h</div>
+<div class="rain" style="left:432px;height:48px"></div>
+<div class="rain" style="left:486px;height:118px"></div>
+<div class="rain" style="left:540px;height:150px"></div>
+<div class="rain" style="left:594px;height:90px"></div>
+<div class="hours"><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span></div>
+</div>
+</body></html>

@@ -29,9 +29,12 @@ scripts/** text eol=lf
 # Skill scripts run the same way on Linux once a skill dir is linked there, and
 # so do skill fixtures: a fixture capture.sh is executed, and a CRLF text grid
 # would skew the column widths a capture judge measures. `text=auto` keeps a
-# binary fixture, such as a reference PNG, unconverted.
+# binary fixture, such as a reference PNG, unconverted. A skill's test pairs hold
+# the same mix: a script that draws them, the sources it draws from, and the
+# stored captures, text grids and PNGs among them.
 claude/skills/*/scripts/** text eol=lf
 claude/skills/*/fixtures/** text=auto eol=lf
+claude/skills/*/pairs/** text=auto eol=lf
 # The migrate fixtures are stores with .sha256 sidecars, a digest of their exact
 # bytes, so a CRLF checkout would leave each fixture disagreeing with its own
 # sidecar. The migrate test folds CRLF before laying a fixture, so this keeps

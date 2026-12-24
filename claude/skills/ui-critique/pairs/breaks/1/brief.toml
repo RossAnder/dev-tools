@@ -1,0 +1,14 @@
+job = "show the warden that the car may stand here"
+grade = "settled"
+states = [{ name = "permit-01", shows = "a visitor's permit with a long street name", size = "420x300", must_fit = true }]
+must_haves = [{ text = "the last day of the permit is shown", by = "user" }]
+passages = [
+  { name = "Character", text = "A paper permit behind a windscreen. Read through glass, from a step away, by someone who has forty more to read." },
+  { name = "Rules", text = "1. The number plate is the largest thing on the permit." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| prove a right to be somewhere | `Permit` | a receipt | `Slip` |
+| say which kind it is | `KindLabel` | a warning | `Notice` |
+"""

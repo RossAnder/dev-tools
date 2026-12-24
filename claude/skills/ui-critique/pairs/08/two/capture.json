@@ -1,0 +1,14 @@
+{
+  "plots-01": {
+    "size": [
+      720,
+      520
+    ],
+    "content": [
+      720,
+      520
+    ],
+    "must_fit": true,
+    "probe": "web-1"
+  }
+}

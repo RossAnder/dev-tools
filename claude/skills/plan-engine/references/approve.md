@@ -74,10 +74,10 @@ Then read `review_delta` from the same output. A non-empty one is never a blocke
 
 ### 2. Scan for secrets
 
-Notes, the brief and the design files are committed to a public repo. Before the gate, scan the plan's half of the flow:
+Notes, the brief and the design files are committed to a public repo. Before the gate, scan the plan's half of the flow, and with it the files a design session wrote for this plan, which step 4 commits; with no design session, the folder alone:
 
 ```bash
-grep -rnE 'BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20}|github_pat_|sk-ant-|AKIA[0-9A-Z]{16}|C:[\\/]Users[\\/]' docs/flows/<slug>/
+grep -rnE 'BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20}|github_pat_|sk-ant-|AKIA[0-9A-Z]{16}|C:[\\/]Users[\\/]' docs/flows/<slug>/ <each design file the first commit takes>
 ```
 
 `grep` exits 1 and prints nothing when the scan is clean. Keep every hit for the gate. Do not redact on your own: the user decides at the gate whether a hit is a secret, a home path worth removing, or harmless.
@@ -142,7 +142,7 @@ Once every move is made, start this step again from step 1, without asking again
 tomlctl flow tracking --get mode
 ```
 
-When it prints `local`, this clone keeps its flow and tomlctl stores as ignored files, by the user's choice at Open: commit nothing in this step and go to step 5. `plan approve` does not count an ignored plan file there, and its stamp names the code base the plan was approved against. A plan file `git status` still lists as modified or untracked is a path the local exclude block does not cover; show it to the user and stop rather than commit it. Ask no tracking question here: it belongs to plan Open, which sets the mode.
+When it prints `local`, this clone keeps its flow and tomlctl stores as ignored files, by the user's choice at Open: commit nothing in this step and go to step 5. `plan approve` does not count an ignored plan file there, and its stamp names the code base the plan was approved against. A plan file `git status` still lists as modified or untracked is a path the local exclude block does not cover; show it to the user and stop rather than commit it. The files a design session wrote for this plan are ordinary project files and not among those: leave them uncommitted, and name them in step 7's close as the user's to commit before `/implement`, which would stop on them. Ask no tracking question here: it belongs to plan Open, which sets the mode.
 
 Otherwise, `tracked` or `unset`, commit the plan. Before staging, check the shared files the second commit will carry. `.claude/active-flow.toml` is always one. `.claude/backlog.toml` is one when planning wrote to it, such as an item closed on proof at Open or work moved to the backlog, or when some task has `closes`; this prints nothing when none does:
 
@@ -160,9 +160,15 @@ A modified backlog store may hold only this planning's own writes: read `git dif
 
 When the diff also moves `schema_version` from 1 to 2, this planning's first backlog write converted the store, and the conversion is its own write too. It renames keys and kinds on every row, and may add an old kind as a tag, as [`backlog add`](../../tomlctl/references/backlog.md#backlog-add) describes; those changes alone never stop this step. Judge only the items that changed in any other way, such as a new status or wording. In step 7's close, tell the user how many items were converted and where the backup is, as the `converted` key of the write that converted the store gave it.
 
-Any other modification is an edit this plan did not make, and the second commit would sweep it in. Name those edits to the user and offer two options before committing anything: the user commits or stashes those edits themselves and this step runs again, or stop. Never stage edits this engine did not make into either commit, and never offer to include them.
+The first commit also carries the files a design session wrote for this plan ([write-and-prove.md, section 1](write-and-prove.md#1-design)): `.claude/design.toml`, the design document it names, and whatever else the `design-language` skill handed back. They count only when they changed for this plan; with no design session, skip them. Check them the same way, and read their `git diff`, or the whole file when it is new. What the session wrote with the user is this plan's own:
 
-List what the first commit holds:
+```bash
+git status --short -- .claude/design.toml <design document> <each other file handed back>
+```
+
+Any other modification, in the shared files or these, is an edit this plan did not make, and one of the two commits would sweep it in. Name those edits to the user and offer two options before committing anything: the user commits or stashes those edits themselves and this step runs again, or stop. Never stage edits this engine did not make into either commit, and never offer to include them.
+
+List what the first commit holds, beside the design files that changed for this plan:
 
 ```bash
 git status --porcelain --untracked-files=all -- docs/flows/<slug>/ .claude/flows/<slug>/
@@ -171,10 +177,10 @@ git status --porcelain --untracked-files=all -- docs/flows/<slug>/ .claude/flows
 When the mode read `tracked`, Open's ignored-path check already ran, so nothing in the list should be ignored; a `git add` that still refuses a path as ignored means an ignore rule changed since, so show the refusal to the user and stop. When it read `unset`, check that no path you are about to stage is ignored:
 
 ```bash
-git check-ignore <every path from the list>
+git check-ignore <every path from the list, and each design file>
 ```
 
-Notes are tracked by default, so the commit holds every path under `docs/flows/<slug>/` that `git status` lists, `notes/` included, and every path under `.claude/flows/<slug>/`, except any path `git check-ignore` printed. Stage each by name, never `git add -A` or `git add .`, and never `git add -f`. State the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the commit message, and invoke it for the message and commit.
+Notes are tracked by default, so the commit holds every path under `docs/flows/<slug>/` that `git status` lists, `notes/` included, every path under `.claude/flows/<slug>/`, and each of those design files, except any path `git check-ignore` printed. Stage each by name, never `git add -A` or `git add .`, and never `git add -f`. State the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the commit message, and invoke it for the message and commit.
 
 ### 5. Stamp the approval
 
@@ -235,4 +241,4 @@ State the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-con
 
 ### 7. Report
 
-End with a short close by the `dialogue` skill's Reports section: the plan is approved, what runs first and that `/implement <slug>` starts it, and anything the user must do before then, such as committing an ignore-file edit Open named. Give the approved commit as a trailing reference; in a `local` clone, say that the plan's records stayed local and no flow file was committed. Name a promoted backlog item only where the user would not expect it, and always one that went stale before the plan closed it, since the plan was counting on it. Name each item Open closed on proof, with its proof in a few words, and each milestone that went to the backlog.
+End with a short close by the `dialogue` skill's Reports section: the plan is approved, what runs first and that `/implement <slug>` starts it, and anything the user must do before then, such as committing an ignore-file edit Open named. Give the approved commit as a trailing reference; in a `local` clone, say that the plan's records stayed local and no flow file was committed, and name each design file still to be committed. Name a promoted backlog item only where the user would not expect it, and always one that went stale before the plan closed it, since the plan was counting on it. Name each item Open closed on proof, with its proof in a few words, and each milestone that went to the backlog.

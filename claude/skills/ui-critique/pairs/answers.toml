@@ -1,0 +1,110 @@
+# The answers to the pairs, one entry each. Those marked `by = "drafter"` are what the pairs were
+# drawn for, and stand only until the user has answered.
+
+[[answer]]
+pair = "01"
+better = "two"
+dull = ["one"]
+wrong_part = []
+by = "drafter"
+at = 2026-12-24
+
+[[answer]]
+pair = "02"
+better = "one"
+dull = []
+wrong_part = ["two"]
+by = "drafter"
+at = 2026-12-24
+
+[[answer]]
+pair = "03"
+better = "one"
+dull = ["two"]
+wrong_part = []
+by = "drafter"
+at = 2026-12-24
+
+[[answer]]
+pair = "04"
+better = "two"
+dull = []
+wrong_part = []
+by = "drafter"
+at = 2026-12-24
+
+[[answer]]
+pair = "05"
+better = "one"
+dull = []
+wrong_part = ["two"]
+by = "drafter"
+at = 2026-12-24
+
+[[answer]]
+pair = "06"
+better = "none"
+dull = []
+wrong_part = []
+by = "drafter"
+at = 2026-12-24
+
+[[answer]]
+pair = "07"
+better = "one"
+dull = ["two"]
+wrong_part = []
+by = "drafter"
+at = 2026-12-24
+
+[[answer]]
+pair = "08"
+better = "two"
+dull = []
+wrong_part = ["one"]
+by = "drafter"
+at = 2026-12-24
+
+[[answer]]
+pair = "09"
+better = "none"
+dull = []
+wrong_part = []
+by = "drafter"
+at = 2026-12-24
+
+[[answer]]
+pair = "10"
+better = "two"
+dull = []
+wrong_part = ["one"]
+by = "drafter"
+at = 2026-12-24
+
+[[answer]]
+pair = "11"
+better = "two"
+dull = ["one"]
+wrong_part = []
+by = "drafter"
+at = 2026-12-24
+
+[[answer]]
+pair = "12"
+better = "one"
+dull = []
+wrong_part = []
+by = "drafter"
+at = 2026-12-24
+
+[[break]]
+pair = "breaks/1"
+broken = "two"
+
+[[break]]
+pair = "breaks/2"
+broken = "one"
+
+[[break]]
+pair = "breaks/3"
+broken = "two"

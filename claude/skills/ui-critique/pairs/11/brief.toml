@@ -1,0 +1,18 @@
+job = "know when to tip the coffee beans out of the roaster"
+grade = "forming"
+states = [{ name = "roast-01", shows = "a batch nearly eight minutes in, before the first crack", size = "640x440", must_fit = true }]
+must_haves = [
+  { text = "the time gone and the bean temperature can be read from across the room", by = "user" },
+  { text = "it says when the batch should come out", by = "user" },
+]
+passages = [
+  { name = "Character", text = "The roaster's own log, being written while the drum turns. Heat is the subject. It is watched from two steps away with both hands busy." },
+  { name = "Rules", text = "1. The ember colour is heat, and nothing else.\n2. Times are minutes and seconds from the start of the batch." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| read one figure now | `ReadingTile` | more than six figures | leave some out |
+| follow the heat of a batch | `RoastCurve` | batches already done | `BatchRow` |
+| see how far along something is | `ProgressLine` | an end nobody knows | say so in words |
+"""

@@ -1,0 +1,14 @@
+{
+  "batteries-01": {
+    "size": [
+      560,
+      420
+    ],
+    "content": [
+      560,
+      420
+    ],
+    "must_fit": true,
+    "probe": "qml-1"
+  }
+}

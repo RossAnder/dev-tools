@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sharing</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+.option { grid-template-columns: 1fr 44px; }
+.ChoiceList .option { grid-template-columns: 36px 1fr; }
+.mark { width: 20px; height: 20px; border-radius: 10px; border: 2px solid var(--off); }
+.on .mark { border: 6px solid var(--accent); }
+</style></head><body>
+<h1>Lake week</h1>
+<p class="now">People with the link can see it.</p>
+<div class="ChoiceList">
+<div class="option"><span class="mark"></span><p>Only me<small>Nobody else can open it</small></p></div>
+<div class="option on"><span class="mark"></span><p>People with the link<small>They need no account</small></p></div>
+<div class="option"><span class="mark"></span><p>Everyone<small>It is on your public page</small></p></div>
+</div>
+<div class="option"><p>Let them save the photographs<small>In full size</small></p><span class="Switch on"><i></i></span></div>
+<div class="CopyField"><span>prints.example/lake-week</span><b>Copy</b></div>
+</body></html>

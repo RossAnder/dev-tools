@@ -1,0 +1,19 @@
+job = "see what you owe for water and by when, and pay it"
+grade = "forming"
+states = [{ name = "bill-01", shows = "a quarter's bill, not yet paid", size = "640x500", must_fit = true }]
+must_haves = [
+  { text = "the amount and the last day to pay stand on the page", by = "user" },
+  { text = "how much water was used, beside the quarter before", by = "drafter" },
+]
+passages = [
+  { name = "Character", text = "A good letter from the water company. Short, courteous and exact, in the colours of the river it comes from. It sells nothing." },
+  { name = "Rules", text = "1. A panel holds one primary button at most.\n2. An amount of money is always written with its pence." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| know what is owed | `AmountDue` | an amount already paid | `ReceiptLine` |
+| follow how a sum was made | `SumLines` | more than eight lines | `StatementTable` |
+| see one quantity beside an earlier one | `UsageBar` | money | `SumLines` |
+| pay | `PrimaryButton` | a second action | `TextLink` |
+"""

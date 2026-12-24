@@ -1,0 +1,15 @@
+job = "say who may see an album"
+grade = "settled"
+states = [{ name = "sharing-01", shows = "an album that people with the link may see", size = "520x470", must_fit = true }]
+must_haves = [{ text = "it says in words who can see the album now", by = "user" }]
+passages = [
+  { name = "Character", text = "A shoebox of prints, handed over the table. Warm and quiet, with the photographs louder than the page. It speaks of people and never of permissions." },
+  { name = "Rules", text = "1. The accent marks the present choice.\n2. A choice takes effect at once and needs no save button." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| turn one thing on or off by itself | `Switch` | choices that rule each other out | `ChoiceList` |
+| choose exactly one, each with a line of explanation | `ChoiceList` | things that can hold together | `Switch` |
+| copy something to send on | `CopyField` | text the reader changes | `TextField` |
+"""

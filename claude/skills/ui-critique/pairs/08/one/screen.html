@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Plots</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+.PickList { border: 1px solid var(--edge); border-radius: 8px; background: var(--free); }
+.item { display: grid; grid-template-columns: 34px 90px 80px 150px 1fr; align-items: center; height: 54px; padding: 0 16px; border-top: 1px solid var(--edge); }
+.item:first-child { border-top: 0; }
+.item b { font-size: 17px; }
+.mark { width: 16px; height: 16px; border-radius: 8px; border: 2px solid var(--edge); }
+.on { background: var(--leaf-soft); }
+.on .mark { border: 5px solid var(--leaf); }
+</style></head><body>
+<header><h1>Free plots</h1><p>6 of 32</p></header>
+<div class="PickList">
+<div class="item"><span class="mark"></span><b>Plot 3</b><span>90 m²</span><span>Shade until noon</span><span>30 steps from a tap</span></div>
+<div class="item"><span class="mark"></span><b>Plot 9</b><span>90 m²</span><span>Sun all day</span><span>Beside a tap</span></div>
+<div class="item"><span class="mark"></span><b>Plot 14</b><span>90 m²</span><span>Sun all day</span><span>30 steps from a tap</span></div>
+<div class="item on"><span class="mark"></span><b>Plot 20</b><span>120 m²</span><span>Sun all day</span><span>Beside a tap</span></div>
+<div class="item"><span class="mark"></span><b>Plot 23</b><span>120 m²</span><span>Sun all day</span><span>45 steps from a tap</span></div>
+<div class="item"><span class="mark"></span><b>Plot 32</b><span>120 m²</span><span>Sun all day</span><span>60 steps from a tap</span></div>
+</div>
+<div class="pick"><p class="FactLine"><b>Plot 20</b><span>120 m², sun all day, beside a tap</span></p><button class="PrimaryButton">Ask for plot 20</button></div>
+</body></html>

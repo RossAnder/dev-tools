@@ -1,0 +1,15 @@
+:root {
+  --sheet: #fbfaf7; --ink: #23303a; --faint: #71808b; --rule: #d5dadd; --tint: #f0f1ed; --stamp: #8a2f4f;
+  --body: "Liberation Sans", Arial, sans-serif; --title: Georgia, "Liberation Serif", serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--sheet); color: var(--ink); font: 15px/1.4 var(--body); width: 600px; height: 440px; padding: 30px 32px; }
+h1 { font: 26px/1.2 var(--title); }
+.sub { color: var(--faint); margin: 4px 0 18px; }
+.LoanRow { display: grid; grid-template-columns: 1fr 120px 60px; align-items: center; height: 70px; }
+.LoanRow h2 { font: 19px/1.25 var(--title); }
+.LoanRow small { font-size: 14px; color: var(--faint); }
+.due b { display: block; font-size: 17px; }
+.due small { color: var(--faint); }
+.first .due b, .first .due small { color: var(--stamp); }
+.RenewLink { color: var(--ink); text-align: right; text-decoration: underline; }

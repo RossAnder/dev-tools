@@ -1,0 +1,14 @@
+{
+  "permit-01": {
+    "size": [
+      420,
+      300
+    ],
+    "content": [
+      420,
+      300
+    ],
+    "must_fit": true,
+    "probe": "web-1"
+  }
+}

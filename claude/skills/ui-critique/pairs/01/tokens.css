@@ -1,0 +1,7 @@
+:root {
+  --paper: #f6f1e4; --ink: #2f2c25; --faint: #857d6b; --line: #d9d0ba;
+  --leaf: #6f8a4e; --leaf-soft: #c3cfa9; --red-ink: #b4402b;
+  --body: Georgia, "Liberation Serif", serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 16px/1.4 var(--body); width: 720px; height: 520px; }

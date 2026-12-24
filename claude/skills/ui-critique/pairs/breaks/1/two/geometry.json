@@ -1,0 +1,9 @@
+{
+  "permit-01": [
+    {
+      "kind": "overflow",
+      "locator": "body > div.Permit > div.KindLabel:nth-child(2) > span",
+      "detail": "text [65,126 164x14] spills 12px past the right edge of body > div.Permit > div.KindLabel:nth-child(2)"
+    }
+  ]
+}

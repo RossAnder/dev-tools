@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Trains</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+.NextTrain { height: 362px; padding: 28px 36px; display: grid; grid-template-columns: 1fr 200px; }
+.NextTrain small { font-size: 16px; color: var(--soft); }
+h1 { font-size: 74px; line-height: .98; letter-spacing: -3px; margin: 14px 0 22px; }
+.in { font-size: 26px; }
+.leaves { text-align: right; }
+.leaves b { display: block; font-size: 190px; line-height: 1.12; letter-spacing: -8px; padding-right: 8px; }
+.leaves span { font-size: 20px; color: var(--soft); }
+.PlatformTile { display: inline-block; font-size: 18px; padding: 6px 14px; margin-top: 20px; }
+.next { display: grid; grid-template-columns: repeat(4, 1fr); height: 138px; background: var(--blue-deep); padding: 24px 36px; column-gap: 16px; }
+.next p { font-size: 14px; color: var(--soft); }
+.next strong { display: block; font-size: 16px; color: var(--white); margin: 3px 0; }
+.next .late { color: var(--yellow); }
+</style></head><body>
+<section class="NextTrain">
+<div><small>Next from Hollin Road, 08:01</small><h1>Marsh<br>End</h1><p class="in">Leaves at 08:04</p><span class="PlatformTile">Platform 3</span></div>
+<div class="leaves"><b>3</b><span>minutes</span></div>
+</section>
+<section class="next">
+<p>08:07<strong>Carrow</strong>Platform 1</p>
+<p><span class="late">08:16, was 08:11</span><strong>Tessel Bay</strong>Platform 4</p>
+<p>08:15<strong>Upper Linn</strong>Platform 2</p>
+<p>08:19<strong>Marsh End</strong>Platform 3</p>
+</section>
+</body></html>

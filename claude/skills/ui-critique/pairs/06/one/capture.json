@@ -1,0 +1,14 @@
+{
+  "loans-01": {
+    "size": [
+      600,
+      440
+    ],
+    "content": [
+      600,
+      440
+    ],
+    "must_fit": true,
+    "probe": "web-1"
+  }
+}

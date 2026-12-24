@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Trains</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+header { height: 60px; padding: 0 36px; display: flex; justify-content: space-between; align-items: center; background: var(--blue-deep); font-size: 20px; }
+.DepartureRow { height: 88px; padding-left: 36px; display: grid; grid-template-columns: 116px 1fr 88px; align-items: center; border-bottom: 1px solid var(--blue-line); }
+.DepartureRow:last-child { border-bottom: 0; }
+.time { font-size: 28px; }
+.place { font-size: 38px; font-weight: bold; letter-spacing: -1px; }
+.place small { font-size: 17px; font-weight: normal; letter-spacing: 0; color: var(--yellow); margin-left: 12px; }
+.PlatformTile { height: 88px; line-height: 86px; font-size: 52px; }
+.DepartureRow + .DepartureRow .PlatformTile { border-top: 1px solid var(--blue); }
+</style></head><body>
+<header><span>Hollin Road</span><span>08:01</span></header>
+<main>
+<div class="DepartureRow"><span class="time">08:04</span><span class="place">Marsh End</span><span class="PlatformTile">3</span></div>
+<div class="DepartureRow"><span class="time">08:07</span><span class="place">Carrow</span><span class="PlatformTile">1</span></div>
+<div class="DepartureRow"><span class="time">08:11</span><span class="place">Tessel Bay<small>late, leaves 08:16</small></span><span class="PlatformTile">4</span></div>
+<div class="DepartureRow"><span class="time">08:15</span><span class="place">Upper Linn</span><span class="PlatformTile">2</span></div>
+<div class="DepartureRow"><span class="time">08:19</span><span class="place">Marsh End</span><span class="PlatformTile">3</span></div>
+</main>
+</body></html>

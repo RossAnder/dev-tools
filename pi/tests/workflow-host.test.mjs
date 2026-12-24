@@ -23,7 +23,7 @@ const host = (respond) => {
 }
 
 test('every saved workflow is found by name', () => {
-  for (const name of ['implement-milestone', 'implement-visual', 'plan-investigate', 'plan-prove', 'plan-review', 'review-pipeline']) {
+  for (const name of ['implement-milestone', 'implement-visual', 'plan-investigate', 'plan-prove', 'plan-review', 'review-pipeline', 'ui-directions', 'ui-judge']) {
     assert.ok(findWorkflow(name, tmpdir()), name)
   }
   assert.equal(findWorkflow('../agents/x', tmpdir()), undefined)

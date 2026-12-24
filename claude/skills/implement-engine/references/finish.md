@@ -24,6 +24,8 @@ tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where milest
 
 Run this when the gate has passed, when the user accepted its last round (a `[[gate_accept]]` row of kind `accept` for the milestone and that round, by [gate-fix.md](gate-fix.md), "Past the last round"; a `base` row alone never counts), or when the milestone has no gate, and, for a milestone with `ui_states`, once its visual pass has passed or the user accepted the failure of its last pass, pass 3, by [visual.md](visual.md), section "Accepting a failed last round". An accepted round is a `[[visual_accept]]` row of the plan store for the milestone and that round; the commit proceeds on the record, and the report records it as a `gate` entry ([report.md](report.md)). A visual round that failed without an acceptance reaches the report with no commit.
 
+A milestone with surfaces commits when `tomlctl plan next --slug <slug>` names `commit` for it, which it does once the user's finished look has landed, a blocker they landed with included. Before you stage anything, write the patterns they accepted into the design document, by [finished-look.md](finished-look.md), "New patterns, before the commit".
+
 **Stage exactly the milestone's work.** The list holds every changed path, deletions included, that an entry in the `files` of a row of the milestone owns, wherever it lives, under the flow's own directories too; a folder entry owns every file beneath it. Read the whole result once before staging:
 
 ```bash
@@ -45,7 +47,7 @@ git --literal-pathspecs add --pathspec-from-file=- < <scratch>/implement-<id>-wo
 git --literal-pathspecs commit -m "<message>" --pathspec-from-file=- < <scratch>/implement-<id>-work-paths.txt
 ```
 
-Remove an `untracked_by_folder` path you leave out from both files with the Edit tool before the `git add`. Never `git add -A`, `git add .` or `commit -a`. A deleted file in the stage list is staged as a deletion by the same `git add`, and `--literal-pathspecs` keeps a path holding `[`, `*` or `?` from matching as a glob.
+Remove an `untracked_by_folder` path you leave out from both files with the Edit tool before the `git add`. When an accepted pattern was written, add to both files, one line each, the paths the `design-language` skill said it changed, the design document among them: no row owns them, so the verb never lists them, and the pattern belongs in the same commit as the screen that brought it. Leave out one the repository ignores, and say so in the report. Never `git add -A`, `git add .` or `commit -a`. A deleted file in the stage list is staged as a deletion by the same `git add`, and `--literal-pathspecs` keeps a path holding `[`, `*` or `?` from matching as a glob.
 
 **The message** comes from the `commit-conventions` skill, applied to the staged tree. Draft it there; never write one directly. Every time this engine invokes that skill for a commit, this one and each other the engine makes, state the line `ENGINE-AUTOCOMMIT: implement` in the context you hand it, never in the message: the skill reads it there as an engine commit and offers no split. Its body is drafted from what the milestone's attempts record, never from the staged diff and memory alone. Read it once before drafting:
 
@@ -145,7 +147,7 @@ Once this milestone is committed, take the first that applies:
 6. **The schedule reports every milestone `done`, `empty` or `dropped`**: the flow's last has landed and the close offer ran, so end the invocation.
 7. **Otherwise** go to run-milestone step 2. Its schedule decides whether anything runs, so a parked row does not stop the engine by itself, and a question it raises is held for the debrief while another milestone can run ([run-milestone.md](run-milestone.md), "Parked milestones").
 
-Every end is with the report below. A milestone that was not committed ends the invocation the same way: the stop rule of [replan.md](replan.md), "Relaunch or stop", a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed its last pass, pass 3, without the user's acceptance, or could not run ([visual.md](visual.md)), reach here without a commit. A visual pass whose last pass, pass 3, the user accepted committed, and goes on like any committed milestone.
+Every end is with the report below. A milestone that was not committed ends the invocation the same way: the stop rule of [replan.md](replan.md), "Relaunch or stop", a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed its last pass, pass 3, without the user's acceptance, or could not run ([visual.md](visual.md)), and a finished look the user put off or that had no capture to show ([finished-look.md](finished-look.md)), reach here without a commit. A visual pass whose last pass, pass 3, the user accepted committed, and goes on like any committed milestone.
 
 ## 11. The `needs_human` report
 

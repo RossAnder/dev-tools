@@ -1,0 +1,7 @@
+* { box-sizing: border-box; margin: 0; }
+body { background: #f3efe9; color: #33291f; font: 16px/1.4 "Liberation Sans", Arial, sans-serif; width: 440px; height: 400px; padding: 26px 28px; }
+h1 { font-size: 22px; line-height: 30px; }
+.ArrivalLine { line-height: 24px; color: #7d6d5c; margin-bottom: 14px; }
+.ListCard { background: #fff; border: 1px solid #ddd2c4; border-radius: 10px; overflow: hidden; }
+.ListCard p { display: flex; justify-content: space-between; height: 42px; line-height: 42px; padding: 0 18px; border-top: 1px solid #ece4d9; }
+.ListCard p:first-child { border-top: 0; }

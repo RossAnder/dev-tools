@@ -1,0 +1,14 @@
+{
+  "morning-01": {
+    "size": [
+      560,
+      480
+    ],
+    "content": [
+      560,
+      480
+    ],
+    "must_fit": true,
+    "probe": "web-1"
+  }
+}

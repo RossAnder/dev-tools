@@ -1,0 +1,14 @@
+{
+  "bell-01": {
+    "size": [
+      400,
+      320
+    ],
+    "content": [
+      400,
+      320
+    ],
+    "must_fit": true,
+    "probe": "web-1"
+  }
+}

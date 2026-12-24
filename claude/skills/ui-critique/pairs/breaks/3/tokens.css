@@ -1,0 +1,8 @@
+* { box-sizing: border-box; margin: 0; }
+body { background: #f7f6f1; color: #26343b; font: 16px/1.4 "Liberation Sans", Arial, sans-serif; width: 400px; height: 320px; padding: 30px 32px; }
+.next { color: #6d7b82; }
+h1 { font-size: 34px; line-height: 1.2; letter-spacing: -.5px; margin-bottom: 18px; }
+.BellButton { display: block; position: relative; width: 336px; height: 58px; border: 0; border-radius: 8px; background: #2d5f73; color: #fff; font: bold 18px "Liberation Sans", Arial, sans-serif; text-align: left; }
+.BellButton svg { position: absolute; left: 18px; top: 17px; width: 24px; height: 24px; }
+.WaitingLine { margin-top: 24px; border-top: 1px solid #d9dcd6; padding-top: 14px; }
+.WaitingLine span { display: block; color: #6d7b82; }

@@ -90,18 +90,18 @@ Then Edit `docs/flows/<slug>/brief.md`, which `plan open` wrote as a skeleton. F
 
 When Design settles on paths this lookup did not cover, run it again over those before Write.
 
-**Capture config.** When the repo has no `.claude/ui-capture.toml`, ask the user once, through `AskUserQuestion`, whether the project has a UI to capture: a web page, a QML or Quickshell window, or a terminal UI. Without the config the visual pass has nothing to run and no store check notices a UI milestone, so the answer has to be on record before Design cuts milestones. Put first the answer the repo suggests, yes when it holds web, QML or terminal-UI sources and no otherwise. Record the question before asking it, as Surface records an item (section 5), with `decision` opening `UI to capture:` so later steps find it in `tomlctl plan view --slug <slug> --for human`:
+**Capture command.** Read `command` in `.claude/ui-capture.toml`. When it names one, ask nothing: that is the answer. The file alone is not, since it may declare only `paths` or `controls`. With no file, or one without `command`, ask the user once, through `AskUserQuestion`, whether the project has a UI to capture: a web page, a QML or Quickshell window, or a terminal UI. Without the command no screen can be drawn, captured or judged, so the answer has to be on record before Design cuts milestones. Put first the answer the repo suggests, yes when it holds web, QML or terminal-UI sources and no otherwise. Record the question before asking it, as Surface records an item (section 5), with `decision` opening `UI to capture:` so later steps find it in `tomlctl plan view --slug <slug> --for human`:
 
 ```toml
 [[record]]
-decision = "UI to capture: <yes, the project has a UI; the first UI milestone declares .claude/ui-capture.toml | no, the project has no UI to capture>"
-why = "the repo has no .claude/ui-capture.toml, so the visual pass and plan check cannot see a UI milestone without this answer"
+decision = "UI to capture: <yes, the project has a UI; the first milestone sets up its capture command when the plan holds a UI milestone | no, the project has no UI to capture>"
+why = "the repo declares no capture command, so no screen can be drawn or judged, and Design needs this answer to cut the milestones"
 provenance = "agent-assumed"
 door = "two-way"
 class = "ux"
 binds = ["docs/flows/<slug>/brief.md"]
 evidence = "<the UI sources found, or that none were>"
-if_false = "<a UI milestone goes unjudged, or a project without a UI is asked for capture states>"
+if_false = "<a UI milestone goes unjudged, or a project without a UI is given a capture command to build>"
 surfaced = true
 ```
 
@@ -109,7 +109,7 @@ surfaced = true
 tomlctl plan decide --slug <slug> --ndjson <scratch>/capture-config.toml --new
 ```
 
-Apply the answer with a row naming the printed id, by Surface's answer table. A yes leads the config row of [ui-layout.md, section 5](ui-layout.md#5-declare-the-states-the-controls-and-the-look-entries) in the first milestone judged UI, and ui-layout reads this decision rather than asking again. A repo that already has the config is not asked: the config is the answer.
+Apply the answer with a row naming the printed id, by Surface's answer table. On a yes, and only when the plan turns out to hold a UI milestone, the first milestone sets the command up and the UI milestones wait for it, by [ui-directions.md, section 3](ui-directions.md#3-the-capture-command), which reads this decision rather than asking again. A milestone whose store row already holds `ui_states` declares its config by [ui-layout.md, section 5](ui-layout.md#5-declare-the-states-the-controls-and-the-look-entries) instead.
 
 ## 2. Investigate
 
@@ -316,7 +316,7 @@ tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
 
 Record the relaunch on the open row when it notifies, with `plan run finish --slug <slug> --step investigate --run-id <new runId> --outcome <outcome>`, then recompute the pending lenses from `notes/` as in section 2. An agent the relaunch reran meets its own earlier note and returns `no-note`; its note on disk still counts as done when it opens `Verdict:`.
 
-**Never abandon or relaunch an `implement:`, `reproduce:`, `duplicates:`, `visual:` or `checkpoint:` run**: those belong to `/implement`. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, leaving it running as the recommended option, never abandoned silently.
+**Never abandon or relaunch an `implement:`, `reproduce:`, `duplicates:`, `visual:`, `before:<id>` or `checkpoint:<id>` run**: those belong to `/implement`. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, leaving it running as the recommended option, never abandoned silently.
 
 **Otherwise abandon**, which is the only path for a `challenge` run and for any other run from another session:
 

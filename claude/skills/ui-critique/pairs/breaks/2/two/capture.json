@@ -1,0 +1,14 @@
+{
+  "order-01": {
+    "size": [
+      440,
+      400
+    ],
+    "content": [
+      440,
+      400
+    ],
+    "must_fit": true,
+    "probe": "web-1"
+  }
+}

@@ -1,0 +1,14 @@
+job = "check what the grocer is bringing before the van leaves"
+grade = "settled"
+states = [{ name = "order-01", shows = "an order of six things", size = "440x400", must_fit = true }]
+must_haves = [{ text = "the hour of delivery is shown", by = "user" }]
+passages = [
+  { name = "Character", text = "A shopping list in a steady hand, with the prices pencilled beside it." },
+  { name = "Rules", text = "1. Prices stand in one column, aligned on the right." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| go down a short list and check it | `ListCard` | more than twelve lines | `OrderPage` |
+| know when it comes | `ArrivalLine` | a past delivery | `Slip` |
+"""

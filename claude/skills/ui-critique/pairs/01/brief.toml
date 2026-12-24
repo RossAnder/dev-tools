@@ -1,0 +1,18 @@
+job = "decide what to sow this week"
+grade = "forming"
+states = [{ name = "sowing-01", shows = "eight packets of seed in the middle of April", size = "720x520", must_fit = true }]
+must_haves = [
+  { text = "every packet says when its sowing time ends", by = "user" },
+  { text = "how deep to sow is there without opening anything", by = "drafter" },
+]
+passages = [
+  { name = "Character", text = "A gardener's notebook, kept on the potting bench. It knows what day it is. It is plain about what is late, and it never cheers you on." },
+  { name = "Rules", text = "1. Red ink is for what runs out soon, and for nothing else.\n2. A date is written as a day and a month, never as a number of days." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| look up a fact about one of many things | `SeedTable` | more than forty packets | a search |
+| see when something can be done in the year | `SeasonBar` | a single date | write the date |
+| open one packet | `PacketCard` | more than three packets | `SeedTable` |
+"""

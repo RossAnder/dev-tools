@@ -1,0 +1,18 @@
+job = "find the platform of your train while walking into the station"
+grade = "settled"
+states = [{ name = "trains-01", shows = "five trains in the next twenty minutes, one of them late", size = "720x500", must_fit = true }]
+must_haves = [
+  { text = "every train in the next twenty minutes is shown with its platform", by = "user" },
+  { text = "a late train shows the time it will really leave", by = "user" },
+]
+passages = [
+  { name = "Character", text = "A station sign that happens to be on a screen. Large, flat and quick, in two colours seen from far off. It assumes the reader is in a hurry." },
+  { name = "Rules", text = "1. Yellow belongs to platforms and to trains that are late.\n2. Nothing moves on its own." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| find one train among the next few | `DepartureRow` | more than eight trains | a longer board |
+| know what leaves next | `NextTrain` | a train that has left | `DepartureRow` |
+| know where to go | `PlatformTile` | any number but a platform | plain text |
+"""

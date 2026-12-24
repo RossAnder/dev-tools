@@ -1,0 +1,8 @@
+* { box-sizing: border-box; margin: 0; }
+body { background: #e9ece8; color: #1f2a24; font: 16px/1.4 "Liberation Sans", Arial, sans-serif; width: 420px; height: 300px; padding: 28px; }
+.Permit { background: #fff; border: 2px solid #2c5c46; border-radius: 8px; height: 244px; padding: 20px 22px; }
+.Permit h1 { font-size: 46px; line-height: 1.1; letter-spacing: 1px; margin-bottom: 14px; }
+.KindLabel { width: fit-content; padding-left: 12px; height: 34px; line-height: 32px; border: 1px solid #2c5c46; color: #2c5c46; font-size: 15px; white-space: nowrap; margin-bottom: 18px; }
+.KindLabel span { display: inline-block; }
+.until { font-size: 20px; }
+.Permit small { font-size: 14px; color: #64716a; }

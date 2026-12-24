@@ -1,0 +1,14 @@
+{
+  "drying-01": {
+    "size": [
+      720,
+      480
+    ],
+    "content": [
+      720,
+      480
+    ],
+    "must_fit": true,
+    "probe": "web-1"
+  }
+}

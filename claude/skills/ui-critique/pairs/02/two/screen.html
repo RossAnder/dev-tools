@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Morning</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+.when { margin-bottom: 14px; }
+.strength { display: flex; justify-content: space-between; align-items: center; height: 124px; border-top: 1px solid var(--edge); }
+.StrengthDial { width: 240px; height: 112px; display: block; }
+.StrengthDial text { font: 14px var(--body); fill: var(--dim); }
+.StrengthDial .on { fill: var(--lamp); font-weight: bold; }
+.line { padding: 12px 0; }
+</style></head><body>
+<div class="time">6:40</div>
+<p class="when">Tomorrow, Thursday. It starts at 6:31.</p>
+<div class="strength"><p>Strength</p>
+<svg class="StrengthDial" viewBox="0 0 240 112">
+<circle cx="120" cy="66" r="36" fill="#2a211c" stroke="#45372e"/>
+<path d="M 81 88 A 45 45 0 1 1 159 88" fill="none" stroke="#45372e" stroke-width="4" stroke-linecap="round"/>
+<path d="M 81 88 A 45 45 0 0 1 143 27" fill="none" stroke="#f0a044" stroke-width="4" stroke-linecap="round"/>
+<line x1="129" y1="50" x2="136" y2="38" stroke="#f0a044" stroke-width="4" stroke-linecap="round"/>
+<text x="66" y="98" text-anchor="end">Mild</text>
+<text x="70" y="26" text-anchor="end">Medium</text>
+<text class="on" x="158" y="26">Strong</text>
+<text x="174" y="98">Extra</text>
+</svg></div>
+<div class="line"><span>Cups</span><div class="Stepper"><button>−</button><span>4</span><button>+</button></div></div>
+<button class="PrimaryButton">Set for 6:40</button>
+</body></html>

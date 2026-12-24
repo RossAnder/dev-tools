@@ -4,8 +4,9 @@
 # expected-geometry JSON list of {kind, locator}, and an expected-capture JSON object of
 # capture.json keys, its lists empty when left out. Anything more or less is a failure.
 # The test files under faults/qml/ do the same for the QML walker, each naming its lists itself.
-# Needs a Chromium-family browser, node and Qt's qmltestrunner; UI_CAPTURE_SKIP_QML=1 leaves the
-# QML part out. Exit 0 when everything matches, else 1.
+# The critic's test pairs are drawn again, and each side must measure clean but for the planted breaks.
+# Needs git, a Chromium-family browser, node, tomlctl and Qt's qmltestrunner; UI_CAPTURE_SKIP_QML=1 leaves
+# the QML parts out. Exit 0 when everything matches, else 1.
 set -uo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -178,32 +179,179 @@ test_specimens() {
 }
 
 test_qml() {
-  local runner dir="$SCRIPT_DIR/faults/qml" files
+  local dir="$SCRIPT_DIR/faults/qml" files code=0
   if [ "${UI_CAPTURE_SKIP_QML:-}" = 1 ]; then
     echo "self-test: the QML part was not run, as UI_CAPTURE_SKIP_QML=1 asks"
     return
   fi
-  runner=$(PATH="$PATH:/usr/lib/qt6/bin" command -v qmltestrunner) || {
-    fail "the QML part was not run: no qmltestrunner on PATH or under /usr/lib/qt6/bin (UI_CAPTURE_SKIP_QML=1 leaves it out)"
-    return
-  }
   files=$(find "$dir" -name 'tst_*.qml' | wc -l)
   # The runner passes when it finds no test at all.
   [ "$files" -gt 0 ] || { fail "no QML tests to run"; return; }
-  # A gtk3 platform theme makes the runner exit on a machine with no display.
-  if QT_QPA_PLATFORM=offscreen QT_QPA_PLATFORMTHEME='' "$runner" -input "$dir" >"$tmp/qml.log" 2>&1; then
+  bash "$SCRIPT_DIR/../scripts/qml-test.sh" "$dir" >"$tmp/qml.log" 2>&1 || code=$?
+  if [ "$code" -eq 0 ]; then
     printf 'self-test: %s QML test files passed\n' "$((files))"
+  elif [ "$code" -eq 200 ]; then
+    fail "the QML part was not run: $(cat "$tmp/qml.log") (UI_CAPTURE_SKIP_QML=1 leaves it out)"
   else
     fail "the QML walker differs from what its tests name:"
     grep -v '^PASS' "$tmp/qml.log" >&2
   fi
 }
 
+# check_side <what it is> <dir> <kind>: the capture in <dir> holds nothing wrong, or with <kind> that alone.
+check_side() {
+  local report found
+  report=$(tomlctl capture check --dir "$2" 2>"$tmp/check.log")
+  found=$(printf '%s' "$report" | node -e '
+    const report = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const wrong = [...report.faults, ...report.breaks];
+    const kinds = new Set(wrong.map((entry) => entry.kind));
+    if (report.states !== 1) console.log(`it holds ${report.states} states, not 1`);
+    if (process.argv[1] && !kinds.has(process.argv[1])) console.log(`no ${process.argv[1]} is reported`);
+    for (const one of wrong) if (one.kind !== process.argv[1]) console.log(`${one.kind} ${one.locator}: ${one.detail}`);
+    if (report.evidence.some((entry) => entry.kind === "not-read")) console.log("part of it was not measured");
+  ' "$3" 2>&1) && [ -z "$found" ] && return
+  fail "$1 does not measure as it should: $found$(cat "$tmp/check.log")"
+}
+
+# The pairs a critic is tried on: each is drawn again from its source, and that capture and the stored
+# one a critic is shown must both be clean, but for the side of a planted break that carries it.
+test_pairs() {
+  local pairs="$SCRIPT_DIR/../../ui-critique/pairs" list pair side broken kind count=0 breaks=0
+  command -v tomlctl >/dev/null 2>&1 || { fail "the test pairs were not checked: no tomlctl on PATH"; return; }
+  if ! bash "$pairs/draw.sh" --out "$tmp/pairs" >"$tmp/pairs.log" 2>&1; then
+    fail "the test pairs were not all drawn: $(cat "$tmp/pairs.log")"
+    return
+  fi
+  list=$(bash "$pairs/draw.sh" --list 2>&1) || { fail "the test pairs were not listed: $list"; return; }
+  while IFS=$'\t' read -r pair _ <&3; do
+    broken='' kind=''
+    case "$pair" in
+      breaks/*)
+        breaks=$((breaks + 1))
+        broken=$(awk -v pair="$pair" '{ sub(/\r$/, "") }
+          $1 == "pair" { at = $3 == "\"" pair "\"" }
+          at && $1 == "broken" { gsub(/"/, "", $3); print $3 }' "$pairs/answers.toml")
+        case "$pair" in
+          breaks/1) kind=overflow ;;
+          breaks/2) kind=clipping ;;
+          breaks/3) kind=covered ;;
+        esac
+        [ -n "$broken" ] && [ -n "$kind" ] || fail "$pair has no broken side in answers.toml, or no kind here" ;;
+      *) count=$((count + 1)) ;;
+    esac
+    for side in one two; do
+      check_side "the stored capture of $pair/$side" "$pairs/$pair/$side" "$([ "$side" = "$broken" ] && echo "$kind")"
+      if [ "${UI_CAPTURE_SKIP_QML:-}" = 1 ] && [ -f "$pairs/$pair/$side/Screen.qml" ]; then continue; fi
+      check_side "$pair/$side, drawn again," "$tmp/pairs/$pair/$side" "$([ "$side" = "$broken" ] && echo "$kind")"
+    done
+  done 3<<<"$list"
+  [ "$count" -eq 12 ] && [ "$breaks" -eq 3 ] || fail "there are $count test pairs and $breaks planted breaks, not 12 and 3"
+  printf 'self-test: %s test pairs and %s planted breaks drawn and measured\n' "$count" "$breaks"
+}
+
+# The page the user answers the pairs on: it asks each brief's job once over that pair's two stored
+# captures, shows no label, and ends in one line.
+test_answers() {
+  local pairs="$SCRIPT_DIR/../../ui-critique/pairs" list brief pair job state shows kind side out want='' line
+  list=$(bash "$pairs/draw.sh" --list 2>&1) || { fail "the test pairs were not listed: $list"; return; }
+  while IFS=$'\t' read -r pair state _ <&3; do
+    # The page does not ask about the planted breaks.
+    case "$pair" in breaks/*) continue ;; esac
+    brief="$pairs/$pair/brief.toml"
+    job=$(sed -n 's/^job = "\(.*\)".*/\1/p' "$brief")
+    shows=$(sed -n 's/^states = .* shows = "\([^"]*\)".*/\1/p' "$brief")
+    kind=png
+    [ -f "$pairs/$pair/one/$state.txt" ] && kind=txt
+    for side in one two; do
+      [ -s "$pairs/$pair/$side/$state.$kind" ] || fail "$pair/$side has no stored capture to answer on"
+    done
+    want+="$job | $shows | $pair/one/$state.$kind | $pair/two/$state.$kind"$'\n'
+  done 3<<<"$list"
+  line='Which does the job better | allotment: left, note "the map, not the list" | backups: right, left is dull'
+  line+=' | water bill: no difference | batteries: left, right is dull, right uses a wrong part | seeds: right'
+  line+=' | album: right | library: left | roaster: right, left is dull | coffee: no difference'
+  line+=' | washing: left, right is dull, right uses a wrong part | records: right | trains: right'
+  # The renderer writes its working copies beside the page, and the page loads the captures beside it.
+  cp -R "$pairs" "$tmp/answers" || { fail "no answer page to drive"; return; }
+  out=$(bash "$RENDER" --drive "$SCRIPT_DIR/drive/answers.js" "$tmp/answers/answers.html" 2>"$tmp/answers.log")
+  if [ "$(printf '%s\n' "$out" | sed '$d' | LC_ALL=C sort)" != "$(printf '%s' "$want" | LC_ALL=C sort)" ]; then
+    fail "the answer page does not ask each pair once, unlabelled, as its brief has it: '$out'"
+    cat "$tmp/answers.log" >&2
+  elif [ "$(printf '%s\n' "$out" | tail -n 1)" != "$line" ]; then
+    fail "the answer page ends in another line: '$(printf '%s\n' "$out" | tail -n 1)'"
+  fi
+}
+
+# A patch of changed, deleted, new and binary files comes off the tree and goes on again whole, under diff
+# settings that spoil a plain `git diff`, and a file it was not given stays out although a name matches it.
+test_save_patch() {
+  local save="$SCRIPT_DIR/../scripts/save-patch.sh" repo="$tmp/patch/repo" patch="$tmp/patch/changes.patch" state
+  mkdir -p "$repo/src/[id]" "$repo/src/i"
+  if ! (
+    set -e
+    cd "$repo"
+    git init -q
+    git config user.name self-test
+    git config user.email self-test@example.invalid
+    git config commit.gpgsign false
+    git config core.hooksPath /dev/null
+    git config core.autocrlf false
+    printf 'one\ntwo\nthree\n' | tee 'src/[id]/page.txt' src/i/page.txt >src/gone.txt
+    printf '\000\001\002' >src/old.bin
+    git add .
+    git commit -q -m base
+    git config diff.noprefix true
+    git config color.diff always
+    git config diff.external 'echo external'
+    printf 'one\n2\nthree\n' | tee 'src/[id]/page.txt' >src/i/page.txt
+    rm src/gone.txt
+    printf '\000\003\002' >src/old.bin
+    printf '\000\004' >src/new.bin
+    printf 'new\n' >'src/[id]/new.txt'
+  ) >"$tmp/patch.log" 2>&1; then
+    fail "no scratch repository to save a patch in: $(cat "$tmp/patch.log")"
+    return
+  fi
+  cp -R "$repo" "$tmp/patch/built"
+  state=$(git -C "$repo" status --porcelain)
+
+  # From a folder below the top, where git apply would pass over the paths outside it.
+  if ! (cd "$repo/src" && bash "$save" "$patch" '[id]/page.txt' gone.txt old.bin new.bin '[id]/new.txt') >"$tmp/patch.log" 2>&1; then
+    fail "the patch was not saved: $(cat "$tmp/patch.log")"
+    return
+  fi
+  [ "$(git -C "$repo" status --porcelain)" = "$state" ] || fail "saving a patch changed what git holds of the tree"
+  git -C "$repo" apply -R "$patch" >"$tmp/patch.log" 2>&1 || fail "the patch does not come off: $(cat "$tmp/patch.log")"
+  [ "$(git -C "$repo" status --porcelain -uall)" = ' M src/i/page.txt' ] ||
+    fail "with the patch taken back the tree is not as HEAD has it: $(git -C "$repo" status --porcelain -uall)"
+  git -C "$repo" apply "$patch" >"$tmp/patch.log" 2>&1 || fail "the patch does not go on again: $(cat "$tmp/patch.log")"
+  diff -r -x .git "$tmp/patch/built" "$repo" >"$tmp/patch.log" 2>&1 ||
+    fail "the patch applied again gives another tree: $(cat "$tmp/patch.log")"
+
+  refuse_patch "no file named" "$repo"
+  refuse_patch "neither HEAD nor the tree has 'src/none.txt'" "$repo" 'src/[id]/page.txt' src/none.txt
+}
+
+# refuse_patch <what it says> <repository> [<file>...]: the call exits 1, says so and leaves nothing behind.
+refuse_patch() {
+  local says="$1" repo="$2" out code=0 left
+  shift 2
+  mkdir -p "$tmp/refused"
+  out=$(cd "$repo" && bash "$SCRIPT_DIR/../scripts/save-patch.sh" "$tmp/refused/changes.patch" "$@" 2>&1) || code=$?
+  left=$(ls -A "$tmp/refused")
+  [ "$code" -eq 1 ] && [[ "$out" == *"$says"* ]] && [ -z "$left" ] && return
+  fail "a patch to refuse, as $says: exit $code saying '$out', leaving '$left'"
+}
+
+test_save_patch
 test_qml
 test_web
 test_two_states
 test_drive
 test_plan_page
 test_specimens
+test_pairs
+test_answers
 [ "$failed" -eq 0 ] || exit 1
 echo "self-test: pass"

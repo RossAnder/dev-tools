@@ -1,0 +1,18 @@
+job = "pick which battery to put on the one charger before a night ride"
+grade = "settled"
+states = [{ name = "batteries-01", shows = "four batteries, none of them full", size = "560x420", must_fit = true }]
+must_haves = [
+  { text = "each battery shows how long it will last", by = "user" },
+  { text = "how long tonight's ride is stands on the panel", by = "user" },
+]
+passages = [
+  { name = "Character", text = "A bench tool. Dark, close and exact, with one warm colour for what needs a hand. It answers the question you walked up with." },
+  { name = "Rules", text = "1. Amber marks what will not last, and nothing else.\n2. A duration is written in hours and minutes." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| watch one level change as you work | `Gauge` | several levels weighed against each other | `LevelRow` |
+| weigh a few levels against each other | `LevelRow` | a level that changes while you look | `Gauge` |
+| start something on the bench | `BenchButton` | leaving the panel | `BackKey` |
+"""

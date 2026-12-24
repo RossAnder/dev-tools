@@ -1,0 +1,9 @@
+{
+  "order-01": [
+    {
+      "kind": "clipping",
+      "locator": "body > div.ListCard:nth-child(3) > p:nth-child(6) > span:nth-child(1)",
+      "detail": "text [47,320 67x15] is cut 4px at the bottom edge of body > div.ListCard:nth-child(3)"
+    }
+  ]
+}

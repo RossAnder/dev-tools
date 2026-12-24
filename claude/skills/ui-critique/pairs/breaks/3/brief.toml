@@ -1,0 +1,14 @@
+job = "ring the bell for the next patient"
+grade = "settled"
+states = [{ name = "bell-01", shows = "three people waiting", size = "400x320", must_fit = true }]
+must_haves = [{ text = "the name of the next patient is shown", by = "user" }]
+passages = [
+  { name = "Character", text = "The brass bell on a village surgery's counter. One name, one thing to press." },
+  { name = "Rules", text = "1. A panel holds one primary button at most." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| call someone in | `BellButton` | anything that can be undone | `QuietButton` |
+| see who is waiting | `WaitingLine` | people already seen | `DayList` |
+"""

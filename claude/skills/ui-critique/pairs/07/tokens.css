@@ -1,0 +1,7 @@
+:root {
+  --sky: #f3f5f2; --panel: #ffffff; --ink: #26302c; --faint: #74807a; --edge: #dde3dd;
+  --rain: #3f7fb5; --rain-soft: #cfe0ee; --dry: #f4dd8f; --dry-ink: #6b5410;
+  --body: "Liberation Sans", Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--sky); color: var(--ink); font: 15px/1.4 var(--body); width: 720px; height: 480px; padding: 30px 36px; }

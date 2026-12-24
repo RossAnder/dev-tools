@@ -1,0 +1,20 @@
+{
+  "bell-01": {
+    "size": [
+      400,
+      320
+    ],
+    "content": [
+      400,
+      320
+    ],
+    "must_fit": true,
+    "covered": [
+      {
+        "locator": "body > button.BellButton:nth-child(3) > svg",
+        "detail": "covers text of body > button.BellButton:nth-child(3) by 10x17"
+      }
+    ],
+    "probe": "web-1"
+  }
+}

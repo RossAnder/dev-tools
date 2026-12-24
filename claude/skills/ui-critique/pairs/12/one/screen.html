@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Water bill</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+body { padding: 32px 40px; }
+.from { color: var(--faint); margin-bottom: 20px; }
+.AmountDue { display: flex; justify-content: space-between; align-items: center; margin-bottom: 26px; }
+.AmountDue b { display: block; font-size: 60px; line-height: 1.05; letter-spacing: -2px; }
+.AmountDue p { font-size: 20px; }
+.SumLines { border-top: 2px solid var(--ink); }
+.SumLines p { display: flex; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--edge); }
+.UsageBar { margin-top: 32px; display: grid; grid-template-columns: 130px 1fr 60px; row-gap: 8px; align-items: center; font-size: 15px; }
+.UsageBar i { height: 12px; background: var(--water); }
+.UsageBar .before { background: var(--water-soft); }
+.UsageBar span:nth-child(3n) { text-align: right; }
+</style></head><body>
+<p class="from">Fennick Water, July to September</p>
+<div class="AmountDue"><div><b>£61.40</b><p>to pay by 18 November</p></div><button class="PrimaryButton">Pay £61.40</button></div>
+<div class="SumLines"><p><span>Water, 21 m³</span><span>£34.65</span></p><p><span>Waste water</span><span>£18.25</span></p><p><span>Standing charge</span><span>£8.50</span></p></div>
+<div class="UsageBar"><span>This quarter</span><i style="width:300px"></i><span>21 m³</span><span>The one before</span><i class="before" style="width:271px"></i><span>19 m³</span></div>
+</body></html>

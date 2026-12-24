@@ -14,7 +14,7 @@ Each check below stops the engine on failure, with the reason reported; none is 
 tomlctl plan stage --slug <slug>
 ```
 
-`stage` must read `approved` (every row still `pending`) or `running`. `done` means every row is `done`, which the stage tests by row status alone, so it does not mean every milestone is gated and stamped. Read the schedule first (`tomlctl plan emit schedule --slug <slug> --rows milestones --select id,state,on,left`). When a milestone reads `unstamped`, or `open_runs` names an `implement:<id>`, `reproduce:<id>`, `duplicates:<id>` or `visual:<id>` run, skip the rest of this `done` procedure (the handovers, the checkpoint, the cleanup round and the close offer) and go on to the working-tree check and the skill's Re-entry, which stamps the milestone or runs its gate; its finish then makes the offers. Only a schedule with no unstamped milestone and no such open run means there is nothing to run. Then, before reporting, settle the flow's undone handovers, since no milestone drain is left to commit a done-mark:
+`stage` must read `approved` (every row still `pending`) or `running`. `done` means every row is `done`, which the stage tests by row status alone, so it does not mean every milestone is gated and stamped. Read the schedule first (`tomlctl plan emit schedule --slug <slug> --rows milestones --select id,state,on,left`). When a milestone reads `unstamped`, or `open_runs` names a `before:<id>`, `implement:<id>`, `reproduce:<id>`, `duplicates:<id>` or `visual:<id>` run, skip the rest of this `done` procedure (the handovers, the checkpoint, the cleanup round and the close offer) and go on to the working-tree check and the skill's Re-entry, which stamps the milestone or runs its gate; its finish then makes the offers. Only a schedule with no unstamped milestone and no such open run means there is nothing to run. Then, before reporting, settle the flow's undone handovers, since no milestone drain is left to commit a done-mark:
 
 ```bash
 tomlctl items list .claude/flows/<slug>/plan.toml --array handover --where done=false --select id,reason,action,done_when,ready_check --lines
@@ -34,7 +34,7 @@ git --literal-pathspecs add -- .claude/flows/<slug>/context.toml .claude/flows/<
 git --literal-pathspecs commit -m "<message>" -- .claude/flows/<slug>/context.toml .claude/flows/<slug>/context.toml.sha256 .claude/active-flow.toml .claude/active-flow.toml.sha256
 ```
 
-Leave out a path `git status --porcelain` shows unchanged or that does not exist, and make no commit when `tomlctl flow tracking` reads `local`. Then end with the report, carrying the close result and its warnings, and stop. Any other stage means the plan is not approved: stop and name `/plan <slug>`, which owns everything before approval. `open_runs` naming an `implement:<id>`, `reproduce:<id>`, `duplicates:<id>` or `visual:<id>` step is an open run, settled by the skill's Re-entry section before anything here continues. An `open_runs` entry `elaborate:<id>` or `cold-read:<id>` is a plan elaboration in progress in another session: leave it alone and never settle it here. It owns no task rows, so it is not an open run for the stale `in-progress` reset below either. A `blockers` entry other than an open run, such as a brief changed since approval, stops the engine with that entry quoted.
+Leave out a path `git status --porcelain` shows unchanged or that does not exist, and make no commit when `tomlctl flow tracking` reads `local`. Then end with the report, carrying the close result and its warnings, and stop. Any other stage means the plan is not approved: stop and name `/plan <slug>`, which owns everything before approval. `open_runs` naming a `before:<id>`, `implement:<id>`, `reproduce:<id>`, `duplicates:<id>` or `visual:<id>` step is an open run, settled by the skill's Re-entry section before anything here continues. An `open_runs` entry `elaborate:<id>` or `cold-read:<id>` is a plan elaboration in progress in another session: leave it alone and never settle it here. It owns no task rows, so it is not an open run for the stale `in-progress` reset below either. A `blockers` entry other than an open run, such as a brief changed since approval, stops the engine with that entry quoted.
 
 The store checks run in step 2, scoped to the picked milestone, never flow-wide: a milestone being elaborated holds half-written rows that would otherwise refuse every milestone.
 
@@ -50,11 +50,11 @@ A row is **started** when its `agent` is `plan-worker-lite` or `plan-worker-deep
 
 The verb counts those lanes in, with the backlog store, the inputs store the question loop and the user's captures write ([questions.md](questions.md), section "The writes during a live run"), the owner record `.claude/owners.toml`, the flow registry `.claude/active-flow.toml`, the review stores the flow's `[[finding_links]]` name ([apply-rows.md](apply-rows.md), section "Linked review stores in the clean-tree and lane checks") and their sidecars. It never lists `.claude/flows/<slug>/` or `docs/flows/<slug>/notes/run/`. Read its three lists:
 
-- **`out_of_lane`**, each entry `{path, rows}`. Drop a path under the capture `out` that `.claude/ui-capture.toml` declares, when a milestone has `ui_states`, by [visual.md](visual.md), section "The capture directory in the tree checks": the verb does not know that directory. Every other entry is someone else's edit, and a worker would build on it or a milestone commit, which stages its rows' `files`, would sweep it in. That includes an edit under `docs/flows/<slug>/` outside `notes/run/`, such as the brief, the design or a planning note, made with no plan session open. When any entry is left, stop and name each path with its `rows`, the rows whose `files` own it though no worker started them, and for such a row its `agent` when that holds a value; the user commits, moves or discards each one, never the engine. `clean` reads `false` exactly when this list is non-empty, before the capture paths are dropped.
+- **`out_of_lane`**, each entry `{path, rows}`. Drop a path under the capture `out` that `.claude/ui-capture.toml` declares, when a milestone has `ui_states`, by [visual.md](visual.md), section "The capture directory in the tree checks": the verb does not know that directory. Drop a path under `.implement-runs/` too, which holds only what runs wrote and is never committed, listed here when the project does not ignore it. And drop the design document and `.claude/design.toml` when a milestone with surfaces has a landed look and no commit, and `git diff` shows in them nothing but patterns that look accepted: they were written for a commit that did not land ([finished-look.md](finished-look.md), "New patterns, before the commit"). Every other entry is someone else's edit, and a worker would build on it or a milestone commit, which stages its rows' `files`, would sweep it in. That includes an edit under `docs/flows/<slug>/` outside `notes/run/`, such as the brief, the design or a planning note, made with no plan session open. When any entry is left, stop and name each path with its `rows`, the rows whose `files` own it though no worker started them, and for such a row its `agent` when that holds a value; the user commits, moves or discards each one, never the engine. `clean` reads `false` exactly when this list is non-empty, before the capture paths are dropped.
 - **`other_flows`**: paths under another flow's `.claude/flows/<other>/` or `docs/flows/<other>/` that no row's `files` names. No worker builds on another flow's records, and both commits stage only what the two `plan emit commit-paths` calls of [finish.md](finish.md), step 10, list, so neither can sweep them in. Leave them out of the report unless the user would not expect them there.
 - **`elaborating`**: paths under `docs/flows/<slug>/` outside `notes/run/`, owned by no row, while a plan session of this flow (an elaboration or a plan review) is open in another session, which writes the brief, design and notes beside the run. They do not stop the engine: leave them to that session, and out of the report unless the user would not expect them there.
 
-**Stale `in-progress` rows.** With no open `implement:`, `reproduce:`, `duplicates:` or `visual:` run, a row still `in-progress` is left over from a run that ended without its worker's final status. Reset every one to `pending`, leaving its edits in place for the next worker's own-diff step:
+**Stale `in-progress` rows.** With no open `before:`, `implement:`, `reproduce:`, `duplicates:` or `visual:` run, a row still `in-progress` is left over from a run that ended without its worker's final status. Reset every one to `pending`, leaving its edits in place for the next worker's own-diff step:
 
 ```bash
 tomlctl tasks list --slug <slug> --where status=in-progress --select id --lines
@@ -111,6 +111,23 @@ tomlctl plan check --slug <slug> --milestone <id>
 ```
 
 It runs the task store's checks and the plan classes, and counts and prints only the findings on the milestone's rows, on its upstream milestones' rows, or naming no task, so a half-written milestone elsewhere stops nothing. It exits 1 on an error-class finding: report the findings and stop. The fix is a replan through audited verbs, never an edit that makes a check pass.
+
+**The agents that judge a screen.** On every pick, see which UI path the milestone runs. It holds either surfaces or capture states, never both, and that alone decides:
+
+```bash
+tomlctl plan surface list --slug <slug> --milestone <id> --select id,job
+tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --where id=<id> --where-has ui_states --select id --lines
+```
+
+The first lists its surfaces, `[]` for none, and the second prints a line only when it has capture states.
+
+Then run check 6 of the [`flow-preflight`](../../flow-preflight/SKILL.md#6-the-agent-types) skill, which lists what each path needs and what to say when something is missing:
+
+- **It holds surfaces**: its list for a milestone with surfaces, the one with `ui-critic`.
+- **It holds `ui_states`**: its list for a milestone with capture states.
+- **Neither**: nothing to check.
+
+When anything on the list is missing, stop before the launch, as that check says.
 
 **Gate probes.** A gate that cannot pass in this environment, such as one calling a tool that is not installed, would otherwise be found only after every worker of the milestone has run. A milestone may carry `gate_probes`, each a cheap command that fails where its gate cannot pass. They run here, once the milestone is known and before its first launch; a relaunch from the drain goes back to step 3 and does not run them again. A milestone with no stored probe skips this:
 
@@ -197,6 +214,10 @@ One `fails` verdict reads differently: an anchor premise, whose `check` opens `t
 **Withholding.** A withheld task is not launched, and neither is any member of the milestone that transitively needs it. Step 4's `plan emit launch-args` reads the recorded verdicts and drops both, naming each in its `dropped` list. A withheld task goes to the drain replan with its premise and verdict, never to a stronger executor: a false premise means the task is written against code that is not there, and a stronger worker would only improvise on the same false ground. `broken` is the check's fault, not the code's, and its replan fixes the check. When the outcome itself rested on the false premise, the replan touches intent and goes to the user. Recording a verdict changes no status: the withheld row stays `pending`.
 
 ## 4. Launch
+
+### Capture the old screens first
+
+Only for a milestone where a surface has `replaces`, and only before its first launch: once a worker has edited the tree, the old screen is gone. When no `before:<id>` run of it has finished `ok` or been skipped, `tomlctl plan next --slug <slug>` names the step `before` as soon as the premises are recorded. Go by [finished-look.md](finished-look.md), section "Before the first launch", which opens and closes that run, and come back here. A relaunch finds it settled and captures nothing.
 
 ### Build the args
 

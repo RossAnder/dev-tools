@@ -1,0 +1,14 @@
+job = "see which library book has to go back first"
+grade = "forming"
+states = [{ name = "loans-01", shows = "four books on loan, one due tomorrow", size = "600x440", must_fit = true }]
+must_haves = [{ text = "the book due first is at the top", by = "user" }]
+passages = [
+  { name = "Character", text = "The slip the librarian tucks inside the cover. Few words, a date you can trust, and room around it." },
+  { name = "Rules", text = "1. The title is written in full and never shortened.\n2. A book due within two days says so in words." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| go through what you have, by date | `LoanRow` | books not on loan | `ShelfRow` |
+| keep one book longer | `RenewLink` | all books at once | `RenewAll` |
+"""

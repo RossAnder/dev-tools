@@ -1,0 +1,7 @@
+:root {
+  --page: #ffffff; --ink: #14323a; --faint: #64808a; --edge: #d5e2e5; --water: #1f7a8c; --water-soft: #a9cfd6; --deep: #0d3a45;
+  --body: "Liberation Sans", Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--page); color: var(--ink); font: 16px/1.4 var(--body); width: 640px; height: 500px; }
+.PrimaryButton { border: 0; border-radius: 6px; background: var(--water); color: #fff; font: bold 17px var(--body); height: 50px; padding: 0 28px; }

@@ -1,0 +1,14 @@
+{
+  "sharing-01": {
+    "size": [
+      520,
+      470
+    ],
+    "content": [
+      520,
+      470
+    ],
+    "must_fit": true,
+    "probe": "web-1"
+  }
+}

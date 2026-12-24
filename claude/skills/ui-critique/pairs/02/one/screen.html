@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Morning</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+.strength { padding: 16px 0 20px; border-top: 1px solid var(--edge); }
+.strength p { margin-bottom: 12px; }
+.SegmentedControl { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--raised); border-radius: 26px; padding: 4px; }
+.SegmentedControl button { height: 44px; border: 0; border-radius: 22px; background: none; color: var(--dim); font: 16px var(--body); }
+.SegmentedControl .on { background: var(--lamp); color: var(--night); font-weight: bold; }
+</style></head><body>
+<div class="time">6:40</div>
+<p class="when">Tomorrow, Thursday. It starts at 6:31.</p>
+<div class="strength"><p>Strength</p>
+<div class="SegmentedControl"><button>Mild</button><button>Medium</button><button class="on">Strong</button><button>Extra</button></div></div>
+<div class="line"><span>Cups</span><div class="Stepper"><button>−</button><span>4</span><button>+</button></div></div>
+<button class="PrimaryButton">Set for 6:40</button>
+</body></html>

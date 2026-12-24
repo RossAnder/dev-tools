@@ -21,6 +21,7 @@ The store and the page are two things. The store takes every entry, in the fixed
 
 - the milestones committed this invocation, what their rows built in the user's terms, and each commit's short sha;
 - each worker's deviations and its run note: what it chose without asking and how to reverse it. Report the ones the user might have chosen differently; a deviation that only names another route to the same result is left out;
+- for each surface the milestone built, from its newest `[[look]]` entry (`tomlctl items list .claude/flows/<slug>/plan.toml --array look --where milestone=<id> --select at,answer,surfaces,backlog --lines`): the critic's word in a sentence, "the critic calls it dull" said in those words, or that no critic read it; anything that landed with a blocker standing, with its backlog item; and each pattern written into the design document, or named because the project has none. A surface that kept its old screen is said too, with any token or shared part nothing uses now;
 - how the run went: fix rounds, replans, rows that failed or were respecified, premises that proved false. Several in one area say something about that area, and that is what to report, rather than the rounds;
 - what the run raised: backlog items minted, questions, escalations, and anything that bears on a milestone still to come;
 - the schedule: what runs next, what waits and on what.
@@ -34,7 +35,7 @@ The store and the page are two things. The store takes every entry, in the fixed
 | `handover` | the action, when it is due (below) | do it; it is done when its `done_when` holds |
 | `no-worker` | no agent can run the task | do it by hand |
 | `withheld` | the premise that fails, or the handover not done | fix the premise or do the handover, then rerun |
-| `gate` | the gate or visual failure | decide it, as the line says |
+| `gate` | the gate or visual failure, or a finished look still to take | decide it, as the line says; a look is shown again by the next `/implement <slug>` |
 | `audit` | a command no rule allowed | check what it changed |
 | `out-of-lane` | a path no task held changed | keep or revert it |
 | `store-change` | a record written mid-run | confirm or revert it |
@@ -48,7 +49,7 @@ The store and the page are two things. The store takes every entry, in the fixed
 
 Otherwise leave it out, and do not count it either. The record call stores them all whichever you print, so glimpse still lists them.
 
-**What an entry with `needs_person = false` is for.** It is the record, not news. Leave it out unless it changes what the user should think of the result: a gate or visual round accepted with failures, a base failure waived, a duplicate check that errored, and a run that could not be audited always do; a granted request, an allowed command or a check another gate covered almost never does. A check nothing ran is always reported.
+**What an entry with `needs_person = false` is for.** It is the record, not news. Leave it out unless it changes what the user should think of the result: a gate or visual round accepted with failures, a surface landed with a blocker standing, a base failure waived, a duplicate check that errored, and a run that could not be audited always do; a granted request, an allowed command or a check another gate covered almost never does. A check nothing ran is always reported.
 
 **What comes next.** Say what the next step is and why: the schedule's pick, the answer that would free a parked row, or `/plan <slug> --elaborate <id>` for a deferred milestone. Where this run makes you doubt a later milestone, say so and what you would do instead; changing it stays the user's call. Name `/plan <slug> --elaborate <id>` too for each milestone a checkpoint sent back for reshaping or added.
 
@@ -90,7 +91,7 @@ Each kind's stored `text`, the form glimpse shows, and whether it needs a person
 | `handover` | `<handover id> from task <n> (<reason>): <action> — when: <when>; done when: <done_when>` | Yes |
 | `no-worker` | `task <n>: executor <tool\|clerk>` | Yes |
 | `withheld` | `task <n>: premise <i> <fails\|broken> — <the claim>`, or `task <n>: handover <id> not done — <action>` | Yes |
-| `gate` | one of the lines below, the visual pass's included | Yes, unless the line only informs |
+| `gate` | one of the lines below, the visual pass's and the finished look's included | Yes, unless the line only informs |
 | `audit` | `<agent id>: <command> — <allowed\|breach>`, or `run <run_id> not audited: no transcript directory was kept` | A breach does |
 | `out-of-lane` | `<path> — <the task whose note accounts for it, or "no task">` | Yes |
 | `store-change` | `task <n>: <field> <old> → <new>, written during run <run_id>` | Yes |
@@ -111,13 +112,16 @@ milestone <id> visual round <n> unsound: control <state> passed
 milestone <id> visual failed after round <n>: <state> - <capture path>
 milestone <id> visual round <r> accepted: <states>; backlog <B-id>
 milestone <id> visual round <r>: inspector disagreement on <states>, decided by the user
+milestone <id> surface <surface> landed with a blocker: <blockers>; backlog <B-id>
+milestone <id> finished look pending: <surfaces>
+milestone <id> finished look not possible: <surface> has no capture - <what the capture command said>
 milestone <id> duplicate check errored: <why>
 milestone <id> duplicate left by the user: <files>
 ```
 
 The `request` entries list every item the drain's Granted requests step settled ([drain.md](drain.md), step 5a, by [requests.md](requests.md)), one line per item, granted and denied alike. A request a worker ruled or marked applied itself is not listed there: its command goes in as an `audit` breach, and each path it granted as an `out-of-lane` entry.
 
-`text` is the stored line, without a leading `- `. `task` is the task the line names, left out when it names none. `path` is the run note or file the line names, repo-relative, left out when it names none; an out-of-lane line's path is the path itself. `needs_person = false` goes on a line that only informs: an `allowed` audit row, a run that was not audited, a check a gate covered (`did not run task <n> accept <i>: covered_by <command>`), a visual round the user accepted (`visual round <r> accepted: <states>; backlog <B-id>`, its `<states>` comma-separated and its waiver followed up by that backlog item), each gate exception the user decided, both `duplicate` lines (`duplicate check errored: <why>` and `duplicate left by the user: <files>`, its `<files>` comma-separated), and every `request` line, since the drain has already acted on each ruling. The gate exceptions are a gate round accepted (`gate round <n> accepted: <commands>; backlog <B-id>`, its `<commands>` comma-separated, one line per `[[gate_accept]]` row of kind `accept`), one more round granted (`gate round <n>: one more round granted`, one line per row of kind `extra-round`), a base failure, one line per command of the round's latest run that is a base or partial base failure (`base failure: <command> <ids>, <fixed|backlogged|waived>`, by how the user settled it; a row of kind `base` is reported as `base failure: <command> <ids>, waived; backlog <B-id>`, and never as a gate accepted, since it waives only its ids and commits nothing by itself), and a visual inspector disagreement the user decided (`visual round <r>: inspector disagreement on <states>, decided by the user`). Every other line needs a person and leaves the key out. `--why` is one line saying which milestones committed, or which milestone the invocation stopped at and why, quoted as one argument:
+`text` is the stored line, without a leading `- `. `task` is the task the line names, left out when it names none. `path` is the run note or file the line names, repo-relative, left out when it names none; an out-of-lane line's path is the path itself. `needs_person = false` goes on a line that only informs: an `allowed` audit row, a run that was not audited, a check a gate covered (`did not run task <n> accept <i>: covered_by <command>`), a visual round the user accepted (`visual round <r> accepted: <states>; backlog <B-id>`, its `<states>` comma-separated and its waiver followed up by that backlog item), a surface the user landed with a blocker standing (`surface <surface> landed with a blocker: <blockers>; backlog <B-id>`), each gate exception the user decided, both `duplicate` lines (`duplicate check errored: <why>` and `duplicate left by the user: <files>`, its `<files>` comma-separated), and every `request` line, since the drain has already acted on each ruling. The gate exceptions are a gate round accepted (`gate round <n> accepted: <commands>; backlog <B-id>`, its `<commands>` comma-separated, one line per `[[gate_accept]]` row of kind `accept`), one more round granted (`gate round <n>: one more round granted`, one line per row of kind `extra-round`), a base failure, one line per command of the round's latest run that is a base or partial base failure (`base failure: <command> <ids>, <fixed|backlogged|waived>`, by how the user settled it; a row of kind `base` is reported as `base failure: <command> <ids>, waived; backlog <B-id>`, and never as a gate accepted, since it waives only its ids and commits nothing by itself), and a visual inspector disagreement the user decided (`visual round <r>: inspector disagreement on <states>, decided by the user`). Every other line needs a person and leaves the key out. `--why` is one line saying which milestones committed, or which milestone the invocation stopped at and why, quoted as one argument:
 
 ```bash
 tomlctl plan run report --slug <slug> --milestone <id> --why <why> --include audit,handovers,ignored --ndjson <scratch>/implement-<id>-report.toml

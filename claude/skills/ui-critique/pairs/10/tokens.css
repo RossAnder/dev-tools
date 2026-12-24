@@ -1,0 +1,16 @@
+:root {
+  --card: #fdf8f4; --ink: #3a2b2b; --faint: #8d7974; --edge: #eadcd3; --accent: #b0516a; --off: #d8c8bf;
+  --body: "Liberation Sans", Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--card); color: var(--ink); font: 16px/1.4 var(--body); width: 520px; height: 470px; padding: 28px 32px; }
+h1 { font-size: 24px; letter-spacing: -.3px; }
+.now { color: var(--faint); margin: 4px 0 18px; }
+.option { display: grid; align-items: center; height: 68px; border-top: 1px solid var(--edge); }
+.option small { display: block; font-size: 14px; color: var(--faint); }
+.Switch { width: 44px; height: 26px; border-radius: 13px; background: var(--off); padding: 3px; }
+.Switch i { display: block; width: 20px; height: 20px; border-radius: 10px; background: #fff; }
+.Switch.on { background: var(--accent); }
+.Switch.on i { margin-left: 18px; }
+.CopyField { display: flex; justify-content: space-between; align-items: center; height: 46px; border: 1px solid var(--edge); border-radius: 10px; background: #fff; padding: 0 16px; margin-top: 14px; }
+.CopyField b { color: var(--accent); }

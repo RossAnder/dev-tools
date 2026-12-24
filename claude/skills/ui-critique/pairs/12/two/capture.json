@@ -1,0 +1,14 @@
+{
+  "bill-01": {
+    "size": [
+      640,
+      500
+    ],
+    "content": [
+      640,
+      500
+    ],
+    "must_fit": true,
+    "probe": "web-1"
+  }
+}

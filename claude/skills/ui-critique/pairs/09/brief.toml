@@ -1,0 +1,18 @@
+job = "see which record plays next on the evening show, and how long is left"
+grade = "settled"
+states = [{ name = "running-01", shows = "the third record of seven playing", size = "64x18", must_fit = true }]
+must_haves = [
+  { text = "the time left on the record playing is on the screen", by = "user" },
+  { text = "the records still to come stand in the order they will play", by = "user" },
+]
+passages = [
+  { name = "Character", text = "The running order taped to the desk of a small radio station. The record on air is set apart, what is coming stands under it, and what has gone is quiet." },
+  { name = "Rules", text = "1. Times are minutes and seconds, aligned on the right.\n2. The keys stand on the last line." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| know what is on air | `OnAir` | a record still to come | `OrderRow` |
+| follow the order of the show | `OrderRow` | records not in the show | `ShelfList` |
+| know the keys | `KeyLine` | anything but keys | plain text |
+"""

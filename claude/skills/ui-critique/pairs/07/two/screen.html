@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Drying</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }
+h1 { font-size: 24px; }
+header p { color: var(--faint); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+.StatTile, .HourTable { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; }
+.StatTile { padding: 16px 18px; }
+.StatTile p { color: var(--faint); }
+.StatTile b { display: block; font-size: 26px; line-height: 1.5; white-space: nowrap; }
+.HourTable { padding: 8px 18px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: right; padding: 6px 0; font-weight: normal; }
+th { color: var(--faint); }
+th:first-child, td:first-child { text-align: left; }
+tr + tr td { border-top: 1px solid var(--edge); }
+.wet { color: var(--rain); }
+</style></head><body>
+<header><h1>Drying weather</h1><p>Thursday, 07:30</p></header>
+<div class="tiles">
+<div class="StatTile"><p>Best time</p><b>10:00–15:00</b><p>Five dry hours</p></div>
+<div class="StatTile"><p>Wind</p><b>18 km/h</b><p>Good for drying</p></div>
+<div class="StatTile"><p>Temperature</p><b>14–17°</b><p>Mild</p></div>
+</div>
+<div class="HourTable"><table>
+<tr><th>Hours</th><th>Rain</th><th>Wind</th><th>Temperature</th></tr>
+<tr><td>07:00–09:00</td><td class="wet">Showers</td><td>12 km/h</td><td>11°</td></tr>
+<tr><td>09:00–10:00</td><td class="wet">Drizzle</td><td>15 km/h</td><td>13°</td></tr>
+<tr><td>10:00–15:00</td><td>None</td><td>18 km/h</td><td>16°</td></tr>
+<tr><td>15:00–17:00</td><td class="wet">Showers</td><td>20 km/h</td><td>15°</td></tr>
+<tr><td>17:00–19:00</td><td class="wet">Heavy</td><td>22 km/h</td><td>13°</td></tr>
+</table></div>
+</body></html>

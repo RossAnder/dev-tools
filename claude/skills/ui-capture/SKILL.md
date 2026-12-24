@@ -82,6 +82,8 @@ Every state captured as an image has a key in `geometry.json`, its array empty w
 
 The third output is **`capture.json`**: one object keyed by state name holding everything else that was measured, such as the declared size, whether the content fitted it, the errors logged and alignment evidence. `references/report.md` gives its keys, and the overlay mark that keeps a deliberate layer out of the overlap reports. A command that writes no `capture.json` still meets the contract.
 
+A run into an `--out` that already holds other states adds to it, since a further theme is a run of its own into the same folder. The other states' pictures, grids and entries in both report files stay, and only the states this run captured are replaced.
+
 ## Checking a capture
 
 `tomlctl capture check --dir <dir>` is the one reader of all of it: the images and grids, `geometry.json`, `capture.json` and the `[[shapes]]` of the declaration. It separates faults of the capture itself from breaks of the screen and from evidence that blocks nothing; [`capture`](../tomlctl/references/capture.md) holds its flags and report.
@@ -117,3 +119,5 @@ Every judge of a capture, whether an inspector reading the visual pass or the re
 | `scripts/geometry-probe.js` | Adding geometry measurement to a web capture |
 | `scripts/geometry-walker.js` | Adding geometry measurement to a QML capture |
 | `scripts/render.sh` | Rendering an HTML mock or fixture to the contract's outputs |
+| `scripts/qml-test.sh` | Running a QML test or a QML capture on a machine that may have no display |
+| `scripts/save-patch.sh` | Saving the changes of a built surface as a patch |

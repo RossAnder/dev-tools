@@ -1,0 +1,14 @@
+{
+  "trains-01": {
+    "size": [
+      720,
+      500
+    ],
+    "content": [
+      720,
+      500
+    ],
+    "must_fit": true,
+    "probe": "web-1"
+  }
+}

@@ -1,0 +1,15 @@
+job = "decide when to hang the washing out today"
+grade = "forming"
+states = [{ name = "drying-01", shows = "a day with a dry spell between two showers", size = "720x480", must_fit = true }]
+must_haves = [{ text = "it says when the rain comes back", by = "user" }]
+passages = [
+  { name = "Character", text = "A glance out of the kitchen window. It speaks of today and of this house, and it is not a weather station." },
+  { name = "Rules", text = "1. Times are on the hour or the half hour.\n2. Rain is blue, and nothing else is." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| read one figure for right now | `StatTile` | more than four figures | `HourTable` |
+| see how the day goes | `DayStrip` | days after tomorrow | `WeekRow` |
+| look an hour up | `HourTable` | days after tomorrow | `WeekRow` |
+"""

@@ -1,0 +1,19 @@
+job = "set the coffee to be ready when you wake"
+grade = "settled"
+states = [{ name = "morning-01", shows = "a strong pot for four at twenty to seven", size = "560x480", must_fit = true }]
+must_haves = [
+  { text = "the time it will be ready is the largest thing on the panel", by = "user" },
+  { text = "all four strengths can be read at once", by = "user" },
+]
+passages = [
+  { name = "Character", text = "The front of a machine that stands in a dark kitchen. It is worked half asleep, with one thumb. It says what will happen in the morning, and no more." },
+  { name = "Rules", text = "1. The lamp colour marks what is chosen and what is on.\n2. A panel holds one primary button at most." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| choose one of a few, all in view | `SegmentedControl` | more than five choices | `Select` |
+| nudge a small number up or down | `Stepper` | a number over twenty | type it |
+| turn something on or off | `Switch` | one of several choices | `SegmentedControl` |
+| say yes to the whole panel | `PrimaryButton` | a second action | `QuietButton` |
+"""

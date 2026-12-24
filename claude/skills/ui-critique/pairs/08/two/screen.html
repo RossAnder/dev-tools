@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Plots</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+.PlotMap { width: 656px; }
+.trees { height: 26px; background: var(--leaf-soft); border-radius: 13px 13px 0 0; font-size: 14px; line-height: 26px; padding-left: 14px; }
+.bed { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; padding-top: 4px; }
+.plot { height: 56px; background: var(--soil); border-radius: 3px; }
+.deep .plot { height: 72px; }
+.free { background: var(--free); border: 1px solid var(--faint); padding: 5px 9px; font-size: 14px; line-height: 1.25; }
+.free b { display: block; font-size: 20px; }
+.on { background: var(--leaf); border-color: var(--leaf); color: #fff; }
+.path { height: 32px; display: grid; grid-template-columns: 82px 166px 1fr; align-items: center; font-size: 14px; color: var(--faint); }
+.tap { color: var(--water); font-weight: bold; }
+.tap::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: var(--water); margin-right: 6px; }
+</style></head><body>
+<header><h1>Free plots</h1><p>6 of 32</p></header>
+<div class="PlotMap">
+<div class="trees">Tall trees: shade until noon on the first row</div>
+<div class="bed" data-from="1"></div>
+<div class="bed" data-from="9"></div>
+<div class="path"><span class="tap">Tap</span><span>Path from the gate</span><span class="tap">Tap</span></div>
+<div class="bed deep" data-from="17"></div>
+<div class="bed deep" data-from="25"></div>
+</div>
+<div class="pick"><p class="FactLine"><b>Plot 20</b><span>120 m², sun all day, beside a tap</span></p><button class="PrimaryButton">Ask for plot 20</button></div>
+<script>
+const free = { 3: 90, 9: 90, 14: 90, 20: 120, 23: 120, 32: 120 };
+for (const bed of document.querySelectorAll('.bed')) {
+  for (let number = +bed.dataset.from, last = number + 7; number <= last; number++) {
+    const plot = document.createElement('div');
+    plot.className = 'plot';
+    if (free[number]) {
+      plot.className += number === 20 ? ' free on' : ' free';
+      plot.innerHTML = `<b>${number}</b>${free[number]} m²`;
+    }
+    bed.append(plot);
+  }
+}
+</script>
+</body></html>

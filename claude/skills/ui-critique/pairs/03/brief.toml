@@ -1,0 +1,18 @@
+job = "see whether last night's backups can be relied on"
+grade = "forming"
+states = [{ name = "backups-01", shows = "eight machines, one of them failing for three nights", size = "78x19", must_fit = true }]
+must_haves = [
+  { text = "a machine with no good copy from last night says so in words", by = "user" },
+  { text = "every machine shows when its newest good copy was made", by = "user" },
+]
+passages = [
+  { name = "Character", text = "The night watchman's book, read with the first coffee. Calm when all is well, and plain about a bad night." },
+  { name = "Rules", text = "1. A mark is never the only sign: words stand beside it.\n2. Nothing is wider than the window." },
+]
+parts_table = """
+| Job | Part | Not for | Use instead |
+|---|---|---|---|
+| look up facts of one machine | `HostTable` | more than thirty machines | a search |
+| see how the last nights went | `NightStrip` | more than thirty nights | `MonthGrid` |
+| know the keys | `KeyLine` | anything but keys | plain text |
+"""

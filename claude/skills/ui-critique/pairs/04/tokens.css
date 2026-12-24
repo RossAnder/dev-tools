@@ -1,0 +1,7 @@
+:root {
+  --blue: #12305e; --blue-deep: #0b2145; --blue-line: #2f4f82; --white: #ffffff; --soft: #b7c6df; --yellow: #ffcd1f;
+  --body: "Liberation Sans", Arial, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--blue); color: var(--white); font: 16px/1.3 var(--body); width: 720px; height: 500px; }
+.PlatformTile { background: var(--yellow); color: var(--blue-deep); font-weight: bold; text-align: center; }

@@ -1,0 +1,14 @@
+{
+  "roast-01": {
+    "size": [
+      640,
+      440
+    ],
+    "content": [
+      640,
+      440
+    ],
+    "must_fit": true,
+    "probe": "qml-1"
+  }
+}
