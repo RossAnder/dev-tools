@@ -1,6 +1,6 @@
 schema_version = 1
-last_updated = 2026-12-23
-last_id = 41
+last_updated = 2026-12-24
+last_id = 48
 
 [[owners]]
 id = "O1"
@@ -913,3 +913,135 @@ paths = [
 ]
 source = "ui-design-path task say-what-a-design-document-holds-and-what-each-grade-means"
 added = 2026-12-23
+
+[[owners]]
+id = "O42"
+concern = "how a surface is judged"
+owner = "claude/skills/ui-critique/references/judging.md"
+paths = [
+    "claude/agents/ui-critic.md",
+    "claude/skills/ui-critique/SKILL.md",
+    "scripts/shared-blocks.toml",
+    "claude/workflows/ui-judge.js",
+    "claude/workflows/tests/ui-judge.test.mjs",
+    "claude/skills/ui-critique/references/test-set.md",
+    "pi/tests/workflow-host.test.mjs",
+    "claude/agents/direction-builder.md",
+    "claude/workflows/ui-directions.js",
+    "claude/workflows/tests/ui-directions.test.mjs",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+    "claude/skills/implement-engine/references/surface-loop.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/plan-engine/references/ui-directions.md",
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+source = "ui-design-path task add-the-critic-and-the-skill-a-builder-calls-it-through"
+added = 2026-12-24
+
+[[owners]]
+id = "O43"
+concern = "the critic's test set"
+owner = "claude/skills/ui-critique/pairs"
+paths = [
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "claude/workflows/ui-judge.js",
+    "claude/workflows/tests/ui-judge.test.mjs",
+    "claude/skills/ui-critique/references/test-set.md",
+    "pi/tests/workflow-host.test.mjs",
+    "scripts/shared-blocks.toml",
+    "claude/skills/ui-critique/pairs/answers.html",
+    "claude/skills/ui-capture/fixtures/drive/answers.js",
+    "claude/skills/ui-capture/scripts/save-patch.sh",
+    "claude/skills/implement-engine/references/surface-loop.md",
+    "claude/agents/direction-builder.md",
+    "claude/skills/ui-capture/scripts/qml-test.sh",
+    "claude/skills/ui-critique/pairs/draw.sh",
+    ".gitattributes",
+]
+source = "ui-design-path task draw-the-twelve-test-pairs"
+added = 2026-12-24
+
+[[owners]]
+id = "O44"
+concern = "the builder's critic loop"
+owner = "claude/skills/implement-engine/references/surface-loop.md"
+paths = [
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/ui-capture/scripts/save-patch.sh",
+    "claude/agents/direction-builder.md",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+source = "ui-design-path task let-a-builder-see-its-screen-and-answer-a-critic"
+added = 2026-12-24
+
+[[owners]]
+id = "O45"
+concern = "the stop before a UI commit"
+owner = "claude/skills/implement-engine/references/finished-look.md"
+paths = [
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/implement-engine/references/gate.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/references/report.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+    "claude/skills/plan-engine/references/ui-directions.md",
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/skills/ui-critique/SKILL.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+source = "ui-design-path task write-the-finished-look"
+added = 2026-12-24
+
+[[owners]]
+id = "O46"
+concern = "saving the patch of a built surface"
+owner = "claude/skills/ui-capture/scripts/save-patch.sh"
+paths = [
+    "claude/skills/implement-engine/references/surface-loop.md",
+    "claude/agents/direction-builder.md",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+source = "ui-design-path task save-a-surfaces-patch-through-one-script"
+added = 2026-12-24
+
+[[owners]]
+id = "O47"
+concern = "running QML tests without a display"
+owner = "claude/skills/ui-capture/scripts/qml-test.sh"
+paths = [
+    "claude/skills/ui-critique/pairs/draw.sh",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    ".gitattributes",
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+source = "ui-design-path task start-the-qml-runner-and-list-the-test-pairs-in-one-place-each"
+added = 2026-12-24
+
+[[owners]]
+id = "O48"
+concern = "drawing and listing the critic's test pairs"
+owner = "claude/skills/ui-critique/pairs/draw.sh"
+paths = [
+    "claude/skills/ui-capture/scripts/qml-test.sh",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    ".gitattributes",
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+source = "ui-design-path task start-the-qml-runner-and-list-the-test-pairs-in-one-place-each"
+added = 2026-12-24

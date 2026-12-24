@@ -1,5 +1,5 @@
 schema_version = 2
-last_updated = 2026-12-23
+last_updated = 2026-12-24
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -21939,3 +21939,204 @@ evidence = ["tomlctl/src/plan/task_check.rs"]
 need = "ready"
 proposal = "Leave an accept check out of the task check when a granted, unapplied change of the same run names the `accept` field, and record it as not run with that reason. The gate then runs the amended check, as it does today. Running the corrected command itself would need the request to carry it as a field and not in prose."
 value = "The record stops showing a failure that is not one, and a worker does not have to explain it."
+
+[[backlog]]
+id = "B-102039d0"
+kind = "defect"
+summary = "review resolve gives a finding the line of its duplicate even when the two name different files"
+area = "tomlctl/src/review"
+tags = ["review-resolve"]
+status = "open"
+created = 2026-12-23T23:59:18Z
+last_seen = 2026-12-23T23:59:18Z
+seen_count = 1
+fingerprints = ["102039d088d0251c"]
+origin = "apply"
+problem = "Linking a duplicate with `review resolve --same-as DUP=TARGET` takes the Repeat arm of `apply`, which sets the target's `line` to the duplicate's without comparing their `file`. Seen in a Rust repo: a duplicate at line 809 of one file was linked to a cleanup at line 867 of another, so the target then said line 809 of its own file. `review anchor` failed, since `old` was not within 20 lines, and `plan emit launch-args` withheld the whole fix task that `review schedule` had made. Workaround: replace that anchor premise through an audited `tasks update` with a check that reads the code itself."
+base_sha = "8f0eefb8c8c30a1b28e0d2a20714e32c2613adb5"
+evidence = ["tomlctl/src/review/resolve.rs:507"]
+need = "ready"
+proposal = "In the Repeat arm, take the duplicate's line only when its `file` equals the target's, and add a test that links two findings in different files and expects the target's line unchanged."
+value = "A correct link between two confirmed findings otherwise stops the fix task of every finding that shares it, with a message that points at the code rather than at the link."
+
+[[backlog]]
+id = "B-f06dca7f"
+kind = "defect"
+summary = "The critic round after the gate drops what the earlier round said of the parts, so the finished page can miss a part called forced"
+area = "tomlctl/src/plan/critique.rs"
+tags = ["ui"]
+status = "open"
+created = 2026-12-24T00:03:21Z
+last_seen = 2026-12-24T00:03:21Z
+seen_count = 1
+fingerprints = ["f06dca7fc9e858cb"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "When a screen changed between the builder's last round and the gate, the critic reads only the changed states. read_build carries the earlier round's blockers and state verdicts over, but not its parts, and the finished page shows the newest critique alone. Workaround: finished-look.md has the orchestrator read the earlier critique for what it says in chat."
+base_sha = "8f0eefb8c8c30a1b28e0d2a20714e32c2613adb5"
+evidence = ["tomlctl/src/plan/critique.rs:1440"]
+need = "ready"
+proposal = "Carry the earlier round's parts over as carry_blockers does for blockers, for a part no new reading names, and leave the choice of the next step as it is."
+value = "The user judges the finished screen from that page, and a wrong part is one of the faults they named."
+
+[[backlog]]
+id = "B-e905b54d"
+kind = "defect"
+summary = "No worker can put a binary file back when the user keeps the old screen at the finished look"
+area = "claude/skills/implement-engine/references/finished-look.md"
+tags = ["ui"]
+status = "open"
+created = 2026-12-24T00:03:21Z
+last_seen = 2026-12-24T00:03:21Z
+seen_count = 1
+fingerprints = ["e905b54d49a80058"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "The row that takes a surface out restores files by hand from git show, because git restore, checkout and redirection are all forbidden to a worker. That cannot be done for an image or a font the surface changed. Workaround: the user or the orchestrator restores that one file."
+base_sha = "8f0eefb8c8c30a1b28e0d2a20714e32c2613adb5"
+evidence = [
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/agents/plan-worker-deep.md",
+]
+need = "ready"
+proposal = "Let the row that takes a surface out run git apply -R on that surface's own saved patch, which holds binary files, and fall back to hand edits where a later row changed the same file."
+value = "Without it, keeping the old screen can end in a failed task."
+
+[[backlog]]
+id = "B-e71e0008"
+kind = "debt"
+summary = "The folder name breaks tells the critic that a test pair holds a planted fault"
+area = "claude/skills/ui-critique/pairs"
+tags = [
+    "ui",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-24T00:03:21Z
+last_seen = 2026-12-24T00:03:21Z
+seen_count = 1
+fingerprints = ["e71e0008b8fe811f"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "The path pairs/breaks/2 stands in the flags a critic is given. It does not say which side is broken, but the count of named breaks is a little easier to reach than it should be."
+base_sha = "8f0eefb8c8c30a1b28e0d2a20714e32c2613adb5"
+evidence = ["claude/skills/ui-critique/references/test-set.md"]
+need = "ready"
+proposal = "Move the three folders to pairs/13 to pairs/15. The [[break]] entries of answers.toml already tell them apart. draw.sh, self-test.sh, test-set.md and the flow's design/records.md name the present folder."
+value = "The test set then measures what it claims to."
+
+[[backlog]]
+id = "B-4fe7fb59"
+kind = "debt"
+summary = "The answer page of the test pairs repeats most of the specimen page's frame, viewer, note and copy line"
+area = "claude/skills/ui-critique/pairs/answers.html"
+tags = [
+    "ui",
+    "duplication",
+]
+status = "open"
+created = 2026-12-24T00:03:21Z
+last_seen = 2026-12-24T00:03:21Z
+seen_count = 1
+fingerprints = ["4fe7fb59569f1f9f"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "Both pages hold the same grey theme, side-by-side layout, full-size viewer, note field, back and next, and copy line. tomlctl/src/plan/page.html holds the viewer a third time. The specimen page is copied as one file into a scratch folder, so a script beside it would break that use."
+base_sha = "8f0eefb8c8c30a1b28e0d2a20714e32c2613adb5"
+evidence = [
+    "claude/skills/ui-critique/pairs/answers.html",
+    "claude/skills/design-language/assets/specimens.html",
+]
+need = "decision"
+proposal = "Either teach the specimen page marks and stored text grids and use it for both, or hold the common part in a shared block the parity check keeps equal."
+value = "A fix to one page is easily missed on the others."
+
+[[backlog]]
+id = "B-6b2de257"
+kind = "debt"
+summary = "No verb prints which round of a surface landed, so the finished look has the orchestrator work it out by hand"
+area = "tomlctl/src/plan/critique.rs"
+tags = ["ui"]
+status = "open"
+created = 2026-12-24T00:03:21Z
+last_seen = 2026-12-24T00:03:21Z
+seen_count = 1
+fingerprints = ["6b2de2571de48753"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "landed_before already works out the round from the newest critique's keep. finished-look.md, step 2, spells the same order of rounds out in prose because nothing prints it before the capture check needs it."
+base_sha = "8f0eefb8c8c30a1b28e0d2a20714e32c2613adb5"
+evidence = [
+    "tomlctl/src/plan/critique.rs:191",
+    "claude/skills/implement-engine/references/finished-look.md",
+]
+need = "ready"
+proposal = "Print the landed round for each surface from a read verb, such as plan surface list or plan next at the look step, and have finished-look.md use it."
+value = "A round picked wrongly compares the finished screen with the wrong build."
+
+[[backlog]]
+id = "B-9c7b0d7f"
+kind = "debt"
+summary = "The lane check reports paths under .implement-runs when a project does not ignore that folder"
+area = "tomlctl/src/plan/lane.rs"
+tags = ["ui"]
+status = "open"
+created = 2026-12-24T00:03:21Z
+last_seen = 2026-12-24T00:03:21Z
+seen_count = 1
+fingerprints = ["9c7b0d7fafa4e6ef"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "run-milestone.md and drain.md each tell the orchestrator to drop these paths from out_of_lane by hand, while the verb already exempts the flow's stores."
+base_sha = "8f0eefb8c8c30a1b28e0d2a20714e32c2613adb5"
+evidence = ["tomlctl/src/plan/lane.rs:551"]
+related = ["B-e0f0f089"]
+need = "ready"
+proposal = "Exempt the run directory in the verb by the constant that names it, and take the sentence out of both references."
+value = "One rule in code in place of two in prose."
+
+[[backlog]]
+id = "B-85f1b6f8"
+kind = "debt"
+summary = "A run of the ui-directions Workflow cannot be recorded without holding up /implement in another session"
+area = "tomlctl/src/plan/stage.rs"
+tags = ["ui"]
+status = "open"
+created = 2026-12-24T00:03:21Z
+last_seen = 2026-12-24T00:03:21Z
+seen_count = 1
+fingerprints = ["85f1b6f81767e6b4"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "is_milestone_scoped knows elaborate, cold-read and checkpoint runs only. An open row for the directions would be listed as something to settle, so ui-directions.md records none, and the launch leaves no run id or duration in the plan."
+base_sha = "8f0eefb8c8c30a1b28e0d2a20714e32c2613adb5"
+evidence = [
+    "tomlctl/src/plan/stage.rs:95",
+    "claude/skills/plan-engine/references/ui-directions.md",
+]
+need = "ready"
+proposal = "Add a directions: prefix to is_milestone_scoped, then have ui-directions.md record the run's start and finish."
+value = "A session that ends during the drawing could find its run again."
+
+[[backlog]]
+id = "B-6edf6579"
+kind = "defect"
+summary = "An elaboration commits its notes, design files and pictures with no scan for secrets, which approval runs"
+area = "claude/skills/plan-engine/references/elaborate.md"
+tags = ["security"]
+status = "open"
+created = 2026-12-24T00:03:21Z
+last_seen = 2026-12-24T00:03:21Z
+seen_count = 1
+fingerprints = ["6edf6579e433d931"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "approve.md, step 2, scans what a plan's first commit takes. elaborate.md commits the same kinds of file and names no scan. Workaround: run the scan of approve.md by hand over the listed paths."
+base_sha = "8f0eefb8c8c30a1b28e0d2a20714e32c2613adb5"
+evidence = [
+    "claude/skills/plan-engine/references/elaborate.md:369",
+    "claude/skills/plan-engine/references/approve.md:80",
+]
+need = "ready"
+proposal = "Have elaborate.md run the scan of approve.md, step 2, over the paths its commit lists, and bring any hit to the user before the commit."
+value = "The commit goes to a repository that may be public."

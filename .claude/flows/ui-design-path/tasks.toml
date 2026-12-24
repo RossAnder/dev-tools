@@ -1,5 +1,5 @@
 schema_version = 8
-last_updated = 2026-12-23
+last_updated = 2026-12-24
 audit = true
 
 [[file_notes]]
@@ -346,6 +346,21 @@ note = "(owns: the user's answers on finished surfaces)"
 ref = "drive-a-stored-page-by-one-step-of-the-self-test"
 file = "claude/skills/ui-capture/fixtures/self-test.sh"
 note = "(owns: testing the capture scripts)"
+
+[[file_notes]]
+ref = "save-a-surfaces-patch-through-one-script"
+file = "claude/skills/ui-capture/scripts/save-patch.sh"
+note = "(new) (owns: saving the patch of a built surface)"
+
+[[file_notes]]
+ref = "start-the-qml-runner-and-list-the-test-pairs-in-one-place-each"
+file = "claude/skills/ui-capture/scripts/qml-test.sh"
+note = "(new) (owns: running QML tests without a display)"
+
+[[file_notes]]
+ref = "start-the-qml-runner-and-list-the-test-pairs-in-one-place-each"
+file = "claude/skills/ui-critique/pairs/draw.sh"
+note = "(owns: drawing and listing the critic's test pairs)"
 
 [[backlog_links]]
 ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
@@ -2019,6 +2034,136 @@ writes_build = true
 run_by = "covered"
 covered_by = "bash scripts/gate-stamp.sh run dispatch-tests"
 
+[[specs]]
+ref = "save-a-surfaces-patch-through-one-script"
+outcome = "A round's patch and a direction's patch are saved by the same script, which works whatever diff settings the user's git has"
+constraints = [
+    "Leave both shared blocks in direction-builder.md as they are",
+    "Commit only inside the self-test's own scratch repository, never in this one",
+    "surface-loop.md still tells the builder to save straight after the last capture and before any other edit",
+]
+precedent = ["render.sh in the same folder: usage in the header, a message naming what failed, exit 1"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "Neither text spells out the patch commands or the grade table, and both call the script"
+check = "a=claude/agents/direction-builder.md; l=claude/skills/implement-engine/references/surface-loop.md; test -s claude/skills/ui-capture/scripts/save-patch.sh && ! grep -nE 'git diff .*--binary' $a $l && ! grep -n 'Yours to change' $a && grep -q 'save-patch.sh' $a && grep -q 'save-patch.sh' $l && grep -q 'grades.md' $a && grep -q 'save-patch.sh' claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The self-test passes with the patch test in it"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs]]
+ref = "start-the-qml-runner-and-list-the-test-pairs-in-one-place-each"
+outcome = "The self-test and the drawing script share one way to run QML without a display and one list of the test pairs, and pass and fail on the same things as before"
+constraints = [
+    "Redraw no stored capture and change no brief or answer",
+    "UI_CAPTURE_SKIP_QML=1 still leaves the QML sides out",
+]
+precedent = ["render.sh in the same folder: usage in the header, a message naming what failed"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The runner is found and started in one script, and the pairs are listed in one"
+check = '''s=claude/skills/ui-capture/fixtures/self-test.sh; d=claude/skills/ui-critique/pairs/draw.sh; ! grep -nE 'QT_QPA_PLATFORMTHEME|command -v qmltestrunner' $s $d && ! grep -nE 'breaks/\[0-9\]|\^states = [^s]*name = ' $s && grep -q 'qml-test.sh' $s && grep -q 'qml-test.sh' $d && test "$(bash $d --list | wc -l)" -eq 15'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The test pairs keep LF line endings on every checkout"
+check = "git check-attr eol -- claude/skills/ui-critique/pairs/draw.sh | grep -q 'eol: lf'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The self-test still passes"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs]]
+ref = "give-both-critic-workflows-one-critic-call"
+outcome = "The critic is sent off in the same words by the test set and by the directions, and the check on shared blocks keeps it so"
+constraints = [
+    "Leave claude/workflows/implement-visual.js as it is, and with it the isObject helper both it and ui-directions.js hold: the last milestone removes that file",
+    "Change no args, result shape or status word of either script",
+]
+precedent = ["the workflow-caught and workflow-names-note blocks in the same scripts"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "Both scripts carry both blocks, and nothing of them is left outside"
+check = """for f in claude/workflows/ui-judge.js claude/workflows/ui-directions.js; do grep -q 'SHARED-BLOCK:workflow-critic START' $f && grep -q 'SHARED-BLOCK:workflow-short START' $f && test "$(grep -c 'const short = ' $f)" -eq 1 && test "$(grep -c 'Judge this one reading' $f)" -eq 1 || exit 1; done; bash scripts/verify-shared-blocks.sh"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Both scripts behave as before under stubbed agents"
+check = "node --test claude/workflows/tests/ui-judge.test.mjs claude/workflows/tests/ui-directions.test.mjs"
+kind = "guard"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "state-each-fact-of-the-ui-procedures-once-and-close-two-gaps-in-them"
+outcome = "Each of these facts has one home that the other places link to, a plan's first commit holds the design files written for it, and a project's capture command knows to keep the states of an earlier run"
+constraints = [
+    "No step loses an instruction: what a text gives up stands in its home, and the link says when to read it",
+    "Change neither ui-layout.md, visual.md, implement-visual.js nor ui-inspector.md",
+    "Leave the critic's agent body and judging.md as they are",
+]
+precedent = ["ui-directions.md, step 10, already links to a step of surface-loop.md instead of repeating it"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "No copy is left outside its home"
+check = '''p=claude/skills/plan-engine/references; ! grep -nE 'Look for .direction-builder., .ui-critic. and .verification.|Name only the states that the command prints|although the command exits 1' $p/ui-directions.md && ! grep -n 'this session must list the agent types' claude/skills/implement-engine/references/run-milestone.md && ! grep -nE '^[2-4]\. (Read|Answer)' claude/skills/ui-critique/SKILL.md && grep 'direction-builder' claude/skills/flow-preflight/SKILL.md | grep -q 'verification''''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The links and the two gaps are written"
+check = "p=claude/skills/plan-engine/references; grep -q 'finished-look.md' $p/ui-directions.md && grep -q 'ui-critic' claude/skills/implement-engine/references/run-milestone.md && grep -q 'emit surface-args' claude/skills/ui-critique/SKILL.md && grep -q 'judging.md' claude/skills/ui-critique/SKILL.md && grep -q 'design.toml' $p/approve.md && grep -q 'adds to' claude/skills/ui-capture/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "scan-the-design-files-a-plan-commits-and-name-the-two-new-scripts"
+outcome = "Every file a plan's first commit takes has been scanned for secrets, a local clone's user hears which design files to commit, and the capture skill lists all its scripts"
+constraints = ["Leave the pattern of the scan as it is"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The scan names the design files, the local clone's close names them, and both scripts are listed"
+check = "f=claude/skills/plan-engine/references/approve.md; grep -E '^grep -rnE .*docs/flows/<slug>/ <each design file' $f >/dev/null && grep -q 'name each design file still to be committed' $f && grep -q '^| .scripts/qml-test.sh. |' claude/skills/ui-capture/SKILL.md && grep -q '^| .scripts/save-patch.sh. |' claude/skills/ui-capture/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "Captures measure what a person would notice: the web probe sees inline icons and painted boxes and leaves sticky bars alone, a shared QML walker reports the same kinds, a terminal grid has its columns and borders checked, and tomlctl capture check reports faults of the capture itself and which captures did not change"
@@ -2159,13 +2304,13 @@ serves = [
 gate = "bash scripts/link-claude.sh"
 probe = "bash scripts/link-claude.sh --dry-run"
 verdict = "holds"
-at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+at = "8f0eefb8c8c30a1b28e0d2a20714e32c2613adb5"
 
 [[milestones.gate_probes]]
 gate = "bash claude/skills/ui-capture/fixtures/self-test.sh"
 probe = "bash claude/skills/ui-capture/scripts/render.sh --self-test"
 verdict = "holds"
-at = "0f5da302a2a4502c2d8dc624ae134dfcbf22b042"
+at = "8f0eefb8c8c30a1b28e0d2a20714e32c2613adb5"
 
 [[milestones]]
 id = "E"
@@ -2362,6 +2507,51 @@ old = '''[{"behaviour":"The steps that copy a page in and drive it with a stored
 new = '''[{"behaviour":"The steps that copy a page in and drive it with a stored script stand once","check":"test \"$(grep -c 'The renderer writes its working copies beside the page\\.$' claude/skills/ui-capture/fixtures/self-test.sh)\" -le 1 && test \"$(grep -c 'bash \"$RENDER\" --drive \"$SCRIPT_DIR/drive/' claude/skills/ui-capture/fixtures/self-test.sh)\" -le 1","kind":"forward","positive":"","writes_build":false,"run_by":"worker"},{"behaviour":"The self-test still passes","check":"bash claude/skills/ui-capture/fixtures/self-test.sh","kind":"guard","positive":"","writes_build":true,"run_by":"covered","covered_by":"bash claude/skills/ui-capture/fixtures/self-test.sh"}]'''
 actor = "orchestrator"
 reason = "granted amend Q4: the first accept check counts only the comment that stands alone on its line, since the one in test_web is older and about another step"
+
+[[changes]]
+at = 2026-12-23T23:54:13Z
+ref = "save-a-surfaces-patch-through-one-script"
+field = "*"
+old = ""
+new = "Save a surface's patch through one script"
+actor = "orchestrator"
+reason = "duplicates D: surface-loop.md step 4 and direction-builder.md, Leave your work, each write out how changes.patch is made, and only the agent's copy survives diff.noprefix, diff.external and color.diff; the home is one script. direction-builder.md also repeats what a grade leaves open, whose home is grades.md"
+
+[[changes]]
+at = 2026-12-23T23:54:13Z
+ref = "start-the-qml-runner-and-list-the-test-pairs-in-one-place-each"
+field = "*"
+old = ""
+new = "Start the QML runner and list the test pairs in one place each"
+actor = "orchestrator"
+reason = "duplicates D: draw.sh and test_qml in self-test.sh each find qmltestrunner and start it without a display; self-test.sh lists the pair folders and reads a brief's state again where draw.sh does; the homes are a runner script beside render.sh and draw.sh"
+
+[[changes]]
+at = 2026-12-23T23:54:13Z
+ref = "give-both-critic-workflows-one-critic-call"
+field = "*"
+old = ""
+new = "Give both critic Workflows one critic call"
+actor = "orchestrator"
+reason = "duplicates D: ui-judge.js and ui-directions.js each hold the critic's return schema, the sentence that sends it off and the same `short` helper; a saved script cannot import, so the home is two shared blocks"
+
+[[changes]]
+at = 2026-12-23T23:54:13Z
+ref = "state-each-fact-of-the-ui-procedures-once-and-close-two-gaps-in-them"
+field = "*"
+old = ""
+new = "State each fact of the UI procedures once and close two gaps in them"
+actor = "orchestrator"
+reason = "duplicates D: run-milestone.md and ui-directions.md list the agents a UI milestone needs beside check 6 of flow-preflight, whose own list lacks one; ui-directions.md step 8 repeats how a replaced screen is captured, whose home is finished-look.md; ui-critique/SKILL.md repeats the critic's agent body. With it two gaps the milestone's own notes named: approve.md never commits the design files, and the capture contract does not say what a second run into one folder keeps"
+
+[[changes]]
+at = 2026-12-24T00:00:48Z
+ref = "scan-the-design-files-a-plan-commits-and-name-the-two-new-scripts"
+field = "*"
+old = ""
+new = "Scan the design files a plan commits, and name the two new scripts"
+actor = "orchestrator"
+reason = "replan D: the fix that has a plan's first commit take the design files left the secret scan reading the flow's folder alone, and a clone that keeps its stores local commits none of them and says nothing; the notes of 48 and 50 name both, and the two scripts missing from the capture skill's list"
 
 [[items]]
 id = 1
@@ -3034,7 +3224,7 @@ id = 23
 ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
 title = "Add the critic and the skill a builder calls it through"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/agents/ui-critic.md",
@@ -3052,15 +3242,15 @@ judging.md, in this order. Name what the surface is for and what a first-time re
 
 The agent takes ui-inspector's model and effort. The critic is told to measure nothing by eye, to read no key.toml, flow store or run note, and to say so in its note if it meets one. Whether a frontmatter hook would enforce that inside a forked skill is unverified (the linked backlog question), so the note's own honesty and `plan critique read` are what the design rests on.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
 
 [[items]]
 id = 24
 ref = "draw-the-twelve-test-pairs"
 title = "Draw the twelve test pairs"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/ui-critique/pairs/",
@@ -3074,15 +3264,15 @@ Four pairs where one is correct but dull; four on parts (a forced one, a needles
 
 answers.toml is written from the line the answer page gives and holds the date; it ships with the drafter's expected answers marked `by = "drafter"`, which the user's replace. self-test.sh gains a check that every pair renders and that the clean siblings measure clean.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
 
 [[items]]
 id = 25
 ref = "measure-the-critic-on-the-test-pairs"
 title = "Measure the critic on the test pairs"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/workflows/ui-judge.js",
@@ -3100,15 +3290,15 @@ action = "Add a saved Workflow that shows the critic each pair in both orders, a
 detail = """
 Args: the twelve pairs and the three planted breaks with their directories, and a run directory. One critic per folder and reading, 30 in all, each given the flags `--pair <dir> --reading <k> --out <run directory>` for `tomlctl plan emit surface-args` and nothing else. The script returns note paths only. test-set.md says to score them with `tomlctl plan critique score` and gives the pass mark, 9 of 12 pairs in agreement, dull called on 3 of 4 of the pairs the user called dull, a wrong part named on 3 of 4 of the pairs where the user saw one, and every planted break blocked with no clean sibling blocked. It says to run the set when judging.md, the critic's frontmatter or its model changes, that a pass shows a critic that is not broken and no more, and that a failure is told to the user with the pairs it missed and never tuned away by quoting those pairs in the prompt.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
 
 [[items]]
 id = 26
 ref = "build-directions-in-the-projects-real-interface"
 title = "Build directions in the project's real interface"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/agents/direction-builder.md",
@@ -3125,15 +3315,15 @@ direction-builder gets a tree outside the repository, one surface with its job, 
 
 The Workflow's args: surfaces, each with two or three directions and their trees, today's screen already captured into today/. It builds in parallel, at most three at once. Then one `verification` agent runs `tomlctl plan critique open --round directions` per surface, since a script cannot; one critic per surface and reading compares every candidate at once; and a second `verification` agent runs `tomlctl plan critique read` per surface. A reading that cannot be read is asked for once more and the round read again, with `--partial` when one is still missing. It returns paths, and names each reading that stayed unread. It never asks and never picks: it ends before the user's look. A direction whose capture fails is reported and left out, and one surviving direction is still judged against today's screen.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
 
 [[items]]
 id = 27
 ref = "write-how-directions-are-planned-and-shown"
 title = "Write how directions are planned and shown"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "D"
 files = ["claude/skills/plan-engine/references/ui-directions.md"]
 needs = [26]
@@ -3146,15 +3336,15 @@ The stop: every surface of the milestone on one page, opened from its local path
 
 When a direction needs a part the document lacks, it is planned as new with its why, and is not avoided for being new.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
 
 [[items]]
 id = 28
 ref = "send-ui-planning-down-the-new-path"
 title = "Send UI planning down the new path"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/plan-engine/SKILL.md",
@@ -3172,15 +3362,15 @@ Sites: write-and-prove.md, UI milestones, the handover paragraph on ui_states, a
 
 A milestone already holding ui_states, one being elaborated included, stays with ui-layout.md; say so in one sentence at each fork, by what the store holds. ui-layout.md itself is not edited.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
 
 [[items]]
 id = 29
 ref = "let-a-builder-see-its-screen-and-answer-a-critic"
 title = "Let a builder see its screen and answer a critic"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/agents/plan-worker-deep.md",
@@ -3197,15 +3387,15 @@ Then by `next`: `fix`, clear the blockers; `bolder`, make a second version aroun
 
 The note lists departures from the direction, remarks declined, new patterns and what still blocks. The task is `done` with a blocker standing after round 2: the finished look settles it. A capture command that fails for a reason outside the task's files is noted and not repaired. The milestone Workflow needs no change: the worker finds its surface in its own view, and the pool already keeps rows that share files apart.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
 
 [[items]]
 id = 30
 ref = "write-the-finished-look"
 title = "Write the finished look"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "D"
 files = ["claude/skills/implement-engine/references/finished-look.md"]
 needs = [29]
@@ -3218,15 +3408,15 @@ After the gate: capture every state once into final/, run `tomlctl capture check
 
 Answers: land; change, in the user's words, which mints one row per surface with the reason `look <id> round <n>: ` and the spec key `surface`, whose builder gets the one round `change-<n>`; or, for a surface that replaces one, keep the old screen, recorded for that surface as `keep-old`, whose one row takes the surface's change out as the cited section says, never another row's work in a shared file, and, carrying no `surface` key, runs no loop and opens no round. A look where every surface lands or keeps the old screen is not asked again: once the old files are back and the gate has passed, the commit follows. A round read with `--partial`, or with no critic at all, is said before the question. Record with `plan run look`. A new pattern the user accepts is written into the design document by the design-language skill's adding mode, and the document is staged with the milestone's work. Landing with a blocker standing records the backlog item first. The critic's notes are committed; captures and pages are not.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
 
 [[items]]
 id = 31
 ref = "send-surface-milestones-down-the-new-path"
 title = "Send surface milestones down the new path"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/implement-engine/SKILL.md",
@@ -3249,15 +3439,15 @@ SKILL.md: the step table gains Before capture and Finished look, the Visual pass
 
 flow-preflight: the plan row gains design_home, plan_surfaces, plan_critique, plan_page and capture_check; the implement row gains capture_check, plan_surfaces, plan_critique, plan_run_look and plan_page; check 6 says ui-critic is checked before a surface milestone's launch, as ui-inspector is for an old one, and direction-builder and ui-critic by the planner before it launches directions.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
 
 [[items]]
 id = 32
 ref = "describe-the-path-where-a-reader-looks-first"
 title = "Describe the path where a reader looks first"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = ["CLAUDE.md"]
 needs = [
@@ -3269,8 +3459,8 @@ action = "Say in CLAUDE.md what a surface, a grade, the critic and the two looks
 detail = """
 CLAUDE.md gains a short UI section after Implement: the design home and /design, surfaces, the critic with its test set and when to run it, the two looks, that UI milestones run under Claude Code only, and that a milestone with capture states still runs the old visual pass. It points at the skills and restates none of them. The Flow agent tiers paragraph names ui-critic and direction-builder as fixed agents outside the buckets.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
 
 [[items]]
 id = 33
@@ -3350,7 +3540,7 @@ id = 36
 ref = "build-the-page-the-pairs-are-answered-on"
 title = "Build the page the pairs are answered on"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/ui-critique/pairs/answers.html",
@@ -3365,8 +3555,8 @@ answers.html shows each pair large and unlabelled, asks which is better for the 
 
 self-test.sh drives it with `render.sh --drive`: it counts twelve unlabelled pairs, answers each by key, and reads the line.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
 
 [[items]]
 id = 37
@@ -3637,3 +3827,147 @@ detail = """
 4. session.md, step 2: the sentence listing what to save for each reference becomes one that saves what document.md#references lists. Keep that the image stays out of the repository only if the linked section would not say it; it does, so drop it."""
 agent = "plan-worker-lite"
 commit = "fe6b9b0e2410fc365a3127556b13ebc835d9a4e9"
+
+[[items]]
+id = 47
+ref = "save-a-surfaces-patch-through-one-script"
+title = "Save a surface's patch through one script"
+effort = "M"
+status = "done"
+milestone = "D"
+files = [
+    "claude/skills/ui-capture/scripts/save-patch.sh",
+    "claude/skills/implement-engine/references/surface-loop.md",
+    "claude/agents/direction-builder.md",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+]
+needs = [
+    24,
+    26,
+    29,
+    36,
+]
+coupling = []
+action = "Write save-patch.sh, have both texts call it instead of spelling out the git commands, test it in the self-test, and replace the grade table in direction-builder.md with a link to its home."
+detail = """
+1. save-patch.sh <patch> <file>...: run from inside a git tree, it writes one patch of the named files against HEAD: tracked files, a deleted one included, and files git does not track. It sorts the two kinds itself, so no caller has to. It uses --no-ext-diff, --no-color, --binary and the fixed a/ and b/ prefixes, stages nothing, and ends by proving the result with `git apply --check -R`. No file named, a named path that neither HEAD nor the tree has, and a patch that cannot be taken back each exit 1 with a message that says which. It leaves no half-written patch behind on a failure.
+2. surface-loop.md, step 4: the script's call in place of the block, and only the bullets that still say something the script does not. Step 7 keeps its own git apply lines. Say where the script is found the way the worker bodies say where surface-loop.md is: under the Claude config dir's skills, or else in the repository. The sentence on redirection being the one file written that way goes with the block.
+3. direction-builder.md, Leave your work, item 1: keep which files belong in the patch and the last look at its file names; the call replaces the block and the exit-code remarks. Correct the closing sentence under File edits outside the shared block if it no longer fits.
+4. direction-builder.md, What the grade leaves open: replace the table by a sentence sending the agent to references/grades.md of the design-language skill, with the same two places to find it. Keep that a firm passage holds at every grade, and that the document outranks the agent's taste and the idea.
+5. self-test.sh: one test in a scratch repository of its own, with a changed, a deleted, a new and a binary file and a name holding brackets, under diff.noprefix=true, color.diff=always and a diff.external set in that repository. The patch taken back leaves the tree as HEAD has it, and applied again gives the same tree. A call with no file fails."""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
+
+[[items]]
+id = 48
+ref = "start-the-qml-runner-and-list-the-test-pairs-in-one-place-each"
+title = "Start the QML runner and list the test pairs in one place each"
+effort = "S"
+status = "done"
+milestone = "D"
+files = [
+    "claude/skills/ui-capture/scripts/qml-test.sh",
+    "claude/skills/ui-critique/pairs/draw.sh",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    ".gitattributes",
+]
+needs = [
+    24,
+    36,
+]
+coupling = []
+action = "Write qml-test.sh and have both callers use it. Give draw.sh a --list that prints each pair with its state and size, and have the self-test read pairs from it. Pin the pairs folder to LF."
+detail = """
+1. qml-test.sh <file or folder>: finds qmltestrunner on PATH or under /usr/lib/qt6/bin, starts it offscreen with no platform theme and a scale factor of 1, and passes its output and exit code through. A runner that is not there gets a message and an exit code of its own, so that the self-test can still say the QML part was not run and how to leave it out. It holds the comment on the gtk3 theme.
+2. draw.sh --list: one line a pair, its folder, state and size separated by tabs, the twelve pairs and the planted breaks, in the order they are drawn now, and it draws nothing. It respects pairs named on the command line. The drawing itself uses the same reader.
+3. self-test.sh: test_pairs and test_answers take pair and state from --list. test_answers still reads job and shows from the brief, since it compares them with the page.
+4. .gitattributes: claude/skills/*/pairs/** as text=auto eol=lf beside the fixtures line, with the comment above it extended by what that covers. Change no other line."""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
+
+[[items]]
+id = 49
+ref = "give-both-critic-workflows-one-critic-call"
+title = "Give both critic Workflows one critic call"
+effort = "S"
+status = "done"
+milestone = "D"
+files = [
+    "scripts/shared-blocks.toml",
+    "claude/workflows/ui-judge.js",
+    "claude/workflows/ui-directions.js",
+    "claude/workflows/tests/ui-judge.test.mjs",
+    "claude/workflows/tests/ui-directions.test.mjs",
+]
+needs = [
+    25,
+    26,
+]
+coupling = []
+action = "Add the blocks workflow-critic and workflow-short to scripts/shared-blocks.toml with both scripts as carriers, and move the copies into them."
+detail = """
+1. workflow-critic holds CRITIC_SCHEMA and the text that follows the flags in both prompts. ui-directions.js adds its sentence on an earlier note that could not be used after or within that text, without a second copy of the rest. A first reading then gets the same words from both scripts, so the test set tries the critic under the words a real comparison uses.
+2. workflow-short holds `short`. Each script keeps its own REASON_CHARS outside the block.
+3. Touch the two test files only where they compare the prompt's exact text."""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
+
+[[items]]
+id = 50
+ref = "state-each-fact-of-the-ui-procedures-once-and-close-two-gaps-in-them"
+title = "State each fact of the UI procedures once and close two gaps in them"
+effort = "S"
+status = "done"
+milestone = "D"
+files = [
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/plan-engine/references/ui-directions.md",
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/skills/ui-critique/SKILL.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+needs = [
+    23,
+    27,
+    28,
+    30,
+    31,
+]
+coupling = []
+action = "Make the five changes below and nothing else."
+detail = """
+1. flow-preflight, check 6, is the home of the agents a UI milestone needs. Its sentence on the planner names `verification` as well, which the ui-directions Workflow starts. run-milestone.md keeps the two commands that tell which path a milestone is on and says which of check 6's lists holds for each, still naming ui-critic for a milestone with surfaces. ui-directions.md, step 7, says to run that check for the planner's agents before any tree is made, and keeps that the surfaces are in the store so nothing is lost.
+2. finished-look.md, "Before the first launch", is the home of how a replaced screen is captured: which states, the plain name for --only, one run for each further theme, the name a themed state has in the check, which faults count although the command exits 1, and one more try. ui-directions.md, step 8, links to it and keeps only what differs: that it runs inside one of the surface's trees and why, the --out folder, and that a second failure means deleting today/, going on and saying so at the stop.
+3. ui-critique/SKILL.md: keep the check that the reader is the critic, the flags, and where judging.md is. Steps 1 to 4 and the closing paragraph become one short paragraph: carry out the procedure of your own instructions on these flags, which begins with `tomlctl plan emit surface-args`, reading judging.md at the path given here.
+4. approve.md, step 4: what the first commit holds also takes the files a design session wrote for this plan, `.claude/design.toml`, the design document and what else the design-language skill handed back, staged by name and only when they changed for this plan. An edit in them the plan did not make is treated as the step already treats one in the shared files. Agree with what write-and-prove.md says of the same files, and link to it rather than repeat it.
+5. ui-capture/SKILL.md, Outputs: a run into an --out that already holds other states adds to it: their pictures, grids and entries in both report files stay, and only the states this run captured are replaced. Say why in half a sentence: a further theme is a run of its own into the same folder. render.sh already merges this way. Write it with the words "adds to"."""
+agent = "plan-worker-deep"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
+
+[[items]]
+id = 51
+ref = "scan-the-design-files-a-plan-commits-and-name-the-two-new-scripts"
+title = "Scan the design files a plan commits, and name the two new scripts"
+effort = "S"
+status = "done"
+milestone = "D"
+files = [
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+needs = [
+    47,
+    48,
+    50,
+]
+coupling = []
+action = "Make the four edits below and nothing else."
+detail = """
+1. approve.md, step 2, the grep line: end it with `docs/flows/<slug>/ <each design file the first commit takes>` in place of `docs/flows/<slug>/`. In the sentence before the block, replace "scan the plan's half of the flow:" with "scan the plan's half of the flow, and with it the files a design session wrote for this plan, which step 4 commits; with no design session, the folder alone:".
+2. approve.md, step 4, the paragraph that opens "When it prints `local`": after the sentence that ends "show it to the user and stop rather than commit it.", add: "The files a design session wrote for this plan are ordinary project files and not among those: leave them uncommitted, and name them in step 7's close as the user's to commit before `/implement`, which would stop on them."
+3. approve.md, step 7: after "say that the plan's records stayed local and no flow file was committed", add ", and name each design file still to be committed".
+4. ui-capture/SKILL.md, the table under References: add two rows after the one for scripts/render.sh: `scripts/qml-test.sh` with "Running a QML test or a QML capture on a machine that may have no display", and `scripts/save-patch.sh` with "Saving the changes of a built surface as a patch"."""
+agent = "plan-worker-lite"
+commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
