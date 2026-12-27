@@ -9,6 +9,9 @@
 - The user, 2026-12-06, on the private project's run: "fold recorded backlog items into later plan elaborations
   for triage and fixing", and "better overarching consideration for clean and DRY architecture over many
   distinct implementations". Then: plan "optimal fixes and improvements or overhauls".
+- Copies and shared code moved to the flow `reuse-before-copy` on 2026-12-27, by the user's pick. What
+  stays here is the backlog during a flow, what an elaboration reads, and a route for fixing backlog
+  rows.
 
 ## Non-goals
 
@@ -18,6 +21,7 @@ Proposed, to confirm in the interview:
   `v2-verify-early`.
 - The visual pass, builder captures, judges and layouts: `ui-design-path`, which replaced plan 2,
   `v2-visual-loop`, on 2026-12-23.
+- Duplicated code, shared helpers and who owns them: `reuse-before-copy`.
 
 ## Scope budget
 
@@ -32,12 +36,10 @@ Proposed, not yet agreed with the user:
    for triage, and a row picked for fixing becomes a task that resolves it when the milestone commits.
 2. An elaboration is written from what earlier milestones actually built and recorded, not only from
    the plan's own records, and an elaborated milestone is checked as an upfront one is.
-3. A duplication or a debt that a worker reports in its own milestone is fixed in that milestone, within
-   a cap, and is not left for after the flow.
-4. The plan names what is shared and who owns it, and a task that needs a shared thing is told to use
-   it and is able to reach it.
-5. Duplication and architecture are judged while the flow runs, not only in a review started by hand at
-   the end.
+3. A debt other than duplication that a worker reports in its own milestone is fixed in that milestone,
+   within a cap, and is not left for after the flow.
+4. Struck on 2026-12-27: shared things and their owners are `reuse-before-copy`'s.
+5. Architecture is judged while the flow runs, not only in a review started by hand at the end.
 6. Fixing backlog rows has a route through the v2 chain, with its gate and its automatic resolution.
 
 ## Background
@@ -89,6 +91,9 @@ counted, not shown. (G) a staleness list at the milestone commit. (H) a tooling 
 promotion. Suggested order: A with the promote step and the two `finish.md` fixes, then C and E, then D.
 
 ### Shape: duplication and shared code
+
+Kept as evidence. The work it argues for is `reuse-before-copy`'s: options O2, O5 and O9 below, and the
+duplication half of O1 and O6.
 
 - The plan's one large seam (one service writer per entity, from the structure challenge) was
   contracted and held. Everything smaller had no owner. Seven post-flow commits were consolidations
@@ -172,9 +177,7 @@ figures. `04-architecture.md` has a table of which real duplication each option 
 Candidates, to be confirmed or settled by reading before Investigate:
 
 - fold-point: where the backlog is read (Open, each elaboration, each milestone start), what filter keeps the picker small, and whether it needs a `tomlctl` verb or only engine text.
-- consolidation-rows: the test a tangential must pass to become a fix row in its own milestone, the cap, and how the user sees what was minted.
-- seam-record: a new contract kind or its own record, what `plan check` can enforce, and how the worker view prints it.
-- shared-home-access: how a row reaches a shared home it does not own (owner row ordering, a request reason, or a widened files rule) without serialising the pool further.
+- consolidation-rows: the test a tangential other than a copy must pass to become a fix row in its own milestone, the cap, and how the user sees what was minted.
 - elaboration-inputs: what an elaboration must read from the run record and the built code, at what context cost, and whether an elaborated milestone gets a review or only a cold read.
 - milestone-review: a quick review per milestone commit, a duplication pass before the gate, or lenses added to the closing review only; cost per milestone against what each would have caught.
 - backlog-fix-route: a `tidy` milestone scheduled like `/apply-v2`, and what a `backlog schedule` verb must do.

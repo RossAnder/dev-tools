@@ -1,0 +1,1925 @@
+schema_version = 8
+last_updated = 2026-12-27
+id_high_water = 12
+
+[[file_notes]]
+ref = "give-the-plan-check-classes-a-page-of-their-own"
+file = "claude/skills/tomlctl/references/plan-check.md"
+note = "(new) (owns: the table of plan check classes)"
+
+[[file_notes]]
+ref = "read-why-a-task-was-added-in-one-place"
+file = "tomlctl/src/plan/origin.rs"
+note = "(new) (owns: why a task row was added, read from its add reason)"
+
+[[file_notes]]
+ref = "read-why-a-task-was-added-in-one-place"
+file = "tomlctl/src/time.rs"
+note = "(owns: turning a stored datetime into a timestamp)"
+
+[[file_notes]]
+ref = "find-a-block-in-an-agents-note-in-one-place"
+file = "tomlctl/src/plan/run_note.rs"
+note = "(owns: finding a fenced block in an agent's note)"
+
+[[file_notes]]
+ref = "store-what-became-of-every-duplicate"
+file = "tomlctl/src/plan/schema_duplicates.rs"
+note = "(new) (owns: the stored record of duplicates)"
+
+[[file_notes]]
+ref = "store-what-became-of-every-duplicate"
+file = "tomlctl/src/plan/run_duplicates.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "store-what-became-of-every-duplicate"
+file = "tomlctl/tests/plan_duplicates.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "store-what-became-of-every-duplicate"
+file = "claude/skills/tomlctl/references/plan-duplicates.md"
+note = "(new)"
+
+[[file_notes]]
+ref = "print-a-milestones-duplicates-and-the-folders-that-hold-too-many"
+file = "tomlctl/src/plan/duplicates.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "read-and-check-the-use-word-of-a-precedent"
+file = "tomlctl/src/tasks/precedent.rs"
+note = "(new) (owns: reading a precedent entry)"
+
+[[file_notes]]
+ref = "show-a-worker-what-it-can-use"
+file = "tomlctl/src/plan/view/usable.rs"
+note = "(new)"
+
+[[file_notes]]
+ref = "keep-one-base64-encoder"
+file = "tomlctl/src/convert.rs"
+note = "(owns: base64 encoding)"
+
+[[file_notes]]
+ref = "write-the-one-page-of-rules-on-shared-code"
+file = "claude/skills/implement-engine/references/shared-code.md"
+note = "(new) (owns: the rules on copies and shared code)"
+
+[[file_notes]]
+ref = "write-the-larger-cleanup-of-a-folder"
+file = "claude/skills/implement-engine/references/area-cleanup.md"
+note = "(new) (owns: the larger cleanup of a folder)"
+
+[[backlog_links]]
+ref = "give-the-plan-check-classes-a-page-of-their-own"
+closes = ["B-14c96cf2"]
+refs = []
+
+[[backlog_links]]
+ref = "let-a-run-note-say-what-a-task-built-and-what-it-looked-for"
+closes = []
+refs = [
+    "B-60a0acac",
+    "B-23006153",
+]
+
+[[backlog_links]]
+ref = "store-what-became-of-every-duplicate"
+closes = []
+refs = ["B-eae13d71"]
+
+[[backlog_links]]
+ref = "print-a-milestones-duplicates-and-the-folders-that-hold-too-many"
+closes = ["B-eae13d71"]
+refs = []
+
+[[backlog_links]]
+ref = "read-and-check-the-use-word-of-a-precedent"
+closes = []
+refs = ["B-a1034a17"]
+
+[[backlog_links]]
+ref = "carry-a-findings-owner-into-its-fix-task"
+closes = []
+refs = ["B-87ebb1f8"]
+
+[[backlog_links]]
+ref = "show-a-worker-what-it-can-use"
+closes = [
+    "B-23006153",
+    "B-78dd28da",
+    "B-5d5461d5",
+]
+refs = []
+
+[[backlog_links]]
+ref = "name-the-duplicate-check-beside-the-reproduce-check"
+closes = []
+refs = ["B-cb9fb9eb"]
+
+[[backlog_links]]
+ref = "keep-one-base64-encoder"
+closes = ["B-d793de7b"]
+refs = []
+
+[[backlog_links]]
+ref = "look-a-milestone-up-in-one-place-when-dropping-one"
+closes = ["B-a13f8795"]
+refs = []
+
+[[backlog_links]]
+ref = "write-the-one-page-of-rules-on-shared-code"
+closes = []
+refs = [
+    "B-10e597c3",
+    "B-152f2d5c",
+]
+
+[[backlog_links]]
+ref = "have-review-fixes-say-call-extend-or-follow"
+closes = ["B-87ebb1f8"]
+refs = []
+
+[[backlog_links]]
+ref = "have-workers-look-first-improve-what-they-find-and-say-so"
+closes = [
+    "B-10e597c3",
+    "B-7d6c91ca",
+]
+refs = ["B-60a0acac"]
+
+[[backlog_links]]
+ref = "tell-a-worker-only-the-files-others-can-hold"
+closes = ["B-7fec0083"]
+refs = []
+
+[[backlog_links]]
+ref = "rewrite-the-duplicate-check-around-copies-that-cause-trouble"
+closes = [
+    "B-152f2d5c",
+    "B-e9511a9e",
+    "B-60a0acac",
+    "B-cb9fb9eb",
+]
+refs = ["B-eae13d71"]
+
+[[backlog_links]]
+ref = "write-the-larger-cleanup-of-a-folder"
+closes = []
+refs = ["B-95808fe7"]
+
+[[backlog_links]]
+ref = "have-plans-say-call-extend-or-follow"
+closes = ["B-a1034a17"]
+refs = []
+
+[[backlog_links]]
+ref = "search-a-named-folder-for-copies"
+closes = []
+refs = ["B-8c7d8ba0"]
+
+[[specs]]
+ref = "give-the-plan-check-classes-a-page-of-their-own"
+outcome = "The table of plan check classes has its own page, every link to it resolves there, and plan.md has room to grow."
+constraints = [
+    "Change no class, severity or meaning in the table.",
+    "Touch no file outside this task's files.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = ["follow claude/skills/tomlctl/references/plan-probes.md, a page already split out of plan.md"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the class table is on the new page and no longer in plan.md"
+check = "grep -q '^| `plan/brief-missing`' claude/skills/tomlctl/references/plan-check.md && ! grep -q '^| `plan/brief-missing`' claude/skills/tomlctl/references/plan.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "no text links to the old place"
+check = '''! grep -rn 'plan\.md#check-classes' claude CLAUDE.md && ! grep -n '(#check-classes)' claude/skills/tomlctl/references/plan.md'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the parity test reads the new page and finds every class the source raises"
+check = "grep -q 'references/plan-check.md' tomlctl/src/cli/dispatch/tests/finding_classes.rs && cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::finding_classes"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "read-why-a-task-was-added-in-one-place"
+outcome = "Why a row was added is read through one module, and a repair row never brings a duplicate check to a milestone of one task."
+constraints = [
+    "Apart from which rows `several_tasks` counts, change no verb's output.",
+    "Add no key to any store.",
+    "No reason form is written in two source files, tests aside.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "extend tomlctl/src/plan/next.rs, whose `added_rows` and `latest_added` are the fullest of the four scans",
+    "extend tomlctl/src/time.rs",
+    "follow tomlctl/src/plan/claims.rs, a small module holding one rule for several verbs",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "one function turns a stored datetime into a timestamp"
+check = "! grep -rn 'fn instant(' tomlctl/src/plan"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the four files scan no add reason of their own"
+check = "! grep -nE 'reason[^;]*(starts_with|strip_prefix)|(starts_with|strip_prefix)[^;]*round ' tomlctl/src/plan/next.rs tomlctl/src/plan/checkpoint.rs tomlctl/src/plan/surface_round.rs tomlctl/src/plan/gate/list.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "a one-task milestone with a reproduce fix row goes to its gate and not to a duplicate check, and the rows of a cleanup milestone still count"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::.*one_task_milestone/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "the duplicate-check count leaves out only gate and duplicates rows"
+check = """grep -q 'change.reason.starts_with("gate ") || change.reason.starts_with("duplicates ")' tomlctl/src/plan/next.rs"""
+at = "base"
+
+[specs.premises.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "find-a-block-in-an-agents-note-in-one-place"
+outcome = "One function finds a named block in an agent's note, for every kind of note."
+constraints = [
+    "A well-formed run note, critic's note or sources block that reads today reads the same afterwards.",
+    "Touch no file outside this task's files.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = ["extend tomlctl/src/plan/run_note.rs::find_block"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "note_sources.rs has no block finder of its own"
+check = "! grep -q 'fn find_block' tomlctl/src/plan/note_sources.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "every kind of note is still read, and a sources block quoted inside another fence is not taken for the real one"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/plan::(run_note|note_sources|critique)::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a sources block quoted inside another fence is not taken for the real one"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/plan::note_sources::.*quoted/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "let-a-run-note-say-what-a-task-built-and-what-it-looked-for"
+outcome = "What a task built, what its users will see changed, and what it looked for before writing are kept with its attempt."
+constraints = [
+    "A note without the two lists reads and stores exactly as before.",
+    "Touch no file outside this task's files.",
+    "Make `read_note` and `NoteRead` in run_notes.rs `pub(super)`, behaviour unchanged: `plan run duplicates` and the worker view read notes through them.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = ["extend tomlctl/src/plan/run_note.rs, whose `sources` and `new_patterns` lists were added the same way"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a note's provides and reuse entries reach the stored attempt, and an entry with an unknown `did` is named and dropped while the rest is kept"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::.*(provides|reuse)/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the reference names both lists"
+check = "grep -q 'provides' claude/skills/tomlctl/references/plan-run.md && grep -q 'reuse' claude/skills/tomlctl/references/plan-store.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "a plan store whose attempt holds a provides or reuse entry carries the new schema version, and one without either keeps the version it had"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::.*(provides|reuse).*stamp/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "store-what-became-of-every-duplicate"
+outcome = "Every duplicate a check or a survey names is stored with what became of it and why, a dropped one included."
+constraints = [
+    "The verb never decides an outcome; it joins and checks what it is given.",
+    "A plan store without the record loads, checks and rewrites as before.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "follow tomlctl/src/plan/schema_look.rs, a stored record with nested rows and its own stamp",
+    "follow tomlctl/src/plan/run_look.rs, a `plan run` leaf taking a payload file",
+    "call tomlctl/src/plan/run_note.rs::find_block",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "recording a note with four duplicates and four outcomes stores four entries, a missing or doubled outcome is refused with nothing stored, and recording again leaves one row"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_duplicates::.*record/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "an empty block is stored as a check that found none, and a note without the block is refused"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_duplicates::.*empty/)' && cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_duplicates::.*no_block/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a plan store holding a duplicates record carries the new schema version, and one without it keeps the version it had"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_duplicates::.*stamp/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "print-a-milestones-duplicates-and-the-folders-that-hold-too-many"
+outcome = "One command shows, for any milestone, what the duplicate check found, what became of it, what it cost and what later reviews still found, and names the folders a larger cleanup is due for."
+constraints = [
+    "It writes nothing.",
+    "A figure whose source is missing is said to be missing, never printed as 0.",
+    "Leave the output of `plan progress` and `plan checkpoint` as it is.",
+    "A copies-only search, which trips nothing, is a run with at least one `duplication` cell and none that holds a lens other than `duplication` or `doc-consolidation`; `probe:` cells do not count against it. This replaces the detail's `every cell holds the duplication lens alone`, since such a search of a folder that holds prose also gets `doc-consolidation` cells. A `due` test covers a run with one.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "extend tomlctl/src/review/bounds.rs::coverage",
+    "call tomlctl/src/plan/origin.rs",
+    "follow tomlctl/src/plan/checkpoint.rs, a read verb joining the same stores",
+    "follow tomlctl/src/plan/view.rs, whose `--for` picks lines or JSON",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "for a milestone with a stored check the command prints the counts, the two times with their share, and the later findings, and for one without it says the figures were not recorded"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_duplicates::.*figures/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a folder is due at six older shipped copies with four in it, not at five or at three, is due from four open review findings and not from dismissed, picked or copies-only ones, is never due from a cleanup milestone's own check, and is due no more once it has been surveyed"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_duplicates::.*due/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "an open survey run holds up no step of the flow"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_duplicates::.*open_survey/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "read-and-check-the-use-word-of-a-precedent"
+outcome = "A plan says of each piece of code a task builds on whether to call, extend or follow it, and one that is to extend a file it does not hold is told so before approval."
+constraints = [
+    "No stored entry is refused: an entry with no use word stays legal and keeps its meaning.",
+    "Neither class is raised on a plan already approved, apart from a milestone being elaborated.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "extend tomlctl/src/plan/check.rs::no_precedent_findings",
+    "call tomlctl/src/plan/claims.rs::owns_folded",
+    "follow tomlctl/src/tasks/schema.rs, whose `owned_concern` reads a form out of a stored string",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a plan being written is warned of an entry with no use word and of an extend whose file the task does not hold, and an approved plan is not"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::.*precedent_use/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "both classes are documented"
+check = "grep -q 'plan/precedent-no-use' claude/skills/tomlctl/references/plan-check.md && grep -q 'plan/extend-outside-files' claude/skills/tomlctl/references/plan-check.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs]]
+ref = "open-the-right-file-from-a-precedent-in-glimpse"
+outcome = "Following a precedent in glimpse opens the file it names."
+constraints = [
+    "Write no second parser of the entry.",
+    "Touch no file outside this task's files.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "call tomlctl/src/tasks/precedent.rs",
+    "extend glimpse/src/view/task_spec.rs",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "an entry with a use word links to its file, and an entry naming no file has no link"
+check = "cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(/view::task_spec::.*precedent_link/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "carry-a-findings-owner-into-its-fix-task"
+outcome = "A scheduled fix says whether to call or extend the code its finding names, and an extending fix may improve it."
+constraints = [
+    "A finding without an owner is scheduled exactly as before.",
+    "Touch no file outside this task's files.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "extend tomlctl/src/review/schedule.rs",
+    "call tomlctl/src/plan/claims.rs::owns_folded",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a fix whose finding names an owner carries it as call or extend by whether the row holds the file, with the matching constraint"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_schedule::.*owner/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "show-a-worker-what-it-can-use"
+outcome = "Before a worker writes anything it can see what the tasks before it built, what finished tasks beside it own, and which modules own the project's general helpers."
+constraints = [
+    "The view reads what is on disk when it runs and writes nothing.",
+    "No missing or malformed note, store or owner record fails the view.",
+    "Write no second function that folds or cuts text.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "extend tomlctl/src/plan/view.rs, whose `owner_lines` and `generator_lines` print a problem as one line",
+    "extend tomlctl/src/concern_owners.rs",
+    "call tomlctl/src/plan/run_note.rs::parse",
+    "follow tomlctl/src/plan/check/surfaces.rs, one part of a large verb in its own file",
+    "extend tomlctl/src/output.rs, so that `truncate_text` can be called from the view",
+    "call tomlctl/src/plan/run_notes.rs::read_note, which reads a note held inside the flow's docs directory",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the view of a task lists what its finished need provides from the need's note file, with no stored attempt present"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::.*usable_needs/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the view lists what finished tasks beside it own and the recorded owners under the same top folder, a task that only creates a file included, and caps the list"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::.*usable_beside/)' && cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::.*usable_owners/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a missing or malformed note leaves the rest of the view in place"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::.*usable_(missing|malformed)/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "name-the-duplicate-check-beside-the-reproduce-check"
+outcome = "The engine is told when both checks can run at once."
+constraints = [
+    "No existing key of the output changes its value.",
+    "Touch no file outside this task's files.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = ["extend tomlctl/src/plan/next.rs"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "`plan next` names the duplicate check beside the reproduce check only while both are owed"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::.*beside/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "keep-one-base64-encoder"
+outcome = "The workspace has one base64 encoder with one test."
+constraints = [
+    "The page and the clipboard sequence come out byte for byte as before.",
+    "Touch no file outside this task's files.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = [
+    "extend tomlctl/src/convert.rs",
+    "call tomlctl/src/lib.rs, whose exports glimpse already links",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "neither old copy is left"
+check = "! grep -n 'fn base64' tomlctl/src/plan/page.rs glimpse/src/clipboard.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the encoder passes the published vectors, and the clipboard sequence is unchanged"
+check = "cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(/clipboard::/)' && cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/convert::.*base64/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "look-a-milestone-up-in-one-place-when-dropping-one"
+outcome = "Dropping a milestone finds it, and refuses an unknown one, the way the other milestone verbs do."
+constraints = [
+    "The refusal keeps its kind and its words.",
+    "Touch no file outside this task's files.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = ["call tomlctl/src/plan/milestone.rs::milestone_index"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "drop.rs words no not-found message of its own"
+check = "grep -q 'milestone_index' tomlctl/src/plan/drop.rs && ! grep -q 'no milestone `' tomlctl/src/plan/drop.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "dropping an unknown milestone is still refused by name"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_milestone::.*drop/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "announce-the-new-abilities-of-tomlctl"
+outcome = "An engine can ask for each new ability by name, and a reader finds each new verb."
+constraints = [
+    "Bump no version.",
+    "Touch no file outside this task's files.",
+]
+design = ["design/direction.md#milestone-a"]
+precedent = ["extend tomlctl/src/cli/types/mod.rs, the `FEATURES` list"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the binary reports each new feature name"
+check = 'for f in plan_duplicates run_note_reuse precedent_use plan_view_usable plan_next_beside; do grep -q "\"$f\"" tomlctl/src/cli/types/mod.rs && grep -q "$f" claude/skills/tomlctl/references/capabilities.md && grep -q "$f" tomlctl/README.md || exit 1; done'
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the capability and catalogue tests pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^capabilities::/) + test(/cli::dispatch::tests::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "write-the-one-page-of-rules-on-shared-code"
+outcome = "One page says which version of a copied thing is kept, what may be changed to keep it, and which copies are worth a fix."
+constraints = [
+    "State no step of a worker, planner or reviewer: each of those stays in its own text.",
+    "Name no project the evaluation read and quote no figure from it.",
+    "Touch no file outside this task's files.",
+]
+design = [
+    "design/direction.md#overarching",
+    "design/direction.md#milestone-b",
+]
+precedent = [
+    "none found: rg -n 'one version|better one|worse off' claude/skills claude/agents",
+    "follow claude/skills/implement-engine/references/requests.md, for the voice and layout of an engine reference",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the page names all four classes a duplicate can have"
+check = """f=claude/skills/implement-engine/references/shared-code.md; grep -q '`differs`' "$f" && grep -q '`rule-twice`' "$f" && grep -q '`passed-over`' "$f" && grep -q '`other`' "$f""""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the page stays short enough to be read in the middle of work"
+check = 'test "$(wc -l < claude/skills/implement-engine/references/shared-code.md)" -le 120'
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs]]
+ref = "have-review-fixes-say-call-extend-or-follow"
+outcome = "A review finding whose fix rests on existing code says whether to call it or improve it, and names it."
+constraints = [
+    "Change no field's name, cap or accepted values.",
+    "Leave what counts as a duplication finding as it is.",
+    "Touch no file outside this task's files.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = [
+    "extend claude/skills/review-method/SKILL.md, the paragraph on `owner`",
+    "follow claude/skills/implement-engine/references/shared-code.md",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the fix rules name both ways to use existing code and forbid the wording that asks for a copy"
+check = "grep -q 'as X does' claude/skills/review-method/SKILL.md && grep -qi 'improve it' claude/skills/review-method/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the lens says the better version is kept and still loads"
+check = "grep -q 'the better version' claude/skills/review-lenses/lenses/duplication.md && tomlctl review catalogue"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "have-workers-look-first-improve-what-they-find-and-say-so"
+outcome = "A worker looks for what exists before it writes, can get a helper's file for the sake of reuse alone, and its note says what it looked for, found and did."
+constraints = [
+    "The two bodies keep every shared block byte for byte alike.",
+    "The rules on copies are not restated: point to shared-code.md.",
+    "A worker still posts at most one request and asks the user at most once.",
+    "Touch no file outside this task's files.",
+    "The request rule also covers folding in: a worker that improves a helper or message asks, in its same one request, for the files of the other old copies it has found, each with a `why` naming the copy and the version that replaces it, and moves over each one it is granted. One denied is named in its note and never fails the task.",
+]
+design = [
+    "design/direction.md#milestone-a",
+    "design/direction.md#milestone-b",
+]
+precedent = [
+    "extend claude/agents/plan-worker-deep.md, the `plan-worker-procedure` block",
+    "follow claude/skills/implement-engine/references/shared-code.md",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "both bodies carry the look-first step, the reuse request and the two note lists"
+check = '''for f in claude/agents/plan-worker-lite.md claude/agents/plan-worker-deep.md; do grep -q 'What you can use' "$f" && grep -q 'shared-code.md' "$f" && grep -q '\[\[provides\]\]' "$f" && grep -q '\[\[reuse\]\]' "$f" || exit 1; done'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the shared blocks agree across their carriers"
+check = "bash scripts/verify-shared-blocks.sh"
+kind = "guard"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 0
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "every command the agent bodies name exists with its flags"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/cli::dispatch::tests::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "grant-a-helpers-file-for-the-sake-of-reuse"
+outcome = "A worker's request for a helper's file is granted when it means one version instead of two."
+constraints = [
+    "Touch no file outside this task's files.",
+    "A `why` that names an old copy in the file and the kept version that will replace it is also reason enough to grant, under the same denials. Where the page says a denied or unanswered path makes the task return `failed`, except a path asked for only for reuse: that task finishes, and its note says what was left.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = ["extend claude/skills/implement-engine/references/requests.md, section 2"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the path rule names reuse as a reason and points to the shared rules"
+check = "grep -q 'shared-code.md' claude/skills/implement-engine/references/requests.md && grep -qi 'helper' claude/skills/implement-engine/references/requests.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "tell-a-worker-only-the-files-others-can-hold"
+outcome = "A worker is told to leave alone only files that another worker can hold while it runs, and never its own."
+constraints = [
+    "The index's keys, the worker prompt's other lines and the order in which tasks start stay as they are.",
+    "Touch no file outside this task's files.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = [
+    "extend claude/workflows/implement-milestone.js",
+    "extend claude/workflows/tests/harness.test.mjs",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a task's siblings never hold its own files or those of a task that cannot run beside it"
+check = '''out=$(node --test --test-reporter=tap --test-name-pattern='^siblings: ' claude/workflows/tests/harness.test.mjs) && printf '%s\n' "$out" | grep -q 'ok [0-9]* - siblings: ''''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the pool's other tests still pass"
+check = "node --test claude/workflows/tests/harness.test.mjs"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "rewrite-the-duplicate-check-around-copies-that-cause-trouble"
+outcome = "The duplicate check sends to a fix only copies that can cause trouble, records what became of every one, and adds no waiting to a milestone of review fixes."
+constraints = [
+    "The rules on which copies matter and which version is kept are shared-code.md's: point there.",
+    "The check still runs once per milestone and never after a gate run.",
+    "Touch no file outside this task's files.",
+    "A `differs` copy that a review-fix milestone's own fixes wrote gets an ordinary duplicate fix row, its reason opening `duplicates <id>: `, launched even when no reproduce round is due; that is the only case in which the check adds a round there.",
+    "On a review-fix milestone with no round due, waiting replaces only the fix row a `differs`, `rule-twice` or `passed-over` copy would have had; an `other` copy, and one that needs the user's answer, are settled as on any milestone.",
+]
+design = [
+    "design/direction.md#milestone-a",
+    "design/direction.md#milestone-b",
+]
+precedent = [
+    "extend claude/skills/implement-engine/references/duplicate-check.md",
+    "follow claude/skills/implement-engine/references/shared-code.md",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the page asks for the block, records the outcomes and points to the shared rules"
+check = """f=claude/skills/implement-engine/references/duplicate-check.md; grep -q 'toml duplicates' "$f" && grep -q 'plan run duplicates' "$f" && grep -q 'shared-code.md' "$f" && ! grep -q 'never a finding' "$f""""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the drain and the reproduce check both tell the engine to run the two together"
+check = "grep -q '`beside`' claude/skills/implement-engine/references/drain.md && grep -q 'duplicate-check.md' claude/skills/implement-engine/references/apply-rows.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "every command the pages name exists with its flags"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/cli::dispatch::tests::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "write-the-larger-cleanup-of-a-folder"
+outcome = "Extensive duplication in a folder is surveyed beside the work and cleaned by a few small tasks in a short milestone of their own, which is reported, can be stopped, and gives up a task that fails with its edits saved."
+constraints = [
+    "No survey task ever joins a milestone that holds other work, and nothing but the end of the flow waits for a survey.",
+    "The rules on copies are shared-code.md's and the limits are the verb's: restate neither.",
+    "Restore only the files of the rows being taken out, and only once their patch is saved and proved.",
+    "Touch no file outside this task's files.",
+    """drain.md, "The user asks to pause", and reentry.md, "A drain request", each send a drained milestone that holds a larger cleanup's tasks to step 5 before the request is cleared, in place of pausing and resuming it.""",
+    "Every item step 5 or step 6 reopens loses the `cleanup` tag with `tomlctl backlog edit <item> --remove-tag cleanup`, so that the round before the close does not start again what failed or what the user stopped.",
+    "A gate failure that is the milestone's own by the base rerun but points at no row's files takes out the row whose change caused it, and every remaining row when that cannot be told.",
+    "A row whose files hold no edits, such as one never started, has no patch to save or prove: skip to removing it and reopening its item.",
+    "In place of the milestone it was dispatched beside, a survey is first recorded under the newest committed milestone at that time; every later record of it takes the milestone from the stored `[[duplicates]]` row, never from memory.",
+]
+design = [
+    "design/direction.md#milestone-a",
+    "design/direction.md#milestone-b",
+]
+precedent = [
+    "extend claude/skills/implement-engine/references/cleanup.md, the ordinary cleanup round",
+    "follow claude/skills/implement-engine/references/duplicate-check.md, for the dispatch and the record",
+    "call claude/skills/implement-engine/references/replan.md, New tasks",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the page covers the survey, its milestone, stopping it and taking a task out, by the commands that do it"
+check = """f=claude/skills/implement-engine/references/area-cleanup.md; grep -q 'survey:' "$f" && grep -q 'plan drain' "$f" && grep -q 'git apply --check --reverse' "$f" && grep -q 'tasks remove' "$f" && grep -q 'shared-code.md' "$f""""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "each page the cleanup passes through links to it"
+check = """for f in run-milestone drain gate-fix replan cleanup finish finish-reentry reentry; do grep -q 'area-cleanup.md' claude/skills/implement-engine/references/$f.md || exit 1; done; for f in claude/skills/plan-engine/SKILL.md claude/skills/plan-engine/references/open-and-challenge.md; do grep -q 'survey:' "$f" || exit 1; done; grep -q 'plan duplicates' claude/skills/review-engine/references/triage-and-close.md"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "every command the pages name exists with its flags"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/cli::dispatch::tests::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "report-copies-improved-helpers-and-cleanup"
+outcome = "The user hears of every improvement that existing users will notice, and of any cleanup that ran by itself."
+constraints = [
+    "Counts that change nothing are left out, by the dialogue rule.",
+    "Touch no file outside this task's files.",
+]
+design = [
+    "design/direction.md#overarching",
+    "design/direction.md#milestone-b",
+]
+precedent = ["extend claude/skills/implement-engine/references/report.md, What to draw on"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the debrief draws on visible changes, the figures and cleanup tasks taken out"
+check = """f=claude/skills/implement-engine/references/report.md; grep -q '`changed`' "$f" && grep -q 'plan duplicates' "$f" && grep -q 'taken out' "$f""""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "have-plans-say-call-extend-or-follow"
+outcome = "A plan tells each worker whether to call, improve or only imitate the code it builds on, and a wrong call is caught before approval."
+constraints = [
+    "Entries in stored plans stay legal: this is the rule for new text.",
+    "Touch no file outside this task's files.",
+]
+design = [
+    "design/direction.md#milestone-a",
+    "design/direction.md#milestone-b",
+]
+precedent = [
+    "extend claude/skills/plan-engine/references/write-and-prove.md, The spec rules",
+    "follow claude/skills/implement-engine/references/shared-code.md",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the planner's rules, the elaboration sample and the store contract all use the use word"
+check = '''for f in claude/skills/plan-engine/references/write-and-prove.md claude/skills/plan-engine/references/elaborate.md claude/skills/flow-contract-task-store/SKILL.md; do grep -qE 'precedent = \["(call|extend|follow) ' "$f" || exit 1; done; ! grep -qE 'precedent = \["src/' claude/skills/plan-engine/references/write-and-prove.md claude/skills/plan-engine/references/elaborate.md claude/skills/flow-contract-task-store/SKILL.md'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the cold reader checks what a task is told to call"
+check = "grep -q '`call`' claude/agents/plan-cold-reader.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs]]
+ref = "search-a-named-folder-for-copies"
+outcome = "The user names a folder and gets a checked list of its copies to pick from, with no plan open and nothing else set off."
+constraints = [
+    "An ordinary `/review` composes exactly as before.",
+    "The user picks: nothing is fixed without a pick.",
+    "Touch no file outside this task's files.",
+    "In compose.md, give each `doc-consolidation` cell of a copies-only run a question of its own: no doc has changed on such a run, so every doc in the folder is read as one that grew, and guidance already written twice is a finding. The lens file stays as it is.",
+]
+design = ["design/direction.md#milestone-b"]
+precedent = [
+    "extend claude/skills/review-engine/SKILL.md, Steering flags and Stage 1",
+    "extend claude/skills/review-lenses/lenses/duplication.md",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the command, the engine and the composing page all know the flag, and the lens counts copies already there on such a run"
+check = "grep -q -- '--copies' claude/commands/review.md && grep -q -- '--copies' claude/skills/review-engine/SKILL.md && grep -q -- '--copies' claude/skills/review-engine/references/compose.md && grep -q -- '--copies' claude/skills/review-lenses/lenses/duplication.md && tomlctl review catalogue"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "every command the pages name exists with its flags"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/cli::dispatch::tests::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "require-the-new-abilities-and-describe-them"
+outcome = "An engine refuses to start on a tomlctl too old for these rules, and a reader of CLAUDE.md finds where they live."
+constraints = ["Touch no file outside this task's files."]
+design = ["design/direction.md#milestone-b"]
+precedent = ["extend claude/skills/flow-preflight/SKILL.md, the Rows table"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the installed binary has every capability the three rows name"
+check = """f=claude/skills/flow-preflight/SKILL.md; grep '^| `plan`' "$f" | grep -q 'precedent_use' && grep '^| `review`' "$f" | grep -q 'plan_duplicates' && for c in plan_duplicates run_note_reuse plan_view_usable plan_next_beside; do grep '^| `implement`' "$f" | grep -q "$c" || exit 1; done && tomlctl capabilities --require plan_duplicates,run_note_reuse,precedent_use,plan_view_usable,plan_next_beside"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "CLAUDE.md names the rule's home and the folder search"
+check = "grep -q 'shared-code.md' CLAUDE.md && grep -q -- '--copies' CLAUDE.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "c22b7f47b59019b67466149b1f442633452c02d8"
+neg_rc = 1
+verdict = "healthy"
+
+[[milestones]]
+id = "A"
+rationale = "tomlctl and glimpse can hold and show what the new rules need: why a task was added is read in one place, every duplicate a check names is stored and counted, a precedent says call, extend or follow, and a worker sees what it can use"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-glimpse",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+ui = false
+serves = [
+    "S2",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S8",
+    "S10",
+    "S11",
+]
+
+[[milestones]]
+id = "B"
+rationale = "The rules in force: workers look first and may improve what they find, plans and review fixes say call, extend or follow, the duplicate check fixes only copies that cause trouble and records the rest, a larger cleanup starts by itself as a short milestone of its own, and a folder the user names is searched for copies"
+gates = [
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+]
+elaboration = "upfront"
+defer_reason = ""
+after = ["A"]
+ui = false
+serves = [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S8",
+    "S9",
+    "S11",
+    "S12",
+    "S13",
+    "S14",
+]
+
+[[milestones]]
+id = "C"
+rationale = "This repository holds one version of each function, rule and message that is worth having once"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-glimpse",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "deferred"
+defer_reason = "Its tasks are the copies the user picks from a survey of tomlctl, glimpse and the harness text, and that survey runs on the copies-only review milestone B adds"
+after = ["B"]
+external_gates = ["cargo xtask install"]
+ui = false
+serves = [
+    "S1",
+    "S9",
+    "S10",
+]
+
+[[items]]
+id = 1
+ref = "give-the-plan-check-classes-a-page-of-their-own"
+title = "Give the plan check classes a page of their own"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "claude/skills/tomlctl/references/plan-check.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/plan-probes.md",
+    "claude/skills/tomlctl/references/generated.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/flow-contract-task-store/SKILL.md",
+    "tomlctl/src/cli/dispatch/tests/finding_classes.rs",
+    "CLAUDE.md",
+]
+needs = []
+coupling = []
+action = "Move the `Check classes` section of plan.md, its opening paragraph and its whole table, to a new plan-check.md, and point every link and the parity test at it."
+detail = """
+plan.md holds 597 lines against a ceiling of 600 that a test enforces, and two later tasks each need a new class row.
+
+- plan-check.md opens like its sibling pages: a title line `# tomlctl — plan check classes`, one paragraph saying what the page holds and that `plan check`'s flags and output are plan.md's, a `## Contents` list, then `## Check classes` with the text as it stands. Change no row.
+- plan.md keeps the `plan check` verb with its flags, and gets one line naming the new page where the section was. Take the section out of its own contents list and out of its opening sentence.
+- Links to repoint: `[plan classes](#check-classes)` in plan.md's own body, and `plan.md#check-classes` in plan-engine.md, generated.md and the flow-contract-task-store skill. plan-store.md, plan-milestone.md and plan-probes.md say in words that the check classes are plan.md's; correct each.
+- tomlctl/SKILL.md lists every reference page: add a line for plan-check.md and take `and the check classes` out of plan.md's line.
+- `PLAN_DOCUMENTED` in finding_classes.rs, and the messages and comments there that name plan.md for this table.
+- The repository's CLAUDE.md, under Build discipline, says a new class in `tomlctl/src/plan/` must have its row in `claude/skills/tomlctl/references/plan.md`: name the new page.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 2
+ref = "read-why-a-task-was-added-in-one-place"
+title = "Read why a task was added in one place"
+effort = "L"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/origin.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/verdict.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/time.rs",
+    "tomlctl/tests/plan_next.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+]
+needs = []
+coupling = []
+action = "Add origin.rs, the one reader of the reason a task-store row was added with, move the four private scans onto it, and stop counting repair rows as tasks when deciding whether a duplicate check is owed."
+detail = """
+A row added after approval carries its reason in the task store's `[[changes]]` trail, in the add entry (`field = "*"`, `old` empty). How that reason opens says why the row exists. Today four files scan for it on their own: next.rs (the reproduce, gate, duplicates and visual prefixes, `added_rows`, `latest_added`, `next_round_rows`, `several_tasks`), gate/list.rs (`fix_rows`), checkpoint.rs (`visual_fix_rounds`) and surface_round.rs (`look_prefix`, `rounds_opened_by`).
+
+- origin.rs holds the reason forms and one enum: a planned row, a gate, reproduce, visual or look fix row with its round, a base fix row and a duplicate-check fix row. A fix row minted after a gate was stopped on purpose has the reason `gate <id> stopped: <why>`, which names no round: it is a gate fix row without one, so the rules that read a round go on passing it over and `several_tasks` goes on leaving it out. Every reason it does not know is a planned row. It offers what the four files need: the origin of a row, the add entries of a set of rows, and the latest add time of the rows of a given origin.
+- The four files then hold no reason form of their own. Behaviour stays as it is, with one exception.
+- The exception: `several_tasks` leaves out only gate and duplicate-check rows today, so a milestone of one task gains a duplicate check once the reproduce check mints a fix row. It should leave out every row that repairs the milestone's work, whatever check minted it. The test `a_done_reproduce_fix_round_gives_reproduce_until_a_check_runs_after_it` in tests/plan_next.rs ends expecting `duplicates` for that case; it becomes `gate`. The rows of a cleanup milestone, whose reasons open `cleanup: `, are that milestone's work and are counted as today: add a case. Name both cases with `one_task_milestone` in them.
+- `rounds_opened_by` is also called from plan/check/surfaces.rs and plan/view.rs, which this task does not hold, so it keeps its name and signature and only its body changes.
+- The same function turning a stored `Datetime` into a timestamp is written five times, as `instant` in next.rs, checkpoint.rs, lane.rs, run_report.rs and gate/list.rs. Keep one in time.rs and use it in all five, and in whatever imports gate/list.rs's.
+- plan-next.md says when `duplicates` is named: correct the sentence.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 3
+ref = "find-a-block-in-an-agents-note-in-one-place"
+title = "Find a block in an agent's note in one place"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/note_sources.rs",
+    "tomlctl/src/plan/critique.rs",
+]
+needs = []
+coupling = []
+action = "Let `find_block` in run_note.rs take whether the block must directly follow the note's first line, call it from note_sources.rs, and remove the second `find_block` there."
+detail = """
+run_note.rs's `find_block` takes the info string, skips other fences and refuses a block that follows prose or another fence. note_sources.rs has its own, fixed to `toml sources`, which takes the first match anywhere. A third caller is coming that needs a second block later in the same note.
+
+- The kept function takes the info string and the placement: directly after the first line, or anywhere outside another fence. The run note and the critic's note keep the strict placement; the sources block and later callers use the loose one.
+- A `toml sources` line quoted inside another fence was read as the block before and no longer is. That is the better behaviour; add a test for it beside the existing ones in note_sources.rs.
+- A sources block that follows a fence which is never closed was found before and may no longer be: such a note is malformed.
+- Keep each caller's messages for a block that is never closed or misplaced as they are.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 4
+ref = "let-a-run-note-say-what-a-task-built-and-what-it-looked-for"
+title = "Let a run note say what a task built and what it looked for"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+]
+needs = [
+    1,
+    3,
+]
+coupling = []
+action = "Read two optional lists, `[[provides]]` and `[[reuse]]`, from a run note's block and store them on the attempt."
+detail = """
+The keys and their meaning are under Shapes in the design section this task cites.
+
+- A `[[provides]]` entry needs `symbol`, `path` and `use`; `changed` may be left out and reads as empty. A `[[reuse]]` entry needs `need` and `did`; `found` and `why` may be left out. `did` is one of called, extended, followed, copied, new.
+- An entry missing a needed key, or with a `did` outside the list, is dropped and named in the note's `reason`, and the rest of the block stays present. That is how `checks` and `sources` entries are treated today; use the same way of doing it, not a second one.
+- `Attempt` in schema.rs stores both lists and leaves each out of the TOML while empty, as it does `sources` and `new_patterns`. The plan store's stamp follows the rule its module header states for a new shape: a binary without the lists must refuse a store that holds one rather than drop it.
+- `plan run notes` prints the number of each beside its other counts.
+- plan-run.md says which entries are dropped and what is printed; plan-store.md gives the keys on the attempt."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 5
+ref = "store-what-became-of-every-duplicate"
+title = "Store what became of every duplicate"
+effort = "L"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+]
+needs = [
+    2,
+    3,
+    4,
+]
+coupling = []
+action = "Add the `[[duplicates]]` record to plan.toml and the verb `plan run duplicates`, which joins the block in a duplicate check's note with the outcomes the orchestrator gives and stores the result."
+detail = """
+The note's block, the outcome records and the stored rows are under Shapes in the design section this task cites.
+
+The call is `tomlctl plan run duplicates --slug <slug> --milestone <id> --source check|survey [--folder <path>] --note <path> [--ndjson <path>]`.
+
+- It reads the `toml duplicates` block of the note, anywhere outside another fence, and the outcome records, and stores one row for the check with one entry per duplicate. A note with no such block is refused, since an absent block is not the same as no duplicates. An empty block needs no outcomes file and stores a row with no entries.
+- It refuses, naming each fault and storing nothing: a duplicate with no outcome, an outcome for a place the note does not have or one given twice, `fixed` with no task or a task the store lacks, `deferred` with no item, `dropped` or `left` with no `why`, a class or outcome outside its list, and `--folder` missing with `survey` or given with `check`.
+- Recording again for the same milestone, source and folder replaces the row, so a rerun after a lost session leaves one.
+- The note is read only from beneath the flow's own `docs/flows/<slug>/`, by the rule `plan run notes` already applies to a run note.
+- It prints `ok`, the milestone and source, and the number found and of each outcome.
+- A store holding one is stamped with a new schema version, as a look is, so an older binary refuses it rather than dropping the rows.
+- plan-duplicates.md documents this verb, and the read verb a later task adds goes on the same page; plan-store.md gives the stored keys."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 6
+ref = "print-a-milestones-duplicates-and-the-folders-that-hold-too-many"
+title = "Print a milestone's duplicates and the folders that hold too many"
+effort = "L"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+]
+needs = [
+    1,
+    2,
+    5,
+    13,
+]
+coupling = []
+action = "Add `tomlctl plan duplicates --slug <slug> [--milestone <id>] [--for human|digest]`, a read verb over the stored duplicates, the run rows, the gate rounds and the flow's code reviews."
+detail = """
+With `--milestone` it covers that milestone, without it every milestone of the flow. `human`, the default, prints lines like these for each milestone; `digest` prints the same facts as JSON.
+
+    Milestone B: 14 found, 4 fixed, 3 deferred, 7 dropped
+    Check 5 min, fixes 12 min, 11% of the time to the first gate
+    Later reviews: 1 more duplication finding on these files
+    Heavy duplication: src/store (5 copies of older code)
+
+What each figure is:
+- **Counts**: the entries of the milestone's `check` row; `left` is printed only when there is one. With no row, `duplicates not recorded`, never 0.
+- **Check time**: from the start to the finish of the milestone's finished `duplicates:<id>` run.
+- **Fix time**: the span of each `implement:<id>` run whose recorded `tasks` hold a row the duplicate check minted. When such a run also held other rows, say `shared with other fixes`.
+- **Share**: check and fix time over the time from the start of the milestone's first `implement:<id>` run to its first gate round.
+- **Later reviews**: findings of the `code` family and the `duplication` lens in the flow's review store, neither refuted nor superseded nor marked the same as another, whose `file` is in one of the milestone's rows and whose run covers one of the milestone's commit stamps. Print `not reviewed yet` when no finished code review covers the milestone. The coverage rule is `bounds::coverage`, which answers for all runs together; move its rule into a function that answers for one run, and let `coverage` keep its name and signature as the union of those answers, so its callers in checkpoint.rs and review/runs.rs need no edit.
+- **Heavy duplication**, for the whole flow whichever milestone was asked for: the folders a larger cleanup is due for. A check trips it when six or more of its entries are both `shipped` and `older` and four or more of those have a copy directly in one folder; that folder is due. The check of a milestone whose `support` is `cleanup` trips nothing, so one cleanup never calls for another. A finished code review trips it when four or more of its duplication findings sit directly in one folder, whatever milestone their files belong to, counting only those whose status is `open`, that carry no `same_as` and are not among that run's recorded picks: what the user dismissed, deferred or picked is decided already. A run whose every cell holds the duplication lens alone, which is a copies-only search the user asked for, trips nothing. A folder is no longer due once a run with step `survey:<folder>` exists that was not abandoned. In the digest each entry has the folder, the count and what tripped it. Keep the three numbers as named constants.
+
+A `survey:<folder>` run is a survey of one folder that holds up no milestone: add its prefix to the steps `stage::is_milestone_scoped` knows, so an open one neither steers `plan stage` nor is listed by `plan next` as a run to settle. plan-engine.md names those steps under `plan stage`, and plan-next.md under `settle`.
+
+Read the review findings through a function in review/bounds.rs, beside the per-run coverage one: review/mod.rs keeps the review store's field names inside that group, so duplicates.rs spells none of them.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 7
+ref = "read-and-check-the-use-word-of-a-precedent"
+title = "Read and check the use word of a precedent"
+effort = "M"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/tasks/precedent.rs",
+    "tomlctl/src/tasks/mod.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/tests/plan_lifecycle.rs",
+    "tomlctl/tests/library_facade.rs",
+    "claude/skills/tomlctl/references/plan-check.md",
+    "claude/skills/tomlctl/references/tasks-write.md",
+]
+needs = [1]
+coupling = []
+action = "Add precedent.rs, the one parser of a `precedent` entry, and two `plan check` warnings that use it."
+detail = """
+The entry forms are under Shapes in the design section this task cites.
+
+- The parser gives the use (call, extend, follow, none found, or untyped), the path and the symbol. The path is the first word after the use word, without backticks, a trailing comma, a `::symbol`, a `#anchor` or a `:line`. An untyped entry gives a path only when its first word looks like one, holding a `/` or a file extension.
+- lib.rs exports what glimpse needs: the path an entry names, or none.
+- `plan/precedent-no-use`, a warning: a task whose spec has an entry with no use word. Raise it only for rows being authored, by the rule `no_precedent_findings` applies now; move that rule into one helper both use.
+- `plan/extend-outside-files`, a warning for the same rows: an `extend` entry whose path no entry of the row's `files` owns, folders and letter case included, or that names no path. `claims::owns_folded` is the ownership test.
+- The bare paths in tests/plan_check.rs's clean-plan case and others now warn where the plan is being written. Give those fixtures a use word when the case is about a clean plan, and keep one case with the old form on an approved plan, which stays silent.
+- The comment on `no_precedent_findings` says rows `review schedule` mints name no precedent by design. Another task makes them name one where the finding has an owner; word the comment so it stays true.
+- Each class needs its row in plan-check.md. tasks-write.md says what `precedent` takes."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 8
+ref = "open-the-right-file-from-a-precedent-in-glimpse"
+title = "Open the right file from a precedent in glimpse"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = ["glimpse/src/view/task_spec.rs"]
+needs = [7]
+coupling = []
+action = "Take a precedent link's target from tomlctl's exported parser instead of using the whole entry as the path."
+detail = "The Precedent section of the task view pushes a link whose path is the whole entry, so `extend src/a.rs` or `src/a.rs, fn fetch` opens nothing. Keep the drawn line and the link's label as the whole entry, set the target to the path the parser gives, and push no link when it gives none. Add cases beside the ones in the file's tests: an entry with a use word and a symbol, a bare path, and `none found: rg -n retry src`."
+agent = ""
+commit = ""
+
+[[items]]
+id = 9
+ref = "carry-a-findings-owner-into-its-fix-task"
+title = "Carry a finding's owner into its fix task"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/tests/review_schedule.rs",
+    "claude/skills/tomlctl/references/review-apply.md",
+]
+needs = [7]
+coupling = []
+action = "Fill `precedent` on a scheduled fix row from each finding's `owner`, and let an extending row improve the owner."
+detail = """
+`row` in schedule.rs builds a spec with no `precedent`, so a finding that names the one home for a piece of logic gives its worker no trace of it.
+
+- For each finding with a non-empty `owner`, add one entry: `extend <owner>` when the row's files own that path, `call <owner>` when they do not, followed by `: <owner_concern>` when it has one. No entry twice. A row whose findings name no owner keeps no precedent.
+- Do not add `owner` to the row's files: which files a finding edits also decides its grouping and tier.
+- Every fix row carries the constraint `Change no behaviour the finding does not name.` On a row with an `extend` entry, replace it with: `Change no behaviour the finding does not name, except that <owner> may be improved for all its users; name in your note what they will see changed.`
+- Add cases to tests/review_schedule.rs: an owner inside the row's files, one outside them, and none. The two places that assert the constraint word for word have no owner and stay as they are.
+- review-apply.md, under `review schedule`, says what the row gets."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 10
+ref = "show-a-worker-what-it-can-use"
+title = "Show a worker what it can use"
+effort = "L"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/tests/plan_view.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/owners.md",
+    "tomlctl/src/output.rs",
+]
+needs = [
+    1,
+    4,
+]
+coupling = []
+action = "Print a `What you can use` section in the worker view: what the tasks this one waited on built, what finished tasks beside it own, and the project's recorded owners."
+detail = """
+Today the view prints the ids of a task's needs and only the owners whose paths touch its files. The section goes right after the task's own block and before its findings, surface and handovers.
+
+1. **The tasks it waited on.** For each direct need, at most eight: its id, title and status, the summary on the `Status:` line of its run note, each `[[provides]]` entry as `<symbol> in <path>: <use>`, then the note's path. When the note names nothing provided, print the files it touched instead, at most six. The need's run note file under `docs/flows/<slug>/notes/run/` is the source, since a need finished in the same launch has no stored attempt yet; fall back to the stored attempt when the file is missing, and to the row's title and files when neither is there. A malformed note costs one line, never the view.
+2. **Finished beside it.** For each other `done` row of the same milestone: the concern and path of each `(owns: ...)` file note, and its note's `[[provides]]` entries. A row with neither is left out.
+3. **Recorded owners.** Entries of the owner record whose owner sits under the same top-level folder as one of the task's files, one short line each, `<concern>: <path>`, those the view's `Owners` line already names left out, at most forty. When more are left, a last line says how many and names `tomlctl owners list`. A repository whose sources sit at its root, with no common folder, gets the whole list under the same cap.
+
+Fold each entry to one line with `one_line` and cut it at 200 characters with `truncate_text`, which output.rs keeps private to itself today: re-export it for the crate.
+
+Print the section for `lite` and `deep` tasks only, and leave out a part that has nothing. plan.md describes the view; owners.md lists who reads the record.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 13
+ref = "name-the-duplicate-check-beside-the-reproduce-check"
+title = "Name the duplicate check beside the reproduce check"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/tests/plan_next.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+]
+needs = [2]
+coupling = []
+action = "Add a `beside` list to `plan next`, holding `duplicates` when the step is `reproduce` and a duplicate check is owed too."
+detail = """
+`step` names `duplicates` only once every reproduce and settle rule has passed, so on a milestone of review fixes the two checks run one after the other.
+
+- The owed test is the one at the end of `step`: the milestone has gate commands, no gate run is recorded, it holds several tasks, and no `duplicates:<id>` run has finished or been skipped. Lift it into one function used in both places.
+- `beside` is `["duplicates"]` when `step` is `reproduce` and that test holds, and `[]` otherwise. A `duplicates:<id>` run that is still open is listed under `settle` as today.
+- Every other key and step stays as it is; a check still owed after the reproduce check is named as the step, as now.
+- Cases: both owed; the duplicate check already finished; a gate run recorded; a milestone of one task.
+- plan-next.md gives the key."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 14
+ref = "keep-one-base64-encoder"
+title = "Keep one base64 encoder"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/src/plan/page.rs",
+    "glimpse/src/clipboard.rs",
+]
+needs = [7]
+coupling = []
+action = "Move page.rs's `base64` with its test to convert.rs, export it from tomlctl's library, and have glimpse's clipboard code call it."
+detail = "page.rs and glimpse/src/clipboard.rs each hold a private RFC 4648 encoder and a test of the same vectors. Keep page.rs's version, whose vectors also cover the two symbol characters, and add `foobar` from glimpse's test. lib.rs says its other exports are thin `pub` wrappers or re-exports; do the same. Remove the function, the `ALPHABET` constant and the test from clipboard.rs, and keep its test of the escape sequence. convert.rs's header lists what the module offers."
+agent = ""
+commit = ""
+
+[[items]]
+id = 15
+ref = "look-a-milestone-up-in-one-place-when-dropping-one"
+title = "Look a milestone up in one place when dropping one"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/drop.rs",
+    "tomlctl/src/plan/milestone.rs",
+]
+needs = []
+coupling = []
+action = "Call `milestone_index` from milestone.rs in drop.rs in place of its own lookup and refusal."
+detail = "`plan milestone drop` finds the row with its own `position` and words the not-found message itself. `milestone_index` does both for the other milestone and surface verbs. Use it, and remove what drop.rs no longer needs."
+agent = ""
+commit = ""
+
+[[items]]
+id = 16
+ref = "announce-the-new-abilities-of-tomlctl"
+title = "Announce the new abilities of tomlctl"
+effort = "S"
+status = "pending"
+milestone = "A"
+files = [
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/SKILL.md",
+]
+needs = [
+    4,
+    5,
+    6,
+    7,
+    9,
+    10,
+    13,
+]
+coupling = []
+action = "Add the feature names an engine can require, and list the two new verbs and the new page where a reader looks for them."
+detail = """
+Feature names, each with a one-line comment in `FEATURES` as its neighbours have, a row in capabilities.md's table and its place in the README's sample block and feature table:
+- `plan_duplicates`: `plan run duplicates` and `plan duplicates`
+- `run_note_reuse`: a run note's `[[provides]]` and `[[reuse]]`, which an older binary reads as a malformed block
+- `precedent_use`: the use word of a precedent entry, its two check classes, and the entry `review schedule` fills from a finding's owner
+- `plan_view_usable`: the worker view's `What you can use` section
+- `plan_next_beside`: the `beside` key of `plan next`
+
+Then the README's verb lines for `plan duplicates` and `plan run duplicates`; the verb index in tomlctl/SKILL.md and its reference list, which gains plan-duplicates.md; and one line in plan.md pointing at that page, beside its pointers to the other split-out pages."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 17
+ref = "write-the-one-page-of-rules-on-shared-code"
+title = "Write the one page of rules on shared code"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = ["claude/skills/implement-engine/references/shared-code.md"]
+needs = []
+coupling = []
+action = "Write shared-code.md, the page every other text on copies points to: which version is kept, what an improver may change, and which copies are worth a fix."
+detail = """
+Readers are workers, the orchestrator, planners and review agents, each in the middle of other work, so keep it to about one screen per section and under 120 lines in all.
+
+1. **One version, the better one.** When something existing nearly does what is needed, improve it, move its users to it and leave one version, whichever of the two is better, wherever it started. Improving covers making it visible, handling more cases, moving it to a shared module and rewriting its words.
+2. **What an improver may do without asking.** Change a helper or a message in ways its present users will see, as long as none of them loses anything, and name each such change in the note (`changed` on the `[[provides]]` entry). Ask the user first when a caller would lose something, or when the change is hard to undo.
+3. **No option without a present caller.** No parameter, variant or setting that nothing in the same change uses. Two things that would need a switch to share one body stay two.
+4. **How far to fold in old copies.** Move over the other old copies whose files the task holds or is granted. A copy in a file another running task holds goes in the note and is left alone.
+5. **Which copies can cause trouble**, the three tests for a fix before the gate, with the class name each has in a duplicate check's note: the copies already differ, in what they do or in what a user reads (`differs`); a rule or a query is written twice in shipped code (`rule-twice`); shipped code passes over a helper it could have called (`passed-over`). Any other copy (`other`) goes to the cleanup round when it is worth having once, and is dropped when it is not. Copies in tests and prose that agree stay.
+6. **Choosing the home.** The recorded owner when there is one, else where the copies' common caller or data lives. Never a module that a later milestone of the plan removes or replaces.
+7. **What is not a copy.** Code that looks alike and would change for different reasons."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 18
+ref = "have-review-fixes-say-call-extend-or-follow"
+title = "Have review fixes say call, extend or follow"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/review-method/SKILL.md",
+    "claude/skills/review-lenses/lenses/duplication.md",
+    "claude/skills/research-methods/references/codebase-review.md",
+    "claude/skills/tomlctl/references/review.md",
+]
+needs = [17]
+coupling = []
+action = "Tell finders to name the existing code a fix should use and whether to call or improve it, and let the duplication lens keep the better version."
+detail = """
+- **review-method**, the `fix`, `edit`, `owner` and `owner_concern` rows and the paragraph on `owner` below the cleanup table. A fix that needs logic the project already has says to call it, or to improve it and call it. It names that file in `fix_files` when it is to be improved, and sets `owner` and `owner_concern` either way. Today `owner` is asked for only when the fix is itself about duplicated logic. A fix that applies one rule at several sites names the one place the rule will live. A fix never says `as X does` about logic: that wording is read as an instruction to copy. Say what the fields do next: the fix task gets the owner as `extend` when it holds the file and as `call` when it does not.
+- **duplication.md**. In the probe on settling a home and in the edit forms: keep `the better version`, in those words, wherever it started, and improve it where a copy does more. Its finders read no second file, so keep this to one line in the lens itself and add no link. The rule of three and what the lens reports stay as they are.
+- **codebase-review.md**, the Architecture and DRY note: point to the implement engine's shared-code.md for which version is kept, and drop any sentence that page now says.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 19
+ref = "have-workers-look-first-improve-what-they-find-and-say-so"
+title = "Have workers look first, improve what they find, and say so"
+effort = "L"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+]
+needs = [17]
+coupling = []
+action = "Change the shared procedure of both worker bodies: look for existing code before writing, ask for a helper's file for the sake of reuse, and record what was built and what was looked for."
+detail = """
+Both bodies carry the block `plan-worker-procedure` byte for byte, so make each edit in both.
+
+- **Step 2, the view.** Replace the sentence about the `Owners` line with one about the whole `What you can use` section and that line together: use what is listed, and improve it where it falls short.
+- **A look before the first edit**, in step 7. For each helper, query, shared component, rule or message the task is about to add, look in the view's section, then search the tree. What nearly fits is improved and used, by shared-code.md, named with the path the surface-loop reference already uses to reach the engine's references. A `precedent` entry says which way: `call` uses it as it stands, `extend` changes it and uses it, `follow` copies its shape only and never its logic. A `call` that turns out not to work as it stands is an improvement like any other.
+- **The request rule**, under Asking the orchestrator, step 1. A path is asked for when the work edits it, never when it is only read. Add that wanting to improve an existing helper and call it, in place of writing another, is reason enough, with a `why` that names the helper and what will change in it. This request comes before the work that depends on it, unlike the others, which wait until every own edit is done. It is still the task's one request, so batch into it what is known by then. When it is denied or goes unanswered, write the copy, record it as `copied` with the reason, and finish the task: a copy is never a reason to fail. Four other passages say that a task whose file request was denied is `failed`: step 7, the `failed` definition, the `denied` ruling, and each body's own section on failing or on the task's files. Each needs the exception for a request made only for reuse.
+- **The note.** Add `[[provides]]` and `[[reuse]]` to the block's sample and to the list of entries below it, with the keys in the design section this task cites. `provides` is for what later work could call, and for each existing helper or message this task changed; `reuse` is for each thing looked for. Saying that a copy was written no longer needs a `[[tangential]]` entry.
+
+The bodies are long. Cut what the new text replaces, and end each body no longer than about 15 lines above where it started."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 20
+ref = "grant-a-helpers-file-for-the-sake-of-reuse"
+title = "Grant a helper's file for the sake of reuse"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = ["claude/skills/implement-engine/references/requests.md"]
+needs = [17]
+coupling = []
+action = "Say in the path-item rule that improving an existing helper in order to call it is reason enough to grant its file."
+detail = 'Section 2, "A path item". Today a path is granted when its `why` shows that the task needs the file to reach its outcome, and a task can always reach its outcome by copying. Add: a `why` that names an existing helper, rule or message and says what will change in it so that the task can use it is enough. Deny it when the change would leave a present user of the helper worse off or would add an option nothing uses, by shared-code.md, and when a Non-goal or a constraint rules the file out.'
+agent = ""
+commit = ""
+
+[[items]]
+id = 21
+ref = "tell-a-worker-only-the-files-others-can-hold"
+title = "Tell a worker only the files others can hold"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/tests/harness.test.mjs",
+]
+needs = []
+coupling = []
+action = "Build the pool's siblings list from the tasks that can run beside this one, and never from its own files."
+detail = """
+The pool gives each worker a `siblings:` line, the files it must leave alone. Today `start` builds it from every pending and running task, so it names files the worker holds itself and files of tasks that cannot run beside it.
+
+- Leave out a pending task that waits on this one or that this one waits on, through `needs` or `after`, directly or through others, and one named in this task's `conflicts`. Keep every other pending task, since it can start while this one runs.
+- Drop from the list any file the task holds itself, folders and letter case included, by the `fileKey` form the pool already compares files with.
+- Raise `SCRIPT_VERSION`, and cover the rules in the harness tests beside the present pool tests, the names opening `siblings: ` as the present ones open `conflicts: `.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 22
+ref = "rewrite-the-duplicate-check-around-copies-that-cause-trouble"
+title = "Rewrite the duplicate check around copies that cause trouble"
+effort = "L"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/backlog-capture/references/in-a-flow.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+]
+needs = [17]
+coupling = []
+action = "Have the check name a class for each duplicate, mint fixes only for the three classes that cause trouble, record every one, and run beside the reproduce check on a milestone of review fixes."
+detail = """
+**The dispatch.** Before it, read from the milestone's recorded attempts the `[[reuse]]` entries whose `did` is `copied` and any `tangential` or `deviations` entry that reports a copy, and add them to the question as places to look, not as findings. The question asks for the note's prose as today and for the `toml duplicates` block, whose keys the design section this task cites gives; the agent names the class of each and which copy is the better one and why. Drop the sentence that calls older code a home and never a finding: an older version can be the weaker one.
+
+**Settling each duplicate**, after reading the code it cites:
+- `differs`, `rule-twice` or `passed-over`: a fix row, unless the code does not bear it out.
+- `other`: a backlog item tagged `cleanup` when it passes that tag's four tests, one item per group of files, and otherwise dropped with its reason.
+- Ask the user, as today, when a caller would lose something or the change is hard to undo. A visible improvement needs no question.
+- The kept version is the better one wherever it started, by shared-code.md. The fix row's constraint becomes that no present user is left worse off, with what they will see changed named in the note; the row's precedent opens `extend`.
+- One fix row takes every duplicate that shares its files, with one grep for each. Before choosing a home, list the unfinished rows of later milestones that hold it, and choose another when one of them removes or replaces it.
+
+**Recording.** Stage the outcomes and call `tomlctl plan run duplicates` before the run is closed, so that every duplicate has a row, a dropped one included. Then read `tomlctl plan duplicates --slug <slug> --milestone <id>`; when it names a folder under heavy duplication, go by the larger-cleanup page, area-cleanup.md, which a later task writes. Name it in backticks and not as a markdown link: this task's own checks fail on a link to a page that is not there yet.
+
+**Beside the reproduce check.** When `tomlctl plan next` prints `duplicates` under `beside`, dispatch the check in the same turn as the first reproduce launch. Neither edits code. Hold every fix row until both are read, then launch once. Rows for findings that still reproduce are minted by the reproduce rules, and a duplicate joins that round when one is due. When none is due, a duplicate waits: it becomes a `cleanup` backlog item with the outcome `deferred`, whatever its class, since this check must add no fix round of its own there. The tag's third test, that a fix changes no behaviour, is in in-a-flow.md, section 3: let it also pass a fix that folds copies into the better one and leaves no user of them worse off, with a link to shared-code.md. The one copy that does not wait is a `differs` one that this milestone's own fixes wrote, which is a fault in the fix and is settled as one.
+
+**The pages around it.** drain.md, "When every row is done", gives the order, names the `beside` key and says when the two share a launch. apply-rows.md, "Reproduce check", says that the first pass may have the other check beside it and that its launch waits for both. reentry.md, in the open-run rule: an open `duplicates:<id>` run whose note exists and holds a readable block is settled from that note rather than run again. SKILL.md's step row, reference list and the sentence on what vets the work.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 23
+ref = "write-the-larger-cleanup-of-a-folder"
+title = "Write the larger cleanup of a folder"
+effort = "L"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/implement-engine/references/area-cleanup.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/implement-engine/references/cleanup.md",
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+]
+needs = [
+    17,
+    22,
+]
+coupling = []
+action = "Write area-cleanup.md, the procedure of the larger cleanup that starts by itself and runs as a short milestone of its own, and hook it into the pick, the drain, the gate, the cleanup round, the close and re-entry."
+detail = """
+**area-cleanup.md** covers, in the order it happens:
+
+1. **When it is due.** `tomlctl plan duplicates --slug <slug>` names the folder, from a duplicate check's count or from a code review's findings. The verb holds the limits; do not write the numbers again. Once per folder and flow. The engine reads it in three places: right after a duplicate check is recorded, at each pick, and before the close is judged.
+2. **The survey.** One `plan-investigator` under the run step `survey:<folder>`, beside whatever runs next: the gate, when the milestone's own check made the folder due, or the picked milestone's workers, when a review did. Nothing waits for it, except at the end of the flow. It reads the folder for copies, not only a milestone's change, and leaves `docs/flows/<slug>/notes/run/survey-<folder>.md`, each `/` of the folder written as `-`, with the same `toml duplicates` block as a duplicate check's note.
+3. **The tasks.** Chosen at the next pick after the note is written, once the code it cites has been read as it stands then. At most four, small, no two sharing a file, each following shared-code.md, and none on code that a later milestone removes or replaces. Each gets a backlog item by the check gate, named in its row's `closes`. Copies that do not fit go to the backlog too, tagged `cleanup` where they pass that tag's tests.
+4. **The milestone.** The rows go in a `cleanup-<n>` milestone, made by cleanup.md, section 2, ahead of the next milestone not yet started. They never join another milestone. Tell the user in a line what it covers and how to stop it, and ask nothing. Then record the survey with `plan run duplicates --source survey --folder <folder>`, now that every outcome has its task or its item, and finish the run. Every record of one survey names the milestone it was dispatched beside, so that recording again replaces the row. A survey with nothing worth a task is recorded the same way and makes no milestone.
+5. **Stopping it.** The user stops it as any milestone, with `tomlctl plan drain --slug <slug> --request`. What is done by then is gated and committed. The rest is taken out by step 6 before the request is cleared, so it does not start again. One that has not started is dropped with `plan milestone drop`, its items reopened.
+6. **Taking a task out.** A task that fails or parks, or whose files a gate failure points at, is taken out at once: never replanned, never put to the user, and never given a gate fix round, so that the cleanup does not hold up the milestones behind it.
+   - When another row of the milestone has edited one of its files, take that row out with it.
+   - Save its edits as one patch under `.implement-runs/<slug>/`. `git diff --binary HEAD -- <files>` covers the tracked files and leaves a new one out, so add each new file with `git diff --binary --no-index -- /dev/null <file>`, which exits 1 when it works. Prove the patch with `git apply --check --reverse <patch>`, and only then restore the row's tracked files to `HEAD` and delete the new ones it made.
+   - Remove the row, reopen its item with the patch's path in the reason, and record the survey again with that copy's outcome now `deferred` to the item.
+   - When a gate had already run, run the whole gate list again, neither narrowed nor limited to a fix round, recorded as the same round's next run so that it spends none.
+   - When no row is left, drop the milestone.
+7. **At the end of the flow.** With no ordinary milestone left to run, a due folder is surveyed and an open survey is waited for before the close is offered. The survey's tasks and the tagged items in cleanup.md's queue then go in one `cleanup-<n>` milestone, so that the larger cleanup never stands in for the round before the close.
+
+**The hooks**, each a sentence or a short step with a link:
+- run-milestone.md: at the pick, before the schedule is read, turn a survey whose note is written into its milestone, so that the schedule can name it; and read `plan duplicates` for a folder a review made due, whose survey is dispatched beside the launch. Its pre-flight path for a flow with every row done goes by step 7.
+- drain.md, replan.md and gate-fix.md: a failed or parked row of a cleanup milestone, or one a gate failure points at, is settled by step 6 and not by the page's own rules.
+- cleanup.md: section 1 counts a due folder and an open survey as a round owed at the end of the flow. The round also takes the copies the duplicate checks deferred, and such a row's constraint is that no present user is left worse off, in place of no change of behaviour. The item that turns out bigger than it looked, in section 3, is taken out by step 6 too, so its edits no longer stay in the tree for the user.
+- finish.md, step 10: a survey still running does not hold the commit; before the cleanup round is judged, step 7.
+- reentry.md and finish-reentry.md: an open `survey:<folder>` run holds up nothing. One whose note is written is taken up at the next pick, and one without a note whose agent is gone is abandoned, which makes the folder due again. A failed or parked row of a cleanup milestone is taken out by step 6, and the user is never asked how to unblock it.
+- plan-engine's SKILL.md and open-and-challenge.md: name `survey:<folder>` in their lists of runs that `/plan` never abandons or relaunches, beside `checkpoint:<id>`.
+- triage-and-close.md, stage 8: with a flow bound, read `plan duplicates` after a code review closes, and when a folder is due say that the engine surveys it at the flow's next pick. The review starts nothing.
+- implement-engine's SKILL.md: the reference list, and beside the bullets on what never runs unasked, under Out of scope, one that says this cleanup does and within what limits.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 24
+ref = "report-copies-improved-helpers-and-cleanup"
+title = "Report copies, improved helpers and cleanup"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = ["claude/skills/implement-engine/references/report.md"]
+needs = [
+    22,
+    23,
+]
+coupling = []
+action = "Have the milestone's debrief name each helper or message whose users see a difference, say what a larger cleanup covered, and give the duplicate figures when they mean something."
+detail = """
+- **What to draw on** gains two sources: each recorded attempt's `[[provides]]` entries with a non-empty `changed`, listed for the user as the helper or message, what is different and where; and `tomlctl plan duplicates --slug <slug> --milestone <id>`.
+- The visible changes are always said. The figures are said only when they would change what the user thinks: a check that took a large share of the time, many left or deferred, or a folder due for the larger cleanup.
+- A larger cleanup is said when it starts, with the folder, the number of tasks and the command that stops it, and when it ends, with what was cleaned and what was taken out, naming each saved patch.
+- The stored line forms gain one for a cleanup task taken out, `milestone <id> cleanup task <n> taken out: <why>; patch <path>; backlog <B-id>`. The line for a duplicate the user left stays."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 25
+ref = "have-plans-say-call-extend-or-follow"
+title = "Have plans say call, extend or follow"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/prove.md",
+    "claude/skills/flow-contract-task-store/SKILL.md",
+    "claude/agents/plan-cold-reader.md",
+]
+needs = [
+    1,
+    17,
+]
+coupling = []
+action = "Define the use word of a precedent in the planner's rules, and have the cold reader open each `call` entry and say whether it can be called as it stands."
+detail = """
+- **write-and-prove.md**, the `precedent` and shared-capability bullets of section 3, and both sample rows. Each entry opens with `call`, `extend` or `follow`, or `none found: `, as the design section this task cites defines them. `extend` puts the file in the task's `files` with licence to improve it, by shared-code.md. `call` is for code that can be used from the task's files as it stands. `follow` is for shape only, never for logic, so task text that says `as X does` about logic becomes call or extend. When several tasks will need the same answer, such as which records count, each names the one function that gives it.
+- **elaborate.md**, its precedent sample. **flow-contract-task-store**, its sample, and one new bullet among those on the spec's fields, since none describes `precedent` today: the use word, and that an entry without one is the old form.
+- **prove.md**, the store check: what to do about `plan/precedent-no-use` and `plan/extend-outside-files`.
+- **plan-cold-reader.md**: for each `call` entry, open the code and say whether the task's files can reach it as it stands. When they cannot, the finding is that the entry becomes `extend`, with the file added.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 26
+ref = "search-a-named-folder-for-copies"
+title = "Search a named folder for copies"
+effort = "M"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/review-engine/SKILL.md",
+    "claude/skills/review-engine/references/compose.md",
+    "claude/commands/review.md",
+    "claude/skills/review-lenses/lenses/duplication.md",
+]
+needs = [
+    17,
+    18,
+]
+coupling = []
+action = "Add `/review --copies <folder>`: a code review of one folder with the duplication lens alone, that lists copies already there, each checked by a second agent, for the user to pick from."
+detail = """
+It uses the review pipeline as it stands: no new agent, verb, store or Workflow.
+
+- **review.md**: the flag in the argument hint and the bindings, one sentence on what it gives, and that `/apply` makes the fixes picked. It is a bare flag; the paths are the scope, and with none it asks which folder in plain chat.
+- **review-engine SKILL.md**, Steering flags: `--copies`. Stage 0: a flow is bound only when `--flow` names one, since the folder and not a flow's work is what is asked about. Stage 1: the folder is the scope whatever commits a flow has; `base` is `HEAD`, as for a path review of unchanged code; and the limit of 200 files does not apply, because the lens searches rather than reads each file.
+- **compose.md**: for code the map holds only `duplication` cells, one per sub-folder or language group, sized by files since no line has changed, plus any probe the user gave. A folder that holds prose, such as skills and agent bodies, gets `doc-consolidation` cells beside them, since `duplication` leaves guidance written twice to that lens. The floor lenses and every other matched concern are waived with the reason `copies only`. No context-free cell.
+- **duplication.md**: on such a run, a copy that was there already counts, wherever the change came from, by the three tests and the choice of home. That lifts the line under "Does not flag" about copies the change did not add. Say how the finder knows, from the cell's question. Keep it to a few lines in the lens, which reads no second file.
+- The verifier checks each finding as any other. Triage lists them by severity as it does any findings, which puts copies that already differ first, since the lens calls those a defect and the rest cleanup.
+"""
+agent = ""
+commit = ""
+
+[[items]]
+id = 27
+ref = "require-the-new-abilities-and-describe-them"
+title = "Require the new abilities and describe them"
+effort = "S"
+status = "pending"
+milestone = "B"
+files = [
+    "claude/skills/flow-preflight/SKILL.md",
+    "CLAUDE.md",
+]
+needs = [
+    1,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+]
+coupling = []
+action = "Add the capability names the engines now rest on to the pre-flight table, and give the repository's CLAUDE.md a short account of how copies are handled."
+detail = """
+- **flow-preflight**: `precedent_use` on the `plan` row; `plan_duplicates`, `run_note_reuse`, `plan_view_usable` and `plan_next_beside` on the `implement` row; `plan_duplicates` on the `review` row, which reads it at the close.
+- **CLAUDE.md**: one short section beside Review and Implement, saying what the rule is, that shared-code.md owns it, that the duplicate check records every copy and `tomlctl plan duplicates` prints them, that a larger cleanup can start by itself as a short milestone of its own and how to stop it, and that `/review --copies <folder>` searches a folder. Follow the file's own style of pointing to the owner rather than restating it."""
+agent = ""
+commit = ""
