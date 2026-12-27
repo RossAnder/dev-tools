@@ -316,7 +316,7 @@ tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
 
 Record the relaunch on the open row when it notifies, with `plan run finish --slug <slug> --step investigate --run-id <new runId> --outcome <outcome>`, then recompute the pending lenses from `notes/` as in section 2. An agent the relaunch reran meets its own earlier note and returns `no-note`; its note on disk still counts as done when it opens `Verdict:`.
 
-**Never abandon or relaunch an `implement:`, `reproduce:`, `duplicates:`, `visual:`, `before:<id>` or `checkpoint:<id>` run**: those belong to `/implement`. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, leaving it running as the recommended option, never abandoned silently.
+**Never abandon or relaunch an `implement:`, `reproduce:`, `duplicates:`, `visual:`, `before:<id>`, `checkpoint:<id>` or `survey:<folder>` run**: those belong to `/implement`. An `elaborate:<id>` or `cold-read:<id>` run from another session is asked about through `AskUserQuestion`, leaving it running as the recommended option, never abandoned silently.
 
 **Otherwise abandon**, which is the only path for a `challenge` run and for any other run from another session:
 

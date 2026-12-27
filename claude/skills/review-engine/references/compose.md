@@ -96,6 +96,22 @@ The override is recorded on the run and shown in the report and in `review stats
 
 The carrier adds its own cells here, written into the same cell file with the reason the carrier gives. `/review`'s context-free correctness cells are no longer one of them: they come from `--propose --context-free`.
 
+### Copies-only runs
+
+On a `--copies` run, skip section 2 and the rest of this section. Write `<run-dir>/payloads/cells-w1.ndjson` by hand, with these cells and no others: no floor lens, no context-free cell, no repeat pass. A `--lens` flag has no effect here; say so in the run's opening lines when the user gave one.
+
+| What the folder holds | Cells | `question` |
+|---|---|---|
+| Code | `["duplication"]`, one per sub-folder or language group | `Copies-only run: which copies are already in this slice, whoever wrote them and whenever?` |
+| Prose that guides a reader, such as skills, agent bodies and docs | `["doc-consolidation"]`, one per sub-folder | `Copies-only run: no doc has changed, so read every doc in this slice as one that grew. Which guidance is already written twice? Report copies only, not obsolete docs.` |
+| Whatever a `--probe` asks about | one `probe:<slug>` cell each, as under User probes | the user's, as given |
+
+- Every cell's `agent` is `review-finder`, and its `reason` is `copies only` (`user probe` for a probe).
+- Write each `question` as the table has it: the `duplication` lens counts copies that were already there only when its cell's question opens `Copies-only run`.
+- No line has changed, so size cells by files: about 60 to a cell. Join small sub-folders, split a large one, and give files lying directly in the folder to one of the cells. When the map would pass the ceiling, make the cells larger first.
+
+Sections 4 to 7 then hold as written, with two points of their own. In section 6, waive every concern the digest lists, `correctness` and `ripple` included, with the reason `copies only`, and waive by `file`, a glob where it fits, whatever is neither code nor prose. In section 7, a follow-up lens cell keeps its lens and the opening words of its question.
+
 ## 4. The agent-count statement
 
 Recompute the estimate for the edited map with the proposal's formula: cells, plus 1 surveyor, plus one verifier batch per cell, plus one checker batch per 20 expected cleanup rows (counted as 5 per cell), plus the one `verification` dispatch that carried every baseline command. State it in your message before launching: `expected agents: <n> (<cells> cells)`. When it exceeds 25, add one sentence saying why the change needs that breadth; when you cannot justify it, cut cells until you can.

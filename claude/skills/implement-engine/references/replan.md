@@ -4,6 +4,8 @@ Read from [drain.md](drain.md), step 6, only when a row of the milestone is not 
 
 The replan turns what the run found into task changes, through audited verbs, each row carrying a `reason` that says why. Intent stays where approval froze it: a change to a task's `outcome` that alters what the milestone delivers, to a success criterion, or to a decision goes to the user, as a parked row (below), never through the replan; a gate fix row asks before its launch instead, by the decision check of [gate-fix.md](gate-fix.md). A platform fact a re-spec or a new row's spec states follows the outside-facts rule of [SKILL.md](../SKILL.md), section "Your role".
 
+**A row of a cleanup milestone is never replanned.** When the milestone's `support` is `cleanup`, a row that is `failed` or `parked`, or that the table below would re-spec, widen, split or park, is taken out by [area-cleanup.md](area-cleanup.md), section 6. The rest of the table holds for it.
+
 | Input | What the replan does |
 |---|---|
 | A premise that `fails` (from run-milestone step 3) | Re-spec the task against the code that is there, or drop the premise when the task does not rest on it. When the outcome rests on it, park the row for the user |

@@ -81,7 +81,8 @@ later, or a session that ends, loses nothing.
 1. the fix is clear and small: you could say now exactly what to change, and nothing is left to
    find out;
 2. it is in code this flow touched;
-3. it changes no behaviour;
+3. it changes no behaviour, or it folds copies of one thing into the better one and leaves no user
+   of them worse off, by [shared-code.md](../../implement-engine/references/shared-code.md);
 4. it settles no direction: nobody would want a say in how it is done.
 
 This flow's open `cleanup` items are the queue its cleanup round works through, so the tag is

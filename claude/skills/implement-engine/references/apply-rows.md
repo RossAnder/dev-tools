@@ -62,6 +62,8 @@ The exemption covers those paths and their sidecars only. Any other path under `
 
 Runs from [drain.md](drain.md), step 6, when every row of the milestone is `done` and at least one row's link carries `fixes`, before the gate ([gate.md](gate.md), step 7). A milestone where no row fixes a finding skips it and goes on by [drain.md](drain.md), step 6. The gate proves the build; this step asks of each fixed finding whether the failure or cleanup it describes can still occur in the working tree, so a passing gate is not the only evidence a finding is gone.
 
+The first pass may have the duplicate check beside it: when `tomlctl plan next --slug <slug>` lists `duplicates` under `beside`, dispatch that check by [duplicate-check.md](duplicate-check.md), section 3, in the same turn as the pass's first launch, once the launch is recorded. The fix rows of both then wait until both are read, and go in one launch.
+
 You never run a build, a test or a gate in this conversation to settle a verdict. The verifiers judge, and where you settle one yourself you read the cited code.
 
 ### The units
@@ -96,7 +98,7 @@ Launch `review-pipeline` once per `launches` entry, with that entry as its args,
    Workflow({name: "review-pipeline", args: <the args file's object>})
    ```
 
-   A launch result carrying `error` stops the engine: report it in `needs_human` and record nothing. Otherwise, in the same turn, record the run and end the turn:
+   A launch result carrying `error` stops the engine: report it in `needs_human` and record nothing. Otherwise, in the same turn, record the run, dispatch the duplicate check when it runs beside this launch, and end the turn:
 
    ```bash
    hash=$(sha256sum <scratch>/<run>-args.json | cut -d' ' -f1)
@@ -168,7 +170,7 @@ A finding that still reproduces gets one fix task in this milestone, minted with
 
 Before the relaunch, check each new fix row against the decisions binding it, by "Check each fix row against the decisions" in [gate-fix.md](gate-fix.md); a row that departs from one goes to the user before it runs.
 
-Then relaunch through [run-milestone.md](run-milestone.md), step 3, and come back here when every row is `done`.
+With the duplicate check beside this pass, mint nothing until its note is read too, and close it by [duplicate-check.md](duplicate-check.md), section 4, so that its rows join this launch. Then relaunch through [run-milestone.md](run-milestone.md), step 3, and come back here when every row is `done`.
 
 **Two rounds at most**, apart from the gate's own two. Count the rounds already minted for this milestone:
 

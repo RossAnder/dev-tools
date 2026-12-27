@@ -41,7 +41,7 @@ accept = [{ behaviour = "a retry after 429 waits the header's delay", check = "c
 premises = [{ claim = "fn parse exists in src/a.rs", check = "grep -q 'fn parse' src/a.rs", at = "base" }]
 means = [{ text = "use the backoff helper", binding = "required", detail = "why this is required" }]
 design = ["design/store.md#locking"]
-precedent = ["src/b.rs:40"]
+precedent = ["call src/b.rs::backoff"]
 executor = "lite"
 
 [[milestones]]
@@ -109,6 +109,7 @@ Fields not in the table above are dropped on write. The store is tool-owned; a h
 - **`accept`** entries take `behaviour`, `check`, `kind` (`forward` \| `falsifier` \| `guard`), `positive` and `writes_build`, plus the owner keys [`tasks-store.md`](../tomlctl/references/tasks-store.md#accept-owner) lists. `kind` may be absent only while `check` is empty, so a deferred milestone's row can state a behaviour before anything exists to label; a `check` without a `kind` is refused. `writes_build` absent reads as `true`; only an explicit `false` is probed. A supplied `probe` key is refused, because only `plan probes --record` writes it. A re-issued `accept` list keeps the stored `probe` of every entry that matches in all its other fields, so it moves nothing, and any difference leaves that entry unprobed.
 - **`premises`** entries take `claim`, `check` and `at`, where `at` is `base` or `after:<id>`. The id must be written canonically (`after:3`, not `after:03` or `after:+3`) and name a row in the store or the same batch. An entry may also carry a `probe` verdict, which only `plan probes --record --premises` writes; a supplied one is refused.
 - **`means`** entries take `text`, `binding` (`required` \| `suggested`, mandatory) and `detail`.
+- **`precedent`** entries open with their use word, `call`, `extend` or `follow`, or read `none found: <search>` ([what each means](../tomlctl/references/tasks-write.md#tasks-add-many)). An entry with no use word is the old form: it is stored as given and means extends or follows.
 - **`executor`** is `tool`, `clerk`, `lite` or `deep`.
 - **`surface`** is the id of the surface of the row's milestone that the row builds, absent on every other row.
 - **Unknown keys are refused** inside `spec`, `accept`, `premises` and `means`, each refusal naming the row's line and the accepted set. The store's own reader still drops unknown keys, as for every table.

@@ -46,6 +46,10 @@ A bucket's model and reasoning effort live **only** in the agent frontmatter (`m
 
 `/implement <slug>` runs an approved plan one milestone at a time, each gated and then committed. The `implement-engine` skill owns the procedure, and the `plan-worker-*` agent bodies own what a worker does. It runs attended only. Workers never commit, stage or stash, no agent runs a milestone's gate, and every store write beyond a worker's own row, question and request is the orchestrator's (the writer rule is in the `flow-contract-task-store` skill).
 
+## Shared code
+
+Where existing code or wording nearly does what new work needs, it is improved and its users moved to it, so one version is left; `claude/skills/implement-engine/references/shared-code.md` owns the rule. The duplicate check (`claude/skills/implement-engine/references/duplicate-check.md`) records every copy it finds, and `tomlctl plan duplicates --slug <slug>` prints them. Where many gather in one folder, a larger cleanup starts by itself as a short milestone of its own, and saying stop leaves it out (`claude/skills/implement-engine/references/area-cleanup.md`). `/review --copies <folder>` searches a folder for copies on request.
+
 ## UI work
 
 A project's design has one home, a design document and `.claude/design.toml`, which `/design` writes with the user (the `design-language` skill); its **grade** says how settled the design is. A **surface** is a screen, or part of one, planned by its job, states and must-haves. The **critic** (the `ui-critic` agent, started through the `ui-critique` skill) compares candidates of a surface blind, and `claude/skills/ui-critique/references/test-set.md` says how and when to run its test set. The user gets **two looks**: at the directions while planning (`claude/skills/plan-engine/references/ui-directions.md`) and at the finished screens before the milestone's commit (`claude/skills/implement-engine/references/finished-look.md`). UI milestones run under Claude Code only. A milestone with capture states instead of surfaces still runs the old visual pass (`claude/skills/implement-engine/references/visual.md`).

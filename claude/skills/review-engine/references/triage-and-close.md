@@ -213,6 +213,14 @@ tomlctl review run finish <run> --slug <slug>
 
 It stamps `finished` and computes `counts`. It refuses while any finding is `unverified`, any `same_as` is unresolved, an unselected matched concern or unsliced scope file lacks a waiver, or any cell of the run is unsealed, and while a deferred proposal of the run's family is overdue; the refusal names each. Fix the cause — a mop-up dispatch, `review resolve`, a waiver, the user's disposition of the overdue proposal — and finish again. Finish with `--incomplete-file <path>` only when a gap cannot be closed in this run, with the staged reason naming each open id or gap and why; it does not cover an overdue proposal.
 
+After a code review of a flow with a plan, see whether its duplication findings make a folder due for a larger cleanup. The verb counts finished runs only, so read it after the finish:
+
+```bash
+tomlctl plan duplicates --slug <slug>
+```
+
+A folder under `Heavy duplication` goes in the close summary. The review starts nothing: `/implement` surveys the folder at the flow's next pick.
+
 **6. Refresh the report.** Re-run `review report --out` to the same path so the file carries the dispositions and counts.
 
 **7. Close summary.** Print it by the `dialogue` skill's Reports section, ids only as trailing references and no store field, verb or tier named in the prose. The user has just made the picks, so do not read them back in full: say what they add up to and what happens now. It must hold:
@@ -221,7 +229,8 @@ It stamps `finished` and computes `counts`. It refuses while any finding is `unv
 - any pick the schedule rule will refuse, with why;
 - what is still unanswered: overdue proposals, and that triage is pending when the answers were dismissed or empty;
 - what was settled without the user and how to reverse it: untriaged advisory parked at this close, audit overturns, a deep map launched without confirmation, and a substrate fallback if one happened;
-- any `skipped_stale` row, since a decision the user made did not land.
+- any `skipped_stale` row, since a decision the user made did not land;
+- each folder step 5 found due, and that the flow surveys it for copies at its next pick and cleans it up in a short milestone of its own.
 
 Draw on the rest where it helps: decisions answered, proposals settled, what went to the backlog, the report path.
 

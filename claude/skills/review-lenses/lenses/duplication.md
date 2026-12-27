@@ -35,11 +35,17 @@ Does the change write down a fact or a piece of logic that already has an owner,
   ```
 
   A copy in a file no entry names touches nothing, so run it once more without `--touching` and hold what the change adds against every concern listed. Report a new copy of a recorded concern at once, with no rule of three; its fix is to use the recorded owner.
+- **Count copies already there on a copies-only run.** When your cell's `question` opens `Copies-only run` (`/review --copies`), nothing has changed: read "the change" in this lens as everything in your slice, and count a copy whoever wrote it and whenever. Two copies are enough, in place of the rule of three, when one of these holds:
+  - they already differ, in what they do or in what a user reads;
+  - a rule or a query is written twice in shipped code;
+  - shipped code passes over a helper it could have called, as it is or after a small improvement.
+
+  Report no other copy, and none in tests that agree with each other. Search the whole tree for the other copies, anchor the finding inside your slice, and list the rest in `instances`. The home follows the `owner` probe below.
 - Do two similar-looking functions encode the same fact, or different facts that happen to look alike today? Only the first is duplication.
 - Does a test fixture, a doc or a script restate a value the code owns, so that it will silently drift? Report the code-side owner and every restatement.
 - Does a mirror across layers (a wire type, a schema, a decoder) duplicate a fact the build could derive from one source?
 - An extraction that needs only edits (a shared helper, a constant referenced from one place) is cleanup with every site in `instances`. Copies that already disagree, so one of them is wrong for a nameable input, are a defect.
-- When the fix settles one home for the logic or the fact, set `owner` to that home's path and `owner_concern` to a short noun phrase for what it owns, such as `ISO date parsing`. For a concern the owner record already names, repeat its `concern` and `owner` as recorded, so the two merge into one entry.
+- When the fix settles one home for the logic or the fact, set `owner` to that home's path and `owner_concern` to a short noun phrase for what it owns, such as `ISO date parsing`. The home is the recorded owner, or else where the copies' common caller or the data they work on lives, never code known to be on its way out; which version is kept does not settle it. For a concern the owner record already names, repeat its `concern` and `owner` as recorded, so the two merge into one entry.
 
 ## Does not flag
 
@@ -48,13 +54,13 @@ Does the change write down a fact or a piece of logic that already has an owner,
 - Duplication a comment, ADR or CLAUDE.md line explains, such as a deliberate copy for crate or package independence or a byte-identical block a gate enforces. A finding against it is advisory with `angle = challenge`, naming the decision.
 - Two copies of logic that encode different facts, similar text that is not shared knowledge, and an abstraction proposed before the rule of three, unless the flow wrote both copies or the owner record names the concern.
 - Single-use helpers that aid clarity, and repeated test setup a test reads better with inline.
-- Copies outside the scope that the change did not add to. A copy the flow made since `flow_base` is no such copy: it counts with the ones inside the scope.
+- Copies outside the scope that the change did not add to. A copy the flow made since `flow_base` is no such copy: it counts with the ones inside the scope. On a copies-only run this line does not apply.
 - An extraction whose gain is negligible against the coupling it introduces between modules that change for different reasons.
 - Naming and pattern divergence belong to `idioms`; duplicated prose guidance to `doc-consolidation`; layer placement of the extracted helper to `architecture`.
 
 ## Edit forms
 
-- `change` — replace each copy with a call to one helper, placed where the copies' common caller or data lives, every copy in `instances`.
+- `change` — replace each copy with a call to one helper, placed in the home the `owner` probe names, every copy in `instances`. The helper is the better version, wherever it started, improved where a copy does more.
 - `change` — replace each restated value with a reference to the constant or list that owns it.
 - `add` — introduce the shared constant or helper in `target_file` when no owner exists yet, together with the `change` rows that point the copies at it.
 - `remove` — delete a copy once its callers use the owner.

@@ -544,6 +544,40 @@ test('conflicts: two tasks with empty lists run together whatever their files', 
   await done
 })
 
+const siblingsOf = async (tasks) => {
+  const rt = runtime((prompt) => workerReturn(Number(lineOf(prompt, 'task'))))
+  await rt.run('implement-milestone', milestoneArgs(tasks))
+  return new Map(rt.calls.map((c) => [taskOf(c), lineOf(c.prompt, 'siblings')]))
+}
+
+test('siblings: a task that waits on this one, directly or through others, is left out', async () => {
+  const lines = await siblingsOf([
+    task(1, ['a.rs']),
+    task(2, ['b.rs'], { needs: [1] }),
+    task(3, ['c.rs'], { after: [2] }),
+    task(4, ['d.rs']),
+  ])
+  assert.equal(lines.get(1), 'd.rs')
+})
+
+test('siblings: a task named in conflicts is left out, and any other pending task is kept', async () => {
+  const lines = await siblingsOf([
+    task(1, ['a.rs'], { conflicts: [2] }),
+    task(2, ['b.rs'], { conflicts: [1] }),
+    task(3, ['c.rs'], { needs: [4] }),
+    task(4, ['d.rs']),
+  ])
+  assert.equal(lines.get(1), 'c.rs, d.rs')
+})
+
+test('siblings: a task never holds its own files, whatever their case, slashes or folder', async () => {
+  const lines = await siblingsOf([
+    task(1, ['Src/A.rs', 'docs/']),
+    task(2, ['src\\a.rs', 'Docs/x.md', 'docs', 'docs-old/y.md']),
+  ])
+  assert.equal(lines.get(1), 'docs-old/y.md')
+})
+
 test('conflicts: a launch whose tasks carry no conflicts key is refused, naming the install command', async () => {
   const rt = runtime(() => { throw new Error('no agent should start') })
   const out = await rt.run('implement-milestone', milestoneArgs([

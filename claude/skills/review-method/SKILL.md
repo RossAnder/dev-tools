@@ -54,10 +54,10 @@ Never supply `id`, `status`, `route`, `anchor`, `related`, `outcome`, `cell`, `r
 |---|---|
 | `severity` | `critical` \| `major` \| `minor` (rubric below) |
 | `failure_scenario` | ≤600; the claim the verifier will try to refute (forms below) |
-| `fix` | ≤800; what to change, as far as it can be written when the row is blocked |
+| `fix` | ≤800; what to change, as far as it can be written when the row is blocked. Existing code it rests on is named as [`owner`](#the-code-a-fix-rests-on) says |
 | `fix_files` | optional, ≤8 repo-relative paths; every file the `fix` edits or creates beyond the finding's own anchor, test files included |
-| `owner` | optional, one repo-relative path; set it when the `fix` settles one home for duplicated logic or a duplicated fact, naming that home |
-| `owner_concern` | optional, ≤80, only with `owner`; a noun phrase for what the owner owns, such as `ISO date parsing` |
+| `owner` | optional, one repo-relative path; set it when the `fix` uses logic the project already has, or settles one home for duplicated logic, a duplicated fact or a rule applied at several sites ([below](#the-code-a-fix-rests-on)) |
+| `owner_concern` | optional, ≤80, only with `owner`, and set with it; a noun phrase for what the owner owns, such as `ISO date parsing` |
 | `effort` | `trivial` \| `small` \| `medium` \| `large` |
 | `counter` | ≤300; the `research-methods` Counter line — the one observation that would invalidate the finding |
 | `grade` | `high` \| `medium` \| `low`; the `research-methods` evidence grade |
@@ -71,18 +71,24 @@ Never supply `id`, `status`, `route`, `anchor`, `related`, `outcome`, `cell`, `r
 
 | Field | Rule |
 |---|---|
-| `edit` | ≤800; the exact edit |
+| `edit` | ≤800; the exact edit. Existing code it rests on is named as [`owner`](#the-code-a-fix-rests-on) says |
 | `direction` | `add` \| `remove` \| `change` |
 | `effort` | `trivial` \| `small` \| `medium` \| `large` |
 | `old` | ≤400; the exact text at the anchor, copied byte for byte. Required for `change` and `remove`; for `add`, the adjacent anchor text, unless `target_file` names a file that does not exist yet. Never required on a plan review, for any direction |
 | `target_file` | optional; where the edit lands when that is not `file` |
 | `instances` | optional, ≤50 paths; every other site of the same pattern |
 | `fix_files` | optional, ≤8 repo-relative paths; every file the `edit` edits or creates beyond the anchor, `target_file` and `instances`, test files included |
-| `owner` | optional, one repo-relative path; set it when the `edit` settles one home for duplicated logic or a duplicated fact, naming that home |
-| `owner_concern` | optional, ≤80, only with `owner`; a noun phrase for what the owner owns, such as `ISO date parsing` |
+| `owner` | optional, one repo-relative path; set it when the `edit` uses logic the project already has, or settles one home for duplicated logic, a duplicated fact or a rule applied at several sites ([below](#the-code-a-fix-rests-on)) |
+| `owner_concern` | optional, ≤80, only with `owner`, and set with it; a noun phrase for what the owner owns, such as `ISO date parsing` |
 | `counter` | optional, ≤300 |
 
 `fix_files` is how the fix task scheduled from a finding gets every file it needs: a task holds only the finding's own files and the ones this field names, so a fix that also touches a test, a caller or a new file names each of them here.
+
+#### The code a fix rests on
+
+When a `fix` or `edit` needs logic the project already has, say which of two things to do: call it, or improve it and call it. Set `owner` to its file and `owner_concern` either way, and name the file in `fix_files` too when it is to be improved. A fix that applies one rule at several sites names as `owner` the one place the rule will live.
+
+Never write `as X does` about logic: the implementer reads it as an instruction to copy X. The fix task scheduled from the finding gets the owner as `extend` when it holds that file and as `call` when it does not.
 
 `owner` reaches the project's owner record once the fix is committed, keyed by `owner_concern`, or by the `summary` when that is empty. Findings about one concern merge into one entry only when they word it alike, so name the concern, not the defect.
 

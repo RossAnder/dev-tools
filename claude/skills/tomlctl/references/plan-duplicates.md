@@ -31,7 +31,7 @@ older = true
 | `what` | What is written more than once. | required |
 | `copies` | Where each copy is, as `path:line`. | required, at least one |
 | `home` | The one place it should live. | `""`, when none fits |
-| `class` | `differs`: the copies already behave differently. `rule-twice`: a rule or a query is written twice in shipped code. `passed-over`: shipped code repeats a helper it could have called. `other`: none of these. | required |
+| `class` | `differs`, `rule-twice`, `passed-over` or `other`. What each means, and which one a copy takes, is in [shared-code.md](../../implement-engine/references/shared-code.md#which-copies-are-worth-a-fix), `Which copies are worth a fix`. | required |
 | `shipped` | `false` when every copy is in tests, docs or prose. | required |
 | `older` | `true` when one of the copies was there before the change that was checked. | required |
 

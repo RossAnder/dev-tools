@@ -186,7 +186,7 @@ action = "Wait for the Retry-After delay before retrying a 429."
 outcome = "backoff::guard retries a 429 once, after the delay its Retry-After header names."
 constraints = ["The public signature of fetch stays as it is.", "Touch no file outside this task's files."]
 design = ["design/direction.md#milestone-a"]
-precedent = ["src/backoff.rs"]
+precedent = ["extend src/backoff.rs"]
 executor = "lite"
 [[record.spec.accept]]
 behaviour = "the retry guard is defined in src/backoff.rs"
@@ -213,7 +213,7 @@ milestone = "A"
 [record.spec]
 outcome = "fetch goes through the retry guard."
 design = ["design/direction.md#milestone-a"]
-precedent = ["src/a.rs, fn fetch"]
+precedent = ["extend src/a.rs::fetch", "call src/backoff.rs::guard"]
 executor = "lite"
 [[record.spec.accept]]
 behaviour = "fetch calls the guard"
@@ -242,9 +242,14 @@ The batch is all-or-nothing: an unknown key, a dangling edge or a cycle lands no
 
 - `outcome` is what must be true afterwards, in the brief's terms.
 - `design` cites, on every task, the section of `design/direction.md` that applies to it: its milestone's section, or `#overarching` where the milestone has none of its own. In a milestone that holds `ui_states`, a UI row also cites its surface's section of `design/ui-<milestone>.md`. The worker view inlines each cited section, which is how the flow's direction reaches the worker.
-- `precedent` names, on every `lite` or `deep` task, the helper, module or file the task extends or follows, or holds one entry saying none was found and the search that was run, such as `none found: rg -n retry src`. Before writing the rows, list the project's owner record with `tomlctl owners list`, and name an owner as the precedent of every task whose work touches its concern. For a row that builds a surface, name the sibling screens it has to belong with and the shared parts its record reuses or extends: they show how this app is made, and are not a page to copy.
+- `precedent` names, on every `lite` or `deep` task, the code the task builds on, each entry opening with how: `call <path>[::<symbol>]`, `extend <path>[::<symbol>]` or `follow <path>[::<symbol>]`, each with any words after it. A task that found nothing holds one entry, `none found: ` and the search that was run, such as `none found: rg -n retry src`.
+  - `call` is for code that can be used as it stands from the task's files.
+  - `extend` changes the code and uses it: its file goes in the task's `files`, with licence to improve it by [shared-code.md](../../implement-engine/references/shared-code.md).
+  - `follow` copies the shape only, never logic: where task text would say `as X does` about logic, make it `call` or `extend`.
+
+  Before writing the rows, list the project's owner record with `tomlctl owners list`, and name an owner in the precedent of every task whose work touches its concern. For a row that builds a surface, `follow` the sibling screens it has to belong with, and `call` or `extend` the shared parts its record reuses or extends: the screens show how this app is made, and are not a page to copy.
 - A row that builds a surface follows [ui-directions.md, section 13](ui-directions.md#13-the-rows): one `deep` row a surface, named in the spec key `surface`, with the shared parts, the tokens and any new capture state in rows it needs, and the look decision bound to it.
-- A shared capability has one owner. When two or more tasks of a milestone need the same capability, one earlier task builds it in a named file and the others name that task in `needs`; none writes its own. The building task gives the file that will hold the capability a file note of the form `(owns: <concern>)`, after `(new)` when the file is new, as in `(new) (owns: ISO date parsing)`; tomlctl records that owner when the task's commit is stamped.
+- A shared capability has one owner. When two or more tasks of a milestone need the same capability, one earlier task builds it in a named file and the others name that task in `needs`; none writes its own. The building task gives the file that will hold the capability a file note of the form `(owns: <concern>)`, after `(new)` when the file is new, as in `(new) (owns: ISO date parsing)`; tomlctl records that owner when the task's commit is stamped. When several tasks will need the same answer, such as which records count, each names the one function that gives it.
 - A task that replaces existing behaviour proves what it retires: an accept entry that fails while the retired symbol or file is still there, read-only, with `run_by = "gate"` and `writes_build = false`. Scope it to named paths, such as `! git grep --untracked -qw old_retry -- src tests` for a symbol or `test ! -e src/old_retry.rs` for a file. Keep `--untracked`: a file the milestone creates is not tracked until its commit, and a plain `git grep` would skip it. The task needs the tasks that move the callers, and a removed file is also in its `files` with a `(delete)` file note.
 - `behaviour` is yours. It states what must be observably true, and nobody else may change what it asserts: a cold reader may turn it into a `check`, never rewrite it, because a model left to write an oracle captures the code's actual behaviour rather than the intended one.
 - `check` must exit non-zero when the behaviour does not hold, the contract a `success:` key has. `kind` is `forward` (fails now, passes after the work), `falsifier` (passes now, naming a check that binds what the task changes) or `guard` (passes now and after, beside a row that discriminates). `positive` is an optional positive-control command, left out when there is none.

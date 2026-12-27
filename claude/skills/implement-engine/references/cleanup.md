@@ -15,8 +15,9 @@ tomlctl plan emit schedule --slug <slug> --rows milestones --select id,state
 ```
 
 - **A cleanup milestone is unfinished**: that is the round. Start no other; promote any item its rows close that is still `open` (section 2), and run it by section 3.
+- **At the end of the flow, a folder is due for a larger cleanup, or its survey is open**: a round is owed, whatever the bullets below say. Go by [area-cleanup.md](area-cleanup.md), section 7, which puts the survey's tasks and this queue in one milestone. When the survey yields no task, judge the queue by the bullets below.
 - **The queue is empty**: nothing is owed.
-- **A cleanup milestone has been committed since the newest ordinary one**: nothing is owed. One round never calls for another, so what it or the fixes beside it raised stays in the backlog and is named at the close offer.
+- **A cleanup milestone has been committed since the newest ordinary one**, other than one whose rows are a larger cleanup's tasks alone, as the head of area-cleanup.md tells: nothing is owed. One round never calls for another, so what it or the fixes beside it raised stays in the backlog and is named at the close offer.
 - **Otherwise** a round is owed for the items that still fit. Read each with `tomlctl backlog get <ids> --text-view`, against the code as it is now. One the code has settled is closed on proof, and one that no longer passes all four tests for the tag loses it and is raised with the user, both by the `backlog-capture` skill's [in-a-flow.md](../../backlog-capture/references/in-a-flow.md), sections 2 and 3. When none is left, nothing is owed.
 
 The newest ordinary milestone is the `milestone` that `plan checkpoint` prints. When it prints `null`, the flow has no ordinary milestone, so any committed cleanup milestone counts as since and nothing is owed; skip the stamp comparison. Store order does not say which commit came first, so compare the stamps: the cleanup milestone came since when the second command exits 0.
@@ -36,7 +37,7 @@ tomlctl plan milestone add --slug <slug> --id cleanup-<n> --goal '<what the fixe
 
 A `cleanup-<n>` that reads `empty` because an earlier session stopped before writing its rows is reused.
 
-**Its rows.** One row per item, or one for a group of items that share files, each naming its items in `closes`. They take the shape of [replan.md](replan.md), "New tasks", with this milestone's id and a `reason` opening `cleanup: `. Carry the item's problem and proposal into the row, since a worker does not read the backlog, and state as a constraint that behaviour does not change. A row's `needs` names only rows of milestones stored before this one; later milestones already wait for it.
+**Its rows.** One row per item, or one for a group of items that share files, each naming its items in `closes`. They take the shape of [replan.md](replan.md), "New tasks", with this milestone's id and a `reason` opening `cleanup: `. Carry the item's problem and proposal into the row, since a worker does not read the backlog, and state as a constraint that behaviour does not change. The queue also holds the copies that duplicate checks and surveys deferred: a row for one says instead that no present user is left worse off, and names the better copy and the home, by [shared-code.md](shared-code.md). A row's `needs` names only rows of milestones stored before this one; later milestones already wait for it.
 
 **Promote the items** as soon as the rows are written. The plan is already approved, so nothing else does it, and only a promoted item is resolved when the work lands:
 
@@ -51,12 +52,4 @@ tomlctl backlog triage <ids> --promote --to <slug> --expect-status open
 
 It is drained, gated and committed like any other milestone, and the reconcile at its commit resolves its items.
 
-**An item that turns out bigger than it looked**, once a worker or the replan shows it, is taken out of the round rather than grown. Remove its row, or re-spec a row it shared with others, by [replan.md](replan.md), then return it to the user's choice:
-
-```bash
-tomlctl tasks remove <n> --slug <slug> --force --reason '<why it is not a small fix>'
-tomlctl backlog triage <item> --reopen --rationale-file <scratch>/reopen-<item>.txt --expect-status promoted
-tomlctl backlog edit <item> --remove-tag cleanup
-```
-
-Raise it by [in-a-flow.md](../../backlog-capture/references/in-a-flow.md), section 3. Edits a worker already made for it stay in the tree and belong to no row, so name those files to the user; the next pre-flight stops on them until they are settled.
+**An item that turns out bigger than it looked**, once a worker or the drain shows it, is taken out of the round rather than grown. So is a row that fails or parks, or that a gate failure points at. All of them go by [area-cleanup.md](area-cleanup.md), section 6, which saves the row's edits as a patch, restores its files, removes the row and returns its items to the backlog without the tag.

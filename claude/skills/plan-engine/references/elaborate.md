@@ -208,7 +208,7 @@ action = "Replace the hard-coded swatches in ColourField.tsx with the kit's toke
 detail = "Read the tokens from the kit's public barrel. The swatch order follows the barrel's export order."
 milestone = "C"
 [record.spec]
-precedent = ["src/fields/SizeField.tsx"]
+precedent = ["follow src/fields/SizeField.tsx"]
 [[record.spec.accept]]
 behaviour = "the colour field reads the kit's tokens"
 check = "grep -q 'KIT_TOKENS' src/fields/ColourField.tsx"

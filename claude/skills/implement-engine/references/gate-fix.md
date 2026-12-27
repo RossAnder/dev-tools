@@ -8,6 +8,8 @@ A `fail` is a drain input. A round is spent only on failures the milestone cause
 
 **A pre-gate round.** A run the record marks `pre_gate`, its record printing `"pre_gate":true`, failed only on task checks the workers left unpassed or on format, lint and type-check commands, so the runner ran no suite after them. Its failures go through this file like any other, base rerun included, and its fix rows are minted as any round's are; how it counts against the cap is in "Two rounds at most" below.
 
+**A cleanup milestone gets no fix round.** When the milestone's `support` is `cleanup`, run the rerun at base and route its base failures as below, but mint nothing for the milestone's own failures: take out the rows they point at and run the full list again, by [area-cleanup.md](area-cleanup.md), section 6.
+
 #### Rerun at base
 
 At the gate the milestone's work is uncommitted, so `HEAD` is its base. Run this once per recorded gate run with a `fail`, full or narrow, after any `--rerun` of the same drain and before you mint any fix row of this failure, over the `fail` commands of the round's latest run as it then stands; a `timeout` is not among them. `<n>` is the round that run was recorded under. The base rerun is four calls; every command runs in the repository's one base tree, never in this conversation.

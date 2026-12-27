@@ -26,7 +26,7 @@ export const meta = {
 // one line for it. The first return carrying `drain: true` stops new starts the
 // same way: the tasks in flight finish, the rest are reported `held`, and the
 // index gains `drained: true`. `escalations` sits last so a cut result loses those texts first.
-const SCRIPT_VERSION = '10'
+const SCRIPT_VERSION = '11'
 const DEFAULT_BUILD_PARALLEL = 2
 const MAX_NEEDS_FILES = 16
 const MISSING_AGENT = /agent type\b.*\bnot found/i
@@ -372,9 +372,28 @@ const canStart = (t) => gates(t).every(isDone)
   && (!compiles(t) || compilingInFlight() < COMPILE_CAP)
   && (!builds(t) || buildingInFlight() < BUILD_CAP)
 
+const byId = new Map(a.tasks.map((t) => [t.id, t]))
+const waitsOn = (s, id, seen = new Set()) => gates(s).some((n) => {
+  if (n === id) return true
+  if (seen.has(n)) return false
+  seen.add(n)
+  return waitsOn(byId.get(n), id, seen)
+})
+
+// The files other workers can hold while `t` runs, without its own. What `t`
+// waits on is done before it starts, so no such task is pending or in flight.
+const siblingFiles = (t) => {
+  const beside = pending.filter((p) => !t.conflicts.includes(p.id) && !waitsOn(p, t.id))
+  const running = [...inFlight.values()].map((r) => r.t)
+  // A folder entry holds every path beneath it.
+  const own = t.files.map((f) => fileKey(f).replace(/\/$/, ''))
+  const isOwn = (f) => own.some((o) => fileKey(f).replace(/\/$/, '') === o || fileKey(f).startsWith(`${o}/`))
+  return [...beside, ...running].flatMap((s) => s.files).filter((f) => !isOwn(f))
+}
+
 const start = (t) => {
   pending = pending.filter((p) => p.id !== t.id)
-  const siblings = [...pending, ...[...inFlight.values()].map((r) => r.t)].flatMap((s) => s.files)
+  const siblings = siblingFiles(t)
   log(`pool: task ${t.id} started`)
   const worker = WORKERS[t.executor]
   const run = caught(() => agent(workerPrompt(t, siblings), {

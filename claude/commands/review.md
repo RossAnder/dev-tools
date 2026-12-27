@@ -1,6 +1,6 @@
 ---
 description: Review code with composed coverage — a coverage map built per change from the shared lens catalogue, findings classified as defect, cleanup or advisory and verified refute-first, then handed to /apply for the findings the user picks
-argument-hint: '[--depth quick|standard|deep] [--flow <slug>] [--probe "<question>"]... [--lens +id|-id]... [file paths, globs, feature name, or empty for recent changes]'
+argument-hint: '[--copies] [--depth quick|standard|deep] [--flow <slug>] [--probe "<question>"]... [--lens +id|-id]... [file paths, globs, feature name, or empty for recent changes]'
 ---
 
 # /review — composed code review
@@ -8,6 +8,8 @@ argument-hint: '[--depth quick|standard|deep] [--flow <slug>] [--probe "<questio
 > Thin carrier. The `review-engine` skill owns the pipeline; this file binds the code family and states only its deltas.
 
 Reviews code by composing coverage for the change at hand rather than broadcasting a fixed lens set: `tomlctl` detects the stack, the diff's shape and the project's health, proposes a map of cells (a slice of the scope × up to three concerns), and the orchestrator edits that map, adds probes and waives what it leaves out. Agents write their own findings to the store, each finding is verified by its route, and the user triages. Defects and cleanup the user picks are handed to `/apply`, which fixes them through a flow; advisory stays in the store unless the user picks it for the backlog.
+
+`/review --copies <folder>` lists the copies already in that folder, each checked by a second agent, for the user to pick from; `/apply` makes the fixes picked.
 
 This carrier skips the user-inputs sweep.
 
@@ -21,7 +23,7 @@ This carrier skips the user-inputs sweep.
 | Floor lenses | `correctness`, `ripple` |
 | Apply hand-off | `/apply <slug> <finding ids>` with a flow bound; `/apply --scope <scope> <finding ids>` without one |
 
-`$ARGUMENTS` carries the steering flags (`--depth`, `--flow`, `--probe`, `--lens`) and the scope, parsed as the engine's Steering flags section says. The scope may be a range, a commit list or paths; the engine's stage 1 owns how `--base`, `--head` (the run's upper bound) and the scope list are chosen, and scope lists are staged outside the repository.
+`$ARGUMENTS` carries the steering flags (`--copies`, `--depth`, `--flow`, `--probe`, `--lens`) and the scope, parsed as the engine's Steering flags section says. The scope may be a range, a commit list or paths; the engine's stage 1 owns how `--base`, `--head` (the run's upper bound) and the scope list are chosen, and scope lists are staged outside the repository.
 
 ## Run
 
@@ -36,7 +38,7 @@ The surveyor resolves `lint-baseline` through its discovery ladder, one command 
 
 ### Stage 3 — the code floor
 
-`correctness` and `ripple` are the code family's floor: keep every cell the proposal gives them. Re-slice or re-bundle them, but never drop either to make room under the ceiling; cut a candidate-tier cell or a repeat pass instead.
+`correctness` and `ripple` are the code family's floor: keep every cell the proposal gives them. Re-slice or re-bundle them, but never drop either to make room under the ceiling; cut a candidate-tier cell or a repeat pass instead. A `--copies` run has no floor: both are waived, as the engine's composing reference says.
 
 ### Stage 3 — the context-free correctness cell
 

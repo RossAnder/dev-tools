@@ -26,6 +26,8 @@ Run this when the gate has passed, when the user accepted its last round (a `[[g
 
 A milestone with surfaces commits when `tomlctl plan next --slug <slug>` names `commit` for it, which it does once the user's finished look has landed, a blocker they landed with included. Before you stage anything, write the patterns they accepted into the design document, by [finished-look.md](finished-look.md), "New patterns, before the commit".
 
+A survey of a folder still running beside the milestone, an open `survey:<folder>` run, does not hold the commit.
+
 **Stage exactly the milestone's work.** The list holds every changed path, deletions included, that an entry in the `files` of a row of the milestone owns, wherever it lives, under the flow's own directories too; a folder entry owns every file beneath it. Read the whole result once before staging:
 
 ```bash
@@ -86,7 +88,7 @@ tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --where id
 **None is open**:
 
 1. **The checkpoint offer**, unless this milestone's `support` is one of those three words: judge it by [checkpoint.md](checkpoint.md), sections 1 and 2. On a yes, skip 2 and 3, make the flow-store commit, and run the pass. On an offer put and left unanswered, skip 2 and 3, make the flow-store commit, and end the invocation with the offer in the debrief.
-2. **The final cleanup round**, when the schedule now reports every milestone `done`, `empty` or `dropped`: see whether one is owed, by [cleanup.md](cleanup.md), section 1. When it is, skip 3, make the flow-store commit, then make and run the round, whose own finish offers the close. When the user gave `--milestone`, the engine runs no other milestone: make no round, and say in the debrief that `/implement <slug>` runs it and then offers the close.
+2. **The final cleanup round**, when the schedule now reports every milestone `done`, `empty` or `dropped`: first survey a folder that is due and wait for an open survey, by [area-cleanup.md](area-cleanup.md), section 7. Then see whether a round is owed, by [cleanup.md](cleanup.md), section 1. When it is, skip 3, make the flow-store commit, then make and run the round, whose own finish offers the close. When the user gave `--milestone`, the engine runs no other milestone: make no round, and say in the debrief that `/implement <slug>` runs it and then offers the close.
 3. **The close offer**, next.
 
 **Offer to close the flow.** When the schedule reports every milestone `done`, `empty` or `dropped` now that the stamp has landed (the same test that removes the base tree, below), and nothing above skipped this, ask the user whether to close the flow. Never close it unasked: the user may still want more from it. Name the open backlog items tagged `cleanup` that the flow leaves behind, when there are any. A deferred, parked or unfinished milestone keeps the flow open, and asks nothing. Read the warnings a close would print first, after the reconciles above:
@@ -143,11 +145,11 @@ Once this milestone is committed, take the first that applies:
 2. **The user accepted a checkpoint above**: run the pass. It comes back here when it finishes, for the cases below.
 3. **An offer above was put and not answered**: end the invocation.
 4. **`--milestone` was given**: end the invocation once the milestone it named has been run in it. When it has not, because a checkpoint accepted before the first pick ran first, go to run-milestone step 2 with the same `--milestone`.
-5. **A final cleanup round is owed**: make it by [cleanup.md](cleanup.md), section 2, then go to run-milestone step 2, which picks it.
+5. **A final cleanup round is owed**: make it by [cleanup.md](cleanup.md), section 2, with a survey's tasks in the same milestone by [area-cleanup.md](area-cleanup.md), section 7, then go to run-milestone step 2, which picks it.
 6. **The schedule reports every milestone `done`, `empty` or `dropped`**: the flow's last has landed and the close offer ran, so end the invocation.
 7. **Otherwise** go to run-milestone step 2. Its schedule decides whether anything runs, so a parked row does not stop the engine by itself, and a question it raises is held for the debrief while another milestone can run ([run-milestone.md](run-milestone.md), "Parked milestones").
 
-Every end is with the report below. A milestone that was not committed ends the invocation the same way: the stop rule of [replan.md](replan.md), "Relaunch or stop", a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed its last pass, pass 3, without the user's acceptance, or could not run ([visual.md](visual.md)), and a finished look the user put off or that had no capture to show ([finished-look.md](finished-look.md)), reach here without a commit. A visual pass whose last pass, pass 3, the user accepted committed, and goes on like any committed milestone.
+Every end is with the report below. A milestone that was not committed ends the invocation the same way: the stop rule of [replan.md](replan.md), "Relaunch or stop", a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed its last pass, pass 3, without the user's acceptance, or could not run ([visual.md](visual.md)), and a finished look the user put off or that had no capture to show ([finished-look.md](finished-look.md)), reach here without a commit. A cleanup milestone never ends the invocation for a failed row, a failed gate or a gate that timed out twice: what stands in its way is taken out, by [area-cleanup.md](area-cleanup.md), section 6. A visual pass whose last pass, pass 3, the user accepted committed, and goes on like any committed milestone.
 
 ## 11. The `needs_human` report
 

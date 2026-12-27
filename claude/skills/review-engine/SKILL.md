@@ -51,6 +51,7 @@ The same on all three carriers:
 - `--flow <slug>` — bind this flow; passed to stage 0's `flow resolve` as `--flow <slug>`.
 - `--probe "<question>"` — repeatable; each becomes a `probe:<slug>` cell at stage 3.
 - `--lens +id` / `--lens -id` — repeatable; forces a lens into or out of the proposal, passed straight through to `review plan --propose`.
+- `--copies` — `/review` only: search the named folders for copies already there, and look for nothing else. A bare flag: the paths in the arguments are the scope, and when they hold none, ask which folder in plain chat before stage 0. Stages 0, 1 and 3 each say what it changes; every other stage runs as written.
 
 Anything else in the arguments is scope: paths, globs, or a feature name.
 
@@ -74,7 +75,7 @@ A compaction keeps this skill's text but drops every reference you had read: aft
 
 The carrier's pre-flight has already loaded the `tomlctl` and `dialogue` skills and checked the installed binary, by its row of the `flow-preflight` skill. The `tomlctl` skill's guidance canon holds for the whole run: tomlctl output is never piped into a text tool (`--select`, `--get`, `--limit` and `--max-chars` trim it at the source), never redirected with `2>/dev/null`, and payloads are staged as files rather than fed through heredocs.
 
-1. Resolve the flow with one call:
+1. Resolve the flow with one call. A `--copies` run with no `--flow` skips it and binds no flow, since the user asked about a folder and not a flow's work: derive `<scope>` by the flow-less rule above.
 
    ```bash
    tomlctl flow resolve [--flow <slug>] [--path <p>]... --branch "$(git branch --show-current)"
@@ -95,6 +96,7 @@ The carrier's pre-flight has already loaded the `tomlctl` and `dialogue` skills 
 Resolve the run's inputs:
 
 - **Bounds and scope** — a run is measured from `base` to `head`, and its scope is a list of repo-relative, `/`-separated paths or globs. Refuse `..`, absolute paths outside the worktree, and any glob matching more than 200 files. Choose by the first case that holds:
+  - *A `--copies` run*: the scope is the named folders, each as `<folder>/**`, whatever commits a bound flow has; `base` is `HEAD` and `head` is omitted. The limit of 200 files does not apply, because the lens searches the folder rather than reading each file.
   - *A flow-bound run whose task rows carry `commit` stamps* (`tomlctl tasks list --slug <slug> --select id,commit --lines`): pass `--flow-bounds` to `review run start` in place of `--base`, `--head` and the `scope` field; the verb computes them. `base` is the first parent of the oldest stamp and `head` the newest stamp, ordered by ancestry rather than committer date, and it refuses stamps that are not on one ancestry line, so ask the user then. The scope is the union of the files the stamped commits touch, not the files changed across `base..head`. A later commit that touches those files and more than the flow's own stores and records (`.claude/flows/<slug>/`, `docs/flows/<slug>/`, `.claude/backlog.toml`, `.claude/inputs.toml`, `.claude/owners.toml`) carries `head` to `HEAD` and adds its files to the scope. The verb prints the computed `scope` and each such commit under `follow_ups`; name each one by short sha and subject in the run's opening scope line. When an earlier run of the same family has finished, also pass `--unreviewed`, which measures only the stamps no finished run covers, and say in the opening line that the run covers only unreviewed milestones; the verb refuses when nothing is left. Take the whole flow, without `--unreviewed`, when the user asks for it.
   - *A flow-less run, or a flow with no stamps*: choose `--base`, `--head` and the scope from the user's argument — a range, a commit list, paths — and state the choice in the run's opening line. With no argument on a feature branch, `base` is the merge-base with the default branch, `head` is omitted (the run measures to `HEAD`), and the scope is the files that diff changes; on the default branch with no argument, ask the user where the change starts.
   - *A path review of unchanged code*: `base` is `HEAD` and `head` is omitted; `changed_lines` then falls back to the scope's tracked line count.
@@ -119,7 +121,7 @@ Omit `--head` when the run measures to `HEAD`. It mints the run (`U<n>`), resolv
 
 ### Stage 3 — Compose
 
-Accept or reject the judged candidates, propose the default map, edit it (re-slice, re-bundle, probes, facet edits, a reason for every edited row), write it, and record a waiver for every unselected matched concern and unsliced scope file the digest lists. At `deep`, confirm the map with the user before writing it. State the expected agent count, and say why when it exceeds 25. Follow `references/compose.md`.
+Accept or reject the judged candidates, propose the default map, edit it (re-slice, re-bundle, probes, facet edits, a reason for every edited row), write it, and record a waiver for every unselected matched concern and unsliced scope file the digest lists. At `deep`, confirm the map with the user before writing it. State the expected agent count, and say why when it exceeds 25. Follow `references/compose.md`; a `--copies` run writes its map by hand, with no proposal, by that file's Copies-only runs section.
 
 ```bash
 tomlctl review plan --run <run> --slug <slug> --propose --accept-signals trust-boundary --out <run-dir>/proposal.ndjson

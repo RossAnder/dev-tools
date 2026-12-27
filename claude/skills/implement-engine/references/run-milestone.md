@@ -24,7 +24,7 @@ Offer each one to the user through `AskUserQuestion`, quoting its `action` and `
 
 1. **An open checkpoint**, which `tomlctl plan next --slug <slug> --get checkpoint` names: resume it by [checkpoint.md](checkpoint.md), section 5, which offers the close at its own end.
 2. **A checkpoint offer with no answer**: judge it by [checkpoint.md](checkpoint.md), sections 1 and 2. Nothing can run, so it is asked now. A yes starts the pass. A dismissed question ends the invocation with the offer in the debrief.
-3. **An owed cleanup round**, when every milestone is `done`, `empty` or `dropped`: make and run it by [cleanup.md](cleanup.md), whose milestone's finish offers the close.
+3. **What the larger cleanup and the cleanup round still owe**, when every milestone is `done`, `empty` or `dropped`: a due folder or an open survey first, by [area-cleanup.md](area-cleanup.md), section 7, then an owed round, made and run by [cleanup.md](cleanup.md), whose milestone's finish offers the close.
 4. **The close offer**, exactly as [finish.md](finish.md), step 10, "Offer to close the flow", makes it: the same schedule test, warnings, question and `tomlctl plan close --slug <slug>`.
 
 A flow left open, or whose schedule still reports a milestone not `done`, `empty` or `dropped`, is not closed here; an `unstamped` one is settled by Re-entry, as above, never by this procedure. On a close, commit it as its own commit through the `commit-conventions` skill, `ENGINE-AUTOCOMMIT: implement` stated in the context you hand it and never in the message, staged and committed by these paths only:
@@ -34,7 +34,7 @@ git --literal-pathspecs add -- .claude/flows/<slug>/context.toml .claude/flows/<
 git --literal-pathspecs commit -m "<message>" -- .claude/flows/<slug>/context.toml .claude/flows/<slug>/context.toml.sha256 .claude/active-flow.toml .claude/active-flow.toml.sha256
 ```
 
-Leave out a path `git status --porcelain` shows unchanged or that does not exist, and make no commit when `tomlctl flow tracking` reads `local`. Then end with the report, carrying the close result and its warnings, and stop. Any other stage means the plan is not approved: stop and name `/plan <slug>`, which owns everything before approval. `open_runs` naming a `before:<id>`, `implement:<id>`, `reproduce:<id>`, `duplicates:<id>` or `visual:<id>` step is an open run, settled by the skill's Re-entry section before anything here continues. An `open_runs` entry `elaborate:<id>` or `cold-read:<id>` is a plan elaboration in progress in another session: leave it alone and never settle it here. It owns no task rows, so it is not an open run for the stale `in-progress` reset below either. A `blockers` entry other than an open run, such as a brief changed since approval, stops the engine with that entry quoted.
+Leave out a path `git status --porcelain` shows unchanged or that does not exist, and make no commit when `tomlctl flow tracking` reads `local`. Then end with the report, carrying the close result and its warnings, and stop. Any other stage means the plan is not approved: stop and name `/plan <slug>`, which owns everything before approval. `open_runs` naming a `before:<id>`, `implement:<id>`, `reproduce:<id>`, `duplicates:<id>` or `visual:<id>` step is an open run, settled by the skill's Re-entry section before anything here continues. An `open_runs` entry `elaborate:<id>` or `cold-read:<id>` is a plan elaboration in progress in another session: leave it alone and never settle it here. It owns no task rows, so it is not an open run for the stale `in-progress` reset below either. Nor is a `survey:<folder>` entry, which holds up nothing and is settled by [reentry.md](reentry.md), "An open survey". A `blockers` entry other than an open run, such as a brief changed since approval, stops the engine with that entry quoted.
 
 The store checks run in step 2, scoped to the picked milestone, never flow-wide: a milestone being elaborated holds half-written rows that would otherwise refuse every milestone.
 
@@ -64,6 +64,16 @@ tomlctl tasks update <N1,N2> --slug <slug> --status pending
 `status` is not a plan field, so this needs no `reason` on an audited store. With an open run this reset waits until the run is settled, because a live run's workers own those rows.
 
 ## 2. Pick the milestone
+
+**Surveys first.** Once "A checkpoint first", below, leaves nothing to resume or ask, see whether a survey of a folder is open, and whether another folder is due for one:
+
+```bash
+tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
+tomlctl plan duplicates --slug <slug>
+```
+
+- **An open `survey:<folder>` run whose note is written**: turn it into its milestone now, by [area-cleanup.md](area-cleanup.md), sections 3 and 4, so that the schedule below can name that milestone. One with no note yet holds up nothing; go on.
+- **A folder under `Heavy duplication`**: once this pick is launched, dispatch its survey beside the workers, by area-cleanup.md, section 2.
 
 The schedule names the milestone. It gives every milestone a state from its rows, its `elaboration`, its `after` list and the milestones its rows reach through `needs` and `coupling`, and picks the first one in store order whose upstream milestones are all done and committed:
 
@@ -315,7 +325,7 @@ A launch result carrying `error` stops the engine: report it, and do not fall ba
 tomlctl plan run start --slug <slug> --step implement:<id> --workflow implement-milestone --args-hash <args_sha256> --tasks <ids> --store-digest <store_digest> --digest-at <digest_at> --run-id <run_id> --session "$CLAUDE_CODE_SESSION_ID"
 ```
 
-The call stores the emitted digest on the run, which the drain's lane check ([drain.md](drain.md), steps 3 and 5) compares to find a store write no worker may make; its window opens at `digest_at`, so a write landing between the emit and this call is caught too. `--run-id` is what the report's audit finds the kept file by, and `--tasks` is what tells that check which rows the run dispatched, so it is never left off, and it names the same ids as `args.tasks`, the set the digest was taken for. Then end the turn.
+The call stores the emitted digest on the run, which the drain's lane check ([drain.md](drain.md), steps 3 and 5) compares to find a store write no worker may make; its window opens at `digest_at`, so a write landing between the emit and this call is caught too. `--run-id` is what the report's audit finds the kept file by, and `--tasks` is what tells that check which rows the run dispatched, so it is never left off, and it names the same ids as `args.tasks`, the set the digest was taken for. Dispatch the survey of a folder section 2 found due, by [area-cleanup.md](area-cleanup.md), section 2. Then end the turn.
 
 Never launch with `resumeFromRunId`. Workers write their own task status, so a journal hit would replay a return the store has since moved past; every launch, relaunches included, is a fresh run built from fresh args.
 

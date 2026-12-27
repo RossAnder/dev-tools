@@ -18,6 +18,8 @@ It writes `<runs>/drain.json`. Each worker reads that file as its last act and r
 
 When the drained index arrives, drain it by steps 1 to 5a as usual, and replan by step 6 any row not `done`, but relaunch nothing, whatever step 6's relaunch rule says, and run no gate: a drained milestone is paused, not finished. A `held` row was never started and still reads `pending`, so it needs no reset. Go on from [finish.md](finish.md), step 8, with a report that names the held rows and says `/implement <slug>` resumes the milestone; the next invocation clears the request before its launch, by [reentry.md](reentry.md), "A drain request". When the user asks in this same session to go on instead, clear the request yourself with `tomlctl plan drain --slug <slug> --clear` and relaunch from [run-milestone.md](run-milestone.md), step 3.
 
+**A milestone that holds a larger cleanup's tasks**, as the head of [area-cleanup.md](area-cleanup.md) tells, is stopped and not paused: after step 5a go by that page's section 5, in place of the paragraph above. What is not `done` is taken out before the request is cleared, and what is done is gated and committed.
+
 A request the run never sees, because every worker had already returned, leaves an index without `drained`: drain it as usual, then relaunch nothing and report as above, since the user asked for the pause.
 
 ## 1. Close the run
@@ -49,6 +51,8 @@ The index is `{slug, milestone, tasks: [{id, status, note, error, deviations, ha
 | `held` | A drain request stopped the pool before it started the task | Nothing; its row reads `pending` and runs at the next launch |
 | `error` | The worker threw, or found itself outside `root` | A wrong root stops the engine: the environment is wrong, not the task. Otherwise as `no-return` |
 | `no-return`, `mismatch` | Nothing usable came back | Relaunch unchanged once; see step 6 |
+
+**In a cleanup milestone**, one whose `support` is `cleanup`, a `failed` or `parked` row is neither replanned nor put to the user. After step 5a it is taken out of the milestone, by [area-cleanup.md](area-cleanup.md), section 6.
 
 `error` carries the reason: a worker that returned `error` for a wrong root names the root mismatch there.
 
@@ -189,7 +193,13 @@ tomlctl items list .claude/flows/<slug>/tasks.toml --array changes --where-regex
 
 When its `reason` opens `visual <id> round `, the rows just done are a visual fix round, which is not gated: skip [gate.md](gate.md) and run [visual.md](visual.md) again from step 1, which re-captures under the next round and runs the one full gate only after the captured states pass, by its section "The closing gate". Otherwise, or when it prints nothing, go on as below. A milestone with surfaces has no such round: the rows its finished look minted are gated like any others.
 
-When every row of the milestone is `done`, go to [gate.md](gate.md), step 7, by way of the reproduce check in [apply-rows.md](apply-rows.md), section "Reproduce check", when a row of the milestone fixes a finding; that check may mint fix tasks and come back here before the gate runs. When a row of the milestone settles a finding, go by way of [apply-rows.md](apply-rows.md), section "Settle drain", after that check and before the gate. After both, when `tomlctl plan next --slug <slug>` names the step `duplicates`, go by way of [duplicate-check.md](duplicate-check.md), which may mint fix rows and come back here. When a row is `parked`, the milestone cannot gate: drain the rest of its disjoint work through relaunches, then go on from [finish.md](finish.md), step 8, the same way.
+When every row of the milestone is `done`, read `tomlctl plan next --slug <slug>`, whose `step` and `beside` place the duplicate check below, and go to [gate.md](gate.md), step 7, by way of these, in order:
+
+1. **The reproduce check**, [apply-rows.md](apply-rows.md), section "Reproduce check", when a row of the milestone fixes a finding. When `beside` lists `duplicates`, the duplicate check starts in the same turn, by [duplicate-check.md](duplicate-check.md), section 3. Hold the fix rows of both until both are read, then launch them once.
+2. **The settle drain**, [apply-rows.md](apply-rows.md), section "Settle drain", when a row of the milestone settles a finding.
+3. **The duplicate check**, [duplicate-check.md](duplicate-check.md), when `plan next`, read again, still names `duplicates`, as its `step` or under `beside`.
+
+Each may mint fix rows, or send a row back, and come here again before the gate runs. When a row is `parked`, and the milestone is no cleanup milestone, it cannot gate: drain the rest of its disjoint work through relaunches, then go on from [finish.md](finish.md), step 8, the same way.
 
 ## Parked rows at the next invocation
 
