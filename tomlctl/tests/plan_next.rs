@@ -609,10 +609,47 @@ fn reproduce_names_the_duplicate_check_beside_it_only_while_both_are_owed() {
     assert_step(&out, "reproduce", None);
     assert_eq!(out["beside"], json!([]), "{out}");
 
+    let mut gateless = linked(&[1, 2]);
+    gateless["milestones"][0]["gates"] = json!([]);
+    flow.tasks(&gateless);
+    let out = flow.next();
+    assert_step(&out, "reproduce", None);
+    assert_eq!(out["beside"], json!([]), "{out}");
+
     flow.tasks(&tasks(vec![row(1, "done"), row(2, "done")], json!({})));
     let out = flow.next();
     assert_step(&out, "duplicates", None);
     assert_eq!(out["beside"], json!([]), "{out}");
+}
+
+#[test]
+fn settle_names_the_duplicate_check_beside_it_only_while_both_are_owed() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(
+        vec![row(1, "done"), row(2, "done")],
+        json!({ "finding_links": [link(1, &["F1"]), link(2, &["F2"])] }),
+    ));
+    let findings = || {
+        vec![
+            finding("F1", "scheduled", json!({})),
+            finding("F2", "scheduled", json!({})),
+        ]
+    };
+    for reproductions in [
+        vec![reproduction("F1", "gone"), reproduction("F2", "reproduces")],
+        vec![reproduction("F1", "gone")],
+    ] {
+        flow.review(findings(), reproductions);
+        flow.plan(&approved(json!({})));
+        let out = flow.next();
+        assert_step(&out, "settle", None);
+        assert_eq!(out["beside"], json!(["duplicates"]), "{out}");
+
+        flow.plan(&approved(json!({ "run": [duplicates_run("ok")] })));
+        let out = flow.next();
+        assert_step(&out, "settle", None);
+        assert_eq!(out["beside"], json!([]), "{out}");
+    }
 }
 
 #[test]
@@ -751,6 +788,29 @@ fn a_done_gate_fix_round_on_apply_rows_gives_reproduce_before_the_narrow_gate() 
         "run": [first],
     })));
     assert_step(&flow.next(), "gate", None);
+}
+
+#[test]
+fn an_unreadable_gate_round_still_owes_the_reproduce_check_and_a_stopped_gate_does_not() {
+    let flow = Flow::new();
+    flow.plan(&approved(json!({})));
+    flow.review(
+        vec![finding("F1", "scheduled", json!({}))],
+        vec![reproduction("F1", "gone")],
+    );
+    for (reason, step) in [
+        ("gate A round 1 - suite failed", "reproduce"),
+        ("gate A stopped: the wrong command ran", "gate"),
+    ] {
+        flow.tasks(&tasks(
+            vec![row(1, "done"), row(2, "done")],
+            json!({
+                "finding_links": [link(1, &["F1"])],
+                "changes": [added(2, reason)],
+            }),
+        ));
+        assert_step(&flow.next(), step, None);
+    }
 }
 
 #[test]

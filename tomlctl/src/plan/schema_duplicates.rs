@@ -237,8 +237,8 @@ mod tests {
             older: true,
             outcome: DuplicateOutcome::Fixed,
             tasks: vec![12, 13],
-            item: String::new(),
-            why: String::new(),
+            item: "B-1a2b3c4d".to_string(),
+            why: "goes with milestone B".to_string(),
         };
         PlanStore {
             schema_version: DUPLICATES_SCHEMA_VERSION,

@@ -915,7 +915,7 @@ impl Catalogue {
             }
             let mut mode = None;
             for concern in concerns {
-                if concern.starts_with("probe:") || concern.starts_with("check:") {
+                if !is_lens_concern(concern) {
                     return Err(refuse(format!("`{concern}` cannot be bundled with lenses")));
                 }
                 if lenses.contains(&concern.as_str()) {
@@ -1294,6 +1294,11 @@ fn binding(concern: &str, entry: &Entry) -> Binding {
         path: entry.path_text(),
         methods: entry.methods.clone(),
     }
+}
+
+/// Read from the prefix alone; the lens named may not exist.
+pub(super) fn is_lens_concern(concern: &str) -> bool {
+    !concern.starts_with("probe:") && !concern.starts_with("check:")
 }
 
 fn is_id(text: &str) -> bool {

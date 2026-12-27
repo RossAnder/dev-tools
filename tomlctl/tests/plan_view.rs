@@ -1707,6 +1707,21 @@ fn usable_beside_lists_what_done_rows_of_the_milestone_own_and_provide() {
     }
 }
 
+#[test]
+fn usable_need_of_the_same_milestone_is_listed_once() {
+    let flow = usable_flow(
+        &[
+            worker_row(3, "B", "done", &["src/dates.rs"], &[]),
+            worker_row(4, "B", "pending", &["src/c.rs"], &[3]),
+            file_note(3, "src/dates.rs", "(owns: ISO dates)"),
+        ],
+        PLAN,
+    );
+    let section = usable_of(&flow, "4");
+    assert!(section.contains("- 3 (done): Row 3\n"), "{section}");
+    assert!(!section.contains("Finished beside this task"), "{section}");
+}
+
 fn owners_store(owners: &[(String, String)]) -> String {
     let rows: String = owners
         .iter()
@@ -1728,30 +1743,40 @@ fn usable_owners_reach_a_task_that_only_creates_a_file_and_stop_at_forty() {
         &[
             worker_row(3, "B", "pending", &["src/new.rs"], &[]),
             file_note(3, "src/new.rs", "(new)"),
+            worker_row(4, "B", "pending", &["elsewhere/new.md"], &[]),
         ],
         PLAN,
     );
-    let mut owners = vec![
-        ("held".to_string(), "src/new.rs".to_string()),
-        ("far away".to_string(), "lib/far.rs".to_string()),
-        ("w".repeat(250), "src/long.rs".to_string()),
-    ];
+    let mut owners = vec![("held".to_string(), "src/new.rs".to_string())];
     owners.extend((1..=41).map(|n| (format!("concern {n}"), format!("src/o{n}.rs"))));
+    owners.push(("w".repeat(250), "src/long.rs".to_string()));
+    owners.push(("far away".to_string(), "lib/far.rs".to_string()));
     fs::write(flow.root.join(".claude/owners.toml"), owners_store(&owners)).expect("owners.toml");
 
     let section = usable_of(&flow, "3");
-    assert!(section.contains("- concern 39: src/o39.rs\n"), "{section}");
     assert!(
-        section.contains("- 2 more, listed by `tomlctl owners list`\n"),
+        section.contains("- concern 41: src/o41.rs\n- concern 40: src/o40.rs\n"),
+        "{section}"
+    );
+    assert!(section.contains("- concern 3: src/o3.rs\n"), "{section}");
+    assert!(
+        section.contains("- 3 more, listed by `tomlctl owners list`\n"),
         "{section}"
     );
     assert!(
         section.contains(&format!("- {}…(+", "w".repeat(200))),
         "{section}"
     );
-    for absent in ["concern 40:", "held", "far away"] {
+    for absent in ["concern 2:", "held", "far away"] {
         assert!(!section.contains(absent), "{absent}\n{section}");
     }
+
+    let section = usable_of(&flow, "4");
+    assert!(section.contains("- far away: lib/far.rs\n"), "{section}");
+    assert!(
+        section.contains("- 4 more, listed by `tomlctl owners list`\n"),
+        "{section}"
+    );
 }
 
 #[test]

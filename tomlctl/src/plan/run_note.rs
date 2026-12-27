@@ -32,7 +32,7 @@ pub(crate) struct RunNote {
     pub(crate) status: String,
     pub(crate) summary: String,
     pub(crate) block: NoteBlock,
-    /// Why the block is malformed, or which checks a present block dropped;
+    /// Why the block is malformed, or which entries a present block dropped;
     /// `""` when neither.
     pub(crate) reason: String,
     pub(crate) files_touched: Vec<String>,

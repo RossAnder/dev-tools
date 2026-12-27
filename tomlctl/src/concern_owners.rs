@@ -3,6 +3,7 @@
 //! than writing a second. The `owner` module is unrelated: it reads which user
 //! owns a file.
 
+use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -14,7 +15,7 @@ use toml::{Table, Value};
 
 use crate::convert::{json_to_toml, one_line};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::generated::{PathGlobs, PathKind, canonical_path, is_folder, path_key, path_kind};
+use crate::generated::{PathGlobs, PathKind, canonical_path, path_key, path_kind};
 use crate::integrity::IntegrityOpts;
 use crate::io::{
     OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional,
@@ -98,33 +99,34 @@ pub(crate) fn touched<'a>(entries: &'a [Owner], files: &[String]) -> Vec<&'a Own
         .collect()
 }
 
-/// The entries [`touched`] leaves out whose owner sits under the same top-level
-/// folder as one of `files`, files or folders under `root`. An owner at the
-/// root shares it with every file, and when no file sits in a folder all count.
-pub(crate) fn near<'a>(root: &Path, entries: &'a [Owner], files: &[String]) -> Vec<&'a Owner> {
+/// Every entry [`touched`] leaves out, nearest first: by the most leading
+/// folders its owner shares with one of `files`, letter case folded, and among
+/// equals the later in the record first.
+pub(crate) fn near<'a>(entries: &'a [Owner], files: &[String]) -> Vec<&'a Owner> {
     let touched: BTreeSet<&str> = touched(entries, files)
         .into_iter()
         .map(|e| e.id.as_str())
         .collect();
-    let folders: BTreeSet<String> = files.iter().filter_map(|f| top_folder(root, f)).collect();
-    entries
+    let files: Vec<String> = files.iter().map(|f| path_key(f)).collect();
+    let mut near: Vec<&Owner> = entries
         .iter()
+        .rev()
         .filter(|e| !touched.contains(e.id.as_str()))
-        .filter(|e| {
-            folders.is_empty()
-                || top_folder(root, &e.owner).is_none_or(|folder| folders.contains(&folder))
-        })
-        .collect()
+        .collect();
+    near.sort_by_cached_key(|e| {
+        let owner = path_key(&e.owner);
+        Reverse(files.iter().map(|f| shared_folders(&owner, f)).max())
+    });
+    near
 }
 
-/// The first segment of `path`, letter case folded, or `None` for a file at
-/// the root.
-fn top_folder(root: &Path, path: &str) -> Option<String> {
-    let key = path_key(path);
-    match key.split_once('/') {
-        Some((top, _)) => Some(top.to_string()),
-        None => is_folder(root, &normal_path(path)).then_some(key),
-    }
+/// How many leading segments two path keys share. All of them are folders when
+/// neither path is or holds the other.
+fn shared_folders(a: &str, b: &str) -> usize {
+    a.split('/')
+        .zip(b.split('/'))
+        .take_while(|(a, b)| a == b)
+        .count()
 }
 
 /// Records `row`. A row already holding the same concern, letter case and
@@ -679,20 +681,25 @@ added = 2026-02-01
     }
 
     #[test]
-    fn near_shares_a_top_folder_and_leaves_out_what_is_touched() {
+    fn near_puts_the_most_shared_folders_first_and_leaves_out_what_is_touched() {
         let near_ids = |text: &str, files: &[&str]| -> Vec<String> {
             let files: Vec<String> = files.iter().map(|f| f.to_string()).collect();
-            near(Path::new("no-such-root"), &parse(text).unwrap(), &files)
+            near(&parse(text).unwrap(), &files)
                 .iter()
                 .map(|e| e.id.clone())
                 .collect()
         };
-        assert_eq!(near_ids(GOOD, &["Src/new.rs"]), ["O1", "O2"]);
+        assert_eq!(near_ids(GOOD, &["src/new.rs"]), ["O2", "O1"]);
         assert_eq!(near_ids(GOOD, &["src/net/http.rs"]), ["O1"]);
-        assert!(near_ids(GOOD, &["lib/new.rs"]).is_empty());
-        assert_eq!(near_ids(GOOD, &["new.rs"]), ["O1", "O2"]);
-        let at_root = GOOD.replace("src/net", "net.rs");
-        assert_eq!(near_ids(&at_root, &["lib/new.rs"]), ["O2"]);
+        assert_eq!(near_ids(GOOD, &["lib/new.rs"]), ["O2", "O1"]);
+        let deeper = GOOD.replace("src/dates.rs", "src/time/dates.rs");
+        assert_eq!(near_ids(&deeper, &["Src/Time/new.rs"]), ["O1", "O2"]);
+        assert_eq!(
+            near_ids(&deeper, &["src/time/new.rs", "lib/new.rs"]),
+            ["O1", "O2"]
+        );
+        let elsewhere = GOOD.replace("src/net", "lib/net");
+        assert_eq!(near_ids(&elsewhere, &["src/new.rs"]), ["O1", "O2"]);
     }
 
     #[test]

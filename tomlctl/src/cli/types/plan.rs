@@ -1670,7 +1670,8 @@ pub(crate) struct PlanEmitReproduceUnitsArgs {
     #[arg(
         long = "since-launch",
         help = "Keep a unit only when one of its findings is not yet `gone` in this milestone, \
-                or its files share a path with a row the latest `implement:<id>` run dispatched"
+                or its files share a path with a row any `implement:<id>` run has dispatched \
+                since the latest finished `reproduce:<id>` run started"
     )]
     pub(crate) since_launch: bool,
     #[arg(

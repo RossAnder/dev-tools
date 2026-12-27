@@ -27,7 +27,7 @@ Does the change write down a fact or a piece of logic that already has an owner,
 - For each constant, list, path, enum-like set or format string the change adds, search the whole tree for the same value. Is there already an owner it should reference?
 - Does the change copy a block from elsewhere and edit it slightly? Name every copy, and say what the copies share and what genuinely differs.
 - Count the sites before recommending an extraction. Two copies are reported only when they encode one fact that must change together; three or more copies of the same logic qualify on their own. The two probes below lower that bar for the flow's own copies and for a recorded owner.
-- **Count the flow's copies together.** On a run bound to a flow, your assignment carries `flow_base`, the commit the flow's work began from. Every copy made since then counts together toward the rule of three, wherever in the tree it sits and whether or not an earlier run reviewed it. So when one task of the flow wrote the logic and a sibling task wrote it again, the second copy is a finding: do not pass it as a first, or wait for a third. `git diff <flow_base>` shows what the flow has added, uncommitted edits included. Anchor the finding on a copy inside your slice and list the others in `instances`. When the assignment has no `flow_base`, count as the probe above says.
+- **Count the flow's copies together.** On a run bound to a flow, your assignment carries `flow_base`, the commit the flow's work began from. Every copy made since then counts together toward the rule of three, wherever in the tree it sits and whether or not an earlier run reviewed it. So when one task of the flow wrote the logic and a sibling task wrote it again, the second copy is a finding: do not pass it as a first, or wait for a third. `git diff <flow_base>` shows what the flow has added, uncommitted edits included. Anchor the finding on a copy inside your slice and list the others in `instances` on a cleanup, or name them in `fix` and list their files in `fix_files` on a defect. When the assignment has no `flow_base`, count as the probe above says.
 - **Check the owner record.** The project records which module owns a concern. Read the entries bearing on your slice, one `--touching` per path, a glob given as the folder it starts from:
 
   ```bash
@@ -40,7 +40,7 @@ Does the change write down a fact or a piece of logic that already has an owner,
   - a rule or a query is written twice in shipped code;
   - shipped code passes over a helper it could have called, as it is or after a small improvement.
 
-  Report no other copy, and none in tests that agree with each other. Search the whole tree for the other copies, anchor the finding inside your slice, and list the rest in `instances`. The home follows the `owner` probe below.
+  Report no other copy, and none in tests that agree with each other. Search the whole tree for the other copies, anchor the finding inside your slice, and list the rest in `instances` on a cleanup, or name them in `fix` and list their files in `fix_files` on a defect. The home follows the `owner` probe below.
 - Do two similar-looking functions encode the same fact, or different facts that happen to look alike today? Only the first is duplication.
 - Does a test fixture, a doc or a script restate a value the code owns, so that it will silently drift? Report the code-side owner and every restatement.
 - Does a mirror across layers (a wire type, a schema, a decoder) duplicate a fact the build could derive from one source?

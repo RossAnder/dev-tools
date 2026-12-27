@@ -35,7 +35,7 @@ Prints `{stage, next, settle, checkpoint, milestone, step, round, beside}`:
 | `milestone` | The milestone to work: a committed milestone whose `reconcile` rule still holds, the first in store order; else the pick of [`plan emit schedule`](plan-engine.md#plan-emit-schedule); else, when it picks none because a milestone is `unstamped`, the first such in store order; else `null`. |
 | `step` | The step inside `milestone`, by the rules below, or `null` with no milestone or once it is past every rule. |
 | `round` | For `gate-fix`, the round of the gate run that failed; otherwise `null`. |
-| `beside` | The checks that can run at once with `step`: `["duplicates"]` when `step` is `reproduce` and the milestone owes its duplicate check too, by the `duplicates` rule's conditions; otherwise `[]`. An open `duplicates:<id>` run is also listed under `settle`. |
+| `beside` | The checks to settle together with `step`: `["duplicates"]` when `step` is `reproduce` or `settle` and the milestone owes its duplicate check too, by the `duplicates` rule's conditions; otherwise `[]`. An open `duplicates:<id>` run is also listed under `settle`. |
 
 On a plan not yet approved, `settle` and `beside` are empty and `checkpoint`, `milestone`, `step` and `round` are `null`, so `stage`
 and `next` say what to do. The verb names no reference: the implement engine's `SKILL.md` maps each

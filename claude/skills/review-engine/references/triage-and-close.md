@@ -219,7 +219,7 @@ After a code review of a flow with a plan, see whether its duplication findings 
 tomlctl plan duplicates --slug <slug>
 ```
 
-A folder under `Heavy duplication` goes in the close summary. The review starts nothing: `/implement` surveys the folder at the flow's next pick.
+A folder under `Heavy duplication` goes in the close summary. The review starts nothing: `/implement` surveys the folder at the flow's next pick. A closed flow has no next pick: when `tomlctl get .claude/flows/<slug>/context.toml status` reads "complete", nothing surveys the folder.
 
 **6. Refresh the report.** Re-run `review report --out` to the same path so the file carries the dispositions and counts.
 
@@ -230,7 +230,7 @@ A folder under `Heavy duplication` goes in the close summary. The review starts 
 - what is still unanswered: overdue proposals, and that triage is pending when the answers were dismissed or empty;
 - what was settled without the user and how to reverse it: untriaged advisory parked at this close, audit overturns, a deep map launched without confirmation, and a substrate fallback if one happened;
 - any `skipped_stale` row, since a decision the user made did not land;
-- each folder step 5 found due, and that the flow surveys it for copies at its next pick and cleans it up in a short milestone of its own.
+- each folder step 5 found due. On an open flow, say that the flow surveys it for copies at its next pick, or before its close when nothing is left to pick, and cleans it up in a short milestone of its own. On a closed flow, say only that the folder holds many copies and name `/review --copies <folder>` as the way to list them.
 
 Draw on the rest where it helps: decisions answered, proposals settled, what went to the backlog, the report path.
 

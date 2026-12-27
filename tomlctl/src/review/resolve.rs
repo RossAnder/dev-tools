@@ -504,7 +504,7 @@ fn apply(
             // A refuted row's anchor and evidence are the claims that failed,
             // and an advisory's were never verified.
             if matches!(decision.call, Call::Confirmed | Call::Plausible) {
-                if row.line.is_some() {
+                if row.line.is_some() && row.file == target.file {
                     target.line = row.line;
                 }
                 if row.kind == target.kind

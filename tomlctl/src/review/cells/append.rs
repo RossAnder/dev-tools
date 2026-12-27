@@ -3,6 +3,7 @@
 use super::propose::*;
 use super::slicing::common_dir;
 use super::*;
+use crate::review::catalogue::is_lens_concern;
 
 // ------------------------------------------------------------ append
 
@@ -22,7 +23,7 @@ fn strings(row: &Map<String, JsonValue>, key: &str) -> Vec<String> {
 /// lenses by their mode.
 fn expected_agent(concerns: &[String], catalogue: &Catalogue) -> &'static str {
     match concerns.first() {
-        Some(c) if c.starts_with("probe:") || c.starts_with("check:") => FINDER,
+        Some(c) if !is_lens_concern(c) => FINDER,
         Some(c) => agent_for(catalogue.entry(c).and_then(|e| e.mode)),
         None => FINDER,
     }

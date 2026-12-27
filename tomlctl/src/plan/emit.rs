@@ -44,6 +44,7 @@ use crate::tasks::schema::{
 };
 use crate::tasks::surfaces::{MustHave, Surface, SurfaceState, unknown_key};
 use crate::tasks::{load_store, resolve_store_path};
+use crate::time::instant;
 use crate::ui_capture::{self, CaptureCommand};
 
 /// The `spec.executor` values a worker is launched for.
@@ -1042,9 +1043,10 @@ fn milestone_units<'a>(tasks: &'a Store, milestone: &str) -> BTreeMap<&'a str, V
     by_store
 }
 
-/// The files of the rows the latest `implement:<milestone>` run dispatched;
-/// `None` when that run predates the stored task list, so no unit can be
-/// ruled out by it.
+/// The files of the rows dispatched by every `implement:<milestone>` run since
+/// the latest finished reproduce run started, or by all of them with no such
+/// run. `None` when one of them stored no task list, so no unit can be ruled
+/// out.
 fn dispatched_files(
     slug: &str,
     tasks: &Store,
@@ -1052,22 +1054,35 @@ fn dispatched_files(
     integrity: &ReadIntegrityArgs,
 ) -> Result<Option<BTreeSet<String>>> {
     let plan = store::load(&store::resolve(slug)?, integrity)?;
-    let step = format!("implement:{milestone}");
-    let Some(run) = plan
+    let implement = format!("implement:{milestone}");
+    let reproduce = format!("reproduce:{milestone}");
+    let checked = plan
         .runs
         .iter()
-        .rfind(|run| run.step == step && run.state() != RunState::Skipped)
-    else {
-        return Ok(Some(BTreeSet::new()));
-    };
-    if run.tasks.is_empty() {
-        return Ok(None);
+        .filter(|run| run.step == reproduce && run.state() == RunState::Finished)
+        .filter_map(|run| instant(&run.started))
+        .max();
+    let mut sent: BTreeSet<u32> = BTreeSet::new();
+    for run in &plan.runs {
+        if run.step != implement || run.state() == RunState::Skipped {
+            continue;
+        }
+        let before_check = checked
+            .zip(instant(&run.started))
+            .is_some_and(|(since, at)| at <= since);
+        if before_check {
+            continue;
+        }
+        if run.tasks.is_empty() {
+            return Ok(None);
+        }
+        sent.extend(&run.tasks);
     }
     Ok(Some(
         tasks
             .items
             .iter()
-            .filter(|row| run.tasks.contains(&row.id))
+            .filter(|row| sent.contains(&row.id))
             .flat_map(|row| row.files.iter().cloned())
             .collect(),
     ))

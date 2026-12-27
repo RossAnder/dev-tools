@@ -72,7 +72,7 @@ tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
 tomlctl plan duplicates --slug <slug>
 ```
 
-- **An open `survey:<folder>` run whose note is written**: turn it into its milestone now, by [area-cleanup.md](area-cleanup.md), sections 3 and 4, so that the schedule below can name that milestone. One with no note yet holds up nothing; go on.
+- **An open `survey:<folder>` run whose note is written**: turn it into its milestone now, by [area-cleanup.md](area-cleanup.md), sections 3 and 4, so that the schedule below can name that milestone. One with no note yet holds up nothing; go on. When this session's agent for it has already returned without a whole note, dispatch it once more under the same run, or close the run after a second failure, by area-cleanup.md, section 2, once this pick is launched.
 - **A folder under `Heavy duplication`**: once this pick is launched, dispatch its survey beside the workers, by area-cleanup.md, section 2.
 
 The schedule names the milestone. It gives every milestone a state from its rows, its `elaboration`, its `after` list and the milestones its rows reach through `needs` and `coupling`, and picks the first one in store order whose upstream milestones are all done and committed:

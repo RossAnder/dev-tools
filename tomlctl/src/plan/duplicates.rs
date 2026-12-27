@@ -132,7 +132,7 @@ fn figures<'a>(
         .find(|check| check.milestone == milestone)
         .map(DuplicateCheck::counts);
     let check_s = check_time(plan, milestone);
-    let (fix_s, fix_shared) = fix_time(plan, tasks, milestone, counts.as_ref(), check_s);
+    let (fix_s, fix_shared) = fix_time(plan, tasks, milestone, counts.as_ref());
     let share = check_s
         .zip(fix_s)
         .zip(time_to_gate(plan, milestone))
@@ -189,7 +189,6 @@ fn fix_time(
     tasks: &Store,
     milestone: &str,
     counts: Option<&Counts>,
-    check_s: Option<i64>,
 ) -> (Option<i64>, bool) {
     let minted: Vec<u32> = tasks
         .items
@@ -198,8 +197,7 @@ fn fix_time(
         .map(|row| row.id)
         .collect();
     if minted.is_empty() {
-        let none_called_for =
-            counts.map_or_else(|| check_s.is_some(), |recorded| recorded.fixed == 0);
+        let none_called_for = counts.is_some_and(|recorded| recorded.fixed == 0);
         return (none_called_for.then_some(0), false);
     }
     let step = implement_step(milestone);

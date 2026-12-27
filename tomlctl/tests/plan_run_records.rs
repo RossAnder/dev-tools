@@ -205,6 +205,7 @@ files_touched = ["src/row1.rs"]
 symbol = "dates::parse_iso"
 path = "src/dates.rs"
 use = "parse an ISO date"
+changed = "takes a time zone"
 
 [[provides]]
 symbol = "dates::format_iso"
@@ -214,6 +215,7 @@ path = "src/dates.rs"
 need = "parse an ISO date"
 found = "src/dates.rs parse_iso"
 did = "extended"
+why = "it read no zone"
 
 [[reuse]]
 need = "format a date"
@@ -245,13 +247,33 @@ fn provides_and_reuse_entries_reach_the_attempt_and_a_bad_one_is_dropped_alone()
     assert_eq!(attempt["files_touched"].as_array().map(Vec::len), Some(1));
     let provides = attempt["provides"].as_array().unwrap();
     assert_eq!(provides.len(), 1);
-    assert_eq!(provides[0]["symbol"].as_str(), Some("dates::parse_iso"));
-    assert_eq!(provides[0]["use"].as_str(), Some("parse an ISO date"));
-    assert_eq!(provides[0]["changed"].as_str(), Some(""));
+    assert_eq!(
+        serde_json::to_value(&provides[0]).unwrap(),
+        json!({
+            "symbol": "dates::parse_iso",
+            "path": "src/dates.rs",
+            "use": "parse an ISO date",
+            "changed": "takes a time zone",
+        })
+    );
     let reuse = attempt["reuse"].as_array().unwrap();
     assert_eq!(reuse.len(), 1);
-    assert_eq!(reuse[0]["did"].as_str(), Some("extended"));
-    assert_eq!(reuse[0]["why"].as_str(), Some(""));
+    assert_eq!(
+        serde_json::to_value(&reuse[0]).unwrap(),
+        json!({
+            "need": "parse an ISO date",
+            "found": "src/dates.rs parse_iso",
+            "did": "extended",
+            "why": "it read no zone",
+        })
+    );
+
+    cli(&root)
+        .args(["plan", "run", "skip", "--slug", TASKS_SLUG])
+        .args(["--step", "review", "--reason", "low risk"])
+        .assert()
+        .success();
+    assert_eq!(attempt_of(&attempts(&root), 1, RUN_ID), attempt);
 }
 
 #[test]

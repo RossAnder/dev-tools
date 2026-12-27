@@ -17,7 +17,7 @@
 //! dropped — the store is tool-owned and every write re-emits it from this
 //! shape.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use anyhow::{Result, anyhow};
@@ -587,6 +587,14 @@ impl Store {
 
     pub(crate) fn find_ref(&self, r#ref: &str) -> Option<&TaskRow> {
         self.items.iter().find(|row| row.r#ref == r#ref)
+    }
+
+    pub(crate) fn milestone_refs(&self, milestone: &str) -> BTreeSet<&str> {
+        self.items
+            .iter()
+            .filter(|row| row.milestone == milestone)
+            .map(|row| row.r#ref.as_str())
+            .collect()
     }
 
     pub(crate) fn file_note(&self, r#ref: &str, file: &str) -> Option<&str> {

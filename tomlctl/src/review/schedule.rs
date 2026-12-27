@@ -33,6 +33,7 @@ use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_compact;
 use crate::plan::claims::owns_folded;
+use crate::tasks::precedent::{Use, entry};
 use crate::tasks::schema::{Status, TaskRow};
 
 #[derive(Args)]
@@ -1260,11 +1261,9 @@ fn precedent<'f>(found: &[&'f Finding], files: &[String]) -> (Vec<String>, Vec<&
         if held && !extended.contains(&owner) {
             extended.push(owner);
         }
-        let mut entry = format!("{} {owner}", if held { "extend" } else { "call" });
+        let usage = if held { Use::Extend } else { Use::Call };
         let concern = f.text("owner_concern").unwrap_or_default().trim();
-        if !concern.is_empty() {
-            entry.push_str(&format!(": {concern}"));
-        }
+        let entry = entry(usage, owner, concern);
         if !entries.contains(&entry) {
             entries.push(entry);
         }

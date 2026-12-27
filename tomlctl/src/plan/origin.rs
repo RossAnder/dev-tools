@@ -17,9 +17,10 @@ pub(super) enum Origin {
     /// Work of the milestone's own: every reason that opens with no form below,
     /// or names another milestone.
     Planned,
-    /// `gate <id> round <n>: `, or `gate <id> stopped: ` with no round, for a
-    /// gate stopped on purpose.
+    /// `gate <id> round <n>: `.
     Gate(Option<u32>),
+    /// `gate <id> stopped: `, for a gate stopped on purpose.
+    GateStopped,
     /// `reproduce <id> round <n>: `.
     Reproduce(Option<u32>),
     /// `visual <id> round <n>: `.
@@ -52,7 +53,7 @@ impl Origin {
             };
         }
         match check {
-            "gate" if rest.starts_with(" stopped: ") => Origin::Gate(None),
+            "gate" if rest.starts_with(" stopped: ") => Origin::GateStopped,
             "base" if rest.starts_with(": ") => Origin::Base,
             "duplicates" if rest.starts_with(": ") => Origin::Duplicates,
             _ => Origin::Planned,
@@ -116,7 +117,8 @@ mod tests {
     fn a_reason_is_read_by_how_it_opens() {
         for (reason, origin) in [
             ("gate A round 2: the suite failed", Origin::Gate(Some(2))),
-            ("gate A stopped: the wrong command", Origin::Gate(None)),
+            ("gate A round 2 - the suite failed", Origin::Gate(None)),
+            ("gate A stopped: the wrong command", Origin::GateStopped),
             ("reproduce A round 1: F1 stands", Origin::Reproduce(Some(1))),
             ("visual A round 3: empty, overlap", Origin::Visual(Some(3))),
             ("look A round 1: denser rows", Origin::Look(Some(1))),

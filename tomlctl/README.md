@@ -607,4 +607,4 @@ Feature meanings:
 | `run_note_reuse` | a run note's block may list `[[provides]]` and `[[reuse]]` entries, which `plan run notes` records on the attempt; a binary without this reads them as a malformed block |
 | `precedent_use` | a `precedent` entry opens with its use (`call`, `extend`, `follow` or `none found:`), `plan check` reports `plan/precedent-no-use` and `plan/extend-outside-files`, and `review schedule` fills the entry from a finding's `owner` |
 | `plan_view_usable` | the worker view of `plan view` carries a `What you can use` section: what the tasks it needs and its done milestone siblings provide, and the recorded owners near its files |
-| `plan_next_beside` | `plan next` prints `beside`, the checks that can run at once with `step` |
+| `plan_next_beside` | `plan next` prints `beside`, the checks to settle together with `step`, which is then `reproduce` or `settle` |

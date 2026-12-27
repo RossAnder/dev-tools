@@ -14,6 +14,7 @@ use std::path::Path;
 
 use anyhow::Result;
 
+use super::catalogue::is_lens_concern;
 use super::cells::{PathSet, ScopeView, parent_dir};
 use super::fields::{CellStatus, Family, FindingStatus, instance_path};
 use super::invalid;
@@ -233,14 +234,13 @@ pub(crate) fn duplication_reviews(
 /// Whether the run's cells hold the duplication lens and no lens that looks for
 /// anything but copies.
 fn copies_only(store: &Store, run: &Run) -> bool {
-    // A lens id holds no `:`, which marks a `probe:` or `check:` concern.
     let lenses: BTreeSet<&str> = store
         .cells
         .iter()
         .filter(|cell| cell.run == run.id)
         .flat_map(|cell| &cell.concerns)
         .map(String::as_str)
-        .filter(|concern| !concern.contains(':'))
+        .filter(|concern| is_lens_concern(concern))
         .collect();
     lenses.contains(DUPLICATION_LENS) && lenses.iter().all(|lens| COPIES_ONLY_LENSES.contains(lens))
 }

@@ -1147,6 +1147,37 @@ fn a_finding_with_no_owner_gives_no_precedent() {
     );
 }
 
+#[test]
+fn owners_of_folded_findings_are_listed_once_each() {
+    let owned = |id: &str, symbol: &str, owner_lines: &str| {
+        format!("{}{owner_lines}", bug(id, "src/a.rs", symbol))
+    };
+    let counting = "owner = \"src/a.rs\"\nowner_concern = \"counting rows\"\n";
+    let repo = Repo::new(&[
+        owned("F1", "alpha", counting),
+        owned("F2", "alpha_two", counting),
+        owned("F3", "alpha_three", "owner = \"src/b.rs\"\n"),
+    ]);
+    let out = repo.schedule(&["F1,F2,F3"]);
+    let folded = scheduled_ref(&out, "F1");
+    assert_eq!(scheduled_ref(&out, "F2"), folded);
+    assert_eq!(scheduled_ref(&out, "F3"), folded);
+
+    let doc = repo.tasks_doc();
+    let s = spec(&doc, &folded);
+    assert_eq!(
+        strings(&s["precedent"]),
+        ["extend src/a.rs: counting rows", "call src/b.rs"]
+    );
+    let constraints = strings(&s["constraints"]);
+    assert!(
+        constraints[1].starts_with(
+            "Change no behaviour the finding does not name, except that src/a.rs may be improved"
+        ),
+        "{constraints:?}"
+    );
+}
+
 /// A cleanup of a prose file whose `edit` is `edit`.
 fn doc_cleanup(id: &str, file: &str, edit: &str) -> String {
     format!(

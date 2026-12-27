@@ -8,10 +8,10 @@ Every invocation ends with this report, whether it stopped on a parked row, a ga
 tomlctl plan view --slug <slug> --for digest
 tomlctl tasks list --slug <slug> --where status=parked --select id,milestone,title --lines
 tomlctl tasks list --slug <slug> --where status=failed --select id,ref,milestone --lines
-tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where run_id=<run_id> --select task,deviations,provides --lines
+tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where milestone=<id> --select task,deviations,provides --lines
 ```
 
-`open_items.undone_handovers` lists each handover not yet done as `{id, reason, action, when, done_when, source_task}`, from which the record call below builds the handover entries; `open_items.parked_tasks` lists the parked ids. Every `failed` row goes in the report, whichever path ended the invocation: the reason relaunching stopped is the stop rule of [replan.md](replan.md), "Relaunch or stop", when that fired, and otherwise the reason the invocation ended. The last call reads the deviations and `[[provides]]` entries one launch round's attempts record; make it once per `run_id` this invocation launched.
+`open_items.undone_handovers` lists each handover not yet done as `{id, reason, action, when, done_when, source_task}`, from which the record call below builds the handover entries; `open_items.parked_tasks` lists the parked ids. Every `failed` row goes in the report, whichever path ended the invocation: the reason relaunching stopped is the stop rule of [replan.md](replan.md), "Relaunch or stop", when that fired, and otherwise the reason the invocation ended. The last call reads the deviations and `[[provides]]` entries a milestone's attempts record, those of an earlier session's runs included; make it once per milestone this invocation committed or launched. When a task has more than one attempt, use its newest.
 
 ## The debrief
 

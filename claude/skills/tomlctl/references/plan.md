@@ -362,7 +362,8 @@ tomlctl plan view --slug <slug> --for worker --task <id>
     notes declare, each `[[provides]]` entry, or up to six files when there is none, and the note's
     path. The note file is read first, then the latest stored attempt, then the row alone;
   - the other `done` rows of its milestone that own a concern or provide something;
-  - up to forty [recorded owners](owners.md#writers-and-readers) near its files that **Owners** does not name.
+  - up to forty [recorded owners](owners.md#writers-and-readers) that **Owners** does not name, those
+    sharing the most leading folders with one of its files first, and the newest first among equals.
 
   A note that cannot be read gives one line naming the problem.
   A row whose spec names a `surface` also gets a `## Surface` section, before the cited design sections,

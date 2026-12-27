@@ -256,6 +256,34 @@ fn same_as_repeat_merges_and_appends_seen_in_once() {
 }
 
 #[test]
+fn a_repeat_in_another_file_keeps_the_targets_line() {
+    let repo = Repo::new(&[
+        target(
+            "F1",
+            "open",
+            "evidence = [\"src/lib.rs:30 loops to len\"]\n",
+        ),
+        row(
+            "F2",
+            "F1",
+            "evidence = [\"src/other.rs:34 loops to len\"]\n",
+        )
+        .replace("line = 30", "line = 34")
+        .replace("file = \"src/lib.rs\"", "file = \"src/other.rs\""),
+    ]);
+    repo.verdict("F2", "confirmed");
+
+    repo.resolve(&[]);
+    repo.assert_merged("F2", "F1", "repeat");
+    assert_eq!(repo.finding("F1")["line"].as_integer(), Some(30));
+    assert_eq!(repo.strings("F1", "seen_in"), s(&["U1", "U2"]));
+    assert_eq!(
+        repo.strings("F1", "evidence"),
+        s(&["src/other.rs:34 loops to len"])
+    );
+}
+
+#[test]
 fn contested_row_merges_and_records_outcome() {
     let repo = Repo::new(&[
         target("F1", "scheduled", ""),

@@ -578,6 +578,12 @@ test('siblings: a task never holds its own files, whatever their case, slashes o
   assert.equal(lines.get(1), 'docs-old/y.md')
 })
 
+test('siblings: a task started beside a running one is told its files', async () => {
+  const lines = await siblingsOf([task(1, ['a.rs']), task(2, ['b.rs'])])
+  assert.equal(lines.get(1), 'b.rs')
+  assert.equal(lines.get(2), 'a.rs')
+})
+
 test('conflicts: a launch whose tasks carry no conflicts key is refused, naming the install command', async () => {
   const rt = runtime(() => { throw new Error('no agent should start') })
   const out = await rt.run('implement-milestone', milestoneArgs([

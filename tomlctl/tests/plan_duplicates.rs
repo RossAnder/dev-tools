@@ -256,6 +256,41 @@ fn record_refuses_a_faulty_block_entry() {
 }
 
 #[test]
+fn record_names_every_fault_of_one_entry_and_of_one_row() {
+    let (_dir, root) = flow();
+    write_note(
+        &root,
+        &FOUR.replacen(
+            "class = \"differs\"\nshipped = true\n",
+            "class = \"minor\"\nsize = 3\nowner = \"src/dates.rs\"\n",
+            1,
+        ),
+    );
+    let mut rows = outcomes();
+    rows[0] = json!({
+        "n": 1, "outcome": "fixed", "tasks": [77], "reason": "no such key", "by": "no such key",
+    });
+    rows[3] = json!({ "n": 9, "outcome": "left" });
+    refused(
+        &root,
+        &CHECK,
+        Some(&rows),
+        &[
+            "duplicate 1 in the note: its `shipped` must be true or false",
+            "duplicate 1 in the note: its `class` is `minor`",
+            "unknown key `duplicate.size`",
+            "unknown key `duplicate.owner`",
+            "line 1: unknown key `reason`",
+            "line 1: unknown key `by`",
+            "line 1: the task store has no task 77",
+            "line 4: `n` is `9`",
+            "line 4: `left` needs `why`",
+            "duplicate 4 has no outcome",
+        ],
+    );
+}
+
+#[test]
 fn record_takes_a_folder_with_a_survey_alone() {
     let (_dir, root) = flow();
     let rows = outcomes();
@@ -278,7 +313,14 @@ fn record_again_replaces_the_row_of_the_same_check() {
     assert_eq!(once.len(), 1);
     assert_eq!(once[0]["found"][3]["outcome"].as_str(), Some("fixed"));
 
-    for folder in ["src/forms", "./src/forms/", "src/import"] {
+    for folder in [
+        "src/forms",
+        "./src//forms/",
+        "src/./forms",
+        "src/import",
+        "./",
+        ".",
+    ] {
         let survey = ["--source", "survey", "--folder", folder, "--note", NOTE];
         duplicates(&root, &survey, Some(&rows)).success();
     }
@@ -286,7 +328,21 @@ fn record_again_replaces_the_row_of_the_same_check() {
         .iter()
         .map(|row| row["folder"].as_str().unwrap().to_string())
         .collect();
-    assert_eq!(folders, ["", "src/forms", "src/import"]);
+    assert_eq!(folders, ["", "src/forms", "src/import", "."]);
+}
+
+#[test]
+fn record_refuses_a_folder_outside_the_repository() {
+    let (_dir, root) = flow();
+    let absolute = root.join("src/forms");
+    for (folder, reason) in [
+        (absolute.to_str().unwrap(), "is absolute"),
+        ("/", "is absolute"),
+        ("../x", "has a `..` segment"),
+    ] {
+        let survey = ["--source", "survey", "--folder", folder, "--note", NOTE];
+        refused(&root, &survey, Some(&outcomes()), &[folder, reason]);
+    }
 }
 
 #[test]
@@ -318,6 +374,15 @@ fn no_block_in_the_note_is_refused() {
     let (_dir, root) = flow();
     write_note(&root, "Verdict: none\n\nNo duplicates were found.\n");
     refused(&root, &CHECK, None, &["no `toml duplicates` block"]);
+}
+
+#[test]
+fn a_block_with_another_array_is_refused() {
+    let (_dir, root) = flow();
+    write_note(&root, &FOUR.replace("[[duplicate]]", "[[duplicates]]"));
+    // No outcomes: were the array overlooked, this would store a check that
+    // found none.
+    refused(&root, &CHECK, None, &["unknown key `duplicates`"]);
 }
 
 #[test]
@@ -383,6 +448,20 @@ fn copy_found(id: &str, run: &str, file: &str, status: &str) -> Value {
         "id": id, "run": run, "family": "code", "kind": "cleanup", "lens": "duplication",
         "file": file, "status": status, "route": "checker",
     })
+}
+
+/// `count` open findings of run U1, each on a file of its own in `src/store`.
+fn open_copies(count: usize) -> Vec<Value> {
+    (1..=count)
+        .map(|n| {
+            copy_found(
+                &format!("F{n}"),
+                "U1",
+                &format!("src/store/f{n}.rs"),
+                "open",
+            )
+        })
+        .collect()
 }
 
 fn ran(step: &str, from: &str, to: &str, tasks: &[u32]) -> Value {
@@ -604,6 +683,82 @@ fn figures_with_no_source_are_said_to_be_missing() {
         ),
         "{text}"
     );
+
+    // Without a recorded check nothing says whether a fix was called for.
+    write_plan(
+        &root,
+        json!({
+            "run": [
+                ran("implement:B", "10:00", "11:00", &[2]),
+                ran("duplicates:B", "12:00", "12:05", &[]),
+            ],
+            "gate_round": [gate_round("B")],
+        }),
+    );
+    assert_eq!(digest(&root)["milestones"][1]["duplicates"], json!(null));
+    assert_fix_time_missing(&root, "B");
+}
+
+fn gate_round(milestone: &str) -> Value {
+    json!({
+        "milestone": milestone, "round": 1, "seq": 1, "at": "2026-12-27T14:00:00Z",
+        "outcome": "pass", "commands": [],
+    })
+}
+
+/// `milestone`, whose check took 5 minutes, has no fix time and so no share.
+fn assert_fix_time_missing(root: &Path, milestone: &str) {
+    let out = digest(root);
+    let figures = out["milestones"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|figures| figures["id"] == json!(milestone))
+        .unwrap();
+    assert_eq!(figures["fix_s"], json!(null), "{figures}");
+    assert_eq!(figures["share_percent"], json!(null), "{figures}");
+    let text = lines(root, &["--milestone", milestone]);
+    let expected =
+        "Check 5 min, fix time not recorded, share of the time to the first gate not known\n";
+    assert!(text.contains(expected), "{text}");
+}
+
+#[test]
+fn a_fix_that_was_not_timed_is_said_to_be_missing() {
+    if !git_available() {
+        return;
+    }
+    let (_dir, root) = sandbox();
+    committed_flow(&root);
+    let mut open = ran("implement:A", "12:06", "12:18", &[3]);
+    open["finished"] = json!("");
+    open.as_object_mut().unwrap().remove("outcome");
+    for (milestone, launched, fix_run) in [
+        ("A", &[1, 4][..], None),
+        ("A", &[1, 4], Some(open)),
+        ("B", &[2], None),
+    ] {
+        let mut runs = vec![
+            ran(
+                &format!("implement:{milestone}"),
+                "10:00",
+                "11:00",
+                launched,
+            ),
+            ran(&format!("duplicates:{milestone}"), "12:00", "12:05", &[]),
+        ];
+        runs.extend(fix_run);
+        let fixed = stored_copy(&["src/a.rs:1", "src/c.rs:2"], "fixed");
+        write_plan(
+            &root,
+            json!({
+                "run": runs,
+                "duplicates": [check_row(milestone, vec![fixed])],
+                "gate_round": [gate_round(milestone)],
+            }),
+        );
+        assert_fix_time_missing(&root, milestone);
+    }
 }
 
 #[test]
@@ -652,6 +807,30 @@ fn due_from_a_check_needs_six_older_copies_and_four_in_one_folder() {
 }
 
 #[test]
+fn due_lists_a_folder_once_with_its_highest_count() {
+    let (_dir, root) = flow();
+    let by_review = json!([{ "folder": "src/store", "count": 5, "by": "review", "run": "U1" }]);
+    let by_check = json!([{ "folder": "src/store", "count": 5, "by": "check", "milestone": "A" }]);
+    for (inside, n, expected) in [(4, 5, by_review), (5, 4, by_check)] {
+        write_plan(
+            &root,
+            json!({ "duplicates": [check_row("A", copies(6, inside))] }),
+        );
+        write_review(
+            &root,
+            json!([review("U1", &[], &[])]),
+            json!([cell("C1", "U1", "duplication"), cell("C2", "U1", "hygiene")]),
+            json!(open_copies(n)),
+        );
+        assert_eq!(
+            due(&root),
+            expected,
+            "{inside} by the check, {n} by the review"
+        );
+    }
+}
+
+#[test]
 fn due_never_from_a_cleanup_milestones_own_check() {
     let (_dir, root) = flow();
     let store = tasks_store(&["A", "B"], &[(1, "A")]).replace(
@@ -683,18 +862,7 @@ fn due_no_more_once_the_folder_was_surveyed() {
 #[test]
 fn due_from_a_review_counts_only_undecided_findings() {
     let (_dir, root) = flow();
-    let four = || -> Vec<Value> {
-        (1..=4)
-            .map(|n| {
-                copy_found(
-                    &format!("F{n}"),
-                    "U1",
-                    &format!("src/store/f{n}.rs"),
-                    "open",
-                )
-            })
-            .collect()
-    };
+    let four = || open_copies(4);
     let cells = |concerns: &[&str]| -> Value {
         concerns
             .iter()

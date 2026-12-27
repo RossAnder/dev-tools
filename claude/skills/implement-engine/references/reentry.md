@@ -23,7 +23,7 @@ It prints `{stage, next, settle, checkpoint, milestone, step, round, beside}` (t
 | `launch` | [run-milestone.md](run-milestone.md), section 4, after section 3 when the dispatch set has premises |
 | `drain` | [drain.md](drain.md), steps 1 to 6, with step 6's replan in [replan.md](replan.md), for the run the open-run rule settled; rows left `failed` or `parked` with no open run are settled first by their `settle` kind |
 | `reproduce` | [apply-rows.md](apply-rows.md), section "Reproduce check"; when `beside` lists `duplicates`, together with [duplicate-check.md](duplicate-check.md), section 3 |
-| `settle` | [apply-rows.md](apply-rows.md), section "Settle drain" |
+| `settle` | [apply-rows.md](apply-rows.md), "Read the store and act", for the findings the milestone's rows fix; when `beside` lists `duplicates`, together with [duplicate-check.md](duplicate-check.md), section 3. Its section "Settle drain" follows only when a row's link carries `settles` |
 | `duplicates` | [duplicate-check.md](duplicate-check.md) |
 | `gate` | [gate.md](gate.md), step 7; for a latest run that owes held commands or unjudged proofs, its section "An owing run at re-entry", which merges the held run into it with `--rerun` and runs no list again; after a fix round, the "Gate again" narrow list of [gate-fix.md](gate-fix.md) first, which a cleanup milestone never has |
 | `gate-fix` | [gate-fix.md](gate-fix.md), for the round `round` names. A run that owes only held commands or unjudged proofs is never named here: it is no failed round. For a cleanup milestone, [area-cleanup.md](area-cleanup.md), section 6, "At re-entry", first |
@@ -67,7 +67,8 @@ An abandoned `implement:<id>` run has no index, so its rows stand in for one. It
 
 - **Its note is written**, opening `Verdict:` and holding a readable `toml duplicates` block: leave the run open. The next pick turns it into its milestone, by area-cleanup.md, section 3.
 - **No such note, and the agent may still be reading**: leave it. That is so while this session's agent has not returned, and for a run another session started less than an hour ago.
-- **No such note, and the agent is gone**: abandon it, which makes the folder due again:
+- **No such note, and this session's agent has returned**: leave the run open. The next pick dispatches it once more under the same run, or closes it after a second failure, by area-cleanup.md, section 2.
+- **No such note, and another session started it an hour ago or longer**: abandon it, which makes the folder due again:
 
 ```bash
 tomlctl plan run abandon --slug <slug> --step survey:<folder> --reason '<why>'

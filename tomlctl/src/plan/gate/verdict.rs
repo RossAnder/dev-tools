@@ -565,12 +565,7 @@ fn rows_since(tasks: &Store, milestone: &str, full: &GateRound, run: &GateRound)
     let (Some(full_at), Some(run_at)) = (instant(&full.at), instant(&run.at)) else {
         return false;
     };
-    let refs: BTreeSet<&str> = tasks
-        .items
-        .iter()
-        .filter(|row| row.milestone == milestone)
-        .map(|row| row.r#ref.as_str())
-        .collect();
+    let refs = tasks.milestone_refs(milestone);
     let fixes: BTreeSet<&str> = fix_rows(tasks, milestone, full.round, &full.at)
         .iter()
         .map(|row| row.r#ref.as_str())

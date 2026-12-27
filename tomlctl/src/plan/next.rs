@@ -105,7 +105,7 @@ pub(super) fn run(args: PlanNextArgs) -> Result<()> {
         if let Some((step, round)) = step(&plan, &tasks, &reviews, &id)? {
             out["step"] = json!(step);
             out["round"] = json!(round);
-            if step == "reproduce"
+            if matches!(step, "reproduce" | "settle")
                 && duplicates_owed(
                     &plan,
                     &tasks,
@@ -266,7 +266,7 @@ fn step(
     let fix_round = latest_added(tasks, &refs, milestone, |origin| {
         matches!(
             origin,
-            Origin::Reproduce(_) | Origin::Gate(Some(_)) | Origin::Duplicates
+            Origin::Reproduce(_) | Origin::Gate(_) | Origin::Duplicates
         )
     });
     if !states.is_empty()
@@ -523,12 +523,7 @@ fn reproduce_ran_since(plan: &PlanStore, milestone: &str, since: Timestamp) -> b
 /// Whether the duplicate check is still owed: the milestone has gate commands,
 /// no recorded gate run and several tasks, and its check has not settled.
 fn duplicates_owed(plan: &PlanStore, tasks: &Store, milestone: &str, gated: bool) -> bool {
-    let refs: BTreeSet<&str> = tasks
-        .items
-        .iter()
-        .filter(|row| row.milestone == milestone)
-        .map(|row| row.r#ref.as_str())
-        .collect();
+    let refs = tasks.milestone_refs(milestone);
     gated
         && !plan
             .gate_rounds
@@ -592,12 +587,7 @@ impl Reviews<'_> {
     /// the row is committed. A store or finding that cannot be read holds
     /// nothing, so one stale link cannot stop every later answer.
     fn unreconciled(&self, tasks: &Store, milestone: &str) -> bool {
-        let refs: BTreeSet<&str> = tasks
-            .items
-            .iter()
-            .filter(|row| row.milestone == milestone)
-            .map(|row| row.r#ref.as_str())
-            .collect();
+        let refs = tasks.milestone_refs(milestone);
         tasks
             .finding_links
             .iter()

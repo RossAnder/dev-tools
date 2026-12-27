@@ -7,8 +7,9 @@
 
 use anyhow::Result;
 use serde_json::{Map, Value as JsonValue, json};
-use toml::Value as TomlValue;
+use toml::{Table, Value as TomlValue};
 
+use super::claims::escapes;
 use super::emit::load_milestone_store;
 use super::milestone::refuse;
 use super::run_look::check_keys;
@@ -21,6 +22,7 @@ use super::schema_duplicates::{
 use super::store;
 use crate::cli::PlanRunDuplicatesArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::generated::canonical_path;
 use crate::io::{parse_toml_reason, read_ndjson_source, relativise, repo_or_cwd_root};
 use crate::items::{parse_ndjson_objects, row_err, row_ids, row_string};
 use crate::output::print_json_compact;
@@ -119,22 +121,37 @@ pub(super) fn run(args: PlanRunDuplicatesArgs) -> Result<()> {
 
 /// The folder as it is stored, so that two spellings of one folder share a row.
 fn folder_of(source: DuplicateSource, given: Option<&str>) -> Result<String> {
-    let folder = normal_path(given.unwrap_or_default().trim());
-    let folder = folder.trim_end_matches('/');
-    match (source, given) {
-        (DuplicateSource::Survey, _) if folder.is_empty() => Err(refuse(
-            "`--source survey` needs `--folder`, the folder that was surveyed".to_string(),
-        )),
-        (DuplicateSource::Check, Some(_)) => Err(refuse(
-            "`--folder` goes with `--source survey`: a check reads its whole milestone".to_string(),
-        )),
-        _ => Ok(folder.to_string()),
+    let folder = match (source, given.map(str::trim)) {
+        (DuplicateSource::Check, None) => return Ok(String::new()),
+        (DuplicateSource::Check, Some(_)) => {
+            return Err(refuse(
+                "`--folder` goes with `--source survey`: a check reads its whole milestone"
+                    .to_string(),
+            ));
+        }
+        (DuplicateSource::Survey, None | Some("")) => {
+            return Err(refuse(
+                "`--source survey` needs `--folder`, the folder that was surveyed".to_string(),
+            ));
+        }
+        (DuplicateSource::Survey, Some(folder)) => folder,
+    };
+    if let Some(reason) = escapes(folder) {
+        return Err(refuse(format!(
+            "`--folder` `{folder}` {reason}: it takes a repo-relative folder"
+        )));
     }
+    let canonical = canonical_path(folder);
+    Ok(if canonical.is_empty() {
+        ".".to_string()
+    } else {
+        canonical
+    })
 }
 
-/// The duplicates of the note's block in order, a faulty entry as its fault.
+/// The duplicates of the note's block in order, a faulty entry as its faults.
 /// `Err` when there is no block to read.
-fn read_block(text: &str) -> Result<Vec<Result<Noted, String>>, String> {
+fn read_block(text: &str) -> Result<Vec<Result<Noted, Vec<String>>>, String> {
     let lines: Vec<&str> = text.lines().collect();
     let body = run_note::find_block(&lines, INFO_STRING, Placement::Anywhere).ok_or_else(|| {
         format!(
@@ -158,72 +175,130 @@ fn read_block(text: &str) -> Result<Vec<Result<Noted, String>>, String> {
     Ok(entries.iter().map(noted).collect())
 }
 
-/// One `[[duplicate]]` entry. `Err` names what is wrong with it.
-fn noted(item: &TomlValue) -> Result<Noted, String> {
-    let mut entry = item.as_table().ok_or("it is not a table")?.clone();
-    let copies = entry.remove("copies");
+/// The value read, or `None` with its fault added to `faults`.
+fn kept<T, E: ToString>(faults: &mut Vec<String>, read: Result<T, E>) -> Option<T> {
+    read.map_err(|fault| faults.push(fault.to_string())).ok()
+}
+
+/// One `[[duplicate]]` entry. `Err` names everything that is wrong with it.
+fn noted(item: &TomlValue) -> Result<Noted, Vec<String>> {
+    let mut entry = item
+        .as_table()
+        .ok_or_else(|| vec!["it is not a table".to_string()])?
+        .clone();
+    let mut faults = Vec::new();
+
     let mut flag = |key: &str| {
-        entry
+        let read = entry
             .remove(key)
             .and_then(|value| value.as_bool())
-            .ok_or_else(|| format!("its `{key}` must be true or false"))
+            .ok_or_else(|| format!("its `{key}` must be true or false"));
+        kept(&mut faults, read)
     };
-    let shipped = flag("shipped")?;
-    let older = flag("older")?;
-    let [what, home, class] = run_note::strings(&entry, ROWS_KEY, ["what", "home", "class"])?;
-    run_note::require(&[("what", &what)])?;
-    let copies = copies
+    let shipped = flag("shipped");
+    let older = flag("older");
+
+    let mut text = |key: &str| {
+        let alone: Table = entry
+            .remove(key)
+            .map(|value| (key.to_string(), value))
+            .into_iter()
+            .collect();
+        run_note::strings(&alone, ROWS_KEY, [key]).map(|[text]| text)
+    };
+    let what = text("what").and_then(|what| {
+        run_note::require(&[("what", &what)])?;
+        Ok(what)
+    });
+    let what = kept(&mut faults, what);
+    let home = kept(&mut faults, text("home"));
+    let class = text("class").and_then(|class| {
+        DuplicateClass::parse(&class).ok_or_else(|| {
+            format!(
+                "its `class` is `{class}`, expected one of {}",
+                DuplicateClass::VOCABULARY.join(", ")
+            )
+        })
+    });
+    let class = kept(&mut faults, class);
+
+    let copies = entry
+        .remove("copies")
         .map(|value| run_note::string_list(&value, "copies"))
-        .transpose()?
-        .filter(|copies| !copies.is_empty())
-        .ok_or("it has no `copies`")?;
-    let class = DuplicateClass::parse(&class).ok_or_else(|| {
-        format!(
-            "its `class` is `{class}`, expected one of {}",
-            DuplicateClass::VOCABULARY.join(", ")
-        )
-    })?;
-    Ok(Noted {
-        what,
-        copies,
-        home,
-        class,
-        shipped,
-        older,
-    })
+        .transpose()
+        .and_then(|copies| {
+            copies
+                .filter(|copies| !copies.is_empty())
+                .ok_or_else(|| "it has no `copies`".to_string())
+        });
+    let copies = kept(&mut faults, copies);
+
+    // Only unknown keys are left; one at a time, since `strings` names one.
+    for unknown in entry {
+        kept(
+            &mut faults,
+            run_note::strings(&Table::from_iter([unknown]), ROWS_KEY, []),
+        );
+    }
+    match (what, copies, home, class, shipped, older) {
+        (Some(what), Some(copies), Some(home), Some(class), Some(shipped), Some(older))
+            if faults.is_empty() =>
+        {
+            Ok(Noted {
+                what,
+                copies,
+                home,
+                class,
+                shipped,
+                older,
+            })
+        }
+        _ => Err(faults),
+    }
 }
 
 /// Each duplicate with the outcome whose `n` is its place, or every fault.
 fn join(
-    noted: Vec<Result<Noted, String>>,
+    noted: Vec<Result<Noted, Vec<String>>>,
     rows: &[(usize, Row)],
     tasks: &Store,
 ) -> Result<Vec<Duplicate>, Vec<String>> {
     let mut faults = Vec::new();
-    let mut given: Vec<Option<&(usize, Row)>> = vec![None; noted.len()];
-    for numbered in rows {
-        let (line, row) = numbered;
-        match place_of(*line, row, given.len()) {
-            Err(err) => faults.push(err.to_string()),
-            Ok(place) if given[place].is_some() => faults.push(format!(
-                "line {line}: duplicate {} already has an outcome",
-                place + 1
-            )),
-            Ok(place) => given[place] = Some(numbered),
-        }
+    let mut given: Vec<Option<Result<Settled, Vec<String>>>> = noted.iter().map(|_| None).collect();
+    for (line, row) in rows {
+        let settled = settle(*line, row, tasks);
+        let fault = match place_of(*line, row, given.len()) {
+            Err(err) => err.to_string(),
+            Ok(place) if given[place].is_some() => {
+                format!(
+                    "line {line}: duplicate {} already has an outcome",
+                    place + 1
+                )
+            }
+            Ok(place) => {
+                given[place] = Some(settled);
+                continue;
+            }
+        };
+        faults.push(fault);
+        faults.extend(settled.err().unwrap_or_default());
     }
 
     let mut found = Vec::with_capacity(noted.len());
-    for (index, (noted, row)) in noted.into_iter().zip(given).enumerate() {
+    for (index, (noted, settled)) in noted.into_iter().zip(given).enumerate() {
         let n = index + 1;
-        let settled = match row {
-            None => Err(format!("duplicate {n} has no outcome")),
-            Some((line, row)) => settle(*line, row, tasks).map_err(|err| err.to_string()),
-        };
-        let noted = noted.map_err(|fault| format!("duplicate {n} in the note: {fault}"));
+        let settled = settled.unwrap_or_else(|| Err(vec![format!("duplicate {n} has no outcome")]));
         match (noted, settled) {
             (Ok(noted), Ok(settled)) => found.push(joined(noted, settled)),
-            (noted, settled) => faults.extend(noted.err().into_iter().chain(settled.err())),
+            (noted, settled) => {
+                let in_note = noted.err().unwrap_or_default();
+                faults.extend(
+                    in_note
+                        .iter()
+                        .map(|fault| format!("duplicate {n} in the note: {fault}")),
+                );
+                faults.extend(settled.err().unwrap_or_default());
+            }
         }
     }
     if faults.is_empty() {
@@ -250,57 +325,78 @@ fn place_of(line: usize, row: &Row, count: usize) -> Result<usize> {
         })
 }
 
-fn settle(line: usize, row: &Row, tasks: &Store) -> Result<Settled> {
-    check_keys(row, &OUTCOME_KEYS, &format!("line {line}"))?;
+/// What a row says became of its duplicate, or everything wrong with the row
+/// but its place.
+fn settle(line: usize, row: &Row, tasks: &Store) -> Result<Settled, Vec<String>> {
+    let mut faults = Vec::new();
+    // One key at a time, since `check_keys` names one.
+    for (key, value) in row {
+        let alone = Row::from_iter([(key.clone(), value.clone())]);
+        kept(
+            &mut faults,
+            check_keys(&alone, &OUTCOME_KEYS, &format!("line {line}")),
+        );
+    }
     let text = |key: &str| -> Result<String> {
         Ok(row_string(line, key, row.get(key))?
             .map(|text| text.trim().to_string())
             .unwrap_or_default())
     };
-    let word = text("outcome")?;
-    let outcome = DuplicateOutcome::parse(&word).ok_or_else(|| {
-        row_err(
-            line,
-            format!(
-                "`outcome` is `{word}` — expected one of {}",
-                DuplicateOutcome::VOCABULARY.join(", ")
-            ),
-        )
-    })?;
-    let settled = Settled {
-        outcome,
-        tasks: row_ids(line, "tasks", row.get("tasks"))?.unwrap_or_default(),
-        item: text("item")?,
-        why: text("why")?,
-    };
+    let outcome = text("outcome").and_then(|word| {
+        DuplicateOutcome::parse(&word).ok_or_else(|| {
+            row_err(
+                line,
+                format!(
+                    "`outcome` is `{word}` — expected one of {}",
+                    DuplicateOutcome::VOCABULARY.join(", ")
+                ),
+            )
+        })
+    });
+    let outcome = kept(&mut faults, outcome);
+    let ids =
+        kept(&mut faults, row_ids(line, "tasks", row.get("tasks"))).map(Option::unwrap_or_default);
+    let item = kept(&mut faults, text("item"));
+    let why = kept(&mut faults, text("why"));
+
+    let blank = |text: &Option<String>| text.as_ref().is_some_and(String::is_empty);
     let missing = match outcome {
-        DuplicateOutcome::Fixed if settled.tasks.is_empty() => {
+        Some(DuplicateOutcome::Fixed) if ids.as_ref().is_some_and(Vec::is_empty) => {
             Some("`tasks`, the tasks that fix it")
         }
-        DuplicateOutcome::Deferred if settled.item.is_empty() => {
+        Some(DuplicateOutcome::Deferred) if blank(&item) => {
             Some("`item`, the backlog item that holds it")
         }
-        DuplicateOutcome::Dropped | DuplicateOutcome::Left if settled.why.is_empty() => {
-            Some("`why`")
-        }
+        Some(DuplicateOutcome::Dropped | DuplicateOutcome::Left) if blank(&why) => Some("`why`"),
         _ => None,
     };
-    if let Some(missing) = missing {
-        return Err(row_err(line, format!("`{word}` needs {missing}")));
+    if let Some((outcome, missing)) = outcome.zip(missing) {
+        faults.push(format!(
+            "line {line}: `{}` needs {missing}",
+            outcome.as_str()
+        ));
     }
-    let unknown: Vec<String> = settled
-        .tasks
+    let unknown: Vec<String> = ids
         .iter()
+        .flatten()
         .filter(|id| !tasks.items.iter().any(|row| row.id == **id))
         .map(u32::to_string)
         .collect();
     if !unknown.is_empty() {
-        return Err(row_err(
-            line,
-            format!("the task store has no task {}", unknown.join(", ")),
+        faults.push(format!(
+            "line {line}: the task store has no task {}",
+            unknown.join(", ")
         ));
     }
-    Ok(settled)
+    match (outcome, ids, item, why) {
+        (Some(outcome), Some(tasks), Some(item), Some(why)) if faults.is_empty() => Ok(Settled {
+            outcome,
+            tasks,
+            item,
+            why,
+        }),
+        _ => Err(faults),
+    }
 }
 
 fn joined(noted: Noted, settled: Settled) -> Duplicate {

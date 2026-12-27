@@ -1,6 +1,6 @@
 //! The worker view's `## What you can use` section: what the tasks this one
 //! waited on built, what finished rows beside it own and provide, and the
-//! project's recorded owners near its files.
+//! project's recorded owners, those nearest its files first.
 //!
 //! A task's run note is read from disk first, since `plan run notes` records
 //! an attempt only after the launch that wrote the note has ended. A note that
@@ -126,7 +126,7 @@ fn owner_lines(row: &TaskRow) -> Vec<String> {
         return Vec::new();
     };
     let entries = concern_owners::load(&root).unwrap_or_default();
-    let near = concern_owners::near(&root, &entries, &row.files);
+    let near = concern_owners::near(&entries, &row.files);
     let mut lines: Vec<String> = near
         .iter()
         .take(MOST_OWNERS)

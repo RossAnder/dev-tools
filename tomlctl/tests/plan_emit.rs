@@ -2451,57 +2451,81 @@ fn reproduce_units_since_launch_filters() {
         .join("flows")
         .join(TASKS_SLUG)
         .join("plan.toml");
-    let run = |tasks: &str| {
+    let run = |step: &str, hour: u32, extra: &str| {
         format!(
-            "[[run]]\nstep = \"implement:{MILESTONE}\"\nrun_id = \"\"\n\
-             started = 2026-11-10T00:00:00Z\nfinished = 2026-11-10T01:00:00Z\n\
-             skip_reason = \"\"\n{tasks}\n"
+            "[[run]]\nstep = \"{step}:{MILESTONE}\"\nrun_id = \"\"\n\
+             started = 2026-11-10T{hour:02}:00:00Z\nfinished = 2026-11-10T{hour:02}:30:00Z\n\
+             skip_reason = \"\"\n{extra}\n"
         )
     };
     let skipped = format!(
         "[[run]]\nstep = \"implement:{MILESTONE}\"\nrun_id = \"\"\n\
-         started = 2026-11-10T02:00:00Z\nfinished = \"\"\nskip_reason = \"nothing to run\"\n"
+         started = 2026-11-10T09:00:00Z\nfinished = \"\"\nskip_reason = \"nothing to run\"\n"
     );
-    fs::write(
-        &plan,
-        format!(
-            "schema_version = 2\n\n{}\n{}\n{skipped}",
-            run("tasks = [1, 2, 3]"),
-            run("tasks = [5]")
-        ),
-    )
-    .unwrap();
+    let kept = |runs: &[String]| -> Vec<String> {
+        fs::write(
+            &plan,
+            format!("schema_version = 2\n\n{}\n{skipped}", runs.join("\n")),
+        )
+        .unwrap();
+        launches(&root, &["--since-launch"])
+            .iter()
+            .flat_map(unit_findings)
+            .map(|(task, _)| task)
+            .collect()
+    };
+    let first = run("implement", 0, "tasks = [1, 2, 3]");
+    let checked = run("reproduce", 1, "outcome = \"ok\"");
 
-    let tasks: Vec<String> = launches(&root, &["--since-launch"])
-        .iter()
-        .flat_map(unit_findings)
-        .map(|(task, _)| task)
-        .collect();
     assert_eq!(
-        tasks,
+        kept(&[
+            first.clone(),
+            checked.clone(),
+            run("implement", 2, "tasks = [5]"),
+        ]),
         ["row-2", "row-3", "row-4"],
-        "row 1 is gone and untouched; row 2 still reproduces, row 3 has no verdict, and row 4 \
-         is gone but shares a file with a row the latest launch dispatched"
+        "row 1 is gone and untouched since the check; row 2 still reproduces, row 3 has no \
+         verdict, and row 4 is gone but shares a file with a row dispatched since"
     );
-
-    fs::write(
-        &plan,
-        format!("schema_version = 2\n\n{}", run("tasks = [1]")),
-    )
-    .unwrap();
-    let tasks: Vec<String> = launches(&root, &["--since-launch"])
-        .iter()
-        .flat_map(unit_findings)
-        .map(|(task, _)| task)
-        .collect();
-    assert_eq!(tasks, ["row-1", "row-2", "row-3"], "{tasks:?}");
-
-    fs::write(&plan, format!("schema_version = 2\n\n{}", run(""))).unwrap();
-    let tasks = launches(&root, &["--since-launch"])[0]["units"]
-        .as_array()
-        .unwrap()
-        .len();
-    assert_eq!(tasks, 4, "a run that stored no task ids rules no unit out");
+    assert_eq!(
+        kept(&[
+            first.clone(),
+            checked.clone(),
+            run("implement", 2, "tasks = [1, 5]"),
+            run("implement", 3, "tasks = [5]"),
+        ]),
+        ["row-1", "row-2", "row-3", "row-4"],
+        "a relaunch of row 5 alone does not hide row 1, sent by the launch before it"
+    );
+    assert_eq!(
+        kept(&[
+            first.clone(),
+            run(
+                "reproduce",
+                1,
+                "outcome = \"abandoned\"\nreason = \"session lost\"",
+            ),
+            run("implement", 2, "tasks = [5]"),
+        ]),
+        ["row-1", "row-2", "row-3", "row-4"],
+        "an abandoned check rules out no launch before it"
+    );
+    assert_eq!(
+        kept(&[run("implement", 0, "tasks = [1]")]),
+        ["row-1", "row-2", "row-3"],
+        "with no check, every launch counts"
+    );
+    assert_eq!(
+        kept(&[
+            first,
+            checked,
+            run("implement", 2, ""),
+            run("implement", 3, "tasks = [5]"),
+        ])
+        .len(),
+        4,
+        "a counted run that stored no task ids rules no unit out"
+    );
 }
 
 #[test]

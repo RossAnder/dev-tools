@@ -237,12 +237,7 @@ fn flow_scope(tasks: &Store, root: &Path, flow: &FlowPaths, milestone: &str) -> 
     let registry_paths =
         [sidecar_path(&registry), registry].map(|path| canonical_path(&path.to_string_lossy()));
     let dirs = [flow.store_dir.as_str(), flow.run_notes_dir.as_str()];
-    let refs: BTreeSet<&str> = tasks
-        .items
-        .iter()
-        .filter(|row| row.milestone == milestone)
-        .map(|row| row.r#ref.as_str())
-        .collect();
+    let refs = tasks.milestone_refs(milestone);
     let review_stores = tasks
         .finding_links
         .iter()

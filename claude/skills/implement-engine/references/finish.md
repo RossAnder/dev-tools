@@ -74,7 +74,7 @@ A backlog row a milestone task closes may now be complete; reconcile it before t
 tomlctl backlog reconcile --flow <slug> --apply
 ```
 
-When the milestone holds an apply row, reconcile its findings here too, by [apply-rows.md](apply-rows.md), section "Reconcile".
+When the milestone holds an apply row, reconcile its findings here too, by [apply-rows.md](apply-rows.md), section "Reconcile". When it holds a larger cleanup's tasks, as the head of [area-cleanup.md](area-cleanup.md) tells, resolve the review findings whose copies it folded, by that page's section 4, "After its commit".
 
 **What follows the reconciles.** Up to three things come before the flow-store commit, always in this order: the checkpoint offer, the final cleanup round, the close offer. Read first whether a checkpoint is open, which prints nothing when none is, and what this milestone's `support` is:
 
@@ -125,7 +125,7 @@ The verb never prints `docs/references/`, so add each reference file step 8 prom
 
 ### Stamping on re-entry
 
-**Trigger:** read [finish-reentry.md](finish-reentry.md), section "Stamping on re-entry", when a later invocation finds a milestone whose rows are all `done` with an empty `commit`: its run ended between the commit and the stamp, or before the gate. That section stamps it from `HEAD` when `HEAD` holds its work, and otherwise sends it back through the gate.
+**Trigger:** read [finish-reentry.md](finish-reentry.md), section "Stamping on re-entry", when a later invocation finds a milestone whose rows are all `done` with an empty `commit`: its run ended between the commit and the stamp, or before the gate. That section stamps it from `HEAD` when `HEAD` holds its work, and otherwise sends it back through the gate. After a stamp from `HEAD`, a milestone holding a larger cleanup's tasks also has its folded findings resolved, as step 10 says, before the flow-store commit.
 
 ### Remove the base tree
 
@@ -139,14 +139,14 @@ With no `--at` it removes the default tree, unlinking every link inside it befor
 
 ### Next
 
-Once this milestone is committed, take the first that applies:
+Once this milestone is committed, or dropped by [area-cleanup.md](area-cleanup.md), section 5 or 6, take the first that applies:
 
 1. **It belongs to an open checkpoint, or checkpoint.md's section 5 settled or ran it ahead of the pass**: return to the pass, [checkpoint.md](checkpoint.md), section 3.
 2. **The user accepted a checkpoint above**: run the pass. It comes back here when it finishes, for the cases below.
 3. **An offer above was put and not answered**: end the invocation.
-4. **`--milestone` was given**: end the invocation once the milestone it named has been run in it. When it has not, because a checkpoint accepted before the first pick ran first, go to run-milestone step 2 with the same `--milestone`.
+4. **`--milestone` was given**: end the invocation once the milestone it named has been run in it, or dropped. When it has not, because a checkpoint accepted before the first pick ran first, go to run-milestone step 2 with the same `--milestone`.
 5. **A final cleanup round is owed**: make it by [cleanup.md](cleanup.md), section 2, with a survey's tasks in the same milestone by [area-cleanup.md](area-cleanup.md), section 7, then go to run-milestone step 2, which picks it.
-6. **The schedule reports every milestone `done`, `empty` or `dropped`**: the flow's last has landed and the close offer ran, so end the invocation.
+6. **The schedule reports every milestone `done`, `empty` or `dropped`**: the flow's last has landed and the close offer ran, so end the invocation. After a drop neither the last round nor the close has been judged yet: first take items 3 and 4 of [run-milestone.md](run-milestone.md), section 1, "The stage", with the commit of the close it gives.
 7. **Otherwise** go to run-milestone step 2. Its schedule decides whether anything runs, so a parked row does not stop the engine by itself, and a question it raises is held for the debrief while another milestone can run ([run-milestone.md](run-milestone.md), "Parked milestones").
 
 Every end is with the report below. A milestone that was not committed ends the invocation the same way: the stop rule of [replan.md](replan.md), "Relaunch or stop", a gate the user left uncommitted after its last round, or one that timed out twice, and a visual pass that was unsound, failed its last pass, pass 3, without the user's acceptance, or could not run ([visual.md](visual.md)), and a finished look the user put off or that had no capture to show ([finished-look.md](finished-look.md)), reach here without a commit. A cleanup milestone never ends the invocation for a failed row, a failed gate or a gate that timed out twice: what stands in its way is taken out, by [area-cleanup.md](area-cleanup.md), section 6. A visual pass whose last pass, pass 3, the user accepted committed, and goes on like any committed milestone.
