@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-27
-last_id = 64
+last_id = 70
 
 [[owners]]
 id = "O1"
@@ -1137,7 +1137,7 @@ paths = [
     "tomlctl/src/review/cells/mod.rs",
     "tomlctl/src/review/survey.rs",
 ]
-source = "reuse-before-copy task read-why-a-task-was-added-in-one-place"
+source = ".claude/flows/reuse-before-copy/review.toml F107"
 added = 2026-12-27
 
 [[owners]]
@@ -1272,7 +1272,7 @@ paths = [
     "tomlctl/src/review/cells/mod.rs",
     "tomlctl/src/review/survey.rs",
 ]
-source = "reuse-before-copy task read-and-check-the-use-word-of-a-precedent"
+source = ".claude/flows/reuse-before-copy/review.toml F111"
 added = 2026-12-27
 
 [[owners]]
@@ -1453,4 +1453,67 @@ paths = [
     "claude/skills/tomlctl/references/plan-duplicates.md",
 ]
 source = "reuse-before-copy task say-once-what-a-class-of-copy-means-and-where-its-home-is"
+added = 2026-12-27
+
+[[owners]]
+id = "O65"
+concern = "what follows a survey that left no note"
+owner = "claude/skills/implement-engine/references/area-cleanup.md"
+paths = [
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+]
+source = "reuse-before-copy task say-the-same-thing-everywhere-about-a-survey-agent-that-returned-no-note"
+added = 2026-12-27
+
+[[owners]]
+id = "O66"
+concern = "what `plan next` prints"
+owner = "claude/skills/tomlctl/references/plan-next.md"
+paths = [
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "tomlctl/README.md",
+]
+source = "reuse-before-copy task describe-beside-of-plan-next-one-way"
+added = 2026-12-27
+
+[[owners]]
+id = "O67"
+concern = "canonical form of a repo-relative path"
+owner = "tomlctl/src/generated.rs"
+paths = ["tomlctl/src/plan/run_duplicates.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F105"
+added = 2026-12-27
+
+[[owners]]
+id = "O68"
+concern = "the refs of a milestone's rows"
+owner = "tomlctl/src/tasks/schema.rs"
+paths = [
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/gate/verdict.rs",
+    "tomlctl/src/plan/commit_paths.rs",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F110"
+added = 2026-12-27
+
+[[owners]]
+id = "O69"
+concern = "whether a cell concern is a lens, a probe or a check"
+owner = "tomlctl/src/review/catalogue.rs"
+paths = [
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/review/catalogue.rs",
+    "tomlctl/src/review/cells/append.rs",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F112"
+added = 2026-12-27
+
+[[owners]]
+id = "O70"
+concern = "which copies are worth a fix"
+owner = "claude/skills/implement-engine/references/shared-code.md"
+paths = ["claude/skills/implement-engine/references/duplicate-check.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F136"
 added = 2026-12-27

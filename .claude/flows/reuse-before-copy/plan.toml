@@ -1,4 +1,4 @@
-schema_version = 12
+schema_version = 13
 last_updated = 2026-12-27
 
 [binding]
@@ -262,20 +262,21 @@ because = "a Workflow script cannot read the machine, and a copied formula would
 
 [[decision]]
 id = "D12"
-decision = "Show every worker the project's recorded owners, one short line each: those touching its files first, then those whose owner sits under the same top-level folder as one of its files, at most forty, with a last line naming `tomlctl owners list` for the rest."
-why = "A task that writes a new file matches no recorded path, and nothing marks an entry as general; the whole list costs about 4,000 characters today."
-provenance = "agent-assumed"
+decision = "Show every worker the project's recorded owners, one short line each: those touching its files first, then the others, nearest first by how many leading folders their owner shares with one of its files, the newest first among equals, at most forty, with a last line naming `tomlctl owners list` for the rest."
+why = "A task that writes a new file matches no recorded path, and nothing marks an entry as general. The first form kept only owners under the same top-level folder, in the order recorded: glimpse tasks saw none, and with 39 owners under tomlctl/ the newest would soon have been cut. The user chose the new order at the review of 2026-12-28."
+provenance = "user-confirmed"
 door = "two-way"
 class = "cost"
 binds = [
     "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/concern_owners.rs",
     "10",
 ]
-evidence = "notes/worker-knowledge.md: 48 entries; views have a median of 9,400 bytes against an inline limit of 30,000"
-if_false = "the rule in tomlctl/src/plan/view/usable.rs changes"
+evidence = "review findings F144 and F150 of run U3; notes/worker-knowledge.md: views have a median of 9,400 bytes against an inline limit of 30,000"
+if_false = "the order in `near` of tomlctl/src/concern_owners.rs changes"
 revisit_if = "a project's list passes the forty lines on most tasks"
 check = ""
-surfaced = false
+surfaced = true
 vetoed = false
 
 [[decision.rejected]]
@@ -721,6 +722,106 @@ session = "44b95f61-793e-431f-ac4c-0ca429353c26"
 started = 2026-12-27T22:26:08Z
 finished = ""
 skip_reason = ""
+
+[[run]]
+step = "implement:apply-1"
+workflow = "implement-milestone"
+args_hash = "b857e53e2d85559bb373f52236b7be30873eb0cf56df5f3a1d550742ccfa2293"
+run_id = "wf_be0c95ae-f1b"
+session = "9eceafa8-a02f-498f-82c4-4ceeedf0f554"
+started = 2026-12-27T22:52:31Z
+finished = 2026-12-27T22:59:08Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+]
+digest_at = 2026-12-27T22:52:03Z
+
+[run.store_digest]
+changes = "48e5d7a597e40104"
+milestones = "4c82110d7ca22e3f"
+rest = "efcdf714e813665b"
+rows = "d9e3d14c30f0e849"
+specs = "e5b4f764fa66b1a6"
+
+[[run]]
+step = "reproduce:apply-1"
+workflow = "review-pipeline"
+args_hash = "606d9f736249379df948a91f64931d3c75ac0b3f1858858bb51d7fe8aa25cd03"
+run_id = "wf_07223f1f-bf5"
+session = "9eceafa8-a02f-498f-82c4-4ceeedf0f554"
+started = 2026-12-27T22:59:49Z
+finished = 2026-12-27T23:01:40Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "duplicates:apply-1"
+run_id = ""
+session = "9eceafa8-a02f-498f-82c4-4ceeedf0f554"
+started = 2026-12-27T22:59:49Z
+finished = 2026-12-27T23:04:16Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:apply-1"
+workflow = "implement-milestone"
+args_hash = "7507000ad227507552671c2477bd2d2eac5a188bfdd461a159765436897f42fe"
+run_id = "wf_61fa3114-15b"
+session = "9eceafa8-a02f-498f-82c4-4ceeedf0f554"
+started = 2026-12-27T23:04:24Z
+finished = 2026-12-27T23:04:53Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    59,
+    60,
+]
+digest_at = 2026-12-27T23:04:16Z
+
+[run.store_digest]
+changes = "33781fddec7da9d6"
+milestones = "4c82110d7ca22e3f"
+rest = "a4eca76d3bc55cc7"
+rows = "c9e9326ed328ad82"
+specs = "882c3eb54de094d2"
+
+[[run]]
+step = "reproduce:apply-1"
+workflow = "review-pipeline"
+args_hash = "6b915a925ed3056d711a9ab329d9844af8209dc35970513ab473aba14aaad3b6"
+run_id = "wf_4e77630d-aae"
+session = "9eceafa8-a02f-498f-82c4-4ceeedf0f554"
+started = 2026-12-27T23:05:03Z
+finished = 2026-12-27T23:06:12Z
+skip_reason = ""
+outcome = "ok"
 
 [[handover]]
 id = "H1"
@@ -2353,6 +2454,883 @@ found = "claude/skills/implement-engine/references/shared-code.md, Choosing the 
 did = "copied"
 why = "a finder reads the lens and never opens shared-code.md"
 
+[[attempt]]
+task = 34
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "precedent paths lose surrounding punctuation, and review schedule writes entries through the parser's module"
+block = "present"
+files_touched = [
+    "tomlctl/src/tasks/precedent.rs",
+    "tomlctl/src/review/schedule.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/schedule.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/precedent.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "tasks::precedent::entry"
+path = "tomlctl/src/tasks/precedent.rs"
+use = "write a precedent entry that parse reads back"
+changed = ""
+
+[[attempt.provides]]
+symbol = "tasks::precedent::parse"
+path = "tomlctl/src/tasks/precedent.rs"
+use = "read a precedent entry's use word, path and symbol"
+changed = "a quoted path ends at its closing backtick, and an unquoted one loses a leading ( and a trailing full stop, unmatched ) or 's"
+
+[[attempt.reuse]]
+need = "writing a precedent entry"
+found = "tomlctl/src/tasks/precedent.rs parse; tomlctl/src/review/schedule.rs precedent"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 35
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the cold reader judges a `call` entry against a needed task's promise"
+block = "present"
+files_touched = ["claude/agents/plan-cold-reader.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Unactionable, uncallable code"
+path = "claude/agents/plan-cold-reader.md"
+use = "how the cold reader judges a `call` precedent entry"
+changed = "code a needed task builds or changes is judged by that task's files and outcome, not the present tree"
+
+[[attempt]]
+task = 36
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "a question asked only to improve a helper no longer parks the task"
+block = "present"
+files_touched = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Looking first"
+path = "claude/agents/plan-worker-lite.md"
+use = "what a plan worker does when a question about improving a helper is unanswered or cannot be asked"
+changed = "such a question no longer parks the task; the worker writes the copy and records it as `copied` (same in plan-worker-deep.md)"
+
+[[attempt]]
+task = 37
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the path ruling now allows a change to a present user that the user approved"
+block = "present"
+files_touched = ["claude/skills/implement-engine/references/requests.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "not-run"
+
+[[attempt.provides]]
+symbol = "A path item"
+path = "claude/skills/implement-engine/references/requests.md"
+use = "how the orchestrator rules a worker's request for a file"
+changed = "a change that leaves a present user worse off is granted when a binding decision records the user allowed it, and the orchestrator reads those decisions before ruling"
+
+[[attempt]]
+task = 38
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "elaboration now names all three precedent warnings to settle"
+block = "present"
+files_touched = ["claude/skills/plan-engine/references/elaborate.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 39
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the `plan/spec-no-precedent` guidance now names `call` with `extend` and `follow`"
+block = "present"
+files_touched = ["claude/skills/plan-engine/references/prove.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 40
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the plan reference now points at the open-run rule in SKILL.md instead of listing the runs itself"
+block = "present"
+files_touched = ["claude/skills/plan-engine/references/open-and-challenge.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.reuse]]
+need = "the list of runs that belong to /implement"
+found = "claude/skills/plan-engine/SKILL.md, the open-run rule"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 41
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the `plan_spec_no_precedent` row now links the check-class table in plan-check.md"
+block = "present"
+files_touched = ["claude/skills/tomlctl/references/capabilities.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 42
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the fix time, the stored folder and the refusals of `plan run duplicates` are corrected, and the three missing tests are in place"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+]
+
+[[attempt.deviations]]
+what = "a row whose `n` is missing, out of range or already answered is also checked for its other faults, and every unknown key is named, not only the first"
+why = "the promise is every fault in one refusal, and either would still have cost a second round"
+means = "gather the faults of the listed checks in `noted` and `settle` only"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/plan"
+summary = "`check_keys`, the refusal of an unknown key in a JSON row, is written four times: tomlctl/src/plan/run_look.rs:316, tomlctl/src/plan/request.rs:421, tomlctl/src/plan/records.rs:90 and tomlctl/src/plan/gate/record.rs:1512"
+why = "the same message and rule are kept in step by hand, and each names only the first unknown key"
+proposal = "keep one version, which returns every unknown key, and move the four callers to it"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/references/plan-duplicates.md"
+summary = "the `--folder` row of `plan run duplicates` does not say that an absolute path or one with a `..` segment is refused, nor that the repository root is stored as `.`"
+why = "the page is the flag's reference"
+proposal = "add both to the Meaning cell of that row"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/duplicates.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_duplicates.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_duplicates.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.reuse]]
+need = "one stored form for the spellings of a folder"
+found = "tomlctl/src/generated.rs canonical_path"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "refuse an absolute or `..` path"
+found = "tomlctl/src/plan/claims.rs escapes"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "name every unknown key of a row and of a note entry"
+found = "tomlctl/src/plan/run_look.rs check_keys and tomlctl/src/plan/run_note.rs strings"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "keep a read value or collect its fault"
+found = ""
+did = "new"
+why = ""
+
+[[attempt]]
+task = 43
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "an unreadable gate round keeps the reproduce check owed, `settle` lists the owed duplicate check, one query for a milestone's refs, and three wording fixes in the engine pages"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/origin.rs",
+    "tomlctl/tests/plan_next.rs",
+    "tomlctl/src/plan/gate/verdict.rs",
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/tomlctl/references/plan-next.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/commit_paths.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/gate/verdict.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/origin.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Store::milestone_refs"
+path = "tomlctl/src/tasks/schema.rs"
+use = "the refs of the rows of one milestone"
+changed = ""
+
+[[attempt.provides]]
+symbol = "Origin::GateStopped"
+path = "tomlctl/src/plan/origin.rs"
+use = "a row added because a gate was stopped on purpose"
+changed = "Origin::Gate(None) now only means a gate fix round whose number cannot be read; it no longer covers a stopped gate"
+
+[[attempt.reuse]]
+need = "the refs of a milestone's rows"
+found = "four identical queries in next.rs, gate/verdict.rs and commit_paths.rs, no helper"
+did = "new"
+why = ""
+
+[[attempt.reuse]]
+need = "tell a stopped gate from an unreadable gate round"
+found = "tomlctl/src/plan/origin.rs Origin"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "which copies are worth having once"
+found = "claude/skills/implement-engine/references/shared-code.md, Which copies are worth a fix"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 44
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "one `is_lens_concern` in the catalogue replaces three tests of whether a cell concern is a lens"
+block = "present"
+files_touched = [
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/review/catalogue.rs",
+    "tomlctl/src/review/cells/append.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/bounds.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/catalogue.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/cells/append.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "review::catalogue::is_lens_concern"
+path = "tomlctl/src/review/catalogue.rs"
+use = "whether a cell concern names a lens rather than a probe or a check"
+changed = ""
+
+[[attempt.reuse]]
+need = "whether a cell concern is a lens, a probe or a check"
+found = "tomlctl/src/review/catalogue.rs bind_cell, an inline prefix test"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 45
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the doc of `RunNote.reason` now says entries are dropped, not only checks"
+block = "present"
+files_touched = ["tomlctl/src/plan/run_note.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_note.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 46
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "added a siblings test that asserts the second started task is told the running task's files"
+block = "present"
+files_touched = ["claude/workflows/tests/harness.test.mjs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.reuse]]
+need = "collect the siblings line of each dispatched worker"
+found = "claude/workflows/tests/harness.test.mjs siblingsOf"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 47
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the duplicates round-trip fixture now fills `item` and `why`"
+block = "present"
+files_touched = ["tomlctl/src/plan/schema_duplicates.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/schema_duplicates.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 48
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the provides/reuse test compares whole entries and rereads the store after another write"
+block = "present"
+files_touched = ["tomlctl/tests/plan_run_records.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_run_records.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.reuse]]
+need = "rewrite the plan store after the notes are recorded"
+found = "tomlctl plan run skip"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 49
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the worker view lists every recorded owner nearest first, and a test holds a need of the same milestone to one listing"
+block = "present"
+files_touched = [
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "claude/skills/tomlctl/references/owners.md",
+    "claude/skills/tomlctl/references/plan.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/concern_owners.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/view/usable.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_view.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "concern_owners::near"
+path = "tomlctl/src/concern_owners.rs"
+use = "the recorded owners a set of files does not touch, nearest first"
+changed = "takes no root, leaves no far owner out, and orders by shared leading folders, then newest first"
+
+[[attempt.reuse]]
+need = "count the leading folders two paths share"
+found = ""
+did = "new"
+why = ""
+
+[[attempt.reuse]]
+need = "compare paths with letter case folded"
+found = "tomlctl/src/generated.rs path_key"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 50
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "a test pins the precedent entries and constraint of a row folded from several owned findings"
+block = "present"
+files_touched = ["tomlctl/tests/review_schedule.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/review_schedule.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.reuse]]
+need = "schedule owned findings and read the minted spec"
+found = "tomlctl/tests/review_schedule.rs owned_bug_spec, bug, scheduled_ref, spec, strings"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 51
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "`--since-launch` now counts every implement run since the latest finished reproduce run started"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/plan.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/emit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_emit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.reuse]]
+need = "turn a run's stored start into a comparable time"
+found = "tomlctl/src/time.rs instant"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "which reproduce runs of a milestone count as having checked it, and when the latest started"
+found = "tomlctl/src/plan/next.rs reproduce_ran_since"
+did = "copied"
+why = "it is private and answers only whether one ran after a given time; sharing the filter means editing next.rs, which the task's constraints rule out"
+
+[[attempt]]
+task = 52
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the close no longer promises a folder survey on a closed flow"
+block = "present"
+files_touched = ["claude/skills/review-engine/references/triage-and-close.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 53
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the duplication lens now says where the other copies go on a defect"
+block = "present"
+files_touched = ["claude/skills/review-lenses/lenses/duplication.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt]]
+task = 54
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the intro sentence of the plan probes reference has its `and` back"
+block = "present"
+files_touched = ["claude/skills/tomlctl/references/plan-probes.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "not-run"
+
+[[attempt]]
+task = 55
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the ten gaps in the larger cleanup and the cleanup round are closed in the four engine pages"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/area-cleanup.md",
+    "claude/skills/implement-engine/references/cleanup.md",
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+]
+
+[[attempt.deviations]]
+what = "finish.md, Next, case 6 also says what follows a drop at the end of the flow: the last round and the close offer, by run-milestone.md section 1; case 4 counts a named milestone that was dropped as run"
+why = "a dropped milestone never passes finish.md's step 10, so with the finding's edit alone the flow's last milestone would end the invocation with no round judged and no close offered"
+means = "change only the opening sentence of Next"
+
+[[attempt.deviations]]
+what = "the re-entry paragraph of section 6 also removes a row whose item already reads open before it runs the gate"
+why = "with the row removed last, a session can end between two removals of one pass, and the newest removal alone would then say only the gate is owed"
+means = "swap steps 3 and 4 only"
+
+[[attempt.deviations]]
+what = "the stub Stamping on re-entry in finish.md also sends a larger cleanup's milestone to resolve its folded findings"
+why = "a milestone stamped by a later session passes by step 10's sentence, and its findings would stay open"
+means = "add the pointer in step 10 only"
+
+[[attempt.deviations]]
+what = "section 7 makes an owed flow-store commit before it ends the invocation for another session's survey"
+why = "section 7 is also entered from finish.md step 10, before that commit, which ending there would skip"
+means = "end the invocation with the report"
+
+[[attempt.tangential]]
+kind = "defect"
+area = "claude/skills/implement-engine/references/area-cleanup.md"
+summary = "section 5 drops an unstarted cleanup milestone before its items are returned, so a session that ends between the two leaves them promoted with no task"
+why = "the items are claimed by a flow that will not do them; returning them first would risk the next session starting the cleanup the user stopped"
+proposal = "have `plan milestone drop` print the items its rows closed, or reopen them itself"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "After its commit"
+path = "claude/skills/implement-engine/references/area-cleanup.md"
+use = "resolve the open duplication findings whose copies a larger cleanup folded"
+changed = "a larger cleanup's commit now resolves those findings before the flow-store commit"
+
+[[attempt.provides]]
+symbol = "6. Taking a task out"
+path = "claude/skills/implement-engine/references/area-cleanup.md"
+use = "take a row out of a cleanup milestone"
+changed = "the item is returned and the source recorded in step 3, and the row is removed in step 4; a saved patch is never written over"
+
+[[attempt.reuse]]
+need = "what follows once a cleanup milestone is dropped"
+found = "claude/skills/implement-engine/references/finish.md Next"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "the last round and the close offer when no milestone commit follows"
+found = "claude/skills/implement-engine/references/run-milestone.md section 1, The stage, items 3 and 4"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 56
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "the milestone report now reads attempts by milestone, so runs from an earlier session are included"
+block = "present"
+files_touched = ["claude/skills/implement-engine/references/report.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "The needs_human report"
+path = "claude/skills/implement-engine/references/report.md"
+use = "gather the deviations and provides entries the report names"
+changed = "attempts are read per milestone committed or launched, not per run_id of this invocation, and a task's newest attempt is used"
+
+[[attempt]]
+task = 57
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "a --copies run now reports prose copies only when the two tell a reader different things"
+block = "present"
+files_touched = ["claude/skills/review-engine/references/compose.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Copies-only runs"
+path = "claude/skills/review-engine/references/compose.md"
+use = "how a copies-only review run is composed"
+changed = "prose copies that agree are no longer asked for, in the first wave or in a follow-up cell"
+
+[[attempt]]
+task = 58
+run_id = "wf_be0c95ae-f1b"
+milestone = "apply-1"
+status = "done"
+summary = "a repeat refreshes its target's line only when both findings name the same file"
+block = "present"
+files_touched = [
+    "tomlctl/src/review/resolve.rs",
+    "tomlctl/tests/review_resolve.rs",
+    "claude/skills/tomlctl/references/review.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/resolve.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/review_resolve.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=review_resolve::a_repeat_in_another_file_keeps_the_targets_line)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_resolve::/)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "apply in review::resolve"
+path = "tomlctl/src/review/resolve.rs"
+use = "apply a resolve outcome to a finding and its target"
+changed = "a repeat from another file leaves the target's line as it was; evidence is still refreshed"
+
+[[attempt]]
+task = 59
+run_id = "wf_61fa3114-15b"
+milestone = "apply-1"
+status = "done"
+summary = "`An open survey` now leaves a survey whose agent returned without a whole note open for the next pick"
+block = "present"
+files_touched = ["claude/skills/implement-engine/references/reentry.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -qE 'this session.s agent (has )?returned' claude/skills/implement-engine/references/reentry.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "An open survey"
+path = "claude/skills/implement-engine/references/reentry.md"
+use = "settle an open survey run at re-entry"
+changed = "a survey whose agent returned in this session without a whole note stays open for the next pick; only one another session started an hour ago or longer is abandoned"
+
+[[attempt.reuse]]
+need = "what follows a survey that left no whole note"
+found = "claude/skills/implement-engine/references/area-cleanup.md section 2"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 60
+run_id = "wf_61fa3114-15b"
+milestone = "apply-1"
+status = "done"
+summary = "the three older lines now describe `beside` as plan-next.md does"
+block = "present"
+files_touched = [
+    "tomlctl/README.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """! grep -nF 'the checks that can run at once with `step`' tomlctl/README.md && ! grep -nF 'where the check runs at once with the reproduce check' claude/skills/implement-engine/references/duplicate-check.md && ! grep -nF "in the same turn as the reproduce check's first launch when" claude/skills/implement-engine/SKILL.md"""
+result = "pass"
+
+[[attempt.reuse]]
+need = "describe what `beside` of `plan next` lists"
+found = "claude/skills/tomlctl/references/plan-next.md, the `beside` row"
+did = "followed"
+why = ""
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -3496,6 +4474,173 @@ failed_ids = []
 log = ""
 source = "accept:26:1"
 
+[[gate_round]]
+milestone = "apply-1"
+round = 0
+seq = 1
+at = 2026-12-27T23:13:59Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/commit_paths.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/gate/verdict.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/origin.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 56 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 11
+summary = "Summary [  11.402s] 4173 tests run: 4173 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 26
+summary = "Summary [   0.891s] 798 tests run: 798 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-1 --slug reuse-before-copy --expect gone"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 402
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[report]]
 at = 2026-12-27T22:26:22Z
 milestone = "B"
@@ -3536,3 +4681,106 @@ task = 26
 text = "H2 from task 26 (restart): Start a new Claude Code session before milestone C is surveyed, planned in detail or run. — when: After milestone B's commit, before any work on milestone C.; done when: The survey for milestone C runs in a session started after that commit."
 path = ""
 needs_person = true
+
+[[duplicates]]
+milestone = "apply-1"
+source = "check"
+folder = ""
+note = "docs/flows/reuse-before-copy/notes/run/duplicates-apply-1.md"
+at = 2026-12-27T23:04:16Z
+
+[[duplicates.found]]
+what = "Which reproduce runs of a milestone count as having checked it: the step name, finished and not abandoned, read by their start time"
+copies = [
+    "tomlctl/src/plan/emit.rs:1058",
+    "tomlctl/src/plan/next.rs:514",
+]
+home = "tomlctl/src/plan/checkpoint.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "deferred"
+tasks = []
+item = "B-b5f6b042"
+why = ""
+
+[[duplicates.found]]
+what = "The run step name that launches a milestone's tasks, spelled by hand where implement_step builds it"
+copies = [
+    "tomlctl/src/plan/emit.rs:1057",
+    "tomlctl/src/plan/checkpoint.rs:188",
+]
+home = "tomlctl/src/plan/checkpoint.rs"
+class = "passed-over"
+shipped = true
+older = true
+outcome = "deferred"
+tasks = []
+item = "B-54ed4e14"
+why = ""
+
+[[duplicates.found]]
+what = "What to do when this session's survey agent returned without a whole note: one more dispatch under the same run, or abandon the run"
+copies = [
+    "claude/skills/implement-engine/references/area-cleanup.md:45",
+    "claude/skills/implement-engine/references/area-cleanup.md:257",
+    "claude/skills/implement-engine/references/run-milestone.md:75",
+    "claude/skills/implement-engine/references/reentry.md:70",
+]
+home = "claude/skills/implement-engine/references/area-cleanup.md"
+class = "differs"
+shipped = false
+older = true
+outcome = "fixed"
+tasks = [59]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "What `beside` of `plan next` means and with which steps it is listed"
+copies = [
+    "claude/skills/tomlctl/references/plan-next.md:38",
+    "tomlctl/README.md:610",
+    "claude/skills/implement-engine/references/duplicate-check.md:5",
+    "claude/skills/implement-engine/SKILL.md:63",
+]
+home = "claude/skills/tomlctl/references/plan-next.md"
+class = "differs"
+shipped = false
+older = true
+outcome = "fixed"
+tasks = [60]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "Which launches `reproduce-units --since-launch` counts"
+copies = [
+    "claude/skills/tomlctl/references/plan-engine.md:352",
+    "claude/skills/tomlctl/references/plan-store.md:326",
+    "claude/skills/implement-engine/references/apply-rows.md:79",
+    "tomlctl/src/cli/types/plan.rs:1672",
+]
+home = "claude/skills/tomlctl/references/plan-engine.md"
+class = "other"
+shipped = false
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the four texts agree, and each reader needs the rule where it stands: the flag's help, its reference, the stored key and the engine's step"
+
+[[duplicates.found]]
+what = "Which recorded owners a worker's view shows, how many and in what order"
+copies = [
+    "claude/skills/tomlctl/references/owners.md:119",
+    "claude/skills/tomlctl/references/plan.md:365",
+]
+home = "claude/skills/tomlctl/references/owners.md"
+class = "other"
+shipped = false
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the two pages agree, and the shorter one links to the fuller"

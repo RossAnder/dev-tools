@@ -22022,10 +22022,10 @@ kind = "defect"
 summary = "review resolve gives a finding the line of its duplicate even when the two name different files"
 area = "tomlctl/src/review"
 tags = ["review-resolve"]
-status = "open"
+status = "resolved"
 created = 2026-12-23T23:59:18Z
-last_seen = 2026-12-23T23:59:18Z
-seen_count = 1
+last_seen = 2026-12-27T22:49:57Z
+seen_count = 2
 fingerprints = ["102039d088d0251c"]
 origin = "apply"
 problem = "Linking a duplicate with `review resolve --same-as DUP=TARGET` takes the Repeat arm of `apply`, which sets the target's `line` to the duplicate's without comparing their `file`. Seen in a Rust repo: a duplicate at line 809 of one file was linked to a cleanup at line 867 of another, so the target then said line 809 of its own file. `review anchor` failed, since `old` was not within 20 lines, and `plan emit launch-args` withheld the whole fix task that `review schedule` had made. Workaround: replace that anchor premise through an audited `tasks update` with a check that reads the code itself."
@@ -22034,6 +22034,13 @@ evidence = ["tomlctl/src/review/resolve.rs:507"]
 need = "ready"
 proposal = "In the Repeat arm, take the duplicate's line only when its `file` equals the target's, and add a test that links two findings in different files and expects the target's line unchanged."
 value = "A correct link between two confirmed findings otherwise stops the fix task of every finding that shares it, with a message that points at the code rather than at the link."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks a-repeat-found-in-another-file-no-longer-moves-the-line-of-the-finding-it-repeats)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["a-repeat-found-in-another-file-no-longer-moves-the-line-of-the-finding-it-repeats"]
+resolved_commits = ["6287b5fc8b2d89d269ca34c06813a5616cf0e7cd"]
 
 [[backlog]]
 id = "B-f06dca7f"
@@ -22661,3 +22668,121 @@ need = "ready"
 proposal = "Add `plan duplicates` with its digest form to JSON_FORMS in output.rs, and to the text-output paragraph of the output-options reference."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-681aafd2"
+kind = "direction"
+summary = "Run the duplicate check beside a milestone's first gate, so its wait costs nothing when it calls for no fix"
+area = "claude/skills/implement-engine"
+tags = ["duplicate-check"]
+status = "open"
+created = 2026-12-27T22:48:40Z
+last_seen = 2026-12-27T22:48:40Z
+seen_count = 1
+fingerprints = ["681aafd23c77e8d7"]
+origin = "review"
+flow = "reuse-before-copy"
+problem = "The check and its fixes should take under 15% of the time to a milestone's first gate. The flow reuse-before-copy cuts the fixes, but the check itself is still one agent that everything waits for. A check takes 2 to 7 minutes whatever the milestone's size: 6.6% of the time over the 31 checks evaluated, but 14 to 17% on milestones of 12 to 32 minutes. In that flow's own two milestones, run by the old steps, the check alone took about 15% and 21%."
+base_sha = "c9dfb60ac2b6e4da30396714e80463e24ef2453a"
+evidence = ["claude/skills/implement-engine/references/duplicate-check.md:3"]
+related = ["B-c3b389d3"]
+need = "waiting"
+waits_on = "three feature milestones run under the rules of reuse-before-copy, the same wait as B-c3b389d3"
+proposal = "Dispatch the check beside the milestone's first gate, or once only the last tasks are still running, and hold the commit for its note. It edits nothing, so it can share the wait, as it already does beside the reproduce check. It needs a change to `duplicates_owed` in tomlctl/src/plan/next.rs, to the order in drain.md and gate.md, and a rule for a fix row that lands after a passed gate."
+value = "Short milestones lose no time to a check that finds nothing worth a fix. The price is that a copy worth a fix then costs a second gate run."
+settled_by = "On three feature milestones: how often the check calls for a fix before the gate, and what its wait and a second gate each cost there. The user chose on 2026-12-28 to judge this together with B-c3b389d3."
+
+[[backlog]]
+id = "B-b5f6b042"
+kind = "debt"
+summary = "Which reproduce runs of a milestone count as having checked it is worked out in both plan/emit.rs and plan/next.rs"
+area = "tomlctl/src/plan"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-27T23:04:08Z
+last_seen = 2026-12-27T23:04:08Z
+seen_count = 1
+fingerprints = ["b5f6b04264510a16"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`dispatched_files` in emit.rs and `reproduce_ran_since` in next.rs each pick the runs of step `reproduce:<milestone>` that finished, with any outcome, and read when they started. emit.rs takes the latest start; next.rs asks whether one started after a given time, which is the same as the latest being later. A change to which runs count would reach one of them."
+base_sha = "5b7f356a12382cdcdc1847c30671a73a45c3d1b9"
+evidence = [
+    "tomlctl/src/plan/emit.rs:1059",
+    "tomlctl/src/plan/next.rs:514",
+]
+related = ["B-54ed4e14"]
+need = "ready"
+proposal = "Add to tomlctl/src/plan/checkpoint.rs, beside `first_launch`, a function returning the latest start of a milestone's finished reproduce runs as an optional time. Call it in `dispatched_files`, and in next.rs compare its result with the given time in place of `reproduce_ran_since`. Keep next.rs's comment that an abandoned run never checked anything, on the new function."
+value = "The fix round after a reproduce check and the step `plan next` names rest on the same answer."
+
+[[backlog]]
+id = "B-eba58671"
+kind = "debt"
+summary = "The refusal of an unknown key in a JSON row, check_keys, is written four times under tomlctl/src/plan"
+area = "tomlctl/src/plan"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-27T23:04:08Z
+last_seen = 2026-12-27T23:04:08Z
+seen_count = 1
+fingerprints = ["eba58671eed14517"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "run_look.rs, request.rs and gate/record.rs hold the same body, and records.rs the same rule keyed on a line number. run_duplicates.rs and run_visual.rs already call run_look.rs's. Each names only the first unknown key. The same files repeat the `Row` alias and a small `refusal` helper too."
+base_sha = "5b7f356a12382cdcdc1847c30671a73a45c3d1b9"
+evidence = [
+    "tomlctl/src/plan/run_look.rs:316",
+    "tomlctl/src/plan/request.rs:421",
+    "tomlctl/src/plan/records.rs:90",
+    "tomlctl/src/plan/gate/record.rs:1512",
+]
+related = ["B-ac3da8ac"]
+need = "ready"
+proposal = "Give the reading of a JSON payload row one module under tomlctl/src/plan, holding the `Row` alias, the refusal and one `check_keys` that names every unknown key, and move the four to it."
+value = "One message for an unknown key, and one correction where a row holds two wrong ones."
+
+[[backlog]]
+id = "B-a4f723fa"
+kind = "debt"
+summary = "The --folder row of plan run duplicates does not say which folders are refused or how the repository root is stored"
+area = "claude/skills/tomlctl/references/plan-duplicates.md"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-27T23:04:08Z
+last_seen = 2026-12-27T23:04:08Z
+seen_count = 1
+fingerprints = ["a4f723fa9baade7e"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "The verb refuses an absolute path and one with a `..` segment, stores the spellings of one folder as one, and stores the repository root as `.`. The flag's row says only that it takes the repo-relative folder surveyed."
+base_sha = "5b7f356a12382cdcdc1847c30671a73a45c3d1b9"
+evidence = ["claude/skills/tomlctl/references/plan-duplicates.md:54"]
+need = "ready"
+proposal = "Add the three facts to the Meaning cell of the `--folder` row."
+
+[[backlog]]
+id = "B-3fa8644e"
+kind = "defect"
+summary = "Dropping an unstarted cleanup milestone before its backlog items are returned can leave them claimed with no task"
+area = "claude/skills/implement-engine/references/area-cleanup.md"
+tags = []
+status = "open"
+created = 2026-12-27T23:04:08Z
+last_seen = 2026-12-27T23:04:08Z
+seen_count = 1
+fingerprints = ["3fa8644e7ddb0fd4"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "Section 5 has the engine drop the milestone first and return its items after, so a session that ends between the two leaves them promoted to a flow that will not do them. The other order is no better: a session that ends after the items are returned would start the cleanup the user had just stopped."
+base_sha = "5b7f356a12382cdcdc1847c30671a73a45c3d1b9"
+evidence = [
+    "claude/skills/implement-engine/references/area-cleanup.md",
+    "tomlctl/src/plan/drop.rs",
+]
+need = "ready"
+proposal = "Have `tomlctl plan milestone drop` reopen the items its removed rows closed, in the same call, and drop that step from the page."
+value = "What a stopped cleanup was to fix is offered again instead of being lost from sight. `backlog reconcile` does list such an item as unlinked, so it can be found by hand."
