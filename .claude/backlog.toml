@@ -1,5 +1,5 @@
 schema_version = 2
-last_updated = 2026-12-24
+last_updated = 2026-12-27
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -12389,7 +12389,7 @@ kind = "debt"
 summary = "tomlctl plan reference sits at 593 lines against the 600-line skill reference ceiling"
 area = "claude/skills/tomlctl/references/plan.md"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-11-11T11:24:12Z
 last_seen = 2026-12-23T23:05:42Z
 seen_count = 2
@@ -12403,9 +12403,11 @@ problem = "The next plan verb or check-class row will push plan.md past skill_re
 base_sha = "a28f93dcdf1f95e21e6e3e361d65fca1707c472f"
 related = ["B-fca0c14f"]
 evidence = ["claude/skills/tomlctl/references/plan.md"]
-reopen_rationale = "The file is back at 597 lines on 2026-12-24, after flow ui-design-path added its surface classes, so the move that fixed this in November bought only one more flow. Reopened by the orchestrator, which was told to make its own judgements."
 need = "ready"
 proposal = "Move the check classes to a reference of their own, link it from plan.md and the tomlctl skill's list, and point the finding-class test at the new file. The classes are the part that grows with every flow, so moving them is what lasts."
+taken = 2026-12-27
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
 
 [[backlog]]
 id = "B-68a8161f"
@@ -21043,6 +21045,7 @@ need = "decision"
 proposal = "A sweep mode over a named subsystem that sizes cells by file count and runs the duplication, architecture, hygiene and test-pruning lenses. It is a new mode, so weigh it against the harness's own growth."
 value = "The only option that sees whole-codebase drift; the surveyed project's main backend seam and its web shared-core drift were both invisible to diff review."
 settled_by = "A trial sweep of one subsystem of a driven project: whether it finds the seams a manual survey found, at what agent cost."
+taken = 2026-12-27
 
 [[backlog]]
 id = "B-f129fae4"
@@ -21087,6 +21090,7 @@ evidence = ["claude/skills/implement-engine/references/cleanup.md:19"]
 need = "decision"
 proposal = "Let the round also take small duplication and hygiene findings on files the flow touched, under its own cap."
 value = "Gives the existing step real work without adding a new one."
+related = ["B-152f2d5c"]
 
 [[backlog]]
 id = "B-f6e21ceb"
@@ -21737,8 +21741,9 @@ area = "tomlctl/src/plan/view.rs"
 tags = [
     "duplicate-check",
     "owners",
+    "reuse",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-23T22:59:48Z
 last_seen = 2026-12-23T22:59:48Z
 seen_count = 1
@@ -21754,8 +21759,10 @@ evidence = [
 related = ["B-c86fc697"]
 need = "ready"
 proposal = "For a row that creates files, also print the owners whose module lies in the same crate or top-level folder, by concern and path alone. The whole record was 25 entries on 2026-12-24, so the list stays short."
-value = "A copy that is never written costs nothing, while one found later costs its share of a check, a fix task and a second round of worker checks."
+value = "A copy that is never written costs nothing, while one found later costs its share of a check, a fix task and a second round of worker checks. Across four repositories, 189 of 403 duplicates copied something that already existed, and in 97 of those the original was outside the files of the task that wrote the copy, where a match by the task's own paths does not reach unless the entry's recorded paths happen to cover them."
 settled_by = "Whether a later milestone that adds a module still rewrites a helper the owner record names."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
 
 [[backlog]]
 id = "B-78dd28da"
@@ -21765,11 +21772,12 @@ area = "tomlctl/src/plan/view.rs"
 tags = [
     "duplicate-check",
     "owners",
+    "reuse",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-23T22:59:48Z
-last_seen = 2026-12-23T22:59:48Z
-seen_count = 1
+last_seen = 2026-12-27T06:46:59Z
+seen_count = 2
 fingerprints = ["78dd28da1b658dd1"]
 origin = "implement"
 flow = "ui-design-path"
@@ -21785,29 +21793,40 @@ related = [
 ]
 need = "ready"
 proposal = "Have the worker view also list the `owns` notes of the milestone's done rows, marked as not committed yet. The notes are already in tasks.toml, so nothing new has to be stored."
-value = "Most duplicates the check finds are of this kind, so this is where fewer fix tasks can come from. It will not stop all of them, since a note names a module and not each function in it, and some copies were made inside one task."
+value = "Most duplicates the check finds are of this kind, so this is where fewer fix tasks can come from. It will not stop all of them, since a note names a module and not each function in it, and some copies were made inside one task. Across four repositories, 111 of 403 duplicates were in a task that waited on the one holding the original, 15 were between tasks running side by side, and 83 were inside one task. The owns notes cover the homes a plan foresaw; what a task built without a plan for it needs its run note to say so."
 settled_by = "The share of duplicates written within the milestone, before and after, over two or three milestones of similar size."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
 
 [[backlog]]
 id = "B-152f2d5c"
 kind = "debt"
 summary = "The duplicate check asks for one fix task per duplicate and gives no size below which a copy may stay"
 area = "claude/skills/implement-engine/references/duplicate-check.md"
-tags = ["duplicate-check"]
-status = "open"
+tags = [
+    "duplicate-check",
+    "reuse",
+]
+status = "promoted"
 created = 2026-12-23T22:59:48Z
-last_seen = 2026-12-23T22:59:48Z
-seen_count = 1
+last_seen = 2026-12-27T06:46:59Z
+seen_count = 2
 fingerprints = ["152f2d5cbca67c57"]
 origin = "implement"
 flow = "ui-design-path"
-problem = "The rule was written for a few duplicates. One milestone brought 19 over the same handful of files, where 19 tasks would have queued behind each other and compiled each time. The orchestrator put them into four tasks by the files they share, against the letter of the rule. The step also lets a duplicate be dropped only when the copies merely look alike, so a one-line fold and a test helper have to be fixed like a rule whose copies could give two different answers."
+problem = "The rule was written for a few duplicates. One milestone brought 19 over the same handful of files, where 19 tasks would have queued behind each other and compiled each time. The orchestrator put them into four tasks by the files they share, against the letter of the rule. The step also lets a duplicate be dropped only when the copies merely look alike, so a one-line fold and a test helper have to be fixed like a rule whose copies could give two different answers. An evaluation of 31 checks across four repositories (22 to 27 December 2026) shows the cost: of 403 duplicates, 75 were rated clearly worth fixing, 156 marginal and 172 not worth it, and 96 of those 172 were fixed all the same. Test set-up and prose made up 142 of the 403 and 4 of the 75. The longest fix rounds, 17 to 26 minutes, were mostly rows sharing files and so running one after another."
 base_sha = "e76676c6c434e8e1e703ffb10f2cc8859cd8fd09"
 evidence = ["claude/skills/implement-engine/references/duplicate-check.md"]
-related = ["B-26b4fd10"]
+related = [
+    "B-26b4fd10",
+    "B-95808fe7",
+]
 need = "ready"
-proposal = "Let one fix row take every duplicate that shares its files, with one grep for each. Have the note sort its findings into copies that can drift into different answers, rewrites of an existing helper, and small repeats, and let the orchestrator leave the last kind with a line in the report."
-value = "Fewer compiles and shorter fix rounds, with the effort going to the copies that can cause a fault."
+proposal = "Before the gate, mint a fix row only for a duplicate that passes one of three tests: the copies already differ, in what they do, in what a user reads, or because one is plainly the better version; a rule or a query in shipped code is written twice; or shipped code passes over an existing helper it could have called. Have the note name the test each finding passes, or none. Copies in tests and prose are left alone unless they differ. Put the others that still deserve a fix into backlog items for the cleanup round, one per group of files, and drop the rest with a count in the report. Where copies differ, the row keeps the better one, wherever it started. Let one fix row take every duplicate that shares its files, with one grep for each."
+value = "Fewer compiles and shorter fix rounds, with the effort going to the copies that can cause a fault. On the 403 rated duplicates these tests keep 55 of the 75 worth fixing and 14 of the 172 that are not. The tests were drawn from that same data, with a copy that is only the better version not yet counted as differing, so expect somewhat different figures on new milestones."
+settled_by = "The share of fix rows rated worth their task over the next two or three feature milestones."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
 
 [[backlog]]
 id = "B-e9511a9e"
@@ -21815,7 +21834,7 @@ kind = "debt"
 summary = "The duplicate check can name a home that a later milestone of the same plan is about to remove"
 area = "claude/skills/implement-engine/references/duplicate-check.md"
 tags = ["duplicate-check"]
-status = "open"
+status = "promoted"
 created = 2026-12-23T22:59:48Z
 last_seen = 2026-12-23T22:59:48Z
 seen_count = 1
@@ -21829,6 +21848,8 @@ related = ["B-26b4fd10"]
 need = "ready"
 proposal = "Before minting a fix row, list the pending rows of later milestones that hold its home, and choose another home when one of them removes or replaces the module. The listing is already needed to order those rows after the fix, so only the choice of home is new."
 value = "Avoids moving a helper twice, or building new code on code that is about to go."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
 
 [[backlog]]
 id = "B-eae13d71"
@@ -21839,20 +21860,22 @@ tags = [
     "duplicate-check",
     "measurement",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-23T22:59:48Z
-last_seen = 2026-12-23T22:59:48Z
-seen_count = 1
+last_seen = 2026-12-27T06:46:59Z
+seen_count = 2
 fingerprints = ["eae13d711729b484"]
 origin = "implement"
 flow = "ui-design-path"
-problem = "The run record of the step holds its times and an outcome of ok. The number found stands only in the note's prose, and what was dropped or left stands nowhere unless the report happens to say so. The first three live runs found 7, 7 and 19, which had to be gathered from two notes and a commit message."
+problem = "The run record of the step holds its times and an outcome of ok. The number found stands only in the note's prose, and what was dropped or left stands nowhere unless the report happens to say so. The first three live runs found 7, 7 and 19, which had to be gathered from two notes and a commit message. The evaluation of 27 December 2026 had to rebuild the figures for 31 runs by reading every note, the reason of every fix row and the run times, with four agents to sort the findings."
 base_sha = "e76676c6c434e8e1e703ffb10f2cc8859cd8fd09"
 evidence = ["claude/skills/implement-engine/references/duplicate-check.md"]
 related = ["B-26b4fd10"]
 need = "ready"
-proposal = "Let `plan run finish` take the counts found, fixed, dropped and left for a `duplicates:<id>` step, store them on the run, and print them with the time the step and its fix tasks took."
-value = "The step was added on the understanding that it would be judged after a few flows. With counts and times that judgement takes one query."
+proposal = "Let `plan run finish` take the counts found, fixed, deferred, dropped and left for a `duplicates:<id>` step, with how many passed each test for fixing before the gate, store them on the run, and print them with the time the step and its fix tasks took. Beside them, print how many duplication findings a later code review raised on the same milestone."
+value = "The step was added on the understanding that it would be judged after a few flows. With counts and times that judgement takes one query. The figures to compare against, over 31 checks: 18% of the time from a milestone's start to its first gate, 26 checks followed by a fix round, 116 fix rows, and 75 of 403 duplicates clearly worth fixing."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
 
 [[backlog]]
 id = "B-10cf453b"
@@ -21880,7 +21903,7 @@ kind = "debt"
 summary = "Base64 encoding is written twice in the workspace, in the plan page writer and in glimpse's clipboard code"
 area = "tomlctl/src/plan/page.rs"
 tags = ["cleanup"]
-status = "open"
+status = "promoted"
 created = 2026-12-23T23:05:42Z
 last_seen = 2026-12-23T23:05:42Z
 seen_count = 1
@@ -21896,6 +21919,9 @@ evidence = [
 need = "ready"
 proposal = "Export one from tomlctl's library, which glimpse already links, and drop glimpse's copy with its test."
 value = "One encoder and one test instead of two."
+taken = 2026-12-27
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
 
 [[backlog]]
 id = "B-a13f8795"
@@ -21903,7 +21929,7 @@ kind = "debt"
 summary = "The milestone drop verb holds its own copy of the milestone lookup and its not-found message"
 area = "tomlctl/src/plan/drop.rs"
 tags = ["cleanup"]
-status = "open"
+status = "promoted"
 created = 2026-12-23T23:05:42Z
 last_seen = 2026-12-23T23:05:42Z
 seen_count = 1
@@ -21919,6 +21945,9 @@ evidence = [
 need = "ready"
 proposal = "Call `milestone_index` from plan/milestone.rs in place of the `position` lookup."
 value = "The two refusals cannot drift apart."
+taken = 2026-12-27
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
 
 [[backlog]]
 id = "B-8951cf52"
@@ -22140,3 +22169,273 @@ evidence = [
 need = "ready"
 proposal = "Have elaborate.md run the scan of approve.md, step 2, over the paths its commit lists, and bring any hit to the user before the commit."
 value = "The commit goes to a repository that may be public."
+
+[[backlog]]
+id = "B-10e597c3"
+kind = "debt"
+summary = "Existing helpers and wording are treated as fixed, so a better version is written beside them and the old inferior copy stays"
+area = "claude/agents"
+tags = [
+    "duplicate-check",
+    "reuse",
+]
+status = "promoted"
+created = 2026-12-27T06:46:59Z
+last_seen = 2026-12-27T06:46:59Z
+seen_count = 1
+fingerprints = ["10e597c3f36fbbfb"]
+problem = "The rules send a worker to existing code to extend or follow, and none says it may improve that code. A worker that needs a little more than a helper gives, or words a message better, writes its own version and leaves the old one to its callers. The duplicate check then sides with the old one: its prompt calls code from before the change 'a home to point at, never a finding', it mints a fix row only 'with no behaviour changed', and its example row says 'Change no accepted or rejected input'. So the newer version is folded back into the weaker one, or both stay. In an evaluation of 31 duplicate checks across four repositories (22 to 27 December 2026), 189 of the 403 duplicates copied something that already existed, only 32 of those originals could be called as they stood. Another 78 were private but sat in the task's own files, so the worker could have widened them and wrote a copy instead. In 33 of the 403 the copies already differed."
+base_sha = "c22b7f47b59019b67466149b1f442633452c02d8"
+evidence = [
+    "claude/skills/implement-engine/references/duplicate-check.md:32",
+    "claude/skills/implement-engine/references/duplicate-check.md:56",
+    "claude/skills/plan-engine/references/write-and-prove.md:245",
+    "claude/agents/plan-worker-deep.md:39",
+    "claude/skills/review-lenses/lenses/duplication.md",
+]
+related = [
+    "B-152f2d5c",
+    "B-c86fc697",
+    "B-7d6c91ca",
+    "B-a1034a17",
+    "B-87ebb1f8",
+]
+need = "ready"
+proposal = "The user's wish, given on 2026-12-27: where existing code could have been reused, give licence to enhance it, so that no old, inferior copy of the same function or wording is left behind. Write that as one rule and have each place below point to it. The rule: when something existing nearly does what a task needs, improve it, move its callers to it, and leave one version, the better of the two wherever it started. Enhancing covers making it visible, adding a parameter, handling more cases, moving it to a shared module, and rewriting its text. Two limits: no existing caller is left worse off, with any change it sees recorded as a deviation, and nothing is generalised beyond what a present caller needs. The places: (1) the `precedent` and shared-capability rules in write-and-prove.md, so a plan can ask for the improvement; (2) step 7 of the shared procedure block in both plan-worker bodies; (3) duplicate-check.md, whose note should say which copy is better and why, whose fix row keeps that one even when it is the new one, and whose 'no behaviour changed' becomes 'no caller left worse off'; (4) the edit forms of the duplication lens, so that review fixes do the same."
+value = "One current version of each function and message. Without it, reuse means settling for the older version, and each later reader has to work out which copy is the good one."
+settled_by = "Whether later duplicate checks and reviews still report a newer version standing beside an older one of the same thing."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-7d6c91ca"
+kind = "debt"
+summary = "No worker is told to look for an existing helper before writing one, or that it may request the helper's file so it can call it"
+area = "claude/agents/plan-worker-deep.md"
+tags = [
+    "duplicate-check",
+    "reuse",
+]
+status = "promoted"
+created = 2026-12-27T06:46:59Z
+last_seen = 2026-12-27T06:46:59Z
+seen_count = 1
+fingerprints = ["7d6c91cac768b337"]
+problem = "The worker procedure has no step that searches for a helper, query, shared component or message before adding one. The request rule covers a path 'the work needs to edit, never one it only reads', which says nothing of a private helper that would be callable after a one-word change. The orchestrator's side has the same gap: it grants a path only when the task needs it to reach its outcome, and a task can always reach its outcome by copying. Run notes from three projects show six tasks that found the original, copied it because it was private or outside their files, and reported the move that would have avoided the copy as a tangential discovery. The duplicate check then found the same copies and minted that move as a fix task."
+base_sha = "c22b7f47b59019b67466149b1f442633452c02d8"
+evidence = [
+    "claude/agents/plan-worker-deep.md:39",
+    "claude/agents/plan-worker-deep.md:82",
+    "claude/skills/implement-engine/references/requests.md",
+]
+related = [
+    "B-5d5461d5",
+    "B-10e597c3",
+    "B-23006153",
+]
+need = "ready"
+proposal = "Add a step before the first edit, in the shared procedure block of both plan-worker bodies: for each helper, query, shared component or message the task is about to add, search the tree, the whole owner record and the files of the tasks it needs, and say in the note what was searched and found. When the original exists but cannot be called as it stands, put its file in the task's one request, with a `why` saying it will be widened and called. Say in requests.md that reuse is enough reason to grant such a path. A copy is written only when the request is denied, and is then recorded as a deviation naming both places."
+value = "A copy that is never written costs nothing, while one found later costs a share of a check, a fix task and another round of worker checks. Searching alone would not do it. Of 189 duplicates that copied something already there, 32 originals could be called as they stood, 76 were private and outside the task's files, and 78 were private inside them, so the request and the licence to widen matter as much as the search."
+settled_by = "Whether run notes still report a known original as a tangential discovery instead of requesting its file."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-23006153"
+kind = "debt"
+summary = "A worker is shown only the ids of the tasks it needs, not the functions those tasks added, so it writes them again"
+area = "tomlctl/src/plan/view.rs"
+tags = [
+    "duplicate-check",
+    "reuse",
+]
+status = "promoted"
+created = 2026-12-27T06:46:59Z
+last_seen = 2026-12-27T06:46:59Z
+seen_count = 1
+fingerprints = ["230061531840efe5"]
+problem = "The worker view prints `Needs` as a list of ids. What those tasks built is in their run notes as prose, which nothing tells the worker to read. A contract prints what it provides, but only what the plan foresaw. In an evaluation of 31 duplicate checks across four repositories (22 to 27 December 2026), 111 of the 403 duplicates were in a task that waited on the very task holding the original. Copies between tasks running side by side, which the check was written for, came to 15."
+base_sha = "c22b7f47b59019b67466149b1f442633452c02d8"
+evidence = [
+    "tomlctl/src/plan/view.rs:860",
+    "claude/agents/plan-worker-deep.md:135",
+]
+related = [
+    "B-78dd28da",
+    "B-5d5461d5",
+    "B-7d6c91ca",
+]
+need = "ready"
+proposal = "Add a `[[provides]]` entry to the run note's block, one for each function, query, component or message another task could use, with its symbol, its file and line, and a few words on what it is for. In the worker view, print under `Needs` each needed task's title and its provides entries. Read them from the needed task's run note, since attempts are recorded in plan.toml only at the drain and a dependent task starts before that. Add a line to the worker procedure: use what is listed, and improve it where it falls short."
+value = "More than a quarter of all duplicates found are of this kind, and the information already exists when the second worker starts."
+settled_by = "The share of duplicates between a task and one it needed, before and after, over two or three milestones of similar size."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-a1034a17"
+kind = "debt"
+summary = "A plan task can name existing code as its model without holding that code's file or saying whether to call it, so the worker copies it"
+area = "claude/skills/plan-engine/references/write-and-prove.md"
+tags = [
+    "duplicate-check",
+    "reuse",
+]
+status = "promoted"
+created = 2026-12-27T06:46:59Z
+last_seen = 2026-12-27T06:46:59Z
+seen_count = 1
+fingerprints = ["a1034a1741ccb112"]
+problem = "`precedent` names code the task 'extends or follows', and does not say which. The worker cannot tell code it should call from code it should imitate, and nothing checks that code it should call can be reached from the task's files. Task text has the same fault: one task was told to use a scoped thread pool, with no mention that the project already had a helper doing exactly that, and the worker wrote a second one. The one automatic check, `plan/spec-no-precedent`, only tests that the field is filled."
+base_sha = "c22b7f47b59019b67466149b1f442633452c02d8"
+evidence = [
+    "claude/skills/plan-engine/references/write-and-prove.md:245",
+    "claude/skills/plan-engine/references/write-and-prove.md:247",
+    "tomlctl/src/plan/check.rs:875",
+    "claude/agents/plan-cold-reader.md",
+]
+related = [
+    "B-12729cf3",
+    "B-52c4b519",
+    "B-10e597c3",
+]
+need = "ready"
+proposal = "Have each `precedent` entry open with `call`, `extend` or `follow`. `extend` puts the original's file in the task's `files`, with licence to improve it. `call` means it can be used from the task's files as it stands; the cold reader opens it and says so, or the entry becomes `extend`. `follow` is for shape only, never for logic. Task text that says 'as X does' about logic is written as call or extend instead. Add a `plan check` warning for an `extend` entry whose file is not in the task's `files`. When several tasks will ask the same question, such as which records count, name the one function that answers it in each of their precedents."
+value = "The plan is the cheapest place to settle this: it already knows both the original and the task, and one line in the row replaces a fix task later."
+settled_by = "The share of duplicates whose original the task's own spec had named, before and after."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-87ebb1f8"
+kind = "debt"
+summary = "A review fix worded 'as X does' is scheduled as a task that copies X, and the duplicate check then has to undo it"
+area = "claude/skills/review-method/SKILL.md"
+tags = [
+    "duplicate-check",
+    "reuse",
+    "apply",
+]
+status = "promoted"
+created = 2026-12-27T06:46:59Z
+last_seen = 2026-12-27T06:46:59Z
+seen_count = 1
+fingerprints = ["87ebb1f816763663"]
+problem = "`review schedule` carries a finding's fix text into the task, and a worker does what the text says. In the milestones evaluated, one fix said to bound a wait 'as' another module's save does, one to add the same condition to six views, and one to put a rule in two places. Each worker did so, and the duplicate check of the same milestone reported the copies. The fields that would prevent it exist, `fix_files`, `owner` and `owner_concern`, but the finder rules ask for `owner` only when the fix is itself about duplicated logic or facts, which a fix worded this way is not. A scheduled row also names no `precedent`, by design."
+base_sha = "c22b7f47b59019b67466149b1f442633452c02d8"
+evidence = [
+    "claude/skills/review-method/SKILL.md:85",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/plan/check.rs:874",
+]
+related = [
+    "B-152f2d5c",
+    "B-10e597c3",
+]
+need = "ready"
+proposal = "Add a rule to review-method for the `fix` and `edit` fields: a fix that needs logic the project already has says to call it, or to improve it and call it, names its file in `fix_files`, and sets `owner` and `owner_concern`. A fix that applies one rule at several sites names the one place the rule will live. Have `review add` print an advisory when a fix says 'as X does', 'same as' or 'mirror' and names no owner. Have `review schedule` fill the task's `precedent` from the finding's `owner`."
+value = "Fix milestones are where the check finds the least worth fixing, and some of what it finds there is what the fix text asked for."
+settled_by = "Whether a fix milestone's duplicates still trace back to the wording of its findings."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-cb9fb9eb"
+kind = "direction"
+summary = "The duplicate check also runs on fix and cleanup milestones, where it finds little that is worth fixing"
+area = "claude/skills/implement-engine/references/duplicate-check.md"
+tags = ["duplicate-check"]
+status = "promoted"
+created = 2026-12-27T06:46:59Z
+last_seen = 2026-12-27T06:46:59Z
+seen_count = 1
+fingerprints = ["cb9fb9eb891f87ed"]
+problem = "The step is skipped only for a milestone of one task. In an evaluation of 31 duplicate checks across four repositories (22 to 27 December 2026), 15 of the checks were on fix or cleanup milestones. They took about 99 of the 328 minutes the step and its fixes cost, and 20 of their 148 duplicates were rated clearly worth fixing, against 55 of 255 on the other milestones. Most of these milestones hold small, separate edits to code that already exists, so there is less new logic to compare."
+base_sha = "c22b7f47b59019b67466149b1f442633452c02d8"
+evidence = [
+    "tomlctl/src/plan/next.rs:318",
+    "claude/skills/implement-engine/references/apply-rows.md",
+]
+related = [
+    "B-26b4fd10",
+    "B-152f2d5c",
+]
+need = "ready"
+proposal = "Have `plan next` leave out the step for a milestone whose `support` is `apply`, `settle` or `cleanup`, and leave its copies to the duplication lens of the next code review. That lens is needed anyway: later reviews raised 53 more duplication findings on milestones the check had already passed. If the step stays on these milestones, run it beside the reproduce check, since neither edits code."
+value = "Saves about 30% of what the step costs. The price is that roughly a quarter of the worthwhile catches wait for a later review, or are missed when none is run."
+settled_by = "The user's pick between skipping, keeping, and running it beside the reproduce check."
+taken = 2026-12-27
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-60a0acac"
+kind = "debt"
+summary = "The duplicate check is not given the copies that workers already reported in their run notes, so it works them out again"
+area = "claude/skills/implement-engine/references/duplicate-check.md"
+tags = ["duplicate-check"]
+status = "promoted"
+created = 2026-12-27T06:46:59Z
+last_seen = 2026-12-27T06:46:59Z
+seen_count = 1
+fingerprints = ["60a0acac22a5b680"]
+problem = "A worker that knowingly copies something often says so in its note, with the original's place and the move that would remove the copy. The drain has recorded those entries in plan.toml by the time the check starts, but the check's prompt names only the milestone's files. Its agent finds the same copies from the diff, and can miss one the note had spelled out."
+base_sha = "c22b7f47b59019b67466149b1f442633452c02d8"
+evidence = [
+    "claude/skills/implement-engine/references/duplicate-check.md:19",
+    "claude/skills/implement-engine/references/drain.md",
+]
+related = ["B-152f2d5c"]
+need = "ready"
+proposal = "Before the dispatch, read the `tangential` and `deviations` entries of the milestone's recorded attempts and add those that report a copy to the question, as places to look and not as findings. The agent still confirms each one in the code."
+value = "A shorter check that starts from what is known, and a worker's report of a copy leads somewhere."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-7fec0083"
+kind = "defect"
+summary = "A worker's siblings list includes the files of pending tasks that cannot run beside it, its own files among them"
+area = "claude/workflows/implement-milestone.js"
+tags = [
+    "implement",
+    "dispatch",
+]
+status = "promoted"
+created = 2026-12-27T06:46:59Z
+last_seen = 2026-12-27T06:46:59Z
+seen_count = 1
+fingerprints = ["7fec0083a033fdda"]
+problem = "The pool builds the list from every pending task plus those in flight. A pending task that waits on this one, or shares a file with it, cannot run beside it, yet its files are listed. So a worker is told that files it holds itself belong to others, and at least six run notes complain of it. The worker rules say to leave sibling files alone and to put a failure that names only them down to another worker, so a worker that takes the list at its word could pass over its own breakage. Workaround: a file in the task's own `files` is the task's, whatever the list says."
+base_sha = "c22b7f47b59019b67466149b1f442633452c02d8"
+evidence = [
+    "claude/workflows/implement-milestone.js:377",
+    "claude/agents/plan-worker-deep.md:27",
+    "claude/agents/plan-worker-deep.md:116",
+]
+need = "ready"
+proposal = "Leave out a pending task that waits on this one, directly or through others, and one whose id is in this task's `conflicts`. Keep the other pending tasks, since they can start while this one runs. As a guard, drop any of the task's own files from the list."
+value = "The list means what the worker rules say it means, and workers stop spending time on the contradiction."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-c3b389d3"
+kind = "question"
+summary = "Check whether reusing existing code instead of copying it has worked, once three feature milestones have run under the new rules"
+area = "claude/skills/implement-engine"
+tags = ["duplicate-check"]
+status = "open"
+created = 2026-12-27T21:05:43Z
+last_seen = 2026-12-27T21:05:43Z
+seen_count = 1
+fingerprints = ["c3b389d300fcf722"]
+origin = "plan"
+flow = "reuse-before-copy"
+problem = "The flow records how many copies are found, fixed, deferred and dropped and what that costs, but it cannot show its own effect: that needs real milestones run under the new rules. The backlog items that asked for it are closed when it lands, before the comparison can be made."
+base_sha = "c22b7f47b59019b67466149b1f442633452c02d8"
+need = "waiting"
+waits_on = "three feature milestones run after the flow reuse-before-copy has landed, in any repository these flows drive"
+proposal = "Print `tomlctl plan duplicates` for each of those milestones and compare with the 31 checks evaluated on 2026-12-27: the check and its fixes took 15% of the time to a milestone's first gate, 189 of 403 duplicates copied something that already existed, and 111 of 403 copied a task the writer had waited on. Then go through the four signs of failure the user named: old and new versions still side by side in reviews, milestones noticeably longer because of cleanup nobody asked for, shared helpers bloated with options, and changes to working code that had to be undone."
+value = "The user chose to be reminded. Without the comparison nobody knows whether the added rules earn their place, or which of them to take out again."
+settled_by = "The figures of three feature milestones set beside those of the 31 checks, and the user's answer on the four signs."

@@ -98,3 +98,10 @@ last_used = "2026-12-23T15:42:17.472154873Z"
 
 [active.binding]
 branch = "main"
+
+[[active]]
+slug = "reuse-before-copy"
+last_used = "2026-12-27T21:19:49.013374189Z"
+
+[active.binding]
+branch = "main"

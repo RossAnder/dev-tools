@@ -1,5 +1,6 @@
 schema_version = 8
 last_updated = 2026-12-27
+audit = true
 id_high_water = 12
 
 [[file_notes]]

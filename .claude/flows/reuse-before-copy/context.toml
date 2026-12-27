@@ -1,6 +1,7 @@
 slug = "reuse-before-copy"
 plan_path = "docs/flows/reuse-before-copy/brief.md"
-status = "draft"
+status = "in-progress"
 created = 2026-12-27
 updated = 2026-12-27
 scope = []
+branch = "main"
