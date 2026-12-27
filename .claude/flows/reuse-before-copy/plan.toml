@@ -729,7 +729,8 @@ action = "Close and reopen a running glimpse pane, so that it loads the rebuilt 
 when = "After milestone A's commit, when a glimpse pane was open while it ran."
 done_when = "The pane shows this flow again without an error about a newer store."
 source_task = 4
-done = false
+done = true
+note = "The user confirmed on 2026-12-28 that it is done. No glimpse process was running on the machine at the time, so nothing holds the old build."
 
 [[handover]]
 id = "H2"
