@@ -6,21 +6,23 @@
 //! to `HEAD` and adds its files to the scope.
 //!
 //! [`coverage`] says which of those stamps the finished runs of a family have
-//! already reviewed, so a run can be bounded to the rest.
+//! already reviewed, so a run can be bounded to the rest, and
+//! [`duplication_reviews`] what each finished code review found of copies.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
 use anyhow::Result;
 
-use super::cells::{PathSet, ScopeView};
-use super::fields::{CellStatus, Family};
+use super::cells::{PathSet, ScopeView, parent_dir};
+use super::fields::{CellStatus, Family, FindingStatus, instance_path};
 use super::invalid;
 use super::runs::{git, git_output, resolve_rev};
 use super::store::{Run, Store};
 use super::survey::scope_pathspecs;
 use crate::cli::ReadIntegrityArgs;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::generated::canonical_path;
 use crate::layout::{BACKLOG_STORE, INPUTS_STORE, OWNERS_STORE};
 
 const VERB: &str = "review run start --flow-bounds";
@@ -78,10 +80,8 @@ pub(crate) struct Coverage {
     pub(crate) uncounted_runs: Vec<String>,
 }
 
-/// Which of `stamps` the finished `family` runs in `store` cover. A run holding
-/// `stamps` covers exactly those; any other covers the stamps between its
-/// `base` and `head` whose every path its `scope` holds, flow records aside. A
-/// stamp naming no commit is uncovered.
+/// Which of `stamps` the finished `family` runs in `store` cover, by
+/// [`run_covers`]. A stamp naming no commit is uncovered.
 pub(crate) fn coverage(
     root: &Path,
     store: &Store,
@@ -89,48 +89,166 @@ pub(crate) fn coverage(
     stamps: &[String],
 ) -> Result<Coverage> {
     let mut out = Coverage::default();
-    let finished: Vec<&Run> = store
-        .runs
-        .iter()
-        .filter(|run| run.family == family && !run.finished.is_empty())
-        .collect();
-    if finished.is_empty() {
+    let mut runs = finished(store, family).peekable();
+    if runs.peek().is_none() {
         return Ok(out);
     }
-    let resolved: Vec<(&String, String)> = stamps
-        .iter()
-        .filter_map(|stamp| Some((stamp, resolve_rev(root, "commit stamp", stamp).ok()?)))
-        .collect();
-    for run in finished {
-        if run.rest.contains_key("incomplete") && !read_in_full(root, store, run)? {
-            out.uncounted_runs.push(run.id.clone());
-            continue;
-        }
-        let held = stored_stamps(run);
-        if !held.is_empty() {
-            out.covered.extend(
-                resolved
-                    .iter()
-                    .filter(|(_, sha)| held.contains(sha.as_str()))
-                    .map(|(stamp, _)| (*stamp).clone()),
-            );
-            continue;
-        }
-        let Some((base, head)) = run_ends(root, run) else {
-            out.uncounted_runs.push(run.id.clone());
-            continue;
-        };
-        for (stamp, sha) in &resolved {
-            if !out.covered.contains(*stamp)
-                && is_ancestor(root, sha, &head)?
-                && !is_ancestor(root, sha, &base)?
-                && scope_holds(root, &run.scope, sha)?
-            {
-                out.covered.insert((*stamp).clone());
+    let mut left = resolved(root, stamps);
+    for run in runs {
+        match run_covers(root, store, run, &left)? {
+            Some(covered) => {
+                left.retain(|stamp| !covered.contains(&stamp.given));
+                out.covered.extend(covered);
             }
+            None => out.uncounted_runs.push(run.id.clone()),
         }
     }
     Ok(out)
+}
+
+/// A commit stamp as it was given and as the full sha it names.
+struct Stamp {
+    given: String,
+    sha: String,
+}
+
+/// The stamps that name a commit.
+fn resolved(root: &Path, stamps: &[String]) -> Vec<Stamp> {
+    stamps
+        .iter()
+        .filter_map(|given| {
+            Some(Stamp {
+                given: given.clone(),
+                sha: resolve_rev(root, "commit stamp", given).ok()?,
+            })
+        })
+        .collect()
+}
+
+fn finished(store: &Store, family: Family) -> impl Iterator<Item = &Run> {
+    store
+        .runs
+        .iter()
+        .filter(move |run| run.family == family && !run.finished.is_empty())
+}
+
+/// Which of `stamps` one finished run covers, spelled as they were given. A run
+/// holding `stamps` covers exactly those; any other covers the stamps between
+/// its `base` and `head` whose every path its `scope` holds, flow records
+/// aside. `None` for a run [`Coverage::uncounted_runs`] names.
+fn run_covers(
+    root: &Path,
+    store: &Store,
+    run: &Run,
+    stamps: &[Stamp],
+) -> Result<Option<BTreeSet<String>>> {
+    if run.rest.contains_key("incomplete") && !read_in_full(root, store, run)? {
+        return Ok(None);
+    }
+    let held = listed(run, "stamps");
+    if !held.is_empty() {
+        return Ok(Some(
+            stamps
+                .iter()
+                .filter(|stamp| held.contains(stamp.sha.as_str()))
+                .map(|stamp| stamp.given.clone())
+                .collect(),
+        ));
+    }
+    let Some((base, head)) = run_ends(root, run) else {
+        return Ok(None);
+    };
+    let mut covered = BTreeSet::new();
+    for Stamp { given, sha } in stamps {
+        if is_ancestor(root, sha, &head)?
+            && !is_ancestor(root, sha, &base)?
+            && scope_holds(root, &run.scope, sha)?
+        {
+            covered.insert(given.clone());
+        }
+    }
+    Ok(Some(covered))
+}
+
+/// The lens that looks for copies.
+const DUPLICATION_LENS: &str = "duplication";
+/// The lenses of a search for copies alone; the second reads its prose.
+const COPIES_ONLY_LENSES: [&str; 2] = [DUPLICATION_LENS, "doc-consolidation"];
+
+/// What one finished code review says about duplication.
+pub(crate) struct DuplicationReview {
+    pub(crate) run: String,
+    /// The stamps the run covers, spelled as they were given; empty when its
+    /// range cannot be told.
+    pub(crate) covered: BTreeSet<String>,
+    /// Whether the run was a search for copies and nothing else.
+    pub(crate) copies_only: bool,
+    /// Its duplication findings, those refuted, superseded or marked the same
+    /// as another left out.
+    pub(crate) findings: Vec<DuplicationFinding>,
+}
+
+pub(crate) struct DuplicationFinding {
+    pub(crate) file: String,
+    /// Still open and not among the run's recorded picks, so the user has not
+    /// said what becomes of it.
+    pub(crate) undecided: bool,
+}
+
+/// Every finished code review in `store`, in store order.
+pub(crate) fn duplication_reviews(
+    root: &Path,
+    store: &Store,
+    stamps: &[String],
+) -> Result<Vec<DuplicationReview>> {
+    let stamps = resolved(root, stamps);
+    finished(store, Family::Code)
+        .map(|run| {
+            let picks = listed(run, "apply_picks");
+            let findings = store
+                .findings
+                .iter()
+                .filter(|f| f.run == run.id && f.lens == DUPLICATION_LENS)
+                .filter(|f| {
+                    !matches!(
+                        f.status(),
+                        FindingStatus::Refuted | FindingStatus::Superseded
+                    ) && f.identity_links().next().is_none()
+                })
+                .map(|f| DuplicationFinding {
+                    file: f.file.clone(),
+                    undecided: f.status() == FindingStatus::Open && !picks.contains(f.id.as_str()),
+                })
+                .collect();
+            Ok(DuplicationReview {
+                run: run.id.clone(),
+                covered: run_covers(root, store, run, &stamps)?.unwrap_or_default(),
+                copies_only: copies_only(store, run),
+                findings,
+            })
+        })
+        .collect()
+}
+
+/// Whether the run's cells hold the duplication lens and no lens that looks for
+/// anything but copies.
+fn copies_only(store: &Store, run: &Run) -> bool {
+    // A lens id holds no `:`, which marks a `probe:` or `check:` concern.
+    let lenses: BTreeSet<&str> = store
+        .cells
+        .iter()
+        .filter(|cell| cell.run == run.id)
+        .flat_map(|cell| &cell.concerns)
+        .map(String::as_str)
+        .filter(|concern| !concern.contains(':'))
+        .collect();
+    lenses.contains(DUPLICATION_LENS) && lenses.iter().all(|lens| COPIES_ONLY_LENSES.contains(lens))
+}
+
+/// The folder directly holding the file `site` names, `.` for the repository
+/// root. A trailing `:<line>` or range is no part of the path.
+pub(crate) fn folder_of(site: &str) -> String {
+    parent_dir(&canonical_path(instance_path(site))).to_string()
 }
 
 /// Whether the run's cells read all it planned: it has cells, each is sealed
@@ -187,9 +305,10 @@ fn scope_holds(root: &Path, scope: &[String], sha: &str) -> Result<bool> {
         .all(|path| held.contains(path) || any_flow_record(path)))
 }
 
-fn stored_stamps(run: &Run) -> BTreeSet<&str> {
+/// The strings of the run's open list field `key`, empty when it has none.
+fn listed<'a>(run: &'a Run, key: &str) -> BTreeSet<&'a str> {
     run.rest
-        .get("stamps")
+        .get(key)
         .and_then(toml::Value::as_array)
         .into_iter()
         .flatten()

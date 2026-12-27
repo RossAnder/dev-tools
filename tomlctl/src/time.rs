@@ -78,6 +78,11 @@ pub(crate) fn now_toml_datetime() -> Result<toml::value::Datetime> {
         .with_context(|| format!("converting {text} to a TOML datetime"))
 }
 
+/// `None` for a stored datetime that names no instant, as a bare date.
+pub(crate) fn instant(at: &toml::value::Datetime) -> Option<Timestamp> {
+    at.to_string().parse().ok()
+}
+
 /// Whole days from `from` to `today`, clamped at zero so a future date — or a
 /// span jiff refuses to compute — reads as age zero rather than wrapping.
 pub(crate) fn age_days(from: Date, today: Date) -> u64 {

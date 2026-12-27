@@ -1,8 +1,8 @@
 # tomlctl — plan store reference
 
 The on-disk shape of `.claude/flows/<slug>/plan.toml` and what each record's keys mean. The verbs
-that write it and the check classes are [plan.md](plan.md); the probe verdicts are
-[plan-probes.md](plan-probes.md).
+that write it are [plan.md](plan.md); the check classes are [plan-check.md](plan-check.md); the probe
+verdicts are [plan-probes.md](plan-probes.md).
 
 ## Contents
 
@@ -112,6 +112,18 @@ claim = "workersInvocationsAdaptive carries cpuTimeUs per scriptVersion"
 how_verified = "queried live with the account token; 3 rows returned"
 fetched_at = 2026-11-20
 version = ""
+
+[[attempt.provides]]
+symbol = "dates::parse_iso"
+path = "src/dates.rs"
+use = "parse an ISO date, with or without a time"
+changed = "a bad month now names the column"
+
+[[attempt.reuse]]
+need = "parse an ISO date"
+found = "src/dates.rs parse_iso"
+did = "extended"
+why = ""
 
 [attempt.handover]
 reason = "restart"
@@ -224,13 +236,32 @@ word = "no longer dull; the shelf carries it"
 blockers = []
 departures = ["filters moved into the heading"]
 new_patterns = ["Shelf"]
+
+[[duplicates]]
+milestone = "B"
+source = "check"
+folder = ""
+note = "docs/flows/my-flow/notes/run/duplicates-B.md"
+at = 2026-12-27T16:00:00Z
+
+[[duplicates.found]]
+what = "parsing an ISO date"
+copies = ["src/forms/date_field.rs:40", "src/import/rows.rs:112"]
+home = "src/dates.rs"
+class = "differs"
+shipped = true
+older = true
+outcome = "fixed"
+tasks = [12]
+item = ""
+why = ""
 ```
 
 Keys are written in that order, each root key but `schema_version` omitted while empty. Every write
 restamps `last_updated`, re-emits the store from this shape, so an unknown key is dropped, and
 LF-normalises free text. A `schema_version` newer than the binary's is refused rather than read.
 
-The stamp is `11` while the store holds a `[[look]]`. Otherwise it is `10` while the store holds a gate command with a `held` or an `unjudged` mark. Otherwise it is `9` while the store holds a `[[gate_round]]` with `pre_gate`, or a gate command with a `source`, `tier` or `base` mark or the outcome `not_run`. Otherwise it is `8` while the store holds a `[[gate_round]]` with `scope = "narrow"` or a `[[request]]` with a `writes` item. Otherwise it is `7` while the store holds any of: a `[[gate_accept]]`, a gate command with `base_checked`, `base_failed_ids` or `base_whole_failed` set, a gate round with a `tree`, a handover with `blocks`, `ready_check` or `note`, an attempt with `sources`, or an approval with a `delta_waiver`. Each of those keys is written only when set, so a store using none of them keeps its stamp. Otherwise the stamp is `6` while the store holds a `[[visual_accept]]`, otherwise `5` while it holds a `[[request]]`, otherwise `4` while any decision carries a `class`, otherwise `3` while the store holds an
+The stamp is `13` while the store holds a `[[duplicates]]` row. Otherwise it is `12` while the store holds an attempt with `provides` or `reuse`. Otherwise it is `11` while the store holds a `[[look]]`. Otherwise it is `10` while the store holds a gate command with a `held` or an `unjudged` mark. Otherwise it is `9` while the store holds a `[[gate_round]]` with `pre_gate`, or a gate command with a `source`, `tier` or `base` mark or the outcome `not_run`. Otherwise it is `8` while the store holds a `[[gate_round]]` with `scope = "narrow"` or a `[[request]]` with a `writes` item. Otherwise it is `7` while the store holds any of: a `[[gate_accept]]`, a gate command with `base_checked`, `base_failed_ids` or `base_whole_failed` set, a gate round with a `tree`, a handover with `blocks`, `ready_check` or `note`, an attempt with `sources`, or an approval with a `delta_waiver`. Each of those keys is written only when set, so a store using none of them keeps its stamp. Otherwise the stamp is `6` while the store holds a `[[visual_accept]]`, otherwise `5` while it holds a `[[request]]`, otherwise `4` while any decision carries a `class`, otherwise `3` while the store holds an
 `[[attempt]]`, `[[gate_round]]` or `[[report]]`, and `2` while it holds none of those. A binary that
 predates those keys or arrays therefore refuses such a store rather than rewriting it without them,
 and a store that holds none reads and writes as it did before they existed. Removing what raised the
@@ -283,7 +314,7 @@ id is then never minted again.
 
 | `[[run]]` key | Meaning |
 |---|---|
-| `step` | The flow step, a free-form name. `plan stage` and `plan gate` read `review`; `plan next` and `plan checkpoint` read `checkpoint:<id>`, a checkpoint between milestones scoped to milestone `<id>`, which blocks nothing while open. |
+| `step` | The flow step, a free-form name. `plan stage` and `plan gate` read `review`; `plan next` and `plan checkpoint` read `checkpoint:<id>`, a checkpoint between milestones scoped to milestone `<id>`, which blocks nothing while open. [`plan duplicates`](plan-duplicates.md#plan-duplicates) reads `duplicates:<id>`, `implement:<id>` and `survey:<folder>`, a survey of one folder for copies, which blocks nothing while open either. |
 | `workflow` / `args_hash` | The saved Workflow launched and a digest of its arguments. Absent while empty: on a skip, on a one-agent step, and whenever `plan run start` was not given them. A stored `""` reads the same and is dropped by the next write. |
 | `run_id` | The run id from the Workflow's result. `""` on a skip and on a one-agent step, which has none. |
 | `session` | The session that launched the step, from `CLAUDE_CODE_SESSION_ID`. With `run_id` it locates an open run's Workflow results. Absent while empty. |
@@ -331,6 +362,8 @@ never write `plan.toml`, so a worker's `tasks update` cannot drop them.
 | `checks` | Each `{command, result}`, `result` one of `pass`, `fail` or `not-run`. A note's check with any other `result` is left out and named in `problem`. |
 | `sources` | Each `{url, query, claim, how_verified, fetched_at, version}`, from the note block's `[[sources]]` table: an outside fact the worker verified. `claim` and one of `url` or `query` are required, `fetched_at` is a date and required, and `version` names the library, API or platform version the claim holds for, `""` when none. Absent while empty. |
 | `new_patterns` | The names of the interface parts or patterns the worker made that the project had none of, from the note block's `new_patterns`, a list of strings. Absent while empty. |
+| `provides` | Each `{symbol, path, use, changed}`, from the note block's `[[provides]]` table: what later work can call, or the heading of a rule, with its file, what it is for and what an existing user of it sees differently (`""` for nothing). Absent while empty. |
+| `reuse` | Each `{need, found, did, why}`, from the note block's `[[reuse]]` table: what the worker needed, what its search found (`""` for nothing) and what it did, `did` one of `called`, `extended`, `followed`, `copied` or `new`, with `why` for a copy. Absent while empty. |
 | `problem` | The one line `plan run notes` reported as the row's `problem`: a missing or malformed note with the reason, a Status that disagrees with the task row, or the checks left out. Absent when there was none. |
 | `handover` | The handover the worker proposed, `{reason, action, when, done_when}`; absent when it proposed none. `reason` is kept as written. |
 
@@ -428,3 +461,19 @@ invocation.
 | `why` | The user's own words. |
 | `backlog` | The backlog item that follows up a blocker landed standing, `""` when none. |
 | `surfaces` | Each `{id, answer, word, blockers, departures, new_patterns}`: `answer` is `land`, `change` or `keep-old`, `word` the critic's word or `""`, `blockers` what still blocked, `departures` what the build changed from the picked direction and `new_patterns` the patterns it added. A surface settled in an earlier row may be missing. |
+
+`[[duplicates]]` is what one duplicate check or survey found and what became of it, written by `plan run duplicates` ([plan-duplicates.md](plan-duplicates.md)) and keyed on (`milestone`, `source`, `folder`): recording the same one again replaces the row. A milestone with no row has no recorded check, which is not a check that found none.
+
+| `[[duplicates]]` key | Meaning |
+|---|---|
+| `milestone` | The milestone checked, or beside which the survey ran. Required. |
+| `source` | `check` or `survey`. An unknown value is refused. |
+| `folder` | The folder surveyed, `""` for a check. |
+| `note` | The repo-relative note the duplicates were read from. |
+| `at` | When the row was recorded. Required. |
+| `found` | One `[[duplicates.found]]` per duplicate, in the note's order; empty when none was found. |
+
+| `[[duplicates.found]]` key | Meaning |
+|---|---|
+| `what`, `copies`, `home`, `class`, `shipped`, `older` | As the [note's block](plan-duplicates.md#the-block) gives them. |
+| `outcome`, `tasks`, `item`, `why` | As the [outcome record](plan-duplicates.md#plan-run-duplicates) gives them; `[]` or `""` when it gave none. |

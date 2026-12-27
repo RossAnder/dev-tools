@@ -20,7 +20,7 @@ const DOCUMENTED: &[&str] = &[
 
 /// The table covering `src/plan` alone. `plan check` also raises the `src/tasks`
 /// classes, which stay documented in `DOCUMENTED`.
-const PLAN_DOCUMENTED: &str = "claude/skills/tomlctl/references/plan.md";
+const PLAN_DOCUMENTED: &str = "claude/skills/tomlctl/references/plan-check.md";
 
 /// Documents naming a class or two in passing. Only existence is checked:
 /// holding them to a set would grow each into another copy of the table.

@@ -89,6 +89,11 @@ Representative entries:
 | `plan_request_writes` / `report_tracked_stores` / `plan_emit_commit_notes` / `plan_next` | the writes a granted `plan request` allowed; whether flow stores are tracked in git, in the run report; the run-note lines a commit body may claim; `plan next` printing the next step |
 | `gates_config` / `gate_runner` / `gate_extract` / `gate_run_list` / `gate_base_overlay` | `.claude/gates.toml`; the one runner module that recognises gate commands and reads their logs and reports; `gate extract` and `gate rerun`; `gate run-list` running a whole run directory in tier order; `gate base add --overlay` with the pre-flight and the reused cache-directory tree ([references/gate.md](gate.md)) |
 | `plan_gate_proofs` / `plan_task_check` / `plan_view_latest_holder` / `plan_request_declared_configs` | accept checks proved from a suite gate's passed ids in `plan emit gate-list`; `plan task-check` ([references/plan-task-check.md](plan-task-check.md)); the worker view's full spec only for a file's latest earlier holder; `plan request` writes to a declared project config beside its sidecar |
+| `plan_duplicates` | `plan run duplicates` records what became of each duplicate a check or a survey named, and `plan duplicates` prints the figures and the folders due a larger cleanup ([references/plan-duplicates.md](plan-duplicates.md)) |
+| `run_note_reuse` | a run note's block may list `[[provides]]` and `[[reuse]]`, which a binary without it reads as malformed ([references/plan-run.md](plan-run.md#plan-run-notes)) |
+| `precedent_use` | the use word of a `precedent` entry, the classes `plan/precedent-no-use` and `plan/extend-outside-files`, and the entry `review schedule` fills from a finding's owner ([references/plan-check.md](plan-check.md#check-classes), [references/review-apply.md](review-apply.md)) |
+| `plan_view_usable` | the worker view's `What you can use` section ([references/plan.md](plan.md#plan-view)) |
+| `plan_next_beside` | the `beside` key of `plan next` ([references/plan-next.md](plan-next.md)) |
 | `agent_context` | `tomlctl capabilities` (the `.commands` field of the JSON output) emits a per-subcommand flag schema (type/required/default/values/repeatable + mutex_groups) for runtime introspection without parsing --help prose. |
 
 ## Agent-context schema (`tomlctl capabilities` — `.commands` field)

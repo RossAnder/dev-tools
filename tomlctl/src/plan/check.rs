@@ -3,11 +3,12 @@
 //! and the `design/` documents.
 //!
 //! Warnings are `plan/base-link-tracked`, `plan/baseline-gate-unproved`,
-//! `plan/criteria-unnumbered`, `plan/design-home-missing`, `plan/file-case-collision`,
+//! `plan/criteria-unnumbered`, `plan/design-home-missing`,
+//! `plan/extend-outside-files`, `plan/file-case-collision`,
 //! `plan/gate-no-files-form`, `plan/gate-stops-early`, `plan/gate-unrecognised`,
 //! `plan/generated-output-unheld`, `plan/handover-blocks-done`, `plan/milestone-no-gate`,
 //! `plan/milestone-order-unqualified`, `plan/milestone-unserved`,
-//! `plan/needs-gate-effect`, `plan/probe-absent`, `plan/proof-unreadable`,
+//! `plan/needs-gate-effect`, `plan/precedent-no-use`, `plan/probe-absent`, `plan/proof-unreadable`,
 //! `plan/spec-git-index`, `plan/spec-no-precedent`, `plan/surface-many-must-haves`,
 //! `plan/surface-part-no-why`, `plan/surface-passage-dead`, `plan/ui-accept-structural`,
 //! `plan/ui-capture-missing`, `plan/ui-describe-missing`, `plan/ui-describe-unknown` and
@@ -22,6 +23,7 @@ use anyhow::Result;
 use serde_json::json;
 
 use super::claims::{FlowPaths, overlaps, owns_folded};
+use super::origin;
 use super::schema::{Bind, Contract, Decision, Handover, PlanStore, Provenance};
 use super::store::{self, BRIEF_FILE, brief_digest};
 use crate::cli::{PlanCheckArgs, ReadIntegrityArgs};
@@ -38,6 +40,7 @@ use crate::tasks::finding::{
 };
 use crate::tasks::markdown::FenceState;
 use crate::tasks::milestones;
+use crate::tasks::precedent::{self, Precedent, Use};
 use crate::tasks::schema::{
     Accept, BASELINE_FAIL, BASELINE_NULL_CONTROL, BASELINE_PASS, BINDING_REQUIRED, EFFECT_EXTERNAL,
     MilestoneSpec, Premise, RUN_BY_COVERED, RUN_BY_GATE, RUN_BY_LOOK, Status, Store, TaskRow,
@@ -231,6 +234,7 @@ pub(crate) fn findings(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Vec<
     found.extend(case_collision::case_collision_findings(&tasks, &root));
     found.extend(git_index::git_index_findings(&tasks));
     found.extend(no_precedent_findings(&tasks, &plan));
+    found.extend(precedent_use_findings(&tasks, &plan));
     if plan.approvals.is_empty() {
         found.extend(file_chain_findings(&tasks, &plan));
         found.extend(milestone_width_findings(&tasks));
@@ -741,11 +745,7 @@ fn spec_findings(tasks: &Store, authored: &Path) -> Vec<Finding> {
 /// change with an empty `old`, so that trail entry marks a row the plan's Prove
 /// step never saw.
 fn added_after_approval(tasks: &Store, r#ref: &str) -> bool {
-    tasks.audit
-        && tasks
-            .changes
-            .iter()
-            .any(|change| change.r#ref == r#ref && change.field == "*" && change.old.is_empty())
+    tasks.audit && origin::add_entries(tasks).any(|change| change.r#ref == r#ref)
 }
 
 /// Whether `accept` is `review anchor <finding> --gone` on a row whose base
@@ -870,38 +870,100 @@ fn row_spec_findings(
     findings
 }
 
-/// Once the plan is approved, only the milestones being elaborated are checked:
-/// the rows `review schedule` mints after approval name no precedent by design.
-fn no_precedent_findings(tasks: &Store, plan: &PlanStore) -> Vec<Finding> {
+/// The rows whose specs are being written, each with its spec. Once the plan is
+/// approved that is only the milestones being elaborated: editing any other
+/// approved row would mark it changed.
+fn rows_being_authored<'a>(
+    tasks: &'a Store,
+    plan: &PlanStore,
+) -> impl Iterator<Item = (&'a TaskRow, &'a TaskSpec)> {
     let approved = !plan.approvals.is_empty();
     let elaborating = super::stage::elaborating(plan);
-    let being_authored = |row: &TaskRow| {
-        if approved {
-            elaborating.contains(&row.milestone)
-        } else {
-            !tasks.in_deferred_milestone(row)
-        }
-    };
     tasks
         .items
         .iter()
-        .filter(|row| {
-            tasks.spec_for(&row.r#ref).is_some_and(|spec| {
-                super::emit::EXECUTORS.contains(&spec.executor.as_str())
-                    && spec.precedent.iter().all(|entry| entry.trim().is_empty())
-            }) && being_authored(row)
+        .filter(move |row| {
+            if approved {
+                elaborating.contains(&row.milestone)
+            } else {
+                !tasks.in_deferred_milestone(row)
+            }
         })
-        .map(|row| Finding {
+        .filter_map(|row| Some((row, tasks.spec_for(&row.r#ref)?)))
+}
+
+/// A fix row `review schedule` mints for a finding with no owner has no
+/// precedent to name; it is minted after approval, so it is not checked.
+fn no_precedent_findings(tasks: &Store, plan: &PlanStore) -> Vec<Finding> {
+    rows_being_authored(tasks, plan)
+        .filter(|(_, spec)| {
+            super::emit::EXECUTORS.contains(&spec.executor.as_str())
+                && spec.precedent.iter().all(|entry| entry.trim().is_empty())
+        })
+        .map(|(row, _)| Finding {
             class: "plan/spec-no-precedent",
             severity: WARNING,
             ids: vec![row.id],
             detail: format!(
-                "task {}'s spec names no `precedent`; name the code it extends, or say what \
-                 search found none",
+                "task {}'s spec names no `precedent`; name the code it calls, extends or \
+                 follows, or say what search found none",
                 row.id
             ),
         })
         .collect()
+}
+
+fn precedent_use_findings(tasks: &Store, plan: &PlanStore) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    for (row, spec) in rows_being_authored(tasks, plan) {
+        let mut untyped = Vec::new();
+        for entry in &spec.precedent {
+            let precedent = precedent::parse(entry);
+            match precedent.usage {
+                Use::Untyped if !entry.trim().is_empty() => untyped.push(entry),
+                Use::Extend => findings.extend(extend_outside_finding(row, &precedent)),
+                _ => {}
+            }
+        }
+        if !untyped.is_empty() {
+            findings.push(Finding {
+                class: "plan/precedent-no-use",
+                severity: WARNING,
+                ids: vec![row.id],
+                detail: format!(
+                    "task {}'s `precedent` holds {} with no use word; open each entry with \
+                     `call`, `extend` or `follow`, or with `none found: <search>`",
+                    row.id,
+                    quoted_list(&untyped, "nothing")
+                ),
+            });
+        }
+    }
+    findings
+}
+
+/// `precedent` is an `extend` entry of `row`.
+fn extend_outside_finding(row: &TaskRow, precedent: &Precedent<'_>) -> Option<Finding> {
+    let id = row.id;
+    let detail = match precedent.path {
+        Some(path) if row.files.iter().any(|entry| owns_folded(entry, path)) => return None,
+        Some(path) => {
+            let symbol = precedent
+                .symbol
+                .map_or(String::new(), |symbol| format!("`{symbol}` in "));
+            format!(
+                "task {id} is to extend {symbol}`{path}`, which no entry of its `files` owns; \
+                 add the file, or make the entry `call` or `follow`"
+            )
+        }
+        None => format!("task {id} has an `extend` entry in its `precedent` that names no path"),
+    };
+    Some(Finding {
+        class: "plan/extend-outside-files",
+        severity: WARNING,
+        ids: vec![id],
+        detail,
+    })
 }
 
 fn milestone_findings(tasks: &Store) -> Vec<Finding> {

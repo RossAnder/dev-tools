@@ -1396,3 +1396,15 @@ fn review_finding_refuses_a_store_outside_claude() {
         );
     }
 }
+
+#[test]
+fn precedent_path_is_the_path_an_entry_names_or_none() {
+    for (entry, path) in [
+        ("extend src/a.rs::fetch, the retry loop", Some("src/a.rs")),
+        ("src/a.rs, fn fetch", Some("src/a.rs")),
+        ("none found: rg -n retry src", None),
+        ("the retry helper", None),
+    ] {
+        assert_eq!(tomlctl::precedent_path(entry), path, "{entry}");
+    }
+}

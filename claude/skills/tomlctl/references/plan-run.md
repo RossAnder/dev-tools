@@ -34,8 +34,12 @@ attempt with `block = "absent"` and the task row's status. A note without a bloc
 `TANGENTIAL:` lines, and a malformed block, or a first line that is not a `Status:` line, records
 `block = "malformed"`. A check whose `result` is outside `pass`, `fail` and `not-run` does not
 make the block malformed: that check is left out, the rest of the block is recorded, and the row's
-`problem` names it. None of these fails the command, and each row's `problem` is also stored on its
-attempt. A second call over unchanged notes writes the same store.
+`problem` names it. The same holds for a `[[sources]]` entry without its required keys, a
+`[[provides]]` entry missing `symbol`, `path` or `use` (`changed` may be left out and reads as
+empty), and a `[[reuse]]` entry missing `need` or `did`, or with a `did` outside `called`,
+`extended`, `followed`, `copied` and `new` (`found` and `why` may be left out); an entry of any of
+the three with an unknown key is left out too. None of these fails the command, and each row's
+`problem` is also stored on its attempt. A second call over unchanged notes writes the same store.
 
 An attempt's `checks` come from the `task-result.json` that [`plan task-check`](plan-task-check.md)
 left under `.implement-runs/<slug>/checks/task-<n>/` when it exists and parses, one check per
@@ -57,7 +61,7 @@ Prints the milestone, the run id and one row per dispatched task, in the run's o
 splits on `rows`:
 
 ```json
-{"ok":true,"milestone":"A","run_id":"wf_1","rows":[{"task":1,"status":"done","block":"present","deviations":1,"tangential":0,"handover":false,"problem":""}]}
+{"ok":true,"milestone":"A","run_id":"wf_1","rows":[{"task":1,"status":"done","block":"present","deviations":1,"tangential":0,"handover":false,"provides":1,"reuse":2,"problem":""}]}
 ```
 
 | Key | Meaning |
@@ -68,6 +72,8 @@ splits on `rows`:
 | `deviations` | How many deviations the block lists. |
 | `tangential` | How many tangential discoveries the block, or a blockless note's prose, lists. |
 | `handover` | Whether the block proposes a handover. |
+| `provides` | How many `[[provides]]` entries were recorded. |
+| `reuse` | How many `[[reuse]]` entries were recorded. |
 | `problem` | `""`, or one line: the note is missing, the block is malformed and why, the task has no row, or the Status word differs from the task row's status. |
 
 ## `plan run gate`

@@ -172,6 +172,8 @@ fn a_block_note_records_every_field_and_reports_its_counts() {
             "deviations": 1,
             "tangential": 1,
             "handover": true,
+            "provides": 0,
+            "reuse": 0,
             "problem": "",
         })]
     );
@@ -192,6 +194,85 @@ fn a_block_note_records_every_field_and_reports_its_counts() {
     assert_eq!(attempt["tangential"][0]["kind"].as_str(), Some("debt"));
     assert_eq!(attempt["checks"][0]["result"].as_str(), Some("pass"));
     assert_eq!(attempt["handover"]["reason"].as_str(), Some("restart"));
+}
+
+const BUILT_NOTE: &str = r#"Status: done — x
+
+```toml run-note
+files_touched = ["src/row1.rs"]
+
+[[provides]]
+symbol = "dates::parse_iso"
+path = "src/dates.rs"
+use = "parse an ISO date"
+
+[[provides]]
+symbol = "dates::format_iso"
+path = "src/dates.rs"
+
+[[reuse]]
+need = "parse an ISO date"
+found = "src/dates.rs parse_iso"
+did = "extended"
+
+[[reuse]]
+need = "format a date"
+did = "borrowed"
+```
+"#;
+
+#[test]
+fn provides_and_reuse_entries_reach_the_attempt_and_a_bad_one_is_dropped_alone() {
+    let (_dir, root) = flow(&["done"]);
+    write_note(&root, 1, BUILT_NOTE);
+
+    let out = stdout_json(&notes(&root).success());
+    let row = &rows(&out)[0];
+    assert_eq!(row["block"], json!("present"));
+    assert_eq!(row["provides"], json!(1));
+    assert_eq!(row["reuse"], json!(1));
+    let problem = row["problem"].as_str().unwrap();
+    assert!(
+        problem.contains("provides entry #2") && problem.contains("no `use`"),
+        "{problem}"
+    );
+    assert!(
+        problem.contains("reuse entry #2") && problem.contains("`borrowed`"),
+        "{problem}"
+    );
+
+    let attempt = attempt_of(&attempts(&root), 1, RUN_ID);
+    assert_eq!(attempt["files_touched"].as_array().map(Vec::len), Some(1));
+    let provides = attempt["provides"].as_array().unwrap();
+    assert_eq!(provides.len(), 1);
+    assert_eq!(provides[0]["symbol"].as_str(), Some("dates::parse_iso"));
+    assert_eq!(provides[0]["use"].as_str(), Some("parse an ISO date"));
+    assert_eq!(provides[0]["changed"].as_str(), Some(""));
+    let reuse = attempt["reuse"].as_array().unwrap();
+    assert_eq!(reuse.len(), 1);
+    assert_eq!(reuse[0]["did"].as_str(), Some("extended"));
+    assert_eq!(reuse[0]["why"].as_str(), Some(""));
+}
+
+#[test]
+fn provides_or_reuse_alone_raises_the_stamp_and_neither_keeps_it() {
+    let provides = "[[provides]]\nsymbol = \"s\"\npath = \"p\"\nuse = \"u\"\n";
+    let reuse = "[[reuse]]\nneed = \"n\"\ndid = \"new\"\n";
+    for (block, version) in [(provides, 12), (reuse, 12), ("", 3)] {
+        let (_dir, root) = flow(&["done"]);
+        write_note(
+            &root,
+            1,
+            &format!("Status: done — x\n\n```toml run-note\n{block}```\n"),
+        );
+        notes(&root).success();
+        let doc: toml::Value = toml::from_str(&plan_text(&root)).unwrap();
+        assert_eq!(doc["schema_version"].as_integer(), Some(version), "{doc}");
+        let attempt = attempt_of(&attempts(&root), 1, RUN_ID);
+        if block.is_empty() {
+            assert!(attempt.get("provides").is_none() && attempt.get("reuse").is_none());
+        }
+    }
 }
 
 #[test]

@@ -1096,6 +1096,57 @@ fn scheduled_fix_row_carries_one_gate_owned_check() {
     );
 }
 
+/// The spec of the row minted for one bug in `src/a.rs` carrying `owner_lines`.
+fn owned_bug_spec(owner_lines: &str) -> Value {
+    let finding = format!("{}{owner_lines}", bug("F1", "src/a.rs", "alpha"));
+    let repo = Repo::new(&[finding]);
+    let out = repo.schedule(&["F1"]);
+    let r#ref = scheduled_ref(&out, "F1");
+    let doc = repo.tasks_doc();
+    assert_eq!(strings(&row(&doc, &r#ref)["files"]), ["src/a.rs"]);
+    spec(&doc, &r#ref).clone()
+}
+
+#[test]
+fn an_owner_the_row_holds_is_extended() {
+    let s = owned_bug_spec("owner = \"src/a.rs\"\nowner_concern = \"counting rows\"\n");
+    assert_eq!(strings(&s["precedent"]), ["extend src/a.rs: counting rows"]);
+    assert_eq!(
+        strings(&s["constraints"]),
+        [
+            "Touch no file outside this task's files.",
+            "Change no behaviour the finding does not name, except that src/a.rs may be \
+             improved for all its users; name in your note what they will see changed."
+        ]
+    );
+}
+
+#[test]
+fn an_owner_outside_the_row_is_called() {
+    let s = owned_bug_spec("owner = \"src/b.rs\"\n");
+    assert_eq!(strings(&s["precedent"]), ["call src/b.rs"]);
+    assert_eq!(
+        strings(&s["constraints"]),
+        [
+            "Touch no file outside this task's files.",
+            "Change no behaviour the finding does not name."
+        ]
+    );
+}
+
+#[test]
+fn a_finding_with_no_owner_gives_no_precedent() {
+    let s = owned_bug_spec("");
+    assert!(s.get("precedent").is_none(), "{s:?}");
+    assert_eq!(
+        strings(&s["constraints"]),
+        [
+            "Touch no file outside this task's files.",
+            "Change no behaviour the finding does not name."
+        ]
+    );
+}
+
 /// A cleanup of a prose file whose `edit` is `edit`.
 fn doc_cleanup(id: &str, file: &str, edit: &str) -> String {
     format!(

@@ -35,6 +35,10 @@ const AMEND_APPROVAL: &str = "plan approve --amend --review <outcome>";
 const ELABORATE_PREFIX: &str = "elaborate:";
 const COLD_READ_PREFIX: &str = "cold-read:";
 pub(super) const CHECKPOINT_PREFIX: &str = "checkpoint:";
+/// The survey of one folder for copies, `survey:<folder>`.
+pub(super) const SURVEY_PREFIX: &str = "survey:";
+/// A milestone's duplicate check, `duplicates:<milestone>`.
+pub(super) const DUPLICATES_PREFIX: &str = "duplicates:";
 
 /// The order `prove` works through its blockers. Probes come last because any
 /// spec edit unprobes the entry it changes, so an earlier probe run is wasted.
@@ -69,8 +73,9 @@ pub(super) fn standing(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Json
     let local = tracking::mode(&root) == Mode::Local;
 
     let open_runs = store::open_runs(&plan);
-    // After approval a milestone-scoped run is another session's elaboration or a
-    // checkpoint milestones run inside; it is listed but never blocks or steers `next`.
+    // After approval a milestone-scoped run is another session's elaboration, a
+    // checkpoint milestones run inside or a survey beside them; it is listed but
+    // never blocks or steers `next`.
     let approved = !plan.approvals.is_empty();
     let blocking_runs: Vec<&Run> = open_runs
         .iter()
@@ -91,11 +96,17 @@ pub(super) fn standing(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Json
     }))
 }
 
-/// Whether the step is work on one milestone that holds up no other, after approval.
+/// Whether the step is work on one milestone or folder that holds up no
+/// milestone, after approval.
 pub(super) fn is_milestone_scoped(step: &str) -> bool {
-    [ELABORATE_PREFIX, COLD_READ_PREFIX, CHECKPOINT_PREFIX]
-        .iter()
-        .any(|prefix| step.starts_with(prefix))
+    [
+        ELABORATE_PREFIX,
+        COLD_READ_PREFIX,
+        CHECKPOINT_PREFIX,
+        SURVEY_PREFIX,
+    ]
+    .iter()
+    .any(|prefix| step.starts_with(prefix))
 }
 
 /// The milestones an open `elaborate:<id>` run holds.

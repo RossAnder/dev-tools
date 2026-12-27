@@ -14,10 +14,9 @@ use std::collections::BTreeSet;
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
-use super::milestone::{change, refuse, trimmed};
+use super::milestone::{change, milestone_index, refuse, trimmed};
 use super::store;
 use crate::cli::PlanMilestoneDropArgs;
-use crate::errors::{ErrorKind, tagged_err};
 use crate::output::print_json_compact;
 use crate::tasks::schema::{DEFAULT_ACTOR, ELABORATION_DROPPED, Store};
 use crate::tasks::{
@@ -41,13 +40,7 @@ pub(super) fn run(args: PlanMilestoneDropArgs) -> Result<()> {
     store::require_plan_store(&store::resolve(&target.slug)?)?;
     let path = resolve_store_path(Some(&target.slug), None)?;
     let retired = mutate_store(&path, &integrity, |store: &mut Store| {
-        let Some(index) = store.milestones.iter().position(|spec| spec.id == id) else {
-            return Err(tagged_err(
-                ErrorKind::NotFound,
-                None,
-                format!("no milestone `{id}` in the store"),
-            ));
-        };
+        let index = milestone_index(store, id)?;
         if store.milestones[index].is_dropped() {
             return Err(refuse(format!(
                 "milestone `{id}` was already dropped: {}",

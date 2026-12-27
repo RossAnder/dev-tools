@@ -5,6 +5,8 @@
 //! needs, inlined because agents rarely pull, so a decision reaches it only through
 //! `binds` and a contract only through `tasks`.
 
+mod usable;
+
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -598,6 +600,7 @@ fn worker(view: &Plan<'_>, id: u32, integrity: &ReadIntegrityArgs) -> Result<Str
         ))
     );
     task_block(&mut out, tasks, row, Some(&check_line));
+    usable::usable_block(&mut out, view, row);
     findings_block(&mut out, tasks, row, integrity);
     if let Some(spec) = tasks.spec_for(&row.r#ref) {
         surface_block(&mut out, view, row, &spec.surface);

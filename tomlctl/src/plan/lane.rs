@@ -37,6 +37,7 @@ use crate::tasks::schema::{
     Change, ELABORATION_DEFERRED, MILESTONE_REF_PREFIX, Status, Store, normal_path, to_toml,
 };
 use crate::tasks::{load_store, resolve_store_path};
+use crate::time::instant;
 
 const STEP_PREFIX: &str = "implement:";
 const ELABORATE_PREFIX: &str = "elaborate:";
@@ -319,10 +320,6 @@ pub(super) fn window_open(store: &Store, now: &Datetime) -> Result<Datetime> {
 /// Where the run's window opens: when its digest was taken.
 fn window_start(run: &Run) -> &Datetime {
     run.digest_at.as_ref().unwrap_or(&run.started)
-}
-
-fn instant(at: &Datetime) -> Option<Timestamp> {
-    at.to_string().parse().ok()
 }
 
 /// A trail row with no readable time is counted as written before the run, so

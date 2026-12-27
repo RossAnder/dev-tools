@@ -32,6 +32,7 @@ use super::store::{self, Finding, Row, Store, Target};
 use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_compact;
+use crate::plan::claims::owns_folded;
 use crate::tasks::schema::{Status, TaskRow};
 
 #[derive(Args)]
@@ -1122,9 +1123,19 @@ impl Compose<'_> {
                 block
             })
             .collect();
+        let (precedent, extended) = precedent(&found, &files);
+        let behaviour = if extended.is_empty() {
+            "Change no behaviour the finding does not name.".to_string()
+        } else {
+            format!(
+                "Change no behaviour the finding does not name, except that {} may be improved \
+                 for all its users; name in your note what they will see changed.",
+                extended.join(", ")
+            )
+        };
         let mut constraints = vec![
             "Touch no file outside this task's files.".to_string(),
-            "Change no behaviour the finding does not name.".to_string(),
+            behaviour,
         ];
         for f in &found {
             let answer = f.text("decision_answer").unwrap_or_default().trim();
@@ -1181,16 +1192,17 @@ impl Compose<'_> {
         row.insert("milestone".into(), json!(self.milestone));
         row.insert("action".into(), json!(action.join("\n")));
         row.insert("detail".into(), json!(detail.join("\n\n")));
-        row.insert(
-            "spec".into(),
-            json!({
-                "outcome": outcome.join("\n"),
-                "constraints": constraints,
-                "premises": premises,
-                "accept": accept,
-                "executor": if lite { "lite" } else { "deep" },
-            }),
-        );
+        let mut spec = json!({
+            "outcome": outcome.join("\n"),
+            "constraints": constraints,
+            "premises": premises,
+            "accept": accept,
+            "executor": if lite { "lite" } else { "deep" },
+        });
+        if !precedent.is_empty() {
+            spec["precedent"] = json!(precedent);
+        }
+        row.insert("spec".into(), spec);
         row.insert(
             "reason".into(),
             json!(format!("apply {}: {}", self.store_rel, ids.join(", "))),
@@ -1231,6 +1243,33 @@ impl Compose<'_> {
             })
         }
     }
+}
+
+/// The `precedent` entries the findings' `owner`s give a row holding `files`,
+/// `extend` for an owner among them and `call` for any other, and the owners
+/// the row extends. Neither list repeats an entry.
+fn precedent<'f>(found: &[&'f Finding], files: &[String]) -> (Vec<String>, Vec<&'f str>) {
+    let mut entries: Vec<String> = Vec::new();
+    let mut extended: Vec<&str> = Vec::new();
+    for &f in found {
+        let owner = f.text("owner").unwrap_or_default().trim();
+        if owner.is_empty() {
+            continue;
+        }
+        let held = files.iter().any(|file| owns_folded(file, owner));
+        if held && !extended.contains(&owner) {
+            extended.push(owner);
+        }
+        let mut entry = format!("{} {owner}", if held { "extend" } else { "call" });
+        let concern = f.text("owner_concern").unwrap_or_default().trim();
+        if !concern.is_empty() {
+            entry.push_str(&format!(": {concern}"));
+        }
+        if !entries.contains(&entry) {
+            entries.push(entry);
+        }
+    }
+    (entries, extended)
 }
 
 /// `fix` or `edit` (with `old`, `target_file` and `instances`), then

@@ -6,7 +6,6 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use anyhow::Result;
-use jiff::Timestamp;
 use serde_json::{Value as JsonValue, json};
 use toml::value::Datetime;
 
@@ -20,12 +19,14 @@ use crate::gate::runner::{
 use crate::gates_config::{self, CONFIG as GATES_CONFIG, Gate, GatesConfig, SETUP_TIER, Tier};
 use crate::git_stdin::output_with_input;
 use crate::plan::emit::spec_of;
+use crate::plan::origin::{Origin, add_entries};
 use crate::plan::schema::{CommandOutcome, GateCommand, GateRound, GateScope, PlanStore};
 use crate::plan::schema_request::{Request, Ruling};
 use crate::plan::task_check::{self, files_digest, read_task_result};
 use crate::tasks::schema::{
     Accept, KIND_FORWARD, RUN_BY_COVERED, RUN_BY_GATE, RUN_BY_LOOK, Store, TaskRow, normal_path,
 };
+use crate::time::instant;
 
 const EXTERNAL: &str = "external";
 /// The `base` mark a gate record gives a failure no base rerun can answer.
@@ -123,6 +124,13 @@ pub(in crate::plan) struct GateSets {
     pub(in crate::plan) proofs: Vec<JsonValue>,
     /// Whether the gates config was read as committed at `HEAD`.
     pub(in crate::plan) config_at_head: bool,
+}
+
+impl GateSets {
+    /// Whether the milestone has a gate command, one to run or a held one.
+    pub(in crate::plan) fn holds_a_command(&self) -> bool {
+        !(self.commands.is_empty() && self.held.is_empty())
+    }
 }
 
 /// The gates config a milestone's gate list and task checks read.
@@ -1251,8 +1259,7 @@ pub(in crate::plan) fn full_commands<'a>(
     }
 }
 
-/// The rows minted from round `round`'s failure, by the reason their add entry
-/// in the task store's `[[changes]]` opens with, plus base-fix rows added after
+/// The rows minted from round `round`'s failure, plus base-fix rows added after
 /// that round's latest run at `ran_at`; in id order.
 pub(in crate::plan) fn fix_rows<'a>(
     tasks: &'a Store,
@@ -1260,20 +1267,15 @@ pub(in crate::plan) fn fix_rows<'a>(
     round: u32,
     ran_at: &Datetime,
 ) -> Vec<&'a TaskRow> {
-    let round_reason = format!("gate {milestone} round {}: ", round.saturating_add(1));
-    let base_reason = format!("base {milestone}: ");
+    let next = Origin::Gate(Some(round.saturating_add(1)));
     let ran_at = instant(ran_at);
-    let refs: BTreeSet<&str> = tasks
-        .changes
-        .iter()
-        .filter(|change| change.field == "*" && change.old.is_empty())
-        .filter(|change| {
-            change.reason.starts_with(&round_reason)
-                || (change.reason.starts_with(&base_reason)
-                    && match (change.at.as_ref().and_then(instant), ran_at) {
-                        (Some(added), Some(ran)) => added > ran,
-                        _ => false,
-                    })
+    let refs: BTreeSet<&str> = add_entries(tasks)
+        .filter(|change| match Origin::read(&change.reason, milestone) {
+            Origin::Base => match (change.at.as_ref().and_then(instant), ran_at) {
+                (Some(added), Some(ran)) => added > ran,
+                _ => false,
+            },
+            origin => origin == next,
         })
         .map(|change| change.r#ref.as_str())
         .collect();
@@ -1284,10 +1286,6 @@ pub(in crate::plan) fn fix_rows<'a>(
         .collect();
     rows.sort_unstable_by_key(|row| row.id);
     rows
-}
-
-pub(in crate::plan) fn instant(at: &Datetime) -> Option<Timestamp> {
-    at.to_string().parse().ok()
 }
 
 #[cfg(test)]

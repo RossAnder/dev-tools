@@ -1074,7 +1074,7 @@ fn spec_no_precedent_warns_on_a_lite_or_deep_row_that_names_none() {
 #[test]
 fn spec_no_precedent_is_quiet_for_any_named_precedent_and_for_a_tool_row() {
     for keys in [
-        "executor = \"deep\"\nprecedent = [\"src/a.rs\"]",
+        "executor = \"deep\"\nprecedent = [\"follow src/b.rs\"]",
         "executor = \"lite\"\nprecedent = [\"none found: rg -n retry src\"]",
         "executor = \"tool\"",
     ] {
@@ -1092,22 +1092,92 @@ fn spec_no_precedent_is_not_raised_for_a_deferred_milestone_or_an_approved_plan(
 #[test]
 fn spec_no_precedent_warns_on_an_approved_plan_while_an_elaborate_run_is_open() {
     let unnamed = with_spec_keys("executor = \"deep\"");
-    let with_run = |tasks: &str, step: &str, finished: &str| {
-        let plan = format!(
-            "{}\n[[run]]\nstep = \"{step}\"\nrun_id = \"r1\"\n\
-             started = 2026-11-05T13:00:00Z\nfinished = {finished}\n",
-            approved_plan()
-        );
-        Flow::seeded(tasks, &plan, BRIEF.as_bytes())
-    };
-
     for tasks in [&deferring(&unnamed), &unnamed] {
-        let open = with_run(tasks, "elaborate:A", "\"\"");
+        let open = approved_with_run(tasks, "elaborate:A", "\"\"");
         assert_reports_warning(&open, "plan/spec-no-precedent");
         assert_eq!(finding_ids(&open, "plan/spec-no-precedent"), vec![1]);
 
-        assert_clean(&with_run(tasks, "elaborate:A", "2026-11-05T14:00:00Z"));
-        assert_clean(&with_run(tasks, "elaborate:B", "\"\""));
+        assert_clean(&approved_with_run(
+            tasks,
+            "elaborate:A",
+            "2026-11-05T14:00:00Z",
+        ));
+        assert_clean(&approved_with_run(tasks, "elaborate:B", "\"\""));
+    }
+}
+
+/// `tasks` under an approved plan holding one run of `step`.
+fn approved_with_run(tasks: &str, step: &str, finished: &str) -> Flow {
+    let plan = format!(
+        "{}\n[[run]]\nstep = \"{step}\"\nrun_id = \"r1\"\n\
+         started = 2026-11-05T13:00:00Z\nfinished = {finished}\n",
+        approved_plan()
+    );
+    Flow::seeded(tasks, &plan, BRIEF.as_bytes())
+}
+
+#[test]
+fn precedent_use_is_clean_for_a_call_a_follow_and_an_extend_of_a_held_file() {
+    assert_clean(&Flow::with_tasks(&with_spec_keys(
+        "executor = \"deep\"\nprecedent = [\"extend src/a.rs::retry, the loop\", \
+         \"extend SRC/A.rs\", \"call src/b.rs\", \"follow `src/c.rs`\", \"none found: rg x\"]",
+    )));
+
+    let folder = swap(
+        &with_spec_keys("precedent = [\"extend SRC/sub/b.rs\"]"),
+        "files = [\"src/a.rs\"]",
+        "files = [\"src\", \"src/a.rs\"]",
+    );
+    let classes = Flow::with_tasks(&folder).class_names();
+    assert!(
+        !classes.contains(&"plan/extend-outside-files".to_string()),
+        "{classes:?}"
+    );
+}
+
+#[test]
+fn precedent_use_missing_warns_once_per_task_naming_each_entry() {
+    let flow = Flow::with_tasks(&with_spec_keys(
+        "executor = \"tool\"\nprecedent = [\"src/a.rs\", \" \", \"call src/b.rs\", \"the loop\"]",
+    ));
+    assert_reports_warning(&flow, "plan/precedent-no-use");
+    assert_eq!(finding_ids(&flow, "plan/precedent-no-use"), vec![1]);
+    let (_, report) = flow.run();
+    let detail = report["findings"][0]["detail"].as_str().expect("a detail");
+    assert!(detail.contains("`src/a.rs`, `the loop`"), "{detail}");
+    assert!(!detail.contains("src/b.rs"), "{detail}");
+}
+
+#[test]
+fn precedent_use_extend_warns_when_the_task_does_not_hold_the_file() {
+    for (entry, needle) in [
+        ("extend src/b.rs::fetch", "`fetch` in `src/b.rs`"),
+        ("extend src/a.rs.bak", "`src/a.rs.bak`"),
+        ("extend", "names no path"),
+    ] {
+        let flow = Flow::with_tasks(&with_spec_keys(&format!("precedent = [\"{entry}\"]")));
+        assert_reports_warning(&flow, "plan/extend-outside-files");
+        assert_eq!(finding_ids(&flow, "plan/extend-outside-files"), vec![1]);
+        let (_, report) = flow.run();
+        let detail = report["findings"][0]["detail"].as_str().expect("a detail");
+        assert!(detail.contains(needle), "{detail}");
+    }
+}
+
+#[test]
+fn precedent_use_is_checked_on_an_approved_plan_only_while_it_is_elaborated() {
+    for (entry, class) in [
+        ("src/a.rs", "plan/precedent-no-use"),
+        ("extend src/b.rs", "plan/extend-outside-files"),
+    ] {
+        let tasks = with_spec_keys(&format!("executor = \"deep\"\nprecedent = [\"{entry}\"]"));
+        assert_clean(&Flow::with_tasks(&deferring(&tasks)));
+        assert_clean(&Flow::seeded(&tasks, &approved_plan(), BRIEF.as_bytes()));
+        assert_reports_warning(
+            &approved_with_run(&deferring(&tasks), "elaborate:A", "\"\""),
+            class,
+        );
+        assert_clean(&approved_with_run(&tasks, "elaborate:B", "\"\""));
     }
 }
 

@@ -58,6 +58,7 @@ mod plan_close;
 mod plan_commit_paths;
 mod plan_critique;
 mod plan_drift;
+mod plan_duplicates;
 mod plan_emit;
 mod plan_lifecycle;
 mod plan_milestone;

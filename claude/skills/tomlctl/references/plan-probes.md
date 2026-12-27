@@ -2,8 +2,8 @@
 
 `tomlctl plan probes` over a flow's task store: its flags, the scripts it emits, what `--record`
 accepts, and the verdicts it stores on `accept` rows and on premises. The other `plan` verbs, the
-shared write bundle it carries and the check classes that read its verdicts are
-[plan.md](plan.md); where a `probe` sits in `tasks.toml` is [tasks-store.md](tasks-store.md).
+shared write bundle it carries are [plan.md](plan.md); the check classes that read its verdicts are
+[plan-check.md](plan-check.md); where a `probe` sits in `tasks.toml` is [tasks-store.md](tasks-store.md).
 
 ## Contents
 

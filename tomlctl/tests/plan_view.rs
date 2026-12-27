@@ -1581,3 +1581,243 @@ fn surface_section_names_a_problem_without_failing_the_view() {
     fs::remove_file(flow.root.join(".claude/design.toml")).expect("removed");
     assert!(worker_of(&flow, "1").contains("**Grade:** none, since"));
 }
+
+const USABLE_HEADING: &str = "## What you can use";
+
+/// A row of `milestone` with a `deep` spec.
+fn worker_row(id: u32, milestone: &str, status: &str, files: &[&str], needs: &[u32]) -> String {
+    let item = row(id, milestone, files)
+        .replace("status = \"pending\"", &format!("status = \"{status}\""))
+        .replace("needs = []", &format!("needs = {needs:?}"));
+    format!("{item}\n[[specs]]\nref = \"row-{id}\"\nexecutor = \"deep\"\n")
+}
+
+fn file_note(id: u32, file: &str, note: &str) -> String {
+    format!("\n[[file_notes]]\nref = \"row-{id}\"\nfile = \"{file}\"\nnote = \"{note}\"\n")
+}
+
+fn usable_flow(rows: &[String], plan: &str) -> Flow {
+    let tasks = format!("{TASKS}{}", rows.concat());
+    Flow::seeded(Some(&tasks), plan, Some(BRIEF.as_bytes()))
+}
+
+fn write_run_note(flow: &Flow, task: u32, text: &str) {
+    let dir = flow.authored.join("notes/run");
+    fs::create_dir_all(&dir).expect("the notes directory");
+    fs::write(dir.join(format!("task-{task}.md")), text).expect("the run note");
+}
+
+fn providing_note(symbol: &str) -> String {
+    format!(
+        "Status: done — {symbol} landed\n\n```toml run-note\nfiles_touched = [\"src/touched.rs\"]\n\n\
+         [[provides]]\nsymbol = \"{symbol}\"\npath = \"src/dates.rs\"\nuse = \"parse an\\nISO date\"\n```\n"
+    )
+}
+
+/// The section of `task`'s view, which must have one.
+fn usable_of(flow: &Flow, task: &str) -> String {
+    let worker = worker_of(flow, task);
+    let (_, section) = worker
+        .split_once(USABLE_HEADING)
+        .unwrap_or_else(|| panic!("no section:\n{worker}"));
+    section
+        .split_once("\n## ")
+        .map_or(section, |(section, _)| section)
+        .to_string()
+}
+
+#[test]
+fn usable_needs_come_from_the_note_with_no_stored_attempt() {
+    let flow = usable_flow(
+        &[
+            worker_row(3, "A", "done", &["src/dates.rs"], &[]),
+            worker_row(4, "A", "done", &["src/b.rs"], &[]),
+            worker_row(5, "B", "pending", &["src/c.rs"], &[3, 4]),
+            file_note(3, "src/dates.rs", "(new) (owns: ISO dates)"),
+        ],
+        PLAN,
+    );
+    write_run_note(&flow, 3, &providing_note("dates::parse_iso"));
+    let touched: Vec<String> = (1..=7).map(|n| format!("\"src/t{n}.rs\"")).collect();
+    write_run_note(
+        &flow,
+        4,
+        &format!(
+            "Status: done — tidied\n\n```toml run-note\nfiles_touched = [{}]\n```\n",
+            touched.join(", ")
+        ),
+    );
+    let section = usable_of(&flow, "5");
+    assert!(
+        section.contains(
+            "- 3 (done): Row 3\n  - dates::parse_iso landed\n  - owns ISO dates: src/dates.rs\n  \
+             - dates::parse_iso in src/dates.rs: parse an ISO date\n  \
+             - Note: `docs/flows/plan-view/notes/run/task-3.md`\n"
+        ),
+        "{section}"
+    );
+    assert!(!section.contains("src/touched.rs"), "{section}");
+    assert!(section.contains("`src/t6.rs`, and 1 more\n"), "{section}");
+    assert!(!section.contains("src/t7.rs"), "{section}");
+}
+
+#[test]
+fn usable_needs_stop_at_eight() {
+    let needs: Vec<u32> = (10..20).collect();
+    let mut rows: Vec<String> = needs
+        .iter()
+        .map(|id| worker_row(*id, "A", "done", &["src/b.rs"], &[]))
+        .collect();
+    rows.push(worker_row(30, "B", "pending", &["src/c.rs"], &needs));
+    let section = usable_of(&usable_flow(&rows, PLAN), "30");
+    assert!(section.contains("- 17 (done)"), "{section}");
+    assert!(!section.contains("- 18 (done)"), "{section}");
+    assert!(
+        section.contains("- 2 more, under **Needs** above\n"),
+        "{section}"
+    );
+}
+
+#[test]
+fn usable_beside_lists_what_done_rows_of_the_milestone_own_and_provide() {
+    let flow = usable_flow(
+        &[
+            worker_row(3, "B", "done", &["src/dates.rs"], &[]),
+            worker_row(4, "B", "done", &["src/plain.rs"], &[]),
+            worker_row(5, "B", "in-progress", &["src/busy.rs"], &[]),
+            worker_row(6, "A", "done", &["src/far.rs"], &[]),
+            worker_row(7, "B", "pending", &["src/c.rs"], &[]),
+            file_note(3, "src/dates.rs", "(owns: ISO dates)"),
+            file_note(5, "src/busy.rs", "(owns: unfinished)"),
+            file_note(6, "src/far.rs", "(owns: elsewhere)"),
+        ],
+        PLAN,
+    );
+    write_run_note(&flow, 3, &providing_note("dates::parse_iso"));
+    let section = usable_of(&flow, "7");
+    assert!(
+        section.contains(
+            "- 3: Row 3\n  - owns ISO dates: src/dates.rs\n  \
+             - dates::parse_iso in src/dates.rs: parse an ISO date\n"
+        ),
+        "{section}"
+    );
+    for absent in ["Row 4", "unfinished", "elsewhere"] {
+        assert!(!section.contains(absent), "{absent}\n{section}");
+    }
+}
+
+fn owners_store(owners: &[(String, String)]) -> String {
+    let rows: String = owners
+        .iter()
+        .enumerate()
+        .map(|(at, (concern, owner))| {
+            format!(
+                "\n[[owners]]\nid = \"O{}\"\nconcern = \"{concern}\"\nowner = \"{owner}\"\n\
+                 source = \"test\"\nadded = 2026-02-01\n",
+                at + 1
+            )
+        })
+        .collect();
+    format!("schema_version = 1\n{rows}")
+}
+
+#[test]
+fn usable_owners_reach_a_task_that_only_creates_a_file_and_stop_at_forty() {
+    let flow = usable_flow(
+        &[
+            worker_row(3, "B", "pending", &["src/new.rs"], &[]),
+            file_note(3, "src/new.rs", "(new)"),
+        ],
+        PLAN,
+    );
+    let mut owners = vec![
+        ("held".to_string(), "src/new.rs".to_string()),
+        ("far away".to_string(), "lib/far.rs".to_string()),
+        ("w".repeat(250), "src/long.rs".to_string()),
+    ];
+    owners.extend((1..=41).map(|n| (format!("concern {n}"), format!("src/o{n}.rs"))));
+    fs::write(flow.root.join(".claude/owners.toml"), owners_store(&owners)).expect("owners.toml");
+
+    let section = usable_of(&flow, "3");
+    assert!(section.contains("- concern 39: src/o39.rs\n"), "{section}");
+    assert!(
+        section.contains("- 2 more, listed by `tomlctl owners list`\n"),
+        "{section}"
+    );
+    assert!(
+        section.contains(&format!("- {}…(+", "w".repeat(200))),
+        "{section}"
+    );
+    for absent in ["concern 40:", "held", "far away"] {
+        assert!(!section.contains(absent), "{absent}\n{section}");
+    }
+}
+
+#[test]
+fn usable_section_is_absent_with_nothing_to_show_or_no_worker_to_read_it() {
+    let bare = usable_flow(&[worker_row(3, "B", "pending", &["src/c.rs"], &[])], PLAN);
+    assert!(!worker_of(&bare, "3").contains(USABLE_HEADING));
+
+    let tool = worker_row(3, "B", "pending", &["src/c.rs"], &[1]).replace("\"deep\"", "\"tool\"");
+    let tool = usable_flow(&[tool], PLAN);
+    assert!(!worker_of(&tool, "3").contains(USABLE_HEADING));
+}
+
+#[test]
+fn usable_missing_note_falls_back_to_the_attempt_and_then_the_row() {
+    let plan = format!(
+        "{PLAN}\n[[attempt]]\ntask = 3\nrun_id = \"wf_1\"\nmilestone = \"A\"\nstatus = \"done\"\n\
+         summary = \"Attempt-summary.\"\nblock = \"present\"\nfiles_touched = [\"src/dates.rs\"]\n\
+         provides = [{{ symbol = \"stored\", path = \"src/dates.rs\", use = \"from the store\" }}]\n"
+    );
+    let flow = usable_flow(
+        &[
+            worker_row(3, "A", "done", &["src/dates.rs"], &[]),
+            worker_row(4, "A", "done", &["src/b.rs"], &[]),
+            worker_row(5, "B", "pending", &["src/c.rs"], &[3, 4]),
+        ],
+        &plan,
+    );
+    let section = usable_of(&flow, "5");
+    assert!(
+        section.contains(
+            "- 3 (done): Row 3\n  - Attempt-summary.\n  - stored in src/dates.rs: from the store\n"
+        ),
+        "{section}"
+    );
+    assert!(
+        section.contains("- 4 (done): Row 4\n  - Files: `src/b.rs`\n"),
+        "{section}"
+    );
+    assert!(!section.contains("Note: "), "{section}");
+}
+
+#[test]
+fn usable_malformed_note_or_owner_record_leaves_the_rest_of_the_view() {
+    let flow = usable_flow(
+        &[
+            worker_row(3, "A", "done", &["src/dates.rs"], &[]),
+            worker_row(4, "A", "done", &["src/b.rs"], &[]),
+            worker_row(5, "B", "pending", &["src/c.rs"], &[3, 4]),
+        ],
+        PLAN,
+    );
+    write_run_note(&flow, 3, "# No status line\n");
+    write_run_note(
+        &flow,
+        4,
+        "Status: done — kept summary\n\n```toml run-note\nfiles_touched = [\n```\n",
+    );
+    fs::write(flow.root.join(".claude/owners.toml"), "owners = 3\n").expect("owners.toml");
+    let section = usable_of(&flow, "5");
+    assert_eq!(
+        section.matches("Its note cannot be read: ").count(),
+        2,
+        "{section}"
+    );
+    assert!(section.contains("  - kept summary\n"), "{section}");
+    let worker = worker_of(&flow, "5");
+    assert!(worker.contains("Row-5-action."), "{worker}");
+    assert!(worker.contains("## Handovers the plan holds"), "{worker}");
+}

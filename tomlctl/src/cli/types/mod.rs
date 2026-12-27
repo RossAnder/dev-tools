@@ -333,6 +333,18 @@ pub(crate) const FEATURES: &[&str] = &[
     "plan_critique",
     // `plan page`: the local pages the user looks at.
     "plan_page",
+    // `plan run duplicates` and `plan duplicates`.
+    "plan_duplicates",
+    // A run note's `[[provides]]` and `[[reuse]]`, which a binary without this
+    // feature reads as a malformed block.
+    "run_note_reuse",
+    // The use word of a `precedent` entry, its check classes, and the entry
+    // `review schedule` fills from a finding's owner.
+    "precedent_use",
+    // The worker view's `What you can use` section.
+    "plan_view_usable",
+    // The `beside` key of `plan next`.
+    "plan_next_beside",
 ];
 
 /// User-facing top-level subcommand names, as they appear in

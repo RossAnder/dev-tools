@@ -508,7 +508,7 @@ fn a_done_reproduce_fix_round_gives_reproduce_until_a_check_runs_after_it() {
         vec![finding("F1", "scheduled", json!({}))],
         vec![reproduction("F1", "reproduces"), gone],
     );
-    assert_step(&flow.next(), "duplicates", None);
+    assert_step(&flow.next(), "gate", None);
 }
 
 fn duplicates_run(outcome: &str) -> Value {
@@ -578,28 +578,93 @@ fn duplicates_step_lists_its_open_run_under_settle() {
 }
 
 #[test]
+fn reproduce_names_the_duplicate_check_beside_it_only_while_both_are_owed() {
+    let flow = Flow::new();
+    let linked = |ids: &[u32]| {
+        tasks(
+            ids.iter().map(|&id| row(id, "done")).collect(),
+            json!({ "finding_links": [link(1, &["F1"])] }),
+        )
+    };
+    flow.tasks(&linked(&[1, 2]));
+    flow.plan(&approved(json!({})));
+    flow.review(vec![finding("F1", "scheduled", json!({}))], vec![]);
+    let out = flow.next();
+    assert_step(&out, "reproduce", None);
+    assert_eq!(out["beside"], json!(["duplicates"]), "{out}");
+
+    for extra in [
+        json!({ "run": [duplicates_run("ok")] }),
+        json!({ "gate_round": [gate_run(0, 1, "narrow", "pass", "2026-11-06T12:00:00Z")] }),
+    ] {
+        flow.plan(&approved(extra));
+        let out = flow.next();
+        assert_step(&out, "reproduce", None);
+        assert_eq!(out["beside"], json!([]), "{out}");
+    }
+
+    flow.plan(&approved(json!({})));
+    flow.tasks(&linked(&[1]));
+    let out = flow.next();
+    assert_step(&out, "reproduce", None);
+    assert_eq!(out["beside"], json!([]), "{out}");
+
+    flow.tasks(&tasks(vec![row(1, "done"), row(2, "done")], json!({})));
+    let out = flow.next();
+    assert_step(&out, "duplicates", None);
+    assert_eq!(out["beside"], json!([]), "{out}");
+}
+
+#[test]
 fn duplicates_step_never_holds_for_one_task_or_after_a_gate_run() {
     let flow = Flow::new();
     flow.plan(&approved(json!({})));
     flow.tasks(&tasks(vec![row(1, "done")], json!({})));
     assert_step(&flow.next(), "gate", None);
 
+    flow.tasks(&tasks(vec![row(1, "done"), row(2, "done")], json!({})));
+    flow.plan(&approved(json!({ "gate_round": [
+        gate_run(0, 1, "narrow", "pass", "2026-11-06T12:00:00Z"),
+    ]})));
+    assert_step(&flow.next(), "gate", None);
+}
+
+#[test]
+fn a_repair_row_sends_a_one_task_milestone_to_its_gate() {
+    let flow = Flow::new();
+    // Row 2 of a visual fix round is captured again before any gate.
+    flow.plan(&approved(json!({ "run": [visual_run(
+        "wf-2", "2026-11-06T12:00:00Z", "2026-11-06T12:10:00Z",
+    )]})));
     for reason in [
         "gate A round 1: the suite failed",
+        "gate A stopped: the wrong command ran",
+        "reproduce A round 1: F1, src/r1.rs:4 still divides first",
+        "visual A round 1: empty, overlap at the header",
+        "look A round 1: what the user asked for",
+        "base A: make check",
         "duplicates A: one parser",
     ] {
         flow.tasks(&tasks(
             vec![row(1, "done"), row(2, "done")],
             json!({ "changes": [added(2, reason)] }),
         ));
-        assert_step(&flow.next(), "gate", None);
+        let out = flow.next();
+        assert_eq!(out["step"], "gate", "{reason}: {out}");
     }
+}
 
-    flow.tasks(&tasks(vec![row(1, "done"), row(2, "done")], json!({})));
-    flow.plan(&approved(json!({ "gate_round": [
-        gate_run(0, 1, "narrow", "pass", "2026-11-06T12:00:00Z"),
-    ]})));
+#[test]
+fn cleanup_rows_are_counted_so_theirs_is_no_one_task_milestone() {
+    let flow = Flow::new();
+    flow.plan(&approved(json!({})));
+    let one = json!({ "changes": [added(1, "cleanup: B-1")] });
+    flow.tasks(&tasks(vec![row(1, "done")], one));
     assert_step(&flow.next(), "gate", None);
+
+    let two = json!({ "changes": [added(1, "cleanup: B-1"), added(2, "cleanup: B-2")] });
+    flow.tasks(&tasks(vec![row(1, "done"), row(2, "done")], two));
+    assert_step(&flow.next(), "duplicates", None);
 }
 
 #[test]

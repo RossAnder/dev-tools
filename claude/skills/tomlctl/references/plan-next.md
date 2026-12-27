@@ -21,22 +21,23 @@ and the step inside it. Read-only; it takes `--slug` and the read bundle.
 tomlctl plan next --slug <slug>
 ```
 
-Prints `{stage, next, settle, checkpoint, milestone, step, round}`:
+Prints `{stage, next, settle, checkpoint, milestone, step, round, beside}`:
 
 ```json
-{"stage": "running", "next": "plan drift", "settle": [{"kind": "parked", "ids": [7]}], "checkpoint": null, "milestone": "B", "step": "gate-fix", "round": 1}
+{"stage": "running", "next": "plan drift", "settle": [{"kind": "parked", "ids": [7]}], "checkpoint": null, "milestone": "B", "step": "gate-fix", "round": 1, "beside": []}
 ```
 
 | Key | Holds |
 |---|---|
 | `stage`, `next` | [`plan stage`](plan-engine.md#plan-stage)'s `stage` and `next`, on every plan. |
-| `settle` | What to settle before the pick, in this order, each `{kind, ids}`: one `open-run` per open run, `ids` its `run_id`, with its `step` and `session` (a run of step `elaborate:<id>` or `cold-read:<id>` belongs to an elaboration and is not listed); one `unstamped` per milestone whose rows are all `done` and some lack a `commit`, other than `milestone`, with its `milestone` and the unstamped row ids; `parked` rows; `request`, the ids of requests not yet `applied`; `failed` rows. A kind with nothing to list is left out. |
+| `settle` | What to settle before the pick, in this order, each `{kind, ids}`: one `open-run` per open run, `ids` its `run_id`, with its `step` and `session` (a run of step `elaborate:<id>` or `cold-read:<id>` belongs to an elaboration, and one of step `survey:<folder>` is a survey of one folder that holds up no milestone, so neither is listed); one `unstamped` per milestone whose rows are all `done` and some lack a `commit`, other than `milestone`, with its `milestone` and the unstamped row ids; `parked` rows; `request`, the ids of requests not yet `applied`; `failed` rows. A kind with nothing to list is left out. |
 | `checkpoint` | The oldest open run of step `checkpoint:<id>`, as `{milestone, step, session}`, or `null`. It is named apart from `settle` and blocks nothing: a checkpoint is scoped to its milestone as an elaboration is. |
 | `milestone` | The milestone to work: a committed milestone whose `reconcile` rule still holds, the first in store order; else the pick of [`plan emit schedule`](plan-engine.md#plan-emit-schedule); else, when it picks none because a milestone is `unstamped`, the first such in store order; else `null`. |
 | `step` | The step inside `milestone`, by the rules below, or `null` with no milestone or once it is past every rule. |
 | `round` | For `gate-fix`, the round of the gate run that failed; otherwise `null`. |
+| `beside` | The checks that can run at once with `step`: `["duplicates"]` when `step` is `reproduce` and the milestone owes its duplicate check too, by the `duplicates` rule's conditions; otherwise `[]`. An open `duplicates:<id>` run is also listed under `settle`. |
 
-On a plan not yet approved, `settle` is empty and `checkpoint`, `milestone`, `step` and `round` are `null`, so `stage`
+On a plan not yet approved, `settle` and `beside` are empty and `checkpoint`, `milestone`, `step` and `round` are `null`, so `stage`
 and `next` say what to do. The verb names no reference: the implement engine's `SKILL.md` maps each
 step to the reference it needs.
 
@@ -53,7 +54,7 @@ step to the reference it needs.
 | `reproduce` | Every row is `done`, a review store the rows name exists, the milestone has rows whose add entry's reason opens `reproduce <id> round `, `gate <id> round ` or `duplicates <id>: `, and since the latest such add entry no `reproduce:<id>` run that finished, with any outcome but `abandoned`, has started and no gate run of the milestone is recorded: the drain checks again after a reproduce or gate fix round, or the duplicate check's fix rows, before any settle or gate. |
 | `settle` | A finding the rows fix in a store holding reproductions for the milestone has a latest verdict other than `gone` (or none), and no row whose add entry's reason opens `reproduce <id> round ` fixes it. |
 | `visual` | The milestone has rows whose add entry's reason opens `visual <id> round `, it has no `[[visual_accept]]`, and no `visual:<id>` run that finished `ok` started after the latest such add entry: a visual fix round is re-captured before any gate. |
-| `duplicates` | The `gate` rule below holds, no gate run of the milestone is recorded, the milestone has more than one row besides those whose add entry's reason opens `gate ` or `duplicates `, and no `duplicates:<id>` run of it is finished, with any outcome but `abandoned`, or skipped. Such a run ends the step for good: the rows the check mints, whose reason opens `duplicates <id>: `, are ordinary rows the gate covers. An open or abandoned run leaves the step owed, the open one listed under `settle` first. |
+| `duplicates` | The `gate` rule below holds, no gate run of the milestone is recorded, the milestone has more than one row besides those that repair its work, whose add entry's reason opens `gate <id> round `, `gate <id> stopped: `, `reproduce <id> round `, `visual <id> round `, `look <id> round `, `base <id>: ` or `duplicates <id>: ` (the rows of a cleanup milestone, opening `cleanup: `, are its work and count), and no `duplicates:<id>` run of it is finished, with any outcome but `abandoned`, or skipped. Such a run ends the step for good: the rows the check mints, whose reason opens `duplicates <id>: `, are ordinary rows the gate covers. An open or abandoned run leaves the step owed, the open one listed under `settle` first. |
 | `gate` | No full gate run exists; the gate's standing owes a run: a held command no pass or `accept` settled, or a proof its passing gate could not judge (`unjudged`), though nothing failed, a narrow run that passed or failed only on base failures a `base` acceptance names and that [the closing-run rule](plan-run.md#narrow-runs) does not let stand, or a run whose only failures are base failures a `base` acceptance names but that left a command unrun; a row of the milestone was added after the latest gate run; or the latest run failed and rows whose add entry's reason opens `gate <id> round <r+1>: ` exist. |
 | `gate-fix` | The latest gate run failed or timed out, and its failing commands are neither all named by an `accept` of its round (a failing row a later `--rerun` merged into an accepted run still sends it here) nor all base failures a `base` acceptance of the milestone names. A held command or an unjudged proof never fails a run, so a run that owes only those is never sent here. |
 | `visual` | The gate stands passed, the milestone declares `ui_states`, it has no `[[visual_accept]]`, and no `visual:<id>` run that finished `ok` started after the latest gate run; a run that finished `failed`, `errors` or `stopped` never counts as a pass. After a visual fix round it does not hold while a `visual:<id>` run that finished `ok` started after the milestone's latest row add entry, so the one closing full gate leads to `commit`. |

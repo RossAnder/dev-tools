@@ -11,10 +11,8 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 use anyhow::Result;
-use jiff::Timestamp;
 use regex::Regex;
 use serde_json::{Map, Value as JsonValue, json};
-use toml::value::Datetime;
 
 use super::commit_paths;
 use super::emit::{gate_commands, load_milestone_store};
@@ -32,6 +30,7 @@ use crate::io::{read_ndjson_source, repo_or_cwd_root};
 use crate::items::{parse_ndjson_batch, row_err, row_string};
 use crate::output::print_json_compact;
 use crate::tasks::schema::Store;
+use crate::time::instant;
 
 type Row = Map<String, JsonValue>;
 
@@ -167,10 +166,6 @@ fn rerecords(plan: &PlanStore, milestone: &str) -> bool {
         .iter()
         .filter(|run| run.step == step)
         .any(|run| instant(&run.started).is_none_or(|started| started >= at))
-}
-
-fn instant(at: &Datetime) -> Option<Timestamp> {
-    at.to_string().parse().ok()
 }
 
 fn latest_run<'a>(plan: &'a PlanStore, milestone: &str) -> Option<&'a Run> {

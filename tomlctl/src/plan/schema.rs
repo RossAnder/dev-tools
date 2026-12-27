@@ -6,12 +6,15 @@
 //! [binding] / [id_high_water]
 //! [[decision]] / [[contract]] / [[approval]] / [[run]] / [[handover]]
 //! [[attempt]] / [[gate_round]] / [[report]] / [[request]] / [[visual_accept]]
-//! [[gate_accept]] / [[look]]
+//! [[gate_accept]] / [[look]] / [[duplicates]]
 //! ```
 //!
 //! `to_toml` inserts keys in that order and `preserve_order` holds it, so a
 //! write is byte-stable with no sort step. A write stamps
-//! `LOOK_SCHEMA_VERSION` when the store holds a look,
+//! `DUPLICATES_SCHEMA_VERSION` when the store holds a duplicates record,
+//! `BUILT_SCHEMA_VERSION` when it otherwise holds an attempt with `provides`
+//! or `reuse`,
+//! `LOOK_SCHEMA_VERSION` when it otherwise holds a look,
 //! `HELD_SCHEMA_VERSION` when it otherwise holds any shape
 //! [`PlanStore::holds_held_shapes`] names,
 //! `PROOF_SCHEMA_VERSION` when it otherwise holds any shape
@@ -39,6 +42,9 @@ use toml::Value as TomlValue;
 use toml::map::Map;
 use toml::value::Datetime;
 
+use super::schema_duplicates::{
+    DuplicateCheck, duplicate_check_from_toml, duplicate_check_to_toml,
+};
 use super::schema_look::{Look, look_from_toml, look_to_toml};
 use super::schema_request::{Request, request_from_toml, request_to_toml};
 use crate::tasks::schema::{
@@ -46,7 +52,13 @@ use crate::tasks::schema::{
 };
 
 /// The newest stamp this build reads.
-pub(crate) const SCHEMA_VERSION: i64 = LOOK_SCHEMA_VERSION;
+pub(crate) const SCHEMA_VERSION: i64 = DUPLICATES_SCHEMA_VERSION;
+
+/// The stamp of a store holding a duplicates record.
+pub(crate) const DUPLICATES_SCHEMA_VERSION: i64 = 13;
+
+/// The stamp of a store holding an attempt with `provides` or `reuse`.
+pub(crate) const BUILT_SCHEMA_VERSION: i64 = 12;
 
 /// The stamp of a store holding a look.
 pub(crate) const LOOK_SCHEMA_VERSION: i64 = 11;
@@ -83,6 +95,8 @@ pub(crate) const RUN_RECORDS_SCHEMA_VERSION: i64 = 3;
 /// decision class, and the version an unstamped store reads as.
 pub(crate) const BASE_SCHEMA_VERSION: i64 = 2;
 
+const _: () = assert!(DUPLICATES_SCHEMA_VERSION > BUILT_SCHEMA_VERSION);
+const _: () = assert!(BUILT_SCHEMA_VERSION > LOOK_SCHEMA_VERSION);
 const _: () = assert!(LOOK_SCHEMA_VERSION > HELD_SCHEMA_VERSION);
 const _: () = assert!(HELD_SCHEMA_VERSION > PROOF_SCHEMA_VERSION);
 const _: () = assert!(PROOF_SCHEMA_VERSION > NARROW_SCHEMA_VERSION);
@@ -223,6 +237,17 @@ vocabulary!(
 );
 
 vocabulary!(
+    /// What a worker did about one thing it needed and looked for.
+    ReuseDid {
+        Called => "called",
+        Extended => "extended",
+        Followed => "followed",
+        Copied => "copied",
+        New => "new",
+    }
+);
+
+vocabulary!(
     /// How one gate run ended as a whole.
     GateOutcome {
         Pass => "pass",
@@ -320,6 +345,7 @@ pub(crate) struct PlanStore {
     pub(crate) gate_accepts: Vec<GateAccept>,
     /// In the order the user looked.
     pub(crate) looks: Vec<Look>,
+    pub(crate) duplicates: Vec<DuplicateCheck>,
 }
 
 /// The branch and scope a draft holds here until approval, so that it matches
@@ -527,6 +553,11 @@ pub(crate) struct Attempt {
     /// The interface parts or patterns the worker made that the project had
     /// none of; omitted from the TOML while empty.
     pub(crate) new_patterns: Vec<String>,
+    /// What later work can call; omitted from the TOML while empty.
+    pub(crate) provides: Vec<Provides>,
+    /// What the worker looked for before writing; omitted from the TOML while
+    /// empty.
+    pub(crate) reuse: Vec<Reuse>,
     /// Omitted from the TOML while `None`.
     pub(crate) handover: Option<ProposedHandover>,
     /// What `plan run notes` found wrong with the note; omitted while `""`.
@@ -568,6 +599,27 @@ pub(crate) struct Source {
     pub(crate) fetched_at: Datetime,
     /// The library, API or platform version the claim holds for, `""` when none.
     pub(crate) version: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Provides {
+    /// What later work can call, or the heading of a rule.
+    pub(crate) symbol: String,
+    pub(crate) path: String,
+    /// The note's and the store's `use`.
+    pub(crate) usage: String,
+    /// What an existing user of it sees differently, `""` for nothing.
+    pub(crate) changed: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Reuse {
+    pub(crate) need: String,
+    /// `""` when the search found nothing.
+    pub(crate) found: String,
+    pub(crate) did: ReuseDid,
+    /// With `copied`, why the original could not be used.
+    pub(crate) why: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -741,6 +793,7 @@ impl Default for PlanStore {
             visual_accepts: Vec::new(),
             gate_accepts: Vec::new(),
             looks: Vec::new(),
+            duplicates: Vec::new(),
         }
     }
 }
@@ -748,7 +801,15 @@ impl Default for PlanStore {
 impl PlanStore {
     /// The stamp a write gives this store.
     pub(crate) fn write_version(&self) -> i64 {
-        if !self.looks.is_empty() {
+        if !self.duplicates.is_empty() {
+            DUPLICATES_SCHEMA_VERSION
+        } else if self
+            .attempts
+            .iter()
+            .any(|a| !a.provides.is_empty() || !a.reuse.is_empty())
+        {
+            BUILT_SCHEMA_VERSION
+        } else if !self.looks.is_empty() {
             LOOK_SCHEMA_VERSION
         } else if self.holds_held_shapes() {
             HELD_SCHEMA_VERSION
@@ -883,6 +944,7 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<PlanStore> {
         visual_accepts: records(root, "visual_accept", visual_accept_from_toml)?,
         gate_accepts: records(root, "gate_accept", gate_accept_from_toml)?,
         looks: records(root, "look", look_from_toml)?,
+        duplicates: records(root, "duplicates", duplicate_check_from_toml)?,
     })
 }
 
@@ -904,6 +966,7 @@ pub(crate) fn to_toml(store: &PlanStore) -> TomlValue {
         visual_accepts,
         gate_accepts,
         looks,
+        duplicates,
     } = store;
 
     let mut root = Table::new();
@@ -940,6 +1003,7 @@ pub(crate) fn to_toml(store: &PlanStore) -> TomlValue {
     );
     insert_records(&mut root, "gate_accept", gate_accepts, gate_accept_to_toml);
     insert_records(&mut root, "look", looks, look_to_toml);
+    insert_records(&mut root, "duplicates", duplicates, duplicate_check_to_toml);
     TomlValue::Table(root)
 }
 
@@ -1418,7 +1482,7 @@ fn handover_to_toml(handover: &Handover) -> TomlValue {
     TomlValue::Table(table)
 }
 
-fn id_array_value(ids: &[u32]) -> TomlValue {
+pub(super) fn id_array_value(ids: &[u32]) -> TomlValue {
     TomlValue::Array(
         ids.iter()
             .map(|id| TomlValue::Integer(i64::from(*id)))
@@ -1470,6 +1534,22 @@ fn attempt_from_toml(table: &Table, context: &str) -> Result<Attempt> {
             })
         })?,
         new_patterns: str_array(table, "new_patterns"),
+        provides: nested(table, "provides", &context, |entry, _| {
+            Ok(Provides {
+                symbol: str_or(entry, "symbol"),
+                path: str_or(entry, "path"),
+                usage: lf(&str_or(entry, "use")),
+                changed: lf(&str_or(entry, "changed")),
+            })
+        })?,
+        reuse: nested(table, "reuse", &context, |entry, context| {
+            Ok(Reuse {
+                need: lf(&str_or(entry, "need")),
+                found: lf(&str_or(entry, "found")),
+                did: vocab(entry, "did", context)?,
+                why: lf(&str_or(entry, "why")),
+            })
+        })?,
         handover: match table.get("handover") {
             None => None,
             Some(TomlValue::Table(entry)) => Some(ProposedHandover {
@@ -1498,6 +1578,8 @@ fn attempt_to_toml(attempt: &Attempt) -> TomlValue {
         checks,
         sources,
         new_patterns,
+        provides,
+        reuse,
         handover,
         problem,
     } = attempt;
@@ -1571,15 +1653,27 @@ fn attempt_to_toml(attempt: &Attempt) -> TomlValue {
                 .collect(),
         ),
     );
-    if !sources.is_empty() {
-        table.insert(
-            "sources".to_string(),
-            TomlValue::Array(sources.iter().map(source_to_toml).collect()),
-        );
-    }
+    insert_records(&mut table, "sources", sources, source_to_toml);
     if !new_patterns.is_empty() {
         table.insert("new_patterns".to_string(), str_arr_value(new_patterns));
     }
+    insert_records(&mut table, "provides", provides, |p| {
+        text_table(&[
+            ("symbol", &p.symbol),
+            ("path", &p.path),
+            ("use", &p.usage),
+            ("changed", &p.changed),
+        ])
+    });
+    insert_records(&mut table, "reuse", reuse, |r| {
+        let did = r.did.as_str().to_string();
+        text_table(&[
+            ("need", &r.need),
+            ("found", &r.found),
+            ("did", &did),
+            ("why", &r.why),
+        ])
+    });
     if !problem.is_empty() {
         table.insert("problem".to_string(), TomlValue::String(lf(problem)));
     }
@@ -2248,6 +2342,7 @@ pub(crate) mod tests {
             visual_accepts: Vec::new(),
             gate_accepts: Vec::new(),
             looks: Vec::new(),
+            duplicates: Vec::new(),
         }
     }
 
@@ -2278,6 +2373,8 @@ pub(crate) mod tests {
             }],
             sources: Vec::new(),
             new_patterns: Vec::new(),
+            provides: Vec::new(),
+            reuse: Vec::new(),
             handover: Some(ProposedHandover {
                 reason: "restart".to_string(),
                 action: "Restart glimpse.".to_string(),

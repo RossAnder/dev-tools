@@ -80,6 +80,8 @@ tomlctl plan open|decide|contract|handover|request|run|milestone|surface|critiqu
 tomlctl plan emit launch-args|gate-list|reproduce-units|lane-check|commit-paths|commit-notes --slug <s> --milestone <id>   # what the execution engine passes on for one milestone, built from the stores; read-only
 tomlctl plan surface set --slug <s> --ndjson <src> [--reason <text>]   # write a milestone's surfaces whole, one {milestone, id, job, states, must_haves, parts, ...} per line; `surface list` prints them in the same shape, `surface remove <id>... --milestone <m>` takes them out
 tomlctl plan critique open|read --slug <s> --milestone <m> --surface <id> --round <round>   # lay out a round of a surface for a blind critic, then join its notes: {against, dull, blockers, refused, keep, next, ...}; `read --partial` takes the notes there are
+tomlctl plan run duplicates --slug <s> --milestone <m> --source check|survey --note <path> [--ndjson <src>]   # store what became of each duplicate a check or a survey named; `--folder <path>` with `survey`
+tomlctl plan duplicates --slug <s> [--milestone <m>]   # each milestone's duplicate figures and the folders a larger cleanup is due for; read-only
 tomlctl plan critique score --pairs <dir> --notes <dir>   # how often a critic's notes on the test pairs agree with answers.toml; reads no flow, writes nothing
 tomlctl plan page --slug <s> --milestone <m> --kind directions|finished   # one local HTML file for the user to look at, pictures inside: the drawn directions beside today's screens, or the finished surfaces beside what they replace; prints its path
 tomlctl plan emit schedule --slug <s>                  # each milestone's state and the one /implement runs next
@@ -307,7 +309,8 @@ downstream flow-command templates can feature-gate at boot without parsing
                "survey_test_lines", "launch_conflicts", "tasks_owner_notes",
                "plan_next_duplicates", "capture_check", "design_home",
                "plan_surfaces", "plan_run_look", "plan_critique",
-               "plan_page"],
+               "plan_page", "plan_duplicates", "run_note_reuse",
+               "precedent_use", "plan_view_usable", "plan_next_beside"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "capabilities", "flow", "json",
                   "backlog", "tasks", "agents", "inputs", "owners",
@@ -600,3 +603,8 @@ Feature meanings:
 | `plan_run_look` | `plan run look` records what the user said of a milestone's finished surfaces as a `[[look]]` in the plan store, and a run note's block may list `new_patterns`, which a binary without this reads as malformed |
 | `plan_critique` | `plan critique open` lays out a surface's round for a critic who is not told which candidate is new, `plan critique read` joins its notes into what blocks, which build to keep and what to do next, and `plan critique score` counts a critic's notes on the stored test pairs against their answers |
 | `plan_page` | `plan page --kind directions` or `finished` writes `.implement-runs/<slug>/pages/<milestone>-<kind>.html`, one file that loads nothing, showing a milestone's drawn directions beside today's screens or its finished surfaces beside what they replace |
+| `plan_duplicates` | `plan run duplicates` stores what became of every duplicate a check or a survey named as a `[[duplicates]]` row of the plan store, and `plan duplicates` prints the figures drawn from those rows and the folders a larger cleanup is due for |
+| `run_note_reuse` | a run note's block may list `[[provides]]` and `[[reuse]]` entries, which `plan run notes` records on the attempt; a binary without this reads them as a malformed block |
+| `precedent_use` | a `precedent` entry opens with its use (`call`, `extend`, `follow` or `none found:`), `plan check` reports `plan/precedent-no-use` and `plan/extend-outside-files`, and `review schedule` fills the entry from a finding's `owner` |
+| `plan_view_usable` | the worker view of `plan view` carries a `What you can use` section: what the tasks it needs and its done milestone siblings provide, and the recorded owners near its files |
+| `plan_next_beside` | `plan next` prints `beside`, the checks that can run at once with `step` |

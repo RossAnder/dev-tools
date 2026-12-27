@@ -24,7 +24,7 @@ use super::surface_brief::{self, users_first};
 use super::surface_round::{Round, SurfacePaths};
 use crate::capture::{self, Entry};
 use crate::cli::{CaptureCheckArgs, PlanPageArgs, PlanTarget};
-use crate::convert::same_text;
+use crate::convert::{base64, same_text};
 use crate::design::passages::says;
 use crate::design::{self, looks};
 use crate::errors::{ErrorKind, tagged_err};
@@ -1247,42 +1247,9 @@ fn text_of<'a>(value: &'a JsonValue, key: &str) -> &'a str {
     value[key].as_str().unwrap_or_default()
 }
 
-/// RFC 4648 base64 in the standard alphabet, padded with `=`.
-fn base64(bytes: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    for chunk in bytes.chunks(3) {
-        let at = |index: usize| chunk.get(index).copied().map_or(0, u32::from);
-        let group = at(0) << 16 | at(1) << 8 | at(2);
-        for place in 0..4 {
-            if place <= chunk.len() {
-                let six = group >> (18 - 6 * place) & 63;
-                out.push(char::from(ALPHABET[six as usize]));
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn base64_matches_the_rfc_4648_vectors() {
-        for (bytes, text) in [
-            (&b""[..], ""),
-            (b"f", "Zg=="),
-            (b"fo", "Zm8="),
-            (b"foo", "Zm9v"),
-            (b"foob", "Zm9vYg=="),
-            (b"\xfb\xff\xfe", "+//+"),
-        ] {
-            assert_eq!(base64(bytes), text, "{bytes:?}");
-        }
-    }
 
     #[test]
     fn a_mark_inside_a_text_is_left_as_it_is() {

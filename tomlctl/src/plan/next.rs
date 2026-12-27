@@ -14,11 +14,12 @@ use jiff::Timestamp;
 use serde_json::{Value as JsonValue, json};
 use toml::value::Datetime;
 
+use super::checkpoint::implement_step;
 use super::gate::list::gate_sets;
 use super::gate::verdict::{self, Standing};
+use super::origin::{Origin, added_rows, latest_added};
 use super::schema::{GateOutcome, GateRound, GateScope, PlanStore, RunOutcome, RunState};
 use super::schema_look::{LookAnswer, SurfaceAnswer};
-use super::surface_round::look_prefix;
 use super::{stage, store};
 use crate::cli::{PlanNextArgs, ReadIntegrityArgs};
 use crate::io::repo_or_cwd_root;
@@ -27,6 +28,7 @@ use crate::review::reproduce_state;
 use crate::tasks::schema::{Status, Store, TaskRow};
 use crate::tasks::surfaces::Surface;
 use crate::tasks::{load_store, resolve_store_path};
+use crate::time::instant;
 
 const DONE: &str = "done";
 const UNSTAMPED: &str = "unstamped";
@@ -45,6 +47,7 @@ pub(super) fn run(args: PlanNextArgs) -> Result<()> {
         "milestone": null,
         "step": null,
         "round": null,
+        "beside": [],
     });
     let plan = store::load(
         &store::resolve(slug)?,
@@ -102,6 +105,16 @@ pub(super) fn run(args: PlanNextArgs) -> Result<()> {
         if let Some((step, round)) = step(&plan, &tasks, &reviews, &id)? {
             out["step"] = json!(step);
             out["round"] = json!(round);
+            if step == "reproduce"
+                && duplicates_owed(
+                    &plan,
+                    &tasks,
+                    &id,
+                    gate_sets(&tasks, &plan.requests, &id, &root)?.holds_a_command(),
+                )
+            {
+                out["beside"] = json!(["duplicates"]);
+            }
         }
         out["milestone"] = json!(id);
     }
@@ -230,7 +243,7 @@ fn step(
     // Only `in-progress` rows are left unfinished: a live run drains them, and
     // with none open the pre-flight sets them back to `pending` to relaunch.
     if rows.iter().any(|row| row.status == Status::InProgress) {
-        let implement = format!("implement:{milestone}");
+        let implement = implement_step(milestone);
         let live = store::open_runs(plan)
             .into_iter()
             .any(|run| run.step == implement);
@@ -250,14 +263,12 @@ fn step(
     // The drain reruns the reproduce check after a reproduce or gate fix round,
     // or the duplicate check's fix rows, before any settle or gate. A gate run
     // since then means the check found no unit left and the engine went on.
-    let fix_round = [
-        format!("reproduce {milestone} round "),
-        format!("gate {milestone} round "),
-        format!("duplicates {milestone}: "),
-    ]
-    .iter()
-    .filter_map(|prefix| latest_added(tasks, &refs, Some(prefix)))
-    .max();
+    let fix_round = latest_added(tasks, &refs, milestone, |origin| {
+        matches!(
+            origin,
+            Origin::Reproduce(_) | Origin::Gate(Some(_)) | Origin::Duplicates
+        )
+    });
     if !states.is_empty()
         && let Some(fixed_at) = fix_round
         && !reproduce_ran_since(plan, milestone, fixed_at)
@@ -278,8 +289,9 @@ fn step(
         .visual_accepts
         .iter()
         .any(|accept| accept.milestone == milestone);
-    let visual_prefix = format!("visual {milestone} round ");
-    let visual_fixed = latest_added(tasks, &refs, Some(&visual_prefix));
+    let visual_fixed = latest_added(tasks, &refs, milestone, |origin| {
+        matches!(origin, Origin::Visual(_))
+    });
     // A visual fix round is re-captured before any gate: the one full gate
     // runs after the captured states pass.
     if let Some(fixed_at) = visual_fixed
@@ -290,7 +302,7 @@ fn step(
     }
 
     let sets = gate_sets(tasks, &plan.requests, milestone, reviews.root)?;
-    let gated = !(sets.commands.is_empty() && sets.held.is_empty());
+    let gated = sets.holds_a_command();
     let latest: Option<&GateRound> = plan
         .gate_rounds
         .iter()
@@ -313,10 +325,7 @@ fn step(
                         && next_round_rows(tasks, &refs, milestone, run.round))
             });
         if gate {
-            let step = if latest.is_none()
-                && several_tasks(tasks, &refs)
-                && !duplicates_settled(plan, milestone)
-            {
+            let step = if duplicates_owed(plan, tasks, milestone, gated) {
                 "duplicates"
             } else {
                 "gate"
@@ -341,7 +350,7 @@ fn step(
     // After a visual fix round, the pass that cleared it stands unless a row
     // was added since it started.
     let recaptured = visual_fixed.is_some()
-        && latest_added(tasks, &refs, None)
+        && latest_added(tasks, &refs, milestone, |_| true)
             .is_some_and(|added| visual_ok_since(plan, milestone, added));
     if ui && passed && !waived && !recaptured && !visual_passed(plan, milestone, latest) {
         return Ok(Some(("visual", None)));
@@ -388,25 +397,19 @@ fn addressed(
     store_rel: &str,
     finding: &str,
 ) -> bool {
-    let prefix = format!("reproduce {milestone} round ");
     let minted: BTreeSet<&str> = added_rows(tasks, refs)
-        .filter(|change| change.reason.starts_with(&prefix))
+        .filter(|change| {
+            matches!(
+                Origin::read(&change.reason, milestone),
+                Origin::Reproduce(_)
+            )
+        })
         .map(|change| change.r#ref.as_str())
         .collect();
     tasks.finding_links.iter().any(|link| {
         minted.contains(link.r#ref.as_str())
             && link.store == store_rel
             && link.fixes.iter().any(|f| f == finding)
-    })
-}
-
-/// The task store's add entries of the rows in `refs`.
-fn added_rows<'a>(
-    tasks: &'a Store,
-    refs: &'a BTreeSet<&str>,
-) -> impl Iterator<Item = &'a crate::tasks::schema::Change> {
-    tasks.changes.iter().filter(|change| {
-        change.field == "*" && change.old.is_empty() && refs.contains(change.r#ref.as_str())
     })
 }
 
@@ -424,8 +427,8 @@ fn added_after(tasks: &Store, refs: &BTreeSet<&str>, at: &Datetime) -> bool {
 }
 
 fn next_round_rows(tasks: &Store, refs: &BTreeSet<&str>, milestone: &str, round: u32) -> bool {
-    let prefix = format!("gate {milestone} round {}: ", round.saturating_add(1));
-    added_rows(tasks, refs).any(|change| change.reason.starts_with(&prefix))
+    let next = Origin::Gate(Some(round.saturating_add(1)));
+    added_rows(tasks, refs).any(|change| Origin::read(&change.reason, milestone) == next)
 }
 
 /// A `visual:<milestone>` run that finished `ok` after the latest gate run.
@@ -493,7 +496,9 @@ fn look_step(
         return stale.then_some("look");
     }
     // Stamps hold whole seconds, so a row minted at once can share the look's.
-    let minted = latest_added(tasks, refs, Some(&look_prefix(milestone)));
+    let minted = latest_added(tasks, refs, milestone, |origin| {
+        matches!(origin, Origin::Look(_))
+    });
     if minted.is_none() || minted < looked {
         return Some("change");
     }
@@ -515,13 +520,29 @@ fn reproduce_ran_since(plan: &PlanStore, milestone: &str, since: Timestamp) -> b
     })
 }
 
-/// Whether `refs` names more than one row, those a gate fix round or the
-/// duplicate check minted left out: they repair the tasks' work.
-fn several_tasks(tasks: &Store, refs: &BTreeSet<&str>) -> bool {
+/// Whether the duplicate check is still owed: the milestone has gate commands,
+/// no recorded gate run and several tasks, and its check has not settled.
+fn duplicates_owed(plan: &PlanStore, tasks: &Store, milestone: &str, gated: bool) -> bool {
+    let refs: BTreeSet<&str> = tasks
+        .items
+        .iter()
+        .filter(|row| row.milestone == milestone)
+        .map(|row| row.r#ref.as_str())
+        .collect();
+    gated
+        && !plan
+            .gate_rounds
+            .iter()
+            .any(|run| run.milestone == milestone)
+        && several_tasks(tasks, &refs, milestone)
+        && !duplicates_settled(plan, milestone)
+}
+
+/// Whether `refs` names more than one row, those that repair the milestone's
+/// work left out.
+fn several_tasks(tasks: &Store, refs: &BTreeSet<&str>, milestone: &str) -> bool {
     let minted: BTreeSet<&str> = added_rows(tasks, refs)
-        .filter(|change| {
-            change.reason.starts_with("gate ") || change.reason.starts_with("duplicates ")
-        })
+        .filter(|change| Origin::read(&change.reason, milestone).is_repair())
         .map(|change| change.r#ref.as_str())
         .collect();
     refs.len() - minted.len() > 1
@@ -531,7 +552,7 @@ fn several_tasks(tasks: &Store, refs: &BTreeSet<&str>) -> bool {
 /// skipped. The check runs once, so rows added since never void it; an
 /// abandoned run never compared anything.
 fn duplicates_settled(plan: &PlanStore, milestone: &str) -> bool {
-    let step = format!("duplicates:{milestone}");
+    let step = format!("{}{milestone}", stage::DUPLICATES_PREFIX);
     plan.runs.iter().any(|run| {
         run.step == step && matches!(run.state(), RunState::Finished | RunState::Skipped)
     })
@@ -541,19 +562,6 @@ fn gated_since(plan: &PlanStore, milestone: &str, since: Timestamp) -> bool {
     plan.gate_rounds
         .iter()
         .any(|run| run.milestone == milestone && instant(&run.at).is_some_and(|at| at > since))
-}
-
-/// The latest add entry of the rows in `refs`, only those whose reason opens
-/// `prefix` when one is given.
-fn latest_added(tasks: &Store, refs: &BTreeSet<&str>, prefix: Option<&str>) -> Option<Timestamp> {
-    added_rows(tasks, refs)
-        .filter(|change| prefix.is_none_or(|p| change.reason.starts_with(p)))
-        .filter_map(|change| change.at.as_ref().and_then(instant))
-        .max()
-}
-
-fn instant(at: &Datetime) -> Option<Timestamp> {
-    at.to_string().parse().ok()
 }
 
 /// The review stores a milestone's finding links name, read only when present.

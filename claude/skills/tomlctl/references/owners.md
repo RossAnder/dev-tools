@@ -117,4 +117,6 @@ Only tomlctl writes the store; `set` and `set-json` refuse it.
   and `source`, keep every path it has, even when the owner changes, and add the paths it lacks.
   Only `owners add` takes a path away.
 - **Readers:** the worker view (`plan view --for worker`), which prints the entries touching the
-  task's files, and the planner when it writes task rows.
+  task's files under `Owners` and, for a `lite` or `deep` task, up to forty of the others under
+  [`What you can use`](plan.md#plan-view): those whose owner shares a top-level folder with one of
+  its files or sits at the root, or all of them when none of its files is in a folder; and the planner when it writes task rows.

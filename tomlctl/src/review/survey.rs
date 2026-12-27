@@ -25,6 +25,7 @@ use toml::Table;
 use toml::Value as TomlValue;
 
 use super::catalogue::{SignalKind, run_catalogue};
+use super::cells::parent_dir;
 use super::invalid;
 use super::store::{self, Run, Signal, Target};
 use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
@@ -573,11 +574,6 @@ fn split_blob(answer: &[u8]) -> Option<(&[u8], &[u8])> {
     Some((body.get(..size)?, body.get(size + 1..)?))
 }
 
-fn parent_dir(path: &str) -> String {
-    path.rsplit_once('/')
-        .map_or_else(|| ".".to_string(), |(dir, _)| dir.to_string())
-}
-
 fn line_count(bytes: &[u8]) -> i64 {
     let newlines = bytes.iter().filter(|&&b| b == b'\n').count();
     let unterminated = bytes.last().is_some_and(|&b| b != b'\n');
@@ -605,7 +601,7 @@ impl StackLines {
             0
         };
         if tests > 0 {
-            *self.tests.entry(parent_dir(path)).or_default() += tests;
+            *self.tests.entry(parent_dir(path).to_string()).or_default() += tests;
         }
         self.production += all - tests;
     }
@@ -924,7 +920,7 @@ impl Repo<'_> {
         let mut errors = Vec::new();
         for path in tracked.iter().filter(|p| detect.selects(p)) {
             if detect.manifest.is_empty() && detect.contains.is_empty() {
-                roots.insert(parent_dir(path));
+                roots.insert(parent_dir(path).to_string());
                 continue;
             }
             let bytes = match fs::read(self.root.join(path)) {
@@ -944,7 +940,7 @@ impl Repo<'_> {
                 }
             }
             if detect.contains_passes(&bytes) {
-                roots.insert(parent_dir(path));
+                roots.insert(parent_dir(path).to_string());
             }
         }
         Outcome::settle(roots, &errors)
@@ -1093,7 +1089,7 @@ impl Repo<'_> {
                     }
                 }
             }
-            roots.insert(parent_dir(&file.path));
+            roots.insert(parent_dir(&file.path).to_string());
         }
         Outcome::settle(roots, &errors)
     }
@@ -1283,7 +1279,7 @@ impl Repo<'_> {
                     .map(|line| entry.occurrences(line))
                     .sum();
                 if found > 0 {
-                    contributed.insert(parent_dir(path));
+                    contributed.insert(parent_dir(path).to_string());
                 }
                 measure += found;
             }
@@ -1347,7 +1343,7 @@ impl Repo<'_> {
                         tally.0 += found;
                         tally.1 += 1;
                         if found > 0 {
-                            tally.2.insert(parent_dir(file));
+                            tally.2.insert(parent_dir(file).to_string());
                         }
                     }
                     PatchLine::Removed(text) => tally.0 -= entry.occurrences(text),
@@ -1424,7 +1420,7 @@ impl Repo<'_> {
         Outcome::True {
             roots: hot
                 .iter()
-                .map(|(p, _)| parent_dir(p))
+                .map(|(p, _)| parent_dir(p).to_string())
                 .collect::<BTreeSet<_>>()
                 .into_iter()
                 .collect(),

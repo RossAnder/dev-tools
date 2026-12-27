@@ -64,13 +64,15 @@ pub(crate) fn sections(
         section(out, "Precedent", theme);
         for entry in &spec.precedent {
             out.push(Line::styled(format!("{INDENT}{entry}"), theme.secondary));
-            let target = Target::Source {
-                path: entry.clone(),
-                line: None,
-                read_at: String::new(),
-                dirty: false,
-            };
-            push(links, entry.clone(), target);
+            if let Some(path) = tomlctl::precedent_path(entry) {
+                let target = Target::Source {
+                    path: path.to_string(),
+                    line: None,
+                    read_at: String::new(),
+                    dirty: false,
+                };
+                push(links, entry.clone(), target);
+            }
         }
     }
 
@@ -533,6 +535,31 @@ mod tests {
         );
         assert!(after(&lines, "Links").contains(&"  closes B-5e6f7081".to_string()));
         assert_eq!(after(&lines, "Files"), ["  src/main.rs  — wiring only"]);
+    }
+
+    #[test]
+    fn a_precedent_link_opens_the_file_its_entry_names() {
+        let entry = "extend src/a.rs::fetch, the retry loop";
+        let mut snap = fixture();
+        snap.tasks[5].spec.as_mut().expect("spec").precedent = vec![
+            entry.to_string(),
+            "src/b.rs".to_string(),
+            "none found: rg -n retry src".to_string(),
+        ];
+        let mut app = App::new(snap, &Config::default());
+        app.selected = Some(6);
+        let doc = content(&app, SystemTime::now());
+
+        assert_eq!(after(&plain(&doc), "Precedent")[0], format!("  {entry}"));
+        let sources: Vec<(&str, &str)> = doc
+            .links
+            .iter()
+            .filter_map(|link| match &link.target {
+                Target::Source { path, .. } => Some((link.label.as_str(), path.as_str())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(sources, [(entry, "src/a.rs"), ("src/b.rs", "src/b.rs")]);
     }
 
     #[test]

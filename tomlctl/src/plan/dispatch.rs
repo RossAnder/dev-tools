@@ -5,9 +5,9 @@
 use anyhow::Result;
 
 use super::{
-    approve, check, checkpoint, close, critique, drift, drop, emit, gate, milestone, next, open,
-    page, probes, progress, records, request, run_look, run_notes, run_report, run_visual, stage,
-    surface, task_check, view,
+    approve, check, checkpoint, close, critique, drift, drop, duplicates, emit, gate, milestone,
+    next, open, page, probes, progress, records, request, run_duplicates, run_look, run_notes,
+    run_report, run_visual, stage, surface, task_check, view,
 };
 use crate::cli::{
     PlanHandoverOp, PlanMilestoneOp, PlanOp, PlanRequestOp, PlanRunAbandonArgs, PlanRunOp,
@@ -45,6 +45,7 @@ pub(crate) fn dispatch(op: PlanOp) -> Result<()> {
             PlanRunOp::Report(args) => run_report::run(args),
             PlanRunOp::Visual(args) => run_visual::run(args),
             PlanRunOp::Look(args) => run_look::run(args),
+            PlanRunOp::Duplicates(args) => run_duplicates::run(args),
         },
         PlanOp::Milestone { op } => match op {
             PlanMilestoneOp::Add(args) => milestone::add(args),
@@ -65,6 +66,7 @@ pub(crate) fn dispatch(op: PlanOp) -> Result<()> {
         PlanOp::Stage(args) => stage::run(args),
         PlanOp::Next(args) => next::run(args),
         PlanOp::Checkpoint(args) => checkpoint::run(args),
+        PlanOp::Duplicates(args) => duplicates::run(args),
         PlanOp::Progress(args) => progress::progress(args),
         PlanOp::Drain(args) => progress::drain(args),
         PlanOp::Gate(args) => approve::gate(args),

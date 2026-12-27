@@ -15,14 +15,16 @@ use anyhow::Result;
 use serde_json::Value as JsonValue;
 
 use super::list::{
-    fix_rows, full_commands, gate_sets, gate_sets_with, instant, latest_run, milestone_config,
+    fix_rows, full_commands, gate_sets, gate_sets_with, latest_run, milestone_config,
     split_carried, stands_for, whitespace_round,
 };
+use crate::plan::origin::added_rows;
 use crate::plan::schema::{
     CommandOutcome, GateAcceptKind, GateCommand, GateOutcome, GateRound, GateScope, HELD_JUDGEMENT,
     PlanStore,
 };
 use crate::tasks::schema::Store;
+use crate::time::instant;
 
 const TIER_TASK: &str = "task";
 const TIER_CHEAP: &str = "cheap";
@@ -573,12 +575,7 @@ fn rows_since(tasks: &Store, milestone: &str, full: &GateRound, run: &GateRound)
         .iter()
         .map(|row| row.r#ref.as_str())
         .collect();
-    tasks
-        .changes
-        .iter()
-        .filter(|change| {
-            change.field == "*" && change.old.is_empty() && refs.contains(change.r#ref.as_str())
-        })
+    added_rows(tasks, &refs)
         .filter_map(|change| Some((change.r#ref.as_str(), instant(change.at.as_ref()?)?)))
         .all(|(added, at)| at <= full_at || (at <= run_at && fixes.contains(added)))
 }

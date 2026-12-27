@@ -13,10 +13,10 @@ use jiff::civil::Date;
 use jiff::tz::TimeZone;
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
-use toml::value::Datetime;
 
 use super::claims::FlowPaths;
 use super::gate::verdict::{Standing, run_standing};
+use super::origin::{Origin, add_entries};
 use super::schema::{GateRound, PlanStore, RunState};
 use super::stage::{self, CHECKPOINT_PREFIX};
 use super::store;
@@ -32,13 +32,16 @@ use crate::review::{Family, bounds, load_review_store, resolve_review_store};
 use crate::tasks::milestones::{self, MilestoneState};
 use crate::tasks::schema::{MilestoneSpec, Store};
 use crate::tasks::{load_store, resolve_store_path};
+use crate::time::instant;
 
 const DONE: &str = "done";
 /// The states of a milestone whose tasks are still to be elaborated.
 const UNELABORATED: [&str; 2] = ["deferred", "elaborating"];
 /// The `support` words of the milestones a checkpoint's own pass adds. They
 /// get no checkpoint of their own.
-const PASS_SUPPORT: [&str; 3] = ["settle", "apply", "cleanup"];
+const PASS_SUPPORT: [&str; 3] = ["settle", "apply", CLEANUP_SUPPORT];
+/// The `support` word of a cleanup milestone.
+pub(super) const CLEANUP_SUPPORT: &str = "cleanup";
 /// The task fields that say what a task is to do. Its files, needs and title
 /// also move in a mechanical widening, so they do not count as respecifying it.
 const SPEC_PREFIX: &str = "spec.";
@@ -171,13 +174,36 @@ fn unreviewed<'a>(
         .collect())
 }
 
-fn stamps_of<'a>(tasks: &'a Store, milestone: &str) -> impl Iterator<Item = &'a str> {
+/// The commit stamps of the milestone's rows, one per stamped row.
+pub(super) fn stamps_of<'a>(tasks: &'a Store, milestone: &str) -> impl Iterator<Item = &'a str> {
     tasks
         .items
         .iter()
         .filter(move |row| row.milestone == milestone)
         .map(|row| row.commit.trim())
         .filter(|stamp| !stamp.is_empty())
+}
+
+/// The run step that launches the milestone's tasks.
+pub(super) fn implement_step(milestone: &str) -> String {
+    format!("implement:{milestone}")
+}
+
+/// When the milestone was first launched. With `task`, only the runs that
+/// recorded it count, and those that recorded no tasks, which are taken to
+/// have launched them all.
+pub(super) fn first_launch(
+    plan: &PlanStore,
+    milestone: &str,
+    task: Option<u32>,
+) -> Option<Timestamp> {
+    let step = implement_step(milestone);
+    plan.runs
+        .iter()
+        .filter(|run| run.step == step && run.state() != RunState::Skipped)
+        .filter(|run| task.is_none_or(|id| run.tasks.is_empty() || run.tasks.contains(&id)))
+        .filter_map(|run| instant(&run.started))
+        .min()
 }
 
 /// The done milestone, not one a checkpoint's pass added, whose commit is the
@@ -351,37 +377,25 @@ fn failed_gate_rounds(
 }
 
 /// The distinct rounds the fix rows of the milestone's visual pass were minted
-/// in, read from the reason each was added with.
+/// in, those of rows since removed among them.
 fn visual_fix_rounds(tasks: &Store, milestone: &str) -> usize {
-    let prefix = format!("visual {milestone} round ");
-    tasks
-        .changes
-        .iter()
-        .filter(|change| change.field == "*" && change.old.is_empty())
-        .filter_map(|change| change.reason.strip_prefix(&prefix))
-        .filter_map(|rest| rest.split(':').next()?.trim().parse::<u32>().ok())
+    add_entries(tasks)
+        .filter_map(|change| match Origin::read(&change.reason, milestone) {
+            Origin::Visual(round) => round,
+            _ => None,
+        })
         .collect::<BTreeSet<_>>()
         .len()
 }
 
-/// The milestone's rows whose spec changed after a run first launched them. A
-/// run that recorded no tasks is taken to have launched them all.
+/// The milestone's rows whose spec changed after a run first launched them.
 fn respecified(plan: &PlanStore, tasks: &Store, milestone: &str) -> Vec<u32> {
-    let step = format!("implement:{milestone}");
-    let launched = |id: u32| {
-        plan.runs
-            .iter()
-            .filter(|run| run.step == step && run.state() != RunState::Skipped)
-            .filter(|run| run.tasks.is_empty() || run.tasks.contains(&id))
-            .filter_map(|run| instant(&run.started))
-            .min()
-    };
     tasks
         .items
         .iter()
         .filter(|row| row.milestone == milestone)
         .filter(|row| {
-            launched(row.id).is_some_and(|launch| {
+            first_launch(plan, milestone, Some(row.id)).is_some_and(|launch| {
                 tasks.changes.iter().any(|change| {
                     change.r#ref == row.r#ref
                         && (change.field.starts_with(SPEC_PREFIX)
@@ -477,10 +491,6 @@ fn minted_since(row: &TomlValue, since: Timestamp) -> bool {
     text.parse::<Date>().map_or(true, |day| {
         day >= since.to_zoned_datetime(TimeZone::UTC).date()
     })
-}
-
-fn instant(at: &Datetime) -> Option<Timestamp> {
-    at.to_string().parse().ok()
 }
 
 #[cfg(test)]

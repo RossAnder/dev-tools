@@ -26,7 +26,8 @@ use crate::io::ScalarMutationPlan;
 use crate::items::MutationPlan;
 pub(crate) use crate::query::WhereFilters;
 use crate::query::{self, Cut, OutputShape, RawArrayHint, ShapeDispatch};
-use template::{Template, truncate_text, value_text};
+pub(crate) use template::truncate_text;
+use template::{Template, value_text};
 
 /// The global output options, applied by every emitter in this module.
 /// `json_errors` mirrors `--error-format json`, under which stderr carries

@@ -164,6 +164,17 @@ pub fn review_finding(root: &Path, store: &str, id: &str) -> anyhow::Result<serd
     review::facade::finding(root, store, id)
 }
 
+/// The path a spec's `precedent` entry names, without its use word, symbol,
+/// anchor or line; `None` when it names none, as `none found: <search>` does.
+pub fn precedent_path(entry: &str) -> Option<&str> {
+    tasks::precedent::parse(entry).path
+}
+
+/// RFC 4648 base64 of `bytes` in the standard alphabet, padded with `=`.
+pub fn base64(bytes: &[u8]) -> String {
+    convert::base64(bytes)
+}
+
 /// One ledger's `{"path", "kind", "revision", "items"}`, read without
 /// integrity checks. `revision` is the hex sha256 of the file's bytes, and a
 /// missing file reads as no items with a null revision.

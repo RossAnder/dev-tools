@@ -5,7 +5,7 @@ what changed under an approved plan, and the
 `plan emit` leaves, what the execution engine passes on to its Workflow, its gate and its reproduce
 check, whether a run stayed in its lane, and the paths each of a milestone's commits stages. Both take the required `--slug` and the read bundle (`--verify-integrity`, `--strict-read`)
 described in [plan.md](plan.md), which also holds every other `plan` verb and the
-[check classes](plan.md#check-classes) `plan stage` reads. Which step of planning or execution reaches
+[check classes](plan-check.md#check-classes) `plan stage` reads. Which step of planning or execution reaches
 for them is owned by the [`plan-engine`](../../plan-engine/SKILL.md) and
 [`implement-engine`](../../implement-engine/SKILL.md) skills. `plan next`, where a run of an
 approved plan stands, and `plan checkpoint` are in [plan-next.md](plan-next.md).
@@ -73,8 +73,8 @@ Each open row adds `open run: step <s>, started <at>` to `blockers`, ahead of th
 stages past approval can show blockers. `open_runs` lists the step of each open row in store order,
 with duplicates kept.
 
-After approval, an open run of step `elaborate:<id>` or `cold-read:<id>`, another session's milestone work, or of
-step `checkpoint:<id>`, which milestones may run inside, stays in `open_runs`, adds no `open run:` blocker and does not set `next`.
+After approval, an open run of step `elaborate:<id>` or `cold-read:<id>`, another session's milestone work, of
+step `checkpoint:<id>`, which milestones may run inside, or of step `survey:<folder>`, a survey of one folder for copies that runs beside them, stays in `open_runs`, adds no `open run:` blocker and does not set `next`.
 
 On `approved`, `running` and `done`, when `brief.md` differs from the newest approval's digest, `stage`
 keeps its name, adds the blocker ``plan/brief-changed (1): `brief.md` differs from the brief approved at `<commit>` ``

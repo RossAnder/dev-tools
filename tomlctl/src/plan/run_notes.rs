@@ -28,7 +28,7 @@ use crate::tasks::schema::Store;
 const STEP_PREFIX: &str = "implement:";
 
 /// What reading one task's note found.
-enum NoteRead {
+pub(super) enum NoteRead {
     Missing,
     /// The note resolves outside `docs/flows/<slug>/` once symlinks are followed.
     Outside,
@@ -98,6 +98,11 @@ fn latest_run(plan: &PlanStore, step: &str) -> Result<(String, Vec<u32>)> {
     Ok((run.run_id.clone(), run.tasks.clone()))
 }
 
+/// Where `task`'s run note lives, relative to the flow's docs directory.
+pub(super) fn note_path(task: u32) -> String {
+    format!("notes/run/task-{task}.md")
+}
+
 /// The attempt `task`'s note records, its `problem` the one line saying what
 /// was wrong with the note. Only an I/O failure other than a missing note is
 /// an error.
@@ -108,7 +113,7 @@ fn read_attempt(
     run_id: &str,
     milestone: &str,
 ) -> Result<Attempt> {
-    let relative = format!("notes/run/task-{task}.md");
+    let relative = note_path(task);
     let row_status = tasks
         .items
         .iter()
@@ -127,6 +132,8 @@ fn read_attempt(
         checks: Vec::new(),
         sources: Vec::new(),
         new_patterns: Vec::new(),
+        provides: Vec::new(),
+        reuse: Vec::new(),
         handover: None,
         problem: String::new(),
     };
@@ -178,6 +185,8 @@ fn read_attempt(
     attempt.checks = note.checks;
     attempt.sources = note.sources;
     attempt.new_patterns = note.new_patterns;
+    attempt.provides = note.provides;
+    attempt.reuse = note.reuse;
     attempt.handover = note.handover;
     Ok(attempt)
 }
@@ -205,7 +214,7 @@ fn recorded_checks(root: &Path, slug: &str, task: u32) -> Option<Vec<CheckRun>> 
 
 /// The note's text, held inside the authored anchor so that a symlink cannot
 /// read another file into the store.
-fn read_note(authored: &Path, relative: &str) -> Result<NoteRead> {
+pub(super) fn read_note(authored: &Path, relative: &str) -> Result<NoteRead> {
     let path = authored.join(relative);
     let resolved = match path.canonicalize() {
         Ok(resolved) => resolved,
@@ -240,6 +249,8 @@ fn row(attempt: &Attempt) -> JsonValue {
         "deviations": attempt.deviations.len(),
         "tangential": attempt.tangential.len(),
         "handover": attempt.handover.is_some(),
+        "provides": attempt.provides.len(),
+        "reuse": attempt.reuse.len(),
         "problem": attempt.problem,
     })
 }

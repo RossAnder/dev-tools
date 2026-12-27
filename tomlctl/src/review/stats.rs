@@ -1555,7 +1555,7 @@ fn first_approval(slug: &str) -> Option<jiff::Timestamp> {
         .ok()?
         .approvals
         .iter()
-        .filter_map(|a| a.at.to_string().parse::<jiff::Timestamp>().ok())
+        .filter_map(|a| crate::time::instant(&a.at))
         .min()
 }
 

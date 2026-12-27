@@ -18,7 +18,7 @@ use toml::{Table, Value as TomlValue};
 
 use super::emit::{load_milestone_store, optional_plan, parse_round, surface_in};
 use super::milestone::refuse;
-use super::run_note;
+use super::run_note::{self, Placement};
 use super::schema::PlanStore;
 use super::schema_look::SurfaceAnswer;
 use super::surface_brief::{self, Standing};
@@ -32,7 +32,7 @@ use crate::design::{Grade, passages};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::tracking::runs_root;
 use crate::integrity::hex_lower;
-use crate::io::{atomic_write, read_dir_sorted, read_toml, repo_or_cwd_root};
+use crate::io::{atomic_write, parse_toml_reason, read_dir_sorted, read_toml, repo_or_cwd_root};
 use crate::output::{Rows, print_json_compact, print_rows_compact};
 use crate::tasks::surfaces::{BY_USER, MustHave, Surface};
 use crate::ui_capture;
@@ -906,10 +906,10 @@ fn parse_block(
     compares: bool,
 ) -> std::result::Result<Block, String> {
     let lines: Vec<&str> = text.lines().skip(1).collect();
-    let body = run_note::find_block(&lines, INFO_STRING)
+    let body = run_note::find_block(&lines, INFO_STRING, Placement::AfterFirstLine)
         .ok_or_else(|| format!("no `{INFO_STRING}` block follows the note's first line"))??;
-    let mut table: Table = toml::from_str(&body)
-        .map_err(|e| format!("the block is not valid TOML: {}", one_line(e.message())))?;
+    let mut table =
+        parse_toml_reason(&body).map_err(|e| format!("the block is not valid TOML: {e}"))?;
 
     let letter = |given: &str, place: &str| -> std::result::Result<char, String> {
         given

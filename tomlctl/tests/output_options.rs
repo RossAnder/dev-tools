@@ -369,6 +369,8 @@ const VISUAL_SLUG: &str = "visual-accept";
 const SURFACE_SLUG: &str = "surface-fixture";
 const SURFACE_ROW: &str = r#"{"milestone":"A","id":"guard-panel","job":"see whether the guard holds","states":[{"name":"held","shows":"a guard"}]}"#;
 const LOOK_PAYLOAD: &str = r#"{"answer":"land","why":"land it","surfaces":[{"id":"guard-panel","answer":"land","blockers":[]}]}"#;
+/// A note of `PLAN_SLUG` whose duplicate check found none.
+const DUPLICATES_NOTE: &str = "docs/flows/plan-fixture/notes/run/duplicates-A.md";
 const PROBE_CAPTURE: &str = "probe-capture.tsv";
 const PLAN_FILE: &str = "src/plan.rs";
 
@@ -1251,6 +1253,22 @@ fn cases() -> Vec<Case> {
         write(
             &[
                 "plan",
+                "run",
+                "duplicates",
+                "--slug",
+                PLAN_SLUG,
+                "--milestone",
+                "A",
+                "--source",
+                "check",
+                "--note",
+                DUPLICATES_NOTE,
+            ],
+            "found",
+        ),
+        write(
+            &[
+                "plan",
                 "milestone",
                 "add",
                 "--slug",
@@ -1426,6 +1444,12 @@ fn cases() -> Vec<Case> {
             &["plan", "checkpoint", "--slug", PLAN_SLUG],
             One,
             "unreviewed",
+        ),
+        text(&["plan", "duplicates", "--slug", PLAN_SLUG]),
+        read(
+            &["plan", "duplicates", "--slug", PLAN_SLUG, "--for", "digest"],
+            One,
+            "milestones",
         ),
         read(&["plan", "progress", "--slug", PLAN_SLUG], One, "kind")
             .isolated()
@@ -1910,6 +1934,7 @@ fn plan_flows(root: &Path) {
     surface_flow(root);
     close_flow(root);
     open_plan(root, PLAN_SLUG);
+    put(root, DUPLICATES_NOTE, "```toml duplicates\n```\n");
     open_plan(root, READY_SLUG);
     open_plan(root, APPROVED_SLUG);
     for slug in [READY_SLUG, APPROVED_SLUG] {

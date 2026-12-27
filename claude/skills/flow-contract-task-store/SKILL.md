@@ -239,7 +239,7 @@ Every `tasks` verb takes a mutually-exclusive `--slug <slug>` **or** `--file <pa
 
 ### 7. `check` classes and exit policy
 
-`plan check` reports these classes plus the plan classes, which [`plan.md`](../tomlctl/references/plan.md#check-classes) lists.
+`plan check` reports these classes plus the plan classes, which [`plan-check.md`](../tomlctl/references/plan-check.md#check-classes) lists.
 
 | Class | Severity | Meaning |
 |---|---|---|

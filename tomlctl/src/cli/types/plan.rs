@@ -99,6 +99,11 @@ pub(crate) enum PlanOp {
     /// left. Writes nothing and recommends nothing.
     Checkpoint(PlanCheckpointArgs),
 
+    /// What each milestone's duplicate check found, what became of it, what it
+    /// cost and what later reviews found, and the folders that hold enough
+    /// copies for a larger cleanup. Writes nothing.
+    Duplicates(PlanDuplicatesArgs),
+
     /// Print the running milestone's progress feed, computed fresh, and
     /// rewrite `.implement-runs/<slug>/progress.json` with it.
     Progress(PlanProgressArgs),
@@ -212,6 +217,9 @@ pub(crate) enum PlanRunOp {
     /// Record what the user said of a milestone's finished surfaces, one row
     /// for each time they looked.
     Look(PlanRunLookArgs),
+    /// Store what became of every duplicate a check or a survey named, from
+    /// its note's block and one outcome per duplicate.
+    Duplicates(PlanRunDuplicatesArgs),
 }
 
 /// `plan milestone` leaves.
@@ -709,6 +717,44 @@ pub(crate) struct PlanRunLookArgs {
         help = "{\"answer\",\"why\",\"backlog\",\"surfaces\":[{\"id\",\"answer\",\"word\",\"blockers\":[..],\"departures\":[..],\"new_patterns\":[..]}]}; pass `-` to read from stdin or `@<path>` to read a file (a `.toml` path is a record file)"
     )]
     pub(crate) json: String,
+    #[command(flatten)]
+    pub(crate) integrity: WriteIntegrityArgs,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanRunDuplicatesArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(
+        long = "milestone",
+        value_name = "ID",
+        help = "The milestone that was checked, or beside which the survey ran"
+    )]
+    pub(crate) milestone: String,
+    #[arg(
+        long = "source",
+        value_name = "SOURCE",
+        help = "What looked for the copies: `check` for the milestone's duplicate check, `survey` for a survey of one folder"
+    )]
+    pub(crate) source: String,
+    #[arg(
+        long = "folder",
+        value_name = "PATH",
+        help = "The repo-relative folder surveyed; required with `--source survey`, refused with `check`"
+    )]
+    pub(crate) folder: Option<String>,
+    #[arg(
+        long = "note",
+        value_name = "PATH",
+        help = "The repo-relative note holding the `toml duplicates` block, under `docs/flows/<slug>/`"
+    )]
+    pub(crate) note: String,
+    #[arg(
+        long = "ndjson",
+        value_name = "SRC",
+        help = "One row per duplicate: n (its place in the note, from 1), outcome (fixed|deferred|dropped|left), tasks, item, why; `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file); not needed when the block is empty"
+    )]
+    pub(crate) ndjson: Option<String>,
     #[command(flatten)]
     pub(crate) integrity: WriteIntegrityArgs,
 }
@@ -1308,6 +1354,27 @@ pub(crate) struct PlanNextArgs {
 pub(crate) struct PlanCheckpointArgs {
     #[command(flatten)]
     pub(crate) target: PlanTarget,
+    #[command(flatten)]
+    pub(crate) integrity: ReadIntegrityArgs,
+}
+
+#[derive(Args)]
+pub(crate) struct PlanDuplicatesArgs {
+    #[command(flatten)]
+    pub(crate) target: PlanTarget,
+    #[arg(
+        long = "milestone",
+        value_name = "ID",
+        help = "Only this milestone's figures [default: every milestone]; the folders are the whole flow's either way"
+    )]
+    pub(crate) milestone: Option<String>,
+    #[arg(
+        long = "for",
+        value_name = "ROLE",
+        default_value = "human",
+        help = "human|digest: plain lines, or the same facts as JSON"
+    )]
+    pub(crate) for_role: String,
     #[command(flatten)]
     pub(crate) integrity: ReadIntegrityArgs,
 }

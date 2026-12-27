@@ -5,9 +5,11 @@
 //! such fence reads as `absent` and keeps its prose `TANGENTIAL:` lines; a
 //! fence that is not valid TOML, holds an unknown key or follows prose reads
 //! as `malformed` and yields the Status line alone. A check whose `result` is
-//! outside the vocabulary, or a `[[sources]]` entry missing `claim`, both of
-//! `url` and `query`, or a dated `fetched_at`, is dropped and named in
-//! `reason`, and the rest of the block still reads as `present`.
+//! outside the vocabulary, a `[[sources]]` entry missing `claim`, both of
+//! `url` and `query`, or a dated `fetched_at`, a `[[provides]]` entry missing
+//! `symbol`, `path` or `use`, or a `[[reuse]]` entry missing `need` or with a
+//! `did` outside the vocabulary is dropped and named in `reason`, and the rest
+//! of the block still reads as `present`.
 
 use std::fmt;
 
@@ -16,9 +18,10 @@ use toml::Value as TomlValue;
 use toml::value::Datetime;
 
 use super::schema::{
-    CheckResult, CheckRun, Deviation, NoteBlock, ProposedHandover, Source, Tangential,
+    CheckResult, CheckRun, Deviation, NoteBlock, ProposedHandover, Provides, Reuse, ReuseDid,
+    Source, Tangential,
 };
-use crate::convert::one_line;
+use crate::io::parse_toml_reason;
 
 const INFO_STRING: &str = "toml run-note";
 
@@ -38,6 +41,8 @@ pub(crate) struct RunNote {
     pub(crate) checks: Vec<CheckRun>,
     pub(crate) sources: Vec<Source>,
     pub(crate) new_patterns: Vec<String>,
+    pub(crate) provides: Vec<Provides>,
+    pub(crate) reuse: Vec<Reuse>,
     pub(crate) handover: Option<ProposedHandover>,
 }
 
@@ -68,6 +73,8 @@ struct BlockFields {
     checks: Vec<CheckRun>,
     sources: Vec<Source>,
     new_patterns: Vec<String>,
+    provides: Vec<Provides>,
+    reuse: Vec<Reuse>,
     handover: Option<ProposedHandover>,
     dropped: Vec<String>,
 }
@@ -92,10 +99,12 @@ pub(crate) fn parse(text: &str) -> Result<RunNote, NoStatusLine> {
         checks: Vec::new(),
         sources: Vec::new(),
         new_patterns: Vec::new(),
+        provides: Vec::new(),
+        reuse: Vec::new(),
         handover: None,
     };
 
-    match find_block(&rest, INFO_STRING) {
+    match find_block(&rest, INFO_STRING, Placement::AfterFirstLine) {
         None => note.tangential = prose_tangential(&rest),
         Some(Err(reason)) => {
             note.block = NoteBlock::Malformed;
@@ -110,6 +119,8 @@ pub(crate) fn parse(text: &str) -> Result<RunNote, NoStatusLine> {
                 note.checks = fields.checks;
                 note.sources = fields.sources;
                 note.new_patterns = fields.new_patterns;
+                note.provides = fields.provides;
+                note.reuse = fields.reuse;
                 note.handover = fields.handover;
                 note.reason = fields.dropped.join("; ");
             }
@@ -167,10 +178,21 @@ fn fence_closes(line: &str, ch: char, len: usize) -> bool {
     indent <= 3 && trimmed.len() >= len && trimmed.chars().all(|c| c == ch)
 }
 
-/// The first fence of `info_string` outside any other fence, in the `lines`
-/// after a note's first. `None` when the note has none; `Err` when it follows
-/// prose or is never closed.
-pub(super) fn find_block(lines: &[&str], info_string: &str) -> Option<Result<String, String>> {
+/// Where `find_block` accepts a block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Placement {
+    /// Only blank lines before it, in the `lines` after a note's first.
+    AfterFirstLine,
+    Anywhere,
+}
+
+/// The first fence of `info_string` outside any other fence. `None` when there
+/// is none; `Err` when it is misplaced or never closed.
+pub(super) fn find_block(
+    lines: &[&str],
+    info_string: &str,
+    placement: Placement,
+) -> Option<Result<String, String>> {
     let mut prose_before = false;
     let mut index = 0;
     while index < lines.len() {
@@ -185,7 +207,7 @@ pub(super) fn find_block(lines: &[&str], info_string: &str) -> Option<Result<Str
             .position(|l| fence_closes(l, ch, len))
             .map(|offset| index + 1 + offset);
         if info == info_string {
-            if prose_before {
+            if prose_before && placement == Placement::AfterFirstLine {
                 return Some(Err(format!(
                     "the `{info_string}` block does not directly follow the note's first line"
                 )));
@@ -244,8 +266,7 @@ fn prose_tangential(lines: &[&str]) -> Vec<Tangential> {
 }
 
 fn read_block(body: &str) -> Result<BlockFields, String> {
-    let table: Table = toml::from_str(body)
-        .map_err(|e| format!("the block is not valid TOML: {}", one_line(e.message())))?;
+    let table = parse_toml_reason(body).map_err(|e| format!("the block is not valid TOML: {e}"))?;
     let mut fields = BlockFields::default();
     for (key, value) in &table {
         match key.as_str() {
@@ -290,17 +311,14 @@ fn read_block(body: &str) -> Result<BlockFields, String> {
                 }
             }
             "sources" => {
-                let items = value
-                    .as_array()
-                    .ok_or("`sources` is not an array of tables")?;
-                for (index, item) in items.iter().enumerate() {
-                    match source(item) {
-                        Ok(source) => fields.sources.push(source),
-                        Err(why) => fields
-                            .dropped
-                            .push(format!("the source #{} was dropped: {why}", index + 1)),
-                    }
-                }
+                fields.sources = kept(value, key, "source", &mut fields.dropped, source)?;
+            }
+            "provides" => {
+                fields.provides =
+                    kept(value, key, "provides entry", &mut fields.dropped, provides)?;
+            }
+            "reuse" => {
+                fields.reuse = kept(value, key, "reuse entry", &mut fields.dropped, reuse)?;
             }
             "handover" => {
                 let entry = value.as_table().ok_or("`handover` is not a table")?;
@@ -331,6 +349,69 @@ pub(super) fn string_list(value: &TomlValue, key: &str) -> Result<Vec<String>, S
         .ok_or_else(|| format!("`{key}` is not an array of strings"))
 }
 
+/// The entries of the array `key` that `read` accepts. Each one it refuses is
+/// left out and named in `dropped` as `noun` and its place from 1.
+fn kept<T>(
+    value: &TomlValue,
+    key: &str,
+    noun: &str,
+    dropped: &mut Vec<String>,
+    read: impl Fn(&TomlValue) -> Result<T, String>,
+) -> Result<Vec<T>, String> {
+    let items = value
+        .as_array()
+        .ok_or_else(|| format!("`{key}` is not an array of tables"))?;
+    let mut out = Vec::new();
+    for (index, item) in items.iter().enumerate() {
+        match read(item) {
+            Ok(entry) => out.push(entry),
+            Err(why) => dropped.push(format!("the {noun} #{} was dropped: {why}", index + 1)),
+        }
+    }
+    Ok(out)
+}
+
+/// `Err` naming the first of `required` whose value is blank.
+pub(super) fn require(required: &[(&str, &str)]) -> Result<(), String> {
+    match required.iter().find(|(_, value)| value.trim().is_empty()) {
+        Some((key, _)) => Err(format!("it has no `{key}`")),
+        None => Ok(()),
+    }
+}
+
+/// One `[[provides]]` entry. `Err` names what is wrong with it.
+fn provides(item: &TomlValue) -> Result<Provides, String> {
+    let entry = item.as_table().ok_or("it is not a table")?;
+    let [symbol, path, usage, changed] =
+        strings(entry, "provides", ["symbol", "path", "use", "changed"])?;
+    require(&[("symbol", &symbol), ("path", &path), ("use", &usage)])?;
+    Ok(Provides {
+        symbol,
+        path,
+        usage,
+        changed,
+    })
+}
+
+/// One `[[reuse]]` entry. `Err` names what is wrong with it.
+fn reuse(item: &TomlValue) -> Result<Reuse, String> {
+    let entry = item.as_table().ok_or("it is not a table")?;
+    let [need, found, did, why] = strings(entry, "reuse", ["need", "found", "did", "why"])?;
+    require(&[("need", &need), ("did", &did)])?;
+    let did = ReuseDid::parse(&did).ok_or_else(|| {
+        format!(
+            "its `did` is `{did}`, expected one of {}",
+            ReuseDid::VOCABULARY.join(", ")
+        )
+    })?;
+    Ok(Reuse {
+        need,
+        found,
+        did,
+        why,
+    })
+}
+
 /// One `[[sources]]` entry. `Err` names what is wrong with it, so the caller
 /// drops that entry alone rather than the whole block.
 fn source(item: &TomlValue) -> Result<Source, String> {
@@ -341,9 +422,7 @@ fn source(item: &TomlValue) -> Result<Source, String> {
         "sources",
         ["url", "query", "claim", "how_verified", "version"],
     )?;
-    if claim.trim().is_empty() {
-        return Err("it has no `claim`".to_string());
-    }
+    require(&[("claim", &claim)])?;
     if url.trim().is_empty() && query.trim().is_empty() {
         return Err(format!("`{claim}` has neither a `url` nor a `query`"));
     }

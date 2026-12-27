@@ -5,7 +5,8 @@ add` (a new `[[milestones]]` row), `plan milestone update` (a change to one) and
 (one no longer wanted), with the gates,
 gate metadata, base-tree declarations, ordering, UI states, deferral and the success criteria each milestone serves. Each
 takes the required `--slug` and the write bundle described in [plan.md](plan.md), which also holds
-every other `plan` verb and the check classes that read these keys. A milestone's surfaces are
+every other `plan` verb. The check classes that read these keys are
+[plan-check.md](plan-check.md)'s. A milestone's surfaces are
 [plan-surface.md](plan-surface.md)'s. Where the keys sit in
 `tasks.toml` is [tasks-store.md](tasks-store.md).
 

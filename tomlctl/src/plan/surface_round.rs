@@ -6,6 +6,7 @@ use std::fmt;
 use std::path::Path;
 
 use super::claims::{FlowPaths, escapes};
+use super::origin::Origin;
 use crate::generated::canonical_path;
 use crate::layout::IMPLEMENT_RUNS_DIR;
 use crate::tasks::schema::{Store, TaskRow};
@@ -68,26 +69,13 @@ impl fmt::Display for Round {
     }
 }
 
-/// What opens the reason of a row minted for a change the user asked for at a
-/// finished look. The number of the change and `: ` follow it.
-pub(super) fn look_prefix(milestone: &str) -> String {
-    format!("look {milestone} round ")
-}
-
 /// The rounds the builder of `row` opens: the one its change was minted for, or
 /// the two every other builder has.
 pub(super) fn rounds_opened_by(tasks: &Store, row: &TaskRow) -> Vec<Round> {
-    let prefix = look_prefix(&row.milestone);
-    tasks
-        .changes
-        .iter()
-        .rev()
-        .find(|change| change.r#ref == row.r#ref && change.field == "*" && change.old.is_empty())
-        .and_then(|added| {
-            let (n, _) = added.reason.strip_prefix(&prefix)?.split_once(": ")?;
-            Round::parse(&format!("change-{n}"))
-        })
-        .map_or_else(|| vec![Round::First, Round::Second], |round| vec![round])
+    match Origin::of(tasks, row) {
+        Origin::Look(Some(n)) if n > 0 => vec![Round::Change(n)],
+        _ => vec![Round::First, Round::Second],
+    }
 }
 
 /// Where one surface's captures and notes are kept.

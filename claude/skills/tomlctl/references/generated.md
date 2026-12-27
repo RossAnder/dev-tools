@@ -50,7 +50,7 @@ and `schema/x.ts` does not. The first line that fits says which an entry is:
 
 - **`plan check`** reports `plan/generated-output-unheld` for a pending row, in a milestone that is
   not deferred, that holds an input but not every output of that generator. See the class table in
-  [plan.md](plan.md#check-classes).
+  [plan-check.md](plan-check.md#check-classes).
 - **`plan emit gate-list`** appends each touched generator's `check` after the accept checks with
   `source = "generated:<id>"`, a generator being touched when any row of the milestone holds one of its
   inputs. A command already listed is not listed twice. See

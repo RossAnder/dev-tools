@@ -4,6 +4,7 @@
 //! Public surface:
 //! - `one_line` — prose folded to a single line, and `same_text`, which compares
 //!   two texts so folded without case
+//! - `base64` — bytes as padded standard-alphabet base64
 //! - `ScalarType` — explicit scalar-type override for `set`
 //! - `parse_scalar` / `infer_type` / `looks_like_date`
 //! - `toml_to_json` / `json_to_toml`
@@ -28,6 +29,25 @@ pub(crate) fn one_line(text: &str) -> String {
 /// Whether the two say the same, however either is spaced, wrapped or cased.
 pub(crate) fn same_text(a: &str, b: &str) -> bool {
     one_line(a).to_lowercase() == one_line(b).to_lowercase()
+}
+
+/// RFC 4648 base64 in the standard alphabet, padded with `=`.
+pub(crate) fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let at = |index: usize| chunk.get(index).copied().map_or(0, u32::from);
+        let group = at(0) << 16 | at(1) << 8 | at(2);
+        for place in 0..4 {
+            if place <= chunk.len() {
+                let six = group >> (18 - 6 * place) & 63;
+                out.push(char::from(ALPHABET[six as usize]));
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -950,6 +970,21 @@ pub(crate) fn compare_typed(field: &TomlValue, rhs_raw: &str) -> Result<std::cmp
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn base64_matches_the_rfc_4648_vectors() {
+        for (bytes, text) in [
+            (&b""[..], ""),
+            (b"f", "Zg=="),
+            (b"fo", "Zm8="),
+            (b"foo", "Zm9v"),
+            (b"foob", "Zm9vYg=="),
+            (b"foobar", "Zm9vYmFy"),
+            (b"\xfb\xff\xfe", "+//+"),
+        ] {
+            assert_eq!(base64(bytes), text, "{bytes:?}");
+        }
+    }
 
     #[test]
     fn json_text_round_trips_and_reads_its_edge_cases() {

@@ -13,6 +13,9 @@ use regex::Regex;
 use serde_json::{Map, Value as JsonValue, json};
 use toml::Value as TomlValue;
 
+use super::run_note::{self, Placement};
+use crate::io::parse_toml_reason;
+
 const INFO_STRING: &str = "toml sources";
 
 /// One cited source. `origin` is `"block"` or `"inline"`; an inline source
@@ -54,7 +57,8 @@ pub(crate) struct NoteSources {
 }
 
 pub(crate) fn parse_note_sources(text: &str, exists: impl Fn(&str) -> bool) -> NoteSources {
-    match find_block(text) {
+    let lines: Vec<&str> = text.lines().collect();
+    match run_note::find_block(&lines, INFO_STRING, Placement::Anywhere) {
         None => NoteSources {
             sources: inline_sources(text, &exists),
             reason: None,
@@ -76,37 +80,9 @@ pub(crate) fn parse_note_sources(text: &str, exists: impl Fn(&str) -> bool) -> N
     }
 }
 
-/// The body of the first fence whose info string is `toml sources`; `Err`
-/// when that fence is never closed.
-fn find_block(text: &str) -> Option<Result<String, String>> {
-    let mut lines = text.lines().map(|l| l.trim_end_matches('\r'));
-    let fence_len = loop {
-        let line = lines.next()?;
-        let ticks = line.len() - line.trim_start_matches('`').len();
-        if ticks >= 3 && line[ticks..].trim() == INFO_STRING {
-            break ticks;
-        }
-    };
-    let mut body = String::new();
-    for line in lines {
-        let trimmed = line.trim_end();
-        let ticks = trimmed.len() - trimmed.trim_start_matches('`').len();
-        if ticks >= fence_len && ticks == trimmed.len() {
-            return Some(Ok(body));
-        }
-        body.push_str(line);
-        body.push('\n');
-    }
-    Some(Err(format!("the `{INFO_STRING}` block is never closed")))
-}
-
 fn block_sources(body: &str) -> Result<Vec<Source>, String> {
-    let doc: TomlValue = toml::from_str(body).map_err(|e| {
-        format!(
-            "the `{INFO_STRING}` block is not valid TOML: {}",
-            e.message()
-        )
-    })?;
+    let doc = parse_toml_reason(body)
+        .map_err(|e| format!("the `{INFO_STRING}` block is not valid TOML: {e}"))?;
     let read_at = match doc.get("read_at") {
         None => String::new(),
         Some(TomlValue::String(s)) => s.clone(),
@@ -369,6 +345,19 @@ url = \"https://x\"\n```\n\nsee a/c.rs:3\n";
 
         let escaping = "```toml sources\n[[source]]\npath = \"../x.rs\"\n```\n";
         assert!(parse_note_sources(escaping, any).reason.is_some());
+    }
+
+    #[test]
+    fn a_block_quoted_inside_another_fence_is_not_the_block() {
+        let quoted =
+            "````markdown\n```toml sources\n[[source]]\npath = \"a/quoted.rs\"\n```\n````\n";
+        let parsed = parse_note_sources(&format!("{quoted}\nsee a/c.rs:3\n"), any);
+        assert_eq!(parsed.reason, None);
+        assert_eq!(parsed.sources, vec![inline("a/c.rs", 3)]);
+
+        let parsed = parse_note_sources(&format!("{quoted}\n{BLOCK_NOTE}"), any);
+        assert_eq!(parsed.sources.len(), 3);
+        assert_eq!(parsed.sources[0].path, "glimpse/src/app.rs");
     }
 
     #[test]
