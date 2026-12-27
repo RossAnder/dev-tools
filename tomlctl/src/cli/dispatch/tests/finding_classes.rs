@@ -72,16 +72,21 @@ fn classes_in(bodies: &Bodies) -> Classes {
 
     for (label, text) in bodies {
         let lines: Vec<&str> = text.lines().collect();
-        for (index, line) in lines.iter().enumerate() {
-            if let Some(class) = field_class(line) {
-                let severity = severity_after(&lines, index).unwrap_or_else(|| {
-                    panic!(
-                        "{label}: no severity resolves for `{class}` — the parser needs \
-                         teaching the shape it is raised in"
-                    )
-                });
-                classes.entry(class).or_default().insert(severity);
-            }
+        for (_, field) in finding_sites(&lines) {
+            let Some((field, class)) =
+                field.and_then(|field| Some((field, field_class(lines[field])?)))
+            else {
+                continue;
+            };
+            let severity = severity_after(&lines, field).unwrap_or_else(|| {
+                panic!(
+                    "{label}: no severity resolves for `{class}` — the parser needs \
+                     teaching the shape it is raised in"
+                )
+            });
+            classes.entry(class).or_default().insert(severity);
+        }
+        for index in 0..lines.len() {
             for (helper, severity) in &helpers {
                 if let Some(class) = call_class(&lines, index, helper, label) {
                     classes.entry(class).or_default().insert(severity.clone());
@@ -100,17 +105,10 @@ fn unresolved_sites(bodies: &Bodies) -> Vec<String> {
     let mut unresolved = Vec::new();
     for (label, text) in bodies {
         let lines: Vec<&str> = text.lines().collect();
-        for (index, line) in lines.iter().enumerate() {
-            if !line.contains("Finding {") || declares(line) {
-                continue;
-            }
-            let field = lines[index..]
-                .iter()
-                .take(8)
-                .find(|line| line.trim_start().starts_with("class"));
+        for (index, field) in finding_sites(&lines) {
             let resolved = match field {
                 None => false,
-                Some(field) if field_class(field).is_some() => true,
+                Some(field) if field_class(lines[field]).is_some() => true,
                 Some(_) => lines[..=index]
                     .iter()
                     .rev()
@@ -127,6 +125,22 @@ fn unresolved_sites(bodies: &Bodies) -> Vec<String> {
         }
     }
     unresolved
+}
+
+/// The line each `Finding` literal opens on, with the line of its `class` field
+/// when one is near enough to read.
+fn finding_sites(lines: &[&str]) -> Vec<(usize, Option<usize>)> {
+    lines
+        .iter()
+        .enumerate()
+        .filter(|(_, line)| tail_after(line, "Finding {").is_some() && !declares(line))
+        .map(|(index, _)| {
+            let field = (index..lines.len())
+                .take(8)
+                .find(|&at| lines[at].trim_start().starts_with("class"));
+            (index, field)
+        })
+        .collect()
 }
 
 /// Name to the severity its body sets, for each helper a class is passed to.
@@ -174,7 +188,7 @@ fn call_class(lines: &[&str], index: usize, helper: &str, label: &str) -> Option
     if line.contains(&format!("fn {helper}(")) {
         return None;
     }
-    let rest = call_tail(line, helper)?;
+    let rest = tail_after(line, &format!("{helper}("))?;
     let class = first_literal(rest).or_else(|| {
         lines[index + 1..]
             .iter()
@@ -196,20 +210,20 @@ fn call_class(lines: &[&str], index: usize, helper: &str, label: &str) -> Option
     Some(class)
 }
 
-/// The text after `helper(`, for a call where `helper` is a whole identifier
-/// rather than the tail of a longer one.
-fn call_tail<'a>(line: &'a str, helper: &str) -> Option<&'a str> {
+/// The text after `opening`, a name and its bracket, where that name is a whole
+/// identifier rather than the tail of a longer one.
+fn tail_after<'a>(line: &'a str, opening: &str) -> Option<&'a str> {
     let mut from = 0;
-    while let Some(at) = line[from..].find(&format!("{helper}(")) {
+    while let Some(at) = line[from..].find(opening) {
         let start = from + at;
         let boundary = line[..start]
             .chars()
             .next_back()
             .is_none_or(|c| !c.is_ascii_alphanumeric() && c != '_');
         if boundary {
-            return Some(&line[start + helper.len() + 1..]);
+            return Some(&line[start + opening.len()..]);
         }
-        from = start + helper.len();
+        from = start + opening.len();
     }
     None
 }
@@ -236,6 +250,7 @@ fn severity_after(lines: &[&str], index: usize) -> Option<String> {
 fn declares(line: &str) -> bool {
     let rest = undecorated(line);
     fn_name(line).is_some()
+        || line.contains("-> Finding {")
         || ["struct ", "impl ", "enum ", "type ", "trait "]
             .iter()
             .any(|keyword| rest.starts_with(keyword))
@@ -651,6 +666,53 @@ fn real(store: &Store) -> Finding {
 | `dag/real` | error | text |
 ";
     assert!(disagreements("doc.md", &documented_classes(table), &source).is_empty());
+}
+
+/// The records stand on both sides of the `Finding`, one of them in the body of
+/// a function returning one, where a signature could pass for the literal.
+#[test]
+fn a_class_key_of_another_record_is_no_finding_class() {
+    let bodies = synthetic(
+        r#"
+fn unrated() -> Record {
+    Record {
+        class: "record/unrated",
+        note: String::new(),
+    }
+}
+
+fn beside(
+    note: String,
+) -> Finding {
+    let stored = StoredFinding {
+        class: "record/rated",
+        severity: WARNING,
+    };
+    Finding {
+        class: "dag/real",
+        severity: ERROR,
+        ids: Vec::new(),
+        detail: stored.describe(note),
+    }
+}
+
+fn rated() -> Record {
+    Record {
+        class: "record/after",
+        severity: WARNING,
+    }
+}
+"#,
+    );
+
+    assert_eq!(
+        classes_in(&bodies)
+            .iter()
+            .map(|(class, severities)| format!("{class} {}", listed(severities)))
+            .collect::<Vec<String>>(),
+        vec!["dag/real error"]
+    );
+    assert!(unresolved_sites(&bodies).is_empty());
 }
 
 /// The live table passes, so the gate's teeth are only visible against a table

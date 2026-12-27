@@ -14,7 +14,7 @@ use jiff::Timestamp;
 use serde_json::{Value as JsonValue, json};
 use toml::value::Datetime;
 
-use super::checkpoint::implement_step;
+use super::checkpoint::{implement_step, last_reproduce};
 use super::gate::list::gate_sets;
 use super::gate::verdict::{self, Standing};
 use super::origin::{Origin, added_rows, latest_added};
@@ -271,7 +271,7 @@ fn step(
     });
     if !states.is_empty()
         && let Some(fixed_at) = fix_round
-        && !reproduce_ran_since(plan, milestone, fixed_at)
+        && last_reproduce(plan, milestone).is_none_or(|at| at <= fixed_at)
         && !gated_since(plan, milestone, fixed_at)
     {
         return Ok(Some(("reproduce", None)));
@@ -507,17 +507,6 @@ fn look_step(
         .iter()
         .any(|surface| surface.answer == SurfaceAnswer::Change)
         .then_some("look")
-}
-
-/// A `reproduce:<milestone>` run that finished, with any outcome, and started
-/// after `since`; an abandoned run never checked anything.
-fn reproduce_ran_since(plan: &PlanStore, milestone: &str, since: Timestamp) -> bool {
-    let step = format!("reproduce:{milestone}");
-    plan.runs.iter().any(|run| {
-        run.step == step
-            && run.state() == RunState::Finished
-            && instant(&run.started).is_some_and(|at| at > since)
-    })
 }
 
 /// Whether the duplicate check is still owed: the milestone has gate commands,

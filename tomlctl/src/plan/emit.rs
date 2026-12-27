@@ -13,6 +13,7 @@ use serde_json::{Value as JsonValue, json};
 use sha2::{Digest, Sha256};
 use toml::Value as TomlValue;
 
+use super::checkpoint;
 use super::claims;
 use super::gate::list::{
     GateSets, add_pending, base_list, gate_sets, gate_sets_with, milestone_config, narrow_owned,
@@ -1054,14 +1055,8 @@ fn dispatched_files(
     integrity: &ReadIntegrityArgs,
 ) -> Result<Option<BTreeSet<String>>> {
     let plan = store::load(&store::resolve(slug)?, integrity)?;
-    let implement = format!("implement:{milestone}");
-    let reproduce = format!("reproduce:{milestone}");
-    let checked = plan
-        .runs
-        .iter()
-        .filter(|run| run.step == reproduce && run.state() == RunState::Finished)
-        .filter_map(|run| instant(&run.started))
-        .max();
+    let implement = checkpoint::implement_step(milestone);
+    let checked = checkpoint::last_reproduce(&plan, milestone);
     let mut sent: BTreeSet<u32> = BTreeSet::new();
     for run in &plan.runs {
         if run.step != implement || run.state() == RunState::Skipped {

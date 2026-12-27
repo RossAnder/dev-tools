@@ -206,6 +206,17 @@ pub(super) fn first_launch(
         .min()
 }
 
+/// The latest start of a `reproduce:<milestone>` run that finished, with any
+/// outcome; an abandoned run never checked anything.
+pub(super) fn last_reproduce(plan: &PlanStore, milestone: &str) -> Option<Timestamp> {
+    let step = format!("reproduce:{milestone}");
+    plan.runs
+        .iter()
+        .filter(|run| run.step == step && run.state() == RunState::Finished)
+        .filter_map(|run| instant(&run.started))
+        .max()
+}
+
 /// The done milestone, not one a checkpoint's pass added, whose commit is the
 /// newest in history. Milestones are not always run in store order, so git
 /// decides; store order settles only two commits git cannot order.

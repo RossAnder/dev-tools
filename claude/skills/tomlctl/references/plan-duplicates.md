@@ -51,7 +51,7 @@ tomlctl plan run duplicates --slug <slug> --milestone <id> --source survey --fol
 |---|---|---|---|
 | `--milestone` | id | The milestone checked, or beside which the survey ran. An undeclared one is refused as in [`plan emit`](plan-engine.md#plan-emit). | required |
 | `--source` | word | `check` for the milestone's duplicate check, `survey` for a survey of one folder. | required |
-| `--folder` | path | The repo-relative folder surveyed. Required with `survey`, refused with `check`. | none |
+| `--folder` | path | The repo-relative folder surveyed. Required with `survey`, refused with `check`. An absolute path and one with a `..` segment are refused. Two spellings of one folder, such as `src/plan/` and `./src/plan`, are stored as one, and the repository root is stored as `.`. | none |
 | `--note` | path | The repo-relative note holding the block. A missing note is `kind=not_found`, and one that resolves outside `docs/flows/<slug>/`, by a link or otherwise, is refused. | required |
 | `--ndjson` | source | One row per duplicate in the keys below; `-` reads stdin, anything else a file (a `.toml` path is a [record file](write.md)). Leave it out when the block is empty. | none |
 
