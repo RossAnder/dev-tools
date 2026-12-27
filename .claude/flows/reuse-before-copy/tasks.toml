@@ -73,6 +73,31 @@ ref = "write-the-larger-cleanup-of-a-folder"
 file = "claude/skills/implement-engine/references/area-cleanup.md"
 note = "(new) (owns: the larger cleanup of a folder)"
 
+[[file_notes]]
+ref = "read-a-milestones-launch-checks-and-tally-in-one-place"
+file = "tomlctl/src/plan/checkpoint.rs"
+note = "(owns: when a milestone was first launched)"
+
+[[file_notes]]
+ref = "read-a-milestones-launch-checks-and-tally-in-one-place"
+file = "tomlctl/src/plan/gate/list.rs"
+note = "(owns: whether a milestone has gate commands)"
+
+[[file_notes]]
+ref = "read-a-milestones-launch-checks-and-tally-in-one-place"
+file = "tomlctl/src/plan/schema_duplicates.rs"
+note = "(owns: the tally of a duplicate check by outcome)"
+
+[[file_notes]]
+ref = "say-where-a-run-note-lives-once"
+file = "tomlctl/src/plan/run_notes.rs"
+note = "(owns: where a task's run note lives)"
+
+[[file_notes]]
+ref = "call-the-shared-readers-of-add-entries-datetimes-and-parent-folders"
+file = "tomlctl/src/review/cells/mod.rs"
+note = "(owns: the folder holding a file)"
+
 [[backlog_links]]
 ref = "give-the-plan-check-classes-a-page-of-their-own"
 closes = ["B-14c96cf2"]
@@ -276,7 +301,7 @@ check = """grep -q 'change.reason.starts_with("gate ") || change.reason.starts_w
 at = "base"
 
 [specs.premises.probe]
-at = "c22b7f47b59019b67466149b1f442633452c02d8"
+at = "d4f979cfe109604affcbb4cfb2dd8882be269ed2"
 neg_rc = 0
 verdict = "holds"
 
@@ -1086,6 +1111,173 @@ at = "c22b7f47b59019b67466149b1f442633452c02d8"
 neg_rc = 1
 verdict = "healthy"
 
+[[specs]]
+ref = "read-a-milestones-launch-checks-and-tally-in-one-place"
+outcome = "When a milestone was first launched, the name of its duplicate-check step, whether it has gate commands, the tally of a check's duplicates and the cleanup support word are each worked out in one place, which every reader in these files uses."
+constraints = [
+    "Change no output: every printed line, JSON key, key order and exit code of `plan duplicates`, `plan run duplicates`, `plan next` and `plan checkpoint` stays as it is.",
+    "checkpoint.rs holds one function for the first launch, beside `stamps_of` and visible to its sibling modules. It takes an optional task id, which narrows it to the runs that recorded that task or recorded none, as `respecified` does today; `time_to_gate` asks for no task.",
+    "duplicates.rs names no `implement:` or `duplicates:` step text of its own. The `duplicates:` prefix is a constant beside `SURVEY_PREFIX` in stage.rs. The `implement:<id>` step of a milestone comes from checkpoint.rs, which already builds it.",
+    "Leave the other modules that spell `implement:` alone: they are older and outside this task's files.",
+    "Touch no file outside this task's files.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "duplicates.rs keeps no tally, step name, first-launch rule or support word of its own"
+check = '''! grep -nE 'fn (counts|implement_step)\(|struct Counts|const CLEANUP|"(duplicates|implement):|RunState::Skipped' tomlctl/src/plan/duplicates.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "next.rs neither spells the duplicate-check step nor tests the gate sets itself"
+check = '''! grep -nE '"duplicates:|held\.is_empty\(\)' tomlctl/src/plan/next.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "run_duplicates.rs counts no outcome itself"
+check = '''! grep -nE 'let count = |filter\(\|d\| d\.outcome == ' tomlctl/src/plan/run_duplicates.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the figures, the next step and the checkpoint facts read as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_duplicates::/) + test(/^plan_next::/) + test(/^plan_checkpoint::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "A `Counts` type made by a method on `DuplicateCheck`, with one function that writes its five keys as JSON"
+binding = "suggested"
+detail = "Both leaves read a `DuplicateCheck`, and the reference gives them the same five counts"
+
+[[specs.means]]
+text = "A method on `GateSets` that says whether it holds any command, and `duplicates_owed` given that answer by `step`, which has already built the sets"
+binding = "suggested"
+detail = "Today the gate rule builds the sets twice; the caller that has none, for the reproduce step, still builds its own"
+
+[[specs]]
+ref = "read-a-notes-toml-block-through-the-shared-one-line-reason"
+outcome = "Every reader of a TOML block in an agent's note says what is wrong with a malformed block through `io::parse_toml_reason`, on one line and naming the line, and a blank required key is refused through `run_note::require`."
+constraints = [
+    "Each message still opens as it does today: ``the block is not valid TOML: `` in run_note.rs and critique.rs, and ``the `<info string>` block is not valid TOML: `` in the other two. Only what follows changes, to the shared reason, which counts lines from the start of the block.",
+    "Accept and refuse exactly the blocks accepted and refused today.",
+    "tomlctl/src/io.rs already holds the reader and needs no change.",
+    "Touch no file outside this task's files.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "no block reader parses TOML by hand"
+check = "! grep -n 'toml::from_str' tomlctl/src/plan/run_duplicates.rs tomlctl/src/plan/run_note.rs tomlctl/src/plan/critique.rs tomlctl/src/plan/note_sources.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "run_duplicates.rs words no refusal of a blank key itself"
+check = "! grep -n 'it has no `what`' tomlctl/src/plan/run_duplicates.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the four readers still accept and refuse what they did"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/plan::(run_note|note_sources|critique)::/) + test(/^plan_duplicates::/) + test(/^plan_run_records::/) + test(/^plan_critique::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "say-where-a-run-note-lives-once"
+outcome = "The path of a task's run note comes from one function in run_notes.rs, and an attempt's record arrays are written through `insert_records`."
+constraints = [
+    "The function gives the path inside the flow's docs folder, which `read_note` takes and the messages of `read_attempt` print. usable.rs puts `FlowPaths::new(slug).docs_dir` before it for the repo-relative form.",
+    "Change no message, no line of the worker view and no byte of a written plan.toml.",
+    "Touch no file outside this task's files.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "usable.rs builds neither the note path nor the docs folder"
+check = """! grep -nE '"notes/run/task-|"docs/flows/' tomlctl/src/plan/view/usable.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the attempt writer goes through insert_records for its record arrays"
+check = '''! grep -nE '^ +"(sources|provides|reuse)"\.to_string\(\),$' tomlctl/src/plan/schema.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the worker view, the recorded attempts and the written store read as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::/) + test(/^plan_run_records::/) + test(/plan::schema::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "call-the-shared-readers-of-add-entries-datetimes-and-parent-folders"
+outcome = "What makes a trail entry an add entry, how a stored datetime becomes a timestamp, and which folder holds a file are each written once, and every reader named in this row's reason calls that one."
+constraints = [
+    "check.rs calls `origin::add_entries`, records.rs and stats.rs call `crate::time::instant`, and bounds.rs and survey.rs call `parent_dir` of review/cells/mod.rs, made visible to the review module only.",
+    "`folder_of` keeps its signature and still drops the line number and normalises the path first. survey.rs keeps no `parent_dir` of its own.",
+    "records.rs keeps its refusal text for a datetime that names no instant.",
+    "Change no output and no accepted or refused input. origin.rs and time.rs need no change.",
+    "Touch no file outside this task's files.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "no copy of the add-entry test is left in check.rs"
+check = '''! grep -nE 'field == "\*"' tomlctl/src/plan/check.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "no inline datetime conversion is left"
+check = '''! grep -nE 'to_string\(\)\.parse' tomlctl/src/plan/records.rs tomlctl/src/review/stats.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the parent-folder rule is written only in cells/mod.rs"
+check = '''! grep -nE 'fn parent_dir|rsplit_once\(' tomlctl/src/review/survey.rs tomlctl/src/review/bounds.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the folders, the plan check and the run records read as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_duplicates::/) + test(/^plan_check::/) + test(/^plan_run_records::/) + test(/review::(bounds|survey|cells|stats)::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl and glimpse can hold and show what the new rules need: why a task was added is read in one place, every duplicate a check names is stored and counted, a precedent says call, extend or follow, and a worker sees what it can use"
@@ -1144,7 +1336,7 @@ serves = [
 
 [[milestones]]
 id = "C"
-rationale = "This repository holds one version of each function, rule and message that is worth having once"
+rationale = "This repository holds one version of each function, rule and message that is worth having once, among them the implement: step name (B-54ed4e14), the helper that puts a text into a TOML table (B-ac3da8ac) and the rule that cuts a line number off a path (B-9bafab36); and a refused output flag on plan duplicates names its JSON form (B-2f8834d2)"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run fmt-glimpse",
@@ -1166,12 +1358,57 @@ serves = [
     "S10",
 ]
 
+[[changes]]
+at = 2026-12-27T21:48:50Z
+ref = "read-a-milestones-launch-checks-and-tally-in-one-place"
+field = "*"
+old = ""
+new = "Read a milestone's launch, checks and tally in one place"
+actor = "orchestrator"
+reason = "duplicates A: five facts are each written twice in code this milestone wrote. A milestone's first launch: duplicates.rs time_to_gate and checkpoint.rs respecified, home checkpoint.rs. The `duplicates:` step name: duplicates.rs and next.rs, home stage.rs. Whether a milestone has gate commands: next.rs twice, home gate/list.rs. The tally of a check by outcome: duplicates.rs and run_duplicates.rs, home schema_duplicates.rs. The `cleanup` support word: duplicates.rs and checkpoint.rs, home checkpoint.rs"
+
+[[changes]]
+at = 2026-12-27T21:48:50Z
+ref = "read-a-notes-toml-block-through-the-shared-one-line-reason"
+field = "*"
+old = ""
+new = "Read a note's TOML block through the shared one-line reason"
+actor = "orchestrator"
+reason = "duplicates A: run_duplicates.rs read_block parses TOML to a one-line error by hand, as run_note.rs, critique.rs and note_sources.rs already do, where `io::parse_toml_reason` does it; and run_duplicates.rs noted words the refusal of a blank required key again beside run_note.rs `require`. The homes are tomlctl/src/io.rs and run_note.rs"
+
+[[changes]]
+at = 2026-12-27T21:48:50Z
+ref = "say-where-a-run-note-lives-once"
+field = "*"
+old = ""
+new = "Say where a run note lives once"
+actor = "orchestrator"
+reason = "duplicates A: usable.rs built and run_notes.rs read_attempt each build the path of a task's run note, and usable.rs spells the flow's docs folder that `claims::FlowPaths` holds; the home of the note path is run_notes.rs. And schema.rs attempt_to_toml writes out for `provides`, `reuse` and `sources` what `insert_records` in the same file does"
+
+[[changes]]
+at = 2026-12-27T21:48:50Z
+ref = "call-the-shared-readers-of-add-entries-datetimes-and-parent-folders"
+field = "*"
+old = ""
+new = "Call the shared readers of add entries, datetimes and parent folders"
+actor = "orchestrator"
+reason = "duplicates A: check.rs added_after_approval repeats what makes an add entry, home plan/origin.rs `add_entries`; records.rs and review/stats.rs first_approval turn a stored datetime into a timestamp inline, home time.rs `instant`; bounds.rs folder_of and survey.rs parent_dir repeat the parent-folder rule, home review/cells/mod.rs `parent_dir`"
+
+[[changes]]
+at = 2026-12-27T22:04:06Z
+ref = "milestone:C"
+field = "goal"
+old = "This repository holds one version of each function, rule and message that is worth having once"
+new = "This repository holds one version of each function, rule and message that is worth having once, among them the implement: step name (B-54ed4e14), the helper that puts a text into a TOML table (B-ac3da8ac) and the rule that cuts a line number off a path (B-9bafab36); and a refused output flag on plan duplicates names its JSON form (B-2f8834d2)"
+actor = "orchestrator"
+reason = "User, 2026-12-28: milestone C takes the four leftovers of milestone A, B-54ed4e14, B-ac3da8ac, B-9bafab36 and B-2f8834d2"
+
 [[items]]
 id = 1
 ref = "give-the-plan-check-classes-a-page-of-their-own"
 title = "Give the plan check classes a page of their own"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "claude/skills/tomlctl/references/plan-check.md",
@@ -1199,15 +1436,15 @@ plan.md holds 597 lines against a ceiling of 600 that a test enforces, and two l
 - `PLAN_DOCUMENTED` in finding_classes.rs, and the messages and comments there that name plan.md for this table.
 - The repository's CLAUDE.md, under Build discipline, says a new class in `tomlctl/src/plan/` must have its row in `claude/skills/tomlctl/references/plan.md`: name the new page.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 2
 ref = "read-why-a-task-was-added-in-one-place"
 title = "Read why a task was added in one place"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/origin.rs",
@@ -1236,15 +1473,15 @@ A row added after approval carries its reason in the task store's `[[changes]]` 
 - The same function turning a stored `Datetime` into a timestamp is written five times, as `instant` in next.rs, checkpoint.rs, lane.rs, run_report.rs and gate/list.rs. Keep one in time.rs and use it in all five, and in whatever imports gate/list.rs's.
 - plan-next.md says when `duplicates` is named: correct the sentence.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 3
 ref = "find-a-block-in-an-agents-note-in-one-place"
 title = "Find a block in an agent's note in one place"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/run_note.rs",
@@ -1262,15 +1499,15 @@ run_note.rs's `find_block` takes the info string, skips other fences and refuses
 - A sources block that follows a fence which is never closed was found before and may no longer be: such a note is malformed.
 - Keep each caller's messages for a block that is never closed or misplaced as they are.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 4
 ref = "let-a-run-note-say-what-a-task-built-and-what-it-looked-for"
 title = "Let a run note say what a task built and what it looked for"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/run_note.rs",
@@ -1294,15 +1531,15 @@ The keys and their meaning are under Shapes in the design section this task cite
 - `Attempt` in schema.rs stores both lists and leaves each out of the TOML while empty, as it does `sources` and `new_patterns`. The plan store's stamp follows the rule its module header states for a new shape: a binary without the lists must refuse a store that holds one rather than drop it.
 - `plan run notes` prints the number of each beside its other counts.
 - plan-run.md says which entries are dropped and what is printed; plan-store.md gives the keys on the attempt."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 5
 ref = "store-what-became-of-every-duplicate"
 title = "Store what became of every duplicate"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/schema_duplicates.rs",
@@ -1337,15 +1574,15 @@ The call is `tomlctl plan run duplicates --slug <slug> --milestone <id> --source
 - It prints `ok`, the milestone and source, and the number found and of each outcome.
 - A store holding one is stamped with a new schema version, as a look is, so an older binary refuses it rather than dropping the rows.
 - plan-duplicates.md documents this verb, and the read verb a later task adds goes on the same page; plan-store.md gives the stored keys."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 6
 ref = "print-a-milestones-duplicates-and-the-folders-that-hold-too-many"
 title = "Print a milestone's duplicates and the folders that hold too many"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/duplicates.rs",
@@ -1390,15 +1627,15 @@ A `survey:<folder>` run is a survey of one folder that holds up no milestone: ad
 
 Read the review findings through a function in review/bounds.rs, beside the per-run coverage one: review/mod.rs keeps the review store's field names inside that group, so duplicates.rs spells none of them.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 7
 ref = "read-and-check-the-use-word-of-a-precedent"
 title = "Read and check the use word of a precedent"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/tasks/precedent.rs",
@@ -1424,30 +1661,30 @@ The entry forms are under Shapes in the design section this task cites.
 - The bare paths in tests/plan_check.rs's clean-plan case and others now warn where the plan is being written. Give those fixtures a use word when the case is about a clean plan, and keep one case with the old form on an approved plan, which stays silent.
 - The comment on `no_precedent_findings` says rows `review schedule` mints name no precedent by design. Another task makes them name one where the finding has an owner; word the comment so it stays true.
 - Each class needs its row in plan-check.md. tasks-write.md says what `precedent` takes."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 8
 ref = "open-the-right-file-from-a-precedent-in-glimpse"
 title = "Open the right file from a precedent in glimpse"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = ["glimpse/src/view/task_spec.rs"]
 needs = [7]
 coupling = []
 action = "Take a precedent link's target from tomlctl's exported parser instead of using the whole entry as the path."
 detail = "The Precedent section of the task view pushes a link whose path is the whole entry, so `extend src/a.rs` or `src/a.rs, fn fetch` opens nothing. Keep the drawn line and the link's label as the whole entry, set the target to the path the parser gives, and push no link when it gives none. Add cases beside the ones in the file's tests: an entry with a use word and a symbol, a bare path, and `none found: rg -n retry src`."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 9
 ref = "carry-a-findings-owner-into-its-fix-task"
 title = "Carry a finding's owner into its fix task"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/review/schedule.rs",
@@ -1465,15 +1702,15 @@ detail = """
 - Every fix row carries the constraint `Change no behaviour the finding does not name.` On a row with an `extend` entry, replace it with: `Change no behaviour the finding does not name, except that <owner> may be improved for all its users; name in your note what they will see changed.`
 - Add cases to tests/review_schedule.rs: an owner inside the row's files, one outside them, and none. The two places that assert the constraint word for word have no owner and stay as they are.
 - review-apply.md, under `review schedule`, says what the row gets."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 10
 ref = "show-a-worker-what-it-can-use"
 title = "Show a worker what it can use"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/view/usable.rs",
@@ -1501,15 +1738,15 @@ Fold each entry to one line with `one_line` and cut it at 200 characters with `t
 
 Print the section for `lite` and `deep` tasks only, and leave out a part that has nothing. plan.md describes the view; owners.md lists who reads the record.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 13
 ref = "name-the-duplicate-check-beside-the-reproduce-check"
 title = "Name the duplicate check beside the reproduce check"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/next.rs",
@@ -1527,15 +1764,15 @@ detail = """
 - Every other key and step stays as it is; a check still owed after the reproduce check is named as the step, as now.
 - Cases: both owed; the duplicate check already finished; a gate run recorded; a milestone of one task.
 - plan-next.md gives the key."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 14
 ref = "keep-one-base64-encoder"
 title = "Keep one base64 encoder"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/convert.rs",
@@ -1547,15 +1784,15 @@ needs = [7]
 coupling = []
 action = "Move page.rs's `base64` with its test to convert.rs, export it from tomlctl's library, and have glimpse's clipboard code call it."
 detail = "page.rs and glimpse/src/clipboard.rs each hold a private RFC 4648 encoder and a test of the same vectors. Keep page.rs's version, whose vectors also cover the two symbol characters, and add `foobar` from glimpse's test. lib.rs says its other exports are thin `pub` wrappers or re-exports; do the same. Remove the function, the `ALPHABET` constant and the test from clipboard.rs, and keep its test of the escape sequence. convert.rs's header lists what the module offers."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 15
 ref = "look-a-milestone-up-in-one-place-when-dropping-one"
 title = "Look a milestone up in one place when dropping one"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/drop.rs",
@@ -1565,15 +1802,15 @@ needs = []
 coupling = []
 action = "Call `milestone_index` from milestone.rs in drop.rs in place of its own lookup and refusal."
 detail = "`plan milestone drop` finds the row with its own `position` and words the not-found message itself. `milestone_index` does both for the other milestone and surface verbs. Use it, and remove what drop.rs no longer needs."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 16
 ref = "announce-the-new-abilities-of-tomlctl"
 title = "Announce the new abilities of tomlctl"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/cli/types/mod.rs",
@@ -1602,8 +1839,8 @@ Feature names, each with a one-line comment in `FEATURES` as its neighbours have
 - `plan_next_beside`: the `beside` key of `plan next`
 
 Then the README's verb lines for `plan duplicates` and `plan run duplicates`; the verb index in tomlctl/SKILL.md and its reference list, which gains plan-duplicates.md; and one line in plan.md pointing at that page, beside its pointers to the other split-out pages."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 
 [[items]]
 id = 17
@@ -1924,3 +2161,104 @@ detail = """
 - **CLAUDE.md**: one short section beside Review and Implement, saying what the rule is, that shared-code.md owns it, that the duplicate check records every copy and `tomlctl plan duplicates` prints them, that a larger cleanup can start by itself as a short milestone of its own and how to stop it, and that `/review --copies <folder>` searches a folder. Follow the file's own style of pointing to the owner rather than restating it."""
 agent = ""
 commit = ""
+
+[[items]]
+id = 28
+ref = "read-a-milestones-launch-checks-and-tally-in-one-place"
+title = "Read a milestone's launch, checks and tally in one place"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+]
+needs = [
+    2,
+    5,
+    6,
+    13,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
+
+[[items]]
+id = 29
+ref = "read-a-notes-toml-block-through-the-shared-one-line-reason"
+title = "Read a note's TOML block through the shared one-line reason"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/note_sources.rs",
+]
+needs = [
+    3,
+    4,
+    28,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
+
+[[items]]
+id = 30
+ref = "say-where-a-run-note-lives-once"
+title = "Say where a run note lives once"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/schema.rs",
+]
+needs = [
+    4,
+    5,
+    10,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
+
+[[items]]
+id = 31
+ref = "call-the-shared-readers-of-add-entries-datetimes-and-parent-folders"
+title = "Call the shared readers of add entries, datetimes and parent folders"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/records.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/review/cells/mod.rs",
+    "tomlctl/src/review/survey.rs",
+]
+needs = [
+    2,
+    6,
+    7,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"

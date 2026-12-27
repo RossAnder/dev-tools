@@ -1,6 +1,6 @@
 schema_version = 1
-last_updated = 2026-12-24
-last_id = 48
+last_updated = 2026-12-27
+last_id = 60
 
 [[owners]]
 id = "O1"
@@ -1045,3 +1045,323 @@ paths = [
 ]
 source = "ui-design-path task start-the-qml-runner-and-list-the-test-pairs-in-one-place-each"
 added = 2026-12-24
+
+[[owners]]
+id = "O49"
+concern = "the table of plan check classes"
+owner = "claude/skills/tomlctl/references/plan-check.md"
+paths = [
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/plan-probes.md",
+    "claude/skills/tomlctl/references/generated.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/flow-contract-task-store/SKILL.md",
+    "tomlctl/src/cli/dispatch/tests/finding_classes.rs",
+    "CLAUDE.md",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "tomlctl/src/tasks/precedent.rs",
+    "tomlctl/src/tasks/mod.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/tests/plan_lifecycle.rs",
+    "tomlctl/tests/library_facade.rs",
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/tests/plan_view.rs",
+    "claude/skills/tomlctl/references/owners.md",
+    "tomlctl/src/output.rs",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/prove.md",
+    "claude/agents/plan-cold-reader.md",
+    "claude/skills/flow-preflight/SKILL.md",
+]
+source = "reuse-before-copy task give-the-plan-check-classes-a-page-of-their-own"
+added = 2026-12-27
+
+[[owners]]
+id = "O50"
+concern = "why a task row was added, read from its add reason"
+owner = "tomlctl/src/plan/origin.rs"
+paths = [
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/verdict.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/time.rs",
+    "tomlctl/tests/plan_next.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/review/bounds.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/records.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/review/cells/mod.rs",
+    "tomlctl/src/review/survey.rs",
+]
+source = "reuse-before-copy task read-why-a-task-was-added-in-one-place"
+added = 2026-12-27
+
+[[owners]]
+id = "O51"
+concern = "turning a stored datetime into a timestamp"
+owner = "tomlctl/src/time.rs"
+paths = [
+    "tomlctl/src/plan/origin.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/verdict.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/tests/plan_next.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/review/bounds.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/records.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/review/cells/mod.rs",
+    "tomlctl/src/review/survey.rs",
+]
+source = "reuse-before-copy task read-why-a-task-was-added-in-one-place"
+added = 2026-12-27
+
+[[owners]]
+id = "O52"
+concern = "finding a fenced block in an agent's note"
+owner = "tomlctl/src/plan/run_note.rs"
+paths = [
+    "tomlctl/src/plan/note_sources.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+]
+source = "reuse-before-copy task find-a-block-in-an-agents-note-in-one-place"
+added = 2026-12-27
+
+[[owners]]
+id = "O53"
+concern = "the stored record of duplicates"
+owner = "tomlctl/src/plan/schema_duplicates.rs"
+paths = [
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/dispatch.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "tomlctl/tests/it.rs",
+    "tomlctl/tests/output_options.rs",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/review/bounds.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/src/plan/view/usable.rs",
+]
+source = "reuse-before-copy task store-what-became-of-every-duplicate"
+added = 2026-12-27
+
+[[owners]]
+id = "O54"
+concern = "reading a precedent entry"
+owner = "tomlctl/src/tasks/precedent.rs"
+paths = [
+    "tomlctl/src/tasks/mod.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/tests/plan_lifecycle.rs",
+    "tomlctl/tests/library_facade.rs",
+    "claude/skills/tomlctl/references/plan-check.md",
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "glimpse/src/view/task_spec.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/tests/review_schedule.rs",
+    "claude/skills/tomlctl/references/review-apply.md",
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/plan/page.rs",
+    "glimpse/src/clipboard.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/SKILL.md",
+    "tomlctl/src/plan/records.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/review/cells/mod.rs",
+    "tomlctl/src/review/survey.rs",
+]
+source = "reuse-before-copy task read-and-check-the-use-word-of-a-precedent"
+added = 2026-12-27
+
+[[owners]]
+id = "O55"
+concern = "base64 encoding"
+owner = "tomlctl/src/convert.rs"
+paths = [
+    "tomlctl/src/lib.rs",
+    "tomlctl/src/plan/page.rs",
+    "glimpse/src/clipboard.rs",
+]
+source = "reuse-before-copy task keep-one-base64-encoder"
+added = 2026-12-27
+
+[[owners]]
+id = "O56"
+concern = "when a milestone was first launched"
+owner = "tomlctl/src/plan/checkpoint.rs"
+paths = [
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/note_sources.rs",
+]
+source = "reuse-before-copy task read-a-milestones-launch-checks-and-tally-in-one-place"
+added = 2026-12-27
+
+[[owners]]
+id = "O57"
+concern = "whether a milestone has gate commands"
+owner = "tomlctl/src/plan/gate/list.rs"
+paths = [
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/note_sources.rs",
+]
+source = "reuse-before-copy task read-a-milestones-launch-checks-and-tally-in-one-place"
+added = 2026-12-27
+
+[[owners]]
+id = "O58"
+concern = "the tally of a duplicate check by outcome"
+owner = "tomlctl/src/plan/schema_duplicates.rs"
+paths = [
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/note_sources.rs",
+]
+source = "reuse-before-copy task read-a-milestones-launch-checks-and-tally-in-one-place"
+added = 2026-12-27
+
+[[owners]]
+id = "O59"
+concern = "where a task's run note lives"
+owner = "tomlctl/src/plan/run_notes.rs"
+paths = [
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/schema.rs",
+]
+source = "reuse-before-copy task say-where-a-run-note-lives-once"
+added = 2026-12-27
+
+[[owners]]
+id = "O60"
+concern = "the folder holding a file"
+owner = "tomlctl/src/review/cells/mod.rs"
+paths = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/records.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/review/survey.rs",
+]
+source = "reuse-before-copy task call-the-shared-readers-of-add-entries-datetimes-and-parent-folders"
+added = 2026-12-27

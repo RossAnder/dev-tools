@@ -12389,7 +12389,7 @@ kind = "debt"
 summary = "tomlctl plan reference sits at 593 lines against the 600-line skill reference ceiling"
 area = "claude/skills/tomlctl/references/plan.md"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-11-11T11:24:12Z
 last_seen = 2026-12-23T23:05:42Z
 seen_count = 2
@@ -12408,6 +12408,11 @@ proposal = "Move the check classes to a reference of their own, link it from pla
 taken = 2026-12-27
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks give-the-plan-check-classes-a-page-of-their-own)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["give-the-plan-check-classes-a-page-of-their-own"]
+resolved_commits = ["6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"]
 
 [[backlog]]
 id = "B-68a8161f"
@@ -21743,7 +21748,7 @@ tags = [
     "owners",
     "reuse",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-23T22:59:48Z
 last_seen = 2026-12-23T22:59:48Z
 seen_count = 1
@@ -21763,6 +21768,11 @@ value = "A copy that is never written costs nothing, while one found later costs
 settled_by = "Whether a later milestone that adds a module still rewrites a helper the owner record names."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks show-a-worker-what-it-can-use)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["show-a-worker-what-it-can-use"]
+resolved_commits = ["6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"]
 
 [[backlog]]
 id = "B-78dd28da"
@@ -21774,7 +21784,7 @@ tags = [
     "owners",
     "reuse",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-23T22:59:48Z
 last_seen = 2026-12-27T06:46:59Z
 seen_count = 2
@@ -21797,6 +21807,11 @@ value = "Most duplicates the check finds are of this kind, so this is where fewe
 settled_by = "The share of duplicates written within the milestone, before and after, over two or three milestones of similar size."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks show-a-worker-what-it-can-use)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["show-a-worker-what-it-can-use"]
+resolved_commits = ["6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"]
 
 [[backlog]]
 id = "B-152f2d5c"
@@ -21860,7 +21875,7 @@ tags = [
     "duplicate-check",
     "measurement",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-23T22:59:48Z
 last_seen = 2026-12-27T06:46:59Z
 seen_count = 2
@@ -21876,6 +21891,15 @@ proposal = "Let `plan run finish` take the counts found, fixed, deferred, droppe
 value = "The step was added on the understanding that it would be judged after a few flows. With counts and times that judgement takes one query. The figures to compare against, over 31 checks: 18% of the time from a milestone's start to its first gate, 26 checks followed by a fix round, 116 fix rows, and 75 of 403 duplicates clearly worth fixing."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks print-a-milestones-duplicates-and-the-folders-that-hold-too-many)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = [
+    "print-a-milestones-duplicates-and-the-folders-that-hold-too-many",
+    "store-what-became-of-every-duplicate",
+    "rewrite-the-duplicate-check-around-copies-that-cause-trouble",
+]
+resolved_commits = ["6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"]
 
 [[backlog]]
 id = "B-10cf453b"
@@ -21903,7 +21927,7 @@ kind = "debt"
 summary = "Base64 encoding is written twice in the workspace, in the plan page writer and in glimpse's clipboard code"
 area = "tomlctl/src/plan/page.rs"
 tags = ["cleanup"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-23T23:05:42Z
 last_seen = 2026-12-23T23:05:42Z
 seen_count = 1
@@ -21922,6 +21946,11 @@ value = "One encoder and one test instead of two."
 taken = 2026-12-27
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks keep-one-base64-encoder)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["keep-one-base64-encoder"]
+resolved_commits = ["6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"]
 
 [[backlog]]
 id = "B-a13f8795"
@@ -21929,7 +21958,7 @@ kind = "debt"
 summary = "The milestone drop verb holds its own copy of the milestone lookup and its not-found message"
 area = "tomlctl/src/plan/drop.rs"
 tags = ["cleanup"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-23T23:05:42Z
 last_seen = 2026-12-23T23:05:42Z
 seen_count = 1
@@ -21948,6 +21977,11 @@ value = "The two refusals cannot drift apart."
 taken = 2026-12-27
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks look-a-milestone-up-in-one-place-when-dropping-one)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["look-a-milestone-up-in-one-place-when-dropping-one"]
+resolved_commits = ["6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"]
 
 [[backlog]]
 id = "B-8951cf52"
@@ -22249,7 +22283,7 @@ tags = [
     "duplicate-check",
     "reuse",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T06:46:59Z
 last_seen = 2026-12-27T06:46:59Z
 seen_count = 1
@@ -22271,6 +22305,14 @@ value = "More than a quarter of all duplicates found are of this kind, and the i
 settled_by = "The share of duplicates between a task and one it needed, before and after, over two or three milestones of similar size."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks show-a-worker-what-it-can-use)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = [
+    "show-a-worker-what-it-can-use",
+    "let-a-run-note-say-what-a-task-built-and-what-it-looked-for",
+]
+resolved_commits = ["6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"]
 
 [[backlog]]
 id = "B-a1034a17"
@@ -22439,3 +22481,119 @@ waits_on = "three feature milestones run after the flow reuse-before-copy has la
 proposal = "Print `tomlctl plan duplicates` for each of those milestones and compare with the 31 checks evaluated on 2026-12-27: the check and its fixes took 15% of the time to a milestone's first gate, 189 of 403 duplicates copied something that already existed, and 111 of 403 copied a task the writer had waited on. Then go through the four signs of failure the user named: old and new versions still side by side in reviews, milestones noticeably longer because of cleanup nobody asked for, shared helpers bloated with options, and changes to working code that had to be undone."
 value = "The user chose to be reminded. Without the comparison nobody knows whether the added rules earn their place, or which of them to take out again."
 settled_by = "The figures of three feature milestones set beside those of the 31 checks, and the user's answer on the four signs."
+
+[[backlog]]
+id = "B-54ed4e14"
+kind = "debt"
+summary = "The implement:<id> step name of a milestone run is spelled out in about ten tomlctl modules instead of read from one constant"
+area = "tomlctl/src/plan"
+tags = ["duplication"]
+status = "promoted"
+created = 2026-12-27T22:00:56Z
+last_seen = 2026-12-27T22:00:56Z
+seen_count = 1
+fingerprints = ["54ed4e143cae02b5"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "Eight modules of tomlctl/src/plan hold the prefix themselves, four of them as a private STEP_PREFIX or IMPLEMENT constant: progress.rs, request.rs, lane.rs, run_report.rs, run_notes.rs, records.rs, emit.rs and mod.rs, besides next.rs and checkpoint.rs. The duplicate check of reuse-before-copy milestone A named them; its fix moved only the copies that milestone had written."
+base_sha = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
+evidence = [
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/records.rs",
+]
+need = "ready"
+proposal = "Put the prefix beside DUPLICATES_PREFIX and SURVEY_PREFIX in tomlctl/src/plan/stage.rs and read it from there everywhere."
+value = "The step names are how runs are found, so one spelled differently would drop runs without an error."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-ac3da8ac"
+kind = "debt"
+summary = "A small helper that puts a text into a TOML table is written three times across tomlctl's stores"
+area = "tomlctl/src/plan/schema_look.rs"
+tags = ["duplication"]
+status = "promoted"
+created = 2026-12-27T22:00:56Z
+last_seen = 2026-12-27T22:00:56Z
+seen_count = 1
+fingerprints = ["ac3da8ac32fcb107"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`put` in plan/schema_look.rs and `put_text` in tasks/surfaces.rs and review/store.rs each insert a text under a key. A new stored record is tempted to add a fourth."
+base_sha = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
+evidence = [
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/tasks/surfaces.rs",
+    "tomlctl/src/review/store.rs",
+]
+need = "ready"
+proposal = "Compare how each treats an empty text, then keep one beside the shared TOML readers and call it from all three."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-9bafab36"
+kind = "debt"
+summary = "Cutting the line number off a path:line site is written four times, and each copy accepts different suffixes"
+area = "tomlctl/src/review/fields.rs"
+tags = ["duplication"]
+status = "promoted"
+created = 2026-12-27T22:00:56Z
+last_seen = 2026-12-27T22:00:56Z
+seen_count = 1
+fingerprints = ["9bafab3645dea814"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`instance_path` and `citation_path` in review/fields.rs, `evidence_components` in backlog/normalise.rs and `parse_citation` in review/query.rs each split a path from its line. One accepts a column, one a trailing id and one a comma list, so the same site can be read as different paths in different stores."
+base_sha = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
+evidence = [
+    "tomlctl/src/review/fields.rs",
+    "tomlctl/src/backlog/normalise.rs",
+    "tomlctl/src/review/query.rs",
+]
+need = "investigation"
+settled_by = "Which suffixes each caller must accept, and whether any of the differences is deliberate."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-2418f0e1"
+kind = "debt"
+summary = "The finding-class test takes any line starting class: with a string literal for a finding class, so an ordinary record with that key fails it"
+area = "tomlctl/src/cli/dispatch/tests/finding_classes.rs"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-27T22:00:56Z
+last_seen = 2026-12-27T22:00:56Z
+seen_count = 1
+fingerprints = ["2418f0e151dca182"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "The scan of the plan and task sources reads every `class:` field with a literal as a finding class that needs a row in the reference. A stored record that has a `class` key of its own then fails the test, and the message does not say why. Workaround: bind the value to a local first, as plan/schema.rs and plan/schema_duplicates.rs do."
+base_sha = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
+evidence = ["tomlctl/src/cli/dispatch/tests/finding_classes.rs"]
+need = "ready"
+proposal = "Read a `class:` field only inside a `Finding {` literal."
+
+[[backlog]]
+id = "B-2f8834d2"
+kind = "debt"
+summary = "Passing --select to plan duplicates in its text form is refused without saying that --for digest gives the JSON"
+area = "tomlctl/src/output.rs"
+tags = []
+status = "promoted"
+created = 2026-12-27T22:00:56Z
+last_seen = 2026-12-27T22:00:56Z
+seen_count = 1
+fingerprints = ["2f8834d262005e27"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "The output flags work on JSON, and `plan duplicates` prints text by default. The refusal does not name the JSON form, as the one for `plan view` does."
+base_sha = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
+evidence = ["tomlctl/src/output.rs"]
+need = "ready"
+proposal = "Add `plan duplicates` with its digest form to JSON_FORMS in output.rs, and to the text-output paragraph of the output-options reference."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
