@@ -22635,7 +22635,7 @@ kind = "debt"
 summary = "The finding-class test takes any line starting class: with a string literal for a finding class, so an ordinary record with that key fails it"
 area = "tomlctl/src/cli/dispatch/tests/finding_classes.rs"
 tags = ["cleanup"]
-status = "open"
+status = "resolved"
 created = 2026-12-27T22:00:56Z
 last_seen = 2026-12-27T22:00:56Z
 seen_count = 1
@@ -22647,6 +22647,13 @@ base_sha = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
 evidence = ["tomlctl/src/cli/dispatch/tests/finding_classes.rs"]
 need = "ready"
 proposal = "Read a `class:` field only inside a `Finding {` literal."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks read-a-finding-class-only-inside-a-finding-literal)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["read-a-finding-class-only-inside-a-finding-literal"]
+resolved_commits = ["f75b6435c9a2aa1d99490b0505235ed55438fa9c"]
 
 [[backlog]]
 id = "B-2f8834d2"
@@ -22701,7 +22708,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-27T23:04:08Z
 last_seen = 2026-12-27T23:04:08Z
 seen_count = 1
@@ -22718,6 +22725,13 @@ related = ["B-54ed4e14"]
 need = "ready"
 proposal = "Add to tomlctl/src/plan/checkpoint.rs, beside `first_launch`, a function returning the latest start of a milestone's finished reproduce runs as an optional time. Call it in `dispatched_files`, and in next.rs compare its result with the given time in place of `reproduce_ran_since`. Keep next.rs's comment that an abandoned run never checked anything, on the new function."
 value = "The fix round after a reproduce check and the step `plan next` names rest on the same answer."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks work-out-which-reproduce-runs-count-in-one-place)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["work-out-which-reproduce-runs-count-in-one-place"]
+resolved_commits = ["f75b6435c9a2aa1d99490b0505235ed55438fa9c"]
 
 [[backlog]]
 id = "B-eba58671"
@@ -22751,7 +22765,7 @@ kind = "debt"
 summary = "The --folder row of plan run duplicates does not say which folders are refused or how the repository root is stored"
 area = "claude/skills/tomlctl/references/plan-duplicates.md"
 tags = ["cleanup"]
-status = "open"
+status = "resolved"
 created = 2026-12-27T23:04:08Z
 last_seen = 2026-12-27T23:04:08Z
 seen_count = 1
@@ -22763,6 +22777,13 @@ base_sha = "5b7f356a12382cdcdc1847c30671a73a45c3d1b9"
 evidence = ["claude/skills/tomlctl/references/plan-duplicates.md:54"]
 need = "ready"
 proposal = "Add the three facts to the Meaning cell of the `--folder` row."
+promoted = 2026-12-27
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks say-which-folders-folder-refuses-and-how-the-root-is-stored)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["say-which-folders-folder-refuses-and-how-the-root-is-stored"]
+resolved_commits = ["f75b6435c9a2aa1d99490b0505235ed55438fa9c"]
 
 [[backlog]]
 id = "B-3fa8644e"

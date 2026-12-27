@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-27
-last_id = 70
+last_id = 71
 
 [[owners]]
 id = "O1"
@@ -1516,4 +1516,15 @@ concern = "which copies are worth a fix"
 owner = "claude/skills/implement-engine/references/shared-code.md"
 paths = ["claude/skills/implement-engine/references/duplicate-check.md"]
 source = ".claude/flows/reuse-before-copy/review.toml F136"
+added = 2026-12-27
+
+[[owners]]
+id = "O71"
+concern = "when a milestone's reproduce check last started"
+owner = "tomlctl/src/plan/checkpoint.rs"
+paths = [
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/next.rs",
+]
+source = "reuse-before-copy task work-out-which-reproduce-runs-count-in-one-place"
 added = 2026-12-27

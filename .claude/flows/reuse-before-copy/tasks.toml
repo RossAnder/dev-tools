@@ -118,6 +118,11 @@ ref = "describe-beside-of-plan-next-one-way"
 file = "claude/skills/tomlctl/references/plan-next.md"
 note = "(owns: what `plan next` prints)"
 
+[[file_notes]]
+ref = "work-out-which-reproduce-runs-count-in-one-place"
+file = "tomlctl/src/plan/checkpoint.rs"
+note = "(owns: when a milestone's reproduce check last started)"
+
 [[backlog_links]]
 ref = "give-the-plan-check-classes-a-page-of-their-own"
 closes = ["B-14c96cf2"]
@@ -229,6 +234,21 @@ refs = ["B-8c7d8ba0"]
 [[backlog_links]]
 ref = "a-repeat-found-in-another-file-no-longer-moves-the-line-of-the-finding-it-repeats"
 closes = ["B-102039d0"]
+refs = []
+
+[[backlog_links]]
+ref = "work-out-which-reproduce-runs-count-in-one-place"
+closes = ["B-b5f6b042"]
+refs = []
+
+[[backlog_links]]
+ref = "read-a-finding-class-only-inside-a-finding-literal"
+closes = ["B-2418f0e1"]
+refs = []
+
+[[backlog_links]]
+ref = "say-which-folders-folder-refuses-and-how-the-root-is-stored"
+closes = ["B-a4f723fa"]
 refs = []
 
 [[finding_links]]
@@ -2568,6 +2588,80 @@ positive = ""
 writes_build = false
 run_by = "worker"
 
+[[specs]]
+ref = "work-out-which-reproduce-runs-count-in-one-place"
+outcome = "tomlctl/src/plan/checkpoint.rs, beside `first_launch`, holds one function that returns the latest start of a milestone's finished reproduce runs as an optional time. `dispatched_files` calls it, and in next.rs its result is compared with the fix round's time, with `reproduce_ran_since` gone."
+constraints = [
+    "No present user is left worse off: `plan next` and `plan emit reproduce-units --since-launch` answer as they do now for every store.",
+    "Keep next.rs's comment that an abandoned run never checked anything, on the new function.",
+    "In `dispatched_files`, call `checkpoint::implement_step` for the `implement:` step name too. Leave every other place that spells that name alone: a later milestone owns them.",
+    "Add no option, parameter or variant that nothing in this change uses.",
+    "A run whose start cannot be read is left out, as in both places today.",
+]
+precedent = ["extend `tomlctl/src/plan/checkpoint.rs`: first_launch"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Neither caller works the rule out for itself"
+check = '''! grep -nE 'fn reproduce_ran_since|format!\("(reproduce|implement):' tomlctl/src/plan/emit.rs tomlctl/src/plan/next.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The step after a fix round and the units of a relaunch come out as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::/) + test(/^plan_emit::reproduce_units/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "read-a-finding-class-only-inside-a-finding-literal"
+outcome = "`classes_in` counts a `class:` field's literal only inside a `Finding {` literal, found the one way `unresolved_sites` finds it. A record of another type with a `class:` string literal is passed over, and the classes read from `src/tasks` and `src/plan` are the same set as now."
+constraints = [
+    "This is a test file: change no shipped code, and leave the places that bind the value to a local first as they are.",
+    "`classes_in` and `unresolved_sites` share the search for the `Finding {` site and its `class` line, so the two cannot drift apart.",
+    "Every existing test in the file still passes unchanged, the one that refuses a third construction shape among them.",
+]
+precedent = ["extend `tomlctl/src/cli/dispatch/tests/finding_classes.rs`: unresolved_sites"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "A record of another type with a `class:` string literal, with and without a `severity:` line after it, yields no class, while a `Finding` beside it still does"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::finding_classes::a_class_key_of_another_record_is_no_finding_class"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The parity tests over the real sources still pass"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests::finding_classes"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "say-which-folders-folder-refuses-and-how-the-root-is-stored"
+outcome = "The Meaning cell of the `--folder` row also says that an absolute path and one with a `..` segment are refused, that two spellings of one folder are stored as one, and that the repository root is stored as `.`."
+constraints = [
+    "Change that one table cell and nothing else.",
+    "Read `folder_of` and the functions it calls first, and state only what they do.",
+]
+precedent = ["follow `claude/skills/tomlctl/references/plan-duplicates.md`: the `--note` row of the same table"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The `--folder` row names the refused `..` segment and the stored form of the root"
+check = '''grep -E '^\| `--folder`' claude/skills/tomlctl/references/plan-duplicates.md | grep -F '`..`' | grep -qF '`.`' '''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl and glimpse can hold and show what the new rules need: why a task was added is read in one place, every duplicate a check names is stored and counted, a precedent says call, extend or follow, and a worker sees what it can use"
@@ -2642,6 +2736,23 @@ external_gates = ["cargo xtask install"]
 support = "apply"
 
 [[milestones]]
+id = "cleanup-1"
+rationale = "One rule for which reproduce runs count, a finding-class test that reads only findings, and a complete --folder row in the reference"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "cleanup"
+
+[[milestones]]
 id = "C"
 rationale = "This repository holds one version of each function, rule and message that is worth having once, among them the implement: step name (B-54ed4e14), the helper that puts a text into a TOML table (B-ac3da8ac) and the rule that cuts a line number off a path (B-9bafab36); and a refused output flag on plan duplicates names its JSON form (B-2f8834d2)"
 gates = [
@@ -2659,6 +2770,7 @@ defer_reason = "Its tasks are the copies the user picks from a survey of tomlctl
 after = [
     "B",
     "apply-1",
+    "cleanup-1",
 ]
 external_gates = ["cargo xtask install"]
 ui = false
@@ -3027,6 +3139,51 @@ old = ""
 new = "Describe `beside` of `plan next` one way"
 actor = "orchestrator"
 reason = "duplicates apply-1: plan-next.md now lists `beside` with the steps `reproduce` and `settle`, as the checks to settle together with the step; tomlctl/README.md, duplicate-check.md and the engine's SKILL.md still describe the reproduce check alone, or checks that can run at once; plan-next.md is the better, since it says what the verb does now; the home is plan-next.md"
+
+[[changes]]
+at = 2026-12-27T23:15:17Z
+ref = "milestone:cleanup-1"
+field = "*"
+old = ""
+new = "One rule for which reproduce runs count, a finding-class test that reads only findings, and a complete --folder row in the reference"
+actor = "orchestrator"
+reason = "cleanup: B-2418f0e1, B-b5f6b042, B-a4f723fa"
+
+[[changes]]
+at = 2026-12-27T23:15:17Z
+ref = "milestone:C"
+field = "after"
+old = '["B","apply-1"]'
+new = '["B","apply-1","cleanup-1"]'
+actor = "orchestrator"
+reason = "cleanup: B-2418f0e1, B-b5f6b042, B-a4f723fa"
+
+[[changes]]
+at = 2026-12-27T23:15:17Z
+ref = "work-out-which-reproduce-runs-count-in-one-place"
+field = "*"
+old = ""
+new = "Work out which reproduce runs count in one place"
+actor = "orchestrator"
+reason = "cleanup: B-b5f6b042, which reproduce runs of a milestone count as having checked it is worked out in both plan/emit.rs and plan/next.rs"
+
+[[changes]]
+at = 2026-12-27T23:15:17Z
+ref = "read-a-finding-class-only-inside-a-finding-literal"
+field = "*"
+old = ""
+new = "Read a finding class only inside a `Finding` literal"
+actor = "orchestrator"
+reason = "cleanup: B-2418f0e1, the finding-class test takes any line starting `class:` with a string literal for a finding class, so an ordinary record with that key fails it"
+
+[[changes]]
+at = 2026-12-27T23:15:17Z
+ref = "say-which-folders-folder-refuses-and-how-the-root-is-stored"
+field = "*"
+old = ""
+new = "Say which folders `--folder` refuses and how the root is stored"
+actor = "orchestrator"
+reason = "cleanup: B-a4f723fa, the --folder row of plan run duplicates does not say which folders are refused or how the repository root is stored"
 
 [[items]]
 id = 1
@@ -4595,3 +4752,62 @@ detail = """
 - implement-engine/SKILL.md, the `Duplicate check` row of the step table: "in the same turn as the reproduce check's first launch when `beside` lists it"."""
 agent = "plan-worker-lite"
 commit = "6287b5fc8b2d89d269ca34c06813a5616cf0e7cd"
+
+[[items]]
+id = 61
+ref = "work-out-which-reproduce-runs-count-in-one-place"
+title = "Work out which reproduce runs count in one place"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = [
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/next.rs",
+]
+needs = [
+    28,
+    51,
+    43,
+]
+coupling = []
+action = ""
+detail = """
+`dispatched_files` in tomlctl/src/plan/emit.rs and `reproduce_ran_since` in tomlctl/src/plan/next.rs each pick the runs of step `reproduce:<milestone>` that finished, with any outcome, and read when they started. emit.rs takes the latest start; next.rs asks whether one started after a given time, which is the same as the latest start being later. A change to which runs count would reach only one of them. The better copy is emit.rs's, since the latest start answers both questions.
+
+`dispatched_files` also spells the `implement:<milestone>` step by hand, on the line above, where `checkpoint::implement_step` builds it."""
+agent = "plan-worker-lite"
+commit = "f75b6435c9a2aa1d99490b0505235ed55438fa9c"
+
+[[items]]
+id = 62
+ref = "read-a-finding-class-only-inside-a-finding-literal"
+title = "Read a finding class only inside a `Finding` literal"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = ["tomlctl/src/cli/dispatch/tests/finding_classes.rs"]
+needs = [1]
+coupling = []
+action = ""
+detail = """
+`classes_in` reads every line that starts `class:` and holds a string literal as a finding class that needs a row in the reference tables. A stored record that has a `class` key of its own then fails the test, or panics because no severity follows it, and the message does not say why. The workaround so far is to bind the value to a local first.
+
+`unresolved_sites`, in the same file, already finds each `Finding {` literal and the `class` line inside it."""
+agent = "plan-worker-deep"
+commit = "f75b6435c9a2aa1d99490b0505235ed55438fa9c"
+
+[[items]]
+id = 63
+ref = "say-which-folders-folder-refuses-and-how-the-root-is-stored"
+title = "Say which folders `--folder` refuses and how the root is stored"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = ["claude/skills/tomlctl/references/plan-duplicates.md"]
+needs = [33]
+coupling = []
+action = ""
+detail = 'The `--folder` row of the `plan run duplicates` flag table reads: "The repo-relative folder surveyed. Required with `survey`, refused with `check`." `folder_of` in tomlctl/src/plan/run_duplicates.rs also refuses an absolute path and one with a `..` segment, stores the spellings of one folder, such as `src/plan/` and `./src/plan`, as one, and stores the repository root as `.`.'
+agent = "plan-worker-lite"
+commit = "f75b6435c9a2aa1d99490b0505235ed55438fa9c"
