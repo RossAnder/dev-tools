@@ -98,6 +98,16 @@ ref = "call-the-shared-readers-of-add-entries-datetimes-and-parent-folders"
 file = "tomlctl/src/review/cells/mod.rs"
 note = "(owns: the folder holding a file)"
 
+[[file_notes]]
+ref = "save-a-taken-out-tasks-edits-with-the-existing-script"
+file = "claude/skills/implement-engine/references/area-cleanup.md"
+note = "(owns: taking a cleanup task out of its milestone)"
+
+[[file_notes]]
+ref = "say-once-what-a-class-of-copy-means-and-where-its-home-is"
+file = "claude/skills/implement-engine/references/shared-code.md"
+note = "(owns: which copies are worth a fix, and where the kept version lives)"
+
 [[backlog_links]]
 ref = "give-the-plan-check-classes-a-page-of-their-own"
 closes = ["B-14c96cf2"]
@@ -948,15 +958,10 @@ executor = "deep"
 
 [[specs.accept]]
 behaviour = "the page covers the survey, its milestone, stopping it and taking a task out, by the commands that do it"
-check = """f=claude/skills/implement-engine/references/area-cleanup.md; grep -q 'survey:' "$f" && grep -q 'plan drain' "$f" && grep -q 'git apply --check --reverse' "$f" && grep -q 'tasks remove' "$f" && grep -q 'shared-code.md' "$f""""
+check = """f=claude/skills/implement-engine/references/area-cleanup.md; grep -q 'survey:' "$f" && grep -q 'plan drain' "$f" && grep -q 'ui-capture/scripts/save-patch.sh' "$f" && grep -q 'tasks remove' "$f" && grep -q 'shared-code.md' "$f""""
 kind = "forward"
 positive = ""
 writes_build = false
-
-[specs.accept.probe]
-at = "c22b7f47b59019b67466149b1f442633452c02d8"
-neg_rc = 2
-verdict = "healthy"
 
 [[specs.accept]]
 behaviour = "each page the cleanup passes through links to it"
@@ -1278,6 +1283,80 @@ positive = ""
 writes_build = true
 run_by = "worker"
 
+[[specs]]
+ref = "save-a-taken-out-tasks-edits-with-the-existing-script"
+outcome = "A cleanup task's edits are saved by the script the engine already uses for a built surface, and the gate page agrees with the cleanup pages on what a second timeout does to a cleanup milestone."
+constraints = [
+    "In area-cleanup.md, section 6, step 1, one call to save-patch.sh, given the patch and every file the status list printed, changed, new and deleted alike, replaces the two `git diff` commands, the note on their exit code and the `git apply --check` proof. The script proves the patch itself and exits 0 only when it can be taken back.",
+    "Give the script's path in the form surface-loop.md, section 4, gives it, with the same fallback in the repository.",
+    "Keep the rest of step 1 as it is: the status list that says whether there is anything to save, the patch's path, and that nothing is restored unless the script exits 0, with what happens after a second failure. Step 2 still restores tracked files and removes new ones, only from that list.",
+    "In gate.md, the sentence on a second `timeout` in the paragraph `A `timeout`` gets one clause: on a cleanup milestone, one whose `support` is `cleanup`, take its rows out instead, by area-cleanup.md, section 6. Change nothing else there.",
+    "In duplicate-check.md, turn the mention of `area-cleanup.md` into a link. Change nothing else there.",
+    "Touch no file outside this task's files.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the cleanup page calls the script and writes no patch by hand"
+check = """f=claude/skills/implement-engine/references/area-cleanup.md; grep -q 'ui-capture/scripts/save-patch.sh' "$f" && ! grep -qE 'no-index|diff --binary|apply --check' "$f""""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the gate page names the exception for a cleanup milestone"
+check = "grep -q '](area-cleanup.md)' claude/skills/implement-engine/references/gate.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the duplicate check links to the cleanup page"
+check = "grep -q '](area-cleanup.md)' claude/skills/implement-engine/references/duplicate-check.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "say-once-what-a-class-of-copy-means-and-where-its-home-is"
+outcome = "The review lens gives one rule for the home of a copy, which agrees with shared-code.md, and the reference for `plan run duplicates` leaves the meaning of each class to that page."
+constraints = [
+    "A finder reads the lens and never opens shared-code.md, so the lens keeps one short wording of its own: the recorded owner, or else where the copies' common caller or the data they work on lives, never code known to be on its way out, and the home does not follow from which version is kept.",
+    "Put that wording where the lens tells the finder to set `owner`, and have the copies-only probe and the first edit form refer to it in a few words in place of their own versions.",
+    "The three tests of the copies-only probe stay: they agree with shared-code.md.",
+    "In plan-duplicates.md, the `class` row keeps the four allowed words and that the key is required, and links to shared-code.md, `Which copies are worth a fix`, for what each means and which one a copy takes.",
+    "shared-code.md needs no change.",
+    "Touch no file outside this task's files.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the lens words the rule for the home once and no longer ties it to the kept version"
+check = """f=claude/skills/review-lenses/lenses/duplication.md; [ "$(grep -c 'common caller' "$f")" -eq 1 ] && ! grep -q 'the home of the version it keeps' "$f""""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the reference links to the page that says what the classes mean and does not word them itself"
+check = """f=claude/skills/tomlctl/references/plan-duplicates.md; grep -q 'implement-engine/references/shared-code.md' "$f" && ! grep -q 'already behave differently' "$f""""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the lens catalogue still loads"
+check = "tomlctl review catalogue"
+kind = "guard"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl and glimpse can hold and show what the new rules need: why a task was added is read in one place, every duplicate a check names is stored and counted, a precedent says call, extend or follow, and a worker sees what it can use"
@@ -1402,6 +1481,33 @@ old = "This repository holds one version of each function, rule and message that
 new = "This repository holds one version of each function, rule and message that is worth having once, among them the implement: step name (B-54ed4e14), the helper that puts a text into a TOML table (B-ac3da8ac) and the rule that cuts a line number off a path (B-9bafab36); and a refused output flag on plan duplicates names its JSON form (B-2f8834d2)"
 actor = "orchestrator"
 reason = "User, 2026-12-28: milestone C takes the four leftovers of milestone A, B-54ed4e14, B-ac3da8ac, B-9bafab36 and B-2f8834d2"
+
+[[changes]]
+at = 2026-12-27T22:19:26Z
+ref = "save-a-taken-out-tasks-edits-with-the-existing-script"
+field = "*"
+old = ""
+new = "Save a taken-out task's edits with the existing script"
+actor = "orchestrator"
+reason = "duplicates B: area-cleanup.md section 6, `Save the edits`, writes out by hand what claude/skills/ui-capture/scripts/save-patch.sh does, and its proof fails when git's diff.noprefix is set, which the script guards against; the home is the script. And what a second gate timeout does is said twice and differs: gate.md ends the invocation, area-cleanup.md and finish.md take a cleanup milestone's rows out; the home is area-cleanup.md, section 6"
+
+[[changes]]
+at = 2026-12-27T22:19:26Z
+ref = "say-once-what-a-class-of-copy-means-and-where-its-home-is"
+field = "*"
+old = ""
+new = "Say once what a class of copy means and where its home is"
+actor = "orchestrator"
+reason = "duplicates B: the rule for the home of a copy stands in shared-code.md and three times in the duplication lens, where one wording calls it the home of the version kept, which shared-code.md says it is not; and plan-duplicates.md words the classes of copy more narrowly than shared-code.md. The home of both is claude/skills/implement-engine/references/shared-code.md"
+
+[[changes]]
+at = 2026-12-27T22:20:22Z
+ref = "write-the-larger-cleanup-of-a-folder"
+field = "spec.accept"
+old = '''[{"behaviour":"the page covers the survey, its milestone, stopping it and taking a task out, by the commands that do it","check":"f=claude/skills/implement-engine/references/area-cleanup.md; grep -q 'survey:' \"$f\" && grep -q 'plan drain' \"$f\" && grep -q 'git apply --check --reverse' \"$f\" && grep -q 'tasks remove' \"$f\" && grep -q 'shared-code.md' \"$f\"","kind":"forward","positive":"","writes_build":false,"probe":{"at":"c22b7f47b59019b67466149b1f442633452c02d8","neg_rc":2,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"each page the cleanup passes through links to it","check":"for f in run-milestone drain gate-fix replan cleanup finish finish-reentry reentry; do grep -q 'area-cleanup.md' claude/skills/implement-engine/references/$f.md || exit 1; done; for f in claude/skills/plan-engine/SKILL.md claude/skills/plan-engine/references/open-and-challenge.md; do grep -q 'survey:' \"$f\" || exit 1; done; grep -q 'plan duplicates' claude/skills/review-engine/references/triage-and-close.md","kind":"forward","positive":"","writes_build":false,"probe":{"at":"c22b7f47b59019b67466149b1f442633452c02d8","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"every command the pages name exists with its flags","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/cli::dispatch::tests::/)'","kind":"guard","positive":"","writes_build":true}]'''
+new = '''[{"behaviour":"the page covers the survey, its milestone, stopping it and taking a task out, by the commands that do it","check":"f=claude/skills/implement-engine/references/area-cleanup.md; grep -q 'survey:' \"$f\" && grep -q 'plan drain' \"$f\" && grep -q 'ui-capture/scripts/save-patch.sh' \"$f\" && grep -q 'tasks remove' \"$f\" && grep -q 'shared-code.md' \"$f\"","kind":"forward","positive":"","writes_build":false},{"behaviour":"each page the cleanup passes through links to it","check":"for f in run-milestone drain gate-fix replan cleanup finish finish-reentry reentry; do grep -q 'area-cleanup.md' claude/skills/implement-engine/references/$f.md || exit 1; done; for f in claude/skills/plan-engine/SKILL.md claude/skills/plan-engine/references/open-and-challenge.md; do grep -q 'survey:' \"$f\" || exit 1; done; grep -q 'plan duplicates' claude/skills/review-engine/references/triage-and-close.md","kind":"forward","positive":"","writes_build":false,"probe":{"at":"c22b7f47b59019b67466149b1f442633452c02d8","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"every command the pages name exists with its flags","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/cli::dispatch::tests::/)'","kind":"guard","positive":"","writes_build":true}]'''
+actor = "orchestrator"
+reason = "duplicates B: task 32 replaced the page's hand-written patch commands with save-patch.sh, which runs the same reverse check itself, so this check looks for the script in place of `git apply --check --reverse`. The outcome is unchanged"
 
 [[items]]
 id = 1
@@ -1847,7 +1953,7 @@ id = 17
 ref = "write-the-one-page-of-rules-on-shared-code"
 title = "Write the one page of rules on shared code"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = ["claude/skills/implement-engine/references/shared-code.md"]
 needs = []
@@ -1863,15 +1969,15 @@ Readers are workers, the orchestrator, planners and review agents, each in the m
 5. **Which copies can cause trouble**, the three tests for a fix before the gate, with the class name each has in a duplicate check's note: the copies already differ, in what they do or in what a user reads (`differs`); a rule or a query is written twice in shipped code (`rule-twice`); shipped code passes over a helper it could have called (`passed-over`). Any other copy (`other`) goes to the cleanup round when it is worth having once, and is dropped when it is not. Copies in tests and prose that agree stay.
 6. **Choosing the home.** The recorded owner when there is one, else where the copies' common caller or data lives. Never a module that a later milestone of the plan removes or replaces.
 7. **What is not a copy.** Code that looks alike and would change for different reasons."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"
 
 [[items]]
 id = 18
 ref = "have-review-fixes-say-call-extend-or-follow"
 title = "Have review fixes say call, extend or follow"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/review-method/SKILL.md",
@@ -1887,15 +1993,15 @@ detail = """
 - **duplication.md**. In the probe on settling a home and in the edit forms: keep `the better version`, in those words, wherever it started, and improve it where a copy does more. Its finders read no second file, so keep this to one line in the lens itself and add no link. The rule of three and what the lens reports stay as they are.
 - **codebase-review.md**, the Architecture and DRY note: point to the implement engine's shared-code.md for which version is kept, and drop any sentence that page now says.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"
 
 [[items]]
 id = 19
 ref = "have-workers-look-first-improve-what-they-find-and-say-so"
 title = "Have workers look first, improve what they find, and say so"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/agents/plan-worker-lite.md",
@@ -1913,30 +2019,30 @@ Both bodies carry the block `plan-worker-procedure` byte for byte, so make each 
 - **The note.** Add `[[provides]]` and `[[reuse]]` to the block's sample and to the list of entries below it, with the keys in the design section this task cites. `provides` is for what later work could call, and for each existing helper or message this task changed; `reuse` is for each thing looked for. Saying that a copy was written no longer needs a `[[tangential]]` entry.
 
 The bodies are long. Cut what the new text replaces, and end each body no longer than about 15 lines above where it started."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"
 
 [[items]]
 id = 20
 ref = "grant-a-helpers-file-for-the-sake-of-reuse"
 title = "Grant a helper's file for the sake of reuse"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = ["claude/skills/implement-engine/references/requests.md"]
 needs = [17]
 coupling = []
 action = "Say in the path-item rule that improving an existing helper in order to call it is reason enough to grant its file."
 detail = 'Section 2, "A path item". Today a path is granted when its `why` shows that the task needs the file to reach its outcome, and a task can always reach its outcome by copying. Add: a `why` that names an existing helper, rule or message and says what will change in it so that the task can use it is enough. Deny it when the change would leave a present user of the helper worse off or would add an option nothing uses, by shared-code.md, and when a Non-goal or a constraint rules the file out.'
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"
 
 [[items]]
 id = 21
 ref = "tell-a-worker-only-the-files-others-can-hold"
 title = "Tell a worker only the files others can hold"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/workflows/implement-milestone.js",
@@ -1952,15 +2058,15 @@ The pool gives each worker a `siblings:` line, the files it must leave alone. To
 - Drop from the list any file the task holds itself, folders and letter case included, by the `fileKey` form the pool already compares files with.
 - Raise `SCRIPT_VERSION`, and cover the rules in the harness tests beside the present pool tests, the names opening `siblings: ` as the present ones open `conflicts: `.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"
 
 [[items]]
 id = 22
 ref = "rewrite-the-duplicate-check-around-copies-that-cause-trouble"
 title = "Rewrite the duplicate check around copies that cause trouble"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/implement-engine/references/duplicate-check.md",
@@ -1990,15 +2096,15 @@ detail = """
 
 **The pages around it.** drain.md, "When every row is done", gives the order, names the `beside` key and says when the two share a launch. apply-rows.md, "Reproduce check", says that the first pass may have the other check beside it and that its launch waits for both. reentry.md, in the open-run rule: an open `duplicates:<id>` run whose note exists and holds a readable block is settled from that note rather than run again. SKILL.md's step row, reference list and the sentence on what vets the work.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"
 
 [[items]]
 id = 23
 ref = "write-the-larger-cleanup-of-a-folder"
 title = "Write the larger cleanup of a folder"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/implement-engine/references/area-cleanup.md",
@@ -2047,15 +2153,15 @@ detail = """
 - triage-and-close.md, stage 8: with a flow bound, read `plan duplicates` after a code review closes, and when a folder is due say that the engine surveys it at the flow's next pick. The review starts nothing.
 - implement-engine's SKILL.md: the reference list, and beside the bullets on what never runs unasked, under Out of scope, one that says this cleanup does and within what limits.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"
 
 [[items]]
 id = 24
 ref = "report-copies-improved-helpers-and-cleanup"
 title = "Report copies, improved helpers and cleanup"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = ["claude/skills/implement-engine/references/report.md"]
 needs = [
@@ -2069,15 +2175,15 @@ detail = """
 - The visible changes are always said. The figures are said only when they would change what the user thinks: a check that took a large share of the time, many left or deferred, or a folder due for the larger cleanup.
 - A larger cleanup is said when it starts, with the folder, the number of tasks and the command that stops it, and when it ends, with what was cleaned and what was taken out, naming each saved patch.
 - The stored line forms gain one for a cleanup task taken out, `milestone <id> cleanup task <n> taken out: <why>; patch <path>; backlog <B-id>`. The line for a duplicate the user left stays."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"
 
 [[items]]
 id = 25
 ref = "have-plans-say-call-extend-or-follow"
 title = "Have plans say call, extend or follow"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/plan-engine/references/write-and-prove.md",
@@ -2098,15 +2204,15 @@ detail = """
 - **prove.md**, the store check: what to do about `plan/precedent-no-use` and `plan/extend-outside-files`.
 - **plan-cold-reader.md**: for each `call` entry, open the code and say whether the task's files can reach it as it stands. When they cannot, the finding is that the entry becomes `extend`, with the file added.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"
 
 [[items]]
 id = 26
 ref = "search-a-named-folder-for-copies"
 title = "Search a named folder for copies"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/review-engine/SKILL.md",
@@ -2129,15 +2235,15 @@ It uses the review pipeline as it stands: no new agent, verb, store or Workflow.
 - **duplication.md**: on such a run, a copy that was there already counts, wherever the change came from, by the three tests and the choice of home. That lifts the line under "Does not flag" about copies the change did not add. Say how the finder knows, from the cell's question. Keep it to a few lines in the lens, which reads no second file.
 - The verifier checks each finding as any other. Triage lists them by severity as it does any findings, which puts copies that already differ first, since the lens calls those a defect and the rest cleanup.
 """
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"
 
 [[items]]
 id = 27
 ref = "require-the-new-abilities-and-describe-them"
 title = "Require the new abilities and describe them"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/flow-preflight/SKILL.md",
@@ -2159,8 +2265,8 @@ action = "Add the capability names the engines now rest on to the pre-flight tab
 detail = """
 - **flow-preflight**: `precedent_use` on the `plan` row; `plan_duplicates`, `run_note_reuse`, `plan_view_usable` and `plan_next_beside` on the `implement` row; `plan_duplicates` on the `review` row, which reads it at the close.
 - **CLAUDE.md**: one short section beside Review and Implement, saying what the rule is, that shared-code.md owns it, that the duplicate check records every copy and `tomlctl plan duplicates` prints them, that a larger cleanup can start by itself as a short milestone of its own and how to stop it, and that `/review --copies <folder>` searches a folder. Follow the file's own style of pointing to the owner rather than restating it."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"
 
 [[items]]
 id = 28
@@ -2262,3 +2368,49 @@ action = ""
 detail = ""
 agent = "plan-worker-lite"
 commit = "6fe3e3a8468431a846eda4f31e03fe5e3533b5a5"
+
+[[items]]
+id = 32
+ref = "save-a-taken-out-tasks-edits-with-the-existing-script"
+title = "Save a taken-out task's edits with the existing script"
+effort = "S"
+status = "done"
+milestone = "B"
+files = [
+    "claude/skills/implement-engine/references/area-cleanup.md",
+    "claude/skills/implement-engine/references/gate.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+]
+needs = [
+    22,
+    23,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"
+
+[[items]]
+id = 33
+ref = "say-once-what-a-class-of-copy-means-and-where-its-home-is"
+title = "Say once what a class of copy means and where its home is"
+effort = "S"
+status = "done"
+milestone = "B"
+files = [
+    "claude/skills/review-lenses/lenses/duplication.md",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/implement-engine/references/shared-code.md",
+]
+needs = [
+    6,
+    17,
+    18,
+    26,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "542619c1aa797749b56d21f45eb31a4c99a3de1e"

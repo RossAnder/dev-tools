@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-27
-last_id = 60
+last_id = 64
 
 [[owners]]
 id = "O1"
@@ -1364,4 +1364,93 @@ paths = [
     "tomlctl/src/review/survey.rs",
 ]
 source = "reuse-before-copy task call-the-shared-readers-of-add-entries-datetimes-and-parent-folders"
+added = 2026-12-27
+
+[[owners]]
+id = "O61"
+concern = "the rules on copies and shared code"
+owner = "claude/skills/implement-engine/references/shared-code.md"
+paths = [
+    "claude/skills/review-method/SKILL.md",
+    "claude/skills/review-lenses/lenses/duplication.md",
+    "claude/skills/research-methods/references/codebase-review.md",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/skills/implement-engine/references/requests.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/backlog-capture/references/in-a-flow.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/area-cleanup.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/implement-engine/references/cleanup.md",
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/prove.md",
+    "claude/skills/flow-contract-task-store/SKILL.md",
+    "claude/agents/plan-cold-reader.md",
+    "claude/skills/review-engine/SKILL.md",
+    "claude/skills/review-engine/references/compose.md",
+    "claude/commands/review.md",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+]
+source = "reuse-before-copy task write-the-one-page-of-rules-on-shared-code"
+added = 2026-12-27
+
+[[owners]]
+id = "O62"
+concern = "the larger cleanup of a folder"
+owner = "claude/skills/implement-engine/references/area-cleanup.md"
+paths = [
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/implement-engine/references/cleanup.md",
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/implement-engine/references/report.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "CLAUDE.md",
+    "claude/skills/implement-engine/references/gate.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+]
+source = "reuse-before-copy task write-the-larger-cleanup-of-a-folder"
+added = 2026-12-27
+
+[[owners]]
+id = "O63"
+concern = "taking a cleanup task out of its milestone"
+owner = "claude/skills/implement-engine/references/area-cleanup.md"
+paths = [
+    "claude/skills/implement-engine/references/gate.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+]
+source = "reuse-before-copy task save-a-taken-out-tasks-edits-with-the-existing-script"
+added = 2026-12-27
+
+[[owners]]
+id = "O64"
+concern = "which copies are worth a fix, and where the kept version lives"
+owner = "claude/skills/implement-engine/references/shared-code.md"
+paths = [
+    "claude/skills/review-lenses/lenses/duplication.md",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+]
+source = "reuse-before-copy task say-once-what-a-class-of-copy-means-and-where-its-home-is"
 added = 2026-12-27

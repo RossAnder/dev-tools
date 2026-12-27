@@ -21044,7 +21044,7 @@ last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
 fingerprints = ["8c7d8ba084999ab2"]
 origin = "pi"
-problem = "A review's cell count scales with changed lines, a glob over 200 files is refused, and the duplication lens skips copies the change did not add to. Two generations of one pattern standing side by side, or a module that has quietly become a shared core, are in no diff and so in no review."
+problem = "A review's cell count scales with changed lines, a glob over 200 files is refused, and the duplication lens skips copies the change did not add to. Two generations of one pattern standing side by side, or a module that has quietly become a shared core, are in no diff and so in no review. Since commit 542619c1, `/review --copies <folder>` covers the duplication part: it searches a folder the user names for copies already there. It has not been run yet. The architecture, hygiene and test-size parts are still not covered; the user kept them out of the reuse-before-copy flow on 2026-12-27."
 base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
 need = "decision"
 proposal = "A sweep mode over a named subsystem that sizes cells by file count and runs the duplication, architecture, hygiene and test-pruning lenses. It is a new mode, so weigh it against the harness's own growth."
@@ -21089,7 +21089,7 @@ last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
 fingerprints = ["95808fe75cf6864a"]
 origin = "pi"
-problem = "The round's queue is the flow's open items tagged cleanup, and the tag needs four conditions to hold. In practice the queue stays empty, so the one step meant to tidy before a close does nothing, while duplication and hygiene findings on the flow's own files wait for a review."
+problem = "The round's queue is the flow's open items tagged cleanup, and the tag needs four conditions to hold. In practice the queue stays empty, so the one step meant to tidy before a close does nothing, while duplication and hygiene findings on the flow's own files wait for a review. Since commit 542619c1, copies the duplicate check defers get the tag, so the duplication part has a supply. Small hygiene findings still do not reach the round; the user kept them out of the reuse-before-copy flow on 2026-12-27."
 base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
 evidence = ["claude/skills/implement-engine/references/cleanup.md:19"]
 need = "decision"
@@ -21822,7 +21822,7 @@ tags = [
     "duplicate-check",
     "reuse",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-23T22:59:48Z
 last_seen = 2026-12-27T06:46:59Z
 seen_count = 2
@@ -21842,6 +21842,14 @@ value = "Fewer compiles and shorter fix rounds, with the effort going to the cop
 settled_by = "The share of fix rows rated worth their task over the next two or three feature milestones."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks rewrite-the-duplicate-check-around-copies-that-cause-trouble)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = [
+    "rewrite-the-duplicate-check-around-copies-that-cause-trouble",
+    "write-the-one-page-of-rules-on-shared-code",
+]
+resolved_commits = ["542619c1aa797749b56d21f45eb31a4c99a3de1e"]
 
 [[backlog]]
 id = "B-e9511a9e"
@@ -21849,7 +21857,7 @@ kind = "debt"
 summary = "The duplicate check can name a home that a later milestone of the same plan is about to remove"
 area = "claude/skills/implement-engine/references/duplicate-check.md"
 tags = ["duplicate-check"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-23T22:59:48Z
 last_seen = 2026-12-23T22:59:48Z
 seen_count = 1
@@ -21865,6 +21873,11 @@ proposal = "Before minting a fix row, list the pending rows of later milestones 
 value = "Avoids moving a helper twice, or building new code on code that is about to go."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks rewrite-the-duplicate-check-around-copies-that-cause-trouble)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["rewrite-the-duplicate-check-around-copies-that-cause-trouble"]
+resolved_commits = ["542619c1aa797749b56d21f45eb31a4c99a3de1e"]
 
 [[backlog]]
 id = "B-eae13d71"
@@ -22213,7 +22226,7 @@ tags = [
     "duplicate-check",
     "reuse",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T06:46:59Z
 last_seen = 2026-12-27T06:46:59Z
 seen_count = 1
@@ -22240,6 +22253,14 @@ value = "One current version of each function and message. Without it, reuse mea
 settled_by = "Whether later duplicate checks and reviews still report a newer version standing beside an older one of the same thing."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks have-workers-look-first-improve-what-they-find-and-say-so)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = [
+    "have-workers-look-first-improve-what-they-find-and-say-so",
+    "write-the-one-page-of-rules-on-shared-code",
+]
+resolved_commits = ["542619c1aa797749b56d21f45eb31a4c99a3de1e"]
 
 [[backlog]]
 id = "B-7d6c91ca"
@@ -22250,7 +22271,7 @@ tags = [
     "duplicate-check",
     "reuse",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T06:46:59Z
 last_seen = 2026-12-27T06:46:59Z
 seen_count = 1
@@ -22273,6 +22294,11 @@ value = "A copy that is never written costs nothing, while one found later costs
 settled_by = "Whether run notes still report a known original as a tangential discovery instead of requesting its file."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks have-workers-look-first-improve-what-they-find-and-say-so)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["have-workers-look-first-improve-what-they-find-and-say-so"]
+resolved_commits = ["542619c1aa797749b56d21f45eb31a4c99a3de1e"]
 
 [[backlog]]
 id = "B-23006153"
@@ -22323,7 +22349,7 @@ tags = [
     "duplicate-check",
     "reuse",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T06:46:59Z
 last_seen = 2026-12-27T06:46:59Z
 seen_count = 1
@@ -22347,6 +22373,14 @@ value = "The plan is the cheapest place to settle this: it already knows both th
 settled_by = "The share of duplicates whose original the task's own spec had named, before and after."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks have-plans-say-call-extend-or-follow)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = [
+    "have-plans-say-call-extend-or-follow",
+    "read-and-check-the-use-word-of-a-precedent",
+]
+resolved_commits = ["542619c1aa797749b56d21f45eb31a4c99a3de1e"]
 
 [[backlog]]
 id = "B-87ebb1f8"
@@ -22358,7 +22392,7 @@ tags = [
     "reuse",
     "apply",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T06:46:59Z
 last_seen = 2026-12-27T06:46:59Z
 seen_count = 1
@@ -22380,6 +22414,14 @@ value = "Fix milestones are where the check finds the least worth fixing, and so
 settled_by = "Whether a fix milestone's duplicates still trace back to the wording of its findings."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks have-review-fixes-say-call-extend-or-follow)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = [
+    "have-review-fixes-say-call-extend-or-follow",
+    "carry-a-findings-owner-into-its-fix-task",
+]
+resolved_commits = ["542619c1aa797749b56d21f45eb31a4c99a3de1e"]
 
 [[backlog]]
 id = "B-cb9fb9eb"
@@ -22387,7 +22429,7 @@ kind = "direction"
 summary = "The duplicate check also runs on fix and cleanup milestones, where it finds little that is worth fixing"
 area = "claude/skills/implement-engine/references/duplicate-check.md"
 tags = ["duplicate-check"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T06:46:59Z
 last_seen = 2026-12-27T06:46:59Z
 seen_count = 1
@@ -22409,6 +22451,14 @@ settled_by = "The user's pick between skipping, keeping, and running it beside t
 taken = 2026-12-27
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks rewrite-the-duplicate-check-around-copies-that-cause-trouble)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = [
+    "rewrite-the-duplicate-check-around-copies-that-cause-trouble",
+    "name-the-duplicate-check-beside-the-reproduce-check",
+]
+resolved_commits = ["542619c1aa797749b56d21f45eb31a4c99a3de1e"]
 
 [[backlog]]
 id = "B-60a0acac"
@@ -22416,7 +22466,7 @@ kind = "debt"
 summary = "The duplicate check is not given the copies that workers already reported in their run notes, so it works them out again"
 area = "claude/skills/implement-engine/references/duplicate-check.md"
 tags = ["duplicate-check"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T06:46:59Z
 last_seen = 2026-12-27T06:46:59Z
 seen_count = 1
@@ -22433,6 +22483,15 @@ proposal = "Before the dispatch, read the `tangential` and `deviations` entries 
 value = "A shorter check that starts from what is known, and a worker's report of a copy leads somewhere."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks rewrite-the-duplicate-check-around-copies-that-cause-trouble)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = [
+    "rewrite-the-duplicate-check-around-copies-that-cause-trouble",
+    "let-a-run-note-say-what-a-task-built-and-what-it-looked-for",
+    "have-workers-look-first-improve-what-they-find-and-say-so",
+]
+resolved_commits = ["542619c1aa797749b56d21f45eb31a4c99a3de1e"]
 
 [[backlog]]
 id = "B-7fec0083"
@@ -22443,7 +22502,7 @@ tags = [
     "implement",
     "dispatch",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T06:46:59Z
 last_seen = 2026-12-27T06:46:59Z
 seen_count = 1
@@ -22460,6 +22519,11 @@ proposal = "Leave out a pending task that waits on this one, directly or through
 value = "The list means what the worker rules say it means, and workers stop spending time on the contradiction."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-27
+resolution = "resolved by flow `reuse-before-copy` (tasks tell-a-worker-only-the-files-others-can-hold)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["tell-a-worker-only-the-files-others-can-hold"]
+resolved_commits = ["542619c1aa797749b56d21f45eb31a4c99a3de1e"]
 
 [[backlog]]
 id = "B-c3b389d3"
