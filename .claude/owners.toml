@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-28
-last_id = 266
+last_id = 268
 
 [[owners]]
 id = "O1"
@@ -2065,8 +2065,9 @@ paths = [
     "tomlctl/src/tasks/backlog_refs.rs",
     "tomlctl/src/tasks/milestones.rs",
     "tomlctl/src/review/reconcile.rs",
+    "tomlctl/src/plan/commit_paths.rs",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F326"
+source = "reuse-before-copy task ask-the-store-whether-the-milestone-is-committed"
 added = 2026-12-28
 
 [[owners]]
@@ -3963,4 +3964,32 @@ concern = "where a double-quoted shell string ends"
 owner = "tomlctl/src/gate/runner/mod.rs"
 paths = ["tomlctl/src/gate/runner/mod.rs"]
 source = ".claude/flows/reuse-before-copy/review.toml F616"
+added = 2026-12-28
+
+[[owners]]
+id = "O267"
+concern = "the path of the project's Claude Code settings file"
+owner = "tomlctl/src/layout.rs"
+paths = [
+    "tomlctl/src/migrate_support.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/plan/holders.rs",
+    "xtask/src/migrate/mod.rs",
+    "xtask/src/migrate/apply.rs",
+    "xtask/src/migrate/discard.rs",
+    "xtask/src/migrate/report.rs",
+    "xtask/src/migrate/classify.rs",
+]
+source = "reuse-before-copy task name-the-project-settings-file-once-in-layoutrs"
+added = 2026-12-28
+
+[[owners]]
+id = "O268"
+concern = "which paths of a failed command's log count"
+owner = "claude/skills/tomlctl/references/plan-task-check.md"
+paths = [
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+]
+source = "reuse-before-copy task point-the-base-skip-rule-at-the-one-account-of-which-paths-a-log-names"
 added = 2026-12-28

@@ -433,6 +433,21 @@ ref = "name-the-bodys-wrap-column-once-in-the-commit-skill"
 file = "claude/skills/commit-conventions/SKILL.md"
 note = "(owns: the column a commit message's body wraps at)"
 
+[[file_notes]]
+ref = "name-the-project-settings-file-once-in-layoutrs"
+file = "tomlctl/src/layout.rs"
+note = "(owns: the path of the project's Claude Code settings file)"
+
+[[file_notes]]
+ref = "ask-the-store-whether-the-milestone-is-committed"
+file = "tomlctl/src/tasks/schema.rs"
+note = "(owns: whether a task row or milestone is committed)"
+
+[[file_notes]]
+ref = "point-the-base-skip-rule-at-the-one-account-of-which-paths-a-log-names"
+file = "claude/skills/tomlctl/references/plan-task-check.md"
+note = "(owns: which paths of a failed command's log count)"
+
 [[backlog_links]]
 ref = "give-the-plan-check-classes-a-page-of-their-own"
 closes = ["B-14c96cf2"]
@@ -753,6 +768,36 @@ refs = []
 [[backlog_links]]
 ref = "offer-only-the-task-fields-that-exist"
 closes = ["B-49270552"]
+refs = []
+
+[[backlog_links]]
+ref = "name-the-project-settings-file-once-in-layoutrs"
+closes = ["B-3999e1fb"]
+refs = []
+
+[[backlog_links]]
+ref = "build-the-outcomes-plan-run-finish-takes-from-the-enum-that-owns-the-words"
+closes = ["B-448699b8"]
+refs = []
+
+[[backlog_links]]
+ref = "make-the-refused-select-test-reach-plan-progresss-report"
+closes = ["B-b9979469"]
+refs = []
+
+[[backlog_links]]
+ref = "keep-a-store-and-its-checksum-in-the-same-commit-list"
+closes = ["B-630fbd10"]
+refs = []
+
+[[backlog_links]]
+ref = "run-xtasks-tests-in-the-check-of-a-worker-that-edits-xtask"
+closes = ["B-d821d678"]
+refs = []
+
+[[backlog_links]]
+ref = "judge-a-compile-failure-by-where-its-errors-are-not-by-its-notes"
+closes = ["B-1ab4dd9f"]
 refs = []
 
 [[finding_links]]
@@ -13816,6 +13861,184 @@ positive = ""
 writes_build = false
 run_by = "worker"
 
+[[specs]]
+ref = "name-the-project-settings-file-once-in-layoutrs"
+outcome = "The path of the project's settings file is written once in shipped code, in tomlctl/src/layout.rs, and the migration edits and backs up the file that one constant names"
+constraints = [
+    "What the migration reads, backs up, prints and writes stays the same",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/layout.rs::REGISTRY_STORE: the repo-relative paths of the single files under .claude/"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The xtask crate declares no settings path of its own"
+check = "! grep -n 'const SETTINGS' xtask/src/migrate/mod.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "No other module joins or spells the path"
+check = '''! grep -nE 'join\("settings\.json"\)' tomlctl/src/migrate_support.rs tomlctl/src/flow/tracking.rs && ! grep -nE '&\["\.claude/settings\.json"' tomlctl/src/plan/holders.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "build-the-outcomes-plan-run-finish-takes-from-the-enum-that-owns-the-words"
+outcome = "FINISH_OUTCOMES is built from RunOutcome's variants, so a renamed outcome follows into `plan run finish` and `capabilities` by itself"
+constraints = [
+    "`plan run finish` accepts and refuses the same words in the same order, and `capabilities` prints the same values",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The list holds no outcome typed as text"
+check = """! grep -nE 'FINISH_OUTCOMES: .*"ok"' tomlctl/src/plan/records.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The list is built from the enum"
+check = "grep -A7 'const FINISH_OUTCOMES' tomlctl/src/plan/records.rs | grep -q 'RunOutcome::Stopped.as_str()'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "make-the-refused-select-test-reach-plan-progresss-report"
+outcome = "Both cases of a_bad_select_leaves_the_written_file_alone fail on the refused `--select` path, shown by stderr naming it, and find the written file unchanged"
+constraints = [
+    "Change no other test",
+    "Add no new test file (CLAUDE.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The test passes with its plan in place"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^output_options::a_bad_select_leaves_the_written_file_alone$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "keep-a-store-and-its-checksum-in-the-same-commit-list"
+outcome = "A store a milestone's row holds is listed with its sidecar by `--for work`, and by `--for flow` when it was written again after every row was stamped; no list ever holds one of the two without the other when both changed"
+constraints = [
+    "A path no store or sidecar is involved in stays in the list it is in today, before the stamp and after it",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["call tomlctl/src/integrity.rs::sidecar_name"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The commit list tests pass, the new cases among them"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_commit_paths::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "run-xtasks-tests-in-the-check-of-a-worker-that-edits-xtask"
+outcome = "A task that edits a Rust file of xtask has xtask's tests compiled and run by its own check, from the next milestone on, and the gate itself runs, reports and reruns as it does today"
+constraints = [
+    "Change no other entry of .claude/gates.toml",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The config declares a files form for the xtask suite"
+check = """grep -A8 'xtask/Cargo' .claude/gates.toml | grep -q '^files = "cargo nextest run --manifest-path xtask/Cargo.toml'"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "judge-a-compile-failure-by-where-its-errors-are-not-by-its-notes"
+outcome = "A task check that fails to compile is the worker's own failure when an error lies in one of its files, and `noise` when every error lies elsewhere, whatever its notes, help lines and warnings point at"
+constraints = [
+    "The paths a log with no rustc error names stay the same, for every runner",
+    "Never read a failure as noise when an error lies in the task's own file",
+    "Leave the shell reader of the same module alone: `lex`, `Nesting` and what reads heredocs",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The path and noise tests pass, the new cases among them"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- gate::runner::tests plan::task_check"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "ask-the-store-whether-the-milestone-is-committed"
+outcome = "`plan emit commit-paths --for flow` decides that the work commit has landed through `Store::milestone_committed`, and no code in commit_paths.rs tests the rows' stamps itself"
+constraints = [
+    "No present user of either is left worse off; name in the note what any of them will see changed",
+    "Change nothing in tomlctl/src/tasks/schema.rs",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/tasks/schema.rs::Store::milestone_committed"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "commit_paths.rs holds no test of its own over the rows' stamps"
+check = "! grep -nE 'has_commit|is_committed' tomlctl/src/plan/commit_paths.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The commit list tests still pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_commit_paths::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "point-the-base-skip-rule-at-the-one-account-of-which-paths-a-log-names"
+outcome = "A reader of either page learns that only the paths that count decide a base skip, and finds the rule on which do in one place"
+constraints = [
+    "Change nothing else on either page, and nothing in plan-task-check.md",
+    "The rule itself is told only in plan-task-check.md",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+precedent = ["extend claude/skills/tomlctl/references/plan-task-check.md, section Outcomes and exit"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The plan-run.md entry links to the rule"
+check = """grep -F '**`base = "skip"`.**' claude/skills/tomlctl/references/plan-run.md | grep -qF 'plan-task-check.md#outcomes-and-exit'"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "gate-fix.md no longer tells the older rule, and links to the current one"
+check = "! grep -nF 'or every repo path its log names is new in the milestone' claude/skills/implement-engine/references/gate-fix.md && grep -qF 'plan-task-check.md#outcomes-and-exit' claude/skills/implement-engine/references/gate-fix.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl and glimpse can hold and show what the new rules need: why a task was added is read in one place, every duplicate a check names is stored and counted, a precedent says call, extend or follow, and a worker sees what it can use"
@@ -14080,6 +14303,26 @@ support = "cleanup"
 [[milestones]]
 id = "apply-4"
 rationale = "Fix the 61 findings picked at the review of milestones apply-2 to cleanup-4 (run U6)"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-xtask",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo doc --manifest-path tomlctl/Cargo.toml --lib --no-deps --document-private-items",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "apply"
+
+[[milestones]]
+id = "apply-5"
+rationale = "Fix six small faults milestone apply-4 turned up, before the flow closes (B-3999e1fb, B-448699b8, B-b9979469, B-630fbd10, B-d821d678, B-1ab4dd9f)"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run fmt-xtask",
@@ -23767,6 +24010,87 @@ new = "Drop the document no dry run reads from MutationPlan"
 actor = "orchestrator"
 reason = "task-221.md: the edits of task 215 left MutationPlan::new_doc read by nothing, so every build of tomlctl prints a dead-code warning"
 
+[[changes]]
+at = 2026-12-28T18:02:04Z
+ref = "milestone:apply-5"
+field = "*"
+old = ""
+new = "Fix six small faults milestone apply-4 turned up, before the flow closes (B-3999e1fb, B-448699b8, B-b9979469, B-630fbd10, B-d821d678, B-1ab4dd9f)"
+actor = "orchestrator"
+reason = "the user picked 'Fix the six first' at the close offer of 2026-12-28: B-3999e1fb,B-448699b8,B-b9979469,B-630fbd10,B-d821d678,B-1ab4dd9f"
+
+[[changes]]
+at = 2026-12-28T18:02:04Z
+ref = "name-the-project-settings-file-once-in-layoutrs"
+field = "*"
+old = ""
+new = "Name the project settings file once, in layout.rs"
+actor = "orchestrator"
+reason = "apply-5: B-3999e1fb, picked by the user at the close offer of 2026-12-28"
+
+[[changes]]
+at = 2026-12-28T18:02:04Z
+ref = "build-the-outcomes-plan-run-finish-takes-from-the-enum-that-owns-the-words"
+field = "*"
+old = ""
+new = "Build the outcomes plan run finish takes from the enum that owns the words"
+actor = "orchestrator"
+reason = "apply-5: B-448699b8, picked by the user at the close offer of 2026-12-28"
+
+[[changes]]
+at = 2026-12-28T18:02:04Z
+ref = "make-the-refused-select-test-reach-plan-progresss-report"
+field = "*"
+old = ""
+new = "Make the refused-select test reach plan progress's report"
+actor = "orchestrator"
+reason = "apply-5: B-b9979469, picked by the user at the close offer of 2026-12-28"
+
+[[changes]]
+at = 2026-12-28T18:02:04Z
+ref = "keep-a-store-and-its-checksum-in-the-same-commit-list"
+field = "*"
+old = ""
+new = "Keep a store and its checksum in the same commit list"
+actor = "orchestrator"
+reason = "apply-5: B-630fbd10, picked by the user at the close offer of 2026-12-28"
+
+[[changes]]
+at = 2026-12-28T18:02:04Z
+ref = "run-xtasks-tests-in-the-check-of-a-worker-that-edits-xtask"
+field = "*"
+old = ""
+new = "Run xtask's tests in the check of a worker that edits xtask"
+actor = "orchestrator"
+reason = "apply-5: B-d821d678, picked by the user at the close offer of 2026-12-28"
+
+[[changes]]
+at = 2026-12-28T18:02:04Z
+ref = "judge-a-compile-failure-by-where-its-errors-are-not-by-its-notes"
+field = "*"
+old = ""
+new = "Judge a compile failure by where its errors are, not by its notes"
+actor = "orchestrator"
+reason = "apply-5: B-1ab4dd9f, picked by the user at the close offer of 2026-12-28"
+
+[[changes]]
+at = 2026-12-28T18:10:17Z
+ref = "ask-the-store-whether-the-milestone-is-committed"
+field = "*"
+old = ""
+new = "Ask the store whether the milestone is committed"
+actor = "orchestrator"
+reason = "duplicates apply-5: commit_paths.rs tests in `landed` that every row of the milestone carries a commit, where `Store::milestone_committed` in tasks/schema.rs answers the same question and also wants each row done and at least one row; schema.rs is the better and the home"
+
+[[changes]]
+at = 2026-12-28T18:10:17Z
+ref = "point-the-base-skip-rule-at-the-one-account-of-which-paths-a-log-names"
+field = "*"
+old = ""
+new = "Point the base-skip rule at the one account of which paths a log names"
+actor = "orchestrator"
+reason = "duplicates apply-5: plan-run.md and gate-fix.md each say that every repo path a log names must be new for a base skip, while plan-task-check.md alone says that a located rustc error leaves the locations of notes, help lines and warnings out; plan-task-check.md is the better and the home"
+
 [[items]]
 id = 1
 ref = "give-the-plan-check-classes-a-page-of-their-own"
@@ -31599,3 +31923,209 @@ detail = """
 The plan struct of backlog/compact.rs has a `new_doc` of its own that is read; leave it alone."""
 agent = "plan-worker-lite"
 commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 245
+ref = "name-the-project-settings-file-once-in-layoutrs"
+title = "Name the project settings file once, in layout.rs"
+effort = "S"
+status = "done"
+milestone = "apply-5"
+files = [
+    "tomlctl/src/layout.rs",
+    "tomlctl/src/migrate_support.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/plan/holders.rs",
+    "xtask/src/migrate/mod.rs",
+    "xtask/src/migrate/apply.rs",
+    "xtask/src/migrate/discard.rs",
+    "xtask/src/migrate/report.rs",
+    "xtask/src/migrate/classify.rs",
+]
+needs = [209]
+coupling = []
+action = "Give `.claude/settings.json` one public constant in tomlctl/src/layout.rs and use it at the four places that spell the path."
+detail = """
+Four places spell the path of the project's settings file, so the file the migration edits and the one it backs up are named apart:
+
+- `SETTINGS` in xtask/src/migrate/mod.rs, which apply.rs, discard.rs, report.rs and classify.rs import. The migration backs up and reports this one.
+- `read_settings` in tomlctl/src/migrate_support.rs, which joins `.claude` and `settings.json` by hand. The migration edits this one.
+- `legacy_tracked` in tomlctl/src/flow/tracking.rs, which joins them again.
+- `SETTINGS_FILES` in tomlctl/src/plan/holders.rs, whose first entry is the same path as a literal.
+
+Add the constant beside `REGISTRY_STORE` in layout.rs, `pub` since xtask reads it, with a doc line saying it is relative to the repository root. Delete `SETTINGS` from xtask/src/migrate/mod.rs and correct the doc comment of `PLANS_DIRECTORY_KEYS`, which links to it. `settings.local.json` in holders.rs stays a literal: nothing else names it. Paths that tests write out stay as they are."""
+agent = "plan-worker-lite"
+commit = "0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"
+
+[[items]]
+id = 246
+ref = "build-the-outcomes-plan-run-finish-takes-from-the-enum-that-owns-the-words"
+title = "Build the outcomes plan run finish takes from the enum that owns the words"
+effort = "S"
+status = "done"
+milestone = "apply-5"
+files = [
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/records.rs",
+]
+needs = [220]
+coupling = []
+action = "Make `as_str` a `const fn` in the `vocabulary!` macro of tomlctl/src/plan/schema.rs, and build `FINISH_OUTCOMES` in tomlctl/src/plan/records.rs from the variants of `RunOutcome`."
+detail = """
+`FINISH_OUTCOMES` lists `ok`, `errors`, `stopped` and `failed` as text beside `RunOutcome`, which owns the words. `capabilities` needs the list as a constant, which is why it became text. A word renamed in the enum would then be refused by `plan run finish` with no compile error.
+
+Write it as `&[RunOutcome::Ok.as_str(), RunOutcome::Errors.as_str(), RunOutcome::Stopped.as_str(), RunOutcome::Failed.as_str()]`. The macro is used by several modules, and a `const fn` changes nothing for any of them."""
+agent = "plan-worker-lite"
+commit = "0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"
+
+[[items]]
+id = 247
+ref = "make-the-refused-select-test-reach-plan-progresss-report"
+title = "Make the refused-select test reach plan progress's report"
+effort = "S"
+status = "done"
+milestone = "apply-5"
+files = ["tomlctl/tests/output_options.rs"]
+needs = [216]
+coupling = []
+action = "Give the test `a_bad_select_leaves_the_written_file_alone` the plan its `plan progress` case needs, and have it assert that stderr names the refused selection."
+detail = """
+The test runs `plan progress --slug <PLAN_SLUG> --select nope` on `fixture()`, which holds no plan.toml for that slug. The verb fails on the missing plan, before it shapes a report, so the case would pass even if a refused output option overwrote the progress feed.
+
+Call `open_plan(&fx.root, PLAN_SLUG)` before the calls, as `a_failed_write_prints_no_report` below it does, and in the loop assert that stderr names `nope`, which both verbs must then do. If the `plan progress` case fails once it reaches the report, that is a real fault in the verb: return `failed` and say what the feed held."""
+agent = "plan-worker-lite"
+commit = "0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"
+
+[[items]]
+id = 248
+ref = "keep-a-store-and-its-checksum-in-the-same-commit-list"
+title = "Keep a store and its checksum in the same commit list"
+effort = "M"
+status = "done"
+milestone = "apply-5"
+files = [
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/tests/plan_commit_paths.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/implement-engine/references/finish.md",
+]
+needs = [220]
+coupling = []
+action = "Make `plan emit commit-paths` list a store and its `.sha256` sidecar together in both of its lists."
+detail = """
+When a task's `files` name a store tomlctl writes, such as `.claude/owners.toml`, the two lists split it from its sidecar:
+
+- `--for work` lists the store and not the sidecar, since no row names the sidecar.
+- `--for flow`, read after the milestone commit, leaves out every path a row's `files` hold. When the store was written again since, as `review reconcile` and the commit stamp write the owner record, it lists the sidecar and not the store.
+
+The commit hook compares only a sidecar whose store is staged beside it, so it passes both commits, and each holds a store its checksum does not match.
+
+In `--for work`, add the changed sidecar of each path the list holds, named through `sidecar_name`, as `flow_scope` does for the stores it lists. A path that carries no sidecar gains nothing, and a sidecar added this way is not `untracked_by_folder`. In `--for flow`, leave out the work's paths only while a row of the milestone carries no commit stamp. Once every row is stamped, a path of the flow's scope that still reads changed was written after the milestone commit, so it belongs in this list.
+
+Say both in plan-engine.md, `plan emit commit-paths`, in the `paths` row of its table, and correct the sentence of finish.md, step 10, that says a path the milestone commit took is never in the flow list. Test, in tests/plan_commit_paths.rs beside the owner store's test: a row holding `.claude/owners.toml` with both files changed, before the stamp and after it."""
+agent = "plan-worker-deep"
+commit = "0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"
+
+[[items]]
+id = 249
+ref = "run-xtasks-tests-in-the-check-of-a-worker-that-edits-xtask"
+title = "Run xtask's tests in the check of a worker that edits xtask"
+effort = "S"
+status = "done"
+milestone = "apply-5"
+files = [".claude/gates.toml"]
+needs = []
+coupling = []
+action = "Add a `[[gate]]` entry to .claude/gates.toml for the gate `cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast`, with a `files` form that runs it for xtask's Rust files."
+detail = '''
+No form in .claude/gates.toml compiles xtask's test code: the clippy form is `cargo clippy --workspace --locked`, with no `--all-targets`. A worker's check passed while a test in xtask/src/migrate/apply.rs did not compile.
+
+Add this entry after the `dispatch-tests` one, with a short comment above it saying why it is there:
+
+    [[gate]]
+    match = '^cargo nextest run --manifest-path xtask/Cargo\.toml'
+    runner = "nextest"
+    tier = "suite"
+    files = "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast"
+    paths = ["xtask/**/*.rs", "xtask/Cargo.toml"]
+    build_lock = true
+
+An entry describes its command in place of what the runner module knows of it, so confirm against claude/skills/tomlctl/references/gates-config.md that the gate keeps its narrow rerun, and give the entry the `rerun` or `extra_args` key that keeps it if it would be lost. Change no other entry. The file lies under `.claude/`, so stage the whole new content under the flow's run directory and ask for it as a write.'''
+agent = "plan-worker-lite"
+commit = "0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"
+
+[[items]]
+id = 250
+ref = "judge-a-compile-failure-by-where-its-errors-are-not-by-its-notes"
+title = "Judge a compile failure by where its errors are, not by its notes"
+effort = "M"
+status = "done"
+milestone = "apply-5"
+files = [
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+]
+needs = [210]
+coupling = []
+action = "Have a rustc or clippy failure name the files its errors are in, so a task check whose errors all lie in a sibling's file reads `noise` even when a note, a help or a warning points into the task's own file."
+detail = """
+`is_noise` in tomlctl/src/plan/task_check.rs reads a failed check as noise when none of the paths its log names is the task's. The paths come from `log_paths` in tomlctl/src/gate/runner/mod.rs, which takes every `<path>:<line>` of the log. A rustc diagnostic names other files too: under `note:` and `help:`, on a `:::` line, and under a `warning:` that failed nothing. One such line into the task's file turns a neighbour's half-finished edit into the worker's own failure. It was seen with `note: similarly named function`.
+
+In rustc's format a diagnostic opens with an unindented `error`, `error[E0000]:` or `warning:` line, and each location follows on an indented `-->` line; a `note:` or `help:` under it has its own `-->`. Where a log holds at least one `error` diagnostic with a location, only the `-->` lines that belong to an error itself count among the rustc locations. A log with none keeps every path it names today, and so does every line that is no rustc location, such as a test's panic message or another tool's output.
+
+Correct what plan-task-check.md, "Outcomes and exit", says of `noise`. Unit-test it with a real rustc log's shape: the error in a sibling's file and a note into the task's, the error in the task's own file with a note into the sibling's, and a warning in the task's file beside an error in the sibling's."""
+agent = "plan-worker-deep"
+commit = "0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"
+
+[[items]]
+id = 251
+ref = "ask-the-store-whether-the-milestone-is-committed"
+title = "Ask the store whether the milestone is committed"
+effort = "S"
+status = "done"
+milestone = "apply-5"
+files = [
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/src/tasks/schema.rs",
+]
+needs = [
+    246,
+    248,
+]
+coupling = []
+action = "Replace the test `landed` makes in `run` of tomlctl/src/plan/commit_paths.rs with a call to `Store::milestone_committed`."
+detail = """
+`landed` filters the rows of the milestone and asks each for `TaskRow::has_commit`. `Store::milestone_committed`, in tomlctl/src/tasks/schema.rs, already answers whether a milestone is committed, for four other callers, and is stricter: each row must also be `done`, and the milestone must hold a row. A row that kept its stamp and is no longer `done` tells the two apart.
+
+Call it, and drop the import of `TaskRow` when nothing else uses it. Keep the comment above `landed` only as far as it says why a pair that still reads changed was written after the work commit. schema.rs needs no edit."""
+agent = "plan-worker-lite"
+commit = "0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"
+
+[[items]]
+id = 252
+ref = "point-the-base-skip-rule-at-the-one-account-of-which-paths-a-log-names"
+title = "Point the base-skip rule at the one account of which paths a log names"
+effort = "S"
+status = "done"
+milestone = "apply-5"
+files = [
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+]
+needs = [
+    221,
+    250,
+]
+coupling = []
+action = "In plan-run.md and gate-fix.md, have the sentence on the repo paths a log names link to `Outcomes and exit` of plan-task-check.md, which says which of them count."
+detail = """
+`plan run gate` marks a failed command `base = "skip"` from the same list of paths the task check reads, and that list now leaves out what a rustc note, help line, `:::` line or warning points at once an error is located in the repository. Two pages still tell the older rule:
+
+- claude/skills/tomlctl/references/plan-run.md, the `base = "skip"` entry: "its log names at least one repo path at a line and every such path is new".
+- claude/skills/implement-engine/references/gate-fix.md, step 2 of the rerun at base: "or every repo path its log names is new in the milestone".
+
+Reword each so that it speaks of the paths that count, linked to plan-task-check.md, section `Outcomes and exit`, and does not tell the rule a second time. Change nothing else on either page. plan-task-check.md needs no edit."""
+agent = "plan-worker-lite"
+commit = "0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"

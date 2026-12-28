@@ -9,7 +9,7 @@ scope = []
 C = 5
 D = 37
 H = 2
-Q = 19
+Q = 20
 
 [[decision]]
 id = "D1"
@@ -2149,6 +2149,65 @@ started = 2026-12-28T17:23:08Z
 finished = 2026-12-28T17:23:43Z
 skip_reason = ""
 outcome = "ok"
+
+[[run]]
+step = "implement:apply-5"
+workflow = "implement-milestone"
+args_hash = "bf561a1069e8797b351f71e61debba2087370ac5fe666d8e16d578c8839a6184"
+run_id = "wf_eba68cb3-1cb"
+session = "a5933439-3b40-41f5-b070-00d241d5843c"
+started = 2026-12-28T18:02:38Z
+finished = 2026-12-28T18:06:20Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    245,
+    246,
+    247,
+    248,
+    249,
+    250,
+]
+digest_at = 2026-12-28T18:02:28Z
+
+[run.store_digest]
+changes = "3fb57d7e2cf540fc"
+milestones = "92e8a9de239a6a66"
+rest = "cbcb86dd6afade67"
+rows = "e5712b6dfb85b6aa"
+specs = "2851d3a4594fdcbe"
+
+[[run]]
+step = "duplicates:apply-5"
+run_id = ""
+session = "a5933439-3b40-41f5-b070-00d241d5843c"
+started = 2026-12-28T18:07:04Z
+finished = 2026-12-28T18:10:17Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:apply-5"
+workflow = "implement-milestone"
+args_hash = "d61f942cb5ef801ecb6ebfb897c6a8b7456f05f23c89bcc85fb4a8648765ea6c"
+run_id = "wf_7e59ef62-637"
+session = "a5933439-3b40-41f5-b070-00d241d5843c"
+started = 2026-12-28T18:10:25Z
+finished = 2026-12-28T18:11:23Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    251,
+    252,
+]
+digest_at = 2026-12-28T18:10:18Z
+
+[run.store_digest]
+changes = "f77350c02682b303"
+milestones = "92e8a9de239a6a66"
+rest = "00d0ff7d16e40d8a"
+rows = "7d1a4e3367d3e3c7"
+specs = "940673c0c1e03802"
 
 [[handover]]
 id = "H1"
@@ -17648,6 +17707,392 @@ result = "pass"
 command = "! grep -A3 'fn preview_plan' tomlctl/src/backlog/add.rs | grep -q new_doc"
 result = "pass"
 
+[[attempt]]
+task = 245
+run_id = "wf_eba68cb3-1cb"
+milestone = "apply-5"
+status = "done"
+summary = "the project settings path is written once, as `layout::SETTINGS_FILE`"
+block = "present"
+files_touched = [
+    "tomlctl/src/layout.rs",
+    "tomlctl/src/migrate_support.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/plan/holders.rs",
+    "xtask/src/migrate/mod.rs",
+    "xtask/src/migrate/apply.rs",
+    "xtask/src/migrate/discard.rs",
+    "xtask/src/migrate/report.rs",
+    "xtask/src/migrate/classify.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/flow/tracking.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/layout.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/migrate_support.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/holders.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate/apply.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate/classify.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate/discard.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate/report.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -n 'const SETTINGS' xtask/src/migrate/mod.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE 'join\("settings\.json"\)' tomlctl/src/migrate_support.rs tomlctl/src/flow/tracking.rs && ! grep -nE '&\["\.claude/settings\.json"' tomlctl/src/plan/holders.rs'''
+result = "pass"
+
+[[attempt.provides]]
+symbol = "layout::SETTINGS_FILE"
+path = "tomlctl/src/layout.rs"
+use = "the repo-relative path of the project's Claude Code settings file"
+changed = ""
+
+[[attempt.reuse]]
+need = "the repo-relative path of the project's settings file"
+found = "xtask/src/migrate/mod.rs SETTINGS"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 246
+run_id = "wf_eba68cb3-1cb"
+milestone = "apply-5"
+status = "done"
+summary = "`FINISH_OUTCOMES` is built from the `RunOutcome` variants"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/records.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/records.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """! grep -nE 'FINISH_OUTCOMES: .*"ok"' tomlctl/src/plan/records.rs"""
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -A7 'const FINISH_OUTCOMES' tomlctl/src/plan/records.rs | grep -q 'RunOutcome::Stopped.as_str()'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "vocabulary! as_str"
+path = "tomlctl/src/plan/schema.rs"
+use = "name a variant's word in a const context"
+changed = "as_str is now a const fn on every vocabulary enum"
+
+[[attempt.reuse]]
+need = "the word of each run outcome as a constant"
+found = "tomlctl/src/plan/schema.rs RunOutcome::as_str"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 247
+run_id = "wf_eba68cb3-1cb"
+milestone = "apply-5"
+status = "done"
+summary = "both refused-select cases now reach the refused selection and leave the written file unchanged"
+block = "present"
+files_touched = ["tomlctl/tests/output_options.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/output_options.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^output_options::a_bad_select_leaves_the_written_file_alone$/)'"
+result = "pass"
+
+[[attempt.reuse]]
+need = "open a plan for the plan progress case"
+found = "tomlctl/tests/output_options.rs open_plan"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 248
+run_id = "wf_eba68cb3-1cb"
+milestone = "apply-5"
+status = "done"
+summary = "both commit lists keep a changed store and its changed sidecar together"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/tests/plan_commit_paths.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/implement-engine/references/finish.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "after every row is stamped, `--for flow` takes back only a store and sidecar that both changed, not every path a row holds in the flow's scope"
+why = "the detail would also move a held file with no sidecar, such as a note under the flow's directory, while the constraint keeps such a path in the list it is in today, after the stamp too"
+means = "the detail's rule that any path of the flow's scope still changed after the stamp belongs in the flow list"
+
+[[attempt.deviations]]
+what = "the pairing works both ways: a row that holds only the sidecar also brings its changed store into `--for work`"
+why = "the outcome says no list holds one of the two without the other; adding only sidecars would leave that case split"
+means = "the detail's adding of the sidecar only"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/commit_paths.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_commit_paths.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_commit_paths::/)'"
+result = "pass"
+
+[[attempt.reuse]]
+need = "name a store's sidecar"
+found = "tomlctl/src/integrity.rs sidecar_name"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "whether a row carries a commit stamp"
+found = "tomlctl/src/tasks/schema.rs TaskRow::has_commit"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "the other file of a store and sidecar pair, from either one"
+found = ""
+did = "new"
+why = ""
+
+[[attempt]]
+task = 249
+run_id = "wf_eba68cb3-1cb"
+milestone = "apply-5"
+status = "done"
+summary = ".claude/gates.toml now has an entry whose files form compiles and runs xtask's tests"
+block = "present"
+files_touched = [".claude/gates.toml"]
+deviations = []
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/gate/runner/mod.rs"
+summary = "A [[gate]] entry for a cargo nextest command stops a narrowed accept check from being proved by that gate: recognise_at keeps no selection or manifest path for a configured command, so cargo's narrows gives no pattern"
+why = "a narrowed xtask accept check is now run as its own command beside the xtask suite, which repeats tests; read from the code, not run"
+proposal = "have recognise_at keep the selection and scope the runner module reads from a command an entry matches, when the entry's runner is the same"
+
+[[attempt.checks]]
+command = """grep -A8 'xtask/Cargo' .claude/gates.toml | grep -q '^files = "cargo nextest run --manifest-path xtask/Cargo.toml'"""
+result = "pass"
+
+[[attempt.provides]]
+symbol = "[[gate]] for cargo nextest run --manifest-path xtask/Cargo.toml"
+path = ".claude/gates.toml"
+use = "a task check over an xtask Rust file or xtask/Cargo.toml compiles and runs xtask's tests"
+changed = "new entry; the gate's rerun is stated in it and reads as the runner module built it before"
+
+[[attempt.reuse]]
+need = "a narrow rerun for a gate a config entry describes"
+found = ".claude/gates.toml the dispatch-tests entry's rerun key"
+did = "followed"
+why = ""
+
+[[attempt]]
+task = 250
+run_id = "wf_eba68cb3-1cb"
+milestone = "apply-5"
+status = "done"
+summary = "a compile failure is noise when every located rustc error lies outside the task's files, whatever its notes, help, labels and warnings name"
+block = "present"
+files_touched = [
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+]
+deviations = []
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/references/plan-run.md"
+summary = """The `base = "skip"` entry says a log's repo paths must all be new, without saying that a log with a located rustc error now names only the errors' own locations among rustc's"""
+why = "The gate record reads the same LogFacts::paths, so an error in a new file with a note into an old one now skips the base rerun, and the page does not tell its reader so"
+proposal = "Link that sentence to Outcomes and exit in plan-task-check.md, which states the rule"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/gate/runner/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/task_check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- gate::runner::tests plan::task_check"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "log_paths"
+path = "tomlctl/src/gate/runner/mod.rs"
+use = "the repo paths a failed command's log names, surfaced as LogFacts::paths"
+changed = "once a rustc error is located at a repo path, the locations of notes, help, ::: labels and warnings are left out, for the task check, the list runner's paths and the gate record's base skip alike"
+
+[[attempt.reuse]]
+need = "tell a rustc error's own location from those of its notes and of warnings"
+found = "tomlctl/src/gate/runner/mod.rs log_paths"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 251
+run_id = "wf_7e59ef62-637"
+milestone = "apply-5"
+status = "done"
+summary = "`landed` in `plan emit commit-paths --for flow` now asks `Store::milestone_committed`"
+block = "present"
+files_touched = ["tomlctl/src/plan/commit_paths.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/commit_paths.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nE 'has_commit|is_committed' tomlctl/src/plan/commit_paths.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_commit_paths::/)'"
+result = "pass"
+
+[[attempt.reuse]]
+need = "whether a milestone is committed"
+found = "tomlctl/src/tasks/schema.rs Store::milestone_committed"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 252
+run_id = "wf_7e59ef62-637"
+milestone = "apply-5"
+status = "done"
+summary = "both base-skip sentences now link to the one account of which log paths count"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -F '**`base = "skip"`.**' claude/skills/tomlctl/references/plan-run.md | grep -qF 'plan-task-check.md#outcomes-and-exit'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nF 'or every repo path its log names is new in the milestone' claude/skills/implement-engine/references/gate-fix.md && grep -qF 'plan-task-check.md#outcomes-and-exit' claude/skills/implement-engine/references/gate-fix.md"
+result = "pass"
+
+[[attempt.reuse]]
+need = "the rule on which paths of a failed command's log count"
+found = "claude/skills/tomlctl/references/plan-task-check.md, section Outcomes and exit"
+did = "called"
+why = ""
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -30824,6 +31269,163 @@ failed_ids = []
 log = ""
 tier = "suite"
 
+[[gate_round]]
+milestone = "apply-5"
+round = 0
+seq = 1
+at = 2026-12-28T18:19:04Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/commit_paths.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_commit_paths.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_commit_paths::/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.094s] 14 tests run: 14 passed, 4331 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-xtask"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo doc --manifest-path tomlctl/Cargo.toml --lib --no-deps --document-private-items"
+outcome = "pass"
+exit = 0
+duration_s = 3
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 11
+summary = "Summary [  11.328s] 4345 tests run: 4345 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 24
+summary = "Summary [   0.863s] 808 tests run: 808 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 17
+summary = "Summary [   0.073s] 74 tests run: 74 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 365
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[report]]
 at = 2026-12-28T00:35:55Z
 milestone = "B"
@@ -31305,6 +31907,25 @@ ref = "agent-af2b5f68546b2dcc9:78ef5294"
 path = ""
 needs_person = false
 
+[[report]]
+at = 2026-12-28T19:13:20Z
+milestone = "apply-5"
+why = "apply-5 committed: the six faults the user picked at the close offer are fixed; the user then closed the flow"
+
+[[report.entries]]
+kind = "request"
+task = 249
+text = "task 249 Q20 w1 granted: the staged .claude/gates.toml adds the one xtask entry the spec describes and changes no other"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 249
+text = "task 249 escalated: the new xtask entry stops the suite from proving a narrowed xtask check; confirmed against milestone C's gate list and kept as B-1185b27d"
+path = ""
+needs_person = false
+
 [[request]]
 id = "Q1"
 run_id = "wf_f6cb212d-b74"
@@ -31699,6 +32320,23 @@ evidence = "claude/agents/plan-worker-lite.md:230"
 ruling = "granted"
 by = "orchestrator"
 reason = "plan-worker-lite may run no owners write verb and .claude/owners.toml is a tomlctl-only store, so the fix of F608 names a step the worker cannot take. The outcome is unchanged: the orchestrator corrects O94 and O126 and checks the D22 entries at the drain, before the reproduce check; the worker finishes F599 and F605 and returns done"
+
+[[request]]
+id = "Q20"
+run_id = "wf_eba68cb3-1cb"
+milestone = "apply-5"
+task = 249
+at = 2026-12-28T18:03:25Z
+status = "ruled"
+ruled_at = 2026-12-28T18:03:37Z
+applied = true
+
+[[request.writes]]
+path = ".claude/gates.toml"
+from = ".implement-runs/reuse-before-copy/task-249/gates.toml"
+ruling = "granted"
+by = "orchestrator"
+reason = "the staged file adds the one [[gate]] entry the task's spec describes, with the rerun form nextest has by default, and changes no other entry"
 
 [[duplicates]]
 milestone = "apply-1"
@@ -36624,3 +37262,57 @@ outcome = "dropped"
 tasks = []
 item = ""
 why = "Two tests that agree, one spelling out its own steps"
+
+[[duplicates]]
+milestone = "apply-5"
+source = "check"
+folder = ""
+note = "docs/flows/reuse-before-copy/notes/run/duplicates-apply-5.md"
+at = 2026-12-28T18:10:17Z
+
+[[duplicates.found]]
+what = "Whether every row of a milestone carries its commit"
+copies = [
+    "tomlctl/src/plan/commit_paths.rs:91",
+    "tomlctl/src/tasks/schema.rs:673",
+]
+home = "tomlctl/src/tasks/schema.rs"
+class = "differs"
+shipped = true
+older = true
+outcome = "fixed"
+tasks = [251]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "Which paths in a failed command's log count as the ones it names"
+copies = [
+    "claude/skills/tomlctl/references/plan-task-check.md:80",
+    "claude/skills/tomlctl/references/plan-run.md:118",
+    "claude/skills/implement-engine/references/gate-fix.md:30",
+]
+home = "claude/skills/tomlctl/references/plan-task-check.md"
+class = "differs"
+shipped = false
+older = true
+outcome = "fixed"
+tasks = [252]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "What the work and flow commit lists hold, with the rule that keeps a store and its sidecar together"
+copies = [
+    "claude/skills/tomlctl/references/plan-engine.md:452",
+    "claude/skills/implement-engine/references/finish.md:31",
+    "claude/skills/implement-engine/references/finish.md:124",
+]
+home = "claude/skills/tomlctl/references/plan-engine.md"
+class = "other"
+shipped = false
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the two pages agree, and finish.md is read while staging, where its reader needs to know what each list holds"

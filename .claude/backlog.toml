@@ -24407,7 +24407,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-28T17:21:35Z
 last_seen = 2026-12-28T17:21:35Z
 seen_count = 1
@@ -24425,6 +24425,13 @@ evidence = [
 need = "ready"
 proposal = "Add a public constant for the path to tomlctl/src/layout.rs, beside `REGISTRY_STORE`, and use it at the four sites; delete `SETTINGS` from the xtask module."
 value = "The migration cannot come to edit one file and back up another."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks name-the-project-settings-file-once-in-layoutrs)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["name-the-project-settings-file-once-in-layoutrs"]
+resolved_commits = ["0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"]
 
 [[backlog]]
 id = "B-448699b8"
@@ -24435,7 +24442,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-28T17:21:35Z
 last_seen = 2026-12-28T17:21:35Z
 seen_count = 1
@@ -24451,6 +24458,13 @@ evidence = [
 need = "ready"
 proposal = "Make `as_str` a `const fn` in the `vocabulary!` macro of tomlctl/src/plan/schema.rs and build `FINISH_OUTCOMES` from the variants, as `RunOutcome::Ok.as_str()` and so on."
 value = "The enum stays the one place the words are written."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks build-the-outcomes-plan-run-finish-takes-from-the-enum-that-owns-the-words)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["build-the-outcomes-plan-run-finish-takes-from-the-enum-that-owns-the-words"]
+resolved_commits = ["0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"]
 
 [[backlog]]
 id = "B-d821d678"
@@ -24458,7 +24472,7 @@ kind = "debt"
 summary = "A plan worker's task check never compiles xtask's test code, so a broken xtask test shows only at the milestone's gate"
 area = ".claude/gates.toml"
 tags = ["worker-check"]
-status = "open"
+status = "resolved"
 created = 2026-12-28T17:31:35Z
 last_seen = 2026-12-28T17:31:35Z
 seen_count = 1
@@ -24471,6 +24485,13 @@ evidence = [".claude/gates.toml:39"]
 need = "ready"
 proposal = "Give the `cargo nextest run --manifest-path xtask/Cargo.toml` gate a `[[gate]]` entry whose `files` form runs it for `xtask/**/*.rs`. The suite takes under a second once built. Adding `--all-targets` to the clippy form would cover every crate, at the cost of a slower check for every task."
 value = "A broken xtask test is found by the worker that broke it, not by a failed gate round."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks run-xtasks-tests-in-the-check-of-a-worker-that-edits-xtask)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["run-xtasks-tests-in-the-check-of-a-worker-that-edits-xtask"]
+resolved_commits = ["0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"]
 
 [[backlog]]
 id = "B-1ab4dd9f"
@@ -24478,7 +24499,7 @@ kind = "defect"
 summary = "The task check reports a compile failure in a sibling's file as the worker's own when a rustc note points into a file the task holds"
 area = "tomlctl/src/plan/task_check.rs"
 tags = ["worker-check"]
-status = "open"
+status = "resolved"
 created = 2026-12-28T17:31:35Z
 last_seen = 2026-12-28T17:31:35Z
 seen_count = 1
@@ -24491,6 +24512,13 @@ evidence = ["tomlctl/src/plan/task_check.rs"]
 need = "ready"
 proposal = "Take a rustc diagnostic's path from the location of its `error`, not from the notes under it."
 value = "Workers running side by side stop chasing each other's unfinished edits."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks judge-a-compile-failure-by-where-its-errors-are-not-by-its-notes)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["judge-a-compile-failure-by-where-its-errors-are-not-by-its-notes"]
+resolved_commits = ["0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"]
 
 [[backlog]]
 id = "B-b9979469"
@@ -24501,7 +24529,7 @@ tags = [
     "vacuous-test",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-28T17:31:35Z
 last_seen = 2026-12-28T17:31:35Z
 seen_count = 1
@@ -24514,6 +24542,13 @@ evidence = ["tomlctl/tests/output_options.rs:2829"]
 need = "ready"
 proposal = "Call `open_plan(&fx.root, PLAN_SLUG)` in the test, as `a_failed_write_prints_no_report` below it does, and assert that stderr names the refused selection."
 value = "The test then guards what its name says."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks make-the-refused-select-test-reach-plan-progresss-report)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["make-the-refused-select-test-reach-plan-progresss-report"]
+resolved_commits = ["0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"]
 
 [[backlog]]
 id = "B-630fbd10"
@@ -24521,7 +24556,7 @@ kind = "defect"
 summary = "plan emit commit-paths --for work lists a store a row holds, such as .claude/owners.toml, without its .sha256 sidecar"
 area = "tomlctl/src/plan/commit_paths.rs"
 tags = ["integrity"]
-status = "open"
+status = "resolved"
 created = 2026-12-28T17:32:38Z
 last_seen = 2026-12-28T17:32:38Z
 seen_count = 1
@@ -24534,3 +24569,33 @@ evidence = ["tomlctl/src/plan/commit_paths.rs"]
 need = "ready"
 proposal = "In `--for work`, add the changed sidecar of each path the list holds, through `sidecar_name`, as `flow_scope` does. In `--for flow`, leave out the work's paths only while a row of the milestone carries no commit: once every row is stamped, a path of the flow's scope that still reads changed was written after the milestone commit and belongs in this list."
 value = "Every commit can be checked out with its stores and checksums in agreement."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks keep-a-store-and-its-checksum-in-the-same-commit-list)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["keep-a-store-and-its-checksum-in-the-same-commit-list"]
+resolved_commits = ["0b46476a7f3ecf1c3cdef2fdb957ba0294e1c182"]
+
+[[backlog]]
+id = "B-1185b27d"
+kind = "debt"
+summary = "A [[gate]] entry for a cargo nextest command stops a narrowed accept check from being proved by that gate, so the check runs again as its own command"
+area = "tomlctl/src/gate/runner/mod.rs"
+tags = ["gates-config"]
+status = "open"
+created = 2026-12-28T18:13:26Z
+last_seen = 2026-12-28T18:13:26Z
+seen_count = 1
+fingerprints = ["1185b27d29118b8e"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "For a command a `[[gate]]` entry matches, `recognise_at` builds the runner from the entry alone and keeps neither the test selection nor the manifest path that the cargo adapter reads from the command. `narrows` then finds no pattern, so an accept check narrowed to one test is listed as a command of its own beside the suite that already runs it. Seen on 2026-12-28 with the xtask entry of this repository: two accept checks that the xtask suite had proved are now listed to run by themselves. No result is lost; the tests run twice, for some seconds each."
+base_sha = "7bb52ad6aaffb4adc24d1ff60dfae10e8c6d3017"
+evidence = [
+    "tomlctl/src/gate/runner/mod.rs",
+    ".claude/gates.toml",
+]
+need = "ready"
+proposal = "In `recognise_at`, when the entry names the runner the adapter recognises from the same command, keep the selection and the scope the adapter read, and take the tier, lock and report from the entry."
+value = "Declaring a `files` form for a suite then costs no repeated test runs at the gate."
