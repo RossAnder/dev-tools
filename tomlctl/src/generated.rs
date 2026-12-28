@@ -27,7 +27,7 @@ pub(crate) struct Generator {
 
 /// Repo-relative path globs, matched with letter case folded and `*` stopping
 /// at `/`.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub(crate) struct PathGlobs {
     set: GlobSet,
     /// The globs as `path_glob` holds them, brace groups holding a `/`

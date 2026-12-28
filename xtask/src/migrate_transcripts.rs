@@ -205,7 +205,7 @@ fn apply_repo(
     }
     let rels: Vec<String> = due
         .iter()
-        .flat_map(|s| [s.rel(), format!("{}.sha256", s.rel())])
+        .flat_map(|s| [s.rel(), migrate_support::sidecar_name(&s.rel())])
         .collect();
     let backup = match apply::back_up_paths(root, stamp, &rels) {
         Ok(backup) => backup,

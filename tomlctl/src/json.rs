@@ -242,10 +242,14 @@ fn read_json_file(file: &Path) -> Result<JsonValue> {
     }
 }
 
-/// `read_json_file` with a missing file read as `{}` unless `no_create`.
-fn read_json_or_empty(file: &Path, no_create: bool) -> Result<JsonValue> {
+/// The document a write starts from: checks the sidecar, then reads the file,
+/// a missing one as `{}` unless `--no-create`.
+fn verify_and_read_json_or_empty(file: &Path, integrity: &WriteIntegrityArgs) -> Result<JsonValue> {
+    verify_before_write(file, write_integrity_opts(integrity))?;
     match read_json_file(file) {
-        Err(e) if !no_create && is_not_found(&e) => Ok(JsonValue::Object(serde_json::Map::new())),
+        Err(e) if !integrity.no_create && is_not_found(&e) => {
+            Ok(JsonValue::Object(serde_json::Map::new()))
+        }
         read => read,
     }
 }
@@ -325,8 +329,7 @@ fn mutate_json(
         // Inside the lock, so a swap of the leaf symlink while waiting for it
         // is caught.
         guard_write_path(file, integrity.allow_outside)?;
-        verify_before_write(file, write_integrity_opts(integrity))?;
-        let mut doc = read_json_or_empty(file, integrity.no_create)?;
+        let mut doc = verify_and_read_json_or_empty(file, integrity)?;
         if !f(&mut doc)? {
             return Ok(());
         }
@@ -438,15 +441,13 @@ fn dry_run_set(
     integrity: WriteIntegrityArgs,
 ) -> Result<()> {
     // No containment guard: a dry run writes nothing.
-    verify_before_write(file, write_integrity_opts(&integrity))?;
-    let doc = read_json_or_empty(file, integrity.no_create)?;
+    let doc = verify_and_read_json_or_empty(file, &integrity)?;
     let old_value = navigate_json(&doc, path).cloned();
     emit_dry_run_envelope(file, path, "set", old_value, Some(new_value))
 }
 
 fn dry_run_unset(file: &Path, path: &str, integrity: WriteIntegrityArgs) -> Result<()> {
-    verify_before_write(file, write_integrity_opts(&integrity))?;
-    let doc = read_json_or_empty(file, integrity.no_create)?;
+    let doc = verify_and_read_json_or_empty(file, &integrity)?;
     let old_value = navigate_json(&doc, path).cloned();
     emit_dry_run_envelope(file, path, "unset", old_value, None)
 }

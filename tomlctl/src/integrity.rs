@@ -2,7 +2,7 @@
 //!
 //! Scope:
 //!   - `IntegrityOpts` bundle (the read/write integrity flags)
-//!   - `sidecar_path` — canonical `<file>.sha256` path
+//!   - `sidecar_path` + `sidecar_name` — canonical `<file>.sha256` path
 //!   - `hex_lower` — lowercase hex encoding of a byte slice
 //!   - `sha256_hex_of_file` — hash a file's current on-disk bytes
 //!   - `verify_integrity` + `maybe_verify_integrity` — the read-side check
@@ -40,6 +40,11 @@ pub(crate) fn sidecar_path(file: &Path) -> PathBuf {
     let mut s = file.as_os_str().to_os_string();
     s.push(SIDECAR_SUFFIX);
     PathBuf::from(s)
+}
+
+/// `sidecar_path` for a file name or repo-relative path held as text.
+pub fn sidecar_name(file: &str) -> String {
+    format!("{file}{SIDECAR_SUFFIX}")
 }
 
 /// Lowercase hex encoding of a byte slice. Replaces the `{:x}` formatter for

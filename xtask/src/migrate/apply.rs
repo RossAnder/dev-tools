@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use toml::{Table, Value};
 use tomlctl::layout;
-use tomlctl::migrate_support::{self, ReviewStoreAt};
+use tomlctl::migrate_support::{self, ReviewStoreAt, sidecar_name};
 
 use super::classify::{Blocker, Discard, RepoPlan};
 use super::{
@@ -230,12 +230,12 @@ fn flow_review_store(root: &Path, slug: &str, done: &mut Vec<String>) -> Result<
 }
 
 fn tasks_store(root: &Path, slug: &str, done: &mut Vec<String>) -> Result<(), String> {
-    let rel = format!("{}/tasks.toml", layout::flow_rel(slug));
+    let rel = format!("{}/{}", layout::flow_rel(slug), layout::TASKS_FILE);
     let Some(doc) = read_table(root, &rel)? else {
         return Ok(());
     };
     let rewritten = rewrite::tasks_store(&doc);
-    if rewritten == doc && root.join(format!("{rel}.sha256")).is_file() {
+    if rewritten == doc && root.join(sidecar_name(&rel)).is_file() {
         return Ok(());
     }
     migrate_support::write_tasks_store(root, slug, &Value::Table(rewritten))
@@ -329,26 +329,30 @@ fn verify(root: &Path, flows: &[String]) -> Result<(), String> {
     for slug in flows {
         let dir = layout::flow_rel(slug);
         let has = |file: &str| root.join(&dir).join(file).is_file();
-        if has("plan.toml.sha256") {
+        if has(&sidecar_name(layout::PLAN_FILE)) {
             migrate_support::verify_plan_store(root, slug)
-                .map_err(|e| fail(&format!("{dir}/plan.toml"), e))?;
+                .map_err(|e| fail(&format!("{dir}/{}", layout::PLAN_FILE), e))?;
         } else {
             migrate_support::open_runs(root, slug)
-                .map_err(|e| fail(&format!("{dir}/plan.toml"), e))?;
+                .map_err(|e| fail(&format!("{dir}/{}", layout::PLAN_FILE), e))?;
         }
-        if has("tasks.toml") {
+        if has(layout::TASKS_FILE) {
             migrate_support::verify_tasks_store(root, slug)
-                .map_err(|e| fail(&format!("{dir}/tasks.toml"), e))?;
+                .map_err(|e| fail(&format!("{dir}/{}", layout::TASKS_FILE), e))?;
         }
         if has(layout::REVIEW_STORE_FILE) {
             migrate_support::verify_review_store(root, &ReviewStoreAt::Flow(slug.clone()))
                 .map_err(|e| fail(&format!("{dir}/{}", layout::REVIEW_STORE_FILE), e))?;
         }
         for name in entry_names(&root.join(&dir))? {
-            let checked = ["plan.toml", "tasks.toml", layout::REVIEW_STORE_FILE];
+            let checked = [
+                layout::PLAN_FILE,
+                layout::TASKS_FILE,
+                layout::REVIEW_STORE_FILE,
+            ];
             if name.ends_with(".toml")
                 && !checked.contains(&name.as_str())
-                && has(&format!("{name}.sha256"))
+                && has(&sidecar_name(&name))
             {
                 let path = root.join(&dir).join(&name);
                 migrate_support::verify_integrity(&path)
@@ -372,7 +376,7 @@ fn verify(root: &Path, flows: &[String]) -> Result<(), String> {
     }
     for store in layout::REPO_STORES {
         let path = root.join(store);
-        if path.is_file() && root.join(format!("{store}.sha256")).is_file() {
+        if path.is_file() && root.join(sidecar_name(store)).is_file() {
             migrate_support::verify_integrity(&path).map_err(|e| fail(store, e))?;
         }
     }
@@ -392,7 +396,7 @@ fn back_up(plan: &RepoPlan, stamp: &str) -> Result<PathBuf, String> {
     ];
     for file in layout::REPO_STORES.into_iter().chain([SETTINGS]) {
         rels.push(file.to_string());
-        rels.push(format!("{file}.sha256"));
+        rels.push(sidecar_name(file));
     }
     for item in &plan.discard {
         if let Discard::Path { path, .. } = item
@@ -447,7 +451,7 @@ fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 fn remove_with_sidecar(root: &Path, rel: &str) -> Result<(), String> {
-    for path in [root.join(rel), root.join(format!("{rel}.sha256"))] {
+    for path in [root.join(rel), root.join(sidecar_name(rel))] {
         match fs::remove_file(&path) {
             Ok(()) => {}
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}

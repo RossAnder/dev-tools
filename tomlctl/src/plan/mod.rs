@@ -42,7 +42,7 @@ mod surface_round;
 pub(crate) mod target;
 mod task_check;
 mod view;
-mod worktree;
+pub(crate) mod worktree;
 
 pub(crate) mod dispatch;
 pub(crate) mod schema;

@@ -49,7 +49,7 @@ use toml::Value as TomlValue;
 use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::{IntegrityOpts, hex_lower, sidecar_path};
-use crate::layout::{AGENTS_FILE, CONTEXT_FILE, PLAN_FILE, TASKS_FILE};
+use crate::layout::{AGENTS_FILE, BACKLOG_STORE, CONTEXT_FILE, PLAN_FILE, TASKS_FILE, store_name};
 
 /// Base retry delay between `try_lock_exclusive` attempts in
 /// `with_exclusive_lock`. Jittered ±20% at call time to avoid lockstep retries
@@ -900,22 +900,24 @@ pub(crate) enum OnMissing {
 /// `schema_version = <n> / last_updated = <today>` 2-line skeleton; any other
 /// basename seeds an empty table. Defined once here so a future flow file
 /// joining the recognised set is a one-line edit.
-const SCHEMA_SEEDED_FLOW_FILES: &[&str] = &[
-    "backlog.toml",
-    // Matching is on basename with no directory scoping, so a task store
-    // reached through `--file` from outside `.claude/flows/<slug>/` is seeded
-    // too.
-    TASKS_FILE,
-    PLAN_FILE,
-    AGENTS_FILE,
-];
+fn schema_seeded_flow_files() -> [&'static str; 4] {
+    [
+        store_name(BACKLOG_STORE),
+        // Matching is on basename with no directory scoping, so a task store
+        // reached through `--file` from outside `.claude/flows/<slug>/` is
+        // seeded too.
+        TASKS_FILE,
+        PLAN_FILE,
+        AGENTS_FILE,
+    ]
+}
 
 /// Whether a missing `path` is seeded with the `schema_version` /
 /// `last_updated` skeleton.
 fn is_schema_seeded(path: &Path) -> bool {
     path.file_name()
         .and_then(|n| n.to_str())
-        .is_some_and(|b| SCHEMA_SEEDED_FLOW_FILES.contains(&b))
+        .is_some_and(|b| schema_seeded_flow_files().contains(&b))
 }
 
 /// The `{schema_version = 1, last_updated = <today>}` skeleton every
@@ -959,7 +961,7 @@ fn seeded_schema_version(path: &Path) -> Option<i64> {
     let name = path.file_name()?;
     if name == TASKS_FILE {
         Some(crate::tasks::schema::SCHEMA_VERSION)
-    } else if name == "backlog.toml" {
+    } else if name == store_name(BACKLOG_STORE) {
         Some(crate::backlog::schema::SCHEMA_VERSION)
     } else {
         Some(1)
@@ -3588,11 +3590,11 @@ arr = [1, 2]
     /// Every recognised flow-file basename seeds the 2-key skeleton.
     #[test]
     fn seed_doc_for_recognised_files_all_seed_skeleton() {
-        for name in SCHEMA_SEEDED_FLOW_FILES {
+        for name in schema_seeded_flow_files() {
             let path = std::path::Path::new(name);
             let seed = seed_doc_for(path).unwrap();
             let table = seed.as_table().unwrap();
-            let expected = match *name {
+            let expected = match name {
                 "tasks.toml" => crate::tasks::schema::SCHEMA_VERSION,
                 "backlog.toml" => crate::backlog::schema::SCHEMA_VERSION,
                 _ => 1,

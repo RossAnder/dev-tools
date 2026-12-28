@@ -1,5 +1,5 @@
-//! The git working-tree reads the plan verbs share: `git status` over the
-//! tree, and which paths an ignore rule hides.
+//! The git working-tree reads the plan verbs and the migration share: `git
+//! status` over the tree, and which paths an ignore rule hides.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -17,11 +17,14 @@ pub(super) fn uncommitted(root: &Path, skip: &[String]) -> Result<BTreeSet<Strin
 }
 
 /// The raw `-z` output of the status read `uncommitted` makes, with `extra`
-/// flags added and narrowed to `pathspecs` when any are given.
-pub(super) fn git_status(root: &Path, extra: &[&str], pathspecs: &[String]) -> Result<String> {
+/// flags added and narrowed to `paths`, files or folders, when any are given.
+/// A path is a name, never a pattern: one holding `*`, `?` or `[` matches
+/// itself alone.
+pub(crate) fn git_status(root: &Path, extra: &[&str], paths: &[String]) -> Result<String> {
     let out = git_stdout(
         git_at(root)
             .args([
+                "--literal-pathspecs",
                 "status",
                 "--porcelain=v1",
                 "-z",
@@ -30,7 +33,7 @@ pub(super) fn git_status(root: &Path, extra: &[&str], pathspecs: &[String]) -> R
             ])
             .args(extra)
             .arg("--")
-            .args(pathspecs),
+            .args(paths),
         "git status",
     )?;
     Ok(String::from_utf8_lossy(&out).into_owned())
@@ -90,7 +93,8 @@ pub(super) fn presence(status: &str) -> BTreeMap<String, Presence> {
     out
 }
 
-fn parse_status(status: &str, skip: &[String]) -> BTreeSet<String> {
+/// The paths of a status read, less any under a `skip` prefix.
+pub(crate) fn parse_status(status: &str, skip: &[String]) -> BTreeSet<String> {
     status_entries(status)
         .map(|(_, path)| path)
         .filter(|path| !skip.iter().any(|dir| path.starts_with(dir.as_str())))
@@ -144,6 +148,28 @@ fn parse_check_ignore(output: &str) -> Vec<(String, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::{git, git_available, write};
+
+    #[test]
+    fn a_status_read_takes_a_path_holding_a_pattern_as_a_name() {
+        if !git_available() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        git(root, &["init", "-q"]);
+        write(root, ".gitignore", b"*.log\n");
+        for file in ["[ab].md", "a.md", "[ab]/x.log", "a/x.log"] {
+            write(root, file, b"x\n");
+        }
+        let listed = |extra: &[&str], path: &str| {
+            parse_status(&git_status(root, extra, &[path.to_string()]).unwrap(), &[])
+                .into_iter()
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(listed(&[], "[ab].md"), ["[ab].md"]);
+        assert_eq!(listed(&["--ignored=matching"], "[ab]"), ["[ab]/x.log"]);
+    }
 
     #[test]
     fn status_entries_drop_their_codes_and_the_flow_directories() {

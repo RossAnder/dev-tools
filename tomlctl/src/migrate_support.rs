@@ -1,12 +1,12 @@
 //! The entry points `cargo xtask migrate` writes and checks a repository's
 //! stores through, so a migrated store is parsed, written and re-read by the
-//! same schema code the binary runs, and the git command it asks about a
-//! repository with.
+//! same schema code the binary runs, the read of its uncommitted paths, and
+//! the name of a store's sidecar.
 //!
-//! Every function takes the repository root explicitly and sits below the
-//! layout-stamp refusal: the migration calls them before the stamp exists. They
-//! read with `fs` and the schema modules' `from_toml`, never through the
-//! checked readers, and write through `write_toml_with_sidecar` or
+//! Every function that reads or writes takes the repository root explicitly and
+//! sits below the layout-stamp refusal: the migration calls them before the
+//! stamp exists. They read with `fs` and the schema modules' `from_toml`, never
+//! through the checked readers, and write through `write_toml_with_sidecar` or
 //! `atomic_write`. Nothing here knows a layout older than the one this tomlctl
 //! reads; the old names and the transform from them live in the migration.
 
@@ -17,10 +17,11 @@ use anyhow::{Context, Result};
 use toml::Value as TomlValue;
 
 use crate::errors::{ErrorKind, tagged_err};
-pub use crate::git_stdin::git_at;
 use crate::integrity::IntegrityOpts;
+pub use crate::integrity::sidecar_name;
 use crate::layout::{LAYOUT_STAMP, LAYOUT_STAMP_CONTENT, REVIEW_SCOPE_DIR, REVIEW_STORE_FILE};
 use crate::plan::schema::{self as plan_schema, PlanStore, RunOutcome};
+use crate::plan::worktree::{git_status, parse_status};
 
 /// Where a review store lives: beside a flow's other stores, or in the scope
 /// directory for a review bound to no flow.
@@ -42,6 +43,14 @@ pub struct OpenRun {
     pub run_id: String,
     /// RFC 3339, as the store holds it.
     pub started: String,
+}
+
+/// The changed and untracked paths at or under `paths`, sorted, a rename as
+/// both its paths. Each of `paths` is a name, never a pattern, and an empty
+/// list is the whole tree.
+pub fn uncommitted_paths(root: &Path, paths: &[String]) -> Result<Vec<String>> {
+    let status = git_status(root, &[], paths)?;
+    Ok(parse_status(&status, &[]).into_iter().collect())
 }
 
 /// The path of the tasks store of flow `slug` under `root`.

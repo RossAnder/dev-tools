@@ -25,7 +25,7 @@ use crate::flow::active::active_flow_path;
 use crate::flow::schema::{STATUS_COMPLETE, status_of};
 use crate::flow::tracking::{self, Mode};
 use crate::generated::canonical_path;
-use crate::integrity::sidecar_path;
+use crate::integrity::{sidecar_name, sidecar_path};
 use crate::io::repo_or_cwd_root;
 use crate::layout::CONTEXT_FILE;
 use crate::output::print_json_line;
@@ -118,7 +118,7 @@ fn work_ignored(root: &Path, work: &Work) -> Result<Vec<(String, String)>> {
 }
 
 fn flow_ignored(root: &Path, scope: &FlowCommit) -> Result<Vec<(String, String)>> {
-    let status = git_status(root, &["--ignored=matching"], &scope.pathspecs)?;
+    let status = git_status(root, &["--ignored=matching"], &scope.paths)?;
     let hidden_paths: Vec<String> = status_entries(&status)
         .filter(|(code, _)| *code == IGNORED_CODE)
         .map(|(_, path)| path.to_string())
@@ -209,12 +209,11 @@ impl Split {
     }
 }
 
-/// What the flow-store commit holds, each store with its sidecar, and the
-/// literal pathspecs of the same, so a path holding a glob character names
-/// only itself.
+/// What the flow-store commit holds, each store with its sidecar, as claims
+/// and as the paths a status read is narrowed to.
 struct FlowCommit {
     claims: Claims,
-    pathspecs: Vec<String>,
+    paths: Vec<String>,
 }
 
 /// Whether the flow's `context.toml` reads complete. A flow without one is open.
@@ -242,12 +241,7 @@ fn flow_scope(tasks: &Store, root: &Path, flow: &FlowPaths, milestone: &str) -> 
         .filter(|link| refs.contains(link.r#ref.as_str()))
         .map(|link| normal_path(&link.store))
         .filter(|store| !store.is_empty())
-        .flat_map(|store| {
-            let sidecar = sidecar_path(Path::new(&store))
-                .to_string_lossy()
-                .into_owned();
-            [sidecar, store]
-        });
+        .flat_map(|store| [sidecar_name(&store), store]);
     let files: BTreeSet<String> = flow
         .exempt_stores
         .iter()
@@ -256,14 +250,13 @@ fn flow_scope(tasks: &Store, root: &Path, flow: &FlowPaths, milestone: &str) -> 
         .chain(review_stores)
         .filter(|store| !claims::owns(&flow.store_dir, store))
         .collect();
-    let pathspecs = dirs
+    let paths = dirs
         .iter()
-        .map(|dir| dir.trim_end_matches('/'))
-        .chain(files.iter().map(String::as_str))
-        .map(|path| format!(":(literal){path}"))
+        .map(|dir| dir.trim_end_matches('/').to_string())
+        .chain(files.iter().cloned())
         .collect();
     let claims = Claims::new(dirs.map(|dir| (0, dir.to_string())), files);
-    Ok(FlowCommit { claims, pathspecs })
+    Ok(FlowCommit { claims, paths })
 }
 
 fn ignored_json(hidden: &[(String, String)]) -> JsonValue {

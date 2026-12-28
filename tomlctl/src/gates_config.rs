@@ -9,14 +9,13 @@
 
 use std::path::Path;
 
-use globset::{GlobSet, GlobSetBuilder};
 use regex::Regex;
 use toml::{Table, Value};
 
 use crate::config_fields::{optional_text, said_of, strings, text};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::runner::ReportFormat;
-use crate::generated::{canonical_path, path_glob};
+use crate::generated::{PathGlobs, canonical_path};
 use crate::git_stdin::{git_at, git_failed, git_output, git_stdout};
 use crate::io::{parse_toml_reason, read_optional_table};
 
@@ -80,7 +79,7 @@ pub(crate) struct Gate {
     pub(crate) fix: Option<String>,
     /// The `paths` globs as written; empty when the entry gives none.
     pub(crate) path_globs: Vec<String>,
-    paths: GlobSet,
+    paths: PathGlobs,
     pub(crate) build_lock: Option<bool>,
     /// The entry's own `transient` patterns as written.
     pub(crate) transient_patterns: Vec<String>,
@@ -128,7 +127,7 @@ impl Gate {
     /// Whether `path`, repo-relative, is one the entry's `files` and `fix`
     /// forms apply to, however it is spelt and in any letter case.
     pub(crate) fn covers(&self, path: &str) -> bool {
-        self.paths.is_match(canonical_path(path))
+        self.paths.is_match(&canonical_path(path))
     }
 }
 
@@ -182,7 +181,7 @@ impl GatesConfig {
 /// names the entry and key on a malformed file.
 pub(crate) fn load(root: &Path) -> Result<GatesConfig, String> {
     match read_optional_table(&root.join(CONFIG)).map_err(|(_, reason)| reason)? {
-        Some(table) => read(&table),
+        Some(table) => read(root, &table),
         None => Ok(GatesConfig::default()),
     }
 }
@@ -233,7 +232,7 @@ pub(crate) fn load_at_head(root: &Path) -> Result<GatesConfig, String> {
     .map_err(|e| e.to_string())?;
     let text =
         String::from_utf8(blob).map_err(|_| format!("{CONFIG} at HEAD is not valid UTF-8"))?;
-    parse(&text).map_err(|e| format!("{CONFIG} at HEAD: {e}"))
+    parse(root, &text).map_err(|e| format!("{CONFIG} at HEAD: {e}"))
 }
 
 /// Whether git's ignore rules hide the config's path at `root`. A tracked
@@ -252,11 +251,11 @@ fn ignored(root: &Path) -> Result<bool, String> {
     }
 }
 
-fn parse(text: &str) -> Result<GatesConfig, String> {
-    read(&parse_toml_reason(text)?)
+fn parse(root: &Path, text: &str) -> Result<GatesConfig, String> {
+    read(root, &parse_toml_reason(text)?)
 }
 
-fn read(table: &Table) -> Result<GatesConfig, String> {
+fn read(root: &Path, table: &Table) -> Result<GatesConfig, String> {
     for key in table.keys() {
         if !TOP_KEYS.contains(&key.as_str()) {
             return Err(format!("unknown top-level key `{key}`"));
@@ -291,13 +290,13 @@ fn read(table: &Table) -> Result<GatesConfig, String> {
             let table = entry
                 .as_table()
                 .ok_or_else(|| format!("gate[{index}] must be a table"))?;
-            config.gates.push(parse_gate(table, index)?);
+            config.gates.push(parse_gate(root, table, index)?);
         }
     }
     Ok(config)
 }
 
-fn parse_gate(table: &Table, index: usize) -> Result<Gate, String> {
+fn parse_gate(root: &Path, table: &Table, index: usize) -> Result<Gate, String> {
     let matcher = match_key(table, &format!("gate[{index}]"))?;
     let pattern = matcher.as_str().to_string();
     let who = format!("gate[{index}] (match {pattern:?})");
@@ -364,13 +363,7 @@ fn parse_gate(table: &Table, index: usize) -> Result<Gate, String> {
             ));
         }
     }
-    let mut builder = GlobSetBuilder::new();
-    for glob in &path_globs {
-        builder.add(path_glob(glob).map_err(|e| format!("{who}: `paths` glob {glob:?}: {e}"))?);
-    }
-    let paths = builder
-        .build()
-        .map_err(|e| format!("{who}: `paths`: {e}"))?;
+    let paths = PathGlobs::new(root, &path_globs).map_err(|e| format!("{who}: `paths` {e}"))?;
     Ok(Gate {
         pattern,
         matcher,
@@ -514,6 +507,10 @@ files = "cargo clippy --workspace --locked"
 paths = ["tomlctl/**/*.rs"]
 "#;
 
+    fn parse(text: &str) -> Result<GatesConfig, String> {
+        super::parse(Path::new("no-such-root"), text)
+    }
+
     #[test]
     fn reads_every_documented_key() {
         let config = parse(FULL).unwrap();
@@ -589,6 +586,14 @@ paths = ["tomlctl/**/*.rs"]
             assert!(gate.covers(path), "{path}");
         }
         assert!(!gate.covers("a//c") && !gate.covers("src/./deep/x.rs"));
+    }
+
+    #[test]
+    fn a_glob_that_does_not_parse_is_refused_by_gate_key_and_glob() {
+        let text = "[[gate]]\nmatch = 'x'\npaths = [\"src/*.rs\", \"web/[\"]\n";
+        let err = parse(text).expect_err("a malformed glob is refused");
+        let said = "gate[0] (match \"x\"): `paths` glob \"web/[\": error parsing glob";
+        assert!(err.starts_with(said), "{err}");
     }
 
     #[test]

@@ -5,8 +5,8 @@
 //!
 //! Stores are read as raw TOML, never through tomlctl's schema, which refuses
 //! the old shapes; tomlctl is called only for the integrity check, the
-//! open-run and settings probes and its git command, which sit below its
-//! layout refusal.
+//! open-run and settings probes and the uncommitted paths, which sit below
+//! its layout refusal.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -14,7 +14,7 @@ use std::path::{Component, Path};
 
 use toml::{Table, Value};
 use tomlctl::layout::{self, LAYOUT_STAMP, LAYOUT_VERSION};
-use tomlctl::migrate_support;
+use tomlctl::migrate_support::{self, sidecar_name};
 
 use super::{
     COMMAND_RENAMES, EXCLUDE_BLOCK_START, EXPORT_FIELDS, OLD_CHECKPOINTS, OLD_REVIEW_SCOPE_DIR,
@@ -167,10 +167,12 @@ pub(crate) fn classify(root: &Path) -> RepoPlan {
             touched.push(path.trim_end_matches('/').to_string());
         }
     }
-    match dirty_paths(root, &touched) {
+    match migrate_support::uncommitted_paths(root, &touched) {
         Ok(paths) if paths.is_empty() => {}
         Ok(paths) => plan.blockers.push(Blocker::Dirty { paths }),
-        Err(error) => plan.blockers.push(Blocker::Git { error }),
+        Err(error) => plan.blockers.push(Blocker::Git {
+            error: format!("{error:#}"),
+        }),
     }
     plan
 }
@@ -200,7 +202,7 @@ fn flows(root: &Path) -> (Vec<String>, Vec<String>) {
             continue;
         }
         let slug = entry.file_name().to_string_lossy().into_owned();
-        if entry.path().join("plan.toml").is_file() {
+        if entry.path().join(layout::PLAN_FILE).is_file() {
             v2.push(slug);
         } else {
             v1.push(slug);
@@ -307,7 +309,7 @@ fn discard_repo_level(root: &Path, plan: &mut RepoPlan, touched: &mut Vec<String
         }
     }
     for file in V1_LEDGER_FILES {
-        for name in [file.to_string(), format!("{file}.sha256")] {
+        for name in [file.to_string(), sidecar_name(file)] {
             if root.join(".claude").join(&name).is_file() {
                 plan.discard.push(Discard::Path {
                     path: format!(".claude/{name}"),
@@ -328,7 +330,7 @@ fn discard_repo_level(root: &Path, plan: &mut RepoPlan, touched: &mut Vec<String
                 .collect();
             if !gone.is_empty() {
                 touched.push(registry.to_string());
-                touched.push(format!("{registry}.sha256"));
+                touched.push(sidecar_name(registry));
             }
             for slug in gone {
                 plan.discard.push(Discard::RegistryEntry { slug });
@@ -377,7 +379,7 @@ fn discard_repo_level(root: &Path, plan: &mut RepoPlan, touched: &mut Vec<String
             }
             if any {
                 touched.push(inputs.to_string());
-                touched.push(format!("{inputs}.sha256"));
+                touched.push(sidecar_name(inputs));
             }
         }
         Ok(None) => {}
@@ -410,7 +412,10 @@ fn v2_flow(root: &Path, slug: &str, plan: &mut RepoPlan) {
                 to: new.clone(),
             });
         }
-        for (from, to) in [(old.clone(), new.clone()), (sidecar(&old), sidecar(&new))] {
+        for (from, to) in [
+            (old.clone(), new.clone()),
+            (sidecar_name(&old), sidecar_name(&new)),
+        ] {
             if root.join(&from).is_file() {
                 plan.renames.push(Rename {
                     from,
@@ -422,7 +427,7 @@ fn v2_flow(root: &Path, slug: &str, plan: &mut RepoPlan) {
         review_store(root, &old, plan);
     }
 
-    let tasks = format!("{dir}/tasks.toml");
+    let tasks = format!("{dir}/{}", layout::TASKS_FILE);
     if root.join(&tasks).is_file() {
         tasks_store(root, &tasks, plan);
     }
@@ -438,14 +443,10 @@ fn v2_flow(root: &Path, slug: &str, plan: &mut RepoPlan) {
             }
         }
         Err(error) => plan.blockers.push(Blocker::Unreadable {
-            path: format!("{dir}/plan.toml"),
+            path: format!("{dir}/{}", layout::PLAN_FILE),
             error: format!("{error:#}"),
         }),
     }
-}
-
-fn sidecar(rel: &str) -> String {
-    format!("{rel}.sha256")
 }
 
 /// The rewrite of the review store at `rel`, and its unfinished runs.
@@ -731,7 +732,7 @@ fn integrity(root: &Path, plan: &mut RepoPlan) {
     stores.sort();
     for store in stores {
         let path = root.join(&store);
-        if !path.is_file() || !root.join(sidecar(&store)).is_file() {
+        if !path.is_file() || !root.join(sidecar_name(&store)).is_file() {
             continue;
         }
         if let Err(error) = migrate_support::verify_integrity(&path) {
@@ -741,40 +742,6 @@ fn integrity(root: &Path, plan: &mut RepoPlan) {
             });
         }
     }
-}
-
-/// The paths under `specs` git reports as changed or untracked, sorted.
-fn dirty_paths(root: &Path, specs: &[String]) -> Result<Vec<String>, String> {
-    let output = migrate_support::git_at(root)
-        .args([
-            "-c",
-            "core.quotepath=false",
-            "status",
-            "--porcelain=v1",
-            "-z",
-            "--untracked-files=all",
-            "--",
-        ])
-        .args(specs.iter().map(|spec| format!(":(literal){spec}")))
-        .output()
-        .map_err(|e| format!("cannot run git: {e}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "git status failed: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-    let text = String::from_utf8_lossy(&output.stdout);
-    let mut paths = BTreeSet::new();
-    let mut entries = text.split('\0').filter(|e| !e.is_empty());
-    while let Some(entry) = entries.next() {
-        let (status, path) = entry.split_at(entry.len().min(3));
-        paths.insert(path.to_string());
-        if status.contains(['R', 'C']) {
-            entries.next();
-        }
-    }
-    Ok(paths.into_iter().collect())
 }
 
 /// The TOML at `rel` as a table: `None` when there is no such file.
@@ -1157,6 +1124,69 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_staged_rename_blocks_and_lists_both_its_paths() {
+        let (_tmp, root) = repo(|root| {
+            put(root, ".claude/flows/new/plan.toml", PLAN);
+            put(root, ".claude/flows/new/before.md", "the same text\n");
+        });
+        git(
+            &root,
+            &[
+                "mv",
+                ".claude/flows/new/before.md",
+                ".claude/flows/new/after.md",
+            ],
+        );
+        assert_eq!(
+            classify(&root).blockers,
+            vec![Blocker::Dirty {
+                paths: vec![
+                    ".claude/flows/new/after.md".into(),
+                    ".claude/flows/new/before.md".into(),
+                ]
+            }]
+        );
+    }
+
+    #[test]
+    fn a_failed_status_read_blocks_with_gits_own_error() {
+        let (_tmp, root) = repo(|root| put(root, ".claude/flows/new/plan.toml", PLAN));
+        fs::write(root.join(".git/index"), "not an index").unwrap();
+        let plan = classify(&root);
+        assert!(
+            matches!(
+                &plan.blockers[..],
+                [Blocker::Git { error }] if error.starts_with("git status failed: ")
+                    && error.contains("index")
+            ),
+            "{:?}",
+            plan.blockers
+        );
+    }
+
+    #[test]
+    fn a_touched_path_holding_a_pattern_matches_itself_alone() {
+        let (_tmp, root) = repo(|root| {
+            put(
+                root,
+                ".claude/flows/old/context.toml",
+                "plan_path = \"docs/plans/[ab].md\"\n",
+            );
+            put(root, "docs/plans/[ab].md", "x\n");
+            put(root, "docs/plans/a.md", "x\n");
+        });
+        put(&root, "docs/plans/a.md", "changed\n");
+        assert_eq!(classify(&root).blockers, vec![]);
+        put(&root, "docs/plans/[ab].md", "changed\n");
+        assert_eq!(
+            classify(&root).blockers,
+            vec![Blocker::Dirty {
+                paths: vec!["docs/plans/[ab].md".into()]
+            }]
+        );
+    }
+
     /// A `.claude/<name>` whose sidecar holds another digest is the one thing
     /// that blocks the migration.
     fn assert_a_stale_sidecar_blocks(name: &str) {
@@ -1166,7 +1196,7 @@ mod tests {
             put(root, &store, "schema_version = 1\n");
             put(
                 root,
-                &sidecar(&store),
+                &sidecar_name(&store),
                 &format!("{}  {name}\n", "0".repeat(64)),
             );
         });

@@ -10,7 +10,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::generated::canonical_path;
-use crate::integrity::SIDECAR_SUFFIX;
+use crate::integrity::sidecar_name;
 use crate::io::absolute_anywhere;
 use crate::layout::{DOCS_FLOWS_DIR, FLOWS_DIR, REPO_STORES, REVIEW_STORE_FILE};
 
@@ -143,7 +143,7 @@ impl FlowPaths {
         let mut exempt_stores = Vec::new();
         let review = format!("{store_dir}{REVIEW_STORE_FILE}");
         for store in REPO_STORES.into_iter().map(str::to_string).chain([review]) {
-            exempt_stores.push(format!("{store}{SIDECAR_SUFFIX}"));
+            exempt_stores.push(sidecar_name(&store));
             exempt_stores.push(store);
         }
         FlowPaths {

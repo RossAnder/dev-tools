@@ -32,7 +32,7 @@ use super::store::{self, REVIEW_STEP};
 use super::worktree;
 use crate::cli::{PlanEmitLaneCheckArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::integrity::{SIDECAR_SUFFIX, hex_lower};
+use crate::integrity::{hex_lower, sidecar_name};
 use crate::io::repo_or_cwd_root;
 use crate::layout::{DOCS_FLOWS_DIR, FLOWS_DIR, REVIEW_STORE_FILE};
 use crate::output::print_json_line;
@@ -531,7 +531,7 @@ fn tree_lane(
             .cloned()
             .chain(tasks.finding_links.iter().flat_map(|link| {
                 let store = normal_path(&link.store);
-                [format!("{store}{SIDECAR_SUFFIX}"), store]
+                [sidecar_name(&store), store]
             })),
     );
     let every_row = Claims::new(

@@ -19,7 +19,7 @@ use super::claims;
 use super::schema::PlanStore;
 use super::schema_request::Ruling;
 use crate::generated::canonical_path;
-use crate::integrity::SIDECAR_SUFFIX;
+use crate::integrity::{SIDECAR_SUFFIX, sidecar_name};
 use crate::layout;
 use crate::tasks::schema::{Status, Store, TaskRow, unknown_task};
 
@@ -99,9 +99,7 @@ pub(crate) fn unwritable(root: &Path, path: &str) -> Option<String> {
     if tomlctl_stores().any(|store| claims::owns_folded(store, &key))
         || key.ends_with(SIDECAR_SUFFIX)
         || (!DECLARED_CONFIGS.contains(&key.as_str())
-            && root
-                .join(format!("{}{SIDECAR_SUFFIX}", canonical_path(path)))
-                .exists())
+            && root.join(sidecar_name(&canonical_path(path))).exists())
     {
         return Some(format!("`{path}` is a store only tomlctl writes"));
     }
