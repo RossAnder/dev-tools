@@ -504,25 +504,18 @@ const GREP_VALUED: &[&str] = &[
 /// The recursive searches of a Bash command: an `rg`, a `grep -r` (`-R`,
 /// `--recursive`) or a `find`, after nothing but the wrappers a copy may
 /// follow, one per root it names, or one of `.` when it names none. Each
-/// simple command runs where the `cd <dir>` commands before it left it,
-/// starting at `base`.
+/// is read where [`commands_run`] says it runs.
 fn bash_searches(command: &str, base: &Path) -> Vec<Search> {
-    let mut at = Some(normalise(base));
     let mut out = Vec::new();
-    for words in simple_commands(command) {
+    for Ran {
+        words, base: at, ..
+    } in commands_run(command, base)
+    {
         let words: Vec<String> = words
             .into_iter()
             .filter(|word| word.redirect.is_none())
             .map(|word| word.text)
             .collect();
-        if words.first().map(String::as_str) == Some("cd") {
-            at = match (&at, words.get(1)) {
-                (Some(at), Some(dir)) => resolve(at, dir),
-                (_, None) => home(),
-                (None, Some(_)) => None,
-            };
-            continue;
-        }
         let Some(start) = words.iter().position(|word| !is_lead(word)) else {
             continue;
         };
@@ -701,24 +694,41 @@ fn find_search(args: &[String]) -> Option<Found> {
 /// Each word of `command` matching one of `barred`, once, in order: an
 /// argument, or the file an input redirection reads. A `--name=value` or
 /// `NAME=value` word is matched by its value when the value matches, and
-/// whole otherwise.
+/// whole otherwise. A word that is a script, or holds one, is passed over when
+/// a word of that script matched.
 fn named_paths(command: &str, barred: &[Regex]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    let words = simple_commands(command).into_iter().flatten();
-    for word in words.filter(|word| matches!(word.redirect, None | Some(Redirect::Read))) {
-        let value = word
-            .text
-            .split_once('=')
-            .filter(|(name, _)| name.starts_with('-') || runner::is_assignment(&word.text))
-            .map(|(_, value)| value)
-            .filter(|value| barred.iter().any(|re| re.is_match(value)));
-        let path = match value {
-            Some(value) => value.to_owned(),
-            None if barred.iter().any(|re| re.is_match(&word.text)) => word.text,
-            None => continue,
-        };
-        if !out.contains(&path) {
-            out.push(path);
+    // What the scripts within the simple command being read named.
+    let mut within: Vec<String> = Vec::new();
+    for Ran { words, outer, .. } in commands_run(command, Path::new(".")) {
+        for word in words {
+            if !matches!(word.redirect, None | Some(Redirect::Read)) {
+                continue;
+            }
+            let value = word
+                .text
+                .split_once('=')
+                .filter(|(name, _)| name.starts_with('-') || runner::is_assignment(&word.text))
+                .map(|(_, value)| value)
+                .filter(|value| barred.iter().any(|re| re.is_match(value)));
+            let path = match value {
+                Some(value) => value.to_owned(),
+                None if barred.iter().any(|re| re.is_match(&word.text)) => word.text,
+                None => continue,
+            };
+            let script = path.contains([' ', '\n', '`']) || path.contains("$(");
+            if script && within.iter().any(|named| path.contains(named)) {
+                continue;
+            }
+            if outer.is_some() {
+                within.push(path.clone());
+            }
+            if !out.contains(&path) {
+                out.push(path);
+            }
+        }
+        if outer.is_none() {
+            within.clear();
         }
     }
     out
@@ -803,6 +813,115 @@ fn simple_commands(text: &str) -> Vec<Vec<Word>> {
     out
 }
 
+/// A simple command a Bash command runs.
+struct Ran {
+    words: Vec<Word>,
+    /// The directory it runs in, `None` when that cannot be known.
+    base: Option<PathBuf>,
+    /// For one run by a script within the command, the byte span in the whole
+    /// command of the simple command that holds the script.
+    outer: Option<(usize, usize)>,
+}
+
+/// How many scripts deep a command is read, each within the one before.
+const SCRIPT_DEPTH: usize = 8;
+
+/// Every simple command `command` runs, in order, those of a script it holds
+/// before the command that holds it. A script is what a shell is given with
+/// `-c`, or a command substitution in double quotes or backquotes. Each runs
+/// where the `cd <dir>` commands before it left it, starting at `start`; one
+/// inside a script moves only the rest of that script.
+fn commands_run(command: &str, start: &Path) -> Vec<Ran> {
+    let mut out = Vec::new();
+    read_script(
+        command,
+        Some(normalise(start)),
+        None,
+        SCRIPT_DEPTH,
+        &mut out,
+    );
+    out
+}
+
+fn read_script(
+    script: &str,
+    mut base: Option<PathBuf>,
+    outer: Option<(usize, usize)>,
+    depth: usize,
+    out: &mut Vec<Ran>,
+) {
+    let mut held = Nesting::default()
+        .read(script)
+        .substitutions
+        .into_iter()
+        .peekable();
+    for words in simple_commands(script) {
+        let (Some(first), Some(last)) = (words.first(), words.last()) else {
+            continue;
+        };
+        let span = outer.or(Some((first.start, last.end)));
+        let end = last.end;
+        let run: Vec<&str> = words
+            .iter()
+            .filter(|word| word.redirect.is_none())
+            .map(|word| word.text.as_str())
+            .collect();
+        if depth > 0 {
+            while let Some(at) = held.next_if(|at| at.start < end) {
+                read_script(&script[at], base.clone(), span, depth - 1, out);
+            }
+            if let Some(inner) = shell_script(&run) {
+                let inner = without_heredoc_bodies(inner);
+                read_script(&inner, base.clone(), span, depth - 1, out);
+            }
+        }
+        let moved = (run.first() == Some(&"cd")).then(|| match (&base, run.get(1)) {
+            (Some(base), Some(dir)) => resolve(base, dir),
+            (_, None) => home(),
+            (None, Some(_)) => None,
+        });
+        out.push(Ran {
+            words,
+            base: base.clone(),
+            outer,
+        });
+        if let Some(moved) = moved {
+            base = moved;
+        }
+    }
+}
+
+/// The script the simple command `words` gives a shell with `-c`, the shell
+/// after nothing but the wrappers a copy may follow.
+fn shell_script<'a>(words: &[&'a str]) -> Option<&'a str> {
+    let at = words.iter().position(|word| !is_lead(word))?;
+    if !SHELLS.contains(&runner::tool_name(words[at])) {
+        return None;
+    }
+    let mut given = false;
+    let mut rest = words[at + 1..].iter();
+    while let Some(&word) = rest.next() {
+        if word == "--" {
+            return rest.next().copied().filter(|_| given);
+        }
+        if matches!(word, "--rcfile" | "--init-file") {
+            rest.next();
+        } else if let Some(letters) = word.strip_prefix(['-', '+']) {
+            if letters.starts_with('-') {
+                continue;
+            }
+            given |= word.starts_with('-') && letters.contains('c');
+            // `-o pipefail` and `-O extglob`, alone or at the end of a cluster.
+            if letters.ends_with(['o', 'O']) {
+                rest.next();
+            }
+        } else {
+            return given.then_some(word);
+        }
+    }
+    None
+}
+
 /// Words that run the words after them, so a `cp` or `rsync` after them is
 /// still the command.
 const COPY_WRAPPERS: &[&str] = &[
@@ -838,8 +957,8 @@ const RSYNC_VALUED: &[&str] = &[
 /// `tests/fixtures` directory. A build outside is a `--target-dir` or
 /// `CARGO_TARGET_DIR=` value that, joined to the directory the command runs
 /// in and normalised lexically, lies outside `root`, or that names a variable
-/// other than `PWD`, whose value cannot be known. A `cd <dir>` command
-/// changes the directory the later ones run in, which starts at `root`.
+/// other than `PWD`, whose value cannot be known. The first command starts at
+/// `root`, and each is read where [`commands_run`] says it runs.
 pub(crate) fn tree_copy(command: &str, root: &Path) -> Option<String> {
     tree_copy_from(command, root, root)
 }
@@ -847,27 +966,18 @@ pub(crate) fn tree_copy(command: &str, root: &Path) -> Option<String> {
 /// [`tree_copy`] for a command that starts in `start` rather than at `root`.
 pub(crate) fn tree_copy_from(command: &str, root: &Path, start: &Path) -> Option<String> {
     let root = normalise(root);
-    let mut base = Some(normalise(start));
-    for words in simple_commands(command) {
+    for Ran { words, base, outer } in commands_run(command, start) {
         let words: Vec<Word> = words
             .into_iter()
             .filter(|word| word.redirect.is_none())
             .collect();
-        if words.is_empty() {
+        let (Some(first), Some(last)) = (words.first(), words.last()) else {
             continue;
-        }
-        if words[0].text == "cd" {
-            base = match (&base, words.get(1)) {
-                (Some(base), Some(dir)) => resolve(base, &dir.text),
-                (_, None) => home(),
-                (None, Some(_)) => None,
-            };
-            continue;
-        }
-        let hit = copies_tree(&words, base.as_deref(), &root)
-            || builds_outside(&words, base.as_deref(), &root);
-        if hit {
-            let (start, end) = (words[0].start, words[words.len() - 1].end);
+        };
+        if copies_tree(&words, base.as_deref(), &root)
+            || builds_outside(&words, base.as_deref(), &root)
+        {
+            let (start, end) = outer.unwrap_or((first.start, last.end));
             return Some(window(command, start, end));
         }
     }
@@ -1334,7 +1444,7 @@ fn group_marks(line: &str) -> Vec<bool> {
         .collect()
 }
 
-/// The interpreters whose heredoc body is commands rather than file content.
+/// The interpreters whose heredoc body, or `-c` argument, is commands.
 const SHELLS: &[&str] = &["bash", "sh", "zsh", "dash", "ksh", "pwsh", "powershell"];
 
 /// A redirection with the file or heredoc delimiter it names. A process
@@ -2226,6 +2336,9 @@ mod tests {
             ("x=$(< plant.toml)", "plant.toml"),
             ("cat plant.md>/dev/null", "plant.md"),
             ("wc -l plant.md<in.txt", "plant.md"),
+            ("bash -c 'cat plant.md | wc -l'", "plant.md"),
+            ("echo \"$(cat plant.md)\"", "plant.md"),
+            ("echo \"$(cat <<<x)/plant.md\"", "$(cat <<<x)/plant.md"),
         ] {
             assert_eq!(named_paths(command, &barred), [path], "{command}");
         }
@@ -2322,6 +2435,24 @@ mod tests {
             "CARGO_TARGET_DIR=/tmp/t cargo clippy".to_owned(),
             "export CARGO_TARGET_DIR=\"$TMPDIR/t\"".to_owned(),
             format!("cargo clippy --target-dir {outside}"),
+            // A shell's `-c` script, however the shell is started.
+            "bash -c 'cp -r . /tmp/x'".to_owned(),
+            "bash -lc \"cp -r . /tmp/x\"".to_owned(),
+            "sudo sh -euo pipefail -c 'set -x; cp -r . /tmp/x'".to_owned(),
+            "timeout 60 /bin/bash -O extglob -c -- 'cp -r . /tmp/x' _ a".to_owned(),
+            "bash -c 'cd tomlctl && cp -r . /tmp/x'".to_owned(),
+            "cd tomlctl && bash -c 'cp -r . /tmp/x'".to_owned(),
+            "bash -c 'CARGO_TARGET_DIR=/tmp/t cargo clippy'".to_owned(),
+            "bash -c \"sh -c 'cp -r . /tmp/x'\"".to_owned(),
+            "bash -c 'cat <<E\nx\nE\ncp -r . /tmp/x'".to_owned(),
+            // A substitution in double quotes, or in backquotes.
+            "echo \"$(cp -r . /tmp/x)\"".to_owned(),
+            "x=\"a$(true && cp -r . /tmp/x)b\"".to_owned(),
+            "echo \"${y:-$(cp -r . /tmp/x)}\"".to_owned(),
+            "echo \"$(echo \"$(cp -r . /tmp/x)\")\"".to_owned(),
+            "echo `cp -r . /tmp/x`".to_owned(),
+            "echo \"`true; cp -r . /tmp/x`\"".to_owned(),
+            "bash -c \"echo $(cp -r . /tmp/x)\"".to_owned(),
         ] {
             assert!(tree_copy(&command, root).is_some(), "{command}");
         }
@@ -2338,9 +2469,22 @@ mod tests {
             "rg -n 'cp -r' src",
             "rsync -a \\\n  /data/a /data/b",
             "cp -r /tmp/a /tmp/b 2>/dev/null",
+            "bash -c 'cp -r docs /tmp/docs'",
+            "bash -c 'cat <<E\ncp -r . /tmp/x\nE'",
+            "bash -c 'true' 'cp -r . /tmp/x'",
+            "bash script.sh -c 'cp -r . /tmp/x'",
+            "echo bash -c 'cp -r . /tmp/x'",
+            "git commit -m 'stop `cp -r . /tmp/x`'",
+            "git commit -m \"stop \\`cp -r . /tmp/x\\`\"",
+            "echo '$(cp -r . /tmp/x)' \"\\$(cp -r . /tmp/x)\"",
+            // A script's own `cd` ends with it.
+            "bash -c 'cd tomlctl'; cp -r docs /tmp/docs",
         ] {
             assert_eq!(tree_copy(command, root), None, "{command}");
         }
+        // The row shows the whole simple command that holds the script.
+        let held = "ls && bash -c 'cp -r . /tmp/x' && pwd";
+        assert_eq!(tree_copy(held, root).as_deref(), Some(held));
 
         let dir = tempfile::tempdir().unwrap();
         transcript(

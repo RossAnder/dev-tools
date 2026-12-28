@@ -1373,11 +1373,14 @@ pub(crate) struct Nesting {
 }
 
 /// What a [`Nesting`] found in the text it read: the byte range of each
-/// comment and the offset of each `<<` that starts a heredoc.
+/// comment, the offset of each `<<` that starts a heredoc, and the byte range
+/// of what each command substitution holds that [`lex`] leaves inside a word:
+/// a `$( )` in double quotes, or backquotes. One inside another is not listed.
 #[derive(Default)]
 pub(crate) struct Marks {
     comments: Vec<Range<usize>>,
     pub(crate) heredocs: Vec<usize>,
+    pub(crate) substitutions: Vec<Range<usize>>,
 }
 
 impl Nesting {
@@ -1397,9 +1400,13 @@ impl Nesting {
         // The byte before, a space standing for an escaped one.
         let mut last = b' ';
         let mut at = 0;
+        // The substitution being read: how deep it stands and where its text
+        // starts.
+        let mut substitution: Option<(usize, usize)> = None;
         while let Some(&c) = bytes.get(at) {
             let here = at;
             at += 1;
+            let depth = self.open.len();
             let before = std::mem::replace(&mut last, c);
             let next = bytes.get(at).copied();
             match (self.open.last().map(|open| open.0), c) {
@@ -1453,8 +1460,32 @@ impl Nesting {
                 }
                 _ => self.in_word = true,
             }
+            match substitution {
+                Some((outer, start)) if self.open.len() <= outer => {
+                    marks.substitutions.push(start..here);
+                    substitution = None;
+                }
+                None if self.open.len() > depth && self.in_substitution() => {
+                    substitution = Some((depth, at));
+                }
+                _ => {}
+            }
+        }
+        if let Some((_, start)) = substitution {
+            marks.substitutions.push(start..text.len());
         }
         marks
+    }
+
+    /// Whether the innermost thing open is a command substitution [`lex`]
+    /// leaves inside a word.
+    fn in_substitution(&self) -> bool {
+        let quoted = || self.open.iter().any(|open| open.0 == Inside::Double);
+        match self.open.last() {
+            Some((Inside::Backquotes, _)) => true,
+            Some((Inside::Parens, _)) => quoted(),
+            _ => false,
+        }
     }
 
     fn enter(&mut self, inside: Inside, goes_on: bool) {
@@ -1994,6 +2025,30 @@ Error: expect(received).toBe(expected)\n\n  2 failed\n    \
         ] {
             let recognised = recognise(command, &config).expect("recognised");
             assert_eq!(names_tests(&recognised, false), narrowed, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_substitution_inside_a_word_is_found_whole_and_an_inner_one_is_not_listed() {
+        for (text, held) in [
+            (r#"a "$(b c)" d"#, vec!["b c"]),
+            (r#"a "x$(b "$(c)")y$(d)""#, vec![r#"b "$(c)""#, "d"]),
+            (r#"a "${x:-$(b)}""#, vec!["b"]),
+            (r#"a "$(( 1 + $(b) ))""#, vec!["b"]),
+            ("a `b c` \"`d`\"", vec!["b c", "d"]),
+            (r#"a "$(b (c); d)""#, vec!["b (c); d"]),
+            (r#"a "$(b"#, vec!["b"]),
+            // `lex` splits an unquoted one, and nothing runs in the rest.
+            ("a $(b c) (d)", vec![]),
+            (r#"a '$(b)' "\$(c)" "\`d\`" # "$(e)""#, vec![]),
+        ] {
+            let marks = Nesting::default().read(text);
+            let found: Vec<&str> = marks
+                .substitutions
+                .into_iter()
+                .map(|at| &text[at])
+                .collect();
+            assert_eq!(found, held, "{text}");
         }
     }
 

@@ -177,6 +177,8 @@ mod tests {
             "cargo clippy --target-dir /tmp/t",
             "cd tomlctl && cp -r . /tmp/copy",
             r#"MSG="it's" cp -r . /tmp/copy"#,
+            "bash -c 'cp -r . /tmp/copy'",
+            r#"echo "$(cp -r . /tmp/copy)""#,
         ] {
             let reason = decide(&call(root, "Bash", json!({"command": command})), &[], &[]);
             assert!(
@@ -209,6 +211,15 @@ mod tests {
             ("Bash", json!({"command": "grep -rn plant .claude/"})),
             ("Bash", json!({"command": "rg plant"})),
             ("Bash", json!({"command": r#"A="it's" rg x .claude"#})),
+            ("Bash", json!({"command": "bash -c 'rg plant'"})),
+            (
+                "Bash",
+                json!({"command": "cd captures && bash -c 'cd .. && rg x'"}),
+            ),
+            (
+                "Bash",
+                json!({"command": r#"echo "$(grep -r plant .claude)""#}),
+            ),
             ("Bash", json!({"command": "find . -name '*.toml'"})),
             ("Bash", json!({"command": "cat .claude/flows/f/tasks.toml"})),
         ] {
@@ -236,6 +247,11 @@ mod tests {
                 json!({"command": "grep -n x .claude/settings.json"}),
             ),
             ("Bash", json!({"command": "find captures -name '*.png'"})),
+            ("Bash", json!({"command": "bash -c 'cd captures && rg x'"})),
+            (
+                "Bash",
+                json!({"command": r#"echo "$(rg -c x tomlctl/src)""#}),
+            ),
             ("Bash", json!({"command": "cargo clippy --workspace"})),
             ("Bash", json!({"command": "cp tomlctl/Cargo.toml /tmp/x"})),
             ("Write", json!({"file_path": ".claude/flows/f/note.md"})),

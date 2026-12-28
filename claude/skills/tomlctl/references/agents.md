@@ -171,7 +171,11 @@ a check in code rather than a regex, since each needs the repository root. The c
 simple commands at an unquoted newline, `;`, `&`, `|`, `(` or `)`, with quotes removed, a
 backslash-newline joining its lines, and each redirection's target left out; a word of digits glued
 to `<` or `>` is the descriptor it redirects and is left out too, while any other word glued to one
-(`f` in `cat f>out`) is kept, and the row's `command` is windowed around the simple command that matched:
+(`f` in `cat f>out`) is kept, and the row's `command` is windowed around the simple command that matched.
+A script a command holds is split and judged the same way, up to eight deep: the one a shell is given
+with `-c` (`bash -lc '…'`, after the same wrappers as a copy below), and what a `$( )` in double quotes
+or a pair of backquotes runs. It starts in the directory of the simple command that holds it, its own
+`cd` ends with it, and a row for it is windowed around that simple command:
 
 - **A copy of the tree.** A recursive `cp` (`-r`, `-R`, `-a`, `--recursive` or `--archive`), or any
   `rsync`, after nothing but `sudo`, `doas`, `time`, `nice`, `nohup`, `env`, `command`, `exec`,
@@ -196,6 +200,7 @@ distinct word matching one, read from the command less its file-content heredoc 
 above, except that the file an input redirection reads is a word too: the target of `<` or `<>`,
 as in `jq . < f` or `x=$(< f)`, but not a heredoc's `<<` delimiter, a `<<<` here-string, a `<&`
 descriptor or an output target. A `--name=value` or `NAME=value` word gives its value as `path` when the value matches. A
+path named in a script the command holds is reported once, as the script names it. A
 command's `{agent, command}` row, when it has one, comes before its `path` rows. Other tools are
 not read, and a call replayed on a later line with the same `id` and input is read once.
 
