@@ -1,6 +1,6 @@
 # Questions from a running worker
 
-How you relay a worker's question to the user while its milestone's Workflow runs: the `QUESTION <input id>` message, putting the question to the user, relaying the pick, binding it to the task as a decision, releasing a question you stop asking, and what happens to a question whose worker stopped waiting. The launch is [run-milestone.md](run-milestone.md); the drain is [drain.md](drain.md).
+How you relay a worker's question to the user while its milestone's Workflow runs: the `QUESTION <input id>` message, putting the question to the user, relaying the pick, binding it as a decision to the tasks it bears on, releasing a question you stop asking, and what happens to a question whose worker stopped waiting. The launch is [run-milestone.md](run-milestone.md); the drain is [drain.md](drain.md).
 
 How to ask the user anything and how to report to them is the `dialogue` skill's, which the carrier loads in pre-flight: picker or chat, the platform limits, never answering for the user, and ruling pending requests before a picker. Its rule 7, the worker relay, is the one exception to its picker rules, and this file applies it; nothing here restates the generic rule.
 
@@ -72,15 +72,23 @@ tomlctl inputs answer <qid> --pick <option>
 
 Pass one `--pick` per option chosen. When the user typed under Other, or answered a chat question with something that is not one of its options byte for byte, pass that text as `--text '<their text>'` with no `--pick`, or stage it as the drain stages any agent or user words that hold a quote or `$`. The write closes the question as `handled` by `user`, which is what the waiting worker sees.
 
-Then bind the answer to the task as a user-stated decision, so the worker view prints it under the decisions binding the task whenever the task runs or is dispatched again. Stage `<scratch>/implement-<id>-question-<qid>.toml`:
+Then bind the answer as a user-stated decision to each task it bears on, so the worker view prints it under the decisions binding that task whenever it runs or is dispatched again. Those are the asker, `<n>`, always, and each other unfinished row, in this milestone or a later one, a deferred milestone's rows included, whose work the answer settles too. Find the others by their titles and outcomes, and do not ask the user which they are:
+
+```bash
+tomlctl tasks list --slug <slug> --where-not status=done --with summary,spec --select id,milestone,title,spec.outcome --lines
+```
+
+A row already running has read its view: when the answer changes what it should do, say in the milestone report that it was not told.
+
+Stage `<scratch>/implement-<id>-question-<qid>.toml`:
 
 ```toml
 [[record]]
-decision = "<the user's pick, phrased as an instruction for this task>"
+decision = "<the user's pick, phrased as an instruction that holds for every bound task>"
 why = "the user answered question <qid> while task <n> ran"
 provenance = "user-stated"
 door = "two-way"
-binds = ["<n>"]
+binds = ["<n>", "<other task id>"]
 evidence = "inputs <qid>: <the prompt>; answered by <answer-id>"
 surfaced = true
 
@@ -93,10 +101,10 @@ because = "the user picked <pick>"
 tomlctl plan decide --slug <slug> --ndjson <scratch>/implement-<id>-question-<qid>.toml --new
 ```
 
-- `decision` carries the pick, or the user's text, without changing its meaning; the prompt and both input ids go in `evidence`, so the decision traces back to the record.
+- `decision` carries the pick, or the user's text, without changing its meaning, and names no single task; the prompt and both input ids go in `evidence`, so the decision traces back to the record.
 - `door` is `one-way` when the prompt says the choice is costly to reverse, otherwise `two-way`.
 - One `[[record.rejected]]` per option not picked; none for a free-text answer.
-- `binds` is the task id alone, a string of digits, which the view reads as a task and never as a path.
+- `binds` holds the asker's id and the id of each other task the answer bears on, each a string of digits, which the view reads as a task and never as a path.
 
 Then end the turn. The worker resumes on the question's status by itself, and the run's notification brings the drain.
 

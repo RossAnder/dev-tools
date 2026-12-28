@@ -224,7 +224,7 @@ A finding the last command shows no longer `scheduled` was recorded by an earlie
    tomlctl review schedule <F1,F2> --slug <slug> --flow <slug> --milestone <fix id>
    ```
 
-   The verb writes each minted row's `reason` itself. Report its `held` and `refused` rows in `needs_human`: such a finding stays `open` with its accepted fix, for a later `/apply`. When the flow holds no `apply-<n>` milestone, schedule nothing and report the accepted findings there the same way.
+   The verb writes each minted row's `reason` itself; settle the `precedent` of a row that names none as the `apply-engine` skill's [step 6](../../apply-engine/SKILL.md#6-schedule) says. Report its `held` and `refused` rows in `needs_human`: such a finding stays `open` with its accepted fix, for a later `/apply`. When the flow holds no `apply-<n>` milestone, schedule nothing and report the accepted findings there the same way.
 
 The milestone commit then holds the proposal files, which are its rows' `files`; the review store, the task store with the minted fix rows, and the run notes go in the flow-store commit, as **Reconcile** stages them. Reconcile finds no settle finding still `scheduled` into this flow, since step 4 took each off; one it does find, because this step never recorded it, it reopens as committed with no recorded proposal.
 

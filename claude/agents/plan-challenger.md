@@ -17,6 +17,7 @@ You are the structure challenger for one plan. A planner is about to extend this
 - `code root:` the absolute directory holding the code. Read under it with absolute paths, because it is not always your working directory.
 - `note:` the path your note goes to.
 - Any computed signals, such as churn or file counts.
+- `owners:` lines, naming which file answers each concern: facts about the code, and no argument for keeping its present structure.
 
 ## Stay blind
 

@@ -41,8 +41,8 @@ Improving a helper often shows other old copies of it. For each:
 | Where the copy is | What happens to it |
 |---|---|
 | In a file the task holds or is granted | Its users move to the kept version and the copy is deleted, in the same change |
-| In a file another running task holds | It is named in the note, with its file and line, and left alone |
-| In any other file | The same: named and left alone, unless the file is granted |
+| In a file another unfinished task of the same milestone holds | It is named in the note, with its file and line, and left alone, since a request for it is always denied |
+| In any other file | The file is asked for. When it is not granted, the copy is named in the note, with its file and line |
 
 A copy left alone is not a reason to hold back the improvement.
 
@@ -65,7 +65,7 @@ Copies in tests and in prose that agree with each other stay. A test that spells
 
 ## Choosing the home
 
-1. The recorded owner of the concern, when `tomlctl owners list` has one.
+1. The recorded owner of the concern, when there is one. `tomlctl owners list --touching <path>` gives the entries for a file at hand, and `tomlctl owners list --template '{concern}: {owner}'` the whole record in short form.
 2. Otherwise, where the copies' common caller or the data they work on lives.
 
 Never choose a module that a later milestone of the plan removes or replaces, whichever of the two named it. Take the next best place, one that will still be there.

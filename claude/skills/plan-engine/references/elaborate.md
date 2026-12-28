@@ -136,7 +136,21 @@ tomlctl plan view --slug <slug> --for worker --task <task>
 
 Then read what the upstream milestones actually built, from the code at HEAD, not from their rows' `outcome`: each row's `commit` names the commit that landed it, and `git show --stat <sha>` the files it touched. A deferred milestone was deferred because its detail depended on this, so a row whose estimated `files` or `outcome` the built code no longer fits is revised in section 3, and an `outcome` that no longer holds goes to the user.
 
-**Read what was changed by hand.** Commits no row owns, such as fixes the user made between milestones, can make a decision or a brief line stale without any row noticing. List them against the decisions ([`plan drift`](../../tomlctl/references/plan-engine.md#plan-drift)):
+**Read what the runs recorded**, once per planning session and for all its milestones together. In order: departures from the plan, decisions, requests with their rulings (the denied ones above all), attempts that stopped, and what was built for others in the milestones this work stands on:
+
+```bash
+tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where-has deviations --select task,deviations.*.what --lines
+tomlctl items list .claude/flows/<slug>/plan.toml --array decision --select id,decision,provenance --lines
+tomlctl items list .claude/flows/<slug>/plan.toml --array request --select id,milestone,task,paths.*.path,paths.*.ruling,changes.*.what,changes.*.ruling,writes.*.path,writes.*.ruling --lines
+tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where-in status=parked,failed --select task,milestone,status,summary --lines
+tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where-in milestone=<ids> --where-has provides --select task,provides.*.symbol,provides.*.path --lines
+```
+
+Open a task's note, or a `why`, only for a line that bears on this work. The worker view shows what was built only for tasks a row already needs, so the last read is what a new row's `needs` and `precedent` come from.
+
+**Look up the backlog on this ground**, by [in-a-flow.md, section 1](../../backlog-capture/references/in-a-flow.md#1-look-up-what-is-already-known), over the `files` of the milestone's rows and the paths its goal names. Give each item one of the three outcomes of [open-and-challenge.md, section 1](open-and-challenge.md#1-open), "The backlog on this ground", with two differences: the picks are asked in section 2's first round, within its budget, and a picked item goes into the `closes` of the row that does the work (section 3), never into the brief, since a changed brief needs an amend.
+
+**Read what was changed by hand.** [`plan drift`](../../tomlctl/references/plan-engine.md#plan-drift) adds only what the run record cannot show, commits no row owns, against the decisions they touch:
 
 ```bash
 tomlctl plan drift --slug <slug>
@@ -146,7 +160,7 @@ For each `affected_decisions` entry, read the decision (`tomlctl plan view --slu
 
 ## 2. Surface and decide
 
-Put each assumption the elaboration rests on through the three tests of [open-and-challenge.md, section 5](open-and-challenge.md#5-surface). The budget is four questions in the first round, asked in one `AskUserQuestion` call of up to four; when more survive, ask the four whose `if_false` changes the most for the user. A question an answer opens is asked in a further call outside the budget, and rounds go on until no answer opens a new one, never answered by assumption. Each is recorded first as a decision with `surfaced = true` and a `class`, and its answer recorded after. When nothing survives, record nothing.
+Put each assumption the elaboration rests on through the three tests of [open-and-challenge.md, section 5](open-and-challenge.md#5-surface). The budget is four questions in the first round, section 1's backlog picks included, asked in one `AskUserQuestion` call of up to four; when more survive, ask the four whose `if_false` changes the most for the user. A question an answer opens is asked in a further call outside the budget, and rounds go on until no answer opens a new one, never answered by assumption. Each is recorded first as a decision with `surfaced = true` and a `class`, and its answer recorded after. When nothing survives, record nothing.
 
 **Stale decisions.** Each decision section 1 found stale is an item of this round, outside the four-question budget, put to the user with the commits that made it stale and the brief lines naming the same choice, and the amended text first. On a yes, amend it inside this elaboration rather than leaving it for a second cycle: re-issue the decision through `plan decide` with its new text, `surfaced = true` and the user's provenance, and correct each brief line in `docs/flows/<slug>/brief.md` with the Edit tool. The user's yes is the agreement to the change of intent that [approve.md](approve.md)'s "Amend" asks for, so section 6 stamps `plan approve --amend` with this elaboration's commit and shows no second gate. A no keeps the decision's text, and its reason is recorded on it with `plan decide`: the picked option's label, or its description where the label is too short to hold it, unless the user's note on the selection overrides it, by the `dialogue` skill. The reason is never asked for separately.
 
@@ -185,7 +199,7 @@ Write `docs/flows/<slug>/design/<name>.md` only where a row needs prose no recor
 
 ## 3. Revise the rows
 
-The store has had rows, so this is a revision: never predict an id, change existing rows with `tasks update --ndjson`, and add new rows with `tasks add-many`. Every row needs a non-blank `reason`, because an approved store is audited and refuses a plan-field change without one. The spec's keys and rules are [write-and-prove.md, section 3](write-and-prove.md#3-write), "The spec rules"; elaboration adds what deferral left out, an `accept` entry's `check`, the `premises` and the `precedent`, and tightens `files` against the code section 1 read. The rows of a milestone with surfaces follow [ui-directions.md, section 13](ui-directions.md#13-the-rows).
+The store has had rows, so this is a revision: never predict an id, change existing rows with `tasks update --ndjson`, and add new rows with `tasks add-many`. Every row needs a non-blank `reason`, because an approved store is audited and refuses a plan-field change without one. The spec's keys and rules are [write-and-prove.md, section 3](write-and-prove.md#3-write), "The spec rules"; elaboration adds what deferral left out, an `accept` entry's `check`, the `premises` and the `precedent`, and tightens `files` against the code section 1 read. Before you name a precedent, read the [owner record](write-and-prove.md#1-design). The rows of a milestone with surfaces follow [ui-directions.md, section 13](ui-directions.md#13-the-rows).
 
 **New rows** go in with `milestone = "<id>"` and `needs` only on ids that already exist, in this milestone or in a milestone stored before it in `[[milestones]]`:
 
@@ -367,6 +381,8 @@ tomlctl plan run finish --slug <slug> --step elaborate:<id> --outcome ok
 ```
 
 Commit once, stating the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the message, and using the message it gives, staging each path by name, never the whole flow directory: `.claude/flows/<slug>/plan.toml`, `.claude/flows/<slug>/tasks.toml`, both `.sha256` sidecars, `docs/flows/<slug>/brief.md` when this elaboration changed it, every file this elaboration wrote under `docs/flows/<slug>/design/`, the `<name>.md` files and the PNG or text-grid pictures beside them included, and `docs/flows/<slug>/notes/cold-read-<id>.md`, plus, for a milestone with surfaces, the critic's notes at `docs/flows/<slug>/notes/run/ui-<id>-<surface>-directions-<reading>.md` and the files a design session wrote for this elaboration, `.claude/design.toml` among them, plus `.claude/backlog.toml` and its sidecar when this elaboration wrote them.
+
+Before any commit by this list, run the scan of [approve.md, step 2](approve.md#2-scan-for-secrets) over exactly these paths. Bring any hit to the user, and commit only once they have settled it.
 
 ```bash
 git add -- <each-path>

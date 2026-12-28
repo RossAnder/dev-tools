@@ -106,6 +106,7 @@ reason = "gate <id> round 1: plan::view::tests::digest_counts_parked fails, expe
 [record.spec]
 outcome = "The digest counts parked tasks under counts.tasks"
 constraints = ["Change no other digest key"]
+precedent = ["extend tomlctl/src/plan/view.rs"]
 executor = "lite"
 
 [[record.spec.accept]]
@@ -127,7 +128,7 @@ A `means` entry is a table with `text`, a `binding` of `required` or `suggested`
 tomlctl tasks add-many --slug <slug> --ndjson <scratch>/implement-<id>-<round>-add.toml
 ```
 
-Every minted row carries a `spec` with an `outcome`, at least one `accept` entry with a `check` and a `kind`, and an `executor` of `lite` or `deep`. A row without a spec is a `plan/task-no-spec` error and gives the Workflow no executor. `milestone` names this milestone, so its rows are part of this gate and this commit. The worker's `plan task-check` call runs each accept entry its task owns as worker and, under the build lock, each test check the gate list turns into a proof or keeps as a command, and the gate runs or proves every gate-owned check again. An entry with `run_by = "worker"` is a fix row's reproducer ([gate-fix.md](gate-fix.md)), run by the fix worker's `plan task-check` calls even when it builds, and `plan emit launch-args` marks its task `builds`, whose cap is in [run-milestone.md](run-milestone.md), "Write the args file".
+Every minted row carries a `spec` with an `outcome`, a `precedent`, at least one `accept` entry with a `check` and a `kind`, and an `executor` of `lite` or `deep`. `precedent` names the code the row builds on, or `none found: ` and the search that was run, by the rule of [write-and-prove.md](../../plan-engine/references/write-and-prove.md#3-write), section 3. A row without a spec is a `plan/task-no-spec` error and gives the Workflow no executor. `milestone` names this milestone, so its rows are part of this gate and this commit. The worker's `plan task-check` call runs each accept entry its task owns as worker and, under the build lock, each test check the gate list turns into a proof or keeps as a command, and the gate runs or proves every gate-owned check again. An entry with `run_by = "worker"` is a fix row's reproducer ([gate-fix.md](gate-fix.md)), run by the fix worker's `plan task-check` calls even when it builds, and `plan emit launch-args` marks its task `builds`, whose cap is in [run-milestone.md](run-milestone.md), "Write the args file".
 
 **`needs` follows the files.** A minted row needs the latest row already holding each of its files, counting only holders in this milestone or already `done`: needing a row of a later milestone would hold this milestone behind it. List the holders of each path and put the highest such id in `needs`:
 

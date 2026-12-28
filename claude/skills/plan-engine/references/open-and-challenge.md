@@ -224,8 +224,16 @@ tomlctl plan run start --slug <slug> --step challenge --session "$CLAUDE_CODE_SE
 ```
 
 ```
-Agent({subagent_type: "plan-challenger", description: "structure challenge", prompt: "intent: <Intent, from the brief>\nfuture state: <Success criteria, from the brief>\ncode root: <absolute repo root>\nnote: docs/flows/<slug>/notes/structure-challenge.md"})
+Agent({subagent_type: "plan-challenger", description: "structure challenge", prompt: "intent: <Intent, from the brief>\nfuture state: <Success criteria, from the brief>\ncode root: <absolute repo root>\nnote: docs/flows/<slug>/notes/structure-challenge.md\nowners:\n<owner record lines>"})
 ```
+
+The `owners:` line is a computed signal, followed by the output of this command:
+
+```bash
+tomlctl owners list --template '{concern}: {owner}'
+```
+
+Pass the owner record in no other form: its `source` names flows and tasks, which the challenger must not see.
 
 Distil `intent:` and `future state:` from the brief only. Nothing from the notes, your design or the discussion's proposed solution goes in, because the draft is worth having only if it was made without them. Computed signals, such as the most-changed files under the scope from `git log`, may follow as extra lines.
 

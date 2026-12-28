@@ -56,7 +56,7 @@ Which regression risk does this change carry that no test would catch, and which
 
 ## Edit forms
 
-- `add` — the missing test. `file` and `line` anchor the code under test; `target_file` names the test file, new or existing; `edit` names the input, the action and the exact assertion that would fail on a regression. `old` is the adjacent anchor text in an existing test file, omitted for a new one.
+- `add` — the missing test. `file` and `line` anchor the code under test; `target_file` names the test file, new or existing; `edit` names the input, the action and the exact assertion that would fail on a regression. Name the existing test or table the case goes into, the one that already covers the subject; when you propose a new test, say why none fits, such as a regression a present test cannot hold. `old` is the adjacent anchor text in an existing test file, omitted for a new one.
 - `change` — strengthen a weak assertion. `old` is the exact assertion text; `edit` gives the assertion that binds the changed behaviour.
 - Plan family: `change` on the task record, with `target`, `expect` and `new`, adding the test file to the task's Files line and the failing-then-passing check to its Acceptance.
 

@@ -205,6 +205,20 @@ Pass `--all` in place of the ids when the arguments did. The verb mints the task
 
 **Project constraints.** A minted fix task's constraints come from its finding alone, so a rule the project sets for the files it edits, such as a test budget, a size cap or a banned pattern, reaches no fix worker and an overrun shows only at the gate. Before the real call, run the same `review schedule` command with `--dry-run` and read each proposed task's `files`. Read what the project's `CLAUDE.md` or `AGENTS.md`, each `.claude/rules/*.md` whose `paths` match those files, and its decision records state for them. For each rule that applies, pass `--constraint '<glob>=<rule (source)>'` on the real call, repeating the flag per rule: the verb appends the rule after the constraints it builds, to each minted row with a `files` entry the glob matches, and leaves linked rows untouched. Name the file that states each rule in the rule's `(source)`, add none from memory, and pass no `--constraint` when no rule applies. No second write or script follows the call.
 
+**Precedent.** A minted fix row names the code it builds on only when its finding does. After the real call, and before the launch, list the rows that name none, once for each milestone the call scheduled into:
+
+```bash
+tomlctl plan check --slug <flow> --milestone <id> --rows findings --where class=plan/spec-no-precedent --lines
+```
+
+Settle each with `tasks update`, from the code its finding cites. What a `precedent` entry may say, and how to settle a `plan/precedent-no-use` or `plan/extend-outside-files` warning that an entry raises, is in the `plan-engine` skill's [prove.md, section 4a](../plan-engine/references/prove.md#4a-check-the-store). Stage one record a row, its `id`, a `reason` by rule 3 and `precedent` under `[record.spec]`, with the Write tool as `<scratch>/apply-precedent.toml`:
+
+```bash
+tomlctl tasks update --slug <flow> --ndjson <scratch>/apply-precedent.toml
+```
+
+A settle row carries its own entry and gives no warning.
+
 When `scheduled` and `settle` are both empty, the milestones stay with no rows: report that, say a rerun with another selection reuses it, and stop. The execution engine passes over a milestone with no rows.
 
 ### 7. Commit the new flow
