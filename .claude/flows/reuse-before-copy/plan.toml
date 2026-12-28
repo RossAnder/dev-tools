@@ -9,7 +9,7 @@ scope = []
 C = 5
 D = 30
 H = 2
-Q = 14
+Q = 15
 
 [[decision]]
 id = "D1"
@@ -1520,6 +1520,60 @@ started = 2026-12-28T11:28:05Z
 finished = 2026-12-28T11:28:41Z
 skip_reason = ""
 outcome = "ok"
+
+[[run]]
+step = "implement:cleanup-2"
+workflow = "implement-milestone"
+args_hash = "1011fbf95c97683317e8cc72b7c9a98b4667e9d469d25cd0b12ed45837d66cef"
+run_id = "wf_0d8543b3-0e4"
+session = "5975e1d4-623f-4071-adfc-691edde0fab9"
+started = 2026-12-28T11:39:22Z
+finished = 2026-12-28T11:42:20Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    145,
+    146,
+    147,
+    148,
+]
+digest_at = 2026-12-28T11:39:07Z
+
+[run.store_digest]
+changes = "04aad55d6e79470d"
+milestones = "af14f3eaab6c0456"
+rest = "4ad498df7ff41f2e"
+rows = "99d52d44a39a7b39"
+specs = "bca6274629b28c98"
+
+[[run]]
+step = "duplicates:cleanup-2"
+run_id = ""
+session = "5975e1d4-623f-4071-adfc-691edde0fab9"
+started = 2026-12-28T11:42:40Z
+finished = 2026-12-28T11:46:50Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:cleanup-2"
+workflow = "implement-milestone"
+args_hash = "c919069814f59288641c6b198347abe596461d4086e9d64a108677048cfd0766"
+run_id = "wf_3b7fab61-3e9"
+session = "5975e1d4-623f-4071-adfc-691edde0fab9"
+started = 2026-12-28T11:46:58Z
+finished = 2026-12-28T11:50:03Z
+skip_reason = ""
+outcome = "ok"
+tasks = [149]
+digest_at = 2026-12-28T11:46:51Z
+
+[run.store_digest]
+changes = "68e64cceb723013e"
+milestones = "af14f3eaab6c0456"
+rest = "d23b6fc04a2c3969"
+rows = "ea940db754966c99"
+specs = "3eb5145874dd3da3"
 
 [[handover]]
 id = "H1"
@@ -11453,6 +11507,343 @@ changed = "three reads in place of two; instances now come from the second"
 [[attempt.reuse]]
 need = "the sites each duplication finding names"
 found = "claude/skills/implement-engine/references/area-cleanup.md section 3"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 145
+run_id = "wf_0d8543b3-0e4"
+milestone = "cleanup-2"
+status = "done"
+summary = "the migration finds uncommitted paths through `migrate_support::uncommitted_paths` and takes its plan and task store names from `layout`"
+block = "present"
+files_touched = [
+    "tomlctl/src/migrate_support.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/worktree.rs",
+    "xtask/src/migrate/apply.rs",
+    "xtask/src/migrate/classify.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/migrate_support.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/worktree.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate/apply.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate/classify.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nE 'porcelain|fn dirty_paths' xtask/src/migrate/classify.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE '(\}/|")(plan|tasks)\.toml' xtask/src/migrate/apply.rs xtask/src/migrate/classify.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path xtask/Cargo.toml -E 'test(/^migrate::/)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "migrate_support::uncommitted_paths"
+path = "tomlctl/src/migrate_support.rs"
+use = "the changed and untracked paths of a repository under some pathspecs, sorted, for code outside the crate"
+changed = "it replaces the git_at re-export; the migration now lists a staged rename by both its old and its new path, and git failing to start reads `git status: <error>` where it read `cannot run git: <error>`"
+
+[[attempt.provides]]
+symbol = "plan::worktree::git_status, parse_status"
+path = "tomlctl/src/plan/worktree.rs"
+use = "the one read of git status and its set of paths, now visible to the whole crate"
+changed = ""
+
+[[attempt.reuse]]
+need = "read which paths git reports as changed"
+found = "tomlctl/src/plan/worktree.rs git_status and parse_status"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "the names of the plan and task stores"
+found = "tomlctl/src/layout.rs PLAN_FILE and TASKS_FILE"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 146
+run_id = "wf_0d8543b3-0e4"
+milestone = "cleanup-2"
+status = "done"
+summary = "`json set`, `json unset` and both rehearsals get their starting document from one helper"
+block = "present"
+files_touched = ["tomlctl/src/json.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/json.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """test "$(grep -c 'verify_before_write(' tomlctl/src/json.rs)" = 1"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^json::/)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "json::verify_and_read_json_or_empty"
+path = "tomlctl/src/json.rs"
+use = "the document a JSON write starts from: sidecar check, then read, a missing file as an empty object unless --no-create"
+changed = ""
+
+[[attempt.reuse]]
+need = "check the sidecar and read the JSON document a write starts from"
+found = "tomlctl/src/json.rs read_json_or_empty"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 147
+run_id = "wf_0d8543b3-0e4"
+milestone = "cleanup-2"
+status = "done"
+summary = "a gate holds its `paths` as a `PathGlobs`, and gates_config.rs builds no glob set over paths"
+block = "present"
+files_touched = [
+    "tomlctl/src/gates_config.rs",
+    "tomlctl/src/generated.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/gates_config.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/generated.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE 'GlobSet|path_glob\(' tomlctl/src/gates_config.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- gates_config:: generated::"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "generated::PathGlobs"
+path = "tomlctl/src/generated.rs"
+use = "a config's path globs: `touches` for a row's entry, `is_match` for a known file's canonical path, `is_empty`"
+changed = "derives Debug; nothing else"
+
+[[attempt.provides]]
+symbol = "gates_config::Gate::covers"
+path = "tomlctl/src/gates_config.rs"
+use = "whether a gate's `files` and `fix` forms apply to a path"
+changed = ""
+
+[[attempt.reuse]]
+need = "compile a gate's `paths` globs and match a canonical path against them"
+found = "tomlctl/src/generated.rs PathGlobs"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 148
+run_id = "wf_0d8543b3-0e4"
+milestone = "cleanup-2"
+status = "done"
+summary = "the seeded-store list and version choice take the backlog's file name from layout.rs"
+block = "present"
+files_touched = ["tomlctl/src/io.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/io.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/layout.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE '^    "backlog\.toml",|== "backlog\.toml"' tomlctl/src/io.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- io:: layout::"
+result = "pass"
+
+[[attempt.reuse]]
+need = "the backlog's file name"
+found = "tomlctl/src/layout.rs store_name and BACKLOG_STORE"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 149
+run_id = "wf_3b7fab61-3e9"
+milestone = "cleanup-2"
+status = "done"
+summary = "`git_status` takes its paths as names, and every sidecar name the migration builds comes from `integrity::sidecar_name`"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/worktree.rs",
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/src/plan/claims.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/integrity.rs",
+    "tomlctl/src/migrate_support.rs",
+    "xtask/src/migrate/classify.rs",
+    "xtask/src/migrate/apply.rs",
+    "xtask/src/migrate_transcripts.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/integrity.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/migrate_support.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/claims.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/commit_paths.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/holders.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/lane.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/worktree.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate/apply.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate/classify.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate_transcripts.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nF ':(literal)' tomlctl/src/plan/commit_paths.rs tomlctl/src/migrate_support.rs xtask/src/migrate/classify.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE '\}\.sha256' xtask/src/migrate/apply.rs xtask/src/migrate/classify.rs xtask/src/migrate_transcripts.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path xtask/Cargo.toml -E 'test(/migrate/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::commit_paths:: plan::worktree:: integrity::"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "integrity::sidecar_name"
+path = "tomlctl/src/integrity.rs"
+use = "the sidecar's name for a file name or repo-relative path held as text; code outside the crate calls it as migrate_support::sidecar_name"
+changed = ""
+
+[[attempt.provides]]
+symbol = "plan::worktree::git_status"
+path = "tomlctl/src/plan/worktree.rs"
+use = "the one read of git status, narrowed to paths when any are given"
+changed = "a path is a name and never a pattern, so a caller passes it plain; one opening with `:(literal)` would now match nothing"
+
+[[attempt.provides]]
+symbol = "migrate_support::uncommitted_paths"
+path = "tomlctl/src/migrate_support.rs"
+use = "the changed and untracked paths of a repository at or under some paths, for code outside the crate"
+changed = "a path is a name and never a pattern, so a caller passes it plain"
+
+[[attempt.reuse]]
+need = "read git status with its paths taken literally"
+found = "tomlctl/src/plan/worktree.rs git_status"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "a sidecar's name from text"
+found = "tomlctl/src/integrity.rs SIDECAR_SUFFIX and sidecar_path"
 did = "extended"
 why = ""
 
@@ -22233,6 +22624,213 @@ failed_ids = []
 log = ""
 tier = "suite"
 
+[[gate_round]]
+milestone = "cleanup-2"
+round = 0
+seq = 1
+at = 2026-12-28T11:56:59Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/migrate_support.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/worktree.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate/apply.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < xtask/src/migrate/classify.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -nE 'porcelain|fn dirty_paths' xtask/src/migrate/classify.rs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''! grep -nE '(\}/|")(plan|tasks)\.toml' xtask/src/migrate/apply.rs xtask/src/migrate/classify.rs'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path xtask/Cargo.toml -E 'test(/^migrate::/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.053s] 46 tests run: 46 passed, 26 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-xtask"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo doc --manifest-path tomlctl/Cargo.toml --lib --no-deps --document-private-items"
+outcome = "pass"
+exit = 0
+duration_s = 3
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 11
+summary = "Summary [  11.172s] 4281 tests run: 4281 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 23
+summary = "Summary [   0.864s] 808 tests run: 808 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.069s] 72 tests run: 72 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 336
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[report]]
 at = 2026-12-28T00:35:55Z
 milestone = "B"
@@ -22650,6 +23248,37 @@ evidence = "tomlctl/src/review/fields.rs:511"
 ruling = "granted"
 by = "orchestrator"
 reason = "run here: with the status filter the implementer form prints no finding at all, and without it prints all 291 with their sites; the first command gives the statuses by id, so the outcome holds"
+
+[[request]]
+id = "Q15"
+run_id = "wf_3b7fab61-3e9"
+milestone = "cleanup-2"
+task = 149
+at = 2026-12-28T11:47:26Z
+status = "ruled"
+ruled_at = 2026-12-28T11:47:44Z
+applied = true
+
+[[request.paths]]
+path = "tomlctl/src/plan/claims.rs"
+why = """FlowPaths::new builds a sidecar's name with format!("{store}{SIDECAR_SUFFIX}"); integrity::sidecar_name, new in this task, replaces it"""
+ruling = "granted"
+by = "orchestrator"
+reason = "an old copy of the sidecar name that the kept version in integrity.rs replaces, one line; the name does not change and no unfinished row holds the file"
+
+[[request.paths]]
+path = "tomlctl/src/plan/lane.rs"
+why = """the tree lane builds a finding link's sidecar name with format!("{store}{SIDECAR_SUFFIX}"); integrity::sidecar_name replaces it"""
+ruling = "granted"
+by = "orchestrator"
+reason = "an old copy of the sidecar name that the kept version in integrity.rs replaces, one line; the name does not change and no unfinished row holds the file"
+
+[[request.paths]]
+path = "tomlctl/src/plan/holders.rs"
+why = 'the `.claude/` write refusal builds a sidecar name with format!("{}{SIDECAR_SUFFIX}"); integrity::sidecar_name replaces it'
+ruling = "granted"
+by = "orchestrator"
+reason = "an old copy of the sidecar name that the kept version in integrity.rs replaces, one line; the name does not change and no unfinished row holds the file"
 
 [[duplicates]]
 milestone = "apply-1"
@@ -23299,3 +23928,264 @@ outcome = "dropped"
 tasks = []
 item = ""
 why = "the new tests spell out their own setup as the file's other tests do"
+
+[[duplicates]]
+milestone = "cleanup-2"
+source = "check"
+folder = ""
+note = "docs/flows/reuse-before-copy/notes/run/duplicates-cleanup-2.md"
+at = 2026-12-28T11:46:50Z
+
+[[duplicates.found]]
+what = "That the paths handed to the shared git status read are names, not patterns: each caller puts :(literal) before every path"
+copies = [
+    "xtask/src/migrate/classify.rs:172",
+    "tomlctl/src/plan/commit_paths.rs:263",
+]
+home = "tomlctl/src/plan/worktree.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "fixed"
+tasks = [149]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "The name of a store's sidecar: the store's name with .sha256 added"
+copies = [
+    "tomlctl/src/integrity.rs:36",
+    "xtask/src/migrate/classify.rs:454",
+    "xtask/src/migrate/classify.rs:316",
+    "xtask/src/migrate/classify.rs:337",
+    "xtask/src/migrate/classify.rs:386",
+    "xtask/src/migrate/apply.rs:238",
+    "xtask/src/migrate/apply.rs:332",
+    "xtask/src/migrate/apply.rs:355",
+    "xtask/src/migrate/apply.rs:379",
+    "xtask/src/migrate/apply.rs:399",
+    "xtask/src/migrate/apply.rs:454",
+    "xtask/src/migrate_transcripts.rs:208",
+]
+home = "tomlctl/src/integrity.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "fixed"
+tasks = [149]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "F358: reading a JSON file with its parse error tagged, and the two-space, newline-ended form it is written in"
+copies = [
+    "tomlctl/src/json.rs:220",
+    "tomlctl/src/json.rs:261",
+    "tomlctl/src/migrate_support.rs:259",
+    "tomlctl/src/migrate_support.rs:314",
+]
+home = "tomlctl/src/json.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F358 stays open for the user to pick"
+
+[[duplicates.found]]
+what = "F359: reading a file's text with a missing file tagged not_found, and the error for bytes that are not UTF-8"
+copies = [
+    "tomlctl/src/io.rs:668",
+    "tomlctl/src/io.rs:758",
+    "tomlctl/src/json.rs:221",
+    "tomlctl/src/io.rs:689",
+    "tomlctl/src/ledgers.rs:122",
+]
+home = "tomlctl/src/io.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F359 stays open for the user to pick"
+
+[[duplicates.found]]
+what = "F360: the real path of .claude that a containment check compares with, or the joined path when it does not resolve"
+copies = [
+    "tomlctl/src/io.rs:1394",
+    "tomlctl/src/io.rs:1666",
+    "tomlctl/src/io.rs:1843",
+    "tomlctl/src/io.rs:2221",
+]
+home = "tomlctl/src/io.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F360 stays open for the user to pick"
+
+[[duplicates.found]]
+what = "F486: the locked read, change and write of a TOML store"
+copies = [
+    "tomlctl/src/io.rs:1140",
+    "tomlctl/src/io.rs:1268",
+]
+home = "tomlctl/src/io.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F486 stays open for the user to pick"
+
+[[duplicates.found]]
+what = "F487: checking the sidecar and reading the file under one shared lock when verification is asked for, else a plain read"
+copies = [
+    "tomlctl/src/io.rs:813",
+    "tomlctl/src/io.rs:831",
+    "tomlctl/src/json.rs:281",
+    "tomlctl/src/flow/resolve.rs:364",
+]
+home = "tomlctl/src/io.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F487 stays open for the user to pick"
+
+[[duplicates.found]]
+what = "F488: opening a lock file and waiting for it, with the timeout, the jitter and the interrupted-call rule"
+copies = [
+    "tomlctl/src/io.rs:1465",
+    "tomlctl/src/io.rs:1559",
+]
+home = "tomlctl/src/io.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F488 stays open for the user to pick"
+
+[[duplicates.found]]
+what = "F489: a missing store starts from its seed, or stays an error under --no-create"
+copies = [
+    "tomlctl/src/io.rs:1188",
+    "tomlctl/src/backlog/add.rs:768",
+]
+home = "tomlctl/src/io.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F489 stays open for the user to pick"
+
+[[duplicates.found]]
+what = "F490: what one set or set-json assignment writes: parse or coerce the value, then set it at its path"
+copies = [
+    "tomlctl/src/io.rs:1331",
+    "tomlctl/src/io.rs:1368",
+    "tomlctl/src/cli/dispatch/doc.rs:117",
+    "tomlctl/src/cli/dispatch/doc.rs:147",
+    "tomlctl/src/cli/dispatch/doc.rs:201",
+]
+home = "tomlctl/src/io.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F490 stays open for the user to pick"
+
+[[duplicates.found]]
+what = "F491: the real path of something that may not exist yet, found from its nearest existing ancestor"
+copies = [
+    "tomlctl/src/io.rs:2115",
+    "tomlctl/src/io.rs:1720",
+    "tomlctl/src/io.rs:1953",
+]
+home = "tomlctl/src/io.rs"
+class = "differs"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F491 stays open for the user to pick"
+
+[[duplicates.found]]
+what = "F492: the folder of a path, or the working directory when it names none"
+copies = [
+    "tomlctl/src/io.rs:1384",
+    "tomlctl/src/io.rs:1710",
+    "tomlctl/src/io.rs:1772",
+    "tomlctl/src/io.rs:2411",
+    "tomlctl/src/tasks/update.rs:206",
+]
+home = "tomlctl/src/io.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F492 stays open for the user to pick"
+
+[[duplicates.found]]
+what = "F494: the value of a prose flag or its -file twin, CRLF folded and trimmed"
+copies = [
+    "tomlctl/src/io.rs:460",
+    "tomlctl/src/review/verdict.rs:197",
+    "tomlctl/src/review/verdict.rs:207",
+]
+home = "tomlctl/src/io.rs"
+class = "differs"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F494 stays open for the user to pick"
+
+[[duplicates.found]]
+what = "F500: walking a dotted path to a mutable JSON value, and removing the value at such a path"
+copies = [
+    "tomlctl/src/output.rs:456",
+    "tomlctl/src/output.rs:476",
+    "tomlctl/src/json.rs:171",
+]
+home = "tomlctl/src/convert.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F500 stays open for the user to pick"
+
+[[duplicates.found]]
+what = "F502: stamping a store's last_updated with today"
+copies = [
+    "tomlctl/src/io.rs:999",
+    "tomlctl/src/inputs.rs:570",
+    "tomlctl/src/concern_owners.rs:349",
+]
+home = "tomlctl/src/io.rs"
+class = "differs"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "this change wrote neither side of it; review finding F502 stays open for the user to pick"

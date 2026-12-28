@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-28
-last_id = 160
+last_id = 162
 
 [[owners]]
 id = "O1"
@@ -2139,8 +2139,11 @@ added = 2026-12-28
 id = "O105"
 concern = "matching repo-relative path globs from a config"
 owner = "tomlctl/src/generated.rs"
-paths = ["tomlctl/src/ui_capture.rs"]
-source = ".claude/flows/reuse-before-copy/review.toml F539"
+paths = [
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/gates_config.rs",
+]
+source = "reuse-before-copy task the-gates-config-matches-its-paths-through-pathglobs"
 added = 2026-12-28
 
 [[owners]]
@@ -2253,8 +2256,14 @@ paths = [
     "tomlctl/src/plan/lane.rs",
     "tomlctl/src/plan/claims.rs",
     "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/worktree.rs",
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/src/migrate_support.rs",
+    "xtask/src/migrate/classify.rs",
+    "xtask/src/migrate/apply.rs",
+    "xtask/src/migrate_transcripts.rs",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F370"
+source = "reuse-before-copy task the-status-read-takes-its-paths-literally-and-the-migration-takes-a-sidecars-name-from-integrityrs"
 added = 2026-12-28
 
 [[owners]]
@@ -2832,5 +2841,31 @@ paths = [
     "tomlctl/src/lib.rs",
     "glimpse/src/source/scan.rs",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F549"
+source = "reuse-before-copy task iors-takes-the-backlogs-file-name-from-layoutrs"
+added = 2026-12-28
+
+[[owners]]
+id = "O161"
+concern = "which paths git reports as changed"
+owner = "tomlctl/src/plan/worktree.rs"
+paths = [
+    "xtask/src/migrate/classify.rs",
+    "xtask/src/migrate/apply.rs",
+    "tomlctl/src/migrate_support.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/src/integrity.rs",
+    "xtask/src/migrate_transcripts.rs",
+    "tomlctl/src/plan/claims.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/holders.rs",
+]
+source = "reuse-before-copy task the-status-read-takes-its-paths-literally-and-the-migration-takes-a-sidecars-name-from-integrityrs"
+added = 2026-12-28
+
+[[owners]]
+id = "O162"
+concern = "reading the JSON document a write starts from"
+owner = "tomlctl/src/json.rs"
+source = "reuse-before-copy task json-set-and-json-unset-check-the-sidecar-and-read-the-file-in-one-place"
 added = 2026-12-28

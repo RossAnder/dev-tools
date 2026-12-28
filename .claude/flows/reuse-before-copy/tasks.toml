@@ -238,6 +238,36 @@ ref = "one-page-says-how-the-backlog-item-of-a-removed-task-row-is-given-back"
 file = "claude/skills/backlog-capture/references/in-a-flow.md"
 note = "(owns: giving back the backlog item of a removed task row)"
 
+[[file_notes]]
+ref = "the-migration-asks-git-and-names-a-flows-stores-through-tomlctls-own-code"
+file = "tomlctl/src/plan/worktree.rs"
+note = "(owns: which paths git reports as changed)"
+
+[[file_notes]]
+ref = "json-set-and-json-unset-check-the-sidecar-and-read-the-file-in-one-place"
+file = "tomlctl/src/json.rs"
+note = "(owns: reading the JSON document a write starts from)"
+
+[[file_notes]]
+ref = "the-gates-config-matches-its-paths-through-pathglobs"
+file = "tomlctl/src/generated.rs"
+note = "(owns: matching repo-relative path globs from a config)"
+
+[[file_notes]]
+ref = "iors-takes-the-backlogs-file-name-from-layoutrs"
+file = "tomlctl/src/layout.rs"
+note = "(owns: the names of a flow's store files)"
+
+[[file_notes]]
+ref = "the-status-read-takes-its-paths-literally-and-the-migration-takes-a-sidecars-name-from-integrityrs"
+file = "tomlctl/src/plan/worktree.rs"
+note = "(owns: which paths git reports as changed)"
+
+[[file_notes]]
+ref = "the-status-read-takes-its-paths-literally-and-the-migration-takes-a-sidecars-name-from-integrityrs"
+file = "tomlctl/src/integrity.rs"
+note = "(owns: the sidecar file's name)"
+
 [[backlog_links]]
 ref = "give-the-plan-check-classes-a-page-of-their-own"
 closes = ["B-14c96cf2"]
@@ -424,6 +454,29 @@ refs = []
 [[backlog_links]]
 ref = "a-config-glob-written-with-a-trailing-slash-such-as-srcgen-no-longer-matches-the-folder-entry-srcgen-and-1-more"
 closes = ["B-fc371fc3"]
+refs = []
+
+[[backlog_links]]
+ref = "the-migration-asks-git-and-names-a-flows-stores-through-tomlctls-own-code"
+closes = [
+    "B-5701be2e",
+    "B-3bbf2dc4",
+]
+refs = []
+
+[[backlog_links]]
+ref = "json-set-and-json-unset-check-the-sidecar-and-read-the-file-in-one-place"
+closes = ["B-605e84d3"]
+refs = []
+
+[[backlog_links]]
+ref = "the-gates-config-matches-its-paths-through-pathglobs"
+closes = ["B-c7d28c81"]
+refs = []
+
+[[backlog_links]]
+ref = "iors-takes-the-backlogs-file-name-from-layoutrs"
+closes = ["B-39e78513"]
 refs = []
 
 [[finding_links]]
@@ -7660,6 +7713,210 @@ text = "In area-cleanup.md section 3, take `instances` out of the first command'
 binding = "suggested"
 detail = "`review list` prints the fields of one role, and `--where-in` filters on the printed ones: the default role has `status` and no `instances`, and `--for implementer` has `instances` and no `status`"
 
+[[specs]]
+ref = "the-migration-asks-git-and-names-a-flows-stores-through-tomlctls-own-code"
+outcome = "`cargo xtask migrate` finds the uncommitted paths it is blocked by through one function `tomlctl::migrate_support` exports over tomlctl's own status read, and builds every plan and task store name from `tomlctl::layout`"
+constraints = [
+    "No present user is left worse off, and the run note names what any of them will see changed. The one change to expect: a staged rename under the paths the migration touches is listed by both its old and its new path",
+    "The migration is still blocked by the same uncommitted changes, the paths it reads are still taken literally, so a name holding `*` or `[` matches itself alone, and a failed read still reports git's own error as `Blocker::Git`",
+    "The status read still ignores GIT_DIR and GIT_WORK_TREE, as `git_at` makes it",
+    "No path the migration reads or writes changes, sidecars included",
+    "Leave the literal store names in the test modules as they are: a test that built its expected path from the constant would prove nothing",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/plan/worktree.rs::git_status: the one read of `git status`, which `parse_status` turns into the set of paths"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The migration no longer runs or parses git status itself"
+check = "! grep -nE 'porcelain|fn dirty_paths' xtask/src/migrate/classify.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "No plan or task store name is spelled by hand in the migration outside its tests"
+check = '''! grep -nE '(\}/|")(plan|tasks)\.toml' xtask/src/migrate/apply.rs xtask/src/migrate/classify.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "A staged rename blocks the migration and lists both its paths, and every other migration test still passes"
+check = "cargo nextest run --manifest-path xtask/Cargo.toml -E 'test(/^migrate::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Add a public function to migrate_support.rs that takes the root and the pathspecs and returns the changed paths, sorted, built on `git_status` and `parse_status`; widen the visibility of the `worktree` module and of what it needs to `pub(crate)`. Call it from the one caller of `dirty_paths`, which keeps the `:(literal)` prefix, and delete `dirty_paths`"
+binding = "suggested"
+detail = "`git_at` is re-exported from migrate_support.rs for `dirty_paths` alone, so the re-export and its clause in the module header go too when nothing else uses it"
+
+[[specs.means]]
+text = "Add a case beside `a_dirty_path_the_migration_touches_blocks_and_others_do_not` that stages a `git mv` of a file under a flow's directory"
+binding = "suggested"
+detail = "It fails today, listing the new path alone"
+
+[[specs]]
+ref = "json-set-and-json-unset-check-the-sidecar-and-read-the-file-in-one-place"
+outcome = "The live write of `json set` and `json unset` and both rehearsals get their starting document from one helper in tomlctl/src/json.rs, which checks the sidecar and then reads the file"
+constraints = [
+    "No output, error kind or message changes, and no present user is left worse off",
+    "The live write still calls the helper inside its exclusive lock, after `guard_write_path`",
+    "`read_json_or_empty` stays a function of its own only if something besides the helper calls it",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/json.rs::read_json_or_empty: the read all three make after the check"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The sidecar check is called at one place in the file"
+check = """test "$(grep -c 'verify_before_write(' tomlctl/src/json.rs)" = 1"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The json verbs behave as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^json::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Turn `read_json_or_empty(file, no_create)` into a helper that takes the file and `&WriteIntegrityArgs`, calls `verify_before_write(file, write_integrity_opts(integrity))?` first and then reads as it does now, and call it from `mutate_json`, `dry_run_set` and `dry_run_unset`"
+binding = "suggested"
+detail = "Its name and doc comment say that it checks the sidecar as well as reading"
+
+[[specs]]
+ref = "the-gates-config-matches-its-paths-through-pathglobs"
+outcome = "A gate of `.claude/gates.toml` holds its `paths` as a `PathGlobs`, and gates_config.rs builds no glob set over paths itself"
+constraints = [
+    "Every path a gate covers today it still covers, and no other: an uncanonical path is still put in its canonical form before it is matched",
+    "The refusal of a glob that does not parse keeps its text, naming the gate, `paths` and the glob, and `path_globs` still holds the globs as written",
+    "No present user is left worse off, and the run note names what any of them will see changed",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["call tomlctl/src/generated.rs::PathGlobs: how every other config compiles and matches its path globs"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The gates config compiles no path glob itself"
+check = '''! grep -nE 'GlobSet|path_glob\(' tomlctl/src/gates_config.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Gate paths and the other configs' globs match as before"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- gates_config:: generated::"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Hold a `PathGlobs` in the `paths` field of `Gate` and ask it `is_match(&canonical_path(path))` where the gate asks its GlobSet now"
+binding = "suggested"
+detail = "`Gate` derives Debug and `PathGlobs` does not. `PathGlobs::new` takes a root that only `touches` reads; `parse` is given none, so decide there what reads best and say so in the note"
+
+[[specs]]
+ref = "iors-takes-the-backlogs-file-name-from-layoutrs"
+outcome = "The list of stores tomlctl seeds with a schema version, and the choice of that version, take the backlog's file name from tomlctl/src/layout.rs"
+constraints = [
+    "The same four file names are seeded, each at the version it has today",
+    "layout.rs gains no second spelling of `backlog.toml`",
+    "Leave the literal names in the tests as they are",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["call tomlctl/src/layout.rs::store_name: how store_guard.rs already takes the backlog's file name from `BACKLOG_STORE`"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The backlog's file name is spelled in io.rs only in its tests"
+check = '''! grep -nE '^    "backlog\.toml",|== "backlog\.toml"' tomlctl/src/io.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Every recognised store is still seeded at its own version"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- io:: layout::"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Replace the const `SCHEMA_SEEDED_FLOW_FILES` by a function returning `[&'static str; 4]`, built as `[store_name(BACKLOG_STORE), TASKS_FILE, PLAN_FILE, AGENTS_FILE]`, and compare with `store_name(BACKLOG_STORE)` in `seeded_schema_version`. The comment inside the list stays, over the task store's entry"
+binding = "suggested"
+detail = "`store_name` is not a const fn, so a const cannot call it. layout.rs needs no edit"
+
+[[specs]]
+ref = "the-status-read-takes-its-paths-literally-and-the-migration-takes-a-sidecars-name-from-integrityrs"
+outcome = "`git_status` reads the paths it is given as names and never as patterns, so its callers pass them plain, and every sidecar name the xtask crate builds comes from one function of tomlctl/src/integrity.rs"
+constraints = [
+    "No present user is left worse off, and the run note names what any of them will see changed: a path holding `*`, `?` or `[` still matches itself alone, for the migration and for `plan emit commit-paths` alike",
+    "No sidecar path the migration reads, writes or lists changes",
+    "Leave the literal names in the test modules, and the entry `execution-record.toml.sha256` in xtask/src/migrate/mod.rs, a name of the old layout, as they are",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/plan/worktree.rs::git_status: the one status read, which both callers reach",
+    "extend tomlctl/src/integrity.rs::SIDECAR_SUFFIX: what a sidecar's name takes on",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "No caller of the status read marks its own paths literal"
+check = "! grep -nF ':(literal)' tomlctl/src/plan/commit_paths.rs tomlctl/src/migrate_support.rs xtask/src/migrate/classify.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "No sidecar name is built by hand in the xtask crate"
+check = '''! grep -nE '\}\.sha256' xtask/src/migrate/apply.rs xtask/src/migrate/classify.rs xtask/src/migrate_transcripts.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The migration, a touched path holding a pattern included, behaves as before"
+check = "cargo nextest run --manifest-path xtask/Cargo.toml -E 'test(/migrate/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The commit's path lists and the sidecar helpers behave as before"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::commit_paths:: plan::worktree:: integrity::"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Pass git's `--literal-pathspecs` before `status` in `git_status`, as tomlctl/src/plan/check.rs and tomlctl/src/gate/base.rs do for their `ls-files`, and drop the `:(literal)` maps of both callers and the sentence of `uncommitted_paths` that warns of patterns"
+binding = "suggested"
+detail = "The two other callers pass no path at all"
+
+[[specs.means]]
+text = "Add to integrity.rs a public function from a file's name or repo-relative path, as a string, to its sidecar's, built on `SIDECAR_SUFFIX`, re-export it from migrate_support.rs, and call it at the eleven places; the private `sidecar` of classify.rs goes"
+binding = "suggested"
+detail = "`integrity` is a private module of tomlctl, which is why the migration could not reach the name"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl and glimpse can hold and show what the new rules need: why a task was added is read in one place, every duplicate a check names is stored and counted, a precedent says call, extend or follow, and a worker sees what it can use"
@@ -7817,6 +8074,26 @@ external_gates = ["cargo xtask install"]
 support = "apply"
 
 [[milestones]]
+id = "cleanup-2"
+rationale = "Fold five small copies into one version each: the migration reads git status and names the stores through tomlctl, json set and unset check and read a file in one place, the gates config matches paths as every other config does, and io.rs takes the backlog name from layout.rs"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-xtask",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo doc --manifest-path tomlctl/Cargo.toml --lib --no-deps --document-private-items",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "cleanup"
+
+[[milestones]]
 id = "D"
 rationale = "The skills, agents, commands and Workflow scripts give a reader one answer each: no two pages contradict each other, no two scripts judge the same argument differently, and stopping a cleanup relies on the milestone drop that hands its backlog items back. The planner's pages also place an accept check that searches more than its task's own files on the last task that clears it, and the cold reader looks for one placed earlier (B-3f8c15df)"
 gates = [
@@ -7829,6 +8106,7 @@ defer_reason = "The guidance half of the copies the user picked from review run 
 after = [
     "C",
     "apply-2",
+    "cleanup-2",
 ]
 ui = false
 serves = ["S10"]
@@ -16080,6 +16358,78 @@ new = """[{"text":"In area-cleanup.md section 3, take `instances` out of the fir
 actor = "orchestrator"
 reason = "granted amend Q14: the second command of area-cleanup.md section 3 carries no status filter, since the implementer role prints no status and the filter then matches nothing; statuses are read by id from the first command"
 
+[[changes]]
+at = 2026-12-28T11:39:02Z
+ref = "milestone:cleanup-2"
+field = "*"
+old = ""
+new = "Fold five small copies into one version each: the migration reads git status and names the stores through tomlctl, json set and unset check and read a file in one place, the gates config matches paths as every other config does, and io.rs takes the backlog name from layout.rs"
+actor = "orchestrator"
+reason = "cleanup: B-5701be2e, B-605e84d3, B-c7d28c81, B-3bbf2dc4, B-39e78513"
+
+[[changes]]
+at = 2026-12-28T11:39:02Z
+ref = "milestone:D"
+field = "after"
+old = '["C","apply-2"]'
+new = '["C","apply-2","cleanup-2"]'
+actor = "orchestrator"
+reason = "cleanup: B-5701be2e, B-605e84d3, B-c7d28c81, B-3bbf2dc4, B-39e78513"
+
+[[changes]]
+at = 2026-12-28T11:39:02Z
+ref = "the-migration-asks-git-and-names-a-flows-stores-through-tomlctls-own-code"
+field = "*"
+old = ""
+new = "The migration asks git and names a flow's stores through tomlctl's own code"
+actor = "orchestrator"
+reason = "cleanup: B-5701be2e, `dirty_paths` in xtask/src/migrate/classify.rs makes and parses the same `git status` read as `git_status` and `parse_status` in tomlctl/src/plan/worktree.rs, and for a staged rename lists the new path alone where the pair lists both; the pair is the better, since `--no-renames` leaves it no rename case, and worktree.rs is the home. B-3bbf2dc4, apply.rs spells plan.toml and tasks.toml at seven places and classify.rs at three, beside `layout::PLAN_FILE` and `layout::TASKS_FILE`, which are the home"
+
+[[changes]]
+at = 2026-12-28T11:39:02Z
+ref = "json-set-and-json-unset-check-the-sidecar-and-read-the-file-in-one-place"
+field = "*"
+old = ""
+new = "json set and json unset check the sidecar and read the file in one place"
+actor = "orchestrator"
+reason = "cleanup: B-605e84d3, `mutate_json`, `dry_run_set` and `dry_run_unset` in tomlctl/src/json.rs each call `verify_before_write` and then `read_json_or_empty` with the same arguments; the three are equal today, and the rehearsals had once left the check out; the home is one helper in the same file"
+
+[[changes]]
+at = 2026-12-28T11:39:02Z
+ref = "the-gates-config-matches-its-paths-through-pathglobs"
+field = "*"
+old = ""
+new = "The gates config matches its paths through PathGlobs"
+actor = "orchestrator"
+reason = "cleanup: B-c7d28c81, `parse_gate`'s loop in tomlctl/src/gates_config.rs builds a GlobSet from its `paths` as `PathGlobs::new` in tomlctl/src/generated.rs does; PathGlobs is the better, since every other config uses it, and generated.rs is the home"
+
+[[changes]]
+at = 2026-12-28T11:39:02Z
+ref = "iors-takes-the-backlogs-file-name-from-layoutrs"
+field = "*"
+old = ""
+new = "io.rs takes the backlog's file name from layout.rs"
+actor = "orchestrator"
+reason = "cleanup: B-39e78513, `SCHEMA_SEEDED_FLOW_FILES` and `seeded_schema_version` in tomlctl/src/io.rs spell backlog.toml, whose name `layout::store_name(BACKLOG_STORE)` already gives; tomlctl/src/layout.rs is the home, as it is for the three other names in the list"
+
+[[changes]]
+at = 2026-12-28T11:46:50Z
+ref = "the-status-read-takes-its-paths-literally-and-the-migration-takes-a-sidecars-name-from-integrityrs"
+field = "*"
+old = ""
+new = "The status read takes its paths literally, and the migration takes a sidecar's name from integrity.rs"
+actor = "orchestrator"
+reason = "duplicates cleanup-2: both callers that narrow `git_status`, classify.rs:172 and commit_paths.rs:263, put `:(literal)` before every path; neither is better, and the home is `git_status` in tomlctl/src/plan/worktree.rs, which can read every path literally itself. And the migration spells the `.sha256` of a sidecar at eleven places in classify.rs, apply.rs and migrate_transcripts.rs, beside `SIDECAR_SUFFIX` in tomlctl/src/integrity.rs, which is the better and the home"
+
+[[changes]]
+at = 2026-12-28T11:50:13Z
+ref = "the-status-read-takes-its-paths-literally-and-the-migration-takes-a-sidecars-name-from-integrityrs"
+field = "files"
+old = '["tomlctl/src/plan/worktree.rs","tomlctl/src/plan/commit_paths.rs","tomlctl/src/integrity.rs","tomlctl/src/migrate_support.rs","xtask/src/migrate/classify.rs","xtask/src/migrate/apply.rs","xtask/src/migrate_transcripts.rs"]'
+new = '["tomlctl/src/plan/worktree.rs","tomlctl/src/plan/commit_paths.rs","tomlctl/src/integrity.rs","tomlctl/src/migrate_support.rs","xtask/src/migrate/classify.rs","xtask/src/migrate/apply.rs","xtask/src/migrate_transcripts.rs","tomlctl/src/plan/claims.rs","tomlctl/src/plan/lane.rs","tomlctl/src/plan/holders.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q15: claims.rs, lane.rs and holders.rs in tomlctl/src/plan each built a sidecar's name by hand, and integrity::sidecar_name replaces it"
+
 [[items]]
 id = 1
 ref = "give-the-plan-check-classes-a-page-of-their-own"
@@ -20948,3 +21298,126 @@ action = ""
 detail = ""
 agent = "plan-worker-lite"
 commit = "d1b9f67629fc29ffd7973ad17e9953cb2c09c5fd"
+
+[[items]]
+id = 145
+ref = "the-migration-asks-git-and-names-a-flows-stores-through-tomlctls-own-code"
+title = "The migration asks git and names a flow's stores through tomlctl's own code"
+effort = "S"
+status = "done"
+milestone = "cleanup-2"
+files = [
+    "xtask/src/migrate/classify.rs",
+    "xtask/src/migrate/apply.rs",
+    "tomlctl/src/migrate_support.rs",
+    "tomlctl/src/plan/worktree.rs",
+    "tomlctl/src/plan/mod.rs",
+]
+needs = [
+    66,
+    76,
+    77,
+    105,
+    125,
+    136,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "c76ee9365ccab92ea018bccd869bf31977f72e29"
+
+[[items]]
+id = 146
+ref = "json-set-and-json-unset-check-the-sidecar-and-read-the-file-in-one-place"
+title = "json set and json unset check the sidecar and read the file in one place"
+effort = "S"
+status = "done"
+milestone = "cleanup-2"
+files = ["tomlctl/src/json.rs"]
+needs = [
+    82,
+    118,
+    137,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "c76ee9365ccab92ea018bccd869bf31977f72e29"
+
+[[items]]
+id = 147
+ref = "the-gates-config-matches-its-paths-through-pathglobs"
+title = "The gates config matches its paths through PathGlobs"
+effort = "S"
+status = "done"
+milestone = "cleanup-2"
+files = [
+    "tomlctl/src/gates_config.rs",
+    "tomlctl/src/generated.rs",
+]
+needs = [
+    71,
+    124,
+    128,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "c76ee9365ccab92ea018bccd869bf31977f72e29"
+
+[[items]]
+id = 148
+ref = "iors-takes-the-backlogs-file-name-from-layoutrs"
+title = "io.rs takes the backlog's file name from layout.rs"
+effort = "S"
+status = "done"
+milestone = "cleanup-2"
+files = [
+    "tomlctl/src/io.rs",
+    "tomlctl/src/layout.rs",
+]
+needs = [
+    104,
+    105,
+    116,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "c76ee9365ccab92ea018bccd869bf31977f72e29"
+
+[[items]]
+id = 149
+ref = "the-status-read-takes-its-paths-literally-and-the-migration-takes-a-sidecars-name-from-integrityrs"
+title = "The status read takes its paths literally, and the migration takes a sidecar's name from integrity.rs"
+effort = "S"
+status = "done"
+milestone = "cleanup-2"
+files = [
+    "tomlctl/src/plan/worktree.rs",
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/src/integrity.rs",
+    "tomlctl/src/migrate_support.rs",
+    "xtask/src/migrate/classify.rs",
+    "xtask/src/migrate/apply.rs",
+    "xtask/src/migrate_transcripts.rs",
+    "tomlctl/src/plan/claims.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/holders.rs",
+]
+needs = [
+    43,
+    66,
+    75,
+    116,
+    145,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "c76ee9365ccab92ea018bccd869bf31977f72e29"

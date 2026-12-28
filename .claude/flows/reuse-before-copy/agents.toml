@@ -13616,3 +13616,177 @@ turns = 5
 task_ids = []
 started_at = "2026-12-28T11:28:02.714890597Z"
 ended_at = "2026-12-28T11:28:25.234984198Z"
+
+[[agents]]
+id = "A466"
+harness = "claude-code"
+session_id = "5975e1d4-623f-4071-adfc-691edde0fab9"
+agent_id = "a733091ffc3352d2d"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-28T11:39:18.505239951Z"
+updated_at = "2026-12-28T11:41:40.208631186Z"
+ended_at = "2026-12-28T11:41:40.208631186Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5975e1d4-623f-4071-adfc-691edde0fab9/subagents/workflows/wf_0d8543b3-0e4/agent-a733091ffc3352d2d.jsonl"
+summary = ""
+context_tokens = 121620
+
+[agents.usage]
+input = 22
+cache_write = 121347
+cache_read = 778936
+output = 11141
+turns = 10
+
+[[agents.segments]]
+task_ids = [145]
+started_at = "2026-12-28T11:39:18.505239951Z"
+ended_at = "2026-12-28T11:41:40.208631186Z"
+
+[[agents]]
+id = "A467"
+harness = "claude-code"
+session_id = "5975e1d4-623f-4071-adfc-691edde0fab9"
+agent_id = "a130eb843c9f4fbf8"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-28T11:39:18.513717437Z"
+updated_at = "2026-12-28T11:39:55.373421987Z"
+ended_at = "2026-12-28T11:39:55.373421987Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5975e1d4-623f-4071-adfc-691edde0fab9/subagents/workflows/wf_0d8543b3-0e4/agent-a130eb843c9f4fbf8.jsonl"
+summary = ""
+context_tokens = 64225
+
+[agents.usage]
+input = 14
+cache_write = 64023
+cache_read = 271723
+output = 2877
+turns = 6
+
+[[agents.segments]]
+task_ids = [146]
+started_at = "2026-12-28T11:39:18.513717437Z"
+ended_at = "2026-12-28T11:39:55.373421987Z"
+
+[[agents]]
+id = "A468"
+harness = "claude-code"
+session_id = "5975e1d4-623f-4071-adfc-691edde0fab9"
+agent_id = "a39657f5ebf8599cf"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-28T11:39:55.388054447Z"
+updated_at = "2026-12-28T11:41:17.920471962Z"
+ended_at = "2026-12-28T11:41:17.920471962Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5975e1d4-623f-4071-adfc-691edde0fab9/subagents/workflows/wf_0d8543b3-0e4/agent-a39657f5ebf8599cf.jsonl"
+summary = ""
+context_tokens = 90561
+
+[agents.usage]
+input = 16
+cache_write = 71804
+cache_read = 426711
+output = 6064
+turns = 7
+
+[[agents.segments]]
+task_ids = [147]
+started_at = "2026-12-28T11:39:55.388054447Z"
+ended_at = "2026-12-28T11:41:17.920471962Z"
+
+[[agents]]
+id = "A469"
+harness = "claude-code"
+session_id = "5975e1d4-623f-4071-adfc-691edde0fab9"
+agent_id = "a62c0c991cd1f2e95"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-28T11:41:17.937603568Z"
+updated_at = "2026-12-28T11:42:13.541535641Z"
+ended_at = "2026-12-28T11:42:13.541535641Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5975e1d4-623f-4071-adfc-691edde0fab9/subagents/workflows/wf_0d8543b3-0e4/agent-a62c0c991cd1f2e95.jsonl"
+summary = ""
+context_tokens = 62934
+
+[agents.usage]
+input = 16
+cache_write = 44510
+cache_read = 350615
+output = 3656
+turns = 7
+
+[[agents.segments]]
+task_ids = [148]
+started_at = "2026-12-28T11:41:17.937603568Z"
+ended_at = "2026-12-28T11:42:13.541535641Z"
+
+[[agents]]
+id = "A470"
+harness = "claude-code"
+session_id = "5975e1d4-623f-4071-adfc-691edde0fab9"
+agent_id = "a258e69df270c28bd"
+agent_type = "plan-investigator"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-28T11:42:52.355056169Z"
+updated_at = "2026-12-28T11:45:57.952717454Z"
+ended_at = "2026-12-28T11:45:57.952717454Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5975e1d4-623f-4071-adfc-691edde0fab9/subagents/agent-a258e69df270c28bd.jsonl"
+summary = '{"id": "duplicates-cleanup-2", "verdict": "The change writes two rules again, the `:(literal)` prefix for git paths (`xtask/src/migrate/classify.rs:172`) and the `.sha256` sidecar name (`xtask/src/migrate/apply.rs:332`), and all 13 reported copies are still there, `is_not_found` in F489 excepted.", "note": "docs/flows/reuse-before-copy/notes/run/duplicates-cleanup-2.md"}'
+context_tokens = 246910
+
+[agents.usage]
+input = 24
+cache_write = 246686
+cache_read = 1543329
+output = 23578
+turns = 11
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-28T11:42:52.355056169Z"
+ended_at = "2026-12-28T11:45:57.952717454Z"
+
+[[agents]]
+id = "A471"
+harness = "claude-code"
+session_id = "5975e1d4-623f-4071-adfc-691edde0fab9"
+agent_id = "a1a00ebc91d4e803d"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-28T11:46:54.450511004Z"
+updated_at = "2026-12-28T11:49:59.146052716Z"
+ended_at = "2026-12-28T11:49:59.146052716Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/5975e1d4-623f-4071-adfc-691edde0fab9/subagents/workflows/wf_3b7fab61-3e9/agent-a1a00ebc91d4e803d.jsonl"
+summary = ""
+context_tokens = 131588
+
+[agents.usage]
+input = 30
+cache_write = 131228
+cache_read = 1121013
+output = 16907
+turns = 13
+
+[[agents.segments]]
+task_ids = [149]
+started_at = "2026-12-28T11:46:54.450511004Z"
+ended_at = "2026-12-28T11:49:59.146052716Z"
