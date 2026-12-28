@@ -1,6 +1,609 @@
-schema_version = 2
-last_updated = 2026-12-06
+schema_version = 4
+last_updated = 2026-12-28
 
 [binding]
 branch = "main"
 scope = []
+
+[id_high_water]
+C = 5
+D = 20
+H = 2
+
+[[decision]]
+id = "D1"
+decision = "Give a riskier later milestone its small plan review through a third entry into the existing plan-review Workflow, with targets that tomlctl filters to that milestone and a stated answer for a flow that was never reviewed."
+why = "The plan re-check it is based on confirmed major defects in all four flows measured, and the present text allows one re-check per plan over the whole flow."
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "claude/skills/review-engine/references/plan-flow-after.md",
+    "claude/workflows/plan-review.js",
+    "19",
+    "25",
+]
+evidence = "notes/structure-challenge.md, The one part that does not fit cleanly; notes/what-to-remove.md on the re-check; plan-flow-after.md sections 10 and its one re-check rule, read on 2026-12-28"
+if_false = "a later milestone gets a longer cold read and no review, and S2's pick is changed"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Add a set of questions to the milestone's cold read"
+because = "one reader who stands where the worker stands found stalls and false claims, not the design defects a review finds"
+
+[[decision]]
+id = "D2"
+decision = "Stop for the user's say on the work left only when something that bears on it has changed since the direction was agreed; a milestone that landed as planned gets one line and no stop."
+why = "If a landed milestone alone counts as a change, every elaboration stops, which S10 rules out."
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "18",
+    "22",
+]
+evidence = "notes/joint-look.md, answer 10; notes/structure-challenge.md, claim 2"
+if_false = "the user is stopped before each milestone is detailed, whatever happened"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Stop after every landed milestone"
+because = "it stops the user when there is nothing new to decide"
+
+[[decision]]
+id = "D3"
+decision = "Make room by taking out four things: the question per milestone whether to keep it, at approval and at checkpoints; the second read-back when no point changed; the premise rerun at a launch when neither the code nor the rows changed; and the reproduce check on cleanup findings."
+why = "They cost stops, text and agents and changed almost nothing in four recorded flows."
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "21",
+    "22",
+    "23",
+    "28",
+]
+evidence = "notes/what-to-remove.md: 23 of 23 keeps, 6 of 6 matches, 7 false alarms among 505 premises, 4 of 662 cleanup verdicts still standing"
+if_false = "the growth of this plan is not paid for, or a safeguard the user values is gone"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Keep them and only add"
+because = "the flow then grows by all that this plan adds, against S14"
+
+[[decision]]
+id = "D4"
+decision = "Tell a worker what the unfinished tasks beside it are to build once, in its view at launch, and build no channel that updates it while it works."
+why = "None of the 103 copies a milestone wrote needed live knowledge of a running task."
+provenance = "user-confirmed"
+door = "two-way"
+class = "compromise"
+binds = [
+    "3",
+    "11",
+]
+evidence = "notes/copies-cause.md on overlapping tasks; notes/worker-view.md on the four ways and their cost"
+if_false = "workers go on writing what a neighbour has just finished, and a channel has to be added later"
+revisit_if = "copies between tasks that ran together still appear after three feature milestones"
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Print what neighbours finished at the worker's task check"
+because = "it arrives after the edits, so acting on it is rework"
+
+[[decision.rejected]]
+option = "A hook that adds each finish to the worker's context"
+because = "a second duty for the guard hook and state per worker, for a gain the records do not show"
+
+[[decision]]
+id = "D5"
+decision = "Build the sharing between tasks first, at planning and while they run, on the records that already exist; build the one account of the work left second, on the reading the first half makes."
+why = "The user named the sharing as the main work, and the account needs the same reading of what earlier runs recorded, so building that reading once serves both."
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = ["docs/flows/v2-carry-forward/design/direction.md"]
+evidence = "the user's pick on 2026-12-28; notes/run-knowledge.md on the size of the reading; the order in the brief's Scope budget"
+if_false = "the second half is built first and the reading twice"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Planning the rest first"
+because = "the main work would wait, and the account would go out before there is much shared knowledge to feed it"
+
+[[decision.rejected]]
+option = "One digest per flow, written by a new command"
+because = "it is the most new code and one more store to keep right, and a few short reads of the present records already give the same"
+
+[[decision]]
+id = "D6"
+decision = "Adopt the structure challenge's draft whole: one page in the plan engine for the work left in a flow, with one record of the direction agreed, used by elaboration and by the checkpoint; every other change extends the home it has today."
+why = "Two pages asking about the same milestones would say it twice in two engines, and nothing today records when the user last agreed the direction."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "18",
+    "22",
+]
+evidence = "notes/structure-challenge.md, claims 1 and 2, checked in checkpoint.md:94-125 and stage.rs; notes/joint-look.md reached the same placement by itself"
+if_false = "the account is written in two places and drifts"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Keep the present structure and add the account to elaboration alone"
+because = "the checkpoint would go on asking about the same milestones its own way"
+
+[[decision]]
+id = "D7"
+decision = "Cut four milestones: A, what tomlctl records and shows of shared knowledge; B, the pages and agents that use it; C, the code of the account of the work left and of the small review; D, their pages, with the smaller points. Write A and B in full, and defer C and D."
+why = "An engine page may name a new verb or key only after the binary that knows it is installed, so each half is code first; the second half reads what the first half makes and edits the same pages."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = ["docs/flows/v2-carry-forward/design/direction.md"]
+evidence = "the user's pick of direction A; write-and-prove.md, Self-edits"
+if_false = "a page names a key the installed binary refuses, or the sharing lands later"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "All code in one milestone, all text in the next"
+because = "the sharing, which the user put first, would wait for the code of the account"
+
+[[decision]]
+id = "D8"
+decision = "Judge milestones A, B, C and D as not UI."
+why = "None adds or rearranges a surface the user sees; the account of the work left is chat text."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = ["docs/flows/v2-carry-forward/design/direction.md"]
+rejected = []
+evidence = "the files each milestone's rows hold"
+if_false = "a screen is built without a drawing or a critic"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D9"
+decision = "Keep the function of an owner entry in a key of its own, `symbol`, and leave `owner` a bare path. When it is printed, look the symbol up as a whole word in its file and print the path alone when it is gone."
+why = "Every match reads `owner` as a path, and names go stale faster than files."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = ["1"]
+evidence = "notes/owner-record.md; concern_owners.rs `touched`, `near` and `entry` read on 2026-12-28"
+if_false = "path matching breaks, or a reader is sent to a function that is gone"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Widen `owner` to path::symbol"
+because = "`touched`, `near` and review schedule compare and write it as a path"
+
+[[decision.rejected]]
+option = "Re-point a moved symbol automatically"
+because = "most lost names appear nowhere else in the crate"
+
+[[decision]]
+id = "D10"
+decision = "Take the symbol from the finishing worker: a `[[provides]]` entry may name in `owns` the concern it answers, word for word as the task's file note has it. With no such entry, use the one `[[provides]]` entry on the owner's file when there is exactly one, and otherwise leave the entry without a symbol."
+why = "The planner writes the concern before the code exists, so only the worker can name the function."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "2",
+    "11",
+]
+evidence = "notes/owner-record.md, on the 270 task notes of reuse-before-copy"
+if_false = "most entries go on naming only a file"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Match by path alone"
+because = "it settles 62 of the 168 entries measured"
+
+[[decision]]
+id = "D11"
+decision = "Choose what a worker sees of other tasks by the kind of file and the words it shares with its own task: needs whole; the five closest unfinished neighbours by title and outcome, with one line that counts the rest and gives the command that prints their titles; finished neighbours of its file kind and top folder, a full line when they share telling words and otherwise the name alone; and the five closest owners with the command that lists the rest."
+why = "Workers used about 2% of the present lists, and this rule kept 98% of what was used in under half the text."
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = ["3"]
+evidence = "notes/worker-view.md, rules replayed over 206 recorded views of one flow"
+if_false = "a worker misses a helper it is not shown, or goes on reading lists it does not use"
+revisit_if = "a feature flow's workers search for things a neighbour had built and the view left out"
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Cut finished neighbours to the ten closest"
+because = "it would lose more than half of the entries that were used"
+
+[[decision.rejected]]
+option = "Order owners by folder, as today"
+because = "nearness of folders was the poorest rule tried"
+
+[[decision]]
+id = "D12"
+decision = "Let a request for a changed accept check carry the entry's position and, when the worker knows it, the corrected command. Once it is granted, the task check runs that command in place of the stored one; an item that names its entry and gives no command leaves that entry to the gate, as `deferred_to_gate`."
+why = "Today's request holds the correction as prose, which no code can apply, so the worker's own check goes on failing on the old command."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "4",
+    "11",
+    "12",
+]
+evidence = "schema_request.rs `ChangeItem`; task_check.rs `build`, `CheckOutcome` and `RecordedCheck::from_json`; run_dir.rs `NotRunReason`; B-8951cf52"
+if_false = "a finished task goes on being recorded as failed"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Only leave the entry out"
+because = "the worker then finishes with its corrected check never run before the gate"
+
+[[decision.rejected]]
+option = "Record a left-out entry as `not_run` with the request's id as the reason"
+because = "the reason is one of the runner's own five words, and a record with any other cannot be read back"
+
+[[decision]]
+id = "D13"
+decision = "Warn about a task minted during a run that names no code to build on, rather than refuse it, and have the engine settle the warning before the launch."
+why = "A refusal would stop a gate fix round over a missing line; a warning that is read before the launch costs one edit."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "5",
+    "13",
+]
+evidence = "check.rs `rows_being_authored` and `no_precedent_findings`; 62 of 99 fix rows of one flow named nothing"
+if_false = "minted tasks go on naming nothing"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Refuse the row in tasks add-many"
+because = "review schedule mints rows whose finding names no owner, and it would refuse them all"
+
+[[decision]]
+id = "D14"
+decision = "Never write a constraint that tells a worker to leave a copy and not ask for its file. A row that makes a shared version comes with a search for every place that has to move to it, and each place is in the `files` of that row or of one that needs it."
+why = "Such a constraint stood in 69 rows of one flow, and 19 of the 39 copies better planning would have prevented are old callers it left behind."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = ["14"]
+evidence = "notes/copies-cause.md; .claude/flows/reuse-before-copy/tasks.toml, the constraints of the fold rows"
+if_false = "a shared version goes on landing beside the copies it was made to replace"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Only drop the constraint"
+because = "parallel tasks would then edit each other's files; the places need an owner each"
+
+[[decision]]
+id = "D15"
+decision = "Have a worker read its own finished change once, before its task check, for a rule, message or query written twice in the files it holds."
+why = "In 37 of the 46 copies a worker's search would have prevented, one task held every copy's file."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = ["11"]
+evidence = "notes/copies-cause.md, on where the search copies sat"
+if_false = "the duplicate check goes on finding what the writer could have seen"
+revisit_if = "three feature milestones show as many copies inside one task as before"
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "A second agent that reads each task's change"
+because = "it adds an agent to every task, against S14"
+
+[[decision]]
+id = "D16"
+decision = "Measure a milestone's change from its work commits and print it beside the milestone's copies in `plan duplicates`, storing no figure: net lines, new files, and the share of added lines in files whose path holds `test` or `spec`."
+why = "A run records one report however many milestones it commits, while this command already runs for each, and git can always compute the figure again."
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/duplicates.rs",
+    "7",
+    "16",
+]
+evidence = "report.md, Record the report; duplicates.rs `figures`; B-f129fae4; notes/what-to-remove.md, which measured tests the same way"
+if_false = "the figure drifts from the commits it describes, or is missing for most milestones"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Print it from `plan run report`"
+because = "a run that commits several milestones would show the size of one"
+
+[[decision]]
+id = "D17"
+decision = "When an unfinished neighbour is to build what a worker needs, the worker leaves that part to last and then looks in the neighbour's files. If the thing is there, it calls it. If not, it writes its own and names the neighbour in its reuse entry, so that the duplicate check folds the two before the milestone's gate."
+why = "It costs no wait and no relaunch, and what ships still holds one version."
+provenance = "user-confirmed"
+door = "two-way"
+class = "compromise"
+binds = [
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+    "11",
+]
+evidence = "notes/cold-read-B.md, point 2; plan-worker-deep.md, Looking first and Asking the orchestrator; duplicate-check.md, section 1, which takes each `copied` reuse entry as a place to look; notes/copies-cause.md, where 0 of 103 copies would have been prevented by knowing a neighbour"
+if_false = "a worker writes a copy it knew about, which a fix task then has to fold"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Stop, and run again after the neighbour"
+because = "it never writes the copy, but each case costs a second launch of the task"
+
+[[decision]]
+id = "D18"
+decision = "Count a later milestone as grown well past what was planned when it holds at least twice the tasks it had when the plan was approved, one approved with no tasks included."
+why = "It is read from the store, and it leaves the review to the milestones that changed most."
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "claude/skills/plan-engine/references/elaborate.md",
+    "25",
+]
+evidence = "the user's pick on 2026-12-28; the add entries of six later milestones: 15 to 16, 17 to 29, 4 to 12, 3 to 5, 0 to 36 and 0 to 26, of which three are picked"
+if_false = "a milestone that grew is opened with no review, or one that did not costs one"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Any task that touches ground the approved plan never named"
+because = "most later milestones would get a review"
+
+[[decision.rejected]]
+option = "The planner's judgement"
+because = "two sessions would differ"
+
+[[decision]]
+id = "D19"
+decision = "Give a milestone planned up front no backlog look of its own when it starts."
+why = "The checkpoint offered before it already looks up the backlog on the ground ahead, and a look at every start would add a stop to each milestone."
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "claude/skills/implement-engine/references/checkpoint.md",
+    "docs/flows/v2-carry-forward/brief.md",
+]
+evidence = "the user's pick on 2026-12-28; checkpoint.md, Step 2"
+if_false = "an item minted while one milestone runs is missed by the next when no checkpoint is taken between them"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "A lookup at the pick step of run-milestone.md"
+because = "it stops every milestone for what a checkpoint already offers"
+
+[[decision]]
+id = "D20"
+decision = "Let flows in other repositories go on while milestones B and D rewrite the engine pages they read."
+why = "The user accepts that a session elsewhere may meet some pages already rewritten and others not, as with earlier flows that edited the engines."
+provenance = "user-stated"
+door = "two-way"
+class = "compromise"
+binds = [
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+]
+evidence = "the user's pick on 2026-12-28; the engine pages are linked from this checkout"
+if_false = "a run elsewhere follows a page that points at another not yet written, and stops or takes the old way"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Run no flow in another repository while B or D runs"
+because = "the user picked accepting the risk"
+
+[[contract]]
+id = "C1"
+kind = "interface"
+claim = "A run note's `[[provides]]` entry takes the optional key `owns`, spelt the same in the parser and in the note both worker bodies show."
+check = """grep -q '"owns"' tomlctl/src/plan/run_note.rs && grep -q '^owns = ' claude/agents/plan-worker-deep.md && grep -q '^owns = ' claude/agents/plan-worker-lite.md"""
+tasks = [
+    2,
+    11,
+]
+provides = "[[provides]].owns"
+consumes = "the note block of plan-worker-deep and plan-worker-lite"
+
+[[contract]]
+id = "C2"
+kind = "interface"
+claim = "A change item for `accept` carries `accept` and `check`, spelt the same in the request parser, the worker bodies and the ruling page."
+check = """grep -q '"check"' tomlctl/src/plan/request.rs && grep -q '"check":"<command>"' claude/agents/plan-worker-deep.md && grep -q '`check`' claude/skills/implement-engine/references/requests.md"""
+tasks = [
+    4,
+    11,
+    12,
+]
+provides = "changes[].accept and changes[].check"
+consumes = "the worker's request payload and the orchestrator's ruling"
+
+[[contract]]
+id = "C3"
+kind = "interface"
+claim = "A duplicate's block takes `own`, spelt the same in the parser and in the question the duplicate check is asked."
+check = """grep -q '"own"' tomlctl/src/plan/run_duplicates.rs && grep -q '`own`' claude/skills/implement-engine/references/duplicate-check.md"""
+tasks = [
+    6,
+    16,
+]
+provides = "[[duplicate]].own"
+consumes = "the duplicate check's question"
+
+[[contract]]
+id = "C4"
+kind = "interface"
+claim = "Every feature the pre-flight table newly requires is one tomlctl lists."
+check = 'for f in owner_symbol run_note_owns plan_view_planned request_accept_check minted_precedent duplicates_own milestone_size; do grep -q "\"$f\"" tomlctl/src/cli/types/mod.rs && grep -q "$f" claude/skills/flow-preflight/SKILL.md || exit 1; done'
+tasks = [
+    8,
+    17,
+]
+provides = "the FEATURES list"
+consumes = "the implement row of flow-preflight"
+
+[[contract]]
+id = "C5"
+kind = "interface"
+claim = "Every feature of milestone C that the pre-flight table newly requires is one tomlctl lists."
+check = 'for f in checkpoint_direction recheck_milestone brief_request premises_standing reproduce_defects_only; do grep -q "\"$f\"" tomlctl/src/cli/types/mod.rs && grep -q "$f" claude/skills/flow-preflight/SKILL.md || exit 1; done'
+tasks = [
+    30,
+    28,
+]
+provides = "the FEATURES list"
+consumes = "the rows of flow-preflight"
+
+[[run]]
+step = "investigate"
+workflow = "plan-investigate"
+args_hash = "51443f3c05b1ea18fdf88e40230c209848eaf7256ac6710d37bb36fdab4851d3"
+run_id = "wf_679eb9c4-2b8"
+session = "02333549-1195-4bba-9665-832a7fd23462"
+started = 2026-12-28T20:26:10Z
+finished = 2026-12-28T20:35:03Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "investigate"
+workflow = "plan-investigate"
+args_hash = "88f2c18fa883495bfd1858b7fe31cec768c6e4c15bba4b078ed82c1a5710621e"
+run_id = "wf_e1aead3f-d7f"
+session = "02333549-1195-4bba-9665-832a7fd23462"
+started = 2026-12-28T20:35:21Z
+finished = 2026-12-28T20:41:28Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "challenge"
+run_id = ""
+session = "02333549-1195-4bba-9665-832a7fd23462"
+started = 2026-12-28T20:41:39Z
+finished = 2026-12-28T20:45:32Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "surface"
+run_id = ""
+session = "02333549-1195-4bba-9665-832a7fd23462"
+started = 2026-12-28T20:46:21Z
+finished = 2026-12-28T20:47:25Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read"
+workflow = "plan-prove"
+args_hash = "77aab301e8ee9f72903548d837723890deb871aad8d15ebb6a6b91f0ae38e2cb"
+run_id = "wf_60de9f1f-c76"
+session = "02333549-1195-4bba-9665-832a7fd23462"
+started = 2026-12-28T21:00:06Z
+finished = 2026-12-28T21:03:12Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read"
+workflow = "plan-prove"
+args_hash = "6cc3d0348f4902ec837ff66e6b8fd9be19cb74d423d46b9c9623fffa3f7318a3"
+run_id = "wf_bbf602dd-c94"
+session = "02333549-1195-4bba-9665-832a7fd23462"
+started = 2026-12-28T21:07:52Z
+finished = 2026-12-28T21:10:15Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "review"
+workflow = "plan-review"
+run_id = "wf_ea07d07a-094"
+session = "02333549-1195-4bba-9665-832a7fd23462"
+started = 2026-12-28T21:11:25Z
+finished = 2026-12-28T21:47:35Z
+skip_reason = ""
+outcome = "ok"
+
+[[handover]]
+id = "H1"
+reason = "attended"
+action = "Look at the remaining milestones of the private project's flow together, the first test the brief names. 1. In that project, start a new session and run `/plan <its flow> --elaborate <its next milestone>`. 2. Read the one account of the work left. 3. Say in your own words where it should go, before anything is drafted. The test fails if the account leaves out a milestone, or names a new page without the page it would sit beside."
+when = "once milestone D of this flow is committed"
+done_when = "the direction of that flow's remaining milestones is recorded in your own words"
+source_task = 29
+done = false
+
+[[handover]]
+id = "H2"
+reason = "observe"
+action = "Judge what this flow brought, after three feature milestones have run on the new pages. 1. For each, run `tomlctl plan duplicates --slug <flow> --milestone <id>`: its own copies in shipped code should be at most two (S13). 2. Set the agents, stops and size of the three beside docs/flows/v2-carry-forward/notes/growth.md (S14). 3. Say what showed no benefit, and it is taken out. Backlog item B-c3b389d3 holds the wider comparison of the copy rules."
+when = "after three feature milestones have run on the new pages, in any flow"
+done_when = "you have said what stays and what is taken out"
+source_task = 29
+done = false
