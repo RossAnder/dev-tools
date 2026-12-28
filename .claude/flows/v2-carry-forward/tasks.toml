@@ -87,6 +87,16 @@ ref = "measure-what-the-flow-costs-now"
 closes = []
 refs = ["B-c3b389d3"]
 
+[[backlog_links]]
+ref = "say-what-a-commit-stamp-records-and-what-plan-duplicates-prints"
+closes = ["B-ab2b3ab3"]
+refs = []
+
+[[backlog_links]]
+ref = "say-that-a-quote-in-a-file-name-of-a-gate-form-is-escaped"
+closes = ["B-1f1f9697"]
+refs = []
+
 [[finding_links]]
 ref = "the-null-when-missing-rule-in-the-module-header-and-figuresowns-comment-misstate-when-own-is-absent"
 store = ".claude/flows/v2-carry-forward/review.toml"
@@ -1950,6 +1960,46 @@ positive = ""
 writes_build = true
 run_by = "worker"
 
+[[specs]]
+ref = "say-what-a-commit-stamp-records-and-what-plan-duplicates-prints"
+outcome = "tasks-write.md says that a commit stamp also records the owner's symbol, and the help of `tomlctl plan duplicates` says that it prints the size of each milestone's change."
+constraints = [
+    "Behaviour does not change: only the page's sentence and one doc comment do.",
+    "In tasks-write.md, add one clause to the sentence on the owner record saying that the entry also takes a `symbol`, with a link to owners.md#writers-and-readers for the rule, and do not restate the rule there.",
+    "In cli/types/plan.rs, change the doc comment of the `Duplicates(PlanDuplicatesArgs)` variant alone, not the one of `Duplicates(PlanRunDuplicatesArgs)`.",
+]
+precedent = [
+    "extend claude/skills/tomlctl/references/tasks-write.md: the paragraph on the owner a commit stamp records",
+    "extend tomlctl/src/cli/types/plan.rs::Duplicates: the doc comment its help is made from",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The page names the symbol with a link to the rule, and the help names the size"
+check = '''grep -q 'owners.md#writers-and-readers' claude/skills/tomlctl/references/tasks-write.md && grep -B5 'Duplicates(PlanDuplicatesArgs)' tomlctl/src/cli/types/plan.rs | grep -qi 'size\|how large''''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "say-that-a-quote-in-a-file-name-of-a-gate-form-is-escaped"
+outcome = "gates-config.md says that a single quote in a file name is escaped, so the check runs on that file too."
+constraints = ['Behaviour does not change: replace only the sentence that opens "A file whose name holds" in the section on the `files` and `fix` forms, and add no other text.']
+precedent = [
+    "extend claude/skills/tomlctl/references/gates-config.md: the paragraph on `{files}` and `{file}`",
+    "follow tomlctl/src/plan/task_check.rs::quote: what the code does with a quote",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The page no longer says that such a check is skipped"
+check = "! grep -q 'check is reported unrun' claude/skills/tomlctl/references/gates-config.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl records and shows what tasks share: the function an owner entry names, the unfinished tasks beside a worker, a corrected check a worker can run, minted tasks that name what they build on, which copies a milestone wrote itself, and how large its change is"
@@ -2045,6 +2095,28 @@ verdict = "holds"
 at = "dbb7e61ea00b31dbbe3dd1a00a30bedf26caedaf"
 
 [[milestones]]
+id = "cleanup-1"
+rationale = "Three descriptions say what tomlctl does now: the symbol a commit stamp records, the size plan duplicates prints, and a quote in a file name of a gate form"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "cleanup"
+
+[[milestones.gate_probes]]
+gate = "cargo xtask install"
+probe = "cargo xtask --help 2>&1 | grep -q 'usage: cargo xtask install'"
+verdict = "holds"
+at = "a4bc9b9afcaa5c64eaff4ef20285b14060ded4e6"
+
+[[milestones]]
 id = "C"
 rationale = "tomlctl can say when the direction of the work left was agreed and what has changed since, name the records a small review of one later milestone covers, keep the request in the brief word for word, and leave cleanup findings and unchanged premises out of the rechecks"
 gates = [
@@ -2061,6 +2133,7 @@ defer_reason = "What counts as a change since the direction was agreed is read f
 after = [
     "B",
     "apply-1",
+    "cleanup-1",
 ]
 external_gates = ["cargo xtask install"]
 ui = false
@@ -2548,6 +2621,42 @@ old = ""
 new = "Print the owner record with the function and the stale mark wherever it is listed"
 actor = "orchestrator"
 reason = "duplicates apply-1: the command that lists the owner record is written in six places; duplication.md, usable.rs and owners.md leave out the stale mark, and the first the symbol too; the better copy is `{concern}: {owner} {symbol} (stale: {stale})`, as in plan-investigator.md, shared-code.md and write-and-prove.md; the home is owners.md"
+
+[[changes]]
+at = 2026-12-28T23:15:58Z
+ref = "milestone:cleanup-1"
+field = "*"
+old = ""
+new = "Three descriptions say what tomlctl does now: the symbol a commit stamp records, the size plan duplicates prints, and a quote in a file name of a gate form"
+actor = "orchestrator"
+reason = "cleanup: B-ab2b3ab3, B-1f1f9697"
+
+[[changes]]
+at = 2026-12-28T23:15:58Z
+ref = "milestone:C"
+field = "after"
+old = '["B","apply-1"]'
+new = '["B","apply-1","cleanup-1"]'
+actor = "orchestrator"
+reason = "cleanup: B-ab2b3ab3, B-1f1f9697"
+
+[[changes]]
+at = 2026-12-28T23:15:58Z
+ref = "say-what-a-commit-stamp-records-and-what-plan-duplicates-prints"
+field = "*"
+old = ""
+new = "Say what a commit stamp records and what plan duplicates prints"
+actor = "orchestrator"
+reason = "cleanup: B-ab2b3ab3, two descriptions that lag behind what milestone A built"
+
+[[changes]]
+at = 2026-12-28T23:15:58Z
+ref = "say-that-a-quote-in-a-file-name-of-a-gate-form-is-escaped"
+field = "*"
+old = ""
+new = "Say that a quote in a file name of a gate form is escaped"
+actor = "orchestrator"
+reason = "cleanup: B-1f1f9697, a sentence that says a check is skipped where it runs"
 
 [[items]]
 id = 1
@@ -3884,3 +3993,36 @@ action = ""
 detail = ""
 agent = "plan-worker-lite"
 commit = "22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+
+[[items]]
+id = 57
+ref = "say-what-a-commit-stamp-records-and-what-plan-duplicates-prints"
+title = "Say what a commit stamp records and what plan duplicates prints"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = [
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "tomlctl/src/cli/types/plan.rs",
+]
+needs = [42]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "8a8d8968f20f1f7d9a4bc518a1f64d1a5e725594"
+
+[[items]]
+id = 58
+ref = "say-that-a-quote-in-a-file-name-of-a-gate-form-is-escaped"
+title = "Say that a quote in a file name of a gate form is escaped"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = ["claude/skills/tomlctl/references/gates-config.md"]
+needs = []
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "8a8d8968f20f1f7d9a4bc518a1f64d1a5e725594"

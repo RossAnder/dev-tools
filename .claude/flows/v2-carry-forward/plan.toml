@@ -869,6 +869,38 @@ finished = 2026-12-28T23:08:47Z
 skip_reason = ""
 outcome = "ok"
 
+[[run]]
+step = "implement:cleanup-1"
+workflow = "implement-milestone"
+args_hash = "359dfb756985550b2992eaa4dfd8252986cf7fe68c5b8c9ab36030d55acc57f3"
+run_id = "wf_5e0f1e19-1b0"
+session = "96e69f9c-fbec-4c3a-80b9-c0d73fe40a46"
+started = 2026-12-28T23:16:06Z
+finished = 2026-12-28T23:16:39Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    57,
+    58,
+]
+digest_at = 2026-12-28T23:15:59Z
+
+[run.store_digest]
+changes = "9b4c7b61b0ec45c3"
+milestones = "39520a58944f2a3b"
+rest = "26d215a1f50acb72"
+rows = "c20a9e9e9923e7d2"
+specs = "68525e040871fecd"
+
+[[run]]
+step = "duplicates:cleanup-1"
+run_id = ""
+session = "96e69f9c-fbec-4c3a-80b9-c0d73fe40a46"
+started = 2026-12-28T23:16:49Z
+finished = 2026-12-28T23:17:45Z
+skip_reason = ""
+outcome = "ok"
+
 [[handover]]
 id = "H1"
 reason = "attended"
@@ -3107,6 +3139,67 @@ found = "claude/skills/tomlctl/references/owners.md: the example that lists the 
 did = "extended"
 why = ""
 
+[[attempt]]
+task = 57
+run_id = "wf_5e0f1e19-1b0"
+milestone = "cleanup-1"
+status = "done"
+summary = "the owner-record sentence names the `symbol` and the `plan duplicates` help names the change size"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "tomlctl/src/cli/types/plan.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/plan.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''grep -q 'owners.md#writers-and-readers' claude/skills/tomlctl/references/tasks-write.md && grep -B5 'Duplicates(PlanDuplicatesArgs)' tomlctl/src/cli/types/plan.rs | grep -qi 'size\|how large''''
+result = "pass"
+
+[[attempt]]
+task = 58
+run_id = "wf_5e0f1e19-1b0"
+milestone = "cleanup-1"
+status = "done"
+summary = "gates-config.md says a single quote in a file name is escaped and the check runs on that file"
+block = "present"
+files_touched = ["claude/skills/tomlctl/references/gates-config.md"]
+deviations = []
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/references/gates-config.md"
+summary = "The section on the files and fix forms says each named file is single-quoted, but quote in tomlctl/src/plan/task_check.rs leaves a name made only of ASCII alphanumerics and _./-+@%:,= unquoted"
+why = "A reader writing a files form could wrap a placeholder expecting quotes that are not there"
+proposal = "Say that a name is single-quoted when it holds a character outside that set"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'check is reported unrun' claude/skills/tomlctl/references/gates-config.md"
+result = "pass"
+
+[[attempt.reuse]]
+need = "wording for how a quote in a file name is substituted"
+found = "claude/skills/tomlctl/references/gates-config.md, the paragraph on {files} and {file}"
+did = "extended"
+why = ""
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -4581,6 +4674,73 @@ failed_ids = []
 log = ""
 tier = "suite"
 
+[[gate_round]]
+milestone = "cleanup-1"
+round = 0
+seq = 1
+at = 2026-12-28T23:24:03Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 18
+summary = "Summary [  11.520s] 4368 tests run: 4368 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 339
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[request]]
 id = "Q1"
 run_id = "wf_69211030-a48"
@@ -4878,3 +5038,11 @@ outcome = "fixed"
 tasks = [56]
 item = ""
 why = ""
+
+[[duplicates]]
+milestone = "cleanup-1"
+source = "check"
+folder = ""
+note = "docs/flows/v2-carry-forward/notes/run/duplicates-cleanup-1.md"
+at = 2026-12-28T23:17:45Z
+found = []

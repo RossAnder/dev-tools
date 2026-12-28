@@ -4257,3 +4257,90 @@ turns = 7
 task_ids = []
 started_at = "2026-12-28T23:07:47.239142236Z"
 ended_at = "2026-12-28T23:08:43.944243069Z"
+
+[[agents]]
+id = "A146"
+harness = "claude-code"
+session_id = "96e69f9c-fbec-4c3a-80b9-c0d73fe40a46"
+agent_id = "ad2a98c69a5ad023e"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-28T23:16:01.851698403Z"
+updated_at = "2026-12-28T23:16:34.890071408Z"
+ended_at = "2026-12-28T23:16:34.890071408Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/96e69f9c-fbec-4c3a-80b9-c0d73fe40a46/subagents/workflows/wf_5e0f1e19-1b0/agent-ad2a98c69a5ad023e.jsonl"
+summary = ""
+context_tokens = 57576
+
+[agents.usage]
+input = 16
+cache_write = 57346
+cache_read = 310654
+output = 2740
+turns = 7
+
+[[agents.segments]]
+task_ids = [57]
+started_at = "2026-12-28T23:16:01.851698403Z"
+ended_at = "2026-12-28T23:16:34.890071408Z"
+
+[[agents]]
+id = "A147"
+harness = "claude-code"
+session_id = "96e69f9c-fbec-4c3a-80b9-c0d73fe40a46"
+agent_id = "ac2113c55fa37e728"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-28T23:16:03.029361537Z"
+updated_at = "2026-12-28T23:16:24.605885785Z"
+ended_at = "2026-12-28T23:16:24.605885785Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/96e69f9c-fbec-4c3a-80b9-c0d73fe40a46/subagents/workflows/wf_5e0f1e19-1b0/agent-ac2113c55fa37e728.jsonl"
+summary = ""
+context_tokens = 55031
+
+[agents.usage]
+input = 14
+cache_write = 36277
+cache_read = 267491
+output = 2340
+turns = 6
+
+[[agents.segments]]
+task_ids = [58]
+started_at = "2026-12-28T23:16:03.029361537Z"
+ended_at = "2026-12-28T23:16:24.605885785Z"
+
+[[agents]]
+id = "A148"
+harness = "claude-code"
+session_id = "96e69f9c-fbec-4c3a-80b9-c0d73fe40a46"
+agent_id = "aa8e4620cbb6ab2e7"
+agent_type = "plan-investigator"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-28T23:16:49.696888123Z"
+updated_at = "2026-12-28T23:17:42.039493276Z"
+ended_at = "2026-12-28T23:17:42.039493276Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/96e69f9c-fbec-4c3a-80b9-c0d73fe40a46/subagents/agent-aa8e4620cbb6ab2e7.jsonl"
+summary = """{"id": "duplicates-cleanup-1", "verdict": "No duplicate: the three edits are prose, and each corrects the one statement of its fact, links to the rule's home (`tasks-write.md:216`), or agrees with the reference page for the same verb (`plan.rs:104`).", "note": "docs/flows/v2-carry-forward/notes/run/duplicates-cleanup-1.md"}"""
+context_tokens = 106347
+
+[agents.usage]
+input = 16
+cache_write = 106157
+cache_read = 443830
+output = 6063
+turns = 7
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-28T23:16:49.696888123Z"
+ended_at = "2026-12-28T23:17:42.039493276Z"
