@@ -8681,11 +8681,17 @@ support = "cleanup"
 
 [[milestones]]
 id = "D"
-rationale = "The skills, agents, commands and Workflow scripts give a reader one answer each: no two pages contradict each other, no two scripts judge the same argument differently, and stopping a cleanup relies on the milestone drop that hands its backlog items back. The planner's pages also place an accept check that searches more than its task's own files on the last task that clears it, and the cold reader looks for one placed earlier (B-3f8c15df)"
+rationale = "The skills, agents, commands and Workflow scripts give a reader one answer each: no two pages contradict each other, no two scripts judge the same argument differently, and stopping a cleanup relies on the milestone drop that hands its backlog items back. The planner's pages also place an accept check that searches more than its task's own files on the last task that clears it, and the cold reader looks for one placed earlier (B-3f8c15df). It also closes four small faults left over from C and its follow-ups: the apply engine's page gives a command that is refused as written (B-ed20d614); the command guard and audit misread a heredoc line continued by a backslash and a quote escaped inside $'...' (B-f5388a83); audit.rs finds a redirection's target with a pattern of its own beside the shell reader (B-3ba76011); and adding or touching a flow leaves a second registry row of it stale (B-310f5f04)"
 gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
     "bash scripts/verify-shared-blocks.sh",
     "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo doc --manifest-path tomlctl/Cargo.toml --lib --no-deps --document-private-items",
     "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
 ]
 elaboration = "deferred"
 defer_reason = "The guidance half of the copies the user picked from review run U4, split from C because its pages describe the binary C installs; its detail waits until C is committed"
@@ -8696,6 +8702,7 @@ after = [
     "apply-3",
     "cleanup-3",
 ]
+external_gates = ["cargo xtask install"]
 ui = false
 serves = ["S10"]
 
@@ -17188,6 +17195,33 @@ old = ""
 new = "The ordering of prose fixes takes a finding's edit target from its list of edited paths"
 actor = "orchestrator"
 reason = "duplicates cleanup-3: review/schedule.rs `interactions` works out a finding's edit target from `target_file` and `file` by hand, where `Finding::edited_paths` in review/store.rs gives it as the first path and `split` in the same file already takes it from there; `edited_paths` is the better and store.rs the home"
+
+[[changes]]
+at = 2026-12-28T13:16:25Z
+ref = "milestone:D"
+field = "goal"
+old = "The skills, agents, commands and Workflow scripts give a reader one answer each: no two pages contradict each other, no two scripts judge the same argument differently, and stopping a cleanup relies on the milestone drop that hands its backlog items back. The planner's pages also place an accept check that searches more than its task's own files on the last task that clears it, and the cold reader looks for one placed earlier (B-3f8c15df)"
+new = "The skills, agents, commands and Workflow scripts give a reader one answer each: no two pages contradict each other, no two scripts judge the same argument differently, and stopping a cleanup relies on the milestone drop that hands its backlog items back. The planner's pages also place an accept check that searches more than its task's own files on the last task that clears it, and the cold reader looks for one placed earlier (B-3f8c15df). It also closes four small faults left over from C and its follow-ups: the apply engine's page gives a command that is refused as written (B-ed20d614); the command guard and audit misread a heredoc line continued by a backslash and a quote escaped inside $'...' (B-f5388a83); audit.rs finds a redirection's target with a pattern of its own beside the shell reader (B-3ba76011); and adding or touching a flow leaves a second registry row of it stale (B-310f5f04)"
+actor = "orchestrator"
+reason = "the user asked on 2026-12-28 that a new session also picks up the small fixes left open: B-ed20d614, B-f5388a83, B-3ba76011, B-310f5f04; the code ones need the code gates and an install"
+
+[[changes]]
+at = 2026-12-28T13:16:25Z
+ref = "milestone:D"
+field = "gates"
+old = '["bash scripts/verify-shared-blocks.sh","bash scripts/gate-stamp.sh run dispatch-tests","cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"]'
+new = '["bash scripts/gate-stamp.sh run fmt-tomlctl","bash scripts/gate-stamp.sh run workspace-clippy","bash scripts/verify-shared-blocks.sh","bash scripts/gate-stamp.sh run dispatch-tests","cargo doc --manifest-path tomlctl/Cargo.toml --lib --no-deps --document-private-items","cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast","cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast","cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast","cargo xtask install"]'
+actor = "orchestrator"
+reason = "the user asked on 2026-12-28 that a new session also picks up the small fixes left open: B-ed20d614, B-f5388a83, B-3ba76011, B-310f5f04; the code ones need the code gates and an install"
+
+[[changes]]
+at = 2026-12-28T13:16:25Z
+ref = "milestone:D"
+field = "external_gates"
+old = "[]"
+new = '["cargo xtask install"]'
+actor = "orchestrator"
+reason = "the user asked on 2026-12-28 that a new session also picks up the small fixes left open: B-ed20d614, B-f5388a83, B-3ba76011, B-310f5f04; the code ones need the code gates and an install"
 
 [[items]]
 id = 1

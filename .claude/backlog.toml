@@ -23413,7 +23413,7 @@ kind = "defect"
 summary = "apply-engine tells the orchestrator to run review show with no --for, which review show requires, so the command as written is refused"
 area = "claude/skills/apply-engine/SKILL.md"
 tags = ["guidance"]
-status = "open"
+status = "promoted"
 created = 2026-12-28T12:14:20Z
 last_seen = 2026-12-28T12:14:20Z
 seen_count = 1
@@ -23426,6 +23426,8 @@ evidence = ["claude/skills/apply-engine/SKILL.md"]
 need = "ready"
 proposal = "Add `--for orchestrator` to that command."
 value = "The step runs as written."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
 
 [[backlog]]
 id = "B-f5388a83"
@@ -23433,14 +23435,14 @@ kind = "defect"
 summary = "The command guard and audit still misread two shell forms: a heredoc line continued by a backslash, and a quote escaped inside $'...'"
 area = "tomlctl/src/agents/audit.rs"
 tags = ["agents-guard"]
-status = "open"
+status = "promoted"
 created = 2026-12-28T12:34:09Z
 last_seen = 2026-12-28T12:34:09Z
 seen_count = 1
 fingerprints = ["f5388a833800e6ee"]
 origin = "implement"
 flow = "reuse-before-copy"
-problem = '''In `cat <<EOF \` followed by a line ` | sh`, `without_heredoc_bodies` takes the second line as the body, so the shell is not seen and the body is dropped. And `echo $'it\'s' && cp -r . /tmp/x` is not denied, since `lex` ends the `$'...'` word at the escaped quote and reads on inside a quote. Both were so before the readers were merged. Two smaller misreadings only cost a false report: the `)` of a `case` pattern inside `$( )`, and the shift in `$((1 << n))` read as a heredoc.'''
+problem = '''In `cat <<EOF \` followed by a line ` | sh`, `without_heredoc_bodies` takes the second line as the body, so the shell is not seen and the body is dropped. And `echo $'it\'s' && cp -r . /tmp/x` is not denied, since `lex` ends the `$'...'` word at the escaped quote and reads on inside a quote. Since the guard reads quoted substitutions (commit 12ba64b5), what `Nesting` misreads inside one hides a copy too: the `)` of a `case` pattern ends the substitution early, `"$((true); cp -r . /tmp/x)"` is taken for arithmetic, and doubled escapes inside backquotes are not undone. These made up the 15 misses left among 893 generated commands that ran a copy (2026-12-28). The shift in `$((1 << n))` read as a heredoc only costs a false report.'''
 base_sha = "aa3134912e4311ccf2fff48c72b0decb694506ad"
 evidence = [
     "tomlctl/src/agents/audit.rs",
@@ -23449,6 +23451,8 @@ evidence = [
 need = "ready"
 proposal = "Hold the heredoc back while its line is continued, as is done while a quote is open, and teach `lex` the `$'...'` quote, which `Nesting` already knows."
 value = "Two ways past the guard close."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
 
 [[backlog]]
 id = "B-4828dd7e"
@@ -23469,9 +23473,10 @@ evidence = [
     "tomlctl/src/agents/guard.rs",
     "tomlctl/src/agents/audit.rs",
 ]
-need = "decision"
+need = "ready"
 proposal = "Read the argument of a shell's `-c`, and what a quoted `$( )` holds, as commands of their own, with the reader the guard already uses. Decide first whether the guard should go that far: it is there against an agent's slip, not against someone trying to get past it."
 value = "The two everyday ways to wrap a command stop hiding it."
+taken = 2026-12-28
 
 [[backlog]]
 id = "B-3ba76011"
@@ -23479,7 +23484,7 @@ kind = "debt"
 summary = "names_shell drops redirection targets with its own pattern, a looser reading of what the shell reader gives as tokens"
 area = "tomlctl/src/agents/audit.rs"
 tags = ["duplication"]
-status = "open"
+status = "promoted"
 created = 2026-12-28T12:34:09Z
 last_seen = 2026-12-28T12:34:09Z
 seen_count = 1
@@ -23495,6 +23500,8 @@ evidence = [
 need = "ready"
 proposal = "Take the words of the line from `runner::lex` and leave out those a redirection names. Keep reading the words inside `$( )` and quotes, which the pattern leaves in today and which can name the shell."
 value = "The last pattern that reads shell syntax beside the reader goes."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
 
 [[backlog]]
 id = "B-44f7071c"
@@ -23842,7 +23849,7 @@ kind = "defect"
 summary = "Where the flow registry holds two rows of one flow, adding or touching the flow updates the first and leaves the other stale"
 area = "tomlctl/src/flow/active.rs"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-28T12:55:54Z
 last_seen = 2026-12-28T12:55:54Z
 seen_count = 1
@@ -23855,3 +23862,5 @@ evidence = ["tomlctl/src/flow/active.rs"]
 need = "ready"
 proposal = "In `upsert_entry` drop the flow's other rows with `drop_slug_rows` before the new one is written. Have `touch` keep the first row and drop the rest."
 value = "One row per flow after any write."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
