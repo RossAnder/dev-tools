@@ -25076,8 +25076,13 @@ old = "pub(crate) fn path_under_root(root: &Path, candidate: &Path) -> bool {"
 owner = "tomlctl/src/io.rs"
 owner_concern = "the canonical form of a path that may not exist yet"
 anchor = "code|tomlctl/src/io.rs|path_under_root"
-status = "open"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more 5fc55d39c4c22dcbed41bf0967eb42197fd34efd"
+resolved = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more"
+apply_task_id = 150
 
 [[findings]]
 id = "F492"
@@ -25153,8 +25158,13 @@ instances = ["tomlctl/src/review/verdict.rs"]
 owner = "tomlctl/src/io.rs"
 owner_concern = "a prose flag or its -file twin"
 anchor = "code|tomlctl/src/io.rs|read_prose"
-status = "open"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more 5fc55d39c4c22dcbed41bf0967eb42197fd34efd"
+resolved = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more"
+apply_task_id = 150
 
 [[findings]]
 id = "F495"
@@ -25349,8 +25359,13 @@ instances = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "stamping a store's last_updated"
 anchor = "code|tomlctl/src/io.rs|restamp_today"
-status = "open"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more 5fc55d39c4c22dcbed41bf0967eb42197fd34efd"
+resolved = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more"
+apply_task_id = 150
 
 [[findings]]
 id = "F503"
@@ -34888,4 +34903,37 @@ task = "the-read-of-a-reviews-copies-prints-every-site-a-finding-names"
 verdict = "gone"
 by = "verifier"
 citation = "area-cleanup.md:68 adds `review list --lens duplication --for implementer --select id,file,line,instances`; run over this flow it prints 7 instances for F167 and 3 for F457, and all 153 ids of the status read at :67 are among its 291, so duplicate-check.md:22 (now `the three reads`) finds a finding that touches a file only through an instance. The rest of the fix stands: duplicate-check.md:53 drops a copy an answered finding names, :117-142 links an unanswered one by `review_store`/`fixes` and `review schedule`, :208-214 looks again at re-entry, report.md:26 names each finding closed"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F491"
+flow = "reuse-before-copy"
+milestone = "apply-3"
+round = 1
+task = "climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/io.rs:1717 and 1938-1941 both call canonical_anchored (2094), the only climbing loop left; scratch repo, target/debug/tomlctl built after the edits: `set .claude/new/../../outside/f.toml k v` exits 1 and creates neither outside nor .claude/new, where the installed build creates both"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F494"
+flow = "reuse-before-copy"
+milestone = "apply-3"
+round = 1
+task = "climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/verdict.rs:197-211 resolves both flags through read_prose, and no read_flag_file or read_text_arg is left in the file; target/debug/tomlctl `review verdict F1 ... --rationale '  '` prints `review verdict: --rationale needs a non-empty value`"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F502"
+flow = "reuse-before-copy"
+milestone = "apply-3"
+round = 1
+task = "climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more"
+verdict = "gone"
+by = "verifier"
+citation = '''tomlctl/src/inputs.rs:569 and tomlctl/src/concern_owners.rs:349 call restamp_today(doc, LAST_UPDATED)?, both pub(crate) at tomlctl/src/io.rs:984 and 999; `rg 'insert\("last_updated"'` finds no hit in either store file'''
 at = 2026-12-28

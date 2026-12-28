@@ -268,6 +268,16 @@ ref = "the-status-read-takes-its-paths-literally-and-the-migration-takes-a-sidec
 file = "tomlctl/src/integrity.rs"
 note = "(owns: the sidecar file's name)"
 
+[[file_notes]]
+ref = "the-audit-splits-a-command-into-words-with-the-gate-runners-reader"
+file = "tomlctl/src/gate/runner/mod.rs"
+note = "(owns: reading a shell command into words)"
+
+[[file_notes]]
+ref = "one-reader-says-where-a-command-ends-what-a-redirection-takes-and-where-a-heredoc-starts"
+file = "tomlctl/src/gate/runner/mod.rs"
+note = "(owns: reading a shell command into words)"
+
 [[backlog_links]]
 ref = "give-the-plan-check-classes-a-page-of-their-own"
 closes = ["B-14c96cf2"]
@@ -477,6 +487,26 @@ refs = []
 [[backlog_links]]
 ref = "iors-takes-the-backlogs-file-name-from-layoutrs"
 closes = ["B-39e78513"]
+refs = []
+
+[[backlog_links]]
+ref = "a-mistyped-output-option-no-longer-fails-a-report-a-progress-feed-or-a-task-check-after-the-work-is-done"
+closes = ["B-e5c9a96d"]
+refs = []
+
+[[backlog_links]]
+ref = "review-list-and-review-show-refuse-a-field-their-role-never-prints"
+closes = ["B-6ece8b5a"]
+refs = []
+
+[[backlog_links]]
+ref = "json-set-dry-run-refuses-what-the-live-write-refuses"
+closes = ["B-8748d5a9"]
+refs = []
+
+[[backlog_links]]
+ref = "the-audit-splits-a-command-into-words-with-the-gate-runners-reader"
+closes = ["B-dd6d2717"]
 refs = []
 
 [[finding_links]]
@@ -1092,6 +1122,16 @@ settles = []
 ref = "the-read-of-a-reviews-copies-prints-every-site-a-finding-names"
 store = ".claude/flows/reuse-before-copy/review.toml"
 fixes = ["F556"]
+settles = []
+
+[[finding_links]]
+ref = "climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F491",
+    "F494",
+    "F502",
+]
 settles = []
 
 [[specs]]
@@ -7917,6 +7957,219 @@ text = "Add to integrity.rs a public function from a file's name or repo-relativ
 binding = "suggested"
 detail = "`integrity` is a private module of tomlctl, which is why the migration could not reach the name"
 
+[[specs]]
+ref = "climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more"
+outcome = """
+F491: the change is made: Climbing to the nearest existing ancestor of a missing path is written out twice in io.rs, beside `canonical_anchored`, which does it
+F494: the change is made: `review verdict` resolves `--rationale` and `--fix-sketch` by hand twice, passing over `read_prose`, which five other review verbs call
+F502: the change is made: The inputs and concern-owner stores stamp `last_updated` by hand, passing over `restamp_today`, which io.rs keeps private"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that tomlctl/src/io.rs may be improved for all its users; name in your note what they will see changed.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/io.rs: the canonical form of a path that may not exist yet",
+    "extend tomlctl/src/io.rs: a prose flag or its -file twin",
+    "extend tomlctl/src/io.rs: stamping a store's last_updated",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-3 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F491's function still reads as the finding quotes it"
+check = "grep -qF 'pub(crate) fn path_under_root(root: &Path, candidate: &Path) -> bool {' tomlctl/src/io.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "aa3134912e4311ccf2fff48c72b0decb694506ad"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F494's anchor holds"
+check = "tomlctl review anchor F494 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "aa3134912e4311ccf2fff48c72b0decb694506ad"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F502's function still reads as the finding quotes it"
+check = "grep -qF 'fn restamp_today(after: &mut TomlValue, key: &str) -> Result<()> {' tomlctl/src/io.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "aa3134912e4311ccf2fff48c72b0decb694506ad"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-mistyped-output-option-no-longer-fails-a-report-a-progress-feed-or-a-task-check-after-the-work-is-done"
+outcome = "With an output path no field matches, `review report --out` and `plan progress` are refused before they write anything, and `plan task-check` prints its whole result with a warning and exits by whether the checks passed"
+constraints = [
+    "With no output option, or with one that matches, all three print and write what they do today",
+    "Change nothing in tomlctl/src/output.rs: both printers this needs are there",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "call tomlctl/src/output.rs::print_json_line_after: shapes the report, then writes, then prints, as `plan emit gate-list` does",
+    "call tomlctl/src/output.rs::print_json_compact: prints the unshaped value with a warning when the shaping fails",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "`review report --out` and `plan progress` with `--select nope` exit non-zero and leave the file they write as it was, and `plan task-check` with it exits 0 over passing checks and prints its result"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(output_options|plan_task_check)::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Pass the write of `report` in digest.rs and of `progress` in progress.rs to `print_json_line_after` as its closure, and print the final line of the task check with `print_json_compact`. The comment in `report` that defends the present order goes with it"
+binding = "suggested"
+detail = "The `--list` branch of the task check writes nothing and keeps `print_json_line`"
+
+[[specs]]
+ref = "review-list-and-review-show-refuse-a-field-their-role-never-prints"
+outcome = "`review list` and `review show` refuse a `--select`, a `--where*` or a `--count-by` that names a finding field the role never prints, and the refusal names the field and the roles that print it"
+constraints = [
+    "A field the role does print, but which a finding has no value for, is still accepted and left out of that row, as claude/skills/tomlctl/references/output-options.md, 'Unknown paths', says of an optional field",
+    "A name that is no finding field at all is treated as it is today",
+    "The rule reads the field catalogue in fields.rs, never a second list of fields or roles",
+    "Every `tomlctl review list` and `tomlctl review show` call written in a file under claude/ still runs: read each one against the roles, and name in the run note any that this would refuse",
+    "The output options of every other verb behave as before",
+    "review.md stays within its size limit, and a fenced `tomlctl` command takes single-token placeholders (CLAUDE.md)",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["call tomlctl/src/review/fields.rs::FIELDS: which role prints which field"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "`--select id,instances` and `--count-by instances` in the default role, and `--for implementer --where-in status=open`, are refused with the roles that print the field, and `--select id,owner` still passes over findings with no owner"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_query::/) + test(/review::(query|fields)::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "json-set-dry-run-refuses-what-the-live-write-refuses"
+outcome = "`json set --dry-run` exits non-zero with the live write's own message for a path the live write cannot set, and still writes nothing"
+constraints = [
+    "A rehearsal of a set the live write would make prints what it prints today, the old value included",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["call tomlctl/src/json.rs::set_at_path_json: the set the live write makes"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "A rehearsal past the end of an array, and one with a word where an index belongs, are refused as the live write is"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^json::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "In `dry_run_set` read the old value first, then run `set_at_path_json` over the document read, with the new value, and go on to the preview only when it succeeds"
+binding = "suggested"
+detail = "The document is a copy in memory and is dropped"
+
+[[specs]]
+ref = "the-audit-splits-a-command-into-words-with-the-gate-runners-reader"
+outcome = "One reader in gate/runner/mod.rs turns a command into words and operators, for the runner, the command audit and the command guard alike, and agents/audit.rs scans no quote or backslash to find words"
+constraints = [
+    "`parse_command` gives the answer it gives today for every command",
+    "Every command the guard denies today it still denies, and every command the audit reports today it still reports. `lex` stops at an unquoted `#`, while the audit reads past it to the lines below: a command on a line after a comment must still be seen",
+    "Before changing anything, write a table test over `simple_commands` that holds its present answers, each word's text, span and redirection, and pass it on the old code: quotes open and closed, both backslash rules, a continued line, each operator, every redirection form with and without a descriptor, `2>&1`, `&>`, a here-document mark, a comment with a line after it, a glob and a `$(`. Where an answer changes, say in the run note which, and why nobody is worse off",
+    "The existing tests of the audit, the guard and the runner pass unedited",
+    "Add no switch that picks between two behaviours of one reader: a caller that needs a fact, such as a line break, reads it from the tokens (claude/skills/implement-engine/references/shared-code.md)",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/gate/runner/mod.rs::lex: the runner's reader of words and operators"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The audit has no word scan of its own"
+check = "! grep -nE 'quoted_backslash|unquoted_continuation' tomlctl/src/agents/audit.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The audit, the guard and the runner give the answers they gave"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- agents:: gate::runner::"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "one-reader-says-where-a-command-ends-what-a-redirection-takes-and-where-a-heredoc-starts"
+outcome = "`lex` alone says which digits are a redirection's descriptor, which word is a heredoc's delimiter and where `&&`, `||`, `;` or a line break ends a command, and the runner, the audit, the guard and the run report all take it from there"
+constraints = [
+    "Four answers change, and no other: digits glued to a redirection are never an argument, in `parse_command` too, so `cargo nextest run 2>log` is a whole-suite run; a quote or a backslash inside a comment is a plain character up to the line break, so a barred command on the line below `# don't` is seen; a `<<` inside quotes starts no heredoc, and a quoted delimiter is taken whole, a space in it included; the run report cuts a command at no separator inside quotes",
+    "Every command the guard denies today it still denies, save one denied only for words inside a comment, and every command the audit reports today it still reports, save one reported only for the body of a heredoc that is file content. Compare old and new answers over a wide set of commands before you finish, and say in the run note what you compared",
+    "`2 >log`, with a space, still leaves `2` an argument",
+    "Where a rerun is built from the text up to `run_end` and the text after it, a command with a descriptor redirection still comes out whole and in order",
+    "The run report keeps a pipe inside its segment, and still drops a segment that is only a `cd`",
+    "A heredoc body that a shell runs is still read as commands",
+    "Extend the table tests of `simple_commands` and the runner with each changed answer; edit an existing case only where one of the four answers changes it, and name each in the run note",
+    "Add no switch that picks between two behaviours of one reader (claude/skills/implement-engine/references/shared-code.md)",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/gate/runner/mod.rs::lex: the one reader of shell words, whose tokens carry byte spans and line breaks"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The audit neither works out a descriptor nor searches the text for a heredoc itself"
+check = '''! grep -nE 'pop_if|find\("<<"\)' tomlctl/src/agents/audit.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The run report has no separator pattern of its own"
+check = "! grep -nE 'static SEPARATOR' tomlctl/src/plan/run_report.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Each of the four changed answers is held by a test, and every other answer is as before"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- agents:: gate::runner:: plan::run_report::"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The verbs that read commands behave as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(agents_audit|gate_runner|plan_run_records)::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Put the descriptor into the redirection's own token, as `lex` already does for `2>&1`, read a comment's characters as plain up to the line break, and build `heredoc_delimiters` and `split_segments` on the tokens and their spans"
+binding = "suggested"
+detail = "`heredoc_delimiters` is called one line at a time, so a quote opened on an earlier line is unseen unless its caller reads the whole command. docs/flows/reuse-before-copy/notes/run/duplicates-apply-3.md holds what the check found of each copy, and task-154.md what the merge before this one compared"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl and glimpse can hold and show what the new rules need: why a task was added is read in one place, every duplicate a check names is stored and counted, a precedent says call, extend or follow, and a worker sees what it can use"
@@ -8094,6 +8347,25 @@ external_gates = ["cargo xtask install"]
 support = "cleanup"
 
 [[milestones]]
+id = "apply-3"
+rationale = "Fix three older copies that already behave differently (F491, F494, F502) and four small faults: output options refused after the work is done (B-e5c9a96d), review list hiding a field it cannot show (B-6ece8b5a), a json set rehearsal that passes a refused write (B-8748d5a9), and the audit reading shell words its own way (B-dd6d2717)"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo doc --manifest-path tomlctl/Cargo.toml --lib --no-deps --document-private-items",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "apply"
+
+[[milestones]]
 id = "D"
 rationale = "The skills, agents, commands and Workflow scripts give a reader one answer each: no two pages contradict each other, no two scripts judge the same argument differently, and stopping a cleanup relies on the milestone drop that hands its backlog items back. The planner's pages also place an accept check that searches more than its task's own files on the last task that clears it, and the cold reader looks for one placed earlier (B-3f8c15df)"
 gates = [
@@ -8107,6 +8379,7 @@ after = [
     "C",
     "apply-2",
     "cleanup-2",
+    "apply-3",
 ]
 ui = false
 serves = ["S10"]
@@ -16430,6 +16703,87 @@ new = '["tomlctl/src/plan/worktree.rs","tomlctl/src/plan/commit_paths.rs","tomlc
 actor = "orchestrator"
 reason = "granted scope Q15: claims.rs, lane.rs and holders.rs in tomlctl/src/plan each built a sidecar's name by hand, and integrity::sidecar_name replaces it"
 
+[[changes]]
+at = 2026-12-28T12:01:38Z
+ref = "milestone:apply-3"
+field = "*"
+old = ""
+new = "Fix three older copies that already behave differently (F491, F494, F502) and four small faults: output options refused after the work is done (B-e5c9a96d), review list hiding a field it cannot show (B-6ece8b5a), a json set rehearsal that passes a refused write (B-8748d5a9), and the audit reading shell words its own way (B-dd6d2717)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F491,F494,F502, with B-e5c9a96d, B-6ece8b5a, B-8748d5a9 and B-dd6d2717, all picked by the user at the checkpoint after C"
+
+[[changes]]
+at = 2026-12-28T12:01:38Z
+ref = "milestone:D"
+field = "after"
+old = '["C","apply-2","cleanup-2"]'
+new = '["C","apply-2","cleanup-2","apply-3"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F491,F494,F502, with B-e5c9a96d, B-6ece8b5a, B-8748d5a9 and B-dd6d2717, all picked by the user at the checkpoint after C"
+
+[[changes]]
+at = 2026-12-28T12:01:38Z
+ref = "climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more"
+field = "*"
+old = ""
+new = "Climbing to the nearest existing ancestor of a missing path is written out twice in io.rs, beside `canonical_anchored`, which does it (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F491, F494, F502"
+
+[[changes]]
+at = 2026-12-28T12:01:38Z
+ref = "a-mistyped-output-option-no-longer-fails-a-report-a-progress-feed-or-a-task-check-after-the-work-is-done"
+field = "*"
+old = ""
+new = "A mistyped output option no longer fails a report, a progress feed or a task check after the work is done"
+actor = "orchestrator"
+reason = "backlog: B-e5c9a96d, `review report --out`, `plan progress` and `plan task-check` do their work and only then refuse an unknown output path, so a landed write or a passed check exits 1; the user picked it at the checkpoint after milestone C"
+
+[[changes]]
+at = 2026-12-28T12:01:38Z
+ref = "review-list-and-review-show-refuse-a-field-their-role-never-prints"
+field = "*"
+old = ""
+new = "review list and review show refuse a field their role never prints"
+actor = "orchestrator"
+reason = "backlog: B-6ece8b5a, `review list` drops a `--select` path naming a field its role leaves out, and a `--where` on such a field matches nothing while `count` still counts every finding, so both read as an answer; the user picked it at the checkpoint after milestone C"
+
+[[changes]]
+at = 2026-12-28T12:01:38Z
+ref = "json-set-dry-run-refuses-what-the-live-write-refuses"
+field = "*"
+old = ""
+new = "json set --dry-run refuses what the live write refuses"
+actor = "orchestrator"
+reason = 'backlog: B-8748d5a9, `dry_run_set` prints its preview without trying the set, so `json set <file> a.9 --json 2 --dry-run` over {"a": [1]} exits 0 where the live write refuses the index; the user picked it at the checkpoint after milestone C'
+
+[[changes]]
+at = 2026-12-28T12:01:38Z
+ref = "the-audit-splits-a-command-into-words-with-the-gate-runners-reader"
+field = "*"
+old = ""
+new = "The audit splits a command into words with the gate runner's reader"
+actor = "orchestrator"
+reason = "backlog: B-dd6d2717, `simple_commands` in agents/audit.rs reads quotes, backslashes and operators with its own loop beside `lex` in gate/runner/mod.rs, and they share only the two backslash helpers; `lex` is the home; the user picked it at the checkpoint after milestone C"
+
+[[changes]]
+at = 2026-12-28T12:02:00Z
+ref = "climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more"
+field = "spec.premises"
+old = """[{"claim":"F491's anchor holds","check":"tomlctl review anchor F491 --slug reuse-before-copy","at":"base","probe":{"at":"aa3134912e4311ccf2fff48c72b0decb694506ad","neg_rc":1,"verdict":"fails"}},{"claim":"F494's anchor holds","check":"tomlctl review anchor F494 --slug reuse-before-copy","at":"base","probe":{"at":"aa3134912e4311ccf2fff48c72b0decb694506ad","neg_rc":0,"verdict":"holds"}},{"claim":"F502's anchor holds","check":"tomlctl review anchor F502 --slug reuse-before-copy","at":"base","probe":{"at":"aa3134912e4311ccf2fff48c72b0decb694506ad","neg_rc":1,"verdict":"fails"}}]"""
+new = """[{"claim":"F491's function still reads as the finding quotes it","check":"grep -qF 'pub(crate) fn path_under_root(root: &Path, candidate: &Path) -> bool {' tomlctl/src/io.rs","at":"base"},{"claim":"F494's anchor holds","check":"tomlctl review anchor F494 --slug reuse-before-copy","at":"base","probe":{"at":"aa3134912e4311ccf2fff48c72b0decb694506ad","neg_rc":0,"verdict":"holds"}},{"claim":"F502's function still reads as the finding quotes it","check":"grep -qF 'fn restamp_today(after: &mut TomlValue, key: &str) -> Result<()> {' tomlctl/src/io.rs","at":"base"}]"""
+actor = "orchestrator"
+reason = "premise 150:0 and 150:2 fail on a moved line alone: `path_under_root` went from io.rs:1890 to 1949 and `restamp_today` from 917 to 999, past the 20 lines `review anchor` searches; both texts still occur unchanged, and the duplicate check of cleanup-2 read both copies as standing"
+
+[[changes]]
+at = 2026-12-28T12:14:20Z
+ref = "one-reader-says-where-a-command-ends-what-a-redirection-takes-and-where-a-heredoc-starts"
+field = "*"
+old = ""
+new = "One reader says where a command ends, what a redirection takes and where a heredoc starts"
+actor = "orchestrator"
+reason = "duplicates apply-3: three rules of shell reading are written beside `lex` in gate/runner/mod.rs and already differ. Digits glued to a redirection are its descriptor in `simple_commands` and an argument in `parse_command`, so `cargo nextest run 2>log` reads as a run narrowed to a test named 2. `heredoc_delimiters` in agents/audit.rs searches the text for `<<` and takes a quoted '<<EOF' for a heredoc, hiding the lines after it. `SEPARATOR` in plan/run_report.rs cuts a command inside quotes. `lex` is the better of the last two, the audit of the first, and gate/runner/mod.rs is the home"
+
 [[items]]
 id = 1
 ref = "give-the-plan-check-classes-a-page-of-their-own"
@@ -21421,3 +21775,150 @@ action = ""
 detail = ""
 agent = "plan-worker-deep"
 commit = "c76ee9365ccab92ea018bccd869bf31977f72e29"
+
+[[items]]
+id = 150
+ref = "climbing-to-the-nearest-existing-ancestor-of-a-missing-path-is-written-out-twice-in-iors-beside-canonical_anchored-which-does-it-and-2-more"
+title = "Climbing to the nearest existing ancestor of a missing path is written out twice in io.rs, beside `canonical_anchored`, which does it (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-3"
+files = [
+    "tomlctl/src/io.rs",
+    "tomlctl/src/review/verdict.rs",
+    "tomlctl/src/inputs.rs",
+    "tomlctl/src/concern_owners.rs",
+]
+needs = []
+coupling = []
+action = """
+F491: Climbing to the nearest existing ancestor of a missing path is written out twice in io.rs, beside `canonical_anchored`, which does it
+F494: `review verdict` resolves `--rationale` and `--fix-sketch` by hand twice, passing over `read_prose`, which five other review verbs call
+F502: The inputs and concern-owner stores stamp `last_updated` by hand, passing over `restamp_today`, which io.rs keeps private"""
+detail = """
+F491:
+Edit (change): Make the body of `path_under_root` `root.canonicalize().is_ok_and(|root| canonical_anchored(candidate).is_some_and(|path| path.starts_with(root)))`. In `ensure_parent_under_claude` replace the `anchor` loop and its canonicalize with `let Some(resolved) = canonical_anchored(parent) else { return Ok(()) };` and test `resolved.starts_with(&claude_canonical)`. Both then refuse a `..` in the part that does not exist, which today's loops climb past.
+Old text: pub(crate) fn path_under_root(root: &Path, candidate: &Path) -> bool {
+
+F494:
+Edit (change): In review/verdict.rs `single` replace both `match (&args.x, &args.x_file)` blocks, and the CRLF folding and trimming in their `put` calls, with `read_prose(VERB, "rationale", args.rationale.as_deref(), args.rationale_file.as_deref())?` and the same for `fix-sketch`, then `put(.., text.map(JsonValue::from))`. A blank text is then refused by flag name, and a missing file is `not_found` where it is untagged now. Drop the unused imports.
+Old text: pub(crate) fn read_prose(
+Instances: tomlctl/src/review/verdict.rs
+
+F502:
+Edit (change): Make `restamp_today` and `LAST_UPDATED` pub(crate). In inputs.rs and concern_owners.rs replace the `if let Some(..) = doc.as_table_mut() { ..insert("last_updated".into(), ..) }` block of the write closure with `restamp_today(doc, LAST_UPDATED)?`, and drop inputs.rs's `today`, which nothing else there then uses; concern_owners.rs still passes its own to `edit`.
+Old text: fn restamp_today(after: &mut TomlValue, key: &str) -> Result<()> {
+Instances: tomlctl/src/inputs.rs, tomlctl/src/concern_owners.rs"""
+agent = "plan-worker-deep"
+commit = "5fc55d39c4c22dcbed41bf0967eb42197fd34efd"
+
+[[items]]
+id = 151
+ref = "a-mistyped-output-option-no-longer-fails-a-report-a-progress-feed-or-a-task-check-after-the-work-is-done"
+title = "A mistyped output option no longer fails a report, a progress feed or a task check after the work is done"
+effort = "S"
+status = "done"
+milestone = "apply-3"
+files = [
+    "tomlctl/src/review/digest.rs",
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/tests/output_options.rs",
+    "tomlctl/tests/plan_task_check.rs",
+]
+needs = [
+    77,
+    78,
+    79,
+    116,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "5fc55d39c4c22dcbed41bf0967eb42197fd34efd"
+
+[[items]]
+id = 152
+ref = "review-list-and-review-show-refuse-a-field-their-role-never-prints"
+title = "review list and review show refuse a field their role never prints"
+effort = "M"
+status = "done"
+milestone = "apply-3"
+files = [
+    "tomlctl/src/review/query.rs",
+    "tomlctl/src/review/fields.rs",
+    "tomlctl/tests/review_query.rs",
+    "claude/skills/tomlctl/references/review.md",
+]
+needs = [
+    97,
+    123,
+    132,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "5fc55d39c4c22dcbed41bf0967eb42197fd34efd"
+
+[[items]]
+id = 153
+ref = "json-set-dry-run-refuses-what-the-live-write-refuses"
+title = "json set --dry-run refuses what the live write refuses"
+effort = "S"
+status = "done"
+milestone = "apply-3"
+files = [
+    "tomlctl/src/json.rs",
+    "tomlctl/tests/json.rs",
+]
+needs = [146]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "5fc55d39c4c22dcbed41bf0967eb42197fd34efd"
+
+[[items]]
+id = 154
+ref = "the-audit-splits-a-command-into-words-with-the-gate-runners-reader"
+title = "The audit splits a command into words with the gate runner's reader"
+effort = "M"
+status = "done"
+milestone = "apply-3"
+files = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+]
+needs = [
+    124,
+    141,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "5fc55d39c4c22dcbed41bf0967eb42197fd34efd"
+
+[[items]]
+id = 155
+ref = "one-reader-says-where-a-command-ends-what-a-redirection-takes-and-where-a-heredoc-starts"
+title = "One reader says where a command ends, what a redirection takes and where a heredoc starts"
+effort = "M"
+status = "done"
+milestone = "apply-3"
+files = [
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/plan/run_report.rs",
+]
+needs = [
+    124,
+    154,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "5fc55d39c4c22dcbed41bf0967eb42197fd34efd"

@@ -23198,7 +23198,7 @@ kind = "defect"
 summary = "review report --out, plan progress and plan task-check do their work and only then refuse an unknown --select path, so a landed write or a passed check exits 1"
 area = "tomlctl/src/output.rs"
 tags = ["output-options"]
-status = "open"
+status = "resolved"
 created = 2026-12-28T11:30:30Z
 last_seen = 2026-12-28T11:30:30Z
 seen_count = 1
@@ -23216,6 +23216,13 @@ related = ["B-86d96ddf"]
 need = "ready"
 proposal = "Pass the write of `review report` and of `plan progress` to `output::print_json_line_after`, as gate-list does. The task check's report depends on its results, so print it with `print_json_compact`, which warns instead of failing."
 value = "A non-zero exit from a verb that writes means that nothing was written."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks a-mistyped-output-option-no-longer-fails-a-report-a-progress-feed-or-a-task-check-after-the-work-is-done)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["a-mistyped-output-option-no-longer-fails-a-report-a-progress-feed-or-a-task-check-after-the-work-is-done"]
+resolved_commits = ["5fc55d39c4c22dcbed41bf0967eb42197fd34efd"]
 
 [[backlog]]
 id = "B-dd6d2717"
@@ -23223,7 +23230,7 @@ kind = "debt"
 summary = "The audit splits a command into words with its own loop over quotes, backslashes and operators, beside the gate runner's reader"
 area = "tomlctl/src/agents/audit.rs"
 tags = ["duplication"]
-status = "open"
+status = "resolved"
 created = 2026-12-28T11:30:30Z
 last_seen = 2026-12-28T11:30:30Z
 seen_count = 1
@@ -23239,6 +23246,13 @@ evidence = [
 need = "ready"
 proposal = "Give `lex` what `simple_commands` needs, the redirections told apart and line breaks as separators, and build `simple_commands` on its tokens. `parse_command` must keep its present answers, and the guard's and the audit's tests must pass unchanged."
 value = "The command guard and the gate runner cannot read one command two ways."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks the-audit-splits-a-command-into-words-with-the-gate-runners-reader)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["the-audit-splits-a-command-into-words-with-the-gate-runners-reader"]
+resolved_commits = ["5fc55d39c4c22dcbed41bf0967eb42197fd34efd"]
 
 [[backlog]]
 id = "B-6ece8b5a"
@@ -23246,7 +23260,7 @@ kind = "defect"
 summary = "review list --select of a field the role does not print drops it without a word, and --where-in on such a field matches nothing"
 area = "tomlctl/src/review/query.rs"
 tags = ["output-options"]
-status = "open"
+status = "resolved"
 created = 2026-12-28T11:30:30Z
 last_seen = 2026-12-28T11:30:30Z
 seen_count = 1
@@ -23262,6 +23276,13 @@ evidence = [
 need = "ready"
 proposal = "Refuse, or warn about, a `--select` or `--where` path that names a finding field the role leaves out, naming the roles that print it."
 value = "An empty answer means that there is nothing."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks review-list-and-review-show-refuse-a-field-their-role-never-prints)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["review-list-and-review-show-refuse-a-field-their-role-never-prints"]
+resolved_commits = ["5fc55d39c4c22dcbed41bf0967eb42197fd34efd"]
 
 [[backlog]]
 id = "B-8748d5a9"
@@ -23269,7 +23290,7 @@ kind = "defect"
 summary = "json set --dry-run never tries the set, so it previews a write past the end of an array that the live write refuses"
 area = "tomlctl/src/json.rs"
 tags = ["dry-run"]
-status = "open"
+status = "resolved"
 created = 2026-12-28T11:50:48Z
 last_seen = 2026-12-28T11:50:48Z
 seen_count = 1
@@ -23283,3 +23304,194 @@ related = ["B-9e0214f1"]
 need = "ready"
 proposal = "Run `set_at_path_json` on the document `dry_run_set` has read and drop the result, so a refusal reaches the rehearsal, as the sidecar check already does."
 value = "A rehearsal that passes means that the write would."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks json-set-dry-run-refuses-what-the-live-write-refuses)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["json-set-dry-run-refuses-what-the-live-write-refuses"]
+resolved_commits = ["5fc55d39c4c22dcbed41bf0967eb42197fd34efd"]
+
+[[backlog]]
+id = "B-9353753c"
+kind = "debt"
+summary = "The walk behind the containment checks steps over a dangling symlink, which the review store's own walk refuses"
+area = "tomlctl/src/io.rs"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-28T12:14:20Z
+last_seen = 2026-12-28T12:14:20Z
+seen_count = 1
+fingerprints = ["9353753c693dee7b"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`canonical_anchored` in io.rs and `resolve_for_write` in review/store.rs both climb to the nearest existing ancestor and rejoin the rest. The second tests with `symlink_metadata`, so a link to nothing stops it; the first tests with `canonicalize`, so such a link is judged by its spelling and counts as inside. No way to write outside was found: `create_dir_all` fails on the link and later checks guard the leaf."
+base_sha = "aa3134912e4311ccf2fff48c72b0decb694506ad"
+evidence = [
+    "tomlctl/src/io.rs",
+    "tomlctl/src/review/store.rs",
+]
+need = "investigation"
+proposal = "Give `canonical_anchored` the dangling-link rule and have `resolve_for_write` call it. First find out whether a caller that only wants a stable name, such as the lock key and flow/active.rs, relies on getting a path back for such a link."
+value = "One walk, and the stricter answer behind every containment check."
+
+[[backlog]]
+id = "B-f9694de5"
+kind = "debt"
+summary = "The backlog stamps last_updated with its own function and key name, beside restamp_today and LAST_UPDATED in io.rs"
+area = "tomlctl/src/backlog/schema.rs"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "open"
+created = 2026-12-28T12:14:20Z
+last_seen = 2026-12-28T12:14:20Z
+seen_count = 1
+fingerprints = ["f9694de572b7a894"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`stamp_root` in backlog/schema.rs refuses a root that is no table and turns a date held as text into a date; `restamp_today` in io.rs skips a bad root in silence and keeps text as text. Only a store edited by hand shows either difference."
+base_sha = "aa3134912e4311ccf2fff48c72b0decb694506ad"
+evidence = [
+    "tomlctl/src/backlog/schema.rs",
+    "tomlctl/src/io.rs",
+]
+need = "ready"
+proposal = "Make `restamp_today` refuse a root that is no table, move the backlog's callers to it, and use `LAST_UPDATED` in place of `FIELD_LAST_UPDATED`. `stamp_root` takes the day from its caller: check that no backlog test relies on fixing it. The home is io.rs."
+value = "One stamp for every store, with the better half of each."
+
+[[backlog]]
+id = "B-23bcbdfd"
+kind = "debt"
+summary = "ensure_parent_under_claude writes out the containment check that path_under_root makes"
+area = "tomlctl/src/io.rs"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "open"
+created = 2026-12-28T12:14:20Z
+last_seen = 2026-12-28T12:14:20Z
+seen_count = 1
+fingerprints = ["23bcbdfd5c3d5936"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "Both ask whether a path's `canonical_anchored` form starts with a canonical root, and both answer no when either has none."
+base_sha = "aa3134912e4311ccf2fff48c72b0decb694506ad"
+evidence = ["tomlctl/src/io.rs"]
+need = "ready"
+proposal = 'In `ensure_parent_under_claude` replace the steps from `canonical_anchored(parent)` to the `starts_with` test by `if !path_under_root(&repo_or_cwd_root()?.join(".claude"), parent) { return Ok(()); }`.'
+value = "The check that keeps writes inside .claude/ is written once."
+
+[[backlog]]
+id = "B-17ebea68"
+kind = "debt"
+summary = "review show lists the roles that print a cell by hand, beside the list the new refusal builds from the field catalogue"
+area = "tomlctl/src/review/query.rs"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "open"
+created = 2026-12-28T12:14:20Z
+last_seen = 2026-12-28T12:14:20Z
+seen_count = 1
+fingerprints = ["17ebea68f2fa5c03"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "The refusal of a cell under a role that prints none spells `finder, orchestrator or report`; `refuse_unprinted` works its list out from `Role::ALL`. They agree today."
+base_sha = "aa3134912e4311ccf2fff48c72b0decb694506ad"
+evidence = ["tomlctl/src/review/query.rs"]
+need = "ready"
+proposal = "Build the cell refusal's list from `Role::ALL` and `role_sees`, in the wording of the other."
+value = "A role given a cell field later appears in both messages."
+
+[[backlog]]
+id = "B-ed20d614"
+kind = "defect"
+summary = "apply-engine tells the orchestrator to run review show with no --for, which review show requires, so the command as written is refused"
+area = "claude/skills/apply-engine/SKILL.md"
+tags = ["guidance"]
+status = "open"
+created = 2026-12-28T12:14:20Z
+last_seen = 2026-12-28T12:14:20Z
+seen_count = 1
+fingerprints = ["ed20d6149a853dc1"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "The brief step of a new flow says to paste the output of `tomlctl review show <passing ids> --scope <scope> --template '{id}: {summary}'`."
+base_sha = "aa3134912e4311ccf2fff48c72b0decb694506ad"
+evidence = ["claude/skills/apply-engine/SKILL.md"]
+need = "ready"
+proposal = "Add `--for orchestrator` to that command."
+value = "The step runs as written."
+
+[[backlog]]
+id = "B-f5388a83"
+kind = "defect"
+summary = "The command guard and audit still misread two shell forms: a heredoc line continued by a backslash, and a quote escaped inside $'...'"
+area = "tomlctl/src/agents/audit.rs"
+tags = ["agents-guard"]
+status = "open"
+created = 2026-12-28T12:34:09Z
+last_seen = 2026-12-28T12:34:09Z
+seen_count = 1
+fingerprints = ["f5388a833800e6ee"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = '''In `cat <<EOF \` followed by a line ` | sh`, `without_heredoc_bodies` takes the second line as the body, so the shell is not seen and the body is dropped. And `echo $'it\'s' && cp -r . /tmp/x` is not denied, since `lex` ends the `$'...'` word at the escaped quote and reads on inside a quote. Both were so before the readers were merged. Two smaller misreadings only cost a false report: the `)` of a `case` pattern inside `$( )`, and the shift in `$((1 << n))` read as a heredoc.'''
+base_sha = "aa3134912e4311ccf2fff48c72b0decb694506ad"
+evidence = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+]
+need = "ready"
+proposal = "Hold the heredoc back while its line is continued, as is done while a quote is open, and teach `lex` the `$'...'` quote, which `Nesting` already knows."
+value = "Two ways past the guard close."
+
+[[backlog]]
+id = "B-4828dd7e"
+kind = "defect"
+summary = "The command guard does not look inside bash -c '...' or a double-quoted $( ), so a tree copy written there runs"
+area = "tomlctl/src/agents/guard.rs"
+tags = ["agents-guard"]
+status = "open"
+created = 2026-12-28T12:34:09Z
+last_seen = 2026-12-28T12:34:09Z
+seen_count = 1
+fingerprints = ["4828dd7ea922dd0a"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = """`bash -c 'cp -r . /tmp/x'` and `echo "$(cp -r . /tmp/x)"` both copy the tree and neither is denied. Of 1325 generated commands that ran a copy, 272 passed the guard, and the shortest dozen looked at were nearly all of these two forms (2026-12-28, stub `cp`, bash). It has never read inside a quoted string."""
+base_sha = "aa3134912e4311ccf2fff48c72b0decb694506ad"
+evidence = [
+    "tomlctl/src/agents/guard.rs",
+    "tomlctl/src/agents/audit.rs",
+]
+need = "decision"
+proposal = "Read the argument of a shell's `-c`, and what a quoted `$( )` holds, as commands of their own, with the reader the guard already uses. Decide first whether the guard should go that far: it is there against an agent's slip, not against someone trying to get past it."
+value = "The two everyday ways to wrap a command stop hiding it."
+
+[[backlog]]
+id = "B-3ba76011"
+kind = "debt"
+summary = "names_shell drops redirection targets with its own pattern, a looser reading of what the shell reader gives as tokens"
+area = "tomlctl/src/agents/audit.rs"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-28T12:34:09Z
+last_seen = 2026-12-28T12:34:09Z
+seen_count = 1
+fingerprints = ["3ba7601189b228cf"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`REDIRECTION` in audit.rs cuts a quoted target at its first space, so a word of the target can be taken for a shell. That only keeps a heredoc body that could have gone."
+base_sha = "aa3134912e4311ccf2fff48c72b0decb694506ad"
+evidence = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+]
+need = "ready"
+proposal = "Take the words of the line from `runner::lex` and leave out those a redirection names. Keep reading the words inside `$( )` and quotes, which the pattern leaves in today and which can name the shell."
+value = "The last pattern that reads shell syntax beside the reader goes."

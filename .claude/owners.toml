@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-28
-last_id = 162
+last_id = 164
 
 [[owners]]
 id = "O1"
@@ -2466,8 +2466,11 @@ added = 2026-12-28
 id = "O127"
 concern = "reading a shell command into words"
 owner = "tomlctl/src/gate/runner/mod.rs"
-paths = ["tomlctl/src/agents/audit.rs"]
-source = ".claude/flows/reuse-before-copy/review.toml F415"
+paths = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/plan/run_report.rs",
+]
+source = "reuse-before-copy task one-reader-says-where-a-command-ends-what-a-redirection-takes-and-where-a-heredoc-starts"
 added = 2026-12-28
 
 [[owners]]
@@ -2728,7 +2731,7 @@ id = "O149"
 concern = "the canonical form of a path that may not exist yet"
 owner = "tomlctl/src/io.rs"
 paths = ["tomlctl/src/io.rs"]
-source = ".claude/flows/reuse-before-copy/review.toml F480"
+source = ".claude/flows/reuse-before-copy/review.toml F491"
 added = 2026-12-28
 
 [[owners]]
@@ -2868,4 +2871,27 @@ id = "O162"
 concern = "reading the JSON document a write starts from"
 owner = "tomlctl/src/json.rs"
 source = "reuse-before-copy task json-set-and-json-unset-check-the-sidecar-and-read-the-file-in-one-place"
+added = 2026-12-28
+
+[[owners]]
+id = "O163"
+concern = "a prose flag or its -file twin"
+owner = "tomlctl/src/io.rs"
+paths = [
+    "tomlctl/src/io.rs",
+    "tomlctl/src/review/verdict.rs",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F494"
+added = 2026-12-28
+
+[[owners]]
+id = "O164"
+concern = "stamping a store's last_updated"
+owner = "tomlctl/src/io.rs"
+paths = [
+    "tomlctl/src/io.rs",
+    "tomlctl/src/inputs.rs",
+    "tomlctl/src/concern_owners.rs",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F502"
 added = 2026-12-28
