@@ -14606,8 +14606,11 @@ fix_files = ["claude/skills/review-method/SKILL.md"]
 owner = "claude/skills/review-method/SKILL.md"
 owner_concern = "review finding contract"
 anchor = "code|claude/skills/research-methods/SKILL.md|The bar"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-a-review-finder-one-set-of-rules-for-a-finding"
+apply_task_id = 163
 
 [[findings]]
 id = "F156"
@@ -14669,8 +14672,11 @@ evidence = [
 owner = "claude/skills/review-method/SKILL.md"
 owner_concern = "review verdict rules"
 anchor = "code|claude/skills/review-method/references/verifying.md|checker — refuted, sweeper row only"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-a-review-finder-one-set-of-rules-for-a-finding"
+apply_task_id = 163
 
 [[findings]]
 id = "F158"
@@ -14701,8 +14707,11 @@ fix_files = ["claude/agents/plan-executor.md"]
 owner = "claude/skills/review-lenses/lenses/plan-executor.md"
 owner_concern = "severity of plan task faults"
 anchor = "code|claude/skills/review-lenses/methods/dry-run.md|Procedure"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "make-the-plan-dry-run-one-procedure-that-classes-a-fault-by-its-effect"
+apply_task_id = 164
 
 [[findings]]
 id = "F159"
@@ -14731,8 +14740,11 @@ evidence = [
 owner = "claude/skills/review-lenses/SKILL.md"
 owner_concern = "lens rework procedure"
 anchor = "code|claude/skills/review-engine/references/measurement.md|Thresholds"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-three-single-lines-in-the-review-engine-and-its-vocabulary"
+apply_task_id = 167
 
 [[findings]]
 id = "F160"
@@ -14763,8 +14775,11 @@ fix_files = ["claude/skills/review-lenses/methods/sweep.md"]
 owner = "claude/skills/review-lenses/methods/sweep.md"
 owner_concern = "recording every site of one pattern"
 anchor = "code|claude/skills/review-lenses/lenses/algorithm.md|Probes — perf"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "count-in-the-coverage-note-and-record-the-sites-of-a-pattern-one-way"
+apply_task_id = 165
 
 [[findings]]
 id = "F161"
@@ -14794,8 +14809,11 @@ fix_files = ["claude/skills/review-lenses/lenses/plan-executor.md"]
 owner = "claude/skills/review-lenses/checks/falsifiability.md"
 owner_concern = "severity of a vacuous accept check"
 anchor = "code|claude/skills/review-lenses/checks/two-control-probe.md|Fence or finding mapping"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "make-the-plan-dry-run-one-procedure-that-classes-a-fault-by-its-effect"
+apply_task_id = 164
 
 [[findings]]
 id = "F162"
@@ -14823,8 +14841,11 @@ instances = [
 owner = "claude/skills/review-engine/references/survey.md"
 owner_concern = "baseline command dispatch"
 anchor = "code|claude/skills/review-lenses/checks/lint-baseline.md|Runs"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "let-the-survey-page-say-how-baseline-commands-run"
+apply_task_id = 166
 
 [[findings]]
 id = "F163"
@@ -14857,8 +14878,11 @@ instances = [
 owner = "claude/skills/review-method/SKILL.md"
 owner_concern = "coverage note contents"
 anchor = "code|claude/skills/review-lenses/checks/falsifiability.md|Fence or finding mapping"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "make-the-plan-dry-run-one-procedure-that-classes-a-fault-by-its-effect"
+apply_task_id = 164
 
 [[findings]]
 id = "F164"
@@ -14880,8 +14904,11 @@ old = "An id the mop-up also fails to verify stays `unverified`"
 owner = "claude/skills/review-engine/SKILL.md"
 owner_concern = "mop-up retry limit"
 anchor = "code|claude/skills/review-engine/references/agent-waves.md|Mop-up"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-three-single-lines-in-the-review-engine-and-its-vocabulary"
+apply_task_id = 167
 
 [[findings]]
 id = "F165"
@@ -14904,8 +14931,11 @@ old = 'meaning = "Migrations and public-API or schema changes not followed by a 
 owner = "claude/skills/review-lenses/vocabulary.toml"
 owner_concern = "concern tag meanings"
 anchor = "code|claude/skills/review-lenses/vocabulary.toml|concerns.risky-task-checkpoints"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-three-single-lines-in-the-review-engine-and-its-vocabulary"
+apply_task_id = 167
 
 [[findings]]
 id = "F166"
@@ -14930,8 +14960,11 @@ old = """
 owner = "statusline/src/render/full.rs"
 owner_concern = "drawing the two-line status line"
 anchor = "code|claude/config/statusline.fish|@2"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-test-bootstrap-and-the-adr-page-and-delete-an-unused-script"
+apply_task_id = 186
 
 [[findings]]
 id = "F167"
@@ -14973,8 +15006,11 @@ fix_files = [
 owner = "claude/workflows/implement-milestone.js"
 owner_concern = "collecting what a Workflow agent escalates"
 anchor = "code|claude/workflows/implement-visual.js|toEntries"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-the-workflow-scripts-one-helper-for-each-check-they-share"
+apply_task_id = 169
 
 [[findings]]
 id = "F168"
@@ -15009,8 +15045,11 @@ fix_files = [
 owner = "claude/workflows/implement-milestone.js"
 owner_concern = "whether a Workflow argument is one non-empty line"
 anchor = "code|claude/workflows/implement-milestone.js|ONE_LINE"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-the-workflow-scripts-one-helper-for-each-check-they-share"
+apply_task_id = 169
 
 [[findings]]
 id = "F169"
@@ -15047,8 +15086,11 @@ fix_files = [
 owner = "claude/workflows/implement-milestone.js"
 owner_concern = "folding a text to one cut line in a Workflow script"
 anchor = "code|claude/workflows/ui-judge.js|short"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-the-workflow-scripts-one-helper-for-each-check-they-share"
+apply_task_id = 169
 
 [[findings]]
 id = "F170"
@@ -15082,8 +15124,11 @@ fix_files = ["claude/workflows/tests/harness.test.mjs"]
 owner = "claude/workflows/plan-investigate.js"
 owner_concern = "whether a Workflow agent returned the note it was asked for"
 anchor = "code|claude/workflows/plan-investigate.js|namesNote"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-the-workflow-scripts-one-helper-for-each-check-they-share"
+apply_task_id = 169
 
 [[findings]]
 id = "F171"
@@ -15136,8 +15181,11 @@ fix_files = ["claude/workflows/tests/harness.test.mjs"]
 owner = "claude/workflows/review-pipeline.js"
 owner_concern = "reading the store argument of a review Workflow"
 anchor = "code|claude/workflows/review-pipeline.js|storeFlag"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "read-the-review-arguments-once-in-the-two-review-scripts"
+apply_task_id = 170
 
 [[findings]]
 id = "F173"
@@ -15187,8 +15235,11 @@ fix_files = ["scripts/shared-blocks.toml"]
 owner = "claude/workflows/implement-milestone.js"
 owner_concern = "the form of a milestone id in a Workflow script"
 anchor = "code|claude/workflows/review-pipeline.js|MILESTONE"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "read-the-review-arguments-once-in-the-two-review-scripts"
+apply_task_id = 170
 
 [[findings]]
 id = "F175"
@@ -15213,8 +15264,11 @@ const STATE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/"""
 owner = "tomlctl/src/plan/milestone.rs"
 owner_concern = "the form of a capture state's name"
 anchor = "code|claude/workflows/implement-visual.js|STATE"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "read-the-review-arguments-once-in-the-two-review-scripts"
+apply_task_id = 170
 
 [[findings]]
 id = "F176"
@@ -15238,8 +15292,11 @@ instances = ["claude/workflows/review-pipeline.js"]
 owner = "claude/workflows/review-pipeline.js"
 owner_concern = "what a Workflow asks of a review verifier"
 anchor = "code|claude/workflows/plan-review.js|reverifyPrompt"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "read-the-review-arguments-once-in-the-two-review-scripts"
+apply_task_id = 170
 
 [[findings]]
 id = "F177"
@@ -15401,8 +15458,11 @@ a bare `--get ok` names a row field and is refused."""
 owner = "claude/skills/tomlctl/references/output-options.md"
 owner_concern = "reading a report's header field"
 anchor = "code|claude/skills/tomlctl/references/plan.md|plan check"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-what-the-tomlctl-pages-and-readme-say-of-eight-behaviours"
+apply_task_id = 171
 
 [[findings]]
 id = "F183"
@@ -15430,8 +15490,11 @@ instances = ["tomlctl/README.md"]
 owner = "claude/skills/tomlctl/references/output-options.md"
 owner_concern = "how the output options combine"
 anchor = "code|claude/skills/tomlctl/references/backlog-recipes.md|@41"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-what-the-tomlctl-pages-and-readme-say-of-eight-behaviours"
+apply_task_id = 171
 
 [[findings]]
 id = "F184"
@@ -15459,8 +15522,11 @@ old = "the gitignored `.claude/flows/<slug>/agents.toml` store shape"
 owner = "claude/skills/tomlctl/references/agents.md"
 owner_concern = "whether agents.toml is tracked in git"
 anchor = "code|claude/skills/tomlctl/SKILL.md|agents.toml"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-tomlctl-skill-and-the-inputs-contract-on-tracking-and-permissions"
+apply_task_id = 172
 
 [[findings]]
 id = "F185"
@@ -15492,8 +15558,11 @@ keep it local: `flow doctor` flags that, and `plan approve` refuses a flow whose
 owner = "claude/skills/tomlctl/references/flow.md"
 owner_concern = "keeping the flow stores out of git"
 anchor = "code|claude/skills/tomlctl/references/agents.md|Tracked with the flow"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-what-agentsmd-and-flowmd-say-of-tracking-patterns-and-integrity"
+apply_task_id = 173
 
 [[findings]]
 id = "F186"
@@ -15522,8 +15591,11 @@ old = "Any verb neither listed nor in the write bundle rejects the flag at the c
 owner = "claude/skills/tomlctl/references/flow.md"
 owner_concern = "which verbs take --verify-integrity"
 anchor = "code|claude/skills/tomlctl/references/flow.md|--verify-integrity support matrix"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-what-agentsmd-and-flowmd-say-of-tracking-patterns-and-integrity"
+apply_task_id = 173
 
 [[findings]]
 id = "F187"
@@ -15553,8 +15625,11 @@ instances = ["claude/skills/tomlctl/references/capabilities.md"]
 owner = "claude/skills/tomlctl/references/write.md"
 owner_concern = "which write verbs take --dry-run"
 anchor = "code|claude/skills/tomlctl/references/write.md|--dry-run"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-what-the-tomlctl-pages-and-readme-say-of-eight-behaviours"
+apply_task_id = 171
 
 [[findings]]
 id = "F188"
@@ -15582,8 +15657,11 @@ old = "so pass such a value through `--set-file`, or prefix the call with `MSYS_
 owner = "claude/skills/tomlctl/SKILL.md"
 owner_concern = "passing a value that starts with a slash under Git Bash"
 anchor = "code|claude/skills/tomlctl/SKILL.md|Guidance canon"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-tomlctl-skill-and-the-inputs-contract-on-tracking-and-permissions"
+apply_task_id = 172
 
 [[findings]]
 id = "F189"
@@ -15615,8 +15693,11 @@ instances = [
 owner = "claude/skills/tomlctl/references/backlog.md"
 owner_concern = "how a backlog id is derived and widened"
 anchor = "code|claude/skills/tomlctl/references/backlog.md|Id derivation"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-what-the-tomlctl-pages-and-readme-say-of-eight-behaviours"
+apply_task_id = 171
 
 [[findings]]
 id = "F190"
@@ -15644,8 +15725,11 @@ old = "that match, by default cargo build/test/nextest and recursive grep"
 owner = "claude/skills/tomlctl/references/agents.md"
 owner_concern = "the default patterns of agents audit"
 anchor = "code|tomlctl/README.md|agents audit"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-what-the-tomlctl-pages-and-readme-say-of-eight-behaviours"
+apply_task_id = 171
 
 [[findings]]
 id = "F191"
@@ -15677,8 +15761,11 @@ which reach processes the agent did not start."""
 owner = "claude/skills/tomlctl/references/agents.md"
 owner_concern = "the default patterns of agents audit"
 anchor = "code|claude/skills/tomlctl/references/agents.md|agents audit"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-what-agentsmd-and-flowmd-say-of-tracking-patterns-and-integrity"
+apply_task_id = 173
 
 [[findings]]
 id = "F192"
@@ -15708,8 +15795,11 @@ instances = ["tomlctl/README.md"]
 owner = "claude/skills/tomlctl/references/review-dispositions.md"
 owner_concern = "how the user's apply picks are recorded"
 anchor = "code|claude/skills/tomlctl/references/capabilities.md|review_apply_picks"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-what-the-tomlctl-pages-and-readme-say-of-eight-behaviours"
+apply_task_id = 171
 
 [[findings]]
 id = "F193"
@@ -15735,8 +15825,11 @@ edit = "Change `plan view --digest` to `plan view --for digest`."
 direction = "change"
 old = "as `plan view --digest` lists them under"
 anchor = "code|claude/skills/tomlctl/references/plan-run.md|plan run report"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-gate-record-pages-on-outcomes-base-reruns-and-acceptances"
+apply_task_id = 174
 
 [[findings]]
 id = "F194"
@@ -15767,8 +15860,11 @@ old = """
 owner = "claude/skills/tomlctl/references/gates-config.md"
 owner_concern = "when a failed gate command is retried"
 anchor = "code|claude/skills/tomlctl/references/gate.md|gate run-list"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "say-once-how-a-gate-retries-what-a-rerun-template-takes-and-when-a-probe-key-stands"
+apply_task_id = 175
 
 [[findings]]
 id = "F195"
@@ -15800,8 +15896,11 @@ instances = [
 owner = "claude/skills/tomlctl/references/gate.md"
 owner_concern = "the placeholders of a rerun template"
 anchor = "code|claude/skills/tomlctl/references/plan-milestone.md|--gate-rerun"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "say-once-how-a-gate-retries-what-a-rerun-template-takes-and-when-a-probe-key-stands"
+apply_task_id = 175
 
 [[findings]]
 id = "F196"
@@ -15829,8 +15928,11 @@ old = "`timeout` when a timeout is the only non-pass, otherwise `fail`."
 owner = "claude/skills/tomlctl/references/plan-run.md"
 owner_concern = "how a gate round's outcome is decided"
 anchor = "code|claude/skills/tomlctl/references/plan-store.md|gate_round.outcome"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-gate-record-pages-on-outcomes-base-reruns-and-acceptances"
+apply_task_id = 174
 
 [[findings]]
 id = "F197"
@@ -15858,8 +15960,11 @@ old = "a computed `tier` (`user`, `mechanical`, `cited` or `advisory`)"
 owner = "claude/skills/tomlctl/references/review-dispositions.md"
 owner_concern = "the tiers of a plan finding"
 anchor = "code|tomlctl/README.md|review_targets"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-what-the-tomlctl-pages-and-readme-say-of-eight-behaviours"
+apply_task_id = 171
 
 [[findings]]
 id = "F198"
@@ -16699,8 +16804,11 @@ fix_files = [
 owner = "claude/skills/flow-contract-user-inputs/SKILL.md"
 owner_concern = "whether git tracks the inputs store"
 anchor = "code|claude/skills/flow-contract-user-inputs/SKILL.md|The store"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-tomlctl-skill-and-the-inputs-contract-on-tracking-and-permissions"
+apply_task_id = 172
 
 [[findings]]
 id = "F226"
@@ -16730,8 +16838,11 @@ evidence = [
 owner = "claude/skills/implement-engine/references/run-milestone.md"
 owner_concern = "where a run's transcript path is kept"
 anchor = "code|claude/skills/implement-engine/references/requests.md|Re-entry"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "settle-one-rule-for-a-file-another-row-holds-and-for-a-kept-transcript"
+apply_task_id = 177
 
 [[findings]]
 id = "F227"
@@ -16766,8 +16877,11 @@ fix_files = [
 owner = "claude/skills/implement-engine/references/gate-fix.md"
 owner_concern = "when an accepted gate lets a milestone commit"
 anchor = "code|claude/skills/implement-engine/references/finish.md|10. Commit"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "let-only-a-passed-gate-or-an-owed-run-decide-whether-a-milestone-commits"
+apply_task_id = 178
 
 [[findings]]
 id = "F228"
@@ -16797,8 +16911,11 @@ fix_files = ["claude/skills/implement-engine/references/requests.md"]
 owner = "claude/skills/implement-engine/references/replan.md"
 owner_concern = "ordering rows that hold one file"
 anchor = "code|claude/skills/implement-engine/references/replan.md|Widening a row from `needs_files`"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "settle-one-rule-for-a-file-another-row-holds-and-for-a-kept-transcript"
+apply_task_id = 177
 
 [[findings]]
 id = "F229"
@@ -16827,8 +16944,11 @@ evidence = [
 owner = "claude/skills/implement-engine/references/run-milestone.md"
 owner_concern = "what a gate probe may do"
 anchor = "code|claude/skills/implement-engine/references/run-milestone.md|Gate probes"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "let-a-gate-probe-read-over-the-network-and-judge-every-audited-command"
+apply_task_id = 179
 
 [[findings]]
 id = "F230"
@@ -16857,8 +16977,11 @@ evidence = [
 owner = "claude/skills/plan-engine/references/elaborate.md"
 owner_concern = "open elaboration runs of another session"
 anchor = "code|claude/skills/plan-engine/SKILL.md|Re-entry"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-the-planners-relaunch-and-fan-out-rules-one-home-each"
+apply_task_id = 181
 
 [[findings]]
 id = "F231"
@@ -16881,8 +17004,11 @@ old = "marks its task `builds`, which the pool runs one at a time."
 owner = "claude/skills/implement-engine/references/run-milestone.md"
 owner_concern = "how many building tasks run at once"
 anchor = "code|claude/skills/implement-engine/references/replan.md|New tasks"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "settle-one-rule-for-a-file-another-row-holds-and-for-a-kept-transcript"
+apply_task_id = 177
 
 [[findings]]
 id = "F232"
@@ -16903,8 +17029,11 @@ edit = "Delete this bullet. The worker body (`Never run by hand what the call ru
 direction = "remove"
 old = "- or is the `cli::dispatch::tests` subset, `cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests`, which a worker runs after editing a `claude/**/*.md` file or adding a `tomlctl` verb;"
 anchor = "code|claude/skills/implement-engine/references/drain.md|What the run's agents ran"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "let-a-gate-probe-read-over-the-network-and-judge-every-audited-command"
+apply_task_id = 179
 
 [[findings]]
 id = "F233"
@@ -16931,8 +17060,11 @@ instances = [
 owner = "claude/skills/plan-engine/references/open-and-challenge.md"
 owner_concern = "what the fan-out check leaves out"
 anchor = "code|claude/skills/plan-engine/references/open-and-challenge.md|3. The fan-out check"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-the-planners-relaunch-and-fan-out-rules-one-home-each"
+apply_task_id = 181
 
 [[findings]]
 id = "F234"
@@ -16955,8 +17087,11 @@ old = "nothing a prompt points at has changed since launch, HEAD included, again
 owner = "claude/skills/plan-engine/references/cold-read.md"
 owner_concern = "when a cold read may be relaunched"
 anchor = "code|claude/skills/plan-engine/SKILL.md|Re-entry"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-the-planners-relaunch-and-fan-out-rules-one-home-each"
+apply_task_id = 181
 
 [[findings]]
 id = "F235"
@@ -16983,8 +17118,11 @@ instances = [
 owner = "claude/skills/plan-engine/references/ui-layout.md"
 owner_concern = "how capture states are named"
 anchor = "code|claude/skills/plan-engine/references/write-and-prove.md|The spec rules"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "place-a-wide-search-check-on-the-last-task-that-clears-it"
+apply_task_id = 176
 
 [[findings]]
 id = "F236"
@@ -17007,8 +17145,11 @@ old = "The layout step for a milestone that adds a UI surface or changes the lay
 owner = "claude/skills/plan-engine/references/ui-directions.md"
 owner_concern = "which milestones are UI"
 anchor = "code|claude/skills/plan-engine/references/ui-layout.md|UI layout"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "place-a-wide-search-check-on-the-last-task-that-clears-it"
+apply_task_id = 176
 
 [[findings]]
 id = "F237"
@@ -17031,8 +17172,11 @@ old = "A milestone once added cannot be removed, and a new flow once opened keep
 owner = "claude/skills/tomlctl/references/plan-milestone.md"
 owner_concern = "taking a milestone out of a flow"
 anchor = "code|claude/skills/apply-engine/SKILL.md|Rules"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-three-lines-of-the-apply-engines-page"
+apply_task_id = 182
 
 [[findings]]
 id = "F238"
@@ -17055,8 +17199,11 @@ old = "The engine runs milestones in its schedule's order and continues while no
 owner = "claude/skills/implement-engine/references/finish.md"
 owner_concern = "when the engine goes on to the next milestone"
 anchor = "code|claude/skills/apply-engine/SKILL.md|9. Run"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-three-lines-of-the-apply-engines-page"
+apply_task_id = 182
 
 [[findings]]
 id = "F239"
@@ -17079,8 +17226,11 @@ old = "They triage rows in glimpse (dismiss, reopen,"
 owner = "claude/skills/backlog-capture/SKILL.md"
 owner_concern = "what the user does to backlog rows in glimpse"
 anchor = "code|claude/skills/backlog-capture/SKILL.md|Who writes"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "take-a-backlog-pick-as-its-own-reason-and-name-the-area-of-a-flaky-test"
+apply_task_id = 183
 
 [[findings]]
 id = "F240"
@@ -17103,8 +17253,11 @@ old = "| The `/implement` orchestrator | `answer`, only to relay the option the 
 owner = "claude/skills/flow-contract-user-inputs/SKILL.md"
 owner_concern = "who may write which inputs verb"
 anchor = "code|claude/skills/flow-contract-user-inputs/SKILL.md|Writers"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-tomlctl-skill-and-the-inputs-contract-on-tracking-and-permissions"
+apply_task_id = 172
 
 [[findings]]
 id = "F241"
@@ -18018,8 +18171,11 @@ fix_files = ["claude/skills/commit-conventions/SKILL.md"]
 owner = "claude/skills/commit-conventions/SKILL.md"
 owner_concern = "how a commit message is passed to git"
 anchor = "code|claude/commands/commit.md|Phase 3: Confirm & commit"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "pass-a-commit-message-to-git-one-way-and-match-the-configs-own-key-names"
+apply_task_id = 184
 
 [[findings]]
 id = "F271"
@@ -18047,8 +18203,11 @@ evidence = [
     '''rg 'custom\] pattern|header_regex' claude: `pattern` appears once only''',
 ]
 anchor = "code|claude/skills/commit-conventions/SKILL.md|Per-dialect branches"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "pass-a-commit-message-to-git-one-way-and-match-the-configs-own-key-names"
+apply_task_id = 184
 
 [[findings]]
 id = "F272"
@@ -18079,8 +18238,11 @@ fix_files = ["claude/skills/commit-conventions/references/detection.md"]
 owner = "claude/skills/commit-conventions/references/detection.md"
 owner_concern = "commit dialect detection"
 anchor = "code|claude/skills/commit-conventions/references/generation-runbook.md|Step 1 — Detect the dialect"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-the-commit-dialect-rules-and-the-config-schema-one-copy-each"
+apply_task_id = 185
 
 [[findings]]
 id = "F273"
@@ -18111,8 +18273,11 @@ fix_files = ["claude/commands/optimise.md"]
 owner = "claude/skills/review-engine/references/triage-and-close.md"
 owner_concern = "naming the apply hand-off after triage"
 anchor = "code|claude/commands/review.md|Stage 8 — backlog and hand-off"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "let-the-survey-page-say-how-baseline-commands-run"
+apply_task_id = 166
 
 [[findings]]
 id = "F274"
@@ -18141,8 +18306,11 @@ evidence = [
 owner = "claude/skills/review-engine/references/plan-flow.md"
 owner_concern = "plan-review triage by tier"
 anchor = "code|claude/commands/review-plan.md|Stage 7 — triage"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "send-plan-review-triage-and-rule-out-hits-to-the-pages-that-own-them"
+apply_task_id = 168
 
 [[findings]]
 id = "F275"
@@ -18173,8 +18341,11 @@ fix_files = ["claude/skills/review-engine/references/survey.md"]
 owner = "claude/agents/verification.md"
 owner_concern = "command time budgets in a verification dispatch"
 anchor = "code|claude/commands/optimise.md|Stage 2 — PROFILE BASELINE"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "let-the-survey-page-say-how-baseline-commands-run"
+apply_task_id = 166
 
 [[findings]]
 id = "F276"
@@ -18205,8 +18376,11 @@ fix_files = ["claude/skills/review-method/references/plan-records.md"]
 owner = "claude/skills/review-lenses/methods/dry-run.md"
 owner_concern = "what context a plan dry run may hold"
 anchor = "code|claude/agents/plan-executor.md|Hold a worker's context, no more"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "make-the-plan-dry-run-one-procedure-that-classes-a-fault-by-its-effect"
+apply_task_id = 164
 
 [[findings]]
 id = "F277"
@@ -18234,8 +18408,11 @@ evidence = [
 ]
 fix_files = ["claude/skills/research-methods/references/codebase-review.md"]
 anchor = "code|claude/agents/review-finder.md|Store writes"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-a-review-finder-one-set-of-rules-for-a-finding"
+apply_task_id = 163
 
 [[findings]]
 id = "F278"
@@ -18264,8 +18441,11 @@ evidence = [
 owner = "claude/skills/review-engine/references/compose.md"
 owner_concern = "deciding rule-out hits"
 anchor = "code|claude/agents/plan-review-lead.md|Phase settle — engine stage 5"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "send-plan-review-triage-and-rule-out-hits-to-the-pages-that-own-them"
+apply_task_id = 168
 
 [[findings]]
 id = "F279"
@@ -18296,8 +18476,11 @@ fix_files = ["claude/skills/implement-engine/references/questions.md"]
 owner = "claude/skills/implement-engine/references/questions.md"
 owner_concern = "what an unanswered worker question does to its task"
 anchor = "code|claude/agents/plan-worker-deep.md|Asking the user"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "keep-an-unanswered-question-from-failing-a-fix-row-or-being-lost"
+apply_task_id = 180
 
 [[findings]]
 id = "F280"
@@ -18325,8 +18508,11 @@ instances = [
 owner = "claude/skills/review-method/SKILL.md"
 owner_concern = "coverage note shape"
 anchor = "code|claude/agents/plan-executor.md|Dry-run each task"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "make-the-plan-dry-run-one-procedure-that-classes-a-fault-by-its-effect"
+apply_task_id = 164
 
 [[findings]]
 id = "F281"
@@ -18348,8 +18534,11 @@ old = "2. Submit it with `tomlctl review add --run <run> --cell <cell> --ndjson 
 owner = "claude/skills/review-method/SKILL.md"
 owner_concern = "writing a cell's findings to the store"
 anchor = "code|claude/agents/plan-executor.md|Write and seal"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "make-the-plan-dry-run-one-procedure-that-classes-a-fault-by-its-effect"
+apply_task_id = 164
 
 [[findings]]
 id = "F282"
@@ -18375,8 +18564,11 @@ old = "A repo picks **supersede** or **amend-in-place** and states it in `docs/a
 owner = "claude/skills/documentation-conventions/templates/documentation-conventions.toml.example"
 owner_concern = "where the ADR convention is declared"
 anchor = "code|claude/skills/documentation-conventions/references/adr-admission.md|Declare the convention once"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-test-bootstrap-and-the-adr-page-and-delete-an-unused-script"
+apply_task_id = 186
 
 [[findings]]
 id = "F283"
@@ -18401,8 +18593,11 @@ edit = "Change the item to: '- [ ] Scope is in the project's scope list when `re
 direction = "change"
 old = "- [ ] Scope is in the project's scope list, or correctly omitted."
 anchor = "code|claude/skills/commit-conventions/SKILL.md|Step 4: Self-validation checklist"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "pass-a-commit-message-to-git-one-way-and-match-the-configs-own-key-names"
+apply_task_id = 184
 
 [[findings]]
 id = "F284"
@@ -18425,8 +18620,11 @@ instances = ["claude/skills/commit-conventions/templates/commit-conventions.toml
 owner = "claude/skills/commit-conventions/templates/commit-conventions.toml.example"
 owner_concern = "commit-conventions config schema"
 anchor = "code|claude/skills/commit-conventions/references/detection.md|TOML schema"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-the-commit-dialect-rules-and-the-config-schema-one-copy-each"
+apply_task_id = 185
 
 [[findings]]
 id = "F285"
@@ -18447,8 +18645,11 @@ direction = "change"
 old = "halt and emit the same notice. The skill does not invent dialects."
 instances = ["claude/skills/commit-conventions/references/generation-runbook.md"]
 anchor = "code|claude/skills/commit-conventions/references/detection.md|1. .claude/commit-conventions.toml"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "give-the-commit-dialect-rules-and-the-config-schema-one-copy-each"
+apply_task_id = 185
 
 [[findings]]
 id = "F286"
@@ -18473,8 +18674,11 @@ edit = "Change the sentence to: 'If the work is genuinely in progress, leave it 
 direction = "change"
 old = "use `git stash` or a feature branch with `--no-verify`."
 anchor = 'code|claude/skills/commit-conventions/references/examples.md|"wip"'
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "pass-a-commit-message-to-git-one-way-and-match-the-configs-own-key-names"
+apply_task_id = 184
 
 [[findings]]
 id = "F287"
@@ -25397,8 +25601,11 @@ evidence = [
 owner = "claude/skills/implement-engine/references/questions.md"
 owner_concern = "what becomes of a row parked on a question its worker posted"
 anchor = "code|claude/skills/implement-engine/references/apply-rows.md|Failure on an apply row"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "keep-an-unanswered-question-from-failing-a-fix-row-or-being-lost"
+apply_task_id = 180
 
 [[findings]]
 id = "F504"
@@ -25428,8 +25635,11 @@ fix_files = ["claude/skills/tomlctl/references/plan-run.md"]
 owner = "claude/skills/tomlctl/references/plan-run.md"
 owner_concern = "how a base rerun's result sets the base keys"
 anchor = "code|claude/skills/implement-engine/references/gate-fix.md|Rerun at base"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-gate-record-pages-on-outcomes-base-reruns-and-acceptances"
+apply_task_id = 174
 
 [[findings]]
 id = "F505"
@@ -25464,8 +25674,11 @@ fix_files = [
 owner = "claude/skills/tomlctl/references/plan-run.md"
 owner_concern = 'when a failed command is marked base = "skip"'
 anchor = "code|claude/skills/implement-engine/references/gate-fix.md|Rerun at base"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-gate-record-pages-on-outcomes-base-reruns-and-acceptances"
+apply_task_id = 174
 
 [[findings]]
 id = "F506"
@@ -25496,8 +25709,11 @@ owner = "claude/skills/tomlctl/references/agents.md"
 owner_concern = "which commands an agents audit reports"
 related = ["F232"]
 anchor = "code|claude/skills/implement-engine/references/drain.md|What the run's agents ran"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "let-a-gate-probe-read-over-the-network-and-judge-every-audited-command"
+apply_task_id = 179
 
 [[findings]]
 id = "F507"
@@ -25526,8 +25742,11 @@ evidence = [
 owner = "claude/skills/dialogue/SKILL.md"
 owner_concern = "what a pick records as its reason"
 anchor = "code|claude/commands/backlog.md|Drain user inputs"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "take-a-backlog-pick-as-its-own-reason-and-name-the-area-of-a-flaky-test"
+apply_task_id = 183
 
 [[findings]]
 id = "F508"
@@ -25556,8 +25775,11 @@ evidence = [
 owner = "claude/skills/dialogue/SKILL.md"
 owner_concern = "the option and question limits of AskUserQuestion"
 anchor = "code|claude/commands/test-bootstrap.md|Re-run guard"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-test-bootstrap-and-the-adr-page-and-delete-an-unused-script"
+apply_task_id = 186
 
 [[findings]]
 id = "F509"
@@ -25580,8 +25802,11 @@ old = "Beside it, such a worker may post one `plan request add` per run, asking 
 owner = "claude/agents/plan-worker-deep.md"
 owner_concern = "which store writes a plan worker may make"
 anchor = "code|claude/skills/flow-contract-task-store/SKILL.md|8. Writers"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "say-once-how-a-gate-retries-what-a-rerun-template-takes-and-when-a-probe-key-stands"
+apply_task_id = 175
 
 [[findings]]
 id = "F510"
@@ -25604,8 +25829,11 @@ old = "A supplied `probe` key is refused, because only `plan probes --record` wr
 owner = "claude/skills/tomlctl/references/tasks-store.md"
 owner_concern = "when a supplied probe key is accepted"
 anchor = "code|claude/skills/flow-contract-task-store/SKILL.md|1. Store schema"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "say-once-how-a-gate-retries-what-a-rerun-template-takes-and-when-a-probe-key-stands"
+apply_task_id = 175
 
 [[findings]]
 id = "F511"
@@ -25628,8 +25856,11 @@ old = "TANGENTIAL: defect | <id> | failed under <the command>, passed on <narrow
 owner = "claude/skills/backlog-capture/SKILL.md"
 owner_concern = "the fields of a TANGENTIAL line"
 anchor = "code|claude/agents/verification.md|Procedure"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "take-a-backlog-pick-as-its-own-reason-and-name-the-area-of-a-flaky-test"
+apply_task_id = 183
 
 [[findings]]
 id = "F512"
@@ -25653,8 +25884,11 @@ target_file = "claude/skills/tomlctl/references/backlog.md"
 owner = "claude/skills/tomlctl/references/backlog.md"
 owner_concern = "which fields the evidence audit reads filenames from"
 anchor = "code|claude/skills/backlog-capture/SKILL.md|Evidence directories"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-what-the-tomlctl-pages-and-readme-say-of-eight-behaviours"
+apply_task_id = 171
 
 [[findings]]
 id = "F513"
@@ -25678,8 +25912,11 @@ target_file = "claude/skills/tomlctl/references/plan-run.md"
 owner = "claude/skills/tomlctl/references/plan-run.md"
 owner_concern = "which command a gate acceptance may name"
 anchor = "code|claude/skills/implement-engine/references/gate-fix.md|Base failures go to the user"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-gate-record-pages-on-outcomes-base-reruns-and-acceptances"
+apply_task_id = 174
 
 [[findings]]
 id = "F514"
@@ -25703,8 +25940,11 @@ instances = ["claude/skills/tomlctl/references/plan-store.md"]
 owner = "claude/skills/implement-engine/references/finished-look.md"
 owner_concern = "what a look's why records"
 anchor = "code|claude/skills/implement-engine/references/finished-look.md|Record the answer"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-gate-record-pages-on-outcomes-base-reruns-and-acceptances"
+apply_task_id = 174
 
 [[findings]]
 id = "F515"
@@ -25782,8 +26022,11 @@ Leave the JSON block, the closing "Agents should never emit" line and .claude/se
 unblocked_by = "verifier"
 unblocked_from = "evidence"
 anchor = "code|claude/skills/tomlctl/SKILL.md|Permissions"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-tomlctl-skill-and-the-inputs-contract-on-tracking-and-permissions"
+apply_task_id = 172
 
 [[findings]]
 id = "F517"
@@ -25809,8 +26052,11 @@ fix_sketch = "In claude/commands/test-bootstrap.md line 107, move YAML from the 
 unblocked_by = "verifier"
 unblocked_from = "evidence"
 anchor = "code|claude/commands/test-bootstrap.md|Idempotency"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "correct-the-test-bootstrap-and-the-adr-page-and-delete-an-unused-script"
+apply_task_id = 186
 
 [[findings]]
 id = "F518"

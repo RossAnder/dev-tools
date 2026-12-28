@@ -152,11 +152,24 @@ of the rules of milestone B, so what they get wrong is recorded and corrected he
 ## Milestone D
 
 The picks of review U4 in the skills, agents, commands and Workflow scripts: guidance that tells a reader
-two different things, and scripts that check the same argument differently.
+two different things, and scripts that check the same argument differently. Beside them stand a rule for
+where an accept check belongs and four small faults left over from milestone C and its follow-ups.
 
-- It is detailed after milestone C is committed, and it runs in a session started after that commit, since
-  its pages describe the binary C installs.
 - Its rows are the ids in U4's stored picks that C did not schedule. One row holds one group of pages, so
   that a page and the page it contradicts are read together.
-- Where two pages disagree, the page that owns the fact is checked against the code first, then the other
-  points to it.
+- **One home for each rule.** A finding names the page that owns the rule. State it there once, and have
+  the other pages link to it or keep only their own step. Where the finding names no owner, the page whose
+  subject it is owns it.
+- **The code decides.** Where two pages disagree on what a command does, read the code or run the command
+  before writing, then correct the page that is wrong. A command is never changed to fit a page.
+- **A finding's wording is a proposal.** Its meaning holds; write it as the page is written, and shorter
+  where that says the same. Add no history, finding id or date to a page.
+- **A row does only its own files.** A site the finding names in another row's file belongs to that row.
+  Two findings are finished by two rows each: the row a finding is linked to, and one that lists it under
+  "Also here".
+- **What a script accepts changes only where a finding says so.** Every other argument, prompt and index
+  key of a Workflow script stays as it is. The shared blocks first, then what sits in one script.
+- The hand-back of a dropped milestone's backlog items, which this milestone was also to bring to the
+  engine pages, landed with the fixes after milestone C. Nothing is left to do for it.
+- An edit to a skill, agent or command body, or to a Workflow script, reaches only sessions started after
+  it, so the run of this milestone works by the old text throughout.

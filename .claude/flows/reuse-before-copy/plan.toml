@@ -7,7 +7,7 @@ scope = []
 
 [id_high_water]
 C = 5
-D = 30
+D = 37
 H = 2
 Q = 16
 
@@ -577,7 +577,7 @@ why = "The two fixes contradict each other, and F275 matches what the verificati
 provenance = "user-confirmed"
 door = "two-way"
 class = "structure"
-binds = []
+binds = ["166"]
 rejected = []
 evidence = "the fixes of F275 and F162 in review run U4"
 if_false = "the limit stays and F275 is dropped"
@@ -688,6 +688,130 @@ vetoed = false
 [[decision.rejected]]
 option = "Exit with an error after the drop has landed"
 because = "a caller would read it as a drop that did not happen and run it again, which is refused"
+
+[[decision]]
+id = "D31"
+decision = "Of the 69 surveyed copies nobody had checked, fix the four that were read and do behave differently in the cleanup round before the flow closes, and leave the rest in the backlog."
+why = "The 13 said to differ were read against the code: four are small real faults, one is already gone, and the others show only on hand-edited stores, in the order of a list, or would change which files a project's settings match."
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "tomlctl/src/backlog/check.rs",
+    "tomlctl/src/plan/authored.rs",
+    "tomlctl/src/tasks/markdown.rs",
+    "tomlctl/src/plan/run_look.rs",
+]
+rejected = []
+evidence = "backlog/check.rs evidence_count against backlog/query.rs evidence_files; plan/authored.rs candidates against plan/target.rs design_files; tasks/markdown.rs opens_fence against plan/run_note.rs fence_open; plan/gate/record.rs parse_accept against plan/run_look.rs text_or_empty"
+if_false = "the four stay in the backlog, or a further milestone checks all 69"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D32"
+decision = "Leave the backlog item on unknown milestones, findings, cells and runs (B-1d0029b2) and the one on dangling links in the containment check (B-9353753c) out of this flow."
+why = "Nothing in the engines or glimpse reads the error kind of those lookups, about 25 places would change, and no way to write outside the project through a dangling link was found."
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/io.rs",
+]
+rejected = []
+evidence = "a search of claude/, glimpse/src and xtask/src for not_found; the text of both items"
+if_false = "one more task joins milestone D and gives every unknown id the same kind"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D33"
+decision = "Leave the 141 review findings the user did not pick from review run U4 open."
+why = "Each is a pair of copies that agree today, none is a fault, and the user already passed over them once."
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "tomlctl/src/plan/mod.rs",
+    "glimpse/src/view/mod.rs",
+]
+rejected = []
+evidence = "tomlctl review list --run U4 --status open, less the 82 picks: 141 cleanups, no defect"
+if_false = "they are dismissed, so that no later review names them again"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D34"
+decision = "Cut milestone D into 26 rows by group of pages, one row holding a page and the page it contradicts, and let two findings be finished by two rows each."
+why = "Only the two rows on the Workflow scripts share files, so the rest can run side by side."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = []
+rejected = []
+evidence = "the files of the 82 open picks of review run U4"
+if_false = "a finding is left half done, which the reproduce check at the gate shows"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D35"
+decision = "Put the rule on where a wide search check goes in the planner's page and the cold reader only, with no new class in `plan check`."
+why = "The milestone's goal names those two, and a command could not tell a check that waits on a later task from one that names a path in passing."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = ["176"]
+rejected = []
+evidence = "the goal of milestone D and backlog item B-3f8c15df"
+if_false = "a check placed too early still reaches a worker when the cold read is skipped"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D36"
+decision = "Bring the re-run question of /test-bootstrap to four options by folding its two small refreshes into one, with a second question between them."
+why = "A question takes four options at most, and the two refreshes are the closest pair."
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = ["186"]
+rejected = []
+evidence = "finding F508 and the platform limits in claude/skills/dialogue/SKILL.md"
+if_false = "one of the five options moves out of the question and is reached by an argument"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision]]
+id = "D37"
+decision = "Fix the two shell forms milestone D's goal names, and keep the rarer ones the generated commands found as backlog item B-af672f24."
+why = "The rest need the reader to know `case` patterns, arithmetic and backquote escapes, which is a larger change to code the gate runner also uses."
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = ["187"]
+rejected = []
+evidence = "backlog item B-f5388a83; `Nesting` and `lex` in tomlctl/src/gate/runner/mod.rs"
+if_false = "a worker's tree copy inside one of those forms is not denied"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
 
 [[contract]]
 id = "C1"
@@ -1704,6 +1828,26 @@ milestones = "a49722533d74f799"
 rest = "afa80f820bc476d3"
 rows = "e7083f9ff61303e5"
 specs = "ba2b71fbc6bc323a"
+
+[[run]]
+step = "elaborate:D"
+run_id = ""
+session = "9c5d13d5-743d-49c4-9536-9afd5e0a2d06"
+started = 2026-12-28T14:00:27Z
+finished = 2026-12-28T14:17:24Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read:D"
+workflow = "plan-prove"
+args_hash = "39c92fdca4e081a4696b6f004d801ad51081116528df3211e412e8a73eefa66a"
+run_id = "wf_95c03d10-e83"
+session = "9c5d13d5-743d-49c4-9536-9afd5e0a2d06"
+started = 2026-12-28T14:12:02Z
+finished = 2026-12-28T14:16:39Z
+skip_reason = ""
+outcome = "ok"
 
 [[handover]]
 id = "H1"

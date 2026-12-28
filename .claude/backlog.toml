@@ -23702,7 +23702,12 @@ The folder survey of tomlctl/src/backlog (2026-12-28) named these beside the one
 base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
 evidence = ["docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-backlog.md"]
 need = "investigation"
-proposal = "Take the ones that differ first. Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not."
+proposal = """
+Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not. The three said to differ were read on 2026-12-28:
+- The evidence files of a bad id differ, and have an item of their own for the clean-up round of reuse-before-copy.
+- The unknown key of a batch row is settled: `backlog triage` calls `check_row_keys` in items/ndjson.rs like the others.
+- The relation ids differ only for a row edited by hand.
+The other ten are not checked."""
 value = "The next change to each rule reaches every user of it."
 
 [[backlog]]
@@ -23732,7 +23737,11 @@ The folder survey of tomlctl/src/plan (2026-12-28) named these beside the ones f
 base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
 evidence = ["docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-plan.md"]
 need = "investigation"
-proposal = "Take the ones that differ first. Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not."
+proposal = """
+Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not. The three said to differ were read on 2026-12-28:
+- The design files in a subfolder and the null optional field differ, and each has an item of its own for the clean-up round of reuse-before-copy.
+- The written path differs for a doubled slash, an inner dot segment and a colon: note_sources.rs refuses what claims.rs reads as canonical. Making them one changes which note sources are taken.
+The other six are not checked."""
 value = "The next change to each rule reaches every user of it."
 
 [[backlog]]
@@ -23764,7 +23773,7 @@ The folder survey of tomlctl/src/review (2026-12-28) named these beside the ones
 base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
 evidence = ["docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-review.md"]
 need = "investigation"
-proposal = "Take the ones that differ first. Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not."
+proposal = "Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not. The one said to differ was read on 2026-12-28 and holds: `by_lens` in review/stats.rs leaves out `probe:` concerns only, where `is_lens_concern` in review/catalogue.rs leaves out `check:` ones too, so a check gets a row in the per-lens table. Whether that row is wanted is not settled. The other ten are not checked."
 value = "The next change to each rule reaches every user of it."
 
 [[backlog]]
@@ -23803,7 +23812,13 @@ The folder survey of tomlctl/src/tasks (2026-12-28) named these beside the ones 
 base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
 evidence = ["docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-tasks.md"]
 need = "investigation"
-proposal = "Take the ones that differ first. Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not."
+proposal = """
+Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not. The four said to differ were read on 2026-12-28:
+- Two entries naming one path: `normal_path` keeps a doubled slash that `canonical_path` drops, so they differ only for a path written that way.
+- The audit row: the actor and the date are the same everywhere; only where the reason is trimmed differs.
+- The findings of a check: `tasks check` prints the backlog ones last, `plan check` sorts them in.
+- The id list: `1,,2` passes in the `ids` of a batch row and is refused by `--needs`.
+The other fourteen are not checked."""
 value = "The next change to each rule reaches every user of it."
 
 [[backlog]]
@@ -23842,7 +23857,11 @@ The folder survey of tomlctl/src (2026-12-28) named these beside the ones fixed 
 base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
 evidence = ["docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src.md"]
 need = "investigation"
-proposal = "Take the ones that differ first. Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not."
+proposal = """
+Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not. The two said to differ were read on 2026-12-28:
+- The code fence differs, and has an item of its own for the clean-up round of reuse-before-copy.
+- The path glob differs: `path_glob` in generated.rs folds case and stops `*` at a slash, and the review catalogue's globs do neither. Making them one changes which files the catalogue's signals and routing match, so list those globs first.
+The other sixteen are not checked."""
 value = "The next change to each rule reaches every user of it."
 
 [[backlog]]
@@ -23866,3 +23885,137 @@ proposal = "In `upsert_entry` drop the flow's other rows with `drop_slug_rows` b
 value = "One row per flow after any write."
 promoted = 2026-12-28
 promoted_to = "reuse-before-copy"
+
+[[backlog]]
+id = "B-b616ab87"
+kind = "defect"
+summary = "backlog check stops on a stored row whose id can name no evidence folder, where backlog list reads such a row as having none"
+area = "tomlctl/src/backlog/check.rs"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "open"
+created = 2026-12-28T14:05:47Z
+last_seen = 2026-12-28T14:05:47Z
+seen_count = 1
+fingerprints = ["b616ab870e3b39ca"]
+origin = "plan"
+flow = "reuse-before-copy"
+problem = "`evidence_count` in backlog/check.rs passes on the refusal of `evidence::dir_for`, so one hand-edited id with a slash in it fails the whole check. `evidence_files` in backlog/query.rs treats the same id as owning no folder, and says why."
+base_sha = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+evidence = [
+    "tomlctl/src/backlog/check.rs",
+    "tomlctl/src/backlog/query.rs",
+    "tomlctl/src/backlog/evidence.rs",
+]
+related = ["B-1f669d77"]
+need = "ready"
+proposal = "Move `evidence_files` from backlog/query.rs to backlog/evidence.rs, call it from both, and count its files in `evidence_count`. The home is backlog/evidence.rs and the better copy is the one in query.rs."
+value = "One bad row no longer hides every other item from the check a capture must pass."
+
+[[backlog]]
+id = "B-e0d5b7c0"
+kind = "defect"
+summary = "The list of a flow's authored files leaves out a design file in a subfolder, which the plan's own reader of design files finds"
+area = "tomlctl/src/plan/authored.rs"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "open"
+created = 2026-12-28T14:05:47Z
+last_seen = 2026-12-28T14:05:47Z
+seen_count = 1
+fingerprints = ["e0d5b7c0d1b7265a"]
+origin = "plan"
+flow = "reuse-before-copy"
+problem = "`candidates` in plan/authored.rs lists only the `.md` files directly inside `design/`, and `classify` takes a design path of two parts only. `design_files` in plan/target.rs walks every folder below it, so a review sees a design file that glimpse, which reads the first list, does not show."
+base_sha = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+evidence = [
+    "tomlctl/src/plan/authored.rs",
+    "tomlctl/src/plan/target.rs",
+]
+related = ["B-f13c941c"]
+need = "ready"
+proposal = "Keep one walk of the design folder in plan/authored.rs, the one from plan/target.rs, which enters no linked folder. Have `candidates` and plan/target.rs call it, and let `classify` take a design path of any depth, still refusing `..`, a backslash and a colon."
+value = "The user sees every design file a review judges."
+
+[[backlog]]
+id = "B-539105ec"
+kind = "debt"
+summary = "A code fence indented by more than three spaces opens a block in task and design text but not in a run note"
+area = "tomlctl/src/plan/run_note.rs"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "open"
+created = 2026-12-28T14:05:47Z
+last_seen = 2026-12-28T14:05:47Z
+seen_count = 1
+fingerprints = ["539105ec527bf668"]
+origin = "plan"
+flow = "reuse-before-copy"
+problem = "`fence_open` and `fence_closes` in plan/run_note.rs refuse a fence indented by more than three spaces; `opens_fence` and `closes_fence` in tasks/markdown.rs take any indent. A fence inside a nested list is indented by more than three."
+base_sha = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+evidence = [
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/tasks/markdown.rs",
+]
+related = ["B-62ebe0e5"]
+need = "ready"
+proposal = "Keep the rule of tasks/markdown.rs, which reads a fence in a nested list, and have plan/run_note.rs call it. Its opener has to give the info string as well, which `find_block` needs."
+value = "A block in a nested list is read the same way everywhere."
+
+[[backlog]]
+id = "B-30fd27b5"
+kind = "debt"
+summary = "plan run gate --accept reads a null optional field as absent, where plan run look refuses it"
+area = "tomlctl/src/plan/run_look.rs"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "open"
+created = 2026-12-28T14:05:47Z
+last_seen = 2026-12-28T14:05:47Z
+seen_count = 1
+fingerprints = ["30fd27b5b6d08b20"]
+origin = "plan"
+flow = "reuse-before-copy"
+problem = "`parse_accept` in plan/gate/record.rs reads its optional `backlog` with code of its own that takes null as empty. `text_or_empty` in plan/run_look.rs, the shared reader, refuses null with `must be a string`."
+base_sha = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+evidence = [
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/gate/record.rs",
+]
+related = ["B-f13c941c"]
+need = "ready"
+proposal = "Let `text_or_empty` take null as absent, and call it for `backlog` in plan/gate/record.rs in place of the code there."
+value = "A payload that leaves a field null is read the same way by both verbs."
+
+[[backlog]]
+id = "B-af672f24"
+kind = "defect"
+summary = "The command guard misreads three rarer shell forms inside a quoted substitution, so a tree copy written there is not denied"
+area = "tomlctl/src/gate/runner/mod.rs"
+tags = ["agents-guard"]
+status = "open"
+created = 2026-12-28T14:08:12Z
+last_seen = 2026-12-28T14:08:12Z
+seen_count = 1
+fingerprints = ["af672f247c22a1d2"]
+origin = "plan"
+flow = "reuse-before-copy"
+problem = '`Nesting` ends a substitution at the `)` of a `case` pattern, takes `"$((true); cp -r . /tmp/x)"` for arithmetic, and does not undo doubled escapes inside backquotes. A copy after any of these is hidden. The shift in `$((1 << n))` is read as a heredoc, which only costs a false report. No worker has been seen writing one; they came from generated commands (2026-12-28). B-f5388a83 fixes the two commoner forms and leaves these.'
+base_sha = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+evidence = [
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/agents/audit.rs",
+]
+related = ["B-f5388a83"]
+need = "ready"
+proposal = "Read a `case … esac` as holding pattern parentheses, take `$((` as arithmetic only when it closes with `))`, and undo one level of backslashes for each backquoted substitution read."
+value = "The guard then reads every form the generated commands found."
+settled_by = "Rerunning generated commands of the same kinds with no copy missed."
