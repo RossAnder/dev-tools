@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-28
-last_id = 247
+last_id = 254
 
 [[owners]]
 id = "O1"
@@ -1938,21 +1938,6 @@ source = ".claude/flows/reuse-before-copy/review.toml F548"
 added = 2026-12-28
 
 [[owners]]
-id = "O91"
-concern = "stamping the backlog store as updated"
-owner = "tomlctl/src/backlog/schema.rs"
-paths = [
-    "tomlctl/src/backlog/triage.rs",
-    "tomlctl/src/backlog/edit.rs",
-    "tomlctl/src/backlog/compact.rs",
-    "tomlctl/src/backlog/focus.rs",
-    "tomlctl/src/backlog/reconcile.rs",
-    "tomlctl/src/backlog/relate.rs",
-]
-source = ".claude/flows/reuse-before-copy/review.toml F294"
-added = 2026-12-28
-
-[[owners]]
 id = "O92"
 concern = "finding a backlog row by id"
 owner = "tomlctl/src/backlog/schema.rs"
@@ -2028,8 +2013,10 @@ owner = "tomlctl/src/plan/claims.rs"
 paths = [
     "tomlctl/src/plan/milestone.rs",
     "tomlctl/src/plan/run_report.rs",
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/tests/harness.test.mjs",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F534"
+source = "reuse-before-copy task take-a-folder-with-a-trailing-slash-in-a-workers-needs_files"
 added = 2026-12-28
 
 [[owners]]
@@ -2404,7 +2391,7 @@ paths = [
     "tomlctl/src/plan/gate/record.rs",
     "tomlctl/src/plan/run_look.rs",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F387"
+source = "reuse-before-copy task read-a-null-optional-field-of-a-plan-payload-as-left-out"
 added = 2026-12-28
 
 [[owners]]
@@ -2644,8 +2631,11 @@ added = 2026-12-28
 id = "O140"
 concern = "which markdown lines are fenced code"
 owner = "tomlctl/src/tasks/markdown.rs"
-paths = ["tomlctl/src/review/catalogue.rs"]
-source = ".claude/flows/reuse-before-copy/review.toml F462"
+paths = [
+    "tomlctl/src/review/catalogue.rs",
+    "tomlctl/src/plan/run_note.rs",
+]
+source = "reuse-before-copy task read-a-code-fence-in-a-run-note-by-the-rule-task-text-uses"
 added = 2026-12-28
 
 [[owners]]
@@ -2913,8 +2903,17 @@ paths = [
     "tomlctl/src/io.rs",
     "tomlctl/src/inputs.rs",
     "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/backlog/schema.rs",
+    "tomlctl/src/backlog/add.rs",
+    "tomlctl/src/backlog/compact.rs",
+    "tomlctl/src/backlog/relate.rs",
+    "tomlctl/src/backlog/edit.rs",
+    "tomlctl/src/backlog/reconcile.rs",
+    "tomlctl/src/backlog/seen.rs",
+    "tomlctl/src/backlog/focus.rs",
+    "tomlctl/src/backlog/triage.rs",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F502"
+source = "reuse-before-copy task stamp-the-backlog-and-check-a-new-folders-place-through-iors"
 added = 2026-12-28
 
 [[owners]]
@@ -3426,8 +3425,13 @@ paths = [
     "claude/skills/tomlctl/references/plan-milestone.md",
     "claude/skills/tomlctl/references/tasks-store.md",
     "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-progress.md",
+    "claude/skills/tomlctl/references/gates-config.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/review-runs.md",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F195"
+source = "reuse-before-copy task give-the-gate-lists-keys-the-rerun-placeholders-and-plan-stages-output-one-page-each"
 added = 2026-12-28
 
 [[owners]]
@@ -3767,4 +3771,90 @@ paths = [
     "claude/skills/tomlctl/references/plan-store.md",
 ]
 source = ".claude/flows/reuse-before-copy/review.toml F514"
+added = 2026-12-28
+
+[[owners]]
+id = "O248"
+concern = "the files in a backlog item's evidence folder"
+owner = "tomlctl/src/backlog/evidence.rs"
+paths = [
+    "tomlctl/src/backlog/query.rs",
+    "tomlctl/src/backlog/check.rs",
+]
+source = "reuse-before-copy task let-backlog-check-pass-over-a-row-whose-id-can-name-no-evidence-folder"
+added = 2026-12-28
+
+[[owners]]
+id = "O249"
+concern = "which files a flow's author writes"
+owner = "tomlctl/src/plan/authored.rs"
+paths = [
+    "tomlctl/src/plan/target.rs",
+    "glimpse/src/source/scan.rs",
+    "tomlctl/src/lib.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/review/apply.rs",
+]
+source = "reuse-before-copy task list-a-design-file-kept-in-a-subfolder-of-a-flows-design-folder"
+added = 2026-12-28
+
+[[owners]]
+id = "O250"
+concern = "when a checker may call a fixed finding gone"
+owner = "claude/agents/review-checker.md"
+paths = ["claude/workflows/review-pipeline.js"]
+source = "reuse-before-copy task leave-when-a-fix-is-gone-to-the-checkers-own-procedure"
+added = 2026-12-28
+
+[[owners]]
+id = "O251"
+concern = "what plan stage prints"
+owner = "claude/skills/tomlctl/references/plan-engine.md"
+paths = [
+    "claude/skills/tomlctl/references/gate.md",
+    "claude/skills/tomlctl/references/plan-progress.md",
+    "claude/skills/tomlctl/references/gates-config.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/review-runs.md",
+]
+source = "reuse-before-copy task give-the-gate-lists-keys-the-rerun-placeholders-and-plan-stages-output-one-page-each"
+added = 2026-12-28
+
+[[owners]]
+id = "O252"
+concern = "when the gates config is read as committed"
+owner = "claude/skills/tomlctl/references/gates-config.md"
+paths = [
+    "claude/skills/tomlctl/references/gate.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-progress.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/review-runs.md",
+]
+source = "reuse-before-copy task say-once-when-the-gates-config-is-read-as-committed"
+added = 2026-12-28
+
+[[owners]]
+id = "O253"
+concern = "which fields a task row has"
+owner = "claude/skills/tomlctl/references/tasks-store.md"
+paths = [
+    "claude/skills/tomlctl/references/plan-request.md",
+    "claude/skills/tomlctl/references/backlog-reconcile.md",
+    "claude/skills/review-method/references/plan-records.md",
+    "claude/skills/review-method/references/finding-kinds.md",
+]
+source = "reuse-before-copy task offer-only-the-task-fields-that-exist"
+added = 2026-12-28
+
+[[owners]]
+id = "O254"
+concern = "which design file may be read"
+owner = "tomlctl/src/plan/authored.rs"
+paths = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/target.rs",
+    "tomlctl/src/review/apply.rs",
+]
+source = "reuse-before-copy task one-rule-for-which-design-file-may-be-read"
 added = 2026-12-28

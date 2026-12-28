@@ -1,0 +1,27 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+────────────
+ Nextest run ID ebf7072e-92b6-4c17-9f4b-d313ce9959f0 with nextest profile: default
+    Starting 4330 tests across 3 binaries
+        FAIL [   0.012s] (3842/4330) tomlctl::it review_query::a_field_the_role_never_prints_is_refused_with_the_roles_that_do
+  stdout ───
+
+    running 1 test
+    test review_query::a_field_the_role_never_prints_is_refused_with_the_roles_that_do ... FAILED
+
+    failures:
+
+    failures:
+        review_query::a_field_the_role_never_prints_is_refused_with_the_roles_that_do
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2345 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'review_query::a_field_the_role_never_prints_is_refused_with_the_roles_that_do' (3403326) panicked at tomlctl/tests/review_query.rs:303:9:
+    ["list", "--select", "id,instances"]: review list: --select instances: the orchestrator role never prints a finding's `instances`; use --for verifier, checker, implementer or audit
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [  11.279s] 4330 tests run: 4329 passed, 1 failed, 0 skipped
+        FAIL [   0.012s] (3842/4330) tomlctl::it review_query::a_field_the_role_never_prints_is_refused_with_the_roles_that_do
+error: test run failed

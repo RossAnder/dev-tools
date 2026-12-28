@@ -16279,8 +16279,10 @@ fix_files = [
 owner = "tomlctl/src/plan/authored.rs"
 owner_concern = "which files a flow's authored listing reads"
 anchor = "code|glimpse/src/source/scan.rs|markdown_stats"
-status = "open"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "Fixed by milestone cleanup-4 in aec99cc1, as the finding's edit asks: tomlctl::authored_paths gives the paths the listing could carry, and markdown_stats in glimpse/src/source/scan.rs stats exactly those, with no folder list or walk of its own."
+resolved = 2026-12-28
 
 [[findings]]
 id = "F205"

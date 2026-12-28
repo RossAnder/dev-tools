@@ -23349,7 +23349,7 @@ tags = [
     "cleanup",
     "duplication",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-28T12:14:20Z
 last_seen = 2026-12-28T12:14:20Z
 seen_count = 1
@@ -23365,6 +23365,13 @@ evidence = [
 need = "ready"
 proposal = "Make `restamp_today` refuse a root that is no table, move the backlog's callers to it, and use `LAST_UPDATED` in place of `FIELD_LAST_UPDATED`. `stamp_root` takes the day from its caller: check that no backlog test relies on fixing it. The home is io.rs."
 value = "One stamp for every store, with the better half of each."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks stamp-the-backlog-and-check-a-new-folders-place-through-iors)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["stamp-the-backlog-and-check-a-new-folders-place-through-iors"]
+resolved_commits = ["aec99cc1aa6a50e831955ed10097d25b462bcd04"]
 
 [[backlog]]
 id = "B-23bcbdfd"
@@ -23375,7 +23382,7 @@ tags = [
     "cleanup",
     "duplication",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-28T12:14:20Z
 last_seen = 2026-12-28T12:14:20Z
 seen_count = 1
@@ -23388,16 +23395,20 @@ evidence = ["tomlctl/src/io.rs"]
 need = "ready"
 proposal = 'In `ensure_parent_under_claude` replace the steps from `canonical_anchored(parent)` to the `starts_with` test by `if !path_under_root(&repo_or_cwd_root()?.join(".claude"), parent) { return Ok(()); }`.'
 value = "The check that keeps writes inside .claude/ is written once."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks stamp-the-backlog-and-check-a-new-folders-place-through-iors)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["stamp-the-backlog-and-check-a-new-folders-place-through-iors"]
+resolved_commits = ["aec99cc1aa6a50e831955ed10097d25b462bcd04"]
 
 [[backlog]]
 id = "B-17ebea68"
 kind = "debt"
 summary = "review show lists the roles that print a cell by hand, beside the list the new refusal builds from the field catalogue"
 area = "tomlctl/src/review/query.rs"
-tags = [
-    "cleanup",
-    "duplication",
-]
+tags = ["duplication"]
 status = "open"
 created = 2026-12-28T12:14:20Z
 last_seen = 2026-12-28T12:14:20Z
@@ -23411,6 +23422,7 @@ evidence = ["tomlctl/src/review/query.rs"]
 need = "ready"
 proposal = "Build the cell refusal's list from `Role::ALL` and `role_sees`, in the wording of the other."
 value = "A role given a cell field later appears in both messages."
+reopen_rationale = "Its task was taken out of the clean-up milestone at the gate, not because it failed: a later task in the same file reworded a second refusal, a test asserts the old wording, and the two edits could not be told apart. Both edits are in .implement-runs/reuse-before-copy/cleanup-4-task-206.patch."
 
 [[backlog]]
 id = "B-ed20d614"
@@ -23920,7 +23932,7 @@ tags = [
     "cleanup",
     "duplication",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-28T14:05:47Z
 last_seen = 2026-12-28T14:05:47Z
 seen_count = 1
@@ -23938,6 +23950,13 @@ related = ["B-1f669d77"]
 need = "ready"
 proposal = "Move `evidence_files` from backlog/query.rs to backlog/evidence.rs, call it from both, and count its files in `evidence_count`. The home is backlog/evidence.rs and the better copy is the one in query.rs."
 value = "One bad row no longer hides every other item from the check a capture must pass."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks let-backlog-check-pass-over-a-row-whose-id-can-name-no-evidence-folder)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["let-backlog-check-pass-over-a-row-whose-id-can-name-no-evidence-folder"]
+resolved_commits = ["aec99cc1aa6a50e831955ed10097d25b462bcd04"]
 
 [[backlog]]
 id = "B-e0d5b7c0"
@@ -23948,7 +23967,7 @@ tags = [
     "cleanup",
     "duplication",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-28T14:05:47Z
 last_seen = 2026-12-28T14:05:47Z
 seen_count = 1
@@ -23965,6 +23984,13 @@ related = ["B-f13c941c"]
 need = "ready"
 proposal = "Keep one walk of the design folder in plan/authored.rs, the one from plan/target.rs, which enters no linked folder. Have `candidates` and plan/target.rs call it, and let `classify` take a design path of any depth, still refusing `..`, a backslash and a colon."
 value = "The user sees every design file a review judges."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks list-a-design-file-kept-in-a-subfolder-of-a-flows-design-folder)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["list-a-design-file-kept-in-a-subfolder-of-a-flows-design-folder"]
+resolved_commits = ["aec99cc1aa6a50e831955ed10097d25b462bcd04"]
 
 [[backlog]]
 id = "B-539105ec"
@@ -23975,7 +24001,7 @@ tags = [
     "cleanup",
     "duplication",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-28T14:05:47Z
 last_seen = 2026-12-28T14:05:47Z
 seen_count = 1
@@ -23992,6 +24018,13 @@ related = ["B-62ebe0e5"]
 need = "ready"
 proposal = "Keep the rule of tasks/markdown.rs, which reads a fence in a nested list, and have plan/run_note.rs call it. Its opener has to give the info string as well, which `find_block` needs."
 value = "A block in a nested list is read the same way everywhere."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks read-a-code-fence-in-a-run-note-by-the-rule-task-text-uses)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["read-a-code-fence-in-a-run-note-by-the-rule-task-text-uses"]
+resolved_commits = ["aec99cc1aa6a50e831955ed10097d25b462bcd04"]
 
 [[backlog]]
 id = "B-30fd27b5"
@@ -24002,7 +24035,7 @@ tags = [
     "cleanup",
     "duplication",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-28T14:05:47Z
 last_seen = 2026-12-28T14:05:47Z
 seen_count = 1
@@ -24019,6 +24052,13 @@ related = ["B-f13c941c"]
 need = "ready"
 proposal = "Let `text_or_empty` take null as absent, and call it for `backlog` in plan/gate/record.rs in place of the code there."
 value = "A payload that leaves a field null is read the same way by both verbs."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks read-a-null-optional-field-of-a-plan-payload-as-left-out)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["read-a-null-optional-field-of-a-plan-payload-as-left-out"]
+resolved_commits = ["aec99cc1aa6a50e831955ed10097d25b462bcd04"]
 
 [[backlog]]
 id = "B-af672f24"
@@ -24066,3 +24106,255 @@ need = "ready"
 proposal = "Let `is_lead` take the words of `RUNS_NEXT`, which `runs_unlicensed` already skips, and drop that second list."
 value = "The guard then denies a copy written in a group, a condition or a loop, which is an ordinary way to write one."
 settled_by = "`agents guard` denying the two forms above."
+
+[[backlog]]
+id = "B-6064961d"
+kind = "defect"
+summary = "The reproduce checker's prompt calls a finding gone when its text left its anchor, where the checker's own procedure needs it gone from the whole file"
+area = "claude/workflows/review-pipeline.js"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "resolved"
+created = 2026-12-28T15:01:57Z
+last_seen = 2026-12-28T15:01:57Z
+seen_count = 1
+fingerprints = ["6064961dd654a2d9"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`checkerReproducePrompt` in review-pipeline.js says `gone` only when the finding's `old` text is absent at its anchor. The Reproduce check of claude/agents/review-checker.md says only when a search of the edit target finds it nowhere, the target exists and the direction is `change` or `remove`. By the prompt, text that moved a few lines counts as fixed. The eight checker rows of milestone D cite searches of the whole file, so the procedure won there."
+base_sha = "9c8fe52149dccd5b75f0ae78016eb30717987b62"
+evidence = [
+    "claude/workflows/review-pipeline.js",
+    "claude/agents/review-checker.md",
+]
+need = "ready"
+proposal = "Let the prompt say to judge each finding as the agent's Reproduce check says, and drop its own test. The home is claude/agents/review-checker.md."
+value = "A finding that only moved is never recorded as fixed."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks leave-when-a-fix-is-gone-to-the-checkers-own-procedure)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["leave-when-a-fix-is-gone-to-the-checkers-own-procedure"]
+resolved_commits = ["aec99cc1aa6a50e831955ed10097d25b462bcd04"]
+
+[[backlog]]
+id = "B-72846556"
+kind = "defect"
+summary = "A worker that names a folder with a trailing slash in needs_files has its whole list dropped"
+area = "claude/workflows/implement-milestone.js"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "resolved"
+created = 2026-12-28T15:01:57Z
+last_seen = 2026-12-28T15:01:57Z
+seen_count = 1
+fingerprints = ["728465562737903d"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`repoRelative` in implement-milestone.js refuses any empty path segment, so `tests/` or `src//a.rs` fails and every path beside it is dropped with it; the failed task is then not widened. `escapes` in tomlctl/src/plan/claims.rs folds the path first and takes both, and a `files` entry may be a folder with or without the slash."
+base_sha = "9c8fe52149dccd5b75f0ae78016eb30717987b62"
+evidence = [
+    "claude/workflows/implement-milestone.js",
+    "tomlctl/src/plan/claims.rs",
+]
+need = "ready"
+proposal = "Drop empty and `.` segments before the test, and refuse what is left empty, absolute, a URL or holding `..`, as `escapes` does. The home of the rule is claims.rs; a script can import nothing, so its copy follows it."
+value = "A task that asks for a folder is widened instead of failing again."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks take-a-folder-with-a-trailing-slash-in-a-workers-needs_files)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["take-a-folder-with-a-trailing-slash-in-a-workers-needs_files"]
+resolved_commits = ["aec99cc1aa6a50e831955ed10097d25b462bcd04"]
+
+[[backlog]]
+id = "B-04c7f9e4"
+kind = "debt"
+summary = "The gate reference pages list different keys of list.toml, different rerun placeholders and different output keys"
+area = "claude/skills/tomlctl/references/gate.md"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "resolved"
+created = 2026-12-28T15:01:57Z
+last_seen = 2026-12-28T15:01:57Z
+seen_count = 1
+fingerprints = ["04c7f9e480c7239a"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "No page lists every top-level key of a run directory's list.toml: gate.md has `transient` and `transient_defaults`, plan-engine.md `keep_going` and `transient`, plan-progress.md the header. plan-engine.md names three rerun placeholders where gate.md and the code have five, the two .NET ones missing. plan-engine.md leaves `review_delta` out of what `plan stage` prints. gates-config.md says `plan task-check` prints `gates_config`, which only `plan emit gate-list` does."
+base_sha = "9c8fe52149dccd5b75f0ae78016eb30717987b62"
+evidence = [
+    "claude/skills/tomlctl/references/gate.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/gates-config.md",
+]
+need = "ready"
+proposal = "Complete gate.md with every top-level key and link to it from the other two pages, send plan-engine.md's placeholder passages to gate.md, move the `review_delta` sentence from plan.md to plan-engine.md, and correct the sentence in gates-config.md."
+value = "A reader finds the whole answer on the page that owns the verb."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks give-the-gate-lists-keys-the-rerun-placeholders-and-plan-stages-output-one-page-each)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["give-the-gate-lists-keys-the-rerun-placeholders-and-plan-stages-output-one-page-each"]
+resolved_commits = ["aec99cc1aa6a50e831955ed10097d25b462bcd04"]
+
+[[backlog]]
+id = "B-49270552"
+kind = "defect"
+summary = "Four pages offer an acceptance or deps_note field that task rows do not have"
+area = "claude/skills/review-method/references/plan-records.md"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "resolved"
+created = 2026-12-28T15:01:57Z
+last_seen = 2026-12-28T15:01:57Z
+seen_count = 1
+fingerprints = ["492705523d3f9e3b"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "plan-records.md offers `acceptance` and `deps_note` as targets of a review finding and finding-kinds.md targets `.acceptance` in a worked row, but `REVIEW_ROW_FIELDS` holds neither, so such a finding is refused. plan-request.md and backlog-reconcile.md say the field's text is searched, and the code searches title, action and detail."
+base_sha = "9c8fe52149dccd5b75f0ae78016eb30717987b62"
+evidence = [
+    "claude/skills/review-method/references/plan-records.md",
+    "claude/skills/tomlctl/references/plan-request.md",
+    "claude/skills/tomlctl/references/backlog-reconcile.md",
+    "tomlctl/src/tasks/update.rs",
+]
+need = "ready"
+proposal = "Drop both names from the four pages and point the worked row at the spec's accept entry. The home of a row's fields is tasks-store.md."
+value = "A reviewer of a plan is not sent to a field that does not exist."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks offer-only-the-task-fields-that-exist)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["offer-only-the-task-fields-that-exist"]
+resolved_commits = ["aec99cc1aa6a50e831955ed10097d25b462bcd04"]
+
+[[backlog]]
+id = "B-735e8b0b"
+kind = "defect"
+summary = "plan milestone add stores an id such as v1.2 that every milestone Workflow then refuses"
+area = "tomlctl/src/plan/milestone.rs"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-28T15:01:57Z
+last_seen = 2026-12-28T15:01:57Z
+seen_count = 1
+fingerprints = ["735e8b0b7a10559f"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "Three rules say which characters a milestone id may hold. `add` in plan/milestone.rs refuses only a blank one, `check_file_safe` in plan/gate/record.rs and `gate_row_key` in plan/probes.rs take letters, digits, `-`, `_` and `.`, and the shared `MILESTONE_ID` block of the Workflow scripts takes no `.` or `_`. A plan with such an id is approved and then cannot launch. Every id stored in this repository fits the strictest rule (2026-12-28)."
+base_sha = "9c8fe52149dccd5b75f0ae78016eb30717987b62"
+evidence = [
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/probes.rs",
+    "docs/flows/reuse-before-copy/notes/run/survey-claude-workflows.md",
+]
+need = "ready"
+proposal = "Check the scripts' rule in `add`, and have the gate record and the probes call that check. Say what happens to a stored id that already holds `.` or `_`."
+value = "The refusal comes when the milestone is made, not after its plan is approved."
+
+[[backlog]]
+id = "B-376a7b41"
+kind = "debt"
+summary = "12 surveyed copies left in the Workflow scripts, 5 of them already behaving differently"
+area = "claude/workflows"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-28T15:01:57Z
+last_seen = 2026-12-28T15:01:57Z
+seen_count = 1
+fingerprints = ["376a7b41ebc90a86"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "Behaving differently: the escalation cut and `cap` can split a character that `foldTo` keeps whole; the audit schema of plan-review.js admits `plausible`, which the lead is told never to record; `LENS_ID` in plan-investigate.js takes `structure-challenge`, `cold-read-` and `backlog-` names that belong to other notes; ui-judge.js builds a wrong note path from a folder with a doubled slash; `TAKEN_NAME` in ui-directions.js and `is_reading` in plan/surface_round.rs disagree on which folder names are taken. The other seven agree today: the verifier's reproduce procedure, a review prompt's opening lines and batch schema, the reproduction words, running commands through the verification agent, what a note-writing agent's return amounts to, whether a path lies under another, and the round flags of ui-directions.js. Not in the count: the copies that findings F171 and F173 name, which the user left open."
+base_sha = "9c8fe52149dccd5b75f0ae78016eb30717987b62"
+evidence = ["docs/flows/reuse-before-copy/notes/run/survey-claude-workflows.md"]
+need = "ready"
+proposal = "Take the audit schema and the lens names first: one word and one test. The survey note names every copy, the better one and the home of each."
+value = "A rule changed in one script reaches the others."
+
+[[backlog]]
+id = "B-4a84b235"
+kind = "debt"
+summary = "8 facts the tomlctl reference pages, the README and the help still state two ways"
+area = "claude/skills/tomlctl/references"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-28T15:01:57Z
+last_seen = 2026-12-28T15:01:57Z
+seen_count = 1
+fingerprints = ["4a84b235ca43b4ce"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "The help of `--strict-integrity` and the README say a failed sidecar only warns by default, which holds for `json set` and `json unset` alone; the closing-run rule in plan-run.md counts a dropped milestone as one that follows, where the code does not; the README says `review apply` refuses every advisory row, where `--user-accepted` takes one carrying `new`; eight passages give the plan store's `schema_version` as one number, where it is the highest any held shape asks for; write.md leaves `--verify-integrity` out of the write bundle and `plan.toml` out of the seeded files; plan.md's lists of the `plan run` and `plan emit` leaves are behind the pages they point to; and drain.md allows a worker more commands than the audit report does, without saying that an override row settles them."
+base_sha = "9c8fe52149dccd5b75f0ae78016eb30717987b62"
+evidence = [
+    "docs/flows/reuse-before-copy/notes/run/survey-claude-skills-tomlctl-references.md",
+    "tomlctl/src/cli/types/shared.rs",
+]
+need = "ready"
+proposal = "Correct each on the page that owns it and cut the others to a link. The survey note names every copy, the better one and the home of each."
+value = "A reader gets the same answer on whichever page they open."
+
+[[backlog]]
+id = "B-4ebbf1a1"
+kind = "debt"
+summary = "glimpse/CLAUDE.md says the authored feed watches only the design files directly in design/, where it now watches them at any depth"
+area = "glimpse/CLAUDE.md"
+tags = ["duplication"]
+status = "resolved"
+created = 2026-12-28T15:13:11Z
+last_seen = 2026-12-28T15:13:11Z
+seen_count = 1
+fingerprints = ["4ebbf1a1f3f3f967"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "The last sentence of the bullet `docs/flows` is a watch scope with its own miss streak lists the `.md` files directly in `design`. `markdown_stats` in glimpse/src/source/scan.rs now stats what `tomlctl::authored_paths` names, which takes design files at any depth. A CLAUDE.md is changed only on the user's own word."
+base_sha = "9c8fe52149dccd5b75f0ae78016eb30717987b62"
+evidence = [
+    "glimpse/CLAUDE.md",
+    "glimpse/src/source/scan.rs",
+]
+need = "decision"
+proposal = "On the user's yes, replace that sentence with the one in docs/flows/reuse-before-copy/notes/run/task-198.md, under For the user to approve."
+value = "An agent working on glimpse is told the right set of watched files."
+resolved = 2026-12-28
+resolution = "41d83730: the sentence in glimpse/CLAUDE.md now names tomlctl::authored_paths and says design files are watched at any depth; the user approved the edit on 2026-12-28."
+
+[[backlog]]
+id = "B-bbac2531"
+kind = "debt"
+summary = "review show names the roles to ask for in two wordings, with a last or for a cell and with commas alone for a finding's field"
+area = "tomlctl/src/review/query.rs"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-28T15:19:20Z
+last_seen = 2026-12-28T15:19:20Z
+seen_count = 1
+fingerprints = ["bbac25314292e4c6"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "The refusal of a cell ends `use --for finder, orchestrator or report`, and `refuse_unprinted` ends its list `a, b, c`. A clean-up task that gave both the first wording was taken out at its gate on 2026-12-28, because `a_field_the_role_never_prints_is_refused_with_the_roles_that_do` in tomlctl/tests/review_query.rs asserts the second."
+base_sha = "9c8fe52149dccd5b75f0ae78016eb30717987b62"
+evidence = [
+    "tomlctl/src/review/query.rs",
+    "tomlctl/tests/review_query.rs",
+]
+related = ["B-17ebea68"]
+need = "ready"
+proposal = "Do it together with B-17ebea68, through one private function that takes the test on a role and returns the names as `a, b or c`, and change the two role lists that test asserts. The task's edit is in .implement-runs/reuse-before-copy/cleanup-4-task-206.patch, a git-ignored folder, and lacks only the change to the test."
+value = "One command gives the same advice in one wording."

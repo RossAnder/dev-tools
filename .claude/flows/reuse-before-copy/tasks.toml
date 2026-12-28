@@ -1,7 +1,7 @@
 schema_version = 8
 last_updated = 2026-12-28
 audit = true
-id_high_water = 12
+id_high_water = 206
 
 [[file_notes]]
 ref = "give-the-plan-check-classes-a-page-of-their-own"
@@ -363,6 +363,71 @@ ref = "replace-a-flows-registry-rows-in-one-function-and-leave-the-id-widths-to-
 file = "tomlctl/src/backlog/ids.rs"
 note = "(owns: the widths a backlog id widens through)"
 
+[[file_notes]]
+ref = "stamp-the-backlog-and-check-a-new-folders-place-through-iors"
+file = "tomlctl/src/io.rs"
+note = "(owns: stamping a store's last_updated)"
+
+[[file_notes]]
+ref = "let-backlog-check-pass-over-a-row-whose-id-can-name-no-evidence-folder"
+file = "tomlctl/src/backlog/evidence.rs"
+note = "(owns: the files in a backlog item's evidence folder)"
+
+[[file_notes]]
+ref = "list-a-design-file-kept-in-a-subfolder-of-a-flows-design-folder"
+file = "tomlctl/src/plan/authored.rs"
+note = "(owns: which files a flow's author writes)"
+
+[[file_notes]]
+ref = "read-a-code-fence-in-a-run-note-by-the-rule-task-text-uses"
+file = "tomlctl/src/tasks/markdown.rs"
+note = "(owns: which markdown lines are fenced code)"
+
+[[file_notes]]
+ref = "read-a-null-optional-field-of-a-plan-payload-as-left-out"
+file = "tomlctl/src/plan/run_look.rs"
+note = "(owns: reading the fields of a plan verb's JSON payload)"
+
+[[file_notes]]
+ref = "leave-when-a-fix-is-gone-to-the-checkers-own-procedure"
+file = "claude/agents/review-checker.md"
+note = "(owns: when a checker may call a fixed finding gone)"
+
+[[file_notes]]
+ref = "take-a-folder-with-a-trailing-slash-in-a-workers-needs_files"
+file = "tomlctl/src/plan/claims.rs"
+note = "(owns: whether a path can name a file of the repository)"
+
+[[file_notes]]
+ref = "give-the-gate-lists-keys-the-rerun-placeholders-and-plan-stages-output-one-page-each"
+file = "claude/skills/tomlctl/references/gate.md"
+note = "(owns: the placeholders of a rerun template)"
+
+[[file_notes]]
+ref = "give-the-gate-lists-keys-the-rerun-placeholders-and-plan-stages-output-one-page-each"
+file = "claude/skills/tomlctl/references/plan-engine.md"
+note = "(owns: what plan stage prints)"
+
+[[file_notes]]
+ref = "give-the-gate-lists-keys-the-rerun-placeholders-and-plan-stages-output-one-page-each"
+file = "claude/skills/tomlctl/references/gates-config.md"
+note = "(owns: when the gates config is read as committed)"
+
+[[file_notes]]
+ref = "offer-only-the-task-fields-that-exist"
+file = "claude/skills/tomlctl/references/tasks-store.md"
+note = "(owns: which fields a task row has)"
+
+[[file_notes]]
+ref = "one-rule-for-which-design-file-may-be-read"
+file = "tomlctl/src/plan/authored.rs"
+note = "(owns: which design file may be read)"
+
+[[file_notes]]
+ref = "say-once-when-the-gates-config-is-read-as-committed"
+file = "claude/skills/tomlctl/references/gates-config.md"
+note = "(owns: when the gates config is read as committed)"
+
 [[backlog_links]]
 ref = "give-the-plan-check-classes-a-page-of-their-own"
 closes = ["B-14c96cf2"]
@@ -635,6 +700,54 @@ refs = []
 [[backlog_links]]
 ref = "keep-one-registry-row-for-a-flow-that-is-added-or-touched"
 closes = ["B-310f5f04"]
+refs = []
+
+[[backlog_links]]
+ref = "stamp-the-backlog-and-check-a-new-folders-place-through-iors"
+closes = [
+    "B-f9694de5",
+    "B-23bcbdfd",
+]
+refs = []
+
+[[backlog_links]]
+ref = "let-backlog-check-pass-over-a-row-whose-id-can-name-no-evidence-folder"
+closes = ["B-b616ab87"]
+refs = []
+
+[[backlog_links]]
+ref = "list-a-design-file-kept-in-a-subfolder-of-a-flows-design-folder"
+closes = ["B-e0d5b7c0"]
+refs = []
+
+[[backlog_links]]
+ref = "read-a-code-fence-in-a-run-note-by-the-rule-task-text-uses"
+closes = ["B-539105ec"]
+refs = []
+
+[[backlog_links]]
+ref = "read-a-null-optional-field-of-a-plan-payload-as-left-out"
+closes = ["B-30fd27b5"]
+refs = []
+
+[[backlog_links]]
+ref = "leave-when-a-fix-is-gone-to-the-checkers-own-procedure"
+closes = ["B-6064961d"]
+refs = []
+
+[[backlog_links]]
+ref = "take-a-folder-with-a-trailing-slash-in-a-workers-needs_files"
+closes = ["B-72846556"]
+refs = []
+
+[[backlog_links]]
+ref = "give-the-gate-lists-keys-the-rerun-placeholders-and-plan-stages-output-one-page-each"
+closes = ["B-04c7f9e4"]
+refs = []
+
+[[backlog_links]]
+ref = "offer-only-the-task-fields-that-exist"
+closes = ["B-49270552"]
 refs = []
 
 [[finding_links]]
@@ -11735,6 +11848,327 @@ positive = ""
 writes_build = false
 run_by = "worker"
 
+[[specs]]
+ref = "stamp-the-backlog-and-check-a-new-folders-place-through-iors"
+outcome = "Every backlog verb stamps `last_updated` through io.rs, with the day its caller gives, and `stamp_root` and `FIELD_LAST_UPDATED` are gone. The one stamp refuses a root that is no table and keeps a date held as text as text. `ensure_parent_under_claude` asks `path_under_root` whether the folder lies under `.claude/`"
+constraints = [
+    "No present user is left worse off; name in the note what any of them will see changed.",
+    "The backlog's tests fix the day they pass, so the shared stamp takes the day; `restamp_today` keeps its signature and calls it with today.",
+    "`ensure_parent_under_claude` still returns without a word when the folder exists or lies outside `.claude/`.",
+]
+precedent = [
+    "extend tomlctl/src/io.rs::restamp_today",
+    "call tomlctl/src/io.rs::path_under_root",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the backlog has no stamp or key name of its own"
+check = "! git grep --untracked -nE 'stamp_root|FIELD_LAST_UPDATED' -- tomlctl/src/backlog"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the containment check is written once"
+check = "awk '/^fn ensure_parent_under_claude/,/^}/' tomlctl/src/io.rs | grep -q 'path_under_root'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "let-backlog-check-pass-over-a-row-whose-id-can-name-no-evidence-folder"
+outcome = "`backlog check` answers when a stored row has an id that is no single path component, counting no evidence files for it, as `backlog list` does. The files of an item's evidence folder are read by one function in backlog/evidence.rs, which the list, `backlog show` and the check call"
+constraints = [
+    "`evidence::dir_for` and `backlog evidence dir` still refuse such an id.",
+    "Leave the copy of the id rule in plan/open.rs alone: the user left the finding on it open.",
+    "No present user is left worse off; name in the note what any of them will see changed.",
+]
+precedent = ["extend tomlctl/src/backlog/query.rs::evidence_files"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a stored row whose id holds a slash does not stop the check"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_row_whose_id_names_no_folder_does_not_stop_the_check)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "the reader stands in evidence.rs alone"
+check = "! grep -nE 'fn evidence_(files|count)' tomlctl/src/backlog/query.rs tomlctl/src/backlog/check.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "list-a-design-file-kept-in-a-subfolder-of-a-flows-design-folder"
+outcome = "The list of a flow's authored files holds every `.md` file at any depth below `design/`, and the reader opens each by the path the list gives. One walk in plan/authored.rs finds them, which plan/target.rs calls. A nested file's id is its path below `design/` without `.md`"
+constraints = [
+    "The walk enters no linked folder, and a path holding `..`, a backslash or a colon is still refused.",
+    "A missing design folder still lists nothing.",
+    "No present user is left worse off; name in the note what glimpse will show that it did not.",
+]
+precedent = ["extend tomlctl/src/plan/target.rs::design_files"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a design file in a subfolder is listed and can be read"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_design_file_in_a_subfolder_is_listed_and_read)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "target.rs has no walk of its own"
+check = "! grep -nF 'fn design_files' tomlctl/src/plan/target.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "read-a-code-fence-in-a-run-note-by-the-rule-task-text-uses"
+outcome = "A structured block of a run note that stands in a nested list is found, by the fence rule of tasks/markdown.rs, whose opener gives the info string too. plan/run_note.rs has no fence rule of its own"
+constraints = [
+    "A block that is found, misplaced or never closed today is reported the same way.",
+    "`FenceState` reads task and design text as it does now.",
+    "No present user is left worse off; name in the note what any of them will see changed.",
+]
+precedent = ["extend tomlctl/src/tasks/markdown.rs::opens_fence"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a block indented as in a nested list is found"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_block_in_a_nested_list_is_found)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "run_note.rs has no fence rule of its own"
+check = "! grep -nE 'fn fence_(open|closes)' tomlctl/src/plan/run_note.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "read-a-null-optional-field-of-a-plan-payload-as-left-out"
+outcome = "A null optional text field reads as left out in the payloads of `plan run gate --accept`, `plan run look` and `plan run visual` alike, through `text_or_empty`, which `parse_accept` calls for `backlog`"
+constraints = [
+    "A value that is neither text nor null is still refused with `must be a string`, and a required field still refuses null.",
+    "No present user is left worse off; name in the note what any of them will see changed.",
+]
+precedent = ["extend tomlctl/src/plan/run_look.rs::text_or_empty"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a null optional field reads as left out"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_null_optional_field_reads_as_left_out)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "record.rs has no reader of its own for the field"
+check = "! grep -nF 'the payload: `backlog` must be a string' tomlctl/src/plan/gate/record.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "leave-when-a-fix-is-gone-to-the-checkers-own-procedure"
+outcome = "The reproduce checker's prompt has it judge each finding as its own Reproduce check says and states no test of its own, so text that only moved is never recorded as gone"
+constraints = [
+    "Change the judging sentence alone. Keep the ids, the task of each, the store, the payload, its keys and the return: the user left the finding on the rest of the two reproduce prompts open.",
+    "review-checker.md already reads right; leave it. Raise `SCRIPT_VERSION` only if the script's own comment or a test asks for it.",
+]
+precedent = ["call claude/agents/review-checker.md: Reproduce check"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the prompt has no looser test of its own"
+check = "! grep -nF 'text is absent at its anchor' claude/workflows/review-pipeline.js"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "take-a-folder-with-a-trailing-slash-in-a-workers-needs_files"
+outcome = "A `needs_files` entry naming a folder with a trailing slash, or a path with a doubled one, is passed on as the worker wrote it. An entry that is absolute, a URL, climbs out with `..`, or names nothing once empty and `.` segments are dropped is still refused, as `escapes` in claims.rs refuses it"
+constraints = [
+    "A URL such as `https://a/b` is refused today only by its doubled slash, so it needs a test of its own.",
+    "In harness.test.mjs move `src//a.rs` out of the refused cases, and add a test named `implement-milestone: a needs_files folder with a trailing slash passes` that also covers it, with `https://a/b`, `.` and `./` among the refused.",
+    "claims.rs already reads right; leave it.",
+]
+precedent = ["follow tomlctl/src/plan/claims.rs::escapes"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "an empty segment alone no longer refuses a path"
+check = """! grep -nF "s === '..' || s === ''" claude/workflows/implement-milestone.js"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "a test holds the folder case"
+check = "grep -qF 'a needs_files folder with a trailing slash passes' claude/workflows/tests/harness.test.mjs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "give-the-gate-lists-keys-the-rerun-placeholders-and-plan-stages-output-one-page-each"
+outcome = "gate.md lists every top-level key a run directory's list.toml can hold, saying what each is for and which of them `gate run-list` acts on, and plan-engine.md and plan-progress.md point to it for them. plan-engine.md sends a reader to gate.md for the rerun placeholders and names none itself. plan-engine.md says that `plan stage` prints `review_delta` and what it holds, and plan.md and review-runs.md point there. gates-config.md says that `plan emit gate-list` alone prints `gates_config`"
+constraints = [
+    "Read `write_list` in tomlctl/src/gate/run_dir.rs for the keys and `fill_rerun` in tomlctl/src/gate/runner/rerun.rs for the placeholders; write what the code does.",
+    "Keep what plan-engine.md says of where a rerun template comes from and when it is absent; only the placeholders' meanings move.",
+    "plan-progress.md keeps what it needs of the header to say which directory the `gate` key reads.",
+    "No reference page may pass 600 lines.",
+]
+precedent = [
+    "extend claude/skills/tomlctl/references/gate.md: gate run-list",
+    "call claude/skills/tomlctl/references/gate.md: gate rerun",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "plan-engine.md names no rerun placeholder"
+check = "! grep -nE '[{]ids(_regex|_each:[^}]*)?[}]' claude/skills/tomlctl/references/plan-engine.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "gate.md names the key every list carries"
+check = "grep -qF 'keep_going' claude/skills/tomlctl/references/gate.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the page that owns plan stage names review_delta"
+check = "grep -qF 'review_delta' claude/skills/tomlctl/references/plan-engine.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "gates-config.md no longer gives the key to both verbs"
+check = "! grep -nF 'read the file as committed at `HEAD` and print' claude/skills/tomlctl/references/gates-config.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "offer-only-the-task-fields-that-exist"
+outcome = "No page offers `acceptance` or `deps_note` as a field of a task row. A finding on an accept check targets the spec's `accept` entry, in the worked row of finding-kinds.md too, and plan-request.md and backlog-reconcile.md name the texts the code searches"
+constraints = [
+    "The worked row in finding-kinds.md stays one line of valid JSON; give it the `target`, `expect` and `new` that the worked row on an accept entry in plan-records.md has, less its `proof`.",
+    "`tasks show` still takes the old spelling `task:<ref>.acceptance` as a way to name a row, so leave tasks.md as it is.",
+    "tasks-store.md already reads right; leave it. Read `mentions` in tomlctl/src/backlog/reconcile.rs and the text search in tomlctl/src/plan/request.rs for what is searched.",
+]
+precedent = ["call claude/skills/tomlctl/references/tasks-store.md: the items row"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "none of the four pages names the two fields"
+check = "! grep -nE 'acceptance`|[.]acceptance|deps_note|detail, acceptance|or acceptance names|detail and acceptance' claude/skills/tomlctl/references/plan-request.md claude/skills/tomlctl/references/backlog-reconcile.md claude/skills/review-method/references/plan-records.md claude/skills/review-method/references/finding-kinds.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "one-rule-for-which-design-file-may-be-read"
+outcome = "The list glimpse shows, a task's design citation, the plan digest and a review's design target all accept the same design files: a plain `/`-separated `.md` path below `design/`, with no empty, `.` or `..` part, backslash or colon, whose real path stays inside the flow's own `design/`. One function in plan/authored.rs holds the rule. A folder named like `x.md` is left out of every authored folder's listing, by one reader of a folder that `md_names` and `design_files` share"
+constraints = [
+    "This decides which file may be inlined into a worker's prompt. Resolve links before the containment check, and keep the anchor a link below the repository root cannot move, as `store::authored_anchor` gives it.",
+    "authored.rs is called from a poller thread with no process root set, so the shared function takes the anchor from its caller and never asks for the process root.",
+    "A refusal keeps its present words, and a missing file still reads as absent, not as an error.",
+    "No present user is left worse off; name in the note what any of them will see changed.",
+]
+precedent = [
+    "extend tomlctl/src/plan/check.rs::design_path",
+    "extend tomlctl/src/plan/authored.rs::design_files",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a design file linked out of design/ is left out by the listing, the digest and a citation alike"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_design_file_linked_out_of_design_is_left_out_by_every_reader)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "a folder named like a note is not listed"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_folder_named_like_a_note_is_left_out)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "check.rs has no rule of its own"
+check = "! grep -nF 'fn design_path' tomlctl/src/plan/check.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "target.rs has no rule of its own"
+check = "! awk '/raw.starts_with[(]DESIGN_DIR[)]/,/^    }/' tomlctl/src/plan/target.rs | grep -F '.split('"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "say-once-when-the-gates-config-is-read-as-committed"
+outcome = "gates-config.md says that the config is read as committed when a task of the milestone holds `.claude/gates.toml` among its files, or is granted it, as a path or a write, on a request in plan.toml. The `gates_config` row of plan-engine.md says what the key prints and links to that section for when"
+constraints = [
+    "Read `milestone_config` in tomlctl/src/plan/gate/list.rs for the condition; write what the code does.",
+    "The row in plan-engine.md still says that the key is absent when the working tree's file is read.",
+]
+precedent = ["extend claude/skills/tomlctl/references/gates-config.md: Working tree or HEAD"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "gates-config.md names a granted request"
+check = "! grep -nF 'among its files or writes' claude/skills/tomlctl/references/gates-config.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the plan-engine.md row links to the rule"
+check = "grep -E '^[|] `gates_config` [|]' claude/skills/tomlctl/references/plan-engine.md | grep -qF 'gates-config.md#working-tree-or-head'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl and glimpse can hold and show what the new rules need: why a task was added is read in one place, every duplicate a check names is stored and counted, a precedent says call, extend or follow, and a worker sees what it can use"
@@ -11975,6 +12409,26 @@ after = [
 external_gates = ["cargo xtask install"]
 ui = false
 serves = ["S10"]
+
+[[milestones]]
+id = "cleanup-4"
+rationale = "Fold the last small copies this flow turned up into the better version of each: a hand-edited backlog id no longer stops the check a capture must pass, a design file in a subfolder is listed, a worker may name a folder with a trailing slash, a checker calls a finding fixed only by its own procedure, and the tomlctl pages name only fields, keys and placeholders that exist"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo doc --manifest-path tomlctl/Cargo.toml --lib --no-deps --document-private-items",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+ui = false
+support = "cleanup"
 
 [[changes]]
 at = 2026-12-27T21:48:50Z
@@ -21098,6 +21552,177 @@ new = "Replace a flow's registry rows in one function and leave the id widths to
 actor = "orchestrator"
 reason = "duplicates D: `upsert_entry` at flow/active.rs:408 and `touch` at :617, both written in this milestone, each find a flow's first registry row, drop all its rows and put one back there; neither is better, and the home is a function beside `drop_slug_rows`. Beside it, the help of `backlog evidence dir` at cli/types/backlog.rs:714 says ids widen from 8 to 10 to 12 hex, where `ID_WIDTHS` in backlog/ids.rs and backlog.md:491 go to 16; the constant is the home"
 
+[[changes]]
+at = 2026-12-28T15:03:17Z
+ref = "milestone:cleanup-4"
+field = "*"
+old = ""
+new = "Fold the last small copies this flow turned up into the better version of each: a hand-edited backlog id no longer stops the check a capture must pass, a design file in a subfolder is listed, a worker may name a folder with a trailing slash, a checker calls a finding fixed only by its own procedure, and the tomlctl pages name only fields, keys and placeholders that exist"
+actor = "orchestrator"
+reason = "cleanup: B-f9694de5, B-23bcbdfd, B-17ebea68, B-b616ab87, B-e0d5b7c0, B-539105ec, B-30fd27b5, and four copies of the surveys of claude/workflows and claude/skills/tomlctl/references: B-6064961d, B-72846556, B-04c7f9e4, B-49270552"
+
+[[changes]]
+at = 2026-12-28T15:03:17Z
+ref = "stamp-the-backlog-and-check-a-new-folders-place-through-iors"
+field = "*"
+old = ""
+new = "Stamp the backlog and check a new folder's place through io.rs"
+actor = "orchestrator"
+reason = "cleanup: B-f9694de5, B-23bcbdfd: `stamp_root` and `FIELD_LAST_UPDATED` in backlog/schema.rs stand beside `restamp_today` and `LAST_UPDATED` in io.rs, and `ensure_parent_under_claude` in io.rs writes out the containment check `path_under_root` makes; io.rs is the home of both"
+
+[[changes]]
+at = 2026-12-28T15:03:17Z
+ref = "name-the-roles-that-print-a-cell-from-the-role-list"
+field = "*"
+old = ""
+new = "Name the roles that print a cell from the role list"
+actor = "orchestrator"
+reason = "cleanup: B-17ebea68: the refusal of a cell under a role that prints none spells its roles by hand at review/query.rs:252, beside `refuse_unprinted`, which works its list out from `Role::ALL`; the second is the better"
+
+[[changes]]
+at = 2026-12-28T15:03:17Z
+ref = "let-backlog-check-pass-over-a-row-whose-id-can-name-no-evidence-folder"
+field = "*"
+old = ""
+new = "Let backlog check pass over a row whose id can name no evidence folder"
+actor = "orchestrator"
+reason = "cleanup: B-b616ab87: `evidence_count` in backlog/check.rs passes on the refusal of `evidence::dir_for`, so one hand-edited id with a slash fails the whole check, where `evidence_files` in backlog/query.rs reads such an id as owning no folder; the second is the better, and backlog/evidence.rs the home"
+
+[[changes]]
+at = 2026-12-28T15:03:17Z
+ref = "list-a-design-file-kept-in-a-subfolder-of-a-flows-design-folder"
+field = "*"
+old = ""
+new = "List a design file kept in a subfolder of a flow's design folder"
+actor = "orchestrator"
+reason = "cleanup: B-e0d5b7c0: `candidates` in plan/authored.rs lists only the `.md` files directly inside `design/`, where `design_files` in plan/target.rs walks every folder below it, so a review judges a design file glimpse does not show; the walk of target.rs is the better, and authored.rs the home"
+
+[[changes]]
+at = 2026-12-28T15:03:17Z
+ref = "read-a-code-fence-in-a-run-note-by-the-rule-task-text-uses"
+field = "*"
+old = ""
+new = "Read a code fence in a run note by the rule task text uses"
+actor = "orchestrator"
+reason = "cleanup: B-539105ec: `fence_open` and `fence_closes` in plan/run_note.rs refuse a fence indented by more than three spaces, where `opens_fence` and `closes_fence` in tasks/markdown.rs take any indent, as a fence in a nested list has; the second is the better and the home"
+
+[[changes]]
+at = 2026-12-28T15:03:17Z
+ref = "read-a-null-optional-field-of-a-plan-payload-as-left-out"
+field = "*"
+old = ""
+new = "Read a null optional field of a plan payload as left out"
+actor = "orchestrator"
+reason = "cleanup: B-30fd27b5: `parse_accept` in plan/gate/record.rs reads its optional `backlog` with code of its own that takes null as empty, where `text_or_empty` in plan/run_look.rs, the shared reader, refuses null; taking null is the better, run_look.rs the home"
+
+[[changes]]
+at = 2026-12-28T15:03:17Z
+ref = "leave-when-a-fix-is-gone-to-the-checkers-own-procedure"
+field = "*"
+old = ""
+new = "Leave when a fix is gone to the checker's own procedure"
+actor = "orchestrator"
+reason = "cleanup: copies in claude/workflows: `checkerReproducePrompt` in review-pipeline.js calls a finding gone when its text is absent at its anchor, where the Reproduce check of review-checker.md needs a search of the edit target to find it nowhere; the agent's copy is the better and the home"
+
+[[changes]]
+at = 2026-12-28T15:03:17Z
+ref = "take-a-folder-with-a-trailing-slash-in-a-workers-needs_files"
+field = "*"
+old = ""
+new = "Take a folder with a trailing slash in a worker's needs_files"
+actor = "orchestrator"
+reason = "cleanup: copies in claude/workflows: `repoRelative` in implement-milestone.js refuses any empty path segment, so `tests/` drops the whole list, where `escapes` in plan/claims.rs folds the path first and takes it; `escapes` is the better and the home, and the script keeps a copy since it can import nothing"
+
+[[changes]]
+at = 2026-12-28T15:03:17Z
+ref = "give-the-gate-lists-keys-the-rerun-placeholders-and-plan-stages-output-one-page-each"
+field = "*"
+old = ""
+new = "Give the gate list's keys, the rerun placeholders and plan stage's output one page each"
+actor = "orchestrator"
+reason = "cleanup: copies in claude/skills/tomlctl/references: no page lists every top-level key of list.toml, which `write_list` in gate/run_dir.rs writes; plan-engine.md names three of the five rerun placeholders that gate.md and `fill_rerun` have; plan-engine.md leaves out the `review_delta` that plan.md says `plan stage` prints; and gates-config.md says `plan task-check` prints `gates_config`, which only `plan emit gate-list` does. The homes are gate.md, plan-engine.md and gates-config.md"
+
+[[changes]]
+at = 2026-12-28T15:03:17Z
+ref = "offer-only-the-task-fields-that-exist"
+field = "*"
+old = ""
+new = "Offer only the task fields that exist"
+actor = "orchestrator"
+reason = "cleanup: copies in claude/skills/tomlctl/references: plan-records.md and finding-kinds.md offer `acceptance`, and plan-records.md `deps_note`, as targets on a task row, and plan-request.md and backlog-reconcile.md say `acceptance` is searched; `REVIEW_ROW_FIELDS` in tasks/update.rs and the row in tasks-store.md hold neither; tasks-store.md is the better and the home"
+
+[[changes]]
+at = 2026-12-28T15:08:09Z
+ref = "list-a-design-file-kept-in-a-subfolder-of-a-flows-design-folder"
+field = "files"
+old = '["tomlctl/src/plan/authored.rs","tomlctl/src/plan/target.rs"]'
+new = '["tomlctl/src/plan/authored.rs","tomlctl/src/plan/target.rs","glimpse/src/source/scan.rs","tomlctl/src/lib.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q18: markdown_stats in glimpse/src/source/scan.rs kept its own walk of the authored files, so a nested design file never refreshed glimpse; tomlctl/src/lib.rs exposes the listing's paths for it to call"
+
+[[changes]]
+at = 2026-12-28T15:13:11Z
+ref = "one-rule-for-which-design-file-may-be-read"
+field = "*"
+old = ""
+new = "One rule for which design file may be read"
+actor = "orchestrator"
+reason = "duplicates cleanup-4: `classify` and `resolve` in plan/authored.rs, `design_path` in plan/check.rs and the design arm of `parse` in plan/target.rs each say which path under design/ may be read, and differ on a file linked out of design/, on a linked folder and on a colon; and `md_names` and `design_files` in plan/authored.rs differ on a folder named like a note; check.rs is the better on where a file must resolve, authored.rs on spelling, `design_files` on folders; the home is plan/authored.rs"
+
+[[changes]]
+at = 2026-12-28T15:13:11Z
+ref = "name-the-roles-to-ask-for-in-one-wording"
+field = "*"
+old = ""
+new = "Name the roles to ask for in one wording"
+actor = "orchestrator"
+reason = "duplicates cleanup-4: `show` and `refuse_unprinted` in review/query.rs each filter `Role::ALL`, take the names and join them after `use --for`, one with a last `or` and one with commas alone; the join with the last `or` is the better, since it reads as a choice; the home is review/query.rs"
+
+[[changes]]
+at = 2026-12-28T15:13:11Z
+ref = "say-once-when-the-gates-config-is-read-as-committed"
+field = "*"
+old = ""
+new = "Say once when the gates config is read as committed"
+actor = "orchestrator"
+reason = "duplicates cleanup-4: gates-config.md, section Working tree or HEAD, says a task holds the config among its files or writes, and the `gates_config` row of plan-engine.md says among its files or granted on a request; `milestone_config` in plan/gate/list.rs reads HEAD for a row's files or a granted path or write, so plan-engine.md is the better; the home is gates-config.md"
+
+[[changes]]
+at = 2026-12-28T15:19:27Z
+ref = "name-the-roles-to-ask-for-in-one-wording"
+field = "*"
+old = "Name the roles to ask for in one wording"
+new = ""
+actor = "orchestrator"
+reason = "taken out at the gate: a test asserts the wording task 206 changed, and tasks 196 and 206 edited the same file; edits saved in cleanup-4-task-206.patch, items B-17ebea68 and B-bbac2531"
+
+[[changes]]
+at = 2026-12-28T15:19:27Z
+ref = "name-the-roles-to-ask-for-in-one-wording"
+field = "milestone"
+old = "cleanup-4"
+new = ""
+actor = "orchestrator"
+reason = "taken out at the gate: a test asserts the wording task 206 changed, and tasks 196 and 206 edited the same file; edits saved in cleanup-4-task-206.patch, items B-17ebea68 and B-bbac2531"
+
+[[changes]]
+at = 2026-12-28T15:19:27Z
+ref = "name-the-roles-that-print-a-cell-from-the-role-list"
+field = "*"
+old = "Name the roles that print a cell from the role list"
+new = ""
+actor = "orchestrator"
+reason = "taken out at the gate: a test asserts the wording task 206 changed, and tasks 196 and 206 edited the same file; edits saved in cleanup-4-task-206.patch, items B-17ebea68 and B-bbac2531"
+
+[[changes]]
+at = 2026-12-28T15:19:27Z
+ref = "name-the-roles-that-print-a-cell-from-the-role-list"
+field = "milestone"
+old = "cleanup-4"
+new = ""
+actor = "orchestrator"
+reason = "taken out at the gate: a test asserts the wording task 206 changed, and tasks 196 and 206 edited the same file; edits saved in cleanup-4-task-206.patch, items B-17ebea68 and B-bbac2531"
+
 [[items]]
 id = 1
 ref = "give-the-plan-check-classes-a-page-of-their-own"
@@ -27741,3 +28366,252 @@ action = ""
 detail = ""
 agent = "plan-worker-lite"
 commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
+
+[[items]]
+id = 195
+ref = "stamp-the-backlog-and-check-a-new-folders-place-through-iors"
+title = "Stamp the backlog and check a new folder's place through io.rs"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/io.rs",
+    "tomlctl/src/backlog/schema.rs",
+    "tomlctl/src/backlog/add.rs",
+    "tomlctl/src/backlog/compact.rs",
+    "tomlctl/src/backlog/relate.rs",
+    "tomlctl/src/backlog/edit.rs",
+    "tomlctl/src/backlog/reconcile.rs",
+    "tomlctl/src/backlog/seen.rs",
+    "tomlctl/src/backlog/focus.rs",
+    "tomlctl/src/backlog/triage.rs",
+]
+needs = [
+    150,
+    159,
+    93,
+    113,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "aec99cc1aa6a50e831955ed10097d25b462bcd04"
+
+[[items]]
+id = 197
+ref = "let-backlog-check-pass-over-a-row-whose-id-can-name-no-evidence-folder"
+title = "Let backlog check pass over a row whose id can name no evidence folder"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/backlog/evidence.rs",
+    "tomlctl/src/backlog/query.rs",
+    "tomlctl/src/backlog/check.rs",
+]
+needs = [
+    72,
+    160,
+    171,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "aec99cc1aa6a50e831955ed10097d25b462bcd04"
+
+[[items]]
+id = 198
+ref = "list-a-design-file-kept-in-a-subfolder-of-a-flows-design-folder"
+title = "List a design file kept in a subfolder of a flow's design folder"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/plan/authored.rs",
+    "tomlctl/src/plan/target.rs",
+    "glimpse/src/source/scan.rs",
+    "tomlctl/src/lib.rs",
+]
+needs = [
+    116,
+    117,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "aec99cc1aa6a50e831955ed10097d25b462bcd04"
+
+[[items]]
+id = 199
+ref = "read-a-code-fence-in-a-run-note-by-the-rule-task-text-uses"
+title = "Read a code fence in a run note by the rule task text uses"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/tasks/markdown.rs",
+    "tomlctl/src/plan/run_note.rs",
+]
+needs = [75]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "aec99cc1aa6a50e831955ed10097d25b462bcd04"
+
+[[items]]
+id = 200
+ref = "read-a-null-optional-field-of-a-plan-payload-as-left-out"
+title = "Read a null optional field of a plan payload as left out"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/gate/record.rs",
+]
+needs = [
+    94,
+    193,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "aec99cc1aa6a50e831955ed10097d25b462bcd04"
+
+[[items]]
+id = 201
+ref = "leave-when-a-fix-is-gone-to-the-checkers-own-procedure"
+title = "Leave when a fix is gone to the checker's own procedure"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "claude/workflows/review-pipeline.js",
+    "claude/agents/review-checker.md",
+]
+needs = [191]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "aec99cc1aa6a50e831955ed10097d25b462bcd04"
+
+[[items]]
+id = 202
+ref = "take-a-folder-with-a-trailing-slash-in-a-workers-needs_files"
+title = "Take a folder with a trailing slash in a worker's needs_files"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/tests/harness.test.mjs",
+    "tomlctl/src/plan/claims.rs",
+]
+needs = [
+    149,
+    169,
+    170,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "aec99cc1aa6a50e831955ed10097d25b462bcd04"
+
+[[items]]
+id = 203
+ref = "give-the-gate-lists-keys-the-rerun-placeholders-and-plan-stages-output-one-page-each"
+title = "Give the gate list's keys, the rerun placeholders and plan stage's output one page each"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "claude/skills/tomlctl/references/gate.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-progress.md",
+    "claude/skills/tomlctl/references/gates-config.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/review-runs.md",
+]
+needs = [
+    124,
+    171,
+    175,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "aec99cc1aa6a50e831955ed10097d25b462bcd04"
+
+[[items]]
+id = 204
+ref = "offer-only-the-task-fields-that-exist"
+title = "Offer only the task fields that exist"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "claude/skills/tomlctl/references/plan-request.md",
+    "claude/skills/tomlctl/references/backlog-reconcile.md",
+    "claude/skills/review-method/references/plan-records.md",
+    "claude/skills/review-method/references/finding-kinds.md",
+]
+needs = [
+    175,
+    190,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "aec99cc1aa6a50e831955ed10097d25b462bcd04"
+
+[[items]]
+id = 205
+ref = "one-rule-for-which-design-file-may-be-read"
+title = "One rule for which design file may be read"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/plan/authored.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/target.rs",
+    "tomlctl/src/review/apply.rs",
+]
+needs = [
+    198,
+    128,
+    110,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "aec99cc1aa6a50e831955ed10097d25b462bcd04"
+
+[[items]]
+id = 207
+ref = "say-once-when-the-gates-config-is-read-as-committed"
+title = "Say once when the gates config is read as committed"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "claude/skills/tomlctl/references/gates-config.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+]
+needs = [203]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "aec99cc1aa6a50e831955ed10097d25b462bcd04"
