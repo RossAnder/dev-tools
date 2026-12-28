@@ -23460,7 +23460,7 @@ kind = "defect"
 summary = "The command guard does not look inside bash -c '...' or a double-quoted $( ), so a tree copy written there runs"
 area = "tomlctl/src/agents/guard.rs"
 tags = ["agents-guard"]
-status = "open"
+status = "resolved"
 created = 2026-12-28T12:34:09Z
 last_seen = 2026-12-28T12:34:09Z
 seen_count = 1
@@ -23477,6 +23477,8 @@ need = "ready"
 proposal = "Read the argument of a shell's `-c`, and what a quoted `$( )` holds, as commands of their own, with the reader the guard already uses. Decide first whether the guard should go that far: it is there against an agent's slip, not against someone trying to get past it."
 value = "The two everyday ways to wrap a command stop hiding it."
 taken = 2026-12-28
+resolved = 2026-12-28
+resolution = "Commit 12ba64b5: `commands_run` in tomlctl/src/agents/audit.rs reads the script a shell is given with -c, and a substitution in double quotes or backquotes, as commands of their own, for the copy check, the search check and the barred paths alike"
 
 [[backlog]]
 id = "B-3ba76011"
