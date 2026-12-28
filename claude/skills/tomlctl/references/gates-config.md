@@ -137,8 +137,8 @@ entry sets it.
 ### The `files` and `fix` forms
 
 `{files}` stands for the named files, each single-quoted and space-joined; `{file}` for one file so
-quoted, and a form holding `{file}` runs once per file. A file whose name holds `'` is never
-substituted, and its check is reported unrun.
+quoted, and a form holding `{file}` runs once per file. A file whose name holds `'` has it
+escaped, so its check runs on that file too.
 
 A `files` form with neither placeholder runs whole, once, when any of a task's files matches `paths`.
 That is how a project declares its own narrow check for a kind of file, such as a test that every

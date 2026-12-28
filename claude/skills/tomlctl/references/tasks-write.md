@@ -213,7 +213,8 @@ id per line, `--get ref` one `ref`).
 A `--slug` call that sets a commit on a row that is `done` once the call lands then records each
 owner the row's file notes declare as `(owns: <concern>)`
 ([tasks-store.md](tasks-store.md#store-shape)) in `.claude/owners.toml`: the noted file as `owner`,
-and `<slug> task <ref>` as `source`. Its `paths` are the row's other `files` and the `files` of
+and `<slug> task <ref>` as `source`, and the entry also takes a `symbol`, by the rule in
+[owners.md](owners.md#writers-and-readers). Its `paths` are the row's other `files` and the `files` of
 every row whose `needs` names it, a folder as `<folder>/**`, leaving out each file one of these rows
 notes `(delete)`. An entry already holding the concern takes the new `owner` and `source`, keeps its
 `paths` and gains the ones it lacks, so stamping the same commit again adds no second one. A refused

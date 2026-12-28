@@ -101,8 +101,9 @@ pub(crate) enum PlanOp {
     Checkpoint(PlanCheckpointArgs),
 
     /// What each milestone's duplicate check found, what became of it, what it
-    /// cost and what later reviews found, and the folders that hold enough
-    /// copies for a larger cleanup. Writes nothing.
+    /// cost and what later reviews found, how large each milestone's change is,
+    /// and the folders that hold enough copies for a larger cleanup. Writes
+    /// nothing.
     Duplicates(PlanDuplicatesArgs),
 
     /// Print the running milestone's progress feed, computed fresh, and
