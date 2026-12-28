@@ -8,13 +8,14 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use serde_json::Value as JsonValue;
 
+use super::authored::DESIGN_DIR;
 use super::schema::{PlanStore, RecordKind};
-use super::{check, milestone, open, records, store};
+use super::{authored, check, milestone, open, records, store};
 use crate::cli::ReadIntegrityArgs;
 use crate::errors::refusal as invalid;
 use crate::integrity::sha256_hex_crlf_folded;
@@ -25,8 +26,6 @@ use crate::tasks::{
     REVIEW_ROW_FIELDS, REVIEW_SPEC_FIELDS, REVIEW_SPEC_LISTS, Slot, load_store, resolve_store_path,
     review_current,
 };
-
-const DESIGN_DIR: &str = "design/";
 
 /// One record a plan finding edits, parsed from its `target`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -172,10 +171,7 @@ pub(crate) fn parse(raw: &str) -> Result<RecordTarget> {
         let (file, anchor) = raw
             .split_once('#')
             .ok_or_else(|| refuse("expected `design/<file>.md#<anchor>`"))?;
-        let plain = file[DESIGN_DIR.len()..]
-            .split('/')
-            .all(|part| !part.is_empty() && part != "." && part != ".." && !part.contains('\\'));
-        if !plain || !file.ends_with(".md") {
+        if authored::design_id(file).is_none() {
             return Err(refuse(
                 "the design file is not a plain `design/<file>.md` path",
             ));
@@ -365,7 +361,7 @@ fn digest_of(plan: &PlanStore, tasks: &Store, authored: &Path) -> Result<PlanDig
             }
         }
     }
-    for file in design_files(authored)? {
+    for file in authored::design_files(authored)? {
         let Some(source) = design_text(authored, &file)? else {
             continue;
         };
@@ -443,10 +439,17 @@ fn brief_text(authored: &Path) -> Result<Option<String>> {
         .map(|bytes| String::from_utf8_lossy(&bytes).replace("\r\n", "\n")))
 }
 
-/// Design file `file` with CRLF folded to LF, `None` when it resolves outside
-/// `authored` or is absent.
+/// The real path of design file `file` of the flow directory `authored`, by
+/// [`authored::design_file`]'s rule. Its anchor comes from the process root, so
+/// a thread without one set calls that function itself.
+pub(crate) fn design_path(authored: &Path, file: &str) -> Option<PathBuf> {
+    authored::design_file(&store::authored_anchor(authored).ok()?, file)
+}
+
+/// Design file `file` with CRLF folded to LF, `None` when [`design_path`]
+/// refuses it.
 fn design_text(authored: &Path, file: &str) -> Result<Option<String>> {
-    let Some(path) = check::design_path(authored, file) else {
+    let Some(path) = design_path(authored, file) else {
         return Ok(None);
     };
     match fs::read(&path) {
@@ -454,35 +457,6 @@ fn design_text(authored: &Path, file: &str) -> Result<Option<String>> {
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(err) => Err(err).with_context(|| format!("reading {}", path.display())),
     }
-}
-
-/// Every `design/**/*.md` path under `authored`, `/`-separated. A symlinked
-/// directory is not entered; `check::design_path` holds each file inside.
-fn design_files(authored: &Path) -> Result<Vec<String>> {
-    let mut found = Vec::new();
-    let mut pending = vec![DESIGN_DIR.trim_end_matches('/').to_string()];
-    while let Some(relative) = pending.pop() {
-        let dir = authored.join(&relative);
-        let entries = match fs::read_dir(&dir) {
-            Ok(entries) => entries,
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(err) => return Err(err).with_context(|| format!("listing {}", dir.display())),
-        };
-        for entry in entries {
-            let entry = entry.with_context(|| format!("listing {}", dir.display()))?;
-            let Ok(name) = entry.file_name().into_string() else {
-                continue;
-            };
-            let path = format!("{relative}/{name}");
-            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-                pending.push(path);
-            } else if name.ends_with(".md") {
-                found.push(path);
-            }
-        }
-    }
-    found.sort();
-    Ok(found)
 }
 
 /// The heading anchors of `source` as `check::design_section_in` resolves them.
@@ -615,6 +589,8 @@ mod tests {
         assert!(refused("milestone:A.status").contains("a milestone field"));
         assert!(refused("brief#Summary").contains("a brief section"));
         assert!(refused("design/../x.md#a").contains("plain"));
+        assert!(refused("design/c:/x.md#a").contains("plain"));
+        assert!(refused("design/.md#a").contains("plain"));
         assert!(refused("design/x.md#").contains("anchor is empty"));
         assert!(refused("plan#Approach").contains("expected `task:`"));
     }
@@ -794,6 +770,63 @@ done = false
         assert!(!digest.contains_key("brief#Unknowns"), "an absent section");
         assert!(!digest.contains_key("design/flow/api.md#not-a-heading"));
         assert!(!digest.contains_key("task:parse-it.title"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_design_file_linked_out_of_design_is_left_out_by_every_reader() {
+        use std::os::unix::fs::symlink;
+
+        crate::test_support::with_root(|root| {
+            let flow = crate::layout::flow_docs_dir(root, "linked");
+            fs::create_dir_all(flow.join("design")).expect("design dir");
+            fs::create_dir_all(flow.join("notes")).expect("notes dir");
+            fs::write(root.join("outside.md"), "## Keys\nOutside.\n").expect("outside");
+            fs::write(flow.join("notes/nav.md"), "## Keys\nA note.\n").expect("note");
+            fs::write(flow.join("design/kept.md"), "## Keys\nKept.\n").expect("design file");
+            for (link, to) in [
+                ("design/alias.md", flow.join("design/kept.md")),
+                ("design/note.md", flow.join("notes/nav.md")),
+                ("design/out.md", root.join("outside.md")),
+                ("design/folder.md", flow.join("design")),
+                ("design/loop.md", flow.join("design/loop.md")),
+            ] {
+                symlink(to, flow.join(link)).expect(link);
+            }
+
+            let listing = authored::list(root, "linked").expect("the listing");
+            let listed: Vec<&str> = listing["files"]
+                .as_array()
+                .expect("files")
+                .iter()
+                .filter(|file| file["kind"] == "design")
+                .map(|file| file["path"].as_str().expect("a path"))
+                .collect();
+            assert_eq!(listed, ["design/alias.md", "design/kept.md"]);
+
+            let digest = digest_of(&plan(), &tasks(), &flow).expect("the digest");
+            for name in ["alias", "kept", "note", "out", "folder", "loop"] {
+                let file = format!("design/{name}.md");
+                let citation = format!("{file}#keys");
+                let taken = listed.contains(&file.as_str());
+                assert_eq!(digest.contains_key(&citation), taken, "digest: {file}");
+                assert_eq!(
+                    check::design_section(&flow, &citation).is_some(),
+                    taken,
+                    "citation: {file}"
+                );
+                assert_eq!(
+                    design_path(&flow, &file).is_some(),
+                    taken,
+                    "review edit: {file}"
+                );
+                assert_eq!(
+                    authored::read(root, "linked", &file).is_ok(),
+                    taken,
+                    "read: {file}"
+                );
+            }
+        });
     }
 
     #[test]

@@ -97,9 +97,17 @@ tomlctl gate run-list --run-dir <dir> [--shell <path>] [--cwd <dir>] [--lock-wai
 | `--resume` | path | A stopped or timed-out run's directory, whose passes on the same tree are credited rather than run (**Resume** below). A relative path is taken from the repo root. It must hold `list.toml` and a readable `result.json`, and must not be `--run-dir`. | none |
 
 It executes only `<dir>/<id>.sh`, `<dir>/<id>.fix.sh` and the `<dir>/<id>.rerun.sh` it writes itself,
-and reads no flow store. `list.toml` holds an optional top-level `transient` array of regexes and
-`transient_defaults` boolean, as [Transients and retries](gates-config.md#transients-and-retries)
-applies them, and one `[[command]]` per command:
+and reads no flow store. The top-level keys of `list.toml`, each optional:
+
+| Top-level key | Holds | Acted on by `gate run-list` |
+|---|---|---|
+| `milestone`, `round`, `scope` | The header `plan emit gate-list --run-dir` writes, naming the milestone gate run the list belongs to: `scope` is `full` or `narrow`, and `round` is the round the run gates, `n + 1` for `--narrow <n>` and `--after-round <n>`, and with neither the latest round `plan.toml` records for the milestone, `0` before any. All three or none. [`plan progress`](plan-progress.md) reads it. | No; a partial header or a wrong type is refused. |
+| `keep_going` | Always written `true`. | No; never read. |
+| `transient` | An array of transient regexes for every command, as [Transients and retries](gates-config.md#transients-and-retries) applies them. | Yes |
+| `transient_defaults` | A boolean, written only when `false`, as [Transients and retries](gates-config.md#transients-and-retries) applies it. | Yes |
+| `command` | One `[[command]]` table per command. | Yes |
+
+Each `[[command]]` holds:
 
 | Key | Meaning | Default |
 |---|---|---|

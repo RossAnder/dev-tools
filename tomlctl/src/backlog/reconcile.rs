@@ -18,7 +18,7 @@ use super::target::{Resolver, SkippedFlow, Target};
 use super::triage::resolve_with_link;
 use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs};
 use crate::convert::{distinct, item_str};
-use crate::io::{item_id, items_array, items_array_mut, repo_or_cwd_root};
+use crate::io::{LAST_UPDATED, item_id, items_array, items_array_mut, repo_or_cwd_root, restamp};
 use crate::output::{print_json_compact, print_json_line};
 use crate::tasks::{BacklogLink, Status, Store, load_store, mutate_store, resolve_store_path};
 
@@ -516,7 +516,7 @@ fn apply_ready(
         if outcome.applied.is_empty() {
             return Ok(false);
         }
-        schema::stamp_root(doc, today)?;
+        restamp(doc, LAST_UPDATED, today)?;
         Ok(true)
     })?;
     outcome.write = Some(write);
@@ -1037,7 +1037,7 @@ mod tests {
             run(None, true, false);
             let doc: TomlValue = toml::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
             (
-                doc.get(schema::FIELD_LAST_UPDATED).map(ToString::to_string),
+                doc.get(LAST_UPDATED).map(ToString::to_string),
                 backlog_row(&path, "B-aaaa0001")
                     .get(schema::FIELD_RESOLVED_COMMITS)
                     .cloned(),

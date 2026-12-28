@@ -43,8 +43,8 @@ whose target is a flow lands in the first of the other five buckets that fits, i
 A link naming a `ref` no task carries is dropped from the join and noted in `reason`.
 
 `--adopt` considers each row whose target flow has a `tasks.toml` in which no link, `closes`
-or `refs`, names it. It adds the id to the `closes` of every task whose title, action, detail
-or acceptance names it as a whole token: not preceded by an ASCII letter or digit and not
+or `refs`, names it. It adds the id to the `closes` of every task whose title, action or detail
+names it as a whole token: not preceded by an ASCII letter or digit and not
 followed by a hex digit, so `B-1a2b3c4d` does not match inside the widened `B-1a2b3c4d5e`. It
 writes each flow's store once, under its lock, and never creates a missing store. Bucketing
 then reads the stores as `--adopt` left them, so `--adopt --apply` resolves a row adopted in

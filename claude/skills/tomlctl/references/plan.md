@@ -404,10 +404,9 @@ Emits and records the acceptance and premise probes; its flags, scripts and verd
 
 ## `plan stage`
 
-Where the plan stands, computed from the stores and never stored: its stages, `next` hints, blockers
-and open-run rule are [plan-engine.md](plan-engine.md#plan-stage). Its output carries `review_delta`,
-the plan records changed since the latest finished review run that covered them, an empty list when
-there are none.
+Where the plan stands, computed from the stores and never stored: its stages, `next` hints, blockers,
+open-run rule and output keys, `review_delta` among them, are
+[plan-engine.md](plan-engine.md#plan-stage).
 
 ## `plan gate`
 

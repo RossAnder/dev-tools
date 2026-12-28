@@ -154,6 +154,16 @@ pub(crate) fn list_dir(dir: &Path) -> Result<Option<Vec<(String, u64)>>> {
     Ok(Some(files))
 }
 
+/// `list_dir` over an item's drop-box. An id `dir_for` refuses can own no
+/// directory, so it reads as absent: one hand-edited row must not fail a
+/// whole listing or check.
+pub(crate) fn files_of(item_id: &str) -> Result<Option<Vec<(String, u64)>>> {
+    let Ok(dir) = dir_for(item_id) else {
+        return Ok(None);
+    };
+    list_dir(&dir)
+}
+
 /// Bare evidence filenames an item names inline, from its detail prose and
 /// from `evidence[]`. Conservative by design: `audit` turns every name in
 /// here into a `referenced-missing` finding when the file is absent, so a

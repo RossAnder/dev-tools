@@ -647,7 +647,7 @@ fn prose_path(slug: &str, target: &RecordTarget) -> Result<PathBuf> {
     let refuse = |why: &str| invalid(format!("target `{target}`: {why}"));
     match target {
         RecordTarget::Brief { section } => target::brief_path(&authored, section),
-        RecordTarget::Design { file, .. } => crate::plan::check::design_path(&authored, file)
+        RecordTarget::Design { file, .. } => crate::plan::target::design_path(&authored, file)
             .ok_or_else(|| refuse("names no design file inside the flow's design/ directory")),
         _ => unreachable!("prose_path is called only for a brief or design target"),
     }

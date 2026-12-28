@@ -111,8 +111,8 @@ matches, and leaves it `open` for `rule` otherwise; it never grants one:
    `.claude/ui-capture.toml`, `.claude/generated.toml` and `.claude/gates.toml`.
 4. `path` is a Claude Code settings file, `.claude/settings.json` or `.claude/settings.local.json`.
 5. `path` is named neither by the task's `files` (an entry owning it, as for `paths`) nor by its row
-   or spec text: the title, action, detail, acceptance, outcome, constraints, accept behaviours and
-   checks, means and design. A text names it when it holds the whole path, letter case and slashes
+   or spec text: the title, action, detail, outcome, constraints, accept behaviours and checks,
+   means and design. A text names it when it holds the whole path, letter case and slashes
    folded, with no path character joined to either end.
 6. `from` is absolute, has a `..` segment, is not a file beneath `.implement-runs/<slug>/`, does
    not exist, or resolves outside that directory through a link.

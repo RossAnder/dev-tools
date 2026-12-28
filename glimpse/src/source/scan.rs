@@ -62,10 +62,7 @@ pub(super) enum FeedStat {
 /// read reports the refusal.
 pub(super) fn feed_stat(root: &Path, feed: &Feed) -> FeedStat {
     match feed {
-        Feed::Authored { slug } if tomlctl::validate_slug(slug).is_err() => {
-            FeedStat::Tree(BTreeMap::new())
-        }
-        Feed::Authored { slug } => FeedStat::Tree(markdown_stats(&authored_dir(root, slug))),
+        Feed::Authored { slug } => FeedStat::Tree(markdown_stats(root, slug)),
         _ => FeedStat::File(feed_path(root, feed).and_then(|path| stat(&path))),
     }
 }
@@ -75,30 +72,19 @@ pub(super) fn authored_dir(root: &Path, slug: &str) -> PathBuf {
     layout::flow_docs_dir(root, slug)
 }
 
-/// The stat of every file `tomlctl::authored_list` can list under `dir`: `brief.md`, and the
-/// `.md` files directly in `design`, `notes`, `notes/run` and `notes/settle`. A missing
-/// directory holds none, and no other subdirectory is walked.
-fn markdown_stats(dir: &Path) -> BTreeMap<PathBuf, FileStat> {
-    let mut stats = BTreeMap::new();
-    let brief = dir.join(layout::BRIEF_FILE);
-    if brief.is_file() {
-        let current = stat(&brief);
-        stats.insert(brief, current);
-    }
-    for sub in ["design", "notes", "notes/run", "notes/settle"] {
-        let Ok(entries) = std::fs::read_dir(dir.join(sub)) else {
-            continue;
-        };
-        for entry in entries.filter_map(Result::ok) {
-            let path = entry.path();
-            let is_dir = entry.file_type().is_ok_and(|kind| kind.is_dir());
-            if !is_dir && path.extension().is_some_and(|ext| ext == "md") {
-                let current = stat(&path);
-                stats.insert(path, current);
-            }
-        }
-    }
-    stats
+/// The stat of every file `tomlctl::authored_list` can list for flow `slug`. Empty when the
+/// folders cannot be walked, which the feed's own read then reports.
+fn markdown_stats(root: &Path, slug: &str) -> BTreeMap<PathBuf, FileStat> {
+    let dir = authored_dir(root, slug);
+    tomlctl::authored_paths(root, slug)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|relative| {
+            let path = dir.join(relative);
+            let current = stat(&path)?;
+            Some((path, Some(current)))
+        })
+        .collect()
 }
 
 /// What a flow listing shows of one flow: its `tasks.toml` and `context.toml` mtimes.
@@ -600,6 +586,9 @@ pub(super) mod tests {
         std::fs::create_dir_all(&unlisted).expect("unlisted dir");
         std::fs::write(unlisted.join("skipped.md"), "x").expect("unlisted note");
         std::fs::write(dir.join("loose.md"), "x").expect("loose");
+        let nested = dir.join("design").join("ui");
+        std::fs::create_dir_all(&nested).expect("nested design dir");
+        std::fs::write(nested.join("wide.md"), "# Wide\n").expect("nested design file");
         let FeedStat::Tree(stats) = feed_stat(&root, &feed) else {
             panic!("a tree");
         };
@@ -609,7 +598,7 @@ pub(super) mod tests {
             .collect();
         assert_eq!(
             names,
-            BTreeSet::from(["brief.md".to_string(), "task-1.md".to_string()])
+            BTreeSet::from(["brief.md", "task-1.md", "wide.md"].map(str::to_owned))
         );
         assert_eq!(
             feed_stat(

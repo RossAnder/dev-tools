@@ -19,8 +19,8 @@ impl FenceState {
                 true
             }
             None => match opens_fence(line) {
-                Some(open) => {
-                    self.open = Some(open);
+                Some((marker, width, _)) => {
+                    self.open = Some((marker, width));
                     true
                 }
                 None => false,
@@ -29,21 +29,27 @@ impl FenceState {
     }
 }
 
-fn opens_fence(line: &str) -> Option<(char, usize)> {
+/// An opening fence at any indent, so one inside a nested list counts: its
+/// marker, its width and its info string.
+pub(crate) fn opens_fence(line: &str) -> Option<(char, usize, &str)> {
     let trimmed = line.trim_start();
     let marker = trimmed.chars().next()?;
     if marker != '`' && marker != '~' {
         return None;
     }
     let width = trimmed.chars().take_while(|&c| c == marker).count();
-    // A backtick fence's info string may not itself contain a backtick.
-    if width < 3 || (marker == '`' && trimmed[width..].contains('`')) {
+    if width < 3 {
         return None;
     }
-    Some((marker, width))
+    let info = trimmed[width..].trim();
+    // A backtick fence's info string may not itself contain a backtick.
+    if marker == '`' && info.contains('`') {
+        return None;
+    }
+    Some((marker, width, info))
 }
 
-fn closes_fence(line: &str, marker: char, width: usize) -> bool {
+pub(crate) fn closes_fence(line: &str, marker: char, width: usize) -> bool {
     let trimmed = line.trim_start();
     let run = trimmed.chars().take_while(|&c| c == marker).count();
     run >= width && trimmed[run..].trim().is_empty()

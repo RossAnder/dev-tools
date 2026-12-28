@@ -23,7 +23,7 @@ use super::schema::{self, FIELD_FOCUS};
 use crate::cli::WriteIntegrityArgs;
 use crate::convert::toml_to_json;
 use crate::errors::{ErrorKind, refusal as invalid, tagged_err};
-use crate::io::{item_id, items_array, items_array_mut};
+use crate::io::{LAST_UPDATED, item_id, items_array, items_array_mut, restamp};
 use crate::items::StaleOp;
 use crate::layout;
 use crate::output::print_json_compact;
@@ -400,7 +400,7 @@ fn apply_doc(
         for (index, row) in staged {
             rows[index] = row;
         }
-        schema::stamp_root(doc, today)?;
+        restamp(doc, LAST_UPDATED, today)?;
     }
     Ok(Outcome {
         changed,

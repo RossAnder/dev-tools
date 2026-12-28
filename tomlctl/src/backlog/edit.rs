@@ -31,7 +31,8 @@ use crate::cli::WriteIntegrityArgs;
 use crate::convert::{distinct, item_str, toml_to_json};
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
 use crate::io::{
-    advise, items_array, items_array_mut, read_ndjson_source, relativise, repo_or_cwd_root,
+    LAST_UPDATED, advise, items_array, items_array_mut, read_ndjson_source, relativise,
+    repo_or_cwd_root, restamp,
 };
 use crate::items::{parse_ndjson_batch, row_err, row_strings};
 use crate::output::{Rows, print_rows_compact};
@@ -385,7 +386,7 @@ fn run_edits(edits: &[Edit], dry_run: bool, integrity: &WriteIntegrityArgs) -> R
             let result = apply_edits(doc, edits)?;
             let changed = result.iter().any(|o| o.changed);
             if changed {
-                schema::stamp_root(doc, today)?;
+                restamp(doc, LAST_UPDATED, today)?;
             }
             outcomes = Some(result);
             Ok(changed)

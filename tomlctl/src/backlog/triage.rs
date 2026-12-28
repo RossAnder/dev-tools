@@ -28,7 +28,8 @@ use crate::cli::{TriageMode, WriteIntegrityArgs};
 use crate::convert::toml_to_json;
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
 use crate::io::{
-    advise, item_id, items_array, items_array_mut, read_ndjson_source, relativise, repo_or_cwd_root,
+    LAST_UPDATED, advise, item_id, items_array, items_array_mut, read_ndjson_source, relativise,
+    repo_or_cwd_root, restamp,
 };
 use crate::items::{StaleOp, check_row_keys, parse_ndjson_batch, row_err, row_string};
 use crate::layout;
@@ -345,7 +346,7 @@ fn apply_rows(
     for (index, row) in staged {
         rows[index] = row;
     }
-    schema::stamp_root(doc, today)
+    restamp(doc, LAST_UPDATED, today)
 }
 
 /// The `promoted_to` value for a `--to` argument. A value already spelled
@@ -1025,9 +1026,7 @@ compacted_on = 2026-06-01
             );
             assert_valid(&doc, "B-aaaaaaaa");
             assert_eq!(
-                doc.get(schema::FIELD_LAST_UPDATED)
-                    .map(ToString::to_string)
-                    .as_deref(),
+                doc.get(LAST_UPDATED).map(ToString::to_string).as_deref(),
                 Some("2026-09-02")
             );
         }

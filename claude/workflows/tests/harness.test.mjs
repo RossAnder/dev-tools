@@ -674,7 +674,9 @@ test('implement-milestone: a malformed needs_files is dropped and reported, the 
     [['C:\\abs\\path.rs'], 'failed'],
     [['two\nlines.rs'], 'failed'],
     [[''], 'failed'],
-    [['src//a.rs'], 'failed'],
+    [['https://a/b'], 'failed'],
+    [['.'], 'failed'],
+    [['./'], 'failed'],
     [Array.from({ length: 17 }, (_, i) => `f${i}.rs`), 'failed'],
     [['other.rs'], 'done'],
   ]
@@ -688,6 +690,14 @@ test('implement-milestone: a malformed needs_files is dropped and reported, the 
     assert.equal(out.tasks[0].note, 'docs/flows/demo/notes/run/task-1.md', what)
     assert.ok(out.errors.some((e) => e.startsWith('task 1: worker ') && e.endsWith('needs_files dropped')), what)
   }
+})
+
+test('implement-milestone: a needs_files folder with a trailing slash passes', async () => {
+  const needs = ['src/flow/', 'src//a.rs']
+  const rt = runtime(() => workerReturn(1, 'failed', { needs_files: needs }))
+  const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs'])]))
+  assert.deepEqual(out.tasks[0].needs_files, needs)
+  assert.equal(out.tasks[0].error, null)
 })
 
 test('implement-milestone: sixteen nested needs_files pass', async () => {

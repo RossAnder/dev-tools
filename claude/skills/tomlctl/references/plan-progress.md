@@ -34,10 +34,8 @@ write that triggered it.
 | `tasks` | One entry per row of the milestone in store order: `{id, title, status, agent, executor}`, `executor` `null` when the spec names none. |
 | `gate` | `{round, scope, run_dir}` from the newest `gate-<milestone>-<n>-<k>` directory, ordered by `n` then `k`, whose `list.toml` carries this milestone's header, else `null`. A `-base-` directory never matches, and a task check's directory under `checks/` is never read. |
 
-The header is the `milestone`, `round` and `scope` keys `plan emit gate-list --run-dir` writes at the
-top of `list.toml`: `scope` is `full` or `narrow`, and `round` is the round the run gates, `n + 1`
-for `--narrow <n>` and `--after-round <n>`, and with neither the latest round `plan.toml` records for
-the milestone, `0` before any.
+The header is the `milestone`, `round` and `scope`
+[top-level keys](gate.md#gate-run-list) of `list.toml`.
 
 A consumer polls the file. A milestone is live while `state` is `running` or `draining`.
 

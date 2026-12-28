@@ -22,6 +22,7 @@ use super::schema::{
     Source, Tangential,
 };
 use crate::io::{parse_toml_reason, strip_bom};
+use crate::tasks::markdown::{FenceState, closes_fence, opens_fence};
 
 const INFO_STRING: &str = "toml run-note";
 
@@ -152,31 +153,6 @@ fn status_line(line: &str) -> Option<(String, String)> {
     Some((word.to_string(), tail.trim().to_string()))
 }
 
-/// An opening code fence: its character, its length and its info string.
-fn fence_open(line: &str) -> Option<(char, usize, &str)> {
-    let indent = line.len() - line.trim_start_matches(' ').len();
-    if indent > 3 {
-        return None;
-    }
-    let body = &line[indent..];
-    let ch = body.chars().next().filter(|c| *c == '`' || *c == '~')?;
-    let len = body.len() - body.trim_start_matches(ch).len();
-    if len < 3 {
-        return None;
-    }
-    let info = body[len..].trim();
-    if ch == '`' && info.contains('`') {
-        return None;
-    }
-    Some((ch, len, info))
-}
-
-fn fence_closes(line: &str, ch: char, len: usize) -> bool {
-    let trimmed = line.trim();
-    let indent = line.len() - line.trim_start_matches(' ').len();
-    indent <= 3 && trimmed.len() >= len && trimmed.chars().all(|c| c == ch)
-}
-
 /// Where `find_block` accepts a block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Placement {
@@ -196,14 +172,14 @@ pub(super) fn find_block(
     let mut index = 0;
     while index < lines.len() {
         let line = lines[index];
-        let Some((ch, len, info)) = fence_open(line) else {
+        let Some((ch, len, info)) = opens_fence(line) else {
             prose_before |= !line.trim().is_empty();
             index += 1;
             continue;
         };
         let close = lines[index + 1..]
             .iter()
-            .position(|l| fence_closes(l, ch, len))
+            .position(|l| closes_fence(l, ch, len))
             .map(|offset| index + 1 + offset);
         if info == info_string {
             if prose_before && placement == Placement::AfterFirstLine {
@@ -226,16 +202,9 @@ pub(super) fn find_block(
 /// fence, skipping `TANGENTIAL: none`.
 fn prose_tangential(lines: &[&str]) -> Vec<Tangential> {
     let mut out = Vec::new();
-    let mut fence: Option<(char, usize)> = None;
+    let mut fence = FenceState::default();
     for line in lines {
-        if let Some((ch, len)) = fence {
-            if fence_closes(line, ch, len) {
-                fence = None;
-            }
-            continue;
-        }
-        if let Some((ch, len, _)) = fence_open(line) {
-            fence = Some((ch, len));
+        if fence.consume(line) {
             continue;
         }
         let mut entry = line.trim();
@@ -790,6 +759,22 @@ fetched_at = "2026-11-19"
     fn a_block_quoted_inside_a_longer_fence_is_not_the_block() {
         let text = "Status: done — x\n\n````\n```toml run-note\n```\n````\n";
         assert_eq!(parse(text).expect("parses").block, NoteBlock::Absent);
+    }
+
+    #[test]
+    fn a_block_in_a_nested_list_is_found() {
+        let lines = [
+            "- outer",
+            "  - inner",
+            "",
+            "      ```toml run-note",
+            "      files_touched = []",
+            "      ```",
+        ];
+        assert_eq!(
+            find_block(&lines, INFO_STRING, Placement::Anywhere),
+            Some(Ok("      files_touched = []".to_string()))
+        );
     }
 
     #[test]

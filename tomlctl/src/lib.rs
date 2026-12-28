@@ -143,6 +143,14 @@ pub fn authored_list(root: &Path, slug: &str) -> anyhow::Result<serde_json::Valu
     plan::authored::list(root, slug)
 }
 
+/// The paths [`authored_list`] could carry, relative to
+/// `<root>/docs/flows/<slug>`, for a caller that stats them for changes. No
+/// file is opened, so a path may be absent or resolve outside that directory.
+pub fn authored_paths(root: &Path, slug: &str) -> anyhow::Result<Vec<String>> {
+    io::silence_advisories();
+    plan::authored::paths(root, slug)
+}
+
 /// `{"path", "text"}` for one path [`authored_list`] would carry, the text
 /// LF-normalised; any other path, or one resolving outside the flow's
 /// directory, is refused.

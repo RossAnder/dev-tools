@@ -45,7 +45,7 @@ use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_string, row_
 use crate::output::{Rows, print_json_compact, print_rows_compact};
 use crate::plan::claims::FlowPaths;
 use crate::plan::emit::load_milestone_store;
-use crate::plan::run_look::{check_keys, text};
+use crate::plan::run_look::{check_keys, text, text_or_empty};
 use crate::plan::schema::{
     AcceptedCommand, CommandOutcome, GateAccept, GateAcceptKind, GateCommand, GateOutcome,
     GateRound, GateScope, HELD_JUDGEMENT, PlanStore, TreeEntry,
@@ -1219,13 +1219,7 @@ fn parse_accept(value: &JsonValue) -> Result<AcceptPayload> {
         ))
     })?;
     let why = text(object, "why", "the payload")?;
-    let backlog = match object.get("backlog") {
-        None | Some(JsonValue::Null) => String::new(),
-        Some(value) => value
-            .as_str()
-            .map(|b| b.trim().to_string())
-            .ok_or_else(|| refusal("the payload: `backlog` must be a string"))?,
-    };
+    let backlog = text_or_empty(object, "backlog", "the payload")?;
     match (kind, backlog.is_empty()) {
         (GateAcceptKind::ExtraRound, false) => {
             return Err(refusal(

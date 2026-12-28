@@ -19,7 +19,9 @@ use super::schema::{
 use crate::cli::WriteIntegrityArgs;
 use crate::convert::item_str;
 use crate::errors::{ErrorKind, tagged_arg_err};
-use crate::io::{advise, items_array, read_ndjson_source, relativise, repo_or_cwd_root};
+use crate::io::{
+    LAST_UPDATED, advise, items_array, read_ndjson_source, relativise, repo_or_cwd_root, restamp,
+};
 use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_string, row_strings};
 use crate::output::{Rows, print_rows_compact};
 
@@ -118,7 +120,7 @@ fn run(repeats: &[Repeat], integrity: &WriteIntegrityArgs) -> Result<()> {
             };
             rows.push(json!({"id": repeat.id, "seen_count": seen_count}));
         }
-        schema::stamp_root(doc, today)?;
+        restamp(doc, LAST_UPDATED, today)?;
         Ok(true)
     })?;
 

@@ -30,8 +30,8 @@ use crate::errors::{ErrorKind, tagged_err};
 use crate::git_stdin::{commit_of, common_git_dir};
 use crate::io::advise;
 use crate::io::{
-    self, OnMissing, is_not_found, items_array, items_array_mut, on_missing_for,
-    read_json_value_from_arg,
+    self, LAST_UPDATED, OnMissing, is_not_found, items_array, items_array_mut, on_missing_for,
+    read_json_value_from_arg, restamp,
 };
 use crate::items::MutationPlan;
 use crate::output::{build_dry_run_plan_envelope, print_json_compact};
@@ -271,7 +271,7 @@ pub(super) fn add_item(doc: &mut TomlValue, req: &AddRequest, file: &Path) -> Re
                 ),
             )),
             OnDuplicate::Bump => {
-                schema::stamp_root(doc, req.today)?;
+                restamp(doc, LAST_UPDATED, req.today)?;
                 let seen_count = bump_row(
                     doc,
                     idx,
@@ -306,7 +306,7 @@ pub(super) fn add_item(doc: &mut TomlValue, req: &AddRequest, file: &Path) -> Re
     let id = ids::mint_id(doc, &fingerprint);
     let row = build_row(req, &id, &fingerprint);
     schema::validate(&toml_to_json(&row)).map_err(|e| e.into_tagged(Some(file.to_path_buf())))?;
-    schema::stamp_root(doc, req.today)?;
+    restamp(doc, LAST_UPDATED, req.today)?;
     items_array_mut(doc, ARRAY_BACKLOG)?.push(row);
     schema::validate_ids_unique(doc).map_err(|e| e.into_tagged(Some(file.to_path_buf())))?;
     Ok(AddOutcome::Added { id, fingerprint })
@@ -809,7 +809,6 @@ pub(super) fn preview_plan<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::backlog::schema::FIELD_LAST_UPDATED;
     use crate::errors::TaggedError;
     use crate::test_support::with_root;
     use std::fs;
@@ -911,7 +910,7 @@ mod tests {
             run(capture("PTY readiness probe flakes on slow CI")).unwrap();
             let doc = store(root);
             assert_eq!(doc["schema_version"].as_integer(), Some(2));
-            assert!(doc.get(FIELD_LAST_UPDATED).unwrap().as_datetime().is_some());
+            assert!(doc.get(LAST_UPDATED).unwrap().as_datetime().is_some());
 
             let rows = items_array(&doc, ARRAY_BACKLOG);
             assert_eq!(rows.len(), 1);
@@ -1596,7 +1595,7 @@ mod tests {
             run(capture("appended beside a hand-written row")).unwrap();
             let doc = store(root);
             assert_eq!(doc["schema_version"].as_integer(), Some(2));
-            assert!(doc.get(FIELD_LAST_UPDATED).unwrap().as_datetime().is_some());
+            assert!(doc.get(LAST_UPDATED).unwrap().as_datetime().is_some());
             assert_eq!(items_array(&doc, ARRAY_BACKLOG).len(), 2);
         });
     }

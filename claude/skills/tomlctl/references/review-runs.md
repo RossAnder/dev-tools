@@ -55,7 +55,7 @@ tomlctl review run start --slug <slug> --command review --family code --depth st
 
 The claude dir is `CLAUDE_CONFIG_DIR`, else `USERPROFILE` or `HOME` joined with `.claude`.
 
-A plan-family run on the store of a flow holding `plan.toml` also carries a computed `plan_digest`, a table of the plan records the run covers, stamped by `run start`; it cannot be supplied with `--set`. Without `rechecks` it digests the whole plan; with `rechecks` only the rechecked targets, plus the records changed since the latest finished plan run when `recheck_scope` is `delta`. The `review_delta` that `plan stage`, `plan gate` and `plan approve` read from these digests is described in [plan.md](plan.md#plan-stage).
+A plan-family run on the store of a flow holding `plan.toml` also carries a computed `plan_digest`, a table of the plan records the run covers, stamped by `run start`; it cannot be supplied with `--set`. Without `rechecks` it digests the whole plan; with `rechecks` only the rechecked targets, plus the records changed since the latest finished plan run when `recheck_scope` is `delta`. The `review_delta` that `plan stage`, `plan gate` and `plan approve` read from these digests is described in [plan-engine.md](plan-engine.md#plan-stage).
 
 ### `tomlctl review run update`
 

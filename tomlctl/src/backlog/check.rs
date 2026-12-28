@@ -431,17 +431,6 @@ impl<'a> Store<'a> {
     }
 }
 
-/// Non-marker files in the item's drop-box, 0 when it has none. Counted at
-/// call time, since the store records no count. A row with no `id` owns no
-/// directory, so it is not a path to resolve.
-fn evidence_count(id: &str) -> Result<usize> {
-    if id.is_empty() {
-        return Ok(0);
-    }
-    let dir = evidence::dir_for(id)?;
-    Ok(evidence::list_dir(&dir)?.map_or(0, |files| files.len()))
-}
-
 /// Four decimals, because a raw Jaccard prints seventeen significant digits
 /// and the caller compares it against a two-decimal threshold.
 fn round4(score: f64) -> f64 {
@@ -468,7 +457,7 @@ impl Candidate<'_> {
             .and_then(TomlValue::as_integer)
             .unwrap_or_default();
         entry.insert(FIELD_SEEN_COUNT.to_owned(), json!(seen));
-        let files = evidence_count(self.row.text(FIELD_ID))?;
+        let files = evidence::files_of(self.row.text(FIELD_ID))?.map_or(0, |files| files.len());
         entry.insert("evidence_files".to_owned(), json!(files));
         let target = self.row.text(FIELD_PROMOTED_TO);
         if !target.is_empty() {
@@ -1291,7 +1280,20 @@ mod tests {
     }
 
     #[test]
-    fn evidence_files_counts_the_directory_at_read_time() {
+    fn a_row_whose_id_names_no_folder_does_not_stop_the_check() {
+        let doc = store(
+            vec![live_row("B-a1b2/c3d4", FLAKE_AREA, FLAKE_SUMMARY)],
+            vec![],
+        );
+
+        let report = report_of(&doc, &probe(FLAKE_SUMMARY, FLAKE_AREA), None);
+
+        assert_eq!(report["candidates"][0]["id"], "B-a1b2/c3d4");
+        assert_eq!(report["candidates"][0]["evidence_files"], 0);
+    }
+
+    #[test]
+    fn the_evidence_count_is_read_from_the_directory_at_call_time() {
         let doc = populated();
         let probe = probe(FLAKE_SUMMARY, FLAKE_AREA);
         let findings = Store::new(&doc).evaluate(&probe);

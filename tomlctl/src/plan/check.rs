@@ -17,7 +17,7 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Component, Path};
 
 use anyhow::Result;
 use serde_json::json;
@@ -57,7 +57,6 @@ mod git_index;
 mod serves;
 mod surfaces;
 
-const DESIGN_DIR: &str = "design";
 pub(crate) const REQUIRED_SECTIONS: [&str; 4] =
     ["Intent", "Non-goals", "Scope budget", "Success criteria"];
 
@@ -279,7 +278,7 @@ pub(crate) fn design_section(root: &Path, citation: &str) -> Option<String> {
     if anchor.is_empty() {
         return None;
     }
-    let path = design_path(root, relative)?;
+    let path = super::target::design_path(root, relative)?;
     let source = fs::read_to_string(path).ok()?;
     design_section_in(&source, anchor).map(|(_, body)| body)
 }
@@ -324,26 +323,6 @@ pub(crate) fn sections_titled<'a>(source: &'a str, title: &str) -> Vec<(usize, &
 /// `source` when it has no such line.
 fn line_start(source: &str, line: usize) -> usize {
     source.split_inclusive('\n').take(line).map(str::len).sum()
-}
-
-/// Containment is checked after resolving symlinks, because a link at or inside
-/// `design/` could otherwise inline any file on the machine into a worker prompt.
-pub(crate) fn design_path(root: &Path, relative: &str) -> Option<PathBuf> {
-    let relative = Path::new(relative);
-    let mut parts = relative.components();
-    match parts.next()? {
-        Component::Normal(first) if first == DESIGN_DIR => {}
-        _ => return None,
-    }
-    if !parts.all(|part| matches!(part, Component::Normal(_))) {
-        return None;
-    }
-    if relative.extension().is_none_or(|ext| ext != "md") {
-        return None;
-    }
-    let contained = store::authored_anchor(root).ok()?.join(DESIGN_DIR);
-    let resolved = root.join(relative).canonicalize().ok()?;
-    resolved.starts_with(contained).then_some(resolved)
 }
 
 struct Heading {
@@ -1914,8 +1893,8 @@ mod tests {
 
     fn flow_with(document: &str) -> tempfile::TempDir {
         let dir = tempfile::tempdir().expect("tempdir");
-        fs::create_dir_all(dir.path().join(DESIGN_DIR)).expect("design dir");
-        fs::write(dir.path().join(DESIGN_DIR).join("store.md"), document).expect("document");
+        fs::create_dir_all(dir.path().join("design")).expect("design dir");
+        fs::write(dir.path().join("design/store.md"), document).expect("document");
         dir
     }
 

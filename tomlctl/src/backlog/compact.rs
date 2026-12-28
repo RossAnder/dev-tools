@@ -27,7 +27,9 @@ use super::schema::{
 use crate::cli::WriteIntegrityArgs;
 use crate::convert::item_str;
 use crate::io::advise;
-use crate::io::{item_id, items_array, items_array_mut, relativise, repo_or_cwd_root};
+use crate::io::{
+    LAST_UPDATED, item_id, items_array, items_array_mut, relativise, repo_or_cwd_root, restamp,
+};
 use crate::output::print_json_compact;
 use crate::time::as_date;
 
@@ -103,7 +105,7 @@ fn plan_compaction(doc: &TomlValue, today: Date, threshold: Duration) -> Result<
     if !folded.is_empty() {
         *items_array_mut(&mut new_doc, ARRAY_BACKLOG)? = kept;
         items_array_mut(&mut new_doc, ARRAY_COMPACTED)?.extend(folded);
-        schema::stamp_root(&mut new_doc, compacted_on)?;
+        restamp(&mut new_doc, LAST_UPDATED, compacted_on)?;
     }
     Ok(CompactionPlan {
         new_doc,

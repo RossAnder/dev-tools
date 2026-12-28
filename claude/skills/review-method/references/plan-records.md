@@ -22,7 +22,7 @@ Never read `docs/flows/<slug>/notes/`. They are the planner's investigation, and
 
 | The part | The record | `target` |
 |---|---|---|
-| a task's action, detail and acceptance prose | the task row | `task:<ref>.action`, `.detail`, `.acceptance` |
+| a task's action and detail prose | the task row | `task:<ref>.action`, `.detail` |
 | the files a task edits | the task's `files` | `task:<ref>.files` |
 | what a task depends on | the task's `needs` | `task:<ref>.needs` |
 | a task's effort and milestone | the task row | `task:<ref>.effort`, `task:<ref>.milestone` |
@@ -39,7 +39,7 @@ A check on something the plan holds no record for is not a finding. Count it as 
 
 | `target` | Edits | `file` | `symbol` |
 |---|---|---|---|
-| `task:<ref>.<field>`, field one of `action`, `detail`, `acceptance`, `effort`, `files`, `needs`, `coupling`, `deps_note`, `milestone` | the field's whole value | `.claude/flows/<slug>/tasks.toml` | `<ref>` |
+| `task:<ref>.<field>`, field one of `action`, `detail`, `effort`, `files`, `needs`, `coupling`, `milestone` | the field's whole value | `.claude/flows/<slug>/tasks.toml` | `<ref>` |
 | `task:<ref>.spec.<field>`, field one of `outcome`, `constraints`, `accept`, `premises`, `means`, `design`, `precedent`, `executor` | the whole spec value | same | `<ref>` |
 | `task:<ref>.spec.<list>[<n>]`, list one of `constraints`, `accept`, `premises`, `means`, `design`, `precedent` | one entry | same | `<ref>` |
 | `task:<ref>.spec.<list>[+]` | a new entry, appended | same | `<ref>` |

@@ -32,10 +32,12 @@ Where the plan stands, computed from what exists on disk and never stored. No ve
 tomlctl plan stage --slug <slug>
 ```
 
-Prints `{"stage":"prove","next":"tasks update --ndjson","blockers":["<class> (<count>): <first finding's detail>"],"open_runs":["<step>"]}`.
+Prints `{"stage":"prove","next":"tasks update --ndjson","blockers":["<class> (<count>): <first finding's detail>"],"open_runs":["<step>"],"review_delta":["<record>"]}`.
 `blockers` holds one line per class, plus one naming any unanswered surfaced decisions, and `open_runs` is always present. The first row that applies
 wins. `next` is a hint, not a command line: it names a verb that clears the blocker, or `tasks check`
 to diagnose a DAG or policy error.
+`review_delta` lists the plan records changed since the latest finished review run that covered them,
+an empty list when there are none.
 
 | Stage | Applies when | `next` |
 |---|---|---|
@@ -203,10 +205,10 @@ Without `--narrow`, prints `{commands, skipped}`, plus `held` when any command i
 |---|---|
 | `commands` | The milestone's `gates` in stored order (`source = "gate"`), then each accept check whose effective owner is `gate`, in row then entry order (`source = "accept:<task>:<index>"`), then the `check` of each generator in [`.claude/generated.toml`](generated.md) with an input held by any row of the milestone (`source = "generated:<id>"`), skipping a command already listed and every check under `proofs`. That list is then ordered by `tier`, `task`, then `cheap`, then `suite`, keeping its order inside a tier, and the [pending task checks](#pending-task-checks) go before it all. A malformed generator or gates config refuses the verb. |
 | `held` | Present only when not empty. `{command, source}` rows, in the order they would have had in `commands`, for each gate listed in the milestone's `external_gates` and each gate-owned accept check whose `effect` is `external`. A command marked anywhere is held and never also listed under `commands`. Then one row per proof the milestone's latest gate run holds `unjudged`, with `"unjudged":true`: its accept check as `command`, run whole, its `source`, its `expected_s` and runner facts; `--held` writes it so the held run, merged with `--rerun`, settles it ([Proofs](plan-run.md#run-directories)). The commands `--hold` moves here come last, after the proofs. A held command, marked or named by `--hold`, that an `accept` of the latest gate run's round names is settled, so it is left out of `held`, and `--held` never runs it; an unjudged proof's row stays, since only a passing row settles it. |
-| `rerun`, `locks` | Keys of a `commands`, `held` or `carried` entry. `locks` is present when the milestone's `gate_locks` names the entry's `command`: every repo-relative lock file it names for the command, in stored order. `rerun` is the template that reruns only the failed tests (`{ids}`, `{ids_regex}` and `{ids_each:<flag>}` left unfilled): the one `gate_reruns` stores for the command; else, for a command a `[[gate]]` entry of the [gates config](gates-config.md) matches, that entry's `rerun`, or without one its runner's rerun arguments filled into its `extra_args`; else, for a recognised suite, its runner's default, such as `<command> -- --exact {ids}` for nextest. Absent when none applies. |
+| `rerun`, `locks` | Keys of a `commands`, `held` or `carried` entry. `locks` is present when the milestone's `gate_locks` names the entry's `command`: every repo-relative lock file it names for the command, in stored order. `rerun` is the template that reruns only the failed tests (its [placeholders](gate.md#gate-rerun) left unfilled): the one `gate_reruns` stores for the command; else, for a command a `[[gate]]` entry of the [gates config](gates-config.md) matches, that entry's `rerun`, or without one its runner's rerun arguments filled into its `extra_args`; else, for a recognised suite, its runner's default, such as the command with `-- --exact` and the failed ids for nextest. Absent when none applies. |
 | `tier`, `report`, `timeout_s`, `build_lock` | Keys of every `commands` and `held` entry, from the runner module and the gates config. `tier` is `cheap` for a format, lint or type-check tool, `suite` for a test runner and for any command the module does not recognise; `task` marks a [pending task check](#pending-task-checks). `report` is `{args, format}`, the arguments that make the runner write its ids to a report, present when its console log does not list them. `timeout_s` is the matching `[[gate]]` entry's, when it sets one. `build_lock` is `true` when the command shares a build lock, as cargo's runners, `cargo clippy` and `cargo check` do, and absent otherwise. A gate-owned accept check's entry also carries its own `expected_s` when the check declares one. |
 | `proofs` | Present only when not empty. `{task, accept, gate, pattern}` for each accept check, gate-owned or `covered`, not marked external, that the runner module reads as a narrowed run of a suite gate of the milestone not held: `pattern` is the filterset over test ids its selection means, and `gate` the gate whose results prove it, the one a `covered` check names tried first. A check holding a shell operator after any leading `cd <dir> &&` (`&&`, `\|\|`, `;`, a pipe, or a redirect other than `2>&1`) is never proved. A proved check is in neither `commands` nor `skipped`. |
-| `gates_config` | `"head"` when a row of the milestone holds `.claude/gates.toml` among its `files`, or is granted it on a request in `plan.toml`, so the config is read as committed at `HEAD` (when `HEAD` has none, the working tree's if git ignores the file, and empty otherwise); absent when the working tree's is read. |
+| `gates_config` | `"head"` when the config is read as committed at `HEAD` ([when, and what is read without a committed file](gates-config.md#working-tree-or-head)); absent when the working tree's is read. |
 | `skipped` | Rows of `task`, `accept` and `reason`: `duplicate` for a command already listed, `covered_by <command>` for a `covered` entry the runner module cannot prove. |
 | `base` | Present only when the milestone has `base_links`, `base_copies`, `base_overlays` or `base_cleanup`: `{links, copies}`, each the stored list (`[]` when empty), the directories the base tree links from the main tree and the files it copies in, plus `overlays`, the directories whose git-ignored files the base tree takes in, when `base_overlays` is not empty, and `cleanup`, the command run after a base rerun, when `base_cleanup` is set. |
 | `visual` | Present only when the milestone has `ui_states`. `states` holds the milestone's `ui_states`, `controls` its `ui_controls` (`[]` when none), and `looks` each `run_by = "look"` entry of its rows as `{task, accept, behaviour, states}`, in row then entry order, `accept` being the entry's index. `describe`, present when one is stored, maps each state or control `ui_describe` describes to its text. A look entry never enters `commands` or `skipped`. |
@@ -257,11 +259,7 @@ recorded it as `fail` or `timeout`, in that run's order:
   `narrows` in the narrow list of round `n - 1`, its reruns filled whatever the tree now holds, and each of them is listed in turn.
 - `command` is the full command's `rerun` template, as the full list carries it, with that run's `failed_ids` filled in, or the full command itself when it has no template, the run recorded no failed ids, an id holds `'`, or a failed test's name is gone from the tree.
   That name is the id's last segment less its parameter list, judged only when a plain identifier, and is gone when no tracked or unignored file outside `.claude/` and `docs/flows/` holds it as a whole word; when git cannot search, the rerun stays filled.
-- `{ids}` is filled with each id single-quoted, space-separated; `{ids_regex}` with one single-quoted
-  argument, each id with its ` > ` separators turned to single spaces and every regex metacharacter
-  (`[].*^$+?(){}|` and the backslash) backslash-escaped, the ids joined with `|`; `{ids_each:<flag>}` with
-  each id single-quoted after its own `<flag>`, so `dotnet test {ids_each:--filter-method}` fills to
-  `dotnet test --filter-method 'A' --filter-method 'B'`.
+- A template's placeholders are filled as [`gate rerun`](gate.md#gate-rerun) fills them.
 - `source` is the full list's `source` for the command; `narrows` is the full command; `rerun` and
   `locks` are copied as in the full list.
 - Two full commands whose `command` fills to the identical text share the first one's entry: its
@@ -300,8 +298,8 @@ prints without the flag, plus `run_dir`, the directory's absolute path, and an `
 order) on each entry it wrote. `tomlctl gate run-list --run-dir <dir>` then runs it
 ([gate.md](gate.md)).
 
-- `<dir>/list.toml` holds `keep_going = true`, `transient` (the gates config's patterns) and one
-  `[[command]]` per entry: `id`, `command` exactly as stored, `source`, `runner` when the runner module
+- `<dir>/list.toml` holds its [top-level keys](gate.md#gate-run-list), `transient` and
+  `transient_defaults` taken from the gates config, and one `[[command]]` per entry: `id`, `command` exactly as stored, `source`, `runner` when the runner module
   recognises one, `tier` when the entry has one, `timeout_s` (the `[[gate]]` entry's, else
   `--timeout-s`, never less than twice an accept check's declared `expected_s`), `expected_s` (the
   `duration_s` of the latest passing run of the same command text the plan store records, else the

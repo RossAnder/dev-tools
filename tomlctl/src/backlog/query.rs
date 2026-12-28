@@ -172,7 +172,7 @@ fn filter_backlog(items: &[TomlValue], f: &Filters<'_>) -> Result<Vec<TomlValue>
             continue;
         }
         if f.has_evidence
-            && !evidence_files(row_str(item, FIELD_ID).unwrap_or_default())?
+            && !evidence::files_of(row_str(item, FIELD_ID).unwrap_or_default())?
                 .is_some_and(|files| !files.is_empty())
         {
             continue;
@@ -331,7 +331,7 @@ fn build_show_resolved(doc: &TomlValue, resolved: &str) -> Result<JsonValue> {
 /// `null` when the directory is absent, `files: []` when only the marker is
 /// there, one entry per file otherwise.
 fn evidence_shape(id: &str) -> Result<JsonValue> {
-    let Some(files) = evidence_files(id)? else {
+    let Some(files) = evidence::files_of(id)? else {
         return Ok(JsonValue::Null);
     };
     let dir = evidence::dir_for(id)?;
@@ -342,16 +342,6 @@ fn evidence_shape(id: &str) -> Result<JsonValue> {
             .map(|(name, bytes)| json!({ "name": name, "bytes": bytes }))
             .collect::<Vec<_>>(),
     }))
-}
-
-fn evidence_files(id: &str) -> Result<Option<Vec<(String, u64)>>> {
-    // An id that is not a single path component can own no directory, so it
-    // reads as absent rather than as an error — one hand-edited row must not
-    // fail the whole listing.
-    let Ok(dir) = evidence::dir_for(id) else {
-        return Ok(None);
-    };
-    evidence::list_dir(&dir)
 }
 
 fn relation_targets(row: &TomlValue, relation: &str) -> Vec<String> {

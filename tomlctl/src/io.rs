@@ -994,17 +994,22 @@ fn others_changed(old: &toml::Table, new: &toml::Table, key: &str) -> bool {
             .any(|(k, v)| old.get(k) != Some(v))
 }
 
-/// Overwrite root `key` of `after` with today (UTC), keeping its existing
-/// string-or-date representation.
+/// `restamp` with today (UTC).
 pub(crate) fn restamp_today(after: &mut TomlValue, key: &str) -> Result<()> {
-    let today = crate::time::today_toml_date()?;
-    if let Some(table) = after.as_table_mut() {
-        let stamped = match table.get(key) {
-            Some(TomlValue::String(_)) => TomlValue::String(today.to_string()),
-            _ => TomlValue::Datetime(today),
-        };
-        table.insert(key.to_string(), stamped);
-    }
+    restamp(after, key, crate::time::today_toml_date()?)
+}
+
+/// Overwrite root `key` of `after` with `day`, keeping its existing
+/// string-or-date representation. A root that is no table is refused.
+pub(crate) fn restamp(after: &mut TomlValue, key: &str, day: toml::value::Datetime) -> Result<()> {
+    let table = after
+        .as_table_mut()
+        .ok_or_else(|| anyhow!("root is not a table"))?;
+    let stamped = match table.get(key) {
+        Some(TomlValue::String(_)) => TomlValue::String(day.to_string()),
+        _ => TomlValue::Datetime(day),
+    };
+    table.insert(key.to_string(), stamped);
     Ok(())
 }
 
@@ -1696,9 +1701,9 @@ pub(crate) fn guard_write_path(file: &Path, allow_outside: bool) -> Result<()> {
 /// explicit out-of-band `mkdir` step.
 ///
 /// Bounded by the same containment root that `guard_write_path` enforces:
-/// we only create intermediates when the parent's `canonical_anchored` form is
-/// `.claude/` or something under it. If it is outside, or has none (a `..`
-/// past a missing directory), this is a no-op and the caller's
+/// we only create intermediates when `path_under_root` places the parent at
+/// `.claude/` or under it. Otherwise (outside, or a `..` past a missing
+/// directory) this is a no-op and the caller's
 /// `canonicalize_for_write` will bail with the usual "parent directory not
 /// found" error — no silent directory creation outside `.claude/`.
 ///
@@ -1714,15 +1719,7 @@ fn ensure_parent_under_claude(file: &Path) -> Result<()> {
     if parent.exists() {
         return Ok(());
     }
-    let Some(resolved) = canonical_anchored(parent) else {
-        return Ok(());
-    };
-    let root = repo_or_cwd_root()?;
-    let claude_dir = root.join(".claude");
-    let Ok(claude_canonical) = claude_dir.canonicalize() else {
-        return Ok(());
-    };
-    if !resolved.starts_with(&claude_canonical) {
+    if !path_under_root(&repo_or_cwd_root()?.join(".claude"), parent) {
         return Ok(());
     }
     fs::create_dir_all(parent)
@@ -3919,6 +3916,25 @@ arr = [1, 2]
             after.get(LAST_UPDATED),
             Some(&TomlValue::String("2026-05-08".to_string()))
         );
+    }
+
+    #[test]
+    fn restamp_writes_the_day_given_and_refuses_a_root_that_is_no_table() {
+        let day = "2026-02-03".parse().unwrap();
+        let mut dated = doc("last_updated = 2026-01-01\n");
+        restamp(&mut dated, LAST_UPDATED, day).unwrap();
+        assert_eq!(dated, doc("last_updated = 2026-02-03\n"));
+
+        let mut text = doc("last_updated = \"2026-01-01\"\n");
+        restamp(&mut text, LAST_UPDATED, day).unwrap();
+        assert_eq!(text, doc("last_updated = \"2026-02-03\"\n"));
+
+        let mut absent = doc("");
+        restamp(&mut absent, LAST_UPDATED, day).unwrap();
+        assert_eq!(absent, doc("last_updated = 2026-02-03\n"));
+
+        let err = restamp(&mut TomlValue::Integer(1), LAST_UPDATED, day).unwrap_err();
+        assert!(err.to_string().contains("root is not a table"), "{err}");
     }
 
     #[test]

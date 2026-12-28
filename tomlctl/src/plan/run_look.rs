@@ -348,10 +348,10 @@ pub(super) fn text(object: &Row, key: &str, at: &str) -> Result<String> {
     }
 }
 
-/// Trimmed; an absent key reads as `""`.
+/// Trimmed; an absent or null key reads as `""`.
 pub(super) fn text_or_empty(object: &Row, key: &str, at: &str) -> Result<String> {
     match object.get(key) {
-        None => Ok(String::new()),
+        None | Some(JsonValue::Null) => Ok(String::new()),
         Some(value) => value
             .as_str()
             .map(|text| text.trim().to_string())
@@ -398,5 +398,19 @@ mod tests {
             refusal(json!({ "stray": 1 })),
             "the payload: unknown key `stray` — expected one of answer, why, backlog, surfaces"
         );
+    }
+
+    #[test]
+    fn a_null_optional_field_reads_as_left_out() {
+        let payload = json!({ "none": null, "count": 1 });
+        let object = payload.as_object().unwrap();
+        assert_eq!(text_or_empty(object, "none", "the payload").unwrap(), "");
+        assert_eq!(
+            text_or_empty(object, "count", "the payload")
+                .unwrap_err()
+                .to_string(),
+            "the payload: `count` must be a string"
+        );
+        assert!(text(object, "none", "the payload").is_err());
     }
 }

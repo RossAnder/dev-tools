@@ -251,9 +251,16 @@ const noteFault = (note, expected) => {
 */
 
 // The drain widens a row's `files` with these paths unedited, so each must be
-// one repo-relative path that cannot climb out of the repository.
-const repoRelative = (f) => oneLine(f) && f.trim() === f
-  && !/^([\\/]|[A-Za-z]:)/.test(f) && !f.split(/[\\/]/).some((s) => s === '..' || s === '')
+// one repo-relative path that cannot climb out of the repository. Empty and `.`
+// segments name nothing, so a trailing or doubled slash is allowed.
+const repoRelative = (f) => {
+  if (!oneLine(f) || f.trim() !== f || /^[\\/]/.test(f)) return false
+  const segments = f.split(/[\\/]/).filter((s) => s !== '' && s !== '.')
+  if (!segments.length || segments.includes('..')) return false
+  const [first] = segments
+  // A drive letter, or the scheme of a URL.
+  return !/^[A-Za-z]:/.test(first) && !(segments.length > 1 && first.endsWith(':'))
+}
 const needsFilesProblem = (ret) => {
   const needs = ret.needs_files
   if (needs === undefined || !needs.length) return null

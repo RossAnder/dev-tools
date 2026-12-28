@@ -26,7 +26,9 @@ use super::schema::{
 use crate::cli::{RelationKind, WriteIntegrityArgs};
 use crate::convert::{item_str, toml_to_json};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::io::{items_array, items_array_mut, relativise, repo_or_cwd_root};
+use crate::io::{
+    LAST_UPDATED, items_array, items_array_mut, relativise, repo_or_cwd_root, restamp,
+};
 use crate::output::print_json_compact;
 
 pub(crate) fn dispatch(
@@ -200,7 +202,7 @@ fn remove_relation(
         RelationKind::Supersedes => clear_edge(&mut array[ia], FIELD_SUPERSEDES, b)?,
     };
     if changed {
-        schema::stamp_root(doc, today)?;
+        restamp(doc, LAST_UPDATED, today)?;
     }
     Ok(changed)
 }
@@ -250,7 +252,7 @@ fn apply_relation(
     }
 
     if changed {
-        schema::stamp_root(doc, today)?;
+        restamp(doc, LAST_UPDATED, today)?;
     }
     Ok(changed)
 }
@@ -418,10 +420,7 @@ status = "resolved"
         assert_eq!(related(&d, "B-7f0e2d91"), vec!["B-a1b2c3d4".to_string()]);
         assert_eq!(status(&d, "B-a1b2c3d4"), "open");
         assert_eq!(
-            d.get(schema::FIELD_LAST_UPDATED)
-                .unwrap()
-                .as_datetime()
-                .unwrap(),
+            d.get(LAST_UPDATED).unwrap().as_datetime().unwrap(),
             &today()
         );
     }

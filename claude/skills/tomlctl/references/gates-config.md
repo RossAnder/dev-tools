@@ -170,13 +170,13 @@ as one reading the file on stdin.
 ## Working tree or HEAD
 
 A milestone never sets the rules of its own gate. When a task of a milestone holds
-`.claude/gates.toml` among its files or writes, `plan emit gate-list` and `plan task-check` for that
-milestone read the file as committed at `HEAD` and print `gates_config = "head"`. When `HEAD` has no
-such file or there is no commit yet, they read the working tree's file if git ignores it, as in a
-clone whose tracking mode is `local`, since an ignored file is never committed; otherwise the config
-is empty. Every other reader, and every other milestone, reads
-the working tree. New rules apply from the next milestone, after its commit has shown the user the
-diff.
+`.claude/gates.toml` among its `files`, or is granted it, as a path or a write, on a request in
+`plan.toml`, `plan emit gate-list` and `plan task-check` for that milestone read the file as committed
+at `HEAD`, and `plan emit gate-list` prints `gates_config = "head"`. When `HEAD` has no such file or
+there is no commit yet, they read the working tree's file if git ignores it, as in a clone whose
+tracking mode is `local`, since an ignored file is never committed; otherwise the config is empty.
+Every other reader, and every other milestone, reads the working tree. New rules apply from the next
+milestone, after its commit has shown the user the diff.
 
 ## The readers
 

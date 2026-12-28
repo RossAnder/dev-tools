@@ -1,11 +1,11 @@
 //! Field-name constants, the `kind` and `status` vocabularies, the per-status
 //! required-field clusters, and the validator for `.claude/backlog.toml`.
 //!
-//! Owns `backlog_path()`, `read_store()`, `mutate_store()` and `stamp_root()`;
-//! every other leaf resolves, reads, writes and stamps the store through them
-//! rather than rebuilding the path, the exists/verify/strict ladder or the
-//! conversion of an old store. Finding a row by id, and the words for one that
-//! is missing, are here too.
+//! Owns `backlog_path()`, `read_store()` and `mutate_store()`; every other leaf
+//! resolves, reads and writes the store through them rather than rebuilding the
+//! path, the exists/verify/strict ladder or the conversion of an old store. A
+//! leaf that changes the store stamps it with `io::restamp`. Finding a row by
+//! id, and the words for one that is missing, are here too.
 //!
 //! Two validators, because the invariants sit at two scopes. `validate`
 //! takes one item and checks its status cluster; `validate_ids_unique` takes
@@ -20,7 +20,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
@@ -45,10 +45,6 @@ pub(crate) const ARRAY_BACKLOG: &str = "backlog";
 /// Array of aged-out terminal captures, read by `check` so folding a row
 /// away never loses the "we already solved this" answer.
 pub(crate) const ARRAY_COMPACTED: &str = "compacted";
-
-/// Document-root stamp, rewritten by every mutating verb. Not a row
-/// field: it sits beside the two arrays rather than inside either.
-pub(crate) const FIELD_LAST_UPDATED: &str = "last_updated";
 
 pub(crate) const FIELD_ID: &str = "id";
 pub(crate) const FIELD_KIND: &str = "kind";
@@ -410,15 +406,6 @@ pub(crate) fn mutate_store(
     )?;
     warn_if_created(file, created);
     Ok(StoreWrite { created, converted })
-}
-
-/// Record `today` as the day the store last changed.
-pub(crate) fn stamp_root(doc: &mut TomlValue, today: toml::value::Datetime) -> Result<()> {
-    let root = doc
-        .as_table_mut()
-        .context("backlog.toml root is not a table")?;
-    root.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
-    Ok(())
 }
 
 /// The row carrying `id`, and whether it sits in the compacted array. A live
