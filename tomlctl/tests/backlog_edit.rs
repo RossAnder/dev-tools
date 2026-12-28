@@ -502,6 +502,98 @@ fn ndjson_rows_add_and_remove_tags_and_add_evidence() {
 }
 
 #[test]
+fn every_verb_stores_an_entry_without_its_outer_spaces_and_no_blank_one() {
+    let (_tmp, root) = sandbox();
+    let batch = |name: &str, row: serde_json::Value| {
+        let file = root.join(name);
+        fs::write(&file, format!("{row}\n")).unwrap();
+        file.to_str().unwrap().to_string()
+    };
+    let flags = ["--tag", " ci ", "--tag", " ", "--evidence", " a.rs:1 "];
+
+    let mut add = vec!["add", "--summary", "by flag"];
+    add.extend(flags);
+    let added = backlog(&root, &add)["id"].as_str().unwrap().to_string();
+
+    let seen = mint(&root, "seen by flag");
+    let mut args = vec!["seen", &seen];
+    args.extend(flags);
+    backlog(&root, &args);
+
+    let seen_row = mint(&root, "seen by row");
+    let src = batch(
+        "seen.ndjson",
+        json!({"id": seen_row, "tags": [" ci ", " "], "evidence": [" a.rs:1 ", ""]}),
+    );
+    backlog(&root, &["seen", "--ndjson", &src]);
+
+    let edited = mint(&root, "edited by flag");
+    backlog(
+        &root,
+        &[
+            "edit",
+            &edited,
+            "--add-tag",
+            " ci ",
+            "--add-tag",
+            " ",
+            "--add-evidence",
+            " a.rs:1 ",
+        ],
+    );
+
+    let edited_row = mint(&root, "edited by row");
+    let src = batch(
+        "edit.ndjson",
+        json!({"id": edited_row, "add_tags": [" ci ", " "], "add_evidence": [" a.rs:1 ", ""]}),
+    );
+    backlog(&root, &["edit", "--ndjson", &src]);
+
+    assert_eq!(strs(&row(&root, &added), "tags"), ["ci"]);
+    for id in [&seen, &seen_row, &edited, &edited_row] {
+        assert_eq!(strs(&row(&root, id), "tags"), ["keep", "ci"], "{id}");
+    }
+    for id in [&added, &seen, &seen_row, &edited, &edited_row] {
+        assert_eq!(strs(&row(&root, id), "evidence"), ["a.rs:1"], "{id}");
+    }
+}
+
+#[test]
+fn a_tag_stored_with_outer_spaces_keeps_them_until_it_is_removed() {
+    let (_tmp, root) = sandbox();
+    let store = "schema_version = 1\n\n[[backlog]]\nid = \"B-00000001\"\nsummary = \"spaced\"\n\
+                 status = \"open\"\ntags = [\" ci \", \"keep\"]\n";
+    for given in ["ci", " ci ", "ci "] {
+        fs::write(store_path(&root), store).unwrap();
+        backlog(&root, &["edit", "B-00000001", "--add-tag", "new"]);
+        assert_eq!(
+            strs(&row(&root, "B-00000001"), "tags"),
+            [" ci ", "keep", "new"]
+        );
+        backlog(&root, &["edit", "B-00000001", "--remove-tag", given]);
+        assert_eq!(
+            strs(&row(&root, "B-00000001"), "tags"),
+            ["keep", "new"],
+            "{given:?}"
+        );
+    }
+}
+
+#[test]
+fn adding_only_blank_entries_is_accepted_and_changes_nothing() {
+    let (_tmp, root) = sandbox();
+    let added = backlog(&root, &["add", "--summary", "no tags"]);
+    let untagged = added["id"].as_str().unwrap().to_string();
+    let tagged = mint(&root, "one tag");
+    let before = fs::read(store_path(&root)).unwrap();
+    for id in [&untagged, &tagged] {
+        let out = backlog(&root, &["edit", id, "--add-tag", " ", "--add-evidence", ""]);
+        assert_eq!(out["rows"], json!([{"id": id, "changed": false}]));
+        assert_eq!(fs::read(store_path(&root)).unwrap(), before);
+    }
+}
+
+#[test]
 fn an_ndjson_row_carrying_only_an_id_is_refused_by_line() {
     let (_tmp, root) = sandbox();
     let id = mint(&root, "iota discovery");

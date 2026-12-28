@@ -20,7 +20,7 @@ use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
 use super::add::{field_advisory, preview_doc, settle_kind};
-use super::fields::{self, Content, Given, content_fields};
+use super::fields::{self, Content, Given, content_fields, settled_entries};
 use super::ids;
 use super::schema::{
     self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_BASE_SHA, FIELD_EVIDENCE,
@@ -44,7 +44,9 @@ const ROW_ADD_EVIDENCE: &str = "add_evidence";
 /// batch spelling of `--add-tag`, `--remove-tag` and `--add-evidence`.
 const ADDITIVE_ROW_KEYS: &[&str] = &[ROW_ADD_TAGS, ROW_REMOVE_TAGS, ROW_ADD_EVIDENCE];
 
-/// Additions to and removals from one list field, removals applied last.
+/// Additions to and removals from one list field, removals applied last. A
+/// removal ignores outer spaces on either side, since a stored entry may
+/// still carry them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Amend {
     add: Vec<String>,
@@ -87,8 +89,11 @@ impl Edit {
                 },
             ),
         ] {
+            // Judged before the blank entries go: a call that gives only those
+            // is still an edit, one that changes nothing.
             if change != Amend::default() {
-                amend.insert(field, change);
+                let add = settled_entries(change.add);
+                amend.insert(field, Amend { add, ..change });
             }
         }
 
@@ -179,8 +184,13 @@ fn apply_to_row(row: &mut TomlValue, edit: &Edit) -> Result<()> {
     }
     for (name, amend) in &edit.amend {
         let held = string_array(table, name)?;
+        // Writing back an unamended list would drop the empty one a capture
+        // stores, and report a change.
+        if *amend == Amend::default() {
+            continue;
+        }
         let mut entries = distinct(held.into_iter().chain(amend.add.iter().cloned()));
-        entries.retain(|entry| !amend.remove.contains(entry));
+        entries.retain(|entry| !amend.remove.iter().any(|gone| gone.trim() == entry.trim()));
         set_string_array(table, name, entries);
     }
     if edit.content.get(FIELD_NEED).is_some()

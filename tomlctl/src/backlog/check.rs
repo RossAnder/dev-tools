@@ -22,6 +22,7 @@ use serde_json::{Map as JsonMap, Value as JsonValue, json};
 use toml::Value as TomlValue;
 
 use super::evidence;
+use super::fields::settled_entries;
 use super::ids::{fingerprint, fingerprints_of};
 use super::normalise::{
     SIMILARITY_READ, char_trigrams, evidence_components, jaccard, normalise, path_components,
@@ -130,13 +131,13 @@ impl Probe {
             fingerprint: fingerprint(area, summary),
             wording: normalise(summary),
             trigrams: char_trigrams(summary),
-            is_direction: kind == Some(KIND_DIRECTION),
+            is_direction: kind.map(str::trim) == Some(KIND_DIRECTION),
             area: path_components(area),
-            evidence: evidence
+            evidence: settled_entries(evidence.to_vec())
                 .iter()
                 .map(|cite| evidence_components(cite))
                 .collect(),
-            tags: tags.iter().cloned().collect(),
+            tags: settled_entries(tags.to_vec()).into_iter().collect(),
         }
     }
 
@@ -1155,6 +1156,41 @@ mod tests {
             probe.shares(Store::new(&doc).rows[0]),
             ["area", "evidence", "tags"]
         );
+    }
+
+    #[test]
+    fn outer_spaces_and_blank_entries_change_no_answer() {
+        let row = set(
+            set(
+                live_row("B-11111111", "tomlctl/src/io.rs", "an unrelated capture"),
+                FIELD_TAGS,
+                vec!["ci", ""],
+            ),
+            FIELD_EVIDENCE,
+            vec!["tomlctl/src/io.rs:88"],
+        );
+        let doc = store(vec![row], vec![]);
+        let shares = |probe: &Probe| probe.shares(Store::new(&doc).rows[0]);
+
+        let spaced = Probe::new(
+            "sidecar lock times out",
+            Some(&format!(" {KIND_DIRECTION} ")),
+            None,
+            &[" tomlctl/src/io.rs:12 ".to_owned()],
+            &[" ci ".to_owned()],
+        );
+        assert!(spaced.is_direction);
+        assert_eq!(shares(&spaced), ["evidence", "tags"]);
+
+        let blank = Probe::new(
+            "sidecar lock times out",
+            None,
+            None,
+            &["  ".to_owned()],
+            &[String::new()],
+        );
+        assert!(blank.evidence.is_empty());
+        assert!(shares(&blank).is_empty());
     }
 
     #[test]

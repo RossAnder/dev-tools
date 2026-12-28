@@ -159,8 +159,8 @@ impl<'a> TestGlobs<'a> {
         }
     }
 
-    /// Whether `f` is a cleanup removing something at a test path: its edit
-    /// target (`target_file`, else `file`) or any of its `instances`.
+    /// Whether `f` is a cleanup removing something, with a test path among the
+    /// paths its fix edits.
     fn is_test_removal(&mut self, stored: &Store, f: &Finding) -> Result<bool> {
         if f.kind != Kind::Cleanup || f.text("direction") != Some("remove") {
             return Ok(false);
@@ -177,6 +177,6 @@ impl<'a> TestGlobs<'a> {
             self.by_run.insert(f.run.clone(), globs);
         }
         let globs = &self.by_run[&f.run];
-        Ok(f.edited_paths().any(|path| globs.is_match(path)))
+        Ok(f.edited_paths().iter().any(|path| globs.is_match(path)))
     }
 }

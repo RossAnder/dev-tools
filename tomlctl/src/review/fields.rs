@@ -686,8 +686,8 @@ pub(crate) const FIELDS: &[FieldSpec] = &[
         .kinds(KindSet::CLEANUP)
         .items(50)
         .path(PathForm::Path),
-    // The files a fix edits or creates beyond its anchor; `review schedule`
-    // widens the minted row by them, and `edited_paths` never reads them.
+    // The files a fix edits or creates beyond its anchor, which `edited_paths`
+    // lists after the edit target and the `instances`.
     field(Finding, "fix_files", Ty::StrList, FIX_FILES)
         .kinds(DEFECT_OR_CLEANUP)
         .items(8)
@@ -1427,15 +1427,17 @@ pub(super) fn compile(key: &str, patterns: &[String]) -> Result<GlobSet> {
 }
 
 /// The paths a cleanup edits: its edit target (`target_file`, else `file`;
-/// an empty `target_file` counts as absent) and the path of each of its
-/// `instances`.
+/// an empty `target_file` counts as absent), the path of each of its
+/// `instances`, and its `fix_files`.
 pub(super) fn edited_paths<'a>(
     file: &'a str,
     target_file: Option<&'a str>,
     instances: impl IntoIterator<Item = &'a str>,
+    fix_files: impl IntoIterator<Item = &'a str>,
 ) -> impl Iterator<Item = &'a str> {
     std::iter::once(target_file.filter(|t| !t.is_empty()).unwrap_or(file))
         .chain(instances.into_iter().map(site_path))
+        .chain(fix_files)
 }
 
 /// Who verifies a finding. A critical defect at `deep` goes to a panel and
@@ -1469,8 +1471,12 @@ pub(crate) fn route(
             let Some(direction) = direction else {
                 return Route::Verifier;
             };
-            let edited = edited_paths(file, target_file, instances.iter().map(String::as_str))
-                .chain(fix_files.iter().map(String::as_str));
+            let edited = edited_paths(
+                file,
+                target_file,
+                instances.iter().map(String::as_str),
+                fix_files.iter().map(String::as_str),
+            );
             for path in edited {
                 let needs_verifier = if globs.tests.is_match(path) {
                     direction == Direction::Remove
@@ -2048,7 +2054,7 @@ mod tests {
     #[test]
     fn a_citation_and_an_instance_name_the_same_path() {
         for site in ["src/x.ts:44", "src/x.ts:44:7", "src/x.ts:1,5-9"] {
-            let instance = edited_paths("docs/a.md", None, [site]).nth(1);
+            let instance = edited_paths("docs/a.md", None, [site], []).nth(1);
             assert_eq!(instance, Some("src/x.ts"), "{site}");
             assert_eq!(citation_path(site), "src/x.ts", "{site}");
         }

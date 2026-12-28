@@ -604,6 +604,43 @@ fn fix_files_new_path_is_noted_new() {
 }
 
 #[test]
+fn a_test_removal_is_held_wherever_its_paths_name_the_test() {
+    let removal = |id: &str, file: &str, extra: &str| {
+        format!(
+            "{}{extra}\n",
+            cleanup(id, file, "remove", "let fast = \"--fast\";")
+        )
+    };
+    let repo = Repo::with_catalogue(&[
+        removal("F1", "src/a.rs", "fix_files = [\" tests/alpha.rs \"]"),
+        removal("F2", "src/b.rs", "instances = [\"tests/beta.rs:3\"]"),
+        removal("F3", "src/c.rs", "fix_files = [\"src/d.rs\"]"),
+        format!(
+            "{}fix_files = [\"tests/epsilon.rs\"]\n",
+            cleanup("F4", "src/e.rs", "change", "let fast = \"--fast\";")
+        ),
+    ]);
+    let out = repo.schedule(&["--all"]);
+    assert_eq!(
+        out["held"],
+        serde_json::json!([
+            {"finding": "F1", "reason": "test removal"},
+            {"finding": "F2", "reason": "test removal"},
+        ]),
+        "{out}"
+    );
+    scheduled_ref(&out, "F3");
+    scheduled_ref(&out, "F4");
+
+    let out = repo.schedule(&["F1"]);
+    let r#ref = scheduled_ref(&out, "F1");
+    assert_eq!(
+        strings(&row(&repo.tasks_doc(), &r#ref)["files"]),
+        ["src/a.rs", "tests/alpha.rs"]
+    );
+}
+
+#[test]
 fn a_medium_defect_or_a_third_file_runs_deep() {
     let repo = Repo::new(&[defect(Defect {
         id: "F1",

@@ -12,6 +12,7 @@ use toml::Value as TomlValue;
 
 use super::add::{Sighting, bump_row, field_advisory};
 use super::edit::{LIVE_ROWS_ONLY, know_wording};
+use super::fields::settled_entries;
 use super::schema::{
     self, ARRAY_BACKLOG, FIELD_AREA, FIELD_EVIDENCE, FIELD_ID, FIELD_SUMMARY, FIELD_TAGS,
 };
@@ -131,11 +132,6 @@ fn run(repeats: &[Repeat], integrity: &WriteIntegrityArgs) -> Result<()> {
     print_rows_compact(&out, Rows::Field("rows"))
 }
 
-fn said(mut values: Vec<String>) -> Vec<String> {
-    values.retain(|value| !value.trim().is_empty());
-    values
-}
-
 /// The flag form: one id and what its repeat adds.
 pub(crate) fn dispatch(
     id: Option<String>,
@@ -152,8 +148,8 @@ pub(crate) fn dispatch(
         &[Repeat {
             id,
             wording,
-            evidence: said(evidence),
-            tags: said(tags),
+            evidence: settled_entries(evidence),
+            tags: settled_entries(tags),
             line: None,
         }],
         &integrity,
@@ -175,7 +171,8 @@ fn parse_row(line: usize, row: &JsonMap<String, JsonValue>) -> Result<Repeat> {
     check_row_keys(line, row, &ROW_KEYS)?;
     let text = |key: &str| row_string(line, key, row.get(key));
     let list = |key: &str| {
-        row_strings(line, key, row.get(key)).map(|values| said(values.unwrap_or_default()))
+        row_strings(line, key, row.get(key))
+            .map(|values| settled_entries(values.unwrap_or_default()))
     };
     let id = text(FIELD_ID)?
         .filter(|id| !id.trim().is_empty())

@@ -55,19 +55,19 @@ use toml::Value as TomlValue;
 use crate::cli::{WriteIntegrityArgs, write_integrity_opts};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::active::{
-    active_flow_path, is_machine_local_worktree, mutate_active, normalise_entry_worktree,
-    normalised_worktree, registry_anchor,
+    active_flow_path, drop_slug_rows, is_machine_local_worktree, mutate_active,
+    normalise_entry_worktree, normalised_worktree, registry_anchor,
 };
 use crate::flow::schema::ActiveDoc;
 use crate::integrity::{
     crlf_mismatch_clause, refresh_sidecar, refuse_crlf_stamp, sha256_hex_of_file, sidecar_path,
 };
 use crate::io::{
-    guard_write_path, read_dir_sorted, read_toml, read_toml_with_source,
+    OnMissing, guard_write_path, is_not_found, mutate_doc, read_dir_sorted, read_toml,
     recheck_claude_containment, relativise, repo_or_cwd_root, with_exclusive_lock,
-    with_shared_lock, write_doc_unless_unchanged,
+    with_shared_lock,
 };
-use crate::layout::{CONTEXT_FILE, PLAN_FILE, TASKS_FILE, flow_dir, flows_dir};
+use crate::layout::{CONTEXT_FILE, PLAN_FILE, TASKS_FILE, flow_dir, flows_dir, require_migrated};
 use crate::output::{print_json_compact, print_json_line};
 
 /// Outcome of a sidecar-state probe. `Mismatch` carries the expected and
@@ -461,9 +461,8 @@ fn apply_sidecar_fixes(
 }
 
 /// Auto-prune `active-flow.toml` entries whose `slug` points at a
-/// non-existent flow dir. Runs the standard exclusive-lock + bootstrap +
-/// post-mutation containment-recheck pipeline. One fix entry per pruned
-/// slug.
+/// non-existent flow dir. A registry gone since the check is reported, not
+/// recreated. One fix entry per pruned slug.
 fn apply_active_prune(
     root: &Path,
     stale_slugs: &[String],
@@ -473,54 +472,34 @@ fn apply_active_prune(
     if stale_slugs.is_empty() {
         return Ok(());
     }
-    let registry = active_flow_path(root);
-    if !registry.exists() {
-        // Nothing to prune — registry was deleted between the check and
-        // the apply phase. Surface as a no-op ok-fix so callers don't
-        // re-trigger.
-        for slug in stale_slugs {
-            fixes.push(Fix {
-                name: "active-prune",
-                scope: slug.clone(),
-                action: "registry already absent".to_string(),
-                ok: true,
-            });
-        }
-        return Ok(());
-    }
-    let opts = write_integrity_opts(integrity_args);
-    let allow_outside = integrity_args.allow_outside;
-    let pruned: std::collections::HashSet<String> = stale_slugs.iter().cloned().collect();
-
-    with_exclusive_lock(&registry, || {
-        guard_write_path(&registry, allow_outside)?;
-        let (mut doc, on_disk) = read_toml_with_source(&registry)?;
-        let root_tbl = doc
-            .as_table_mut()
-            .context("active-flow.toml root is not a table")?;
-        if let Some(arr) = root_tbl.get_mut("active").and_then(|v| v.as_array_mut()) {
-            arr.retain(|entry| {
-                let slug = entry
-                    .as_table()
-                    .and_then(|t| t.get("slug"))
-                    .and_then(|v| v.as_str());
-                match slug {
-                    Some(s) => !pruned.contains(s),
-                    None => true,
+    let outcome = mutate_doc(
+        &active_flow_path(root),
+        integrity_args.allow_outside,
+        write_integrity_opts(integrity_args),
+        OnMissing::Error,
+        |doc| {
+            if let Some(rows) = doc.get_mut("active").and_then(TomlValue::as_array_mut) {
+                for slug in stale_slugs {
+                    drop_slug_rows(rows, slug);
                 }
-            });
-        }
-        if !allow_outside {
-            recheck_claude_containment(&registry)?;
-        }
-        write_doc_unless_unchanged(&registry, &doc, opts, Some(&on_disk))?;
-        Ok(())
-    })?;
+            }
+            Ok(())
+        },
+    );
+    let absent = match outcome {
+        Ok(_) => false,
+        Err(e) if is_not_found(&e) => true,
+        Err(e) => return Err(e),
+    };
     for slug in stale_slugs {
         fixes.push(Fix {
             name: "active-prune",
             scope: slug.clone(),
-            action: format!("pruned active-flow registry entry `{slug}`"),
+            action: if absent {
+                "registry already absent".to_string()
+            } else {
+                format!("pruned active-flow registry entry `{slug}`")
+            },
             ok: true,
         });
     }
@@ -679,6 +658,11 @@ pub(crate) fn dispatch(
         ));
     }
     let root = repo_or_cwd_root()?;
+    if fix {
+        // The sidecar refresh reads no store, so nothing below would refuse
+        // before it wrote.
+        require_migrated(&root)?;
+    }
     let flows_dir = flows_dir(&root);
 
     // 1. Discover the slug list under inspection.
@@ -813,6 +797,26 @@ mod tests {
             assert_eq!(checks.len(), 1);
             assert!(!checks[0].ok, "detail: {:?}", checks[0].detail);
             assert_eq!(stale, vec![(store, "feature-x".to_string())]);
+        });
+    }
+
+    #[test]
+    fn a_prune_whose_registry_is_gone_reports_it_and_creates_none() {
+        crate::test_support::with_root(|root| {
+            let integrity = WriteIntegrityArgs {
+                allow_outside: false,
+                no_write_integrity: false,
+                verify_integrity: false,
+                strict_integrity: false,
+                no_create: false,
+            };
+            let mut fixes = Vec::new();
+            apply_active_prune(root, &["gone".to_string()], &integrity, &mut fixes).unwrap();
+
+            assert_eq!(fixes.len(), 1);
+            assert!(fixes[0].ok);
+            assert_eq!(fixes[0].action, "registry already absent");
+            assert!(!active_flow_path(root).exists());
         });
     }
 

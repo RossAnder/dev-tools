@@ -2,8 +2,9 @@
 //! refused at every store access, one with no flow data is stamped at its
 //! first store, and config reads never refuse.
 
+use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::common::{cli, tasks_context, unstamped_sandbox};
 use tomlctl::layout::{LAYOUT_STAMP, LAYOUT_STAMP_CONTENT, REVIEW_SCOPE_DIR, REVIEW_STORE_FILE};
@@ -43,14 +44,16 @@ fn unmigrated() -> (tempfile::TempDir, std::path::PathBuf) {
     (dir, root)
 }
 
-fn refused(root: &Path, args: &[&str]) {
+/// Asserts the refusal and hands back its message.
+fn refused(root: &Path, args: &[&str]) -> String {
     let out = cli(root).args(args).output().unwrap();
-    let stderr = String::from_utf8_lossy(&out.stderr);
+    let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     assert!(!out.status.success(), "tomlctl {args:?} was not refused");
     assert!(
         stderr.contains("cargo xtask migrate"),
         "tomlctl {args:?} failed without naming the migration: {stderr}"
     );
+    stderr
 }
 
 fn succeeds(root: &Path, args: &[&str]) -> String {
@@ -79,6 +82,105 @@ fn an_unmigrated_repo_is_refused_at_every_store_verb() {
         &["backlog", "add", "--summary", "a thing", "--kind", "bug"],
     );
     assert!(!root.join(LAYOUT_STAMP).exists());
+}
+
+/// Every path under `root` but git's own, a file with its bytes and a folder
+/// with none.
+fn contents(root: &Path) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
+    let mut found = BTreeMap::new();
+    let mut pending = vec![root.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path == root.join(".git") {
+                continue;
+            }
+            if path.is_dir() {
+                found.insert(path.clone(), None);
+                pending.push(path);
+            } else {
+                let bytes = fs::read(&path).unwrap();
+                found.insert(path, Some(bytes));
+            }
+        }
+    }
+    found
+}
+
+fn refused_untouched(root: &Path, args: &[&str]) -> String {
+    let before = contents(root);
+    let message = refused(root, args);
+    assert_eq!(contents(root), before, "tomlctl {args:?} changed the tree");
+    message
+}
+
+#[test]
+fn an_unmigrated_repo_is_left_untouched_by_the_registry_verbs() {
+    let (_dir, root) = unmigrated();
+    let registry = root.join(".claude/active-flow.toml");
+    for registered in [true, false] {
+        if !registered {
+            fs::remove_file(&registry).unwrap();
+        }
+        for verb in ["add", "remove", "touch"] {
+            let live = refused_untouched(&root, &["flow", "active", verb, "--slug", SLUG]);
+            let dry = refused_untouched(
+                &root,
+                &["flow", "active", verb, "--slug", SLUG, "--dry-run"],
+            );
+            assert_eq!(dry, live, "`{verb} --dry-run` is refused in other words");
+        }
+    }
+}
+
+#[test]
+fn an_unmigrated_repo_is_left_untouched_by_plan_open() {
+    let (_dir, root) = unmigrated();
+    refused_untouched(&root, &["plan", "open", "--slug", "other"]);
+    refused_untouched(&root, &["plan", "open", "--slug", SLUG]);
+}
+
+/// The fixture's stores have no sidecars and the registry a row whose flow is
+/// gone, so a doctor that went ahead would have both to repair.
+#[test]
+fn an_unmigrated_repo_is_left_untouched_by_doctor_fix() {
+    let (_dir, root) = unmigrated();
+    put(
+        &root,
+        ".claude/active-flow.toml",
+        "schema_version = 1\n\n[[active]]\nslug = \"gone\"\nlast_used = \"2026-05-08T14:32:00Z\"\n",
+    );
+    refused_untouched(&root, &["flow", "doctor", "--fix"]);
+    refused_untouched(&root, &["flow", "doctor", "--fix", "--dry-run"]);
+}
+
+#[test]
+fn a_repo_with_no_flow_data_is_stamped_by_plan_open_and_active_add() {
+    for args in [
+        ["plan", "open", "--slug", SLUG].as_slice(),
+        &["flow", "active", "add", "--slug", SLUG],
+    ] {
+        let (_dir, root) = unstamped_sandbox();
+        succeeds(&root, args);
+        assert_eq!(
+            fs::read_to_string(root.join(LAYOUT_STAMP)).unwrap(),
+            LAYOUT_STAMP_CONTENT
+        );
+        assert!(root.join(".claude/active-flow.toml").is_file());
+    }
+}
+
+#[test]
+fn a_repo_with_no_flow_data_previews_the_registry_verbs_and_stays_unstamped() {
+    let (_dir, root) = unstamped_sandbox();
+    let before = contents(&root);
+    for verb in ["add", "remove", "touch"] {
+        succeeds(
+            &root,
+            &["flow", "active", verb, "--slug", SLUG, "--dry-run"],
+        );
+        assert_eq!(contents(&root), before, "`{verb} --dry-run` wrote");
+    }
 }
 
 #[test]

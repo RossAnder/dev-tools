@@ -221,6 +221,17 @@ pub(crate) fn refusal_for(name: &str, also: &[&str]) -> Option<String> {
     })
 }
 
+/// The entries a list field stores: outer spaces off, so `alpha, beta` stores
+/// `beta`, and blank ones dropped.
+pub(super) fn settled_entries(entries: Vec<String>) -> Vec<String> {
+    entries
+        .iter()
+        .map(|entry| entry.trim())
+        .filter(|entry| !entry.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
 /// What one call gives a content field.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Given {
@@ -246,23 +257,14 @@ impl Given {
         }
     }
 
-    /// Blank text and an empty list say nothing, so they clear. List entries
-    /// lose their outer spaces, so `alpha, beta` stores `beta`.
+    /// Blank text and a list with no entry left say nothing, so they clear.
     pub(super) fn settled(self) -> Self {
         match self {
             Self::Text(text) if text.trim().is_empty() => Self::Cleared,
-            Self::List(entries) => {
-                let entries: Vec<String> = entries
-                    .iter()
-                    .map(|entry| entry.trim())
-                    .filter(|entry| !entry.is_empty())
-                    .map(str::to_string)
-                    .collect();
-                match entries.is_empty() {
-                    true => Self::Cleared,
-                    false => Self::List(entries),
-                }
-            }
+            Self::List(entries) => match settled_entries(entries) {
+                entries if entries.is_empty() => Self::Cleared,
+                entries => Self::List(entries),
+            },
             other => other,
         }
     }

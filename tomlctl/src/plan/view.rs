@@ -30,7 +30,7 @@ use crate::review::implementer_findings;
 use crate::tasks::finding::{ERROR, WARNING};
 use crate::tasks::schema::{
     Accept, FileKind, MilestoneSpec, RUN_BY_COVERED, RUN_BY_LOOK, Status, Store, TaskRow, TaskSpec,
-    normal_path, unknown_task,
+    unknown_task,
 };
 use crate::tasks::surfaces::BY_USER;
 use crate::tasks::{load_store, resolve_store_path};
@@ -717,11 +717,10 @@ fn decision_reach<'a>(decision: &Decision, row: &TaskRow, tasks: &'a Store) -> R
     reach
 }
 
-/// A path naming a directory reaches every file under it, since `plan check`
-/// accepts any path under the repo root. A task-id bind on another task reaches
-/// the row in full through a shared file only when that task is the file's latest
-/// earlier holder, so a fix row minted after binding inherits its last writer's
-/// decisions; through any other shared file it is named in one line.
+/// A bind on another task reaches the row in full only through a path that task
+/// was the last to hold before the row, so a fix row minted after binding
+/// inherits its last writer's decisions. Where one of them holds a folder, the
+/// shared path is the narrower entry: work beside it takes nothing over.
 fn bind_names<'a>(entry: &str, row: &TaskRow, tasks: &'a Store) -> Reach<'a> {
     match Bind::parse(entry) {
         None => Reach::None,
@@ -732,28 +731,20 @@ fn bind_names<'a>(entry: &str, row: &TaskRow, tasks: &'a Store) -> Reach<'a> {
             };
             let mut reach = Reach::None;
             for file in &bound.files {
-                if !row
-                    .files
-                    .iter()
-                    .any(|own| normal_path(own) == normal_path(file))
-                {
-                    continue;
-                }
-                if latest_earlier_holder(tasks, row, file) == Some(id) {
-                    return Reach::Full;
-                }
-                if matches!(reach, Reach::None) {
-                    reach = Reach::Through { task: id, file };
+                for own in row.files.iter().filter(|own| claims::overlaps(file, own)) {
+                    let shared = if claims::owns(file, own) { own } else { file };
+                    if latest_earlier_holder(tasks, row, shared) == Some(id) {
+                        return Reach::Full;
+                    }
+                    if matches!(reach, Reach::None) {
+                        reach = Reach::Through { task: id, file };
+                    }
                 }
             }
             reach
         }
         Some(Bind::Path(bound)) => {
-            if row
-                .files
-                .iter()
-                .any(|file| claims::owns(&bound, file) || claims::owns(file, &bound))
-            {
+            if row.files.iter().any(|file| claims::overlaps(&bound, file)) {
                 Reach::Full
             } else {
                 Reach::None
@@ -762,9 +753,9 @@ fn bind_names<'a>(entry: &str, row: &TaskRow, tasks: &'a Store) -> Reach<'a> {
     }
 }
 
-/// The last row before `row` holding `file`, by milestone order and then id; a
-/// row whose milestone has no `[[milestones]]` entry sorts after every milestone.
-fn latest_earlier_holder(tasks: &Store, row: &TaskRow, file: &str) -> Option<u32> {
+/// The last row before `row` holding the whole of `path`, by milestone order and
+/// then id; a row whose milestone has no `[[milestones]]` entry sorts last.
+fn latest_earlier_holder(tasks: &Store, row: &TaskRow, path: &str) -> Option<u32> {
     let position = |r: &TaskRow| {
         let milestone = tasks
             .milestones
@@ -773,13 +764,12 @@ fn latest_earlier_holder(tasks: &Store, row: &TaskRow, file: &str) -> Option<u32
             .unwrap_or(usize::MAX);
         (milestone, r.id)
     };
-    let wanted = normal_path(file);
     let before = position(row);
     tasks
         .items
         .iter()
         .filter(|other| other.id != row.id && position(other) < before)
-        .filter(|other| other.files.iter().any(|f| normal_path(f) == wanted))
+        .filter(|other| other.files.iter().any(|f| claims::owns(f, path)))
         .max_by_key(|other| position(other))
         .map(|other| other.id)
 }

@@ -437,6 +437,44 @@ fn remove_of_an_absent_slug_leaves_registry_and_sidecar_untouched() {
     assert_sidecar_matches(&registry);
 }
 
+/// A registry can hold two rows of one flow after a merge. `plan open` stands
+/// for every caller that deregisters a flow, `plan close` included.
+#[test]
+fn every_row_of_a_flow_goes_whichever_verb_drops_it() {
+    for args in [
+        ["flow", "active", "remove", "--slug", "x"].as_slice(),
+        &["plan", "open", "--slug", "x"],
+        &["flow", "doctor", "--fix"],
+    ] {
+        let (dir, registry) = fresh_root();
+        fs::create_dir_all(dir.path().join(".claude/flows/y")).unwrap();
+        let rows: String = ["x", "y", "x"]
+            .iter()
+            .map(|slug| {
+                format!("\n[[active]]\nslug = \"{slug}\"\nlast_used = \"2026-05-08T14:32:00Z\"\n")
+            })
+            .collect();
+        fs::write(&registry, format!("schema_version = 1\n{rows}")).unwrap();
+
+        let out = common::cli(dir.path()).args(args).output().unwrap();
+
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let left = json_stdout(&run_active(&dir, &["list"]).success());
+        let slugs: Vec<&str> = left["active"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["slug"].as_str().unwrap())
+            .collect();
+        assert_eq!(slugs, ["y"], "tomlctl {args:?}: {stdout}{stderr}");
+        if args.contains(&"remove") {
+            let envelope: serde_json::Value = serde_json::from_str(stdout.trim()).unwrap();
+            assert_eq!(envelope["removed"], serde_json::json!(true));
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // touch
 // ---------------------------------------------------------------------------

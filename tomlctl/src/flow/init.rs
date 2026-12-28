@@ -16,7 +16,7 @@ use toml::Value as TomlValue;
 use crate::cli::{WriteIntegrityArgs, write_integrity_opts};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::active::{
-    active_flow_path, build_entry as build_active_entry, find_slug_index, mutate_active,
+    active_flow_path, build_entry as build_active_entry, drop_slug_rows, mutate_active,
     stored_worktree, upsert_entry,
 };
 use crate::flow::schema::STATUS_DRAFT;
@@ -26,7 +26,7 @@ use crate::io::{
     repo_or_cwd_root, resolve_plan_arg, sidecar_covers_file, with_exclusive_lock,
     write_toml_with_sidecar,
 };
-use crate::layout::{CONTEXT_FILE, TASKS_FILE, flow_dir};
+use crate::layout::{CONTEXT_FILE, TASKS_FILE, check_store_path, flow_dir};
 use crate::time::{now_rfc3339, today_toml_date};
 
 /// Slug-shape regex: lowercase alphanumeric (digit allowed at start), with
@@ -114,6 +114,7 @@ fn bootstrap_seeded_store(
     let write_sidecar = !integrity_args.no_write_integrity;
     let opts = write_integrity_opts(integrity_args);
 
+    check_store_path(file)?;
     with_exclusive_lock(file, || {
         guard_write_path(file, allow_outside)?;
         if !allow_outside {
@@ -148,10 +149,8 @@ pub(crate) fn bootstrap_plan_store(
 pub(crate) fn deregister(slug: &str, integrity_args: &WriteIntegrityArgs) -> Result<()> {
     let file = active_flow_path(&repo_or_cwd_root()?);
     mutate_active(&file, integrity_args, |doc| {
-        if let Some(arr) = doc.get_mut("active").and_then(TomlValue::as_array_mut)
-            && let Some(idx) = find_slug_index(arr, slug)
-        {
-            arr.remove(idx);
+        if let Some(rows) = doc.get_mut("active").and_then(TomlValue::as_array_mut) {
+            drop_slug_rows(rows, slug);
         }
         Ok(())
     })
@@ -175,8 +174,9 @@ pub(crate) fn init_flow(
 ) -> Result<InitOutcome> {
     validate_slug(&slug)?;
     let root = repo_or_cwd_root()?;
-    let plan_path = recorded_plan_path(&root, &plan)?;
     let context_path = flow_file(&root, &slug, CONTEXT_FILE);
+    check_store_path(&context_path)?;
+    let plan_path = recorded_plan_path(&root, &plan)?;
     let tasks_path = flow_file(&root, &slug, TASKS_FILE);
     let mut created: Vec<String> = Vec::new();
 

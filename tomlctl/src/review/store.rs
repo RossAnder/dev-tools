@@ -34,7 +34,7 @@ use super::invalid;
 use crate::cli::{
     ReadIntegrityArgs, WriteIntegrityArgs, read_integrity_opts, write_integrity_opts,
 };
-use crate::convert::{decode_json_text, put_text, str_field, toml_to_json};
+use crate::convert::{decode_json_text, distinct, put_text, str_field, toml_to_json};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{
     OnMissing, guard_write_path, mutate_doc, read_doc, relativise_under, repo_or_cwd_root,
@@ -352,14 +352,17 @@ impl Finding {
         }
     }
 
-    /// The paths a fix of this finding edits: its edit target (`target_file`,
-    /// else `file`) and its `instances`.
-    pub(crate) fn edited_paths(&self) -> impl Iterator<Item = &str> {
-        fields::edited_paths(
+    /// The paths a fix of this finding edits, trimmed and each once: its edit
+    /// target (`target_file`, else `file`) first, then its `instances` and its
+    /// `fix_files`.
+    pub(crate) fn edited_paths(&self) -> Vec<&str> {
+        let paths = fields::edited_paths(
             &self.file,
-            Some(self.text("target_file").unwrap_or_default()),
+            self.text("target_file").map(str::trim),
             self.list("instances"),
-        )
+            self.list("fix_files"),
+        );
+        distinct(paths.map(str::trim).filter(|path| !path.is_empty()))
     }
 
     /// Whether the checker alone can settle a reproduce check of this finding:

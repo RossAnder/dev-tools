@@ -1319,6 +1319,65 @@ fn bind_latest_holder_keeps_a_fix_rows_decisions() {
     assert!(!fix.contains(THROUGH_HEADING), "{fix}");
 }
 
+/// The view of the last of `holders`, rows 3 onwards of milestone B, with a
+/// decision `D<id>` bound to each row before it.
+fn folder_view(holders: &[&[&str]]) -> String {
+    let mut tasks = TASKS.to_string();
+    let mut plan = PLAN.to_string();
+    let last = holders.len() as u32 + 2;
+    for (id, files) in (3..).zip(holders) {
+        tasks.push_str(&row(id, "B", files));
+        if id < last {
+            plan.push_str(&format!(
+                "\n[[decision]]\nid = \"D{id}\"\ndecision = \"Row {id}'s decision.\"\n\
+                 provenance = \"agent-assumed\"\ndoor = \"two-way\"\nbinds = [\"{id}\"]\n"
+            ));
+        }
+    }
+    Flow::seeded(Some(&tasks), &plan, Some(BRIEF.as_bytes())).view(&[
+        "--for",
+        "worker",
+        "--task",
+        &last.to_string(),
+    ])
+}
+
+#[test]
+fn bind_latest_holder_reaches_through_a_folder_in_both_directions() {
+    for (earlier, later) in [("lib/", "lib/x.rs"), ("lib/x.rs", "lib"), ("lib", "lib/")] {
+        let worker = folder_view(&[&[earlier], &[later]]);
+        assert!(worker.contains("### D3:"), "{earlier} {later}:\n{worker}");
+        assert!(!worker.contains(THROUGH_HEADING), "{worker}");
+    }
+    let apart = folder_view(&[&["lib"], &["library/x.rs"]]);
+    assert!(!apart.contains("D3"), "{apart}");
+}
+
+#[test]
+fn bind_latest_holder_counts_a_folders_holder_in_its_place() {
+    for (first, second, listed) in [
+        ("lib/x.rs", "lib/", "- D3, through task 3 and `lib/x.rs`\n"),
+        ("lib/", "lib/x.rs", "- D3, through task 3 and `lib/`\n"),
+    ] {
+        let worker = folder_view(&[&[first], &[second], &["lib/x.rs"]]);
+        assert!(worker.contains("### D4:"), "{worker}");
+        assert!(!worker.contains("### D3:"), "{worker}");
+        assert!(worker.contains(listed), "{worker}");
+    }
+}
+
+#[test]
+fn bind_latest_holder_keeps_a_path_no_later_row_held_whole() {
+    let file = folder_view(&[&["lib"], &["lib/y.rs"], &["lib/x.rs"]]);
+    assert!(file.contains("### D3:"), "{file}");
+    assert!(!file.contains("D4"), "{file}");
+
+    let folder = folder_view(&[&["lib/x.rs"], &["lib/y.rs"], &["lib"]]);
+    for present in ["### D3:", "### D4:"] {
+        assert!(folder.contains(present), "{present}:\n{folder}");
+    }
+}
+
 #[test]
 fn bind_latest_holder_leaves_the_human_view_whole() {
     let flow = holders_flow();

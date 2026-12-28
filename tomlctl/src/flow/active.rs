@@ -19,12 +19,9 @@
 //! values stay readable. One from another machine matches nothing, and a value
 //! under the anchor is rewritten by `touch` or `flow doctor --fix`.
 //!
-//! Upserts go through `io::with_exclusive_lock` + `read_toml_with_source` +
-//! `write_doc_unless_unchanged` so the lock-held read+write window matches
-//! `io::mutate_doc`'s TOCTOU contract — every mutation observes the
-//! post-lock filesystem state. Bootstrap (file missing) materialises an
-//! empty `schema_version = 1` doc inside the lock so the first `add`
-//! after a fresh clone Just Works.
+//! Every write goes through `io::mutate_doc`. A missing registry is seeded
+//! with an empty `schema_version = 1` doc, so the first `add` after a fresh
+//! clone Just Works.
 //!
 //! Legacy-pointer detection: if ONLY `.claude/active-flow` (no `.toml`
 //! suffix) exists at list time, emit a one-shot stderr warning naming the
@@ -49,13 +46,10 @@ use crate::cli::{
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::schema::{ActiveDoc, ActiveEntry as SchemaEntry};
 use crate::git_stdin::git_quiet;
-use crate::integrity::{IntegrityOpts, maybe_verify_integrity};
+use crate::integrity::IntegrityOpts;
 use crate::io::advise;
-use crate::io::{
-    absolute_anywhere, guard_write_path, read_doc_owned, read_toml_with_source,
-    recheck_claude_containment, repo_or_cwd_root, with_exclusive_lock, write_doc_unless_unchanged,
-};
-use crate::layout::REGISTRY_STORE;
+use crate::io::{OnMissing, absolute_anywhere, mutate_doc, read_doc_owned, repo_or_cwd_root};
+use crate::layout::{REGISTRY_STORE, check_store_path};
 use crate::output::{print_json_compact, print_json_line};
 use crate::time::now_rfc3339;
 
@@ -324,17 +318,23 @@ fn validate_slug(slug: &str) -> Result<()> {
     Ok(())
 }
 
-/// Find the index of an entry whose `slug` field equals `slug`. Returns
-/// `None` if no entry matches or the entries are not tables. `pub(crate)`
-/// so `flow::init` shares the same lookup helper.
+/// Whether a registry row belongs to the flow `slug`. A row that is no table,
+/// or has no text `slug`, belongs to none.
+fn is_row_of(entry: &TomlValue, slug: &str) -> bool {
+    entry.get("slug").and_then(TomlValue::as_str) == Some(slug)
+}
+
+/// Find the index of the first entry whose `slug` field equals `slug`.
 pub(crate) fn find_slug_index(arr: &[TomlValue], slug: &str) -> Option<usize> {
-    arr.iter().position(|entry| {
-        entry
-            .as_table()
-            .and_then(|t| t.get("slug"))
-            .and_then(|v| v.as_str())
-            == Some(slug)
-    })
+    arr.iter().position(|entry| is_row_of(entry, slug))
+}
+
+/// Drops every registry row of the flow `slug`, since a merge or a hand edit
+/// can leave more than one. `true` when any went.
+pub(crate) fn drop_slug_rows(rows: &mut Vec<TomlValue>, slug: &str) -> bool {
+    let before = rows.len();
+    rows.retain(|entry| !is_row_of(entry, slug));
+    rows.len() < before
 }
 
 /// Build a fresh `[[active]]` entry for an `add` op. `last_used` is the
@@ -376,43 +376,20 @@ pub(crate) fn build_entry(
     TomlValue::Table(entry)
 }
 
-/// Run an upsert / remove / touch closure under the standard exclusive
-/// lock + bootstrap + post-mutation containment-recheck pipeline. The
-/// closure mutates the `[[active]]` array; the wrapper handles file
-/// bootstrap, schema-version defaulting, and persistence.
-///
-/// Bootstrap-on-missing: when the target file doesn't exist on disk, we
-/// proceed with an empty in-memory doc rather than failing — the closure
-/// adds/removes entries against the empty array and the post-lock
-/// `write_doc_unless_unchanged` materialises the file + sidecar atomically.
-/// On an existing file that write is skipped when the mutation changed no
-/// bytes, as `io::mutate_doc`'s is.
-/// `guard_write_path` runs unconditionally (even on bootstrap) so the
-/// `.claude/` containment rule is enforced before the first byte hits disk.
+/// `io::mutate_doc` over the registry at `file`. A missing registry is created
+/// even when `f` changes nothing.
 pub(crate) fn mutate_active<F>(file: &Path, integrity_args: &WriteIntegrityArgs, f: F) -> Result<()>
 where
     F: FnOnce(&mut TomlValue) -> Result<()>,
 {
-    let opts = write_integrity_opts(integrity_args);
-    let allow_outside = integrity_args.allow_outside;
-    with_exclusive_lock(file, || {
-        // In-lock containment guard so a leaf-symlink swap between
-        // path-resolution and persist is still caught.
-        guard_write_path(file, allow_outside)?;
-        let (mut doc, on_disk) = if file.exists() {
-            maybe_verify_integrity(file, opts)?;
-            let (doc, source) = read_toml_with_source(file)?;
-            (doc, Some(source))
-        } else {
-            (empty_doc(), None)
-        };
-        f(&mut doc)?;
-        if !allow_outside {
-            recheck_claude_containment(file)?;
-        }
-        write_doc_unless_unchanged(file, &doc, opts, on_disk.as_deref())?;
-        Ok(())
-    })
+    mutate_doc(
+        file,
+        integrity_args.allow_outside,
+        write_integrity_opts(integrity_args),
+        OnMissing::Create(empty_doc()),
+        f,
+    )?;
+    Ok(())
 }
 
 /// Replaces `slug`'s `[[active]]` row with `entry`, or appends it, in the
@@ -518,6 +495,7 @@ fn add(
     let stored = worktree.as_deref().map(|w| stored_worktree(&root, w));
     let new_entry = build_entry(&slug, &now, branch.as_deref(), stored.as_deref(), &scope);
     if dry_run {
+        check_store_path(&active_flow_path(&root))?;
         let envelope = json!({
             "ok": true,
             "dry_run": true,
@@ -543,17 +521,15 @@ fn remove(slug: String, dry_run: bool, integrity: WriteIntegrityArgs) -> Result<
     validate_slug(&slug)?;
     let file = active_flow_path(&repo_or_cwd_root()?);
     if dry_run {
-        // Compute the would-be-removed entry by reading the doc without
-        // touching disk. Use an empty default when the file is missing,
-        // matching `list` semantics — the dry-run never errors on a
-        // not-yet-bootstrapped registry; it just reports `removed_entry: null`.
+        check_store_path(&file)?;
+        // A missing registry previews as an empty one, as the live path seeds it.
         let read_opts = IntegrityOpts {
             write_sidecar: false,
             verify_on_read: integrity.verify_integrity,
         };
         let doc = read_doc_or_default(&file, read_opts)?;
-        // Route the dry-run lookup through the shared `find_slug_index`
-        // helper so the live and dry-run paths consult the same slug-key code.
+        // The envelope names one entry, the first, where the live path may drop
+        // several.
         let removed_entry = doc
             .get("active")
             .and_then(|v| v.as_array())
@@ -574,11 +550,7 @@ fn remove(slug: String, dry_run: bool, integrity: WriteIntegrityArgs) -> Result<
     }
     let mut found = false;
     mutate_active(&file, &integrity, |doc| {
-        let arr = active_array_mut(doc)?;
-        if let Some(idx) = find_slug_index(arr, &slug) {
-            arr.remove(idx);
-            found = true;
-        }
+        found = drop_slug_rows(active_array_mut(doc)?, &slug);
         Ok(())
     })?;
     print_json_compact(&json!({
@@ -596,6 +568,7 @@ fn touch(slug: String, dry_run: bool, integrity: WriteIntegrityArgs) -> Result<(
     let anchor = registry_anchor(&root);
     let now = now_rfc3339();
     if dry_run {
+        check_store_path(&file)?;
         let read_opts = IntegrityOpts {
             write_sidecar: false,
             verify_on_read: integrity.verify_integrity,

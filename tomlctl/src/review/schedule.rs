@@ -32,6 +32,7 @@ use super::store::{self, Finding, Row, Store, Target};
 use crate::cli::{
     ItemIds, ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs, ids_help, ids_optional_under,
 };
+use crate::convert::distinct;
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_compact;
 use crate::plan::claims::{FlowPaths, owns_folded};
@@ -162,7 +163,7 @@ impl ScopedRule {
 
 /// Appends, after the constraints already built, each rule whose glob
 /// matches one of `files`, once.
-fn append_scoped(rules: &[ScopedRule], files: &[String], constraints: &mut Vec<String>) {
+fn append_scoped(rules: &[ScopedRule], files: &[&str], constraints: &mut Vec<String>) {
     for scoped in rules {
         let matches = files.iter().any(|path| {
             scoped
@@ -196,9 +197,9 @@ pub(crate) struct Request<'a> {
 }
 
 /// One task's worth of findings, as indexes into the review store's findings.
-struct Group {
+struct Group<'a> {
     findings: Vec<usize>,
-    files: Vec<String>,
+    files: Vec<&'a str>,
 }
 
 /// A finding placed on a task: minted by this call, or found already linked.
@@ -557,26 +558,13 @@ fn settle_refusal(f: &Finding, block: BlockedOn, settle_milestone: bool) -> Opti
     }
 }
 
-/// The paths a finding's fix edits: its edit target, its `instances` and its
-/// `fix_files`.
-fn edited(f: &Finding) -> Vec<String> {
-    let mut paths: Vec<String> = Vec::new();
-    for path in f.edited_paths().chain(f.list("fix_files")) {
-        let path = path.trim();
-        if !path.is_empty() && !paths.iter().any(|p| p == path) {
-            paths.push(path.to_string());
-        }
-    }
-    paths
-}
-
 /// Chosen findings joined into groups wherever their edited paths overlap,
 /// transitively, each group ordered by its first finding's place in `chosen`,
 /// and a group of more than `cap` findings then split by [`split`].
-fn fold(stored: &Store, chosen: &[usize], cap: usize) -> Vec<Group> {
+fn fold<'a>(stored: &'a Store, chosen: &[usize], cap: usize) -> Vec<Group<'a>> {
     let mut groups: Vec<Group> = Vec::new();
     for &index in chosen {
-        let files = edited(&stored.findings[index]);
+        let files = stored.findings[index].edited_paths();
         let touching: Vec<usize> = groups
             .iter()
             .enumerate()
@@ -613,8 +601,8 @@ fn fold(stored: &Store, chosen: &[usize], cap: usize) -> Vec<Group> {
         .collect()
 }
 
-impl Group {
-    fn take(&mut self, finding: usize, files: Vec<String>) {
+impl<'a> Group<'a> {
+    fn take(&mut self, finding: usize, files: Vec<&'a str>) {
         self.findings.push(finding);
         for path in files {
             if !self.files.contains(&path) {
@@ -629,12 +617,12 @@ impl Group {
 /// are taken by edit target, targets in the order the group first names
 /// them, so one file's findings share a piece where they fit. Pieces can
 /// still share a file, and [`Compose::chain`] orders those that do.
-fn split(stored: &Store, group: Group, cap: usize) -> Vec<Group> {
+fn split<'a>(stored: &'a Store, group: Group<'a>, cap: usize) -> Vec<Group<'a>> {
     if cap == 0 || group.findings.len() <= cap {
         return vec![group];
     }
-    let target = |index: usize| edited(&stored.findings[index]).into_iter().next();
-    let mut targets: Vec<Option<String>> = Vec::new();
+    let target = |index: usize| stored.findings[index].edited_paths().first().copied();
+    let mut targets: Vec<Option<&str>> = Vec::new();
     for &index in &group.findings {
         let target = target(index);
         if !targets.contains(&target) {
@@ -651,7 +639,7 @@ fn split(stored: &Store, group: Group, cap: usize) -> Vec<Group> {
                 files: Vec::new(),
             };
             for &index in chunk {
-                piece.take(index, edited(&stored.findings[index]));
+                piece.take(index, stored.findings[index].edited_paths());
             }
             piece
         })
@@ -711,11 +699,12 @@ fn interactions(
         .enumerate()
         .flat_map(|(at, g)| g.findings.iter().map(move |&i| (i, at)))
         .collect();
-    let executable: HashMap<usize, Vec<String>> = chosen
+    let executable: HashMap<usize, Vec<&str>> = chosen
         .iter()
         .filter_map(|&index| {
             let globs = globs_of(index)?;
-            let paths = edited(&stored.findings[index])
+            let paths = stored.findings[index]
+                .edited_paths()
                 .into_iter()
                 .filter(|p| globs.kind(p) == FileKind::Code)
                 .collect();
@@ -723,11 +712,8 @@ fn interactions(
         })
         .collect();
     let mut by_basename: HashMap<&str, BTreeSet<&str>> = HashMap::new();
-    for path in executable.values().flatten() {
-        by_basename
-            .entry(basename(path))
-            .or_default()
-            .insert(path.as_str());
+    for &path in executable.values().flatten() {
+        by_basename.entry(basename(path)).or_default().insert(path);
     }
 
     let mut found = Vec::new();
@@ -736,11 +722,10 @@ fn interactions(
             continue;
         };
         let f = &stored.findings[doc];
-        let target = match f.text("target_file").unwrap_or_default().trim() {
-            "" => f.file.trim(),
-            target => target,
+        let Some(&target) = f.edited_paths().first() else {
+            continue;
         };
-        if target.is_empty() || globs.kind(target) == FileKind::Code {
+        if globs.kind(target) == FileKind::Code {
             continue;
         }
         let mut text: Vec<&str> = NAMING_FIELDS.iter().filter_map(|k| f.text(k)).collect();
@@ -752,9 +737,9 @@ fn interactions(
             let Some(paths) = executable.get(&code) else {
                 continue;
             };
-            let names = paths.iter().find_map(|path| {
+            let names = paths.iter().find_map(|&path| {
                 if text.iter().any(|t| mentions(t, path)) {
-                    return Some(path.clone());
+                    return Some(path.to_string());
                 }
                 let base = basename(path);
                 let unique = by_basename.get(base).is_some_and(|all| all.len() == 1);
@@ -918,12 +903,12 @@ impl Compose<'_> {
     /// pending rows that hold the same file, unless `needs` already orders
     /// the pair either way. Only the pieces of one split group share a file.
     fn chain(&self, pending: &[Vec<usize>], first: u32, needs: &mut [Vec<u32>]) {
-        let files: Vec<Vec<String>> = pending
+        let files: Vec<Vec<&str>> = pending
             .iter()
             .map(|findings| {
                 let mut files = Vec::new();
                 for &index in findings {
-                    files.extend(edited(&self.stored.findings[index]));
+                    files.extend(self.stored.findings[index].edited_paths());
                 }
                 files
             })
@@ -1022,7 +1007,7 @@ impl Compose<'_> {
              does not hold."
         ));
         let mut constraints = vec!["Touch no file outside this task's files.".to_string()];
-        append_scoped(self.rules, std::slice::from_ref(&note), &mut constraints);
+        append_scoped(self.rules, &[note.as_str()], &mut constraints);
         let mut row = Map::new();
         row.insert(
             "title".into(),
@@ -1074,14 +1059,7 @@ impl Compose<'_> {
     fn row(&self, findings: &[usize], needs: Vec<u32>, upstream: &[(u32, usize)]) -> NewRow {
         let found: Vec<&Finding> = findings.iter().map(|&i| &self.stored.findings[i]).collect();
         let ids: Vec<String> = found.iter().map(|f| f.id.clone()).collect();
-        let mut files: Vec<String> = Vec::new();
-        for f in &found {
-            for path in edited(f) {
-                if !files.contains(&path) {
-                    files.push(path);
-                }
-            }
-        }
+        let files = distinct(found.iter().flat_map(|f| f.edited_paths()));
         let mut file_notes = Map::new();
         for f in &found {
             for path in f.list("fix_files").map(str::trim) {
@@ -1240,7 +1218,7 @@ impl Compose<'_> {
 /// The `precedent` entries the findings' `owner`s give a row holding `files`,
 /// `extend` for an owner among them and `call` for any other, and the owners
 /// the row extends. Neither list repeats an entry.
-fn precedent<'f>(found: &[&'f Finding], files: &[String]) -> (Vec<String>, Vec<&'f str>) {
+fn precedent<'f>(found: &[&'f Finding], files: &[&str]) -> (Vec<String>, Vec<&'f str>) {
     let mut entries: Vec<String> = Vec::new();
     let mut extended: Vec<&str> = Vec::new();
     for &f in found {

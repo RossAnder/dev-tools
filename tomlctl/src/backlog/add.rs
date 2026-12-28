@@ -66,6 +66,7 @@ fn unknown_payload_key(map: &JsonMap<String, JsonValue>) -> Option<&str> {
 /// the vocabulary, and the advisory to raise for one. No kind at all is
 /// unsorted without a word.
 pub(super) fn settle_kind(raw: &str) -> (String, Option<String>, Option<String>) {
+    let raw = raw.trim();
     if raw.is_empty() || ROW_KINDS.contains(&raw) {
         let kind = if raw.is_empty() { KIND_UNSORTED } else { raw };
         return (kind.to_string(), None, None);
@@ -1418,6 +1419,8 @@ mod tests {
     fn a_kind_is_settled_with_an_advisory_only_when_unknown() {
         assert_eq!(settle_kind("defect"), ("defect".into(), None, None));
         assert_eq!(settle_kind(""), ("unsorted".into(), None, None));
+        assert_eq!(settle_kind(" defect "), ("defect".into(), None, None));
+        assert_eq!(settle_kind(" bug ").1.as_deref(), Some("bug"));
         for old in ["bug", "flaky-test", "annoyance", "other"] {
             let (kind, tag, advisory) = settle_kind(old);
             assert_eq!((kind.as_str(), tag.as_deref()), ("unsorted", Some(old)));
