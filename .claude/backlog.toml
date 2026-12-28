@@ -21014,7 +21014,7 @@ tags = [
     "plan",
     "review",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -21022,10 +21022,13 @@ fingerprints = ["0662159adba336b9"]
 origin = "pi"
 problem = "A behaviour is accepted by a check that fails before the work and passes after, which in practice means a new test. In two flows of a driven project 272 of 305 and 323 of 340 accept checks are of kind forward and none is a falsifier. Test code there was 49% of added lines in sampled fix commits and 57% in feature commits, and the test-gaps lens was the largest cleanup class, adding tests only."
 base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
-need = "decision"
+need = "ready"
 proposal = "Add a spec rule that an accept check prefers a new case in an existing test or table over a new test file, and have the test-gaps lens name the existing test a finding should extend."
 value = "Tests are the largest single share of added lines, so this is the widest lever on raw volume."
 settled_by = "Test lines added per production line in flows planned under the rule, with coverage of the accepted behaviours unchanged."
+taken = 2026-12-28
+promoted = 2026-12-28
+promoted_to = "v2-carry-forward"
 
 [[backlog]]
 id = "B-8c7d8ba0"
@@ -21061,7 +21064,7 @@ tags = [
     "accretion-survey",
     "implement",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -21069,9 +21072,12 @@ fingerprints = ["f129fae44612e209"]
 origin = "pi"
 problem = "The brief's scope budget section must be non-empty but nothing downstream reads it, and no gate or report measures a milestone's diff. The user sees additions outweigh deletions only by reading git afterwards."
 base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
-need = "decision"
+need = "ready"
 proposal = "Print net lines, new and deleted file counts and the test share of added lines in the milestone report, against the brief's scope budget. Report only: a blocking gate would be gamed and features are legitimately additive."
 value = "Cheap visibility at the moment the user is already reading the report."
+taken = 2026-12-28
+promoted = 2026-12-28
+promoted_to = "v2-carry-forward"
 
 [[backlog]]
 id = "B-95808fe7"
@@ -21083,7 +21089,7 @@ tags = [
     "implement",
     "dead-code",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -21092,10 +21098,13 @@ origin = "pi"
 problem = "The round's queue is the flow's open items tagged cleanup, and the tag needs four conditions to hold. In practice the queue stays empty, so the one step meant to tidy before a close does nothing, while duplication and hygiene findings on the flow's own files wait for a review. Since commit 542619c1, copies the duplicate check defers get the tag, so the duplication part has a supply. Small hygiene findings still do not reach the round; the user kept them out of the reuse-before-copy flow on 2026-12-27."
 base_sha = "76465e0182cb1294b5fc4b540be6ea4a6997d39a"
 evidence = ["claude/skills/implement-engine/references/cleanup.md:19"]
-need = "decision"
+need = "ready"
 proposal = "Let the round also take small duplication and hygiene findings on files the flow touched, under its own cap."
 value = "Gives the existing step real work without adding a new one."
 related = ["B-152f2d5c"]
+taken = 2026-12-28
+promoted = 2026-12-28
+promoted_to = "v2-carry-forward"
 
 [[backlog]]
 id = "B-f6e21ceb"
@@ -22002,7 +22011,7 @@ kind = "debt"
 summary = "A granted change to a task's accept check reaches the store only at the drain, so the worker's own task check still runs the old command and records a failure"
 area = "tomlctl/src/plan/task_check.rs"
 tags = ["requests"]
-status = "open"
+status = "promoted"
 created = 2026-12-23T23:29:09Z
 last_seen = 2026-12-28T10:09:22Z
 seen_count = 2
@@ -22018,6 +22027,9 @@ evidence = ["tomlctl/src/plan/task_check.rs"]
 need = "ready"
 proposal = "Leave an accept check out of the task check when a granted, unapplied change of the same run names the `accept` field, and record it as not run with that reason. The gate then runs the amended check, as it does today. Running the corrected command itself would need the request to carry it as a field and not in prose."
 value = "The record stops showing a failure that is not one, and a worker does not have to explain it."
+taken = 2026-12-28
+promoted = 2026-12-28
+promoted_to = "v2-carry-forward"
 
 [[backlog]]
 id = "B-102039d0"
@@ -22210,7 +22222,7 @@ kind = "defect"
 summary = "An elaboration commits its notes, design files and pictures with no scan for secrets, which approval runs"
 area = "claude/skills/plan-engine/references/elaborate.md"
 tags = ["security"]
-status = "open"
+status = "promoted"
 created = 2026-12-24T00:03:21Z
 last_seen = 2026-12-24T00:03:21Z
 seen_count = 1
@@ -22226,6 +22238,9 @@ evidence = [
 need = "ready"
 proposal = "Have elaborate.md run the scan of approve.md, step 2, over the paths its commit lists, and bring any hit to the user before the commit."
 value = "The commit goes to a repository that may be public."
+taken = 2026-12-28
+promoted = 2026-12-28
+promoted_to = "v2-carry-forward"
 
 [[backlog]]
 id = "B-10e597c3"
@@ -22555,7 +22570,9 @@ waits_on = "three feature milestones run after the flow reuse-before-copy has la
 proposal = """
 Print `tomlctl plan duplicates` for each of those milestones and compare with the 31 checks evaluated on 2026-12-27: the check and its fixes took 15% of the time to a milestone's first gate, 189 of 403 duplicates copied something that already existed, and 111 of 403 copied a task the writer had waited on. Then go through the four signs of failure the user named: old and new versions still side by side in reviews, milestones noticeably longer because of cleanup nobody asked for, shared helpers bloated with options, and changes to working code that had to be undone.
 
-Start from what reuse-before-copy itself measured, read with the same command on 2026-12-28: the check and its fixes took 24% (A), 24% (B), 23% (apply-1), 13% (cleanup-1) and 21% (C) of the time to the first gate, so four of five were above the 15% limit the plan set. C ran with every new rule in force, spent 9 minutes on the check and 5 on its fixes, and all 20 copies it found were fixed. On apply-1 and cleanup-1 the check found 7 copies, of which 2 were fixed. If the three feature milestones are above 15% too, the first thing to weigh is skipping the check where a milestone's support is `apply` or `cleanup` and leaving those files to the next code review's duplication lens: one condition in `duplicates_owed` in tomlctl/src/plan/next.rs and a section of duplicate-check.md."""
+Start from what reuse-before-copy itself measured, read with the same command on 2026-12-28: the check and its fixes took 24% (A), 24% (B), 23% (apply-1), 13% (cleanup-1) and 21% (C) of the time to the first gate, so four of five were above the 15% limit the plan set. C ran with every new rule in force, spent 9 minutes on the check and 5 on its fixes, and all 20 copies it found were fixed. On apply-1 and cleanup-1 the check found 7 copies, of which 2 were fixed. If the three feature milestones are above 15% too, the first thing to weigh is skipping the check where a milestone's support is `apply` or `cleanup` and leaving those files to the next code review's duplication lens: one condition in `duplicates_owed` in tomlctl/src/plan/next.rs and a section of duplicate-check.md.
+
+The flow v2-carry-forward changes what this compares: once its milestones A and B are committed, a worker sees what its neighbours are to build and reads its own finished change for repeats, and a plan gives every place a shared version replaces to a task. Take the dates from those two commits, and do not count feature milestones from before and after them as one group. `tomlctl plan duplicates` then also prints each milestone's own copies and the size of its change."""
 value = "The user chose to be reminded. Without the comparison nobody knows whether the added rules earn their place, or which of them to take out again."
 settled_by = "The figures of three feature milestones set beside those of the 31 checks, and the user's answer on the four signs."
 evidence = ["tomlctl/src/plan/duplicates.rs"]

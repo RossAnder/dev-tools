@@ -98,3 +98,10 @@ last_used = "2026-12-23T15:42:17.472154873Z"
 
 [active.binding]
 branch = "main"
+
+[[active]]
+slug = "v2-carry-forward"
+last_used = "2026-12-28T21:48:43.237263825Z"
+
+[active.binding]
+branch = "main"

@@ -1,4 +1,4 @@
-schema_version = 4
+schema_version = 7
 last_updated = 2026-12-28
 
 [binding]
@@ -517,6 +517,15 @@ tasks = [
 ]
 provides = "the FEATURES list"
 consumes = "the rows of flow-preflight"
+
+[[approval]]
+commit = "19a5b51da04c220521a6e39d596fa3b46b482d0d"
+at = 2026-12-28T21:48:43Z
+brief_sha256 = "21286d5a5979e681add3921f2e1836ec879161bea781081423e2697e0aed260b"
+by = "user"
+review = "ran"
+reason = ""
+delta_waiver = "Approve, waive the delta"
 
 [[run]]
 step = "investigate"

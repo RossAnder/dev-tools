@@ -1,5 +1,6 @@
 schema_version = 8
 last_updated = 2026-12-28
+audit = true
 
 [[file_notes]]
 ref = "report-how-large-a-milestones-change-is"
