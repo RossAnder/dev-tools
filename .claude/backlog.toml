@@ -21014,7 +21014,7 @@ tags = [
     "plan",
     "review",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -21029,6 +21029,11 @@ settled_by = "Test lines added per production line in flows planned under the ru
 taken = 2026-12-28
 promoted = 2026-12-28
 promoted_to = "v2-carry-forward"
+resolved = 2026-12-28
+resolution = "resolved by flow `v2-carry-forward` (tasks prefer-a-case-in-an-existing-test-over-a-new-test)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["prefer-a-case-in-an-existing-test-over-a-new-test"]
+resolved_commits = ["160a31cdc6c33f0af8bb56f3e39a7387c0d31785"]
 
 [[backlog]]
 id = "B-8c7d8ba0"
@@ -21064,7 +21069,7 @@ tags = [
     "accretion-survey",
     "implement",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -21078,6 +21083,14 @@ value = "Cheap visibility at the moment the user is already reading the report."
 taken = 2026-12-28
 promoted = 2026-12-28
 promoted_to = "v2-carry-forward"
+resolved = 2026-12-28
+resolution = "resolved by flow `v2-carry-forward` (tasks tell-the-user-the-size-of-a-change-and-the-copies-it-made)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = [
+    "tell-the-user-the-size-of-a-change-and-the-copies-it-made",
+    "report-how-large-a-milestones-change-is",
+]
+resolved_commits = ["160a31cdc6c33f0af8bb56f3e39a7387c0d31785"]
 
 [[backlog]]
 id = "B-95808fe7"
@@ -22011,7 +22024,7 @@ kind = "debt"
 summary = "A granted change to a task's accept check reaches the store only at the drain, so the worker's own task check still runs the old command and records a failure"
 area = "tomlctl/src/plan/task_check.rs"
 tags = ["requests"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-23T23:29:09Z
 last_seen = 2026-12-28T10:09:22Z
 seen_count = 2
@@ -22030,6 +22043,14 @@ value = "The record stops showing a failure that is not one, and a worker does n
 taken = 2026-12-28
 promoted = 2026-12-28
 promoted_to = "v2-carry-forward"
+resolved = 2026-12-28
+resolution = "resolved by flow `v2-carry-forward` (tasks teach-workers-the-new-view-and-a-last-look-at-their-own-change)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = [
+    "teach-workers-the-new-view-and-a-last-look-at-their-own-change",
+    "run-a-granted-correction-to-an-accept-check-in-the-workers-own-check",
+]
+resolved_commits = ["160a31cdc6c33f0af8bb56f3e39a7387c0d31785"]
 
 [[backlog]]
 id = "B-102039d0"
@@ -22222,7 +22243,7 @@ kind = "defect"
 summary = "An elaboration commits its notes, design files and pictures with no scan for secrets, which approval runs"
 area = "claude/skills/plan-engine/references/elaborate.md"
 tags = ["security"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-24T00:03:21Z
 last_seen = 2026-12-24T00:03:21Z
 seen_count = 1
@@ -22241,6 +22262,11 @@ value = "The commit goes to a repository that may be public."
 taken = 2026-12-28
 promoted = 2026-12-28
 promoted_to = "v2-carry-forward"
+resolved = 2026-12-28
+resolution = "resolved by flow `v2-carry-forward` (tasks plan-later-work-from-what-earlier-runs-recorded)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["plan-later-work-from-what-earlier-runs-recorded"]
+resolved_commits = ["160a31cdc6c33f0af8bb56f3e39a7387c0d31785"]
 
 [[backlog]]
 id = "B-10e597c3"

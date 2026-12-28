@@ -1129,6 +1129,116 @@ text = "`DuplicateCheck::own_shipped` returns `None` when `found` is empty"
 binding = "suggested"
 detail = "both the text line and the digest read it, so neither needs a test of its own"
 
+[[specs]]
+ref = "point-three-engine-pages-at-the-rule-each-of-them-says-again"
+outcome = "An orchestrator that settles a missing precedent after `review schedule`, records the user's answer on a parked row, or dispatches a folder survey gets the same rule there as on the page that owns it."
+constraints = [
+    "In apply-engine/SKILL.md, step 6, 'Precedent', keep when to do it, the two commands and what the record file holds. For what an entry may say, and for the warnings of the classes plan/precedent-no-use and plan/extend-outside-files that an entry can raise, link to section 4a of the plan-engine skill's prove.md, as elaborate.md section 4a does, in place of the words there now.",
+    "In finish-reentry.md, 'Parked rows at the next invocation', the answer is still recorded on the parked row as it is now. Add that when it settles other unfinished rows too, it is also bound to them as a decision, by step 3 of questions.md, with a link and no second account of how.",
+    "In area-cleanup.md, section 2, the sentence that ends the survey's question says that in this block `older` is true and `own` is false for every duplicate.",
+    "Change nothing else on these pages.",
+]
+precedent = [
+    "follow claude/skills/plan-engine/references/elaborate.md::4a. The store check",
+    "extend claude/skills/apply-engine/SKILL.md::6. Schedule",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The apply page links to the owner of the precedent rule and no longer words it itself"
+check = "grep -q 'references/prove.md' claude/skills/apply-engine/SKILL.md && ! grep -q 'naming the function the row is to call or extend' claude/skills/apply-engine/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The parked re-ask sends an answer that settles other rows to the binding step"
+check = "awk '/^## Parked rows/{p=1} p' claude/skills/implement-engine/references/finish-reentry.md | grep -q 'questions.md#3-record-the-answer' "
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "A survey is told what to answer for own"
+check = "grep -q '`own` is false' claude/skills/implement-engine/references/area-cleanup.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "say-once-which-files-a-worker-asks-for-to-fold-in-an-old-copy"
+outcome = "The table in shared-code.md says for every old copy whether its file is asked for, both worker bodies ask by that table, and what to do about a reuse item not granted is said once in each body."
+constraints = [
+    "The table's three rows cover every file with no gap: one the task holds or is granted; one that another unfinished task of the same milestone holds, where the copy is named in the note and left alone, since such a request is always denied; and any other file, which is asked for, the copy being named in the note when the file is not granted.",
+    "In both bodies, under 'Asking the orchestrator', item 1, the sentence on the file of each other old copy says that the table decides which to ask for.",
+    "The last sentence of the last 'Judgement' bullet in plan-worker-deep.md, and the clause on a reuse item in the fourth bullet of 'When to return failed' in plan-worker-lite.md, refer to **Looking first** in place of telling the worker to write the copy.",
+    "The shared blocks of the two bodies stay identical.",
+    "Neither body ends more than 1024 bytes larger than it is at HEAD. Each is 1019 larger now, so what the tier sections lose pays for what the shared block gains.",
+]
+precedent = [
+    "extend claude/skills/implement-engine/references/shared-code.md::How far to fold in old copies",
+    "extend claude/agents/plan-worker-deep.md::Looking first",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The table no longer speaks of running tasks or of files no task holds"
+check = "! grep -nE 'In a file (another running task|no task) holds' claude/skills/implement-engine/references/shared-code.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Neither tier section words the fallback for a reuse item itself"
+check = "! grep -q 'write the copy, record it and finish' claude/agents/plan-worker-deep.md && ! grep -q 'whose copy you write and record' claude/agents/plan-worker-lite.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Neither body grew by more than 1 KB over the milestone"
+check = "for f in claude/agents/plan-worker-deep.md claude/agents/plan-worker-lite.md; do [ $(wc -c < $f) -le $(( $(git show HEAD:$f | wc -c) + 1024 )) ] || exit 1; done"
+kind = "guard"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "make-the-planning-pages-example-and-the-elaboration-page-follow-the-new-rules"
+outcome = "The worked example in write-and-prove.md does what the spec rules below it ask of a test, and an elaboration reads the owner record before it names precedents."
+constraints = [
+    "In section 3 of write-and-prove.md, each of the two example rows gains one `precedent` entry that opens with `extend` and names its test file, `tests/backoff.rs` and `tests/fetch.rs`.",
+    "The paragraph under the example refers to the rule on a behaviour's test below it, in place of saying again when a new test file is right.",
+    "In elaborate.md the read is one sentence with a link to section 1 of write-and-prove.md, placed where a session reads the code or where section 3 takes up the precedents, and does not repeat the command.",
+    "Change nothing else on these pages.",
+]
+precedent = [
+    "extend claude/skills/plan-engine/references/write-and-prove.md::The spec rules",
+    "extend claude/skills/plan-engine/references/elaborate.md::3. Revise the rows",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Both example rows name the test file they extend"
+check = """grep -q '"extend tests/backoff.rs' claude/skills/plan-engine/references/write-and-prove.md && grep -q '"extend tests/fetch.rs' claude/skills/plan-engine/references/write-and-prove.md"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "An elaboration is told to read the owner record"
+check = "grep -qi 'owner record' claude/skills/plan-engine/references/elaborate.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl records and shows what tasks share: the function an owner entry names, the unfinished tasks beside a worker, a corrected check a worker can run, minted tasks that name what they build on, which copies a milestone wrote itself, and how large its change is"
@@ -1188,7 +1298,7 @@ serves = [
 gate = "bash scripts/link-claude.sh"
 probe = "bash scripts/link-claude.sh --dry-run"
 verdict = "holds"
-at = "396e04bf75f017702c2bc12bc04cfa5622af8fca"
+at = "88e9e805eb40e2def7e7af6673ba305d401c9724"
 
 [[milestones]]
 id = "C"
@@ -1340,6 +1450,51 @@ old = ""
 new = "Leave the count of own copies out when a check found no duplicate"
 actor = "orchestrator"
 reason = "gate A round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails on plan_duplicates::figures_with_no_source_are_said_to_be_missing: a check with no duplicate now prints `0 its own in shipped code`, so a store written before `own` reads differently"
+
+[[changes]]
+at = 2026-12-28T22:35:26Z
+ref = "point-three-engine-pages-at-the-rule-each-of-them-says-again"
+field = "*"
+old = ""
+new = "Point three engine pages at the rule each of them says again"
+actor = "orchestrator"
+reason = "duplicates B: apply-engine/SKILL.md:214 settles a missing precedent in other words than its recorded owner prove.md:15 and leaves out `follow` and the use word; finish-reentry.md:109 records the user's answer on the parked row alone where questions.md:75 now binds it to every task it bears on; the better copies are prove.md and questions.md, which are the homes. Also area-cleanup.md:40, which reuses the passage of duplicate-check.md this milestone changed, now asks a survey for `own` and does not say how to answer"
+
+[[changes]]
+at = 2026-12-28T22:35:26Z
+ref = "say-once-which-files-a-worker-asks-for-to-fold-in-an-old-copy"
+field = "*"
+old = ""
+new = "Say once which files a worker asks for to fold in an old copy"
+actor = "orchestrator"
+reason = "duplicates B: shared-code.md:44 leaves alone a copy in a running task's file while both worker bodies at line 90 ask for the file of each old copy; the table is the better, since `plan request add` denies any path another remaining row of the milestone holds, and it is the home. plan-worker-deep.md:223 and plan-worker-lite.md:222 give half of the rule for a reuse item not granted; line 51 of each, Looking first, is the better and the home"
+
+[[changes]]
+at = 2026-12-28T22:35:26Z
+ref = "make-the-planning-pages-example-and-the-elaboration-page-follow-the-new-rules"
+field = "*"
+old = ""
+new = "Make the planning page's example and the elaboration page follow the new rules"
+actor = "orchestrator"
+reason = "duplicates B: write-and-prove.md:268 says to name the existing test in `precedent`, and the worked example at 195 and 222 names none while 243 words the new-file rule again; the rule is the better and the home. Also elaborate.md:202, which sends an elaboration to the rule that stands on the owner record read in section 1 of write-and-prove.md, where nothing in elaborate.md reads that record since this milestone moved the command"
+
+[[changes]]
+at = 2026-12-28T22:35:34Z
+ref = "give-the-user-one-account-of-the-work-left"
+field = "needs"
+old = "[9,18]"
+new = "[9,18,39]"
+actor = "orchestrator"
+reason = "shares claude/skills/plan-engine/references/elaborate.md with task 39, a duplicate fix added to milestone B, and runs after it"
+
+[[changes]]
+at = 2026-12-28T22:35:34Z
+ref = "fix-small-debts-and-picked-backlog-items-inside-the-flow"
+field = "needs"
+old = "[13]"
+new = "[13,37]"
+actor = "orchestrator"
+reason = "shares claude/skills/implement-engine/references/finish-reentry.md with task 37, a duplicate fix added to milestone B, and runs after it"
 
 [[items]]
 id = 1
@@ -1577,7 +1732,7 @@ id = 9
 ref = "plan-later-work-from-what-earlier-runs-recorded"
 title = "Plan later work from what earlier runs recorded"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = ["claude/skills/plan-engine/references/elaborate.md"]
 needs = [3]
@@ -1599,15 +1754,15 @@ Then the backlog: the lookup of in-a-flow.md, section 1, over the `files` of the
 Section 6 runs the scan of approve.md, step 2, over the paths its commit lists, before the commit, and brings any hit to the user. Point at that page; do not copy its pattern.
 
 Say in `plan drift`'s paragraph only what it still adds: commits no row owns."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
 
 [[items]]
 id = 10
 ref = "show-the-owner-record-to-every-agent-that-plans"
 title = "Show the owner record to every agent that plans"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/plan-engine/references/write-and-prove.md",
@@ -1625,15 +1780,15 @@ The short form is `tomlctl owners list --template '{concern}: {owner}'`, about 2
 - open-and-challenge.md, section 4: the challenger's prompt gets one computed signal, `owners:`, followed by that output. The record's `source` names flows and tasks, so it is never passed.
 - plan-investigator.md: one line that names the command, for a lens about existing code.
 - plan-challenger.md: one line that says the `owners:` lines are facts about the code and no argument for keeping its present structure."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
 
 [[items]]
 id = 11
 ref = "teach-workers-the-new-view-and-a-last-look-at-their-own-change"
 title = "Teach workers the new view and a last look at their own change"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/agents/plan-worker-deep.md",
@@ -1651,15 +1806,15 @@ In the block both bodies share word for word:
 - The note: a `[[provides]]` entry that answers a concern your view says you own gives it in `owns`, word for word, shown in the note's example as a line opening `owns = `.
 
 Pay for these by shortening what the block says twice. Reflow nothing else."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
 
 [[items]]
 id = 12
 ref = "give-a-users-answer-to-every-task-it-bears-on"
 title = "Give a user's answer to every task it bears on"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/implement-engine/references/questions.md",
@@ -1672,15 +1827,15 @@ detail = """
 questions.md, step 3: `binds` holds the asker's id and the id of each other unfinished row, in this milestone or a later one, whose work the answer settles too. Read the titles and outcomes of the unfinished rows (`tomlctl tasks list --slug <slug> --where-not status=done --with summary,spec --select id,milestone,title,spec.outcome --lines`) and add only those; a deferred milestone's rows count. The decision's wording then stands for all of them and names no single task. A row already running has read its view: when the answer changes what it should do, say in the milestone report that it was not told.
 
 requests.md: the `accept` row of the ruling table says that a grant approves the command the item carries, so read that command as well as the prose. "Apply the grants" writes that command into the entry it names."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
 
 [[items]]
 id = 13
 ref = "make-every-minted-task-name-the-code-it-builds-on"
 title = "Make every minted task name the code it builds on"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/implement-engine/references/replan.md",
@@ -1696,15 +1851,15 @@ detail = """
 replan.md, "New tasks", is the home of a minted row's shape: add `precedent` to its example and to the sentence that lists what every minted row carries, by the rule of write-and-prove.md, section 3. gate-fix.md and cleanup.md take their shape from it, so each needs a change only where its own text or example leaves the key out.
 
 Rows `review schedule` mints name an owner only when the finding does. After it runs, and before the launch, `tomlctl plan check --slug <slug> --milestone <id>` names each row that says nothing in `plan/spec-no-precedent`. Settle each with `tasks update`, from the code the finding cites: the function it is to call or extend, or `none found: ` and the search that was run. Write this in apply-engine/SKILL.md, step 6, where the verb is described; in apply-rows.md, the settle drain's step 5, which runs the verb too, point to it in a clause. A settle row carries its own entry and gives no warning."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
 
 [[items]]
 id = 14
 ref = "give-every-place-a-shared-version-replaces-to-a-task"
 title = "Give every place a shared version replaces to a task"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/plan-engine/references/write-and-prove.md",
@@ -1723,15 +1878,15 @@ write-and-prove.md, the rule that opens "A shared capability has one owner":
 shared-code.md, "How far to fold in old copies": the last row of the table says that a copy in a file no task holds is asked for, and named in the note when the file is not granted.
 
 The same page, "Choosing the home", item 1, names the bare `tomlctl owners list`, which prints far more than a reader can take in: give it `--touching <path>` for the files at hand, or the short form with `--template '{concern}: {owner}'`."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
 
 [[items]]
 id = 15
 ref = "prefer-a-case-in-an-existing-test-over-a-new-test"
 title = "Prefer a case in an existing test over a new test"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/plan-engine/references/write-and-prove.md",
@@ -1741,15 +1896,15 @@ needs = [14]
 coupling = []
 action = "Say in the spec rules and in the test-gaps lens that a behaviour is checked by a case in the test that already covers its subject, where there is one."
 detail = 'write-and-prove.md, beside the rule on a test accept check: look for the test or table that already covers the subject, name it in `precedent` as `extend <path>::<test>`, and hold its file; a new test file is for a subject none covers. test-gaps.md, "Edit forms", `add`: name the existing test or table the case goes into, and say why none fits when a new test is proposed. The section "Does not flag" stays as it is.'
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
 
 [[items]]
 id = 16
 ref = "tell-the-user-the-size-of-a-change-and-the-copies-it-made"
 title = "Tell the user the size of a change and the copies it made"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = [
     "claude/skills/implement-engine/references/duplicate-check.md",
@@ -1762,23 +1917,23 @@ detail = """
 duplicate-check.md, the question in section 1: add `own` to the keys, true when this change wrote at least one of the copies and false when every copy was there before it.
 
 report.md, "What to draw on": one line in the debrief gives the milestone's `size` as `plan duplicates` prints it beside the copies, in words such as "+1,240 lines net, 6 new files, 41% of the added lines are tests". The duplicate figures are said when more than two copies in shipped code are the milestone's own, whatever else they show."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
 
 [[items]]
 id = 17
 ref = "require-the-new-keys-before-an-engine-runs"
 title = "Require the new keys before an engine runs"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "B"
 files = ["claude/skills/flow-preflight/SKILL.md"]
 needs = [8]
 coupling = []
 action = "Add the features milestone A brought to the rows of the engines that use them."
 detail = "`implement`: `owner_symbol`, `run_note_owns`, `plan_view_planned`, `request_accept_check`, `minted_precedent`, `duplicates_own` and `milestone_size`. `apply` takes them from that row. `plan`: `owner_symbol` alone, since it now lists the owner record, and a binary without that feature refuses the whole record once one entry holds a `symbol`. Its other new reads use verbs it already requires."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
 
 [[items]]
 id = 18
@@ -1909,6 +2064,7 @@ files = [
 needs = [
     9,
     18,
+    39,
 ]
 coupling = []
 action = "Write the one page on the work left in a flow, and have elaboration and the checkpoint's last look both use it."
@@ -2000,7 +2156,10 @@ files = [
     "claude/skills/implement-engine/references/cleanup.md",
     "claude/skills/backlog-capture/references/in-a-flow.md",
 ]
-needs = [13]
+needs = [
+    13,
+    37,
+]
 coupling = []
 action = "Mint a worker's clear, small debt as a task of the same milestone before its gate, and let the cleanup round take small findings other than copies and a batch the user picks."
 detail = ""
@@ -2228,3 +2387,65 @@ action = ""
 detail = ""
 agent = "plan-worker-lite"
 commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
+
+[[items]]
+id = 37
+ref = "point-three-engine-pages-at-the-rule-each-of-them-says-again"
+title = "Point three engine pages at the rule each of them says again"
+effort = "S"
+status = "done"
+milestone = "B"
+files = [
+    "claude/skills/apply-engine/SKILL.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/area-cleanup.md",
+]
+needs = [13]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
+
+[[items]]
+id = 38
+ref = "say-once-which-files-a-worker-asks-for-to-fold-in-an-old-copy"
+title = "Say once which files a worker asks for to fold in an old copy"
+effort = "S"
+status = "done"
+milestone = "B"
+files = [
+    "claude/skills/implement-engine/references/shared-code.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+]
+needs = [
+    11,
+    14,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
+
+[[items]]
+id = 39
+ref = "make-the-planning-pages-example-and-the-elaboration-page-follow-the-new-rules"
+title = "Make the planning page's example and the elaboration page follow the new rules"
+effort = "S"
+status = "done"
+milestone = "B"
+files = [
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+]
+needs = [
+    9,
+    15,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
