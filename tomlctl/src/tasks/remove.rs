@@ -21,10 +21,11 @@ use super::schema::{
     Change, DEFAULT_ACTOR, Status, Store, TaskRow, normal_path, premise_target, unknown_task,
 };
 use super::store;
-use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs};
+use crate::cli::WriteIntegrityArgs;
 use crate::errors::refusal as refuse;
 use crate::layout::PLAN_FILE;
 use crate::plan::schema::{Bind, PlanStore};
+use crate::plan::schema_request::unapplied_for;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct RemoveOutcome {
@@ -82,11 +83,7 @@ pub(crate) fn plan_records_naming(store_path: &Path, ids: &[u32]) -> Vec<(u32, P
     let Some(plan_path) = store_path.parent().map(|dir| dir.join(PLAN_FILE)) else {
         return Vec::new();
     };
-    let integrity = ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    };
-    crate::plan::store::load(&plan_path, &integrity)
+    crate::plan::store::load_readable(&plan_path)
         .map(|plan| {
             ids.iter()
                 .flat_map(|id| {
@@ -123,10 +120,8 @@ fn records_naming(plan: &PlanStore, id: u32) -> Vec<PlanRef> {
             refs.push(PlanRef::new("handover", &handover.id, "blocks"));
         }
     }
-    for request in &plan.requests {
-        if !request.applied && request.task == id {
-            refs.push(PlanRef::new("request", &request.id, "task"));
-        }
+    for request in unapplied_for(&plan.requests, id) {
+        refs.push(PlanRef::new("request", &request.id, "task"));
     }
     refs
 }

@@ -39,18 +39,19 @@ use crate::io::{
 };
 use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_string};
 use crate::output::{Rows, print_json_compact, print_report};
-use crate::tasks::schema::{Store, TaskRow, TaskSpec, unknown_task};
+use crate::tasks::schema::{RUN_BY_LOOK, Store, TaskRow, TaskSpec, unknown_task};
 
 const PAYLOAD_KEYS: &[&str] = &["paths", "changes", "writes"];
 const PATH_KEYS: &[&str] = &["path", "why"];
-const CHANGE_KEYS: &[&str] = &["field", "what", "evidence"];
+const CHANGE_KEYS: &[&str] = &["field", "what", "evidence", "accept", "check"];
 const WRITE_KEYS: &[&str] = &["path", "from"];
 const RULE_KEYS: &[&str] = &["item", "ruling", "reason"];
 const MAX_PATHS: usize = 16;
 
 struct Payload {
     paths: Vec<(String, String)>,
-    changes: Vec<(ChangeField, String, String)>,
+    /// Each unruled, its `accept` not yet held against the task's spec.
+    changes: Vec<ChangeItem>,
     /// Each `(path, from)`, both canonical.
     writes: Vec<(String, String)>,
 }
@@ -114,19 +115,12 @@ pub(super) fn add(args: PlanRequestAddArgs) -> Result<()> {
                 reason,
             });
         }
-        let changes = payload
-            .changes
-            .iter()
-            .map(|(field, what, evidence)| ChangeItem {
-                field: *field,
-                what: what.clone(),
-                evidence: evidence.clone(),
-                ruling: Ruling::Open,
-                by: RuledBy::Unset,
-                reason: String::new(),
-            })
-            .collect();
         let spec = tasks.spec_for(&row.r#ref);
+        for (index, change) in payload.changes.iter().enumerate() {
+            if let Some(reason) = accept_entry_refusal(task, spec, change) {
+                return Err(refusal(format!("changes[{index}]: {reason}")));
+            }
+        }
         let writes = payload
             .writes
             .iter()
@@ -155,7 +149,7 @@ pub(super) fn add(args: PlanRequestAddArgs) -> Result<()> {
             ruled_at: None,
             applied: false,
             paths,
-            changes,
+            changes: payload.changes.clone(),
             writes,
         };
         settle(&mut request, at);
@@ -167,6 +161,25 @@ pub(super) fn add(args: PlanRequestAddArgs) -> Result<()> {
         out["warnings"] = json!(warnings);
     }
     print_json_compact(&out)
+}
+
+/// Why `change` cannot correct the accept entry it names, or `None` when it
+/// names none or can: `task`'s spec holds no such entry, or the entry is one
+/// that takes no command.
+fn accept_entry_refusal(task: u32, spec: Option<&TaskSpec>, change: &ChangeItem) -> Option<String> {
+    let position = change.accept?;
+    let entries = spec.map_or(&[][..], |spec| spec.accept.as_slice());
+    let Some(entry) = usize::try_from(position).ok().and_then(|i| entries.get(i)) else {
+        return Some(format!(
+            "task {task} has no accept entry {position}; it holds {}, counted from 0",
+            entries.len()
+        ));
+    };
+    (!change.check.is_empty() && entry.owner() == RUN_BY_LOOK).then(|| {
+        format!(
+            "accept entry {position} of task {task} is judged on captures, so it takes no `check`"
+        )
+    })
 }
 
 /// The run id and milestone of the newest open `implement:<id>` run that
@@ -349,6 +362,7 @@ fn parse_payload(value: &JsonValue) -> Result<Payload> {
         )));
     }
 
+    let mut corrected = BTreeSet::new();
     let mut changes = Vec::new();
     for (index, entry) in entries(object, "changes")?.into_iter().enumerate() {
         let at = format!("changes[{index}]");
@@ -360,11 +374,54 @@ fn parse_payload(value: &JsonValue) -> Result<Payload> {
                 ChangeField::VOCABULARY.join(", ")
             ))
         })?;
-        changes.push((
+        if field != ChangeField::Accept
+            && let Some(key) = ["accept", "check"].iter().find(|k| entry.contains_key(**k))
+        {
+            return Err(refusal(format!(
+                "{at}: `{key}` is allowed only with `field` `accept`, not `{raw}`"
+            )));
+        }
+        let accept = entry
+            .get("accept")
+            .map(|value| {
+                value
+                    .as_u64()
+                    .and_then(|n| u32::try_from(n).ok())
+                    .ok_or_else(|| {
+                        refusal(format!(
+                            "{at}: `accept` must be the entry's position, a whole number \
+                             counted from 0"
+                        ))
+                    })
+            })
+            .transpose()?;
+        let check = if entry.contains_key("check") {
+            if accept.is_none() {
+                return Err(refusal(format!(
+                    "{at}: `check` needs `accept`, the position of the entry it corrects"
+                )));
+            }
+            text(entry, "check", &at)?
+        } else {
+            String::new()
+        };
+        if let Some(position) = accept
+            && !corrected.insert(position)
+        {
+            return Err(refusal(format!(
+                "{at}: accept entry {position} is named twice; name each entry once"
+            )));
+        }
+        changes.push(ChangeItem {
             field,
-            text(entry, "what", &at)?,
-            text(entry, "evidence", &at)?,
-        ));
+            what: text(entry, "what", &at)?,
+            evidence: text(entry, "evidence", &at)?,
+            accept,
+            check,
+            ruling: Ruling::Open,
+            by: RuledBy::Unset,
+            reason: String::new(),
+        });
     }
 
     let mut seen = BTreeSet::new();
@@ -716,14 +773,23 @@ fn list_row(request: &Request) -> JsonValue {
             "by": p.by.as_str(),
             "reason": p.reason,
         })).collect::<Vec<_>>(),
-        "changes": request.changes.iter().map(|c| json!({
-            "field": c.field.as_str(),
-            "what": c.what,
-            "evidence": c.evidence,
-            "ruling": c.ruling.as_str(),
-            "by": c.by.as_str(),
-            "reason": c.reason,
-        })).collect::<Vec<_>>(),
+        "changes": request.changes.iter().map(|c| {
+            let mut change = json!({
+                "field": c.field.as_str(),
+                "what": c.what,
+                "evidence": c.evidence,
+                "ruling": c.ruling.as_str(),
+                "by": c.by.as_str(),
+                "reason": c.reason,
+            });
+            if let Some(accept) = c.accept {
+                change["accept"] = json!(accept);
+            }
+            if !c.check.is_empty() {
+                change["check"] = json!(c.check);
+            }
+            change
+        }).collect::<Vec<_>>(),
         "writes": request.writes.iter().map(|w| json!({
             "path": w.path,
             "from": w.from,
@@ -826,7 +892,7 @@ mod tests {
             [("src/a.rs".to_string(), "A caller.".to_string())]
         );
         assert_eq!(parsed.changes.len(), 1);
-        assert_eq!(parsed.changes[0].0, ChangeField::Accept);
+        assert_eq!(parsed.changes[0].field, ChangeField::Accept);
     }
 
     #[test]

@@ -925,6 +925,46 @@ fn an_evidence_blocked_finding_becomes_one_settle_task() {
 }
 
 #[test]
+fn a_settle_row_names_its_precedent_and_draws_no_warning() {
+    let repo = Repo::with(
+        &[evidence_bug("F1", EVIDENCE), bug("F2", "src/b.rs", "beta")],
+        true,
+        true,
+    );
+    fs::write(
+        repo.tasks.parent().unwrap().join("plan.toml"),
+        "schema_version = 1\n\n[[approval]]\ncommit = \"abc1234\"\n\
+         at = 2026-10-01T12:00:00Z\nbrief_sha256 = \"0\"\nby = \"user\"\nreview = \"ran\"\n",
+    )
+    .unwrap();
+    let out = repo.schedule(&["F1,F2", "--settle-milestone", "A"]);
+    let r#ref = settle_ref(&out, "F1");
+
+    let doc = repo.tasks_doc();
+    assert_eq!(
+        strings(&spec(&doc, &r#ref)["precedent"]),
+        ["none found: this task writes a proposal and changes no code"]
+    );
+    let id = |r#ref: &str| row(&doc, r#ref)["id"].as_integer().unwrap() as u64;
+    let checked = cli(&repo.root)
+        .args(["plan", "check", "--slug", TASKS_SLUG])
+        .output()
+        .unwrap();
+    let report: JsonValue = serde_json::from_slice(&checked.stdout)
+        .unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&checked.stderr)));
+    let warned: Vec<u64> = report["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["class"] == "plan/spec-no-precedent")
+        .flat_map(|f| f["ids"].as_array().unwrap())
+        .filter_map(JsonValue::as_u64)
+        .collect();
+    // The ownerless fix row shows that minted rows are checked here.
+    assert_eq!(warned, [id(&scheduled_ref(&out, "F2"))], "{report}");
+}
+
+#[test]
 fn an_evidence_blocked_finding_is_refused_without_a_settle_milestone() {
     let repo = Repo::new(&[evidence_bug("F1", EVIDENCE)]);
     let tasks_before = fs::read(&repo.tasks).unwrap();

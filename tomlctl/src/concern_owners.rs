@@ -3,7 +3,6 @@
 //! than writing a second. The `owner` module is unrelated: it reads which user
 //! owns a file.
 
-use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -12,6 +11,7 @@ use serde_json::{Map, Value as JsonValue, json};
 use toml::value::Datetime;
 use toml::{Table, Value};
 
+use crate::anchor::symbol_occurs;
 use crate::config_fields::{strings, text};
 use crate::convert::{distinct, json_to_toml, one_line};
 use crate::errors::refusal as invalid;
@@ -31,7 +31,9 @@ const SCHEMA_VERSION: i64 = 1;
 /// The highest id number ever minted, which keeps a removed row's id from
 /// being given out again.
 const LAST_ID: &str = "last_id";
-const KEYS: [&str; 6] = ["id", "concern", "owner", "paths", "source", "added"];
+const KEYS: [&str; 7] = [
+    "id", "concern", "owner", "symbol", "paths", "source", "added",
+];
 /// The `source` of a row added by hand that names none.
 const MANUAL: &str = "manual";
 
@@ -40,6 +42,9 @@ pub(crate) struct Owner {
     pub(crate) concern: String,
     /// A repo-relative file, or a directory that owns every path beneath it.
     pub(crate) owner: String,
+    /// The function, type or heading in the owner's file that answers the
+    /// concern, `""` for none.
+    pub(crate) symbol: String,
     /// The globs naming where the concern arises, as stored.
     pub(crate) paths: Vec<String>,
     pub(crate) source: String,
@@ -48,11 +53,38 @@ pub(crate) struct Owner {
     globs: PathGlobs,
 }
 
+impl Owner {
+    /// `path::symbol` while the owner's file under `root` holds the symbol,
+    /// else `path`, the spelling of the owner's path to print.
+    pub(crate) fn shown(&self, root: &Path, path: &str) -> String {
+        if self.holds_symbol(root) {
+            format!("{path}::{}", self.symbol)
+        } else {
+            path.to_string()
+        }
+    }
+
+    /// Whether the owner's path is gone, or its file no longer holds the
+    /// symbol. A folder is never searched for one.
+    fn stale(&self, root: &Path) -> bool {
+        let path = root.join(&self.owner);
+        !path.exists() || !(self.symbol.is_empty() || path.is_dir() || self.holds_symbol(root))
+    }
+
+    fn holds_symbol(&self, root: &Path) -> bool {
+        !self.symbol.is_empty()
+            && std::fs::read(root.join(&self.owner))
+                .is_ok_and(|bytes| symbol_occurs(&bytes, &self.owner, &self.symbol))
+    }
+}
+
 /// What a caller gives for a row; the store assigns `id` and `added`.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct NewOwner {
     pub(crate) concern: String,
     pub(crate) owner: String,
+    /// `""` for none, which keeps the one held while the owner stays the same.
+    pub(crate) symbol: String,
     pub(crate) paths: Vec<String>,
     pub(crate) source: String,
 }
@@ -100,16 +132,15 @@ pub(crate) fn touched<'a>(entries: &'a [Owner], files: &[String]) -> Vec<&'a Own
         .collect()
 }
 
-/// One owner path and the concerns recorded for it, the latest first.
+/// One owner path and the entries recorded for it, the latest first.
 pub(crate) struct NearOwner<'a> {
     pub(crate) owner: &'a str,
-    pub(crate) concerns: Vec<&'a str>,
+    pub(crate) entries: Vec<&'a Owner>,
 }
 
-/// The entries [`touched`] leaves out, gathered by owner: those lying directly
-/// in a `src` folder first, then by the most leading folders shared with one of
-/// `files`, then the latest recorded. A Markdown page is left out unless one of
-/// `files` shares its top-level folder. Letter case is folded throughout.
+/// The entries [`touched`] leaves out, gathered by owner, the owner of the
+/// latest entry first. A Markdown page is left out unless one of `files` shares
+/// its top-level folder. Letter case is folded throughout.
 pub(crate) fn near<'a>(entries: &'a [Owner], files: &[String]) -> Vec<NearOwner<'a>> {
     let touched: BTreeSet<&str> = touched(entries, files)
         .into_iter()
@@ -123,44 +154,28 @@ pub(crate) fn near<'a>(entries: &'a [Owner], files: &[String]) -> Vec<NearOwner<
         }
         let key = path_key(&entry.owner);
         if let Some((_, held)) = near.iter_mut().find(|(k, _)| *k == key) {
-            held.concerns.push(&entry.concern);
+            held.entries.push(entry);
         } else if !key.ends_with(".md") || files.iter().any(|f| top_folder(f) == top_folder(&key)) {
             let owner = NearOwner {
                 owner: &entry.owner,
-                concerns: vec![&entry.concern],
+                entries: vec![entry],
             };
             near.push((key, owner));
         }
     }
-    near.sort_by_cached_key(|(key, _)| {
-        let shared = files.iter().map(|f| shared_folders(key, f)).max();
-        (!directly_in_src(key), Reverse(shared))
-    });
     near.into_iter().map(|(_, owner)| owner).collect()
 }
 
 /// The first folder of a path key, `None` for a path at the root.
-fn top_folder(key: &str) -> Option<&str> {
+pub(crate) fn top_folder(key: &str) -> Option<&str> {
     key.split_once('/').map(|(top, _)| top)
-}
-
-fn directly_in_src(key: &str) -> bool {
-    key.rsplit('/').nth(1) == Some("src")
-}
-
-/// How many leading segments two path keys share. All of them are folders when
-/// neither path is or holds the other.
-fn shared_folders(a: &str, b: &str) -> usize {
-    a.split('/')
-        .zip(b.split('/'))
-        .take_while(|(a, b)| a == b)
-        .count()
 }
 
 /// Records `row`. A row already holding the same concern, letter case and
 /// spacing aside, takes the new owner and source, keeps its `id`, `added` and
-/// every path it has, and gains the given paths it lacks. Nothing is written
-/// when the store would be malformed afterwards.
+/// every path it has, and gains the given paths it lacks. Its symbol goes when
+/// the owner changes and the row gives none. Nothing is written when the store
+/// would be malformed afterwards.
 pub(crate) fn append(root: &Path, row: &NewOwner, integrity: IntegrityOpts) -> Result<Appended> {
     write_rows(
         root,
@@ -322,9 +337,11 @@ pub(crate) fn list(root: &Path, touching: &[String]) -> Result<JsonValue> {
                 "id": e.id,
                 "concern": e.concern,
                 "owner": e.owner,
+                "symbol": e.symbol,
                 "paths": e.paths,
                 "source": e.source,
                 "added": e.added,
+                "stale": e.stale(root),
             })
         })
         .collect();
@@ -441,7 +458,17 @@ fn set_ownership(table: &mut Table, row: &NewOwner, held_paths: HeldPaths) {
         None => canonical_path(owner),
         Some(_) => owner.to_string(),
     };
+    let same_owner = table
+        .get("owner")
+        .and_then(Value::as_str)
+        .is_some_and(|held| path_key(held) == path_key(&owner));
     table.insert("owner".into(), Value::String(owner));
+    let symbol = row.symbol.trim();
+    if !symbol.is_empty() {
+        table.insert("symbol".into(), Value::String(symbol.to_string()));
+    } else if !same_owner {
+        table.remove("symbol");
+    }
     let given = row
         .paths
         .iter()
@@ -518,6 +545,7 @@ fn entry(root: &Path, row: &Value, index: usize) -> Result<Owner, String> {
         id,
         concern: row.concern,
         owner: row.owner,
+        symbol: row.symbol,
         paths: row.paths,
         source: row.source,
         added,
@@ -538,12 +566,18 @@ fn ownership(root: &Path, table: &Table, who: &str) -> Result<(NewOwner, PathGlo
     if canonical_path(&owner).is_empty() {
         return Err(format!("{who}: `owner` {owner:?} names no file"));
     }
+    let symbol = if table.contains_key("symbol") {
+        line(table, "symbol", who)?
+    } else {
+        String::new()
+    };
     let paths = strings(table, "paths", who)?;
     let globs = PathGlobs::new(root, &paths).map_err(|e| format!("{who}: `paths` {e}"))?;
     let source = text(table, "source", who)?;
     let row = NewOwner {
         concern,
         owner,
+        symbol,
         paths,
         source,
     };
@@ -604,6 +638,7 @@ added = 2026-02-01
         NewOwner {
             concern: concern.to_string(),
             owner: owner.to_string(),
+            symbol: String::new(),
             paths: paths.iter().map(|p| p.to_string()).collect(),
             source: "test".to_string(),
         }
@@ -692,33 +727,10 @@ added = 2026-02-01
     }
 
     #[test]
-    fn near_puts_the_most_shared_folders_first_and_leaves_out_what_is_touched() {
+    fn near_puts_the_latest_recorded_first_and_leaves_out_what_is_touched() {
         assert_eq!(near_owners(GOOD, &["src/new.rs"]), ["src/net", DATES]);
         assert_eq!(near_owners(GOOD, &["src/net/http.rs"]), [DATES]);
         assert_eq!(near_owners(GOOD, &["lib/new.rs"]), ["src/net", DATES]);
-        let deeper = GOOD
-            .replace(DATES, "app/time/dates.rs")
-            .replace("src/net", "app/net");
-        for files in [&["App/Time/new.rs"][..], &["app/time/new.rs", "lib/new.rs"]] {
-            assert_eq!(
-                near_owners(&deeper, files),
-                ["app/time/dates.rs", "app/net"]
-            );
-        }
-        let elsewhere = GOOD.replace("src/net", "lib/src/net");
-        assert_eq!(
-            near_owners(&elsewhere, &["src/new.rs"]),
-            [DATES, "lib/src/net"]
-        );
-    }
-
-    #[test]
-    fn near_puts_owners_directly_in_a_src_folder_before_nearer_ones() {
-        let text = GOOD.replace("src/net", "src/plan/view.rs");
-        assert_eq!(
-            near_owners(&text, &["src/plan/new.rs"]),
-            [DATES, "src/plan/view.rs"]
-        );
     }
 
     #[test]
@@ -726,7 +738,8 @@ added = 2026-02-01
         let owners = parse(&GOOD.replace("src/net", "./SRC/dates.rs")).unwrap();
         let near = near(&owners, &["lib/new.rs".to_string()]);
         assert_eq!(near.len(), 1);
-        assert_eq!(near[0].concerns, ["retries", "ISO date parsing"]);
+        let concerns: Vec<&str> = near[0].entries.iter().map(|e| e.concern.as_str()).collect();
+        assert_eq!(concerns, ["retries", "ISO date parsing"]);
     }
 
     #[test]
@@ -735,11 +748,11 @@ added = 2026-02-01
         assert_eq!(near_owners(&text, &["lib/new.rs"]), [DATES]);
         assert_eq!(
             near_owners(&text, &["lib/new.rs", "Docs/b/new.rs"]),
-            [DATES, "docs/a/rules.MD"]
+            ["docs/a/rules.MD", DATES]
         );
         let at_root = GOOD.replace("src/net", "RULES.md");
         assert_eq!(near_owners(&at_root, &["lib/new.rs"]), [DATES]);
-        assert_eq!(near_owners(&at_root, &["Makefile"]), [DATES, "RULES.md"]);
+        assert_eq!(near_owners(&at_root, &["Makefile"]), ["RULES.md", DATES]);
     }
 
     #[test]

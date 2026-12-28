@@ -881,8 +881,9 @@ fn row_spec_findings(
 }
 
 /// The rows whose specs are being written, each with its spec. Once the plan is
-/// approved that is only the milestones being elaborated: editing any other
-/// approved row would mark it changed.
+/// approved those are the rows of the milestones being elaborated, and the rows
+/// added since that no worker has started, in a milestone that is not deferred.
+/// Editing any other approved row would mark it changed.
 fn rows_being_authored<'a>(
     tasks: &'a Store,
     plan: &PlanStore,
@@ -893,17 +894,18 @@ fn rows_being_authored<'a>(
         .items
         .iter()
         .filter(move |row| {
-            if approved {
-                elaborating.contains(&row.milestone)
-            } else {
-                !tasks.in_deferred_milestone(row)
+            if !approved {
+                return !tasks.in_deferred_milestone(row);
             }
+            elaborating.contains(&row.milestone)
+                || (row.status == Status::Pending
+                    && row.agent.is_empty()
+                    && !tasks.in_deferred_milestone(row)
+                    && added_after_approval(tasks, &row.r#ref))
         })
         .filter_map(|row| Some((row, tasks.spec_for(&row.r#ref)?)))
 }
 
-/// A fix row `review schedule` mints for a finding with no owner has no
-/// precedent to name; it is minted after approval, so it is not checked.
 fn no_precedent_findings(tasks: &Store, plan: &PlanStore) -> Vec<Finding> {
     rows_being_authored(tasks, plan)
         .filter(|(_, spec)| {

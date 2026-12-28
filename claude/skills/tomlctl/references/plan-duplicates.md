@@ -34,6 +34,7 @@ older = true
 | `class` | `differs`, `rule-twice`, `passed-over` or `other`. What each means, and which one a copy takes, is in [shared-code.md](../../implement-engine/references/shared-code.md#which-copies-are-worth-a-fix), `Which copies are worth a fix`. | required |
 | `shipped` | `false` when every copy is in tests, docs or prose. | required |
 | `older` | `true` when one of the copies was there before the change that was checked. | required |
+| `own` | `true` when the change that was checked wrote at least one of the copies, `false` when every copy was there before it. | unknown, never `false` |
 
 A check that found no duplicate leaves an empty block. A note with no block is refused, since that is
 not the same as no duplicates.
@@ -68,14 +69,14 @@ one given twice, an unknown key, a value outside its list and each missing key a
 in one `kind=validation` refusal, and nothing is stored.
 
 The row is keyed on (`milestone`, `source`, `folder`), so recording the same check again replaces it. A
-store holding one is stamped `13`.
+store holding one is stamped at least `13`, or at least `16` when a duplicate in it carries `own`.
 
 Prints `{"ok":true,"milestone":"B","source":"check","found":4,"fixed":1,"deferred":1,"dropped":1,"left":1}`.
 
 ## `plan duplicates`
 
 What a milestone's duplicate check found, what became of it, what it cost and what later reviews still
-found, and the folders a larger cleanup is due for. Read-only.
+found, how large the milestone's change is, and the folders a larger cleanup is due for. Read-only.
 
 ```bash
 tomlctl plan duplicates --slug <slug> [--milestone <id>] [--for human|digest]
@@ -90,11 +91,18 @@ tomlctl plan duplicates --slug <slug> [--milestone <id>] [--for human|digest]
 Milestone B: 14 found, 4 fixed, 3 deferred, 7 dropped
 Check 5 min, fixes 12 min, 11% of the time to the first gate
 Later reviews: 1 more duplication finding on these files
++1,240 lines net, 6 new files, 41% of the added lines are tests
 
 Heavy duplication: src/store (5 copies of older code)
 ```
 
 A figure whose source is missing is said to be missing in the lines and `null` in the digest, never 0.
+A missing `size` has no line.
+
+When every duplicate of a milestone's check carries `own`, the first line also says how many of the
+shipped ones are the milestone's own, as in `20 found, 7 its own in shipped code, 4 fixed, …`, and
+`milestones[].duplicates.own` holds that count. With any duplicate lacking it, neither is given, and a
+check that found no duplicate gives none either.
 
 | Digest key | Holds | `null` when |
 |---|---|---|
@@ -105,6 +113,7 @@ A figure whose source is missing is said to be missing in the lines and `null` i
 | `milestones[].fix_shared` | `true` when one of those runs also held other rows, so the time is not the check's alone. | never |
 | `milestones[].share_percent` | `check_s` and `fix_s` together, as a percentage of the time from the start of the milestone's first `implement:<id>` run to its first gate round. | any part of it is missing |
 | `milestones[].later_findings` | Findings of the `duplication` lens on the files of the milestone's rows, from finished code reviews of the flow that cover one of its commits. Those refuted, superseded or marked the same as another are left out. | no finished code review covers the milestone |
+| `milestones[].size` | `{added, deleted, net, new_files, deleted_files, test_percent}` of the distinct commits stamped on the milestone's rows, read from git on each call and stored nowhere. The first three count lines. A renamed file is neither new nor deleted, nor is one that one of the commits adds and another deletes. `test_percent` is the share of the added lines in files whose path holds `test` or `spec` in any letter case, so Rust tests inside a source file are missed; it is `null` when no line was added. The lines name deleted files only when there are some. | no row carries a commit stamp, or git cannot read one of the commits |
 | `due` | The folders a larger cleanup is due for, each `{folder, count, by}` with `milestone` when `by` is `check` or `run` when it is `review`. A folder tripped more than once is listed once, with its highest count. `.` is the repository root. | neither a check nor a finished code review is recorded |
 
 A folder is due when either holds, counting only files directly in it:

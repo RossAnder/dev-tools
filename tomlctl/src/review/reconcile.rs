@@ -133,6 +133,7 @@ fn owner_entry(finding: &Finding, root: &Path, store_rel: &str) -> Option<NewOwn
     Some(NewOwner {
         concern: concern.to_string(),
         owner: owner.to_string(),
+        symbol: String::new(),
         paths: concern_owners::path_globs(root, files),
         source: format!("{store_rel} {}", finding.id),
     })

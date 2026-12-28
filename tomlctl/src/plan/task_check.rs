@@ -5,9 +5,10 @@
 //! `dotnet test` milestone a run of the test classes the task's test files
 //! declare, the task's worker-owned accept checks, and the gate-owned accept checks the
 //! gate list narrows or keeps as commands. It writes no flow store; a fix form
-//! is given only files the task holds, its unapplied grants among them.
+//! is given only files the task holds, its unapplied grants among them, and an
+//! accept check with an unapplied granted correction runs as corrected.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -20,6 +21,7 @@ use super::gate::list::{GateSets, gate_sets_with, milestone_config};
 use super::gate::run_dir::{self, RunEntry};
 use super::holders;
 use super::lane::granted_paths;
+use super::schema_request::{ChangeField, Request, Ruling, unapplied_for};
 use super::store;
 use crate::cli::{PlanTaskCheckArgs, ReadIntegrityArgs};
 use crate::gate::run_dir::{NotRunReason, Outcome};
@@ -76,7 +78,7 @@ impl TaskOutcome {
 
 /// A recorded check's outcome: the runner's, `noise` for a failure that
 /// names only files the task does not hold, or `deferred_to_gate` for a check
-/// not run because its declared duration exceeds the call's budget.
+/// the call left to the gate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::plan) enum CheckOutcome {
     Ran(Outcome),
@@ -266,8 +268,8 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
     } = args;
     let slug = target.slug;
     let plan_path = store::resolve(&slug)?;
-    let tasks = store::load_tasks(&slug, integrity.verify_integrity)?;
-    let row = tasks.find(task).ok_or_else(|| unknown_task(task))?;
+    let mut tasks = store::load_tasks(&slug, integrity.verify_integrity)?;
+    let mut row = tasks.find(task).ok_or_else(|| unknown_task(task))?.clone();
     let plan = if plan_path.is_file() {
         Some(store::load(
             &plan_path,
@@ -282,10 +284,11 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
     let requests = plan
         .as_ref()
         .map_or(&[][..], |plan| plan.requests.as_slice());
-    let mut row = row.clone();
     row.files
         .extend(granted_paths(requests, task).map(str::to_string));
     let row = &row;
+    let left = apply_corrections(&mut tasks, row, requests);
+    let deferral = |check: &Check| deferral(check, &left, budget_s);
     let root = crate::strip_verbatim_drive(repo_or_cwd_root()?);
     let config = milestone_config(&tasks, requests, &row.milestone, &root)?;
     let sets = gate_sets_with(&tasks, &row.milestone, &root, &config)?;
@@ -306,7 +309,7 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
                 if let Some(fix) = &check.entry.fix {
                     entry["fix"] = json!(fix);
                 }
-                if defers(&check.entry, budget_s) {
+                if deferral(check).is_some() {
                     entry["deferred_to_gate"] = json!(true);
                 }
                 entry
@@ -322,7 +325,7 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
     let dir = run_dir::prepare(&root, &dir)?;
     let entries: Vec<RunEntry> = checks
         .iter()
-        .filter(|check| !defers(&check.entry, budget_s))
+        .filter(|check| deferral(check).is_none())
         .map(|check| check.entry.clone())
         .collect();
     let ids = run_dir::write(
@@ -356,15 +359,11 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
     let mut passed = true;
     let mut ran = ids.iter().zip(&results);
     for check in &checks {
-        if defers(&check.entry, budget_s) {
+        if let Some(summary) = deferral(check) {
             let outcome = CheckOutcome::Deferred;
             if let Some(count) = counts.get_mut(outcome.as_str()) {
                 *count = json!(count.as_u64().unwrap_or(0) + 1);
             }
-            let summary = format!(
-                "expected_s {} exceeds the {budget_s} s budget",
-                check.entry.declared_s.unwrap_or_default()
-            );
             printed.push(json!({
                 "id": "",
                 "kind": check.kind,
@@ -489,10 +488,55 @@ fn outcome_message(outcome: TaskOutcome) -> Option<String> {
     })
 }
 
-/// Whether `entry` is left to the gate: its accept entry declares an
-/// `expected_s` longer than `budget_s`.
-fn defers(entry: &RunEntry, budget_s: u64) -> bool {
-    entry.declared_s.is_some_and(|expected| expected > budget_s)
+/// Puts the command of each correction granted to `row` on a request the drain
+/// has not yet applied in place of its accept entry's own, a later request
+/// winning, and returns each entry a grant names with no command, with the id
+/// of its request.
+fn apply_corrections(
+    tasks: &mut Store,
+    row: &TaskRow,
+    requests: &[Request],
+) -> BTreeMap<usize, String> {
+    let mut left = BTreeMap::new();
+    let Some(spec) = tasks.specs.iter_mut().find(|spec| spec.r#ref == row.r#ref) else {
+        return left;
+    };
+    for request in unapplied_for(requests, row.id) {
+        for change in &request.changes {
+            if change.ruling != Ruling::Granted || change.field != ChangeField::Accept {
+                continue;
+            }
+            let Some(index) = change.accept.and_then(|i| usize::try_from(i).ok()) else {
+                continue;
+            };
+            let Some(entry) = spec.accept.get_mut(index) else {
+                continue;
+            };
+            if change.check.is_empty() {
+                left.insert(index, request.id.clone());
+            } else {
+                entry.check.clone_from(&change.check);
+                left.remove(&index);
+            }
+        }
+    }
+    left
+}
+
+/// Why `check` is left to the gate, `None` when the call runs it: a grant in
+/// `left` corrects its accept entry without a command, or the entry declares
+/// an `expected_s` longer than `budget_s`.
+fn deferral(check: &Check, left: &BTreeMap<usize, String>, budget_s: u64) -> Option<String> {
+    if let Some(request) = check.accept.and_then(|index| left.get(&index)) {
+        return Some(format!(
+            "request {request} was granted a correction to this check that gives no command"
+        ));
+    }
+    check
+        .entry
+        .declared_s
+        .filter(|expected| *expected > budget_s)
+        .map(|expected| format!("expected_s {expected} exceeds the {budget_s} s budget"))
 }
 
 /// Whether `command` is the milestone-wide reproduce check, whose verdicts are
@@ -1025,9 +1069,10 @@ writes_build = false
             .find(|check| check.entry.command == "make parse")
             .expect("the short check is listed");
         assert_eq!(long.entry.declared_s, Some(1800));
-        assert!(defers(&long.entry, 570));
-        assert!(!defers(&long.entry, 3600));
-        assert!(!defers(&short.entry, 570));
+        let none = BTreeMap::new();
+        assert!(deferral(long, &none, 570).is_some());
+        assert!(deferral(long, &none, 3600).is_none());
+        assert!(deferral(short, &none, 570).is_none());
 
         let recorded = RecordedCheck {
             id: String::new(),

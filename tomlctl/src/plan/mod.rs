@@ -4,6 +4,7 @@
 
 mod approve;
 pub(crate) mod authored;
+mod change_size;
 pub(crate) mod check;
 mod checkpoint;
 pub(crate) mod claims;

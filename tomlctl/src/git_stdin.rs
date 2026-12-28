@@ -1,7 +1,7 @@
 //! Running git against one repository: the command that reads the repository
 //! at a given root and no other, running it with or without input on its
-//! stdin, the error a failed run gives, and what git says of a commit and of
-//! the repository's shared directory.
+//! stdin, the error a failed run gives, what git says of a commit and of the
+//! repository's shared directory, and reading its `--numstat` output.
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -53,6 +53,42 @@ pub(crate) fn git_output(cmd: &mut Command, what: &str) -> Result<Output> {
 pub(crate) fn git_quiet(root: &Path, args: &[&str]) -> Option<Vec<u8>> {
     let out = git_at(root).args(args).output().ok()?;
     out.status.success().then_some(out.stdout)
+}
+
+/// One file of a `--numstat` output.
+pub(crate) struct NumstatFile<'a> {
+    /// A binary file has no line counts: both are 0.
+    pub(crate) added: i64,
+    pub(crate) deleted: i64,
+    /// The new path of a renamed file.
+    pub(crate) path: &'a str,
+}
+
+/// The files of one `--numstat -z` output. The output must be the `-z` form:
+/// there a renamed file has an empty path in its record, and its old and new
+/// paths follow as fields of their own.
+pub(crate) fn numstat_files(numstat: &str) -> impl Iterator<Item = NumstatFile<'_>> {
+    let mut fields = numstat.split('\0');
+    std::iter::from_fn(move || {
+        loop {
+            let mut columns = fields.next()?.splitn(3, '\t');
+            let (Some(added), Some(deleted), Some(path)) =
+                (columns.next(), columns.next(), columns.next())
+            else {
+                continue;
+            };
+            let path = if path.is_empty() {
+                fields.nth(1).unwrap_or_default()
+            } else {
+                path
+            };
+            return Some(NumstatFile {
+                added: added.parse().unwrap_or(0),
+                deleted: deleted.parse().unwrap_or(0),
+                path,
+            });
+        }
+    })
 }
 
 /// The full sha of the commit `rev` names in the repository at `root`, or

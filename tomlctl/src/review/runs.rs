@@ -27,7 +27,7 @@ use super::survey::{run_range, scope_pathspecs};
 use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::fields::FieldArgs;
-use crate::git_stdin::{commit_of, git_at, git_stdout, is_ancestor};
+use crate::git_stdin::{commit_of, git_at, git_stdout, is_ancestor, numstat_files};
 use crate::io::{read_prose, relativise, relativise_under, repo_or_cwd_root, slashed_display};
 use crate::layout::PLAN_FILE;
 use crate::output::{Rows, print_json_compact, print_report};
@@ -586,22 +586,15 @@ fn changed_lines(root: &Path, range: &str, scope: &[String]) -> Result<i64> {
     let specs = scope_pathspecs(scope);
     let numstat = git_stdout(
         git_at(root)
-            .args(["diff", "--numstat", "--no-ext-diff", "--find-renames"])
+            .args(["diff", "--numstat", "-z", "--no-ext-diff", "--find-renames"])
             .arg(range)
             .arg("--")
             .args(&specs),
         "git diff --numstat",
     )?;
-    let mut total: i64 = 0;
-    for line in String::from_utf8_lossy(&numstat).lines() {
-        let mut cols = line.split('\t');
-        for col in [cols.next(), cols.next()] {
-            // A binary file reports `-` for both counts.
-            if let Some(n) = col.and_then(|c| c.parse::<i64>().ok()) {
-                total += n;
-            }
-        }
-    }
+    let total: i64 = numstat_files(&String::from_utf8_lossy(&numstat))
+        .map(|file| file.added + file.deleted)
+        .sum();
     if total > 0 {
         return Ok(total);
     }

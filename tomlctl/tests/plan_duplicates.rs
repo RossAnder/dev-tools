@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use crate::common;
 use common::{
     TASKS_SCHEMA_VERSION, TASKS_SLUG, cli, empty_commit, flow_review_store_path, git_available,
-    parse_json_error_envelope, sandbox, seed_tasks, stdout_json, tasks_store,
+    git_command, parse_json_error_envelope, sandbox, seed_tasks, stdout_json, tasks_store,
 };
 
 const NOTE: &str = "docs/flows/fixture-tasks-flow/notes/run/duplicates-A.md";
@@ -421,6 +421,69 @@ fn stamp_rises_only_for_a_store_holding_duplicates() {
     assert_eq!(version(&root), 13);
 }
 
+/// [`FOUR`] with `own` added after `older`: false on the two older copies, true
+/// on one shipped duplicate and on the one in tests.
+fn four_with_own() -> String {
+    FOUR.replace("older = true", "older = true\nown = false")
+        .replace("older = false", "older = false\nown = true")
+}
+
+#[test]
+fn own_copies_in_shipped_code_are_counted() {
+    let (_dir, root) = flow();
+    write_note(&root, &four_with_own());
+    duplicates(&root, &CHECK, Some(&outcomes())).success();
+    let found = serde_json::to_value(&stored(&root)[0]["found"]).unwrap();
+    assert_eq!(found[0]["own"], json!(false));
+    assert_eq!(found[1]["own"], json!(true));
+
+    let text = lines(&root, &["--milestone", "A"]);
+    assert!(
+        text.starts_with("Milestone A: 4 found, 1 its own in shipped code, 1 fixed,"),
+        "{text}"
+    );
+    assert_eq!(
+        digest(&root)["milestones"][0]["duplicates"]["own"],
+        json!(1)
+    );
+
+    write_note(&root, &four_with_own().replace("own = false\n", ""));
+    duplicates(&root, &CHECK, Some(&outcomes())).success();
+    let found = serde_json::to_value(&stored(&root)[0]["found"]).unwrap();
+    assert_eq!(found[0].get("own"), None);
+    let text = lines(&root, &["--milestone", "A"]);
+    assert!(text.starts_with("Milestone A: 4 found, 1 fixed,"), "{text}");
+    let counted = digest(&root)["milestones"][0]["duplicates"].clone();
+    assert_eq!(counted.get("own"), None, "{counted}");
+
+    write_note(
+        &root,
+        &four_with_own().replace("own = true", "own = \"yes\""),
+    );
+    refused(
+        &root,
+        &CHECK,
+        Some(&outcomes()),
+        &["its `own` must be true or false"],
+    );
+}
+
+#[test]
+fn own_key_alone_raises_the_stamp() {
+    let (_dir, root) = flow();
+    let version = |root: &Path| {
+        let doc: toml::Value = toml::from_str(&plan_text(root)).unwrap();
+        doc["schema_version"].as_integer().unwrap()
+    };
+    write_note(&root, &four_with_own());
+    duplicates(&root, &CHECK, Some(&outcomes())).success();
+    assert_eq!(version(&root), 16);
+
+    write_note(&root, FOUR);
+    duplicates(&root, &CHECK, Some(&outcomes())).success();
+    assert_eq!(version(&root), 13);
+}
+
 /// An approved plan holding `extra`.
 fn write_plan(root: &Path, extra: Value) {
     let mut doc = json!({
@@ -544,10 +607,16 @@ fn due(root: &Path) -> Value {
     digest(root)["due"].clone()
 }
 
-/// Milestones A and B, committed as the two shas returned. Row 3 of A is one
-/// the duplicate check minted.
+/// Milestones A and B, committed as the two shas returned.
 fn committed_flow(root: &Path) -> (String, String) {
     let (a, b) = (empty_commit(root, "a"), empty_commit(root, "b"));
+    seed_stamped(root, [&a, &a, &a], &b);
+    (a, b)
+}
+
+/// Milestones A and B with the commit stamps given, `a` those of A's rows 1, 3
+/// and 4. Row 3 is one the duplicate check minted.
+fn seed_stamped(root: &Path, a: [&str; 3], b: &str) {
     let row = |id: u32, milestone: &str, commit: &str, file: &str| {
         json!({
             "id": id, "ref": format!("task-{id}"), "title": format!("Task {id}"), "effort": "S",
@@ -561,8 +630,8 @@ fn committed_flow(root: &Path) -> (String, String) {
             { "id": "A", "rationale": "first" }, { "id": "B", "rationale": "second" },
         ],
         "items": [
-            row(1, "A", &a, "src/a.rs"), row(2, "B", &b, "src/b.rs"),
-            row(3, "A", &a, "src/c.rs"), row(4, "A", &a, "src/d.rs"),
+            row(1, "A", a[0], "src/a.rs"), row(2, "B", b, "src/b.rs"),
+            row(3, "A", a[1], "src/c.rs"), row(4, "A", a[2], "src/d.rs"),
         ],
         "changes": [{
             "at": "2026-12-27T12:06:00Z", "ref": "task-3", "field": "*", "old": "", "new": "new",
@@ -570,7 +639,80 @@ fn committed_flow(root: &Path) -> (String, String) {
         }],
     });
     seed_tasks(root, &toml::to_string(&doc).unwrap());
-    (a, b)
+}
+
+/// Commits every change under `src`.
+fn commit_src(root: &Path, message: &str) -> String {
+    let staged = git_command(root)
+        .args(["add", "--all", "src"])
+        .status()
+        .expect("git runs");
+    assert!(staged.success());
+    empty_commit(root, message)
+}
+
+#[test]
+fn size_of_a_milestones_change_is_read_from_its_commits() {
+    if !git_available() {
+        return;
+    }
+    let (_dir, root) = sandbox();
+    let src = root.join("src");
+    fs::create_dir_all(&src).unwrap();
+    let write = |file: &str, count: usize| {
+        let text: String = (0..count).map(|n| format!("{file} {n}\n")).collect();
+        fs::write(src.join(file), text).unwrap();
+    };
+    write("old.rs", 40);
+    write("gone.rs", 3);
+    commit_src(&root, "before");
+
+    write("a.rs", 10);
+    write("DateSpec.cs", 533);
+    write("scratch.rs", 2);
+    fs::write(src.join("logo.bin"), b"\0\x01\n\0").unwrap();
+    fs::rename(src.join("old.rs"), src.join("moved.rs")).unwrap();
+    fs::remove_file(src.join("gone.rs")).unwrap();
+    let first = commit_src(&root, "first");
+    write("a.rs", 765);
+    fs::remove_file(src.join("scratch.rs")).unwrap();
+    let second = commit_src(&root, "second");
+    write("later.rs", 9);
+    commit_src(&root, "after");
+
+    // One commit under two spellings counts once, and row 2 has no stamp.
+    seed_stamped(&root, [&first, &first[..12], &second], "");
+    write_plan(&root, json!({}));
+    let text = lines(&root, &["--milestone", "A"]);
+    let expected = "Later reviews: not reviewed yet\n\
+         +1,295 lines net, 3 new files, 1 deleted, 41% of the added lines are tests\n\n";
+    assert!(text.contains(expected), "{text}");
+    let milestones = digest(&root)["milestones"].clone();
+    assert_eq!(
+        milestones[0]["size"],
+        json!({
+            "added": 1300, "deleted": 5, "net": 1295, "new_files": 3, "deleted_files": 1,
+            "test_percent": 41,
+        })
+    );
+    assert_eq!(milestones[1].get("size"), Some(&json!(null)));
+}
+
+#[test]
+fn no_size_is_given_for_a_stamp_git_cannot_read() {
+    if !git_available() {
+        return;
+    }
+    let (_dir, root) = sandbox();
+    let known = empty_commit(&root, "a");
+    let unknown = "0123456789abcdef0123456789abcdef01234567";
+    seed_stamped(&root, [&known, unknown, &known], unknown);
+    write_plan(&root, json!({}));
+    let text = lines(&root, &[]);
+    assert!(!text.contains("lines net"), "{text}");
+    for figures in digest(&root)["milestones"].as_array().unwrap() {
+        assert_eq!(figures.get("size"), Some(&json!(null)), "{figures}");
+    }
 }
 
 #[test]
@@ -630,6 +772,7 @@ fn figures_of_a_recorded_check_are_printed() {
         "Milestone A: 3 found, 1 fixed, 1 deferred, 1 dropped\n\
          Check 5 min, fixes 12 min, 11% of the time to the first gate\n\
          Later reviews: 1 more duplication finding on these files\n\
+         0 lines net, no new files\n\
          \n\
          Heavy duplication: none\n"
     );
@@ -640,6 +783,10 @@ fn figures_of_a_recorded_check_are_printed() {
             "duplicates": { "found": 3, "fixed": 1, "deferred": 1, "dropped": 1, "left": 0 },
             "check_s": 300, "fix_s": 720, "fix_shared": false, "share_percent": 11,
             "later_findings": 1,
+            "size": {
+                "added": 0, "deleted": 0, "net": 0, "new_files": 0, "deleted_files": 0,
+                "test_percent": null,
+            },
         })
     );
 
@@ -657,7 +804,8 @@ fn figures_with_no_source_are_said_to_be_missing() {
         return;
     }
     let (_dir, root) = sandbox();
-    let (a, _) = committed_flow(&root);
+    let a = empty_commit(&root, "a");
+    seed_stamped(&root, [&a, &a, &a], "");
     write_plan(&root, json!({}));
     assert_eq!(
         lines(&root, &["--milestone", "B"]),
@@ -673,7 +821,7 @@ fn figures_with_no_source_are_said_to_be_missing() {
         out["milestones"][1],
         json!({
             "id": "B", "duplicates": null, "check_s": null, "fix_s": null, "fix_shared": false,
-            "share_percent": null, "later_findings": null,
+            "share_percent": null, "later_findings": null, "size": null,
         })
     );
 

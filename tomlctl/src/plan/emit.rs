@@ -176,15 +176,12 @@ fn commit_notes(args: PlanEmitCommitNotesArgs) -> Result<()> {
     } = args;
     let tasks = load_milestone_store(&target.slug, &milestone, integrity.verify_integrity)?;
     let plan = optional_plan(&target.slug, integrity.verify_integrity)?;
-    let attempts = plan
-        .as_ref()
-        .map_or(&[][..], |plan| plan.attempts.as_slice());
     let rows: Vec<JsonValue> = tasks
         .items
         .iter()
         .filter(|row| row.milestone == milestone)
         .map(|row| {
-            let newest = attempts.iter().rfind(|attempt| attempt.task == row.id);
+            let newest = plan.as_ref().and_then(|plan| plan.latest_attempt(row.id));
             let not_run: Vec<&str> = newest
                 .into_iter()
                 .flat_map(|attempt| &attempt.checks)

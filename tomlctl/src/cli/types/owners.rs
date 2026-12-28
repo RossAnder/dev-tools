@@ -11,14 +11,15 @@ use super::{ItemIds, ReadIntegrityArgs, WriteIntegrityArgs};
 pub(crate) enum OwnersOp {
     /// Record which file or directory owns a concern and print `{ok, path,
     /// added, replaced}`. A concern already recorded takes the new owner,
-    /// paths and source and keeps its id.
+    /// paths and source and keeps its id, and keeps its symbol when the row
+    /// gives none and the owner is unchanged.
     Add {
         #[arg(
             long,
             value_name = "JSON",
             required_unless_present = "ndjson",
             conflicts_with = "ndjson",
-            help = json_payload!("One row as a JSON object: `concern`, `owner`, and optionally `paths` (globs) and `source` (default `manual`)")
+            help = json_payload!("One row as a JSON object: `concern`, `owner`, and optionally `symbol` (the function, type or heading in the owner's file), `paths` (globs) and `source` (default `manual`)")
         )]
         json: Option<String>,
         #[arg(
@@ -41,6 +42,7 @@ pub(crate) enum OwnersOp {
     },
 
     /// Print `{path, owners}`, every entry or those bearing on given paths.
+    /// `stale` marks one whose file or symbol is gone.
     List {
         #[arg(
             long = "touching",

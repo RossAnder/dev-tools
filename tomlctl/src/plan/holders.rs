@@ -1,6 +1,7 @@
 //! Which other row of a milestone could edit a path at the same time as a
 //! requesting task, which paths no task may ever be granted, and which
-//! `.claude/` paths tomlctl may write for a task from staged content.
+//! `.claude/` paths tomlctl may write for a task from staged content. The
+//! worker view asks it for the unfinished rows beside a task.
 //!
 //! The milestone Workflow never starts a task beside one in its `needs`
 //! closure, up or down, and has released every `done` row's files, so only the
@@ -17,7 +18,7 @@ use anyhow::Result;
 
 use super::claims;
 use super::schema::PlanStore;
-use super::schema_request::Ruling;
+use super::schema_request::{Ruling, unapplied_for};
 use crate::generated::canonical_path;
 use crate::integrity::{SIDECAR_SUFFIX, sidecar_name};
 use crate::layout;
@@ -146,10 +147,9 @@ pub(crate) struct Holder {
     pub(crate) grant: Option<String>,
 }
 
-/// The lowest-id `pending`, `in-progress`, `failed` or `parked` row of
-/// `requester`'s milestone, outside its `needs` closure both ways, whose files
-/// or still-unapplied granted path items hold `path` by folded key; `None`
-/// when no row does.
+/// The lowest-id row [`unfinished_beside`] `requester` whose files or
+/// still-unapplied granted path items hold `path` by folded key; `None` when no
+/// row does.
 pub(crate) fn holder(
     tasks: &Store,
     plan: &PlanStore,
@@ -159,9 +159,38 @@ pub(crate) fn holder(
     let own = tasks
         .find(requester)
         .ok_or_else(|| unknown_task(requester))?;
-    let related = closure(tasks, requester);
 
-    let mut candidates: Vec<&TaskRow> = tasks
+    for row in unfinished_beside(tasks, own) {
+        if row.files.iter().any(|file| claims::owns_folded(file, path)) {
+            return Ok(Some(Holder {
+                task: row.id,
+                status: row.status.as_str().to_string(),
+                grant: None,
+            }));
+        }
+        let granted = unapplied_for(&plan.requests, row.id).find(|request| {
+            request
+                .paths
+                .iter()
+                .any(|item| item.ruling == Ruling::Granted && claims::owns_folded(&item.path, path))
+        });
+        if let Some(request) = granted {
+            return Ok(Some(Holder {
+                task: row.id,
+                status: row.status.as_str().to_string(),
+                grant: Some(request.id.clone()),
+            }));
+        }
+    }
+    Ok(None)
+}
+
+/// The `pending`, `in-progress`, `failed` and `parked` rows of `own`'s
+/// milestone outside its `needs` closure both ways, by id: those that can run
+/// beside it.
+pub(crate) fn unfinished_beside<'a>(tasks: &'a Store, own: &TaskRow) -> Vec<&'a TaskRow> {
+    let related = closure(tasks, own.id);
+    let mut rows: Vec<&TaskRow> = tasks
         .items
         .iter()
         .filter(|row| row.milestone == own.milestone)
@@ -173,34 +202,8 @@ pub(crate) fn holder(
             )
         })
         .collect();
-    candidates.sort_by_key(|row| row.id);
-
-    for row in candidates {
-        if row.files.iter().any(|file| claims::owns_folded(file, path)) {
-            return Ok(Some(Holder {
-                task: row.id,
-                status: row.status.as_str().to_string(),
-                grant: None,
-            }));
-        }
-        let granted = plan
-            .requests
-            .iter()
-            .filter(|request| request.task == row.id && !request.applied)
-            .find(|request| {
-                request.paths.iter().any(|item| {
-                    item.ruling == Ruling::Granted && claims::owns_folded(&item.path, path)
-                })
-            });
-        if let Some(request) = granted {
-            return Ok(Some(Holder {
-                task: row.id,
-                status: row.status.as_str().to_string(),
-                grant: Some(request.id.clone()),
-            }));
-        }
-    }
-    Ok(None)
+    rows.sort_by_key(|row| row.id);
+    rows
 }
 
 /// `id` with every task it transitively needs and every task that transitively

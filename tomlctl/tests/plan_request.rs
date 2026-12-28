@@ -468,6 +468,109 @@ fn the_store_reads_schema_version_5_after_the_first_request() {
     );
 }
 
+/// A flow whose task 1 holds a runnable accept entry 0 and an entry 1 judged on
+/// captures.
+fn accept_flow() -> (tempfile::TempDir, PathBuf) {
+    let (dir, root) = flow(&[row(1, &[], &["src/one.ts"])], &[1]);
+    let store = flow_dir(&root).join("tasks.toml");
+    let text = fs::read_to_string(&store).unwrap()
+        + r#"
+[[specs]]
+ref = "row-1"
+outcome = "It works."
+
+[[specs.accept]]
+behaviour = "it runs"
+check = "sh old.sh"
+kind = "forward"
+writes_build = false
+
+[[specs.accept]]
+behaviour = "it looks right"
+check = ""
+kind = "forward"
+run_by = "look"
+states = ["list-full"]
+"#;
+    write_tasks_store(&store, &text);
+    (dir, root)
+}
+
+fn accept_change(extra: Value) -> Value {
+    let mut change = json!({ "field": "accept", "what": "w", "evidence": "e" });
+    let fields = change.as_object_mut().unwrap();
+    fields.extend(extra.as_object().unwrap().clone());
+    change
+}
+
+#[test]
+fn a_change_whose_accept_entry_does_not_fit_is_refused_by_name() {
+    let (_dir, root) = accept_flow();
+    let on_means = json!({ "field": "means", "accept": 0 });
+    let check_on_means = json!({ "field": "means", "check": "sh new.sh" });
+    let cases: [(Vec<Value>, &str); 9] = [
+        (vec![json!({ "accept": 2 })], "no accept entry 2"),
+        (vec![json!({ "accept": -1 })], "`accept` must be"),
+        (vec![json!({ "accept": "0" })], "`accept` must be"),
+        (
+            vec![json!({ "check": "sh new.sh" })],
+            "`check` needs `accept`",
+        ),
+        (
+            vec![json!({ "accept": 0, "check": " " })],
+            "`check` must be",
+        ),
+        (
+            vec![json!({ "accept": 1, "check": "sh new.sh" })],
+            "takes no `check`",
+        ),
+        (vec![on_means], "`accept` is allowed only"),
+        (vec![check_on_means], "`check` is allowed only"),
+        (
+            vec![
+                json!({ "accept": 0 }),
+                json!({ "accept": 0, "check": "sh new.sh" }),
+            ],
+            "accept entry 0 is named twice",
+        ),
+    ];
+    for (items, expected) in cases {
+        let changes: Vec<Value> = items.into_iter().map(accept_change).collect();
+        let refused = add(&root, 1, &json!({ "changes": changes })).failure();
+        let text = stderr(&refused);
+        assert!(text.contains(expected), "{expected}: {text}");
+        assert!(text.contains("validation"), "{expected}: {text}");
+    }
+    assert!(list(&root).is_empty(), "a refusal costs no request");
+}
+
+#[test]
+fn an_accept_entry_change_raises_the_schema_version_and_a_plain_one_keeps_it() {
+    let (_dir, root) = accept_flow();
+    let plain = accept_change(json!({}));
+    add(&root, 1, &json!({ "changes": [plain] })).success();
+    assert!(plan_text(&root).contains("schema_version = 5"));
+    let change = list(&root)[0]["changes"][0].clone();
+    assert!(change.get("accept").is_none() && change.get("check").is_none());
+
+    for extra in [
+        json!({ "accept": 0 }),
+        json!({ "accept": 0, "check": "sh new.sh" }),
+    ] {
+        let (_dir, root) = accept_flow();
+        let named = accept_change(extra.clone());
+        add(&root, 1, &json!({ "changes": [named] })).success();
+        assert!(
+            plan_text(&root).contains("schema_version = 15"),
+            "{}",
+            plan_text(&root)
+        );
+        let change = list(&root)[0]["changes"][0].clone();
+        assert_eq!(change["accept"], json!(0), "{change}");
+        assert_eq!(change.get("check"), extra.get("check"), "{change}");
+    }
+}
+
 const CAPTURE: &str = ".claude/ui-capture.toml";
 const CAPTURE_TEXT: &str = "[capture]\ncommand = \"bun run capture\"\n";
 

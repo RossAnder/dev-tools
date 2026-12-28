@@ -118,6 +118,7 @@ symbol = "dates::parse_iso"
 path = "src/dates.rs"
 use = "parse an ISO date, with or without a time"
 changed = "a bad month now names the column"
+owns = "ISO date parsing"
 
 [[attempt.reuse]]
 need = "parse an ISO date"
@@ -251,6 +252,7 @@ home = "src/dates.rs"
 class = "differs"
 shipped = true
 older = true
+own = false
 outcome = "fixed"
 tasks = [12]
 item = ""
@@ -261,7 +263,7 @@ Keys are written in that order, each root key but `schema_version` omitted while
 restamps `last_updated`, re-emits the store from this shape, so an unknown key is dropped, and
 LF-normalises free text. A `schema_version` newer than the binary's is refused rather than read.
 
-The stamp is `13` while the store holds a `[[duplicates]]` row. Otherwise it is `12` while the store holds an attempt with `provides` or `reuse`. Otherwise it is `11` while the store holds a `[[look]]`. Otherwise it is `10` while the store holds a gate command with a `held` or an `unjudged` mark. Otherwise it is `9` while the store holds a `[[gate_round]]` with `pre_gate`, or a gate command with a `source`, `tier` or `base` mark or the outcome `not_run`. Otherwise it is `8` while the store holds a `[[gate_round]]` with `scope = "narrow"` or a `[[request]]` with a `writes` item. Otherwise it is `7` while the store holds any of: a `[[gate_accept]]`, a gate command with `base_checked`, `base_failed_ids` or `base_whole_failed` set, a gate round with a `tree`, a handover with `blocks`, `ready_check` or `note`, an attempt with `sources`, or an approval with a `delta_waiver`. Each of those keys is written only when set, so a store using none of them keeps its stamp. Otherwise the stamp is `6` while the store holds a `[[visual_accept]]`, otherwise `5` while it holds a `[[request]]`, otherwise `4` while any decision carries a `class`, otherwise `3` while the store holds an
+The stamp is `16` while the store holds a `[[duplicates.found]]` with `own`. Otherwise it is `15` while the store holds a `[[request]]` with an `accept` or a `check` on a `changes` item. Otherwise it is `14` while the store holds an attempt with an `owns` in its `provides`. Otherwise it is `13` while the store holds a `[[duplicates]]` row. Otherwise it is `12` while the store holds an attempt with `provides` or `reuse`. Otherwise it is `11` while the store holds a `[[look]]`. Otherwise it is `10` while the store holds a gate command with a `held` or an `unjudged` mark. Otherwise it is `9` while the store holds a `[[gate_round]]` with `pre_gate`, or a gate command with a `source`, `tier` or `base` mark or the outcome `not_run`. Otherwise it is `8` while the store holds a `[[gate_round]]` with `scope = "narrow"` or a `[[request]]` with a `writes` item. Otherwise it is `7` while the store holds any of: a `[[gate_accept]]`, a gate command with `base_checked`, `base_failed_ids` or `base_whole_failed` set, a gate round with a `tree`, a handover with `blocks`, `ready_check` or `note`, an attempt with `sources`, or an approval with a `delta_waiver`. Each of those keys is written only when set, so a store using none of them keeps its stamp. Otherwise the stamp is `6` while the store holds a `[[visual_accept]]`, otherwise `5` while it holds a `[[request]]`, otherwise `4` while any decision carries a `class`, otherwise `3` while the store holds an
 `[[attempt]]`, `[[gate_round]]` or `[[report]]`, and `2` while it holds none of those. A binary that
 predates those keys or arrays therefore refuses such a store rather than rewriting it without them,
 and a store that holds none reads and writes as it did before they existed. Removing what raised the
@@ -362,7 +364,7 @@ never write `plan.toml`, so a worker's `tasks update` cannot drop them.
 | `checks` | Each `{command, result}`, `result` one of `pass`, `fail` or `not-run`. A note's check with any other `result` is left out and named in `problem`. |
 | `sources` | Each `{url, query, claim, how_verified, fetched_at, version}`, from the note block's `[[sources]]` table: an outside fact the worker verified. `claim` and one of `url` or `query` are required, `fetched_at` is a date and required, and `version` names the library, API or platform version the claim holds for, `""` when none. Absent while empty. |
 | `new_patterns` | The names of the interface parts or patterns the worker made that the project had none of, from the note block's `new_patterns`, a list of strings. Absent while empty. |
-| `provides` | Each `{symbol, path, use, changed}`, from the note block's `[[provides]]` table: what later work can call, or the heading of a rule, with its file, what it is for and what an existing user of it sees differently (`""` for nothing). Absent while empty. |
+| `provides` | Each `{symbol, path, use, changed, owns}`, from the note block's `[[provides]]` table: what later work can call, or the heading of a rule, with its file, what it is for and what an existing user of it sees differently (`""` for nothing). `owns` is the concern it answers, as the task's `(owns: <concern>)` file note words it, from which a commit stamp [fills the owner's `symbol`](owners.md#writers-and-readers); absent when the note gives none. `provides` is absent while empty. |
 | `reuse` | Each `{need, found, did, why}`, from the note block's `[[reuse]]` table: what the worker needed, what its search found (`""` for nothing) and what it did, `did` one of `called`, `extended`, `followed`, `copied` or `new`, with `why` for a copy. Absent while empty. |
 | `problem` | The one line `plan run notes` reported as the row's `problem`: a missing or malformed note with the reason, a Status that disagrees with the task row, or the checks left out. Absent when there was none. |
 | `handover` | The handover the worker proposed, `{reason, action, when, done_when}`; absent when it proposed none. `reason` is kept as written. |
@@ -421,7 +423,7 @@ invocation.
 | `ruled_at` | When the last item was ruled; absent while open. |
 | `applied` | Set by `plan request applied` once the drain wrote the granted items to the task store. |
 | `paths` | Each `{path, why, ruling, by, reason}`: a file the task needs and does not hold. |
-| `changes` | Each `{field, what, evidence, ruling, by, reason}`: a correction to the task's own `accept`, `means`, `constraints`, `detail` or `files`. |
+| `changes` | Each `{field, what, evidence, ruling, by, reason}`: a correction to the task's own `accept`, `means`, `constraints`, `detail` or `files`. An `accept` item may add `accept`, the position from 0 of the entry it corrects, and `check`, the corrected command ([plan-request.md](plan-request.md#naming-an-accept-entry)); each is absent when not given. |
 | `writes` | Each `{path, from, ruling, by, reason}`: a file under `.claude/` the task needs written, `from` being the staged content under `.implement-runs/<slug>/`; written as `[[request.writes]]`. |
 
 `ruling` is `open`, `granted`, `denied` or `needs-user`; `by` is `tomlctl` for a mechanical ruling, `orchestrator` for one made by `plan request rule`, and `""` while open.
@@ -475,5 +477,5 @@ invocation.
 
 | `[[duplicates.found]]` key | Meaning |
 |---|---|
-| `what`, `copies`, `home`, `class`, `shipped`, `older` | As the [note's block](plan-duplicates.md#the-block) gives them. |
+| `what`, `copies`, `home`, `class`, `shipped`, `older`, `own` | As the [note's block](plan-duplicates.md#the-block) gives them; `own` is absent when it gave none. |
 | `outcome`, `tasks`, `item`, `why` | As the [outcome record](plan-duplicates.md#plan-run-duplicates) gives them; `[]` or `""` when it gave none. |

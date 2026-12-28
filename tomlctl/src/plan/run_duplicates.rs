@@ -40,6 +40,7 @@ struct Noted {
     class: DuplicateClass,
     shipped: bool,
     older: bool,
+    own: Option<bool>,
 }
 
 struct Settled {
@@ -185,6 +186,7 @@ fn noted(item: &TomlValue) -> Result<Noted, Vec<String>> {
         .ok_or_else(|| vec!["it is not a table".to_string()])?
         .clone();
     let mut faults = Vec::new();
+    let says_own = entry.contains_key("own");
 
     let mut flag = |key: &str| {
         let read = entry
@@ -195,6 +197,7 @@ fn noted(item: &TomlValue) -> Result<Noted, Vec<String>> {
     };
     let shipped = flag("shipped");
     let older = flag("older");
+    let own = says_own.then(|| flag("own")).flatten();
 
     let mut text = |key: &str| {
         let alone: Table = entry
@@ -249,6 +252,7 @@ fn noted(item: &TomlValue) -> Result<Noted, Vec<String>> {
                 class,
                 shipped,
                 older,
+                own,
             })
         }
         _ => Err(faults),
@@ -398,6 +402,7 @@ fn joined(noted: Noted, settled: Settled) -> Duplicate {
         class,
         shipped,
         older,
+        own,
     } = noted;
     let Settled {
         outcome,
@@ -412,6 +417,7 @@ fn joined(noted: Noted, settled: Settled) -> Duplicate {
         class,
         shipped,
         older,
+        own,
         outcome,
         tasks,
         item,

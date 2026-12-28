@@ -298,6 +298,40 @@ fn provides_or_reuse_alone_raises_the_stamp_and_neither_keeps_it() {
 }
 
 #[test]
+fn an_owns_is_kept_on_the_attempt_and_alone_raises_the_stamp() {
+    for (owns, version) in [("owns = \"ISO  dates\"\n", 14), ("", 12)] {
+        let (_dir, root) = flow(&["done"]);
+        write_note(
+            &root,
+            1,
+            &format!(
+                "Status: done — x\n\n```toml run-note\n[[provides]]\nsymbol = \"s\"\n\
+                 path = \"p\"\nuse = \"u\"\n{owns}```\n"
+            ),
+        );
+        let out = stdout_json(&notes(&root).success());
+        assert_eq!(rows(&out)[0]["problem"], json!(""), "{out}");
+        // A later write of the store re-emits it from its shape.
+        cli(&root)
+            .args(["plan", "run", "skip", "--slug", TASKS_SLUG])
+            .args(["--step", "review", "--reason", "low risk"])
+            .assert()
+            .success();
+        let doc: toml::Value = toml::from_str(&plan_text(&root)).unwrap();
+        assert_eq!(doc["schema_version"].as_integer(), Some(version), "{doc}");
+        let mut expected = json!({"symbol": "s", "path": "p", "use": "u", "changed": ""});
+        if !owns.is_empty() {
+            expected["owns"] = json!("ISO  dates");
+        }
+        let attempt = attempt_of(&attempts(&root), 1, RUN_ID);
+        assert_eq!(
+            serde_json::to_value(&attempt["provides"]).unwrap(),
+            json!([expected])
+        );
+    }
+}
+
+#[test]
 fn an_old_style_note_keeps_its_tangential_lines() {
     let (_dir, root) = flow(&["done"]);
     write_note(&root, 1, OLD_NOTE);

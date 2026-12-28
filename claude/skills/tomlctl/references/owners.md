@@ -32,7 +32,8 @@ Records one row or several, and prints `{"ok", "path", "added": [ids], "replaced
 whose concern is already recorded, letter case and spacing aside, replaces that entry's `owner`,
 `paths` and `source`; the entry keeps its `id`, its `added` date and its concern as first written.
 An omitted `paths` clears the old globs; the [automatic writers](#writers-and-readers) only add to
-them.
+them. An omitted `symbol` keeps the one recorded while `owner` names the same path, and drops it when
+the path changes; to drop it alone, remove the entry and add it again.
 
 ```bash
 tomlctl owners add --json '{"concern":"ISO date parsing","owner":"src/dates.rs","paths":["src/forms/**"]}'
@@ -47,12 +48,13 @@ tomlctl owners add --json '{"concern":"ISO date parsing","owner":"src/dates.rs",
 |---|---|---|
 | `concern` | yes | One line naming what is owned, such as `ISO date parsing`. |
 | `owner` | yes | The repo-relative file, or a directory that owns every path beneath it. |
+| `symbol` | no | One line naming the function, type or heading in the owner's file that answers the concern, such as `dates::parse_iso`. `owner` stays the path alone. |
 | `paths` | no | Globs naming where the concern arises. `*` does not cross `/` and case is folded. Escape a literal `[`, `{`, `*` or `?`, as `[[]slug]` for `[slug]`. |
 | `source` | no | Where the entry came from. Defaults to `manual`. |
 
-Refused: a blank `concern`, an `owner` that is absolute or holds a `..` segment, a glob that does
-not parse, `id` and `added`, which the store assigns, any other key, and two rows of one concern in
-one batch. The message says `owner row` and the key at fault, with the line number under `--ndjson`;
+Refused: a `concern` or `symbol` that is blank or runs over one line, an `owner` that is absolute or
+holds a `..` segment, a glob that does not parse, `id` and `added`, which the store assigns, any
+other key, and two rows of one concern in one batch. The message says `owner row` and the key at fault, with the line number under `--ndjson`;
 for two rows of one concern it names the concern alone.
 
 ## `owners remove`
@@ -72,9 +74,16 @@ can be removed by its id.
 
 ## `owners list`
 
-Prints `{"path", "owners"}`, each row holding `id`, `concern`, `owner`, `paths`, `source` and
-`added`, in store order. `owners` holds the rows the output options act on, with `path` as the
-header. A store that is not valid TOML fails with `kind=parse`, and one with a malformed row with
+Prints `{"path", "owners"}`, each row holding `id`, `concern`, `owner`, `symbol` (`""` for none),
+`paths`, `source`, `added` and `stale`, in store order. `owners` holds the rows the output options
+act on, with `path` as the header.
+
+`stale` is true when nothing exists at `owner`, or when a `symbol` is recorded and is not in the file
+as a whole word. A qualified name such as `dates::parse_iso` is looked up by its last segment, and
+one whose last segment is the file's own name without its extension is never stale. A symbol with a
+space in it, as a heading has, is looked up whole. A symbol recorded on a folder is never looked up.
+
+A store that is not valid TOML fails with `kind=parse`, and one with a malformed row with
 `kind=validation`, naming the row and the key.
 
 ```bash
@@ -100,12 +109,14 @@ last_id = 1
 id = "O1"
 concern = "ISO date parsing"
 owner = "src/dates.rs"
+symbol = "dates::parse_iso"
 paths = ["src/forms/**"]
 source = "manual"
 added = 2026-12-22
 ```
 
-`last_id` is the highest id number ever minted. `added` is the date the entry was first recorded.
+`last_id` is the highest id number ever minted. `added` is the date the entry was first recorded. An
+entry with no symbol has no `symbol` key.
 
 ## Writers and readers
 
@@ -115,12 +126,18 @@ Only tomlctl writes the store; `set` and `set-json` refuse it.
   finding that carries an owner; and `tasks update`, when it stamps the commit of a task whose file
   note declares one. When the concern is already recorded, the last two replace that entry's `owner`
   and `source`, keep every path it has, even when the owner changes, and add the paths it lacks.
-  Only `owners add` takes a path away.
+  Only `owners add` takes a path away. `tasks update` also gives the entry a `symbol`, read from the
+  task's latest attempt in the flow's plan store, as [`plan run notes`](plan-run.md#plan-run-notes)
+  recorded it: that of the `[[provides]]` entry on the owner's file whose `owns` names the concern,
+  letter case and spacing aside, or else of the only `[[provides]]` entry on that file. With neither,
+  or with no plan store it can read, it gives none, which keeps a symbol already recorded on the same
+  file, and the stamp succeeds all the same.
 - **Readers:** the worker view (`plan view --for worker`), which prints the entries touching the
   task's files under `Owners` and, for a `lite` or `deep` task, the others under
-  [`What you can use`](plan.md#plan-view), gathered by owner file for up to forty files. Owners lying
-  directly in a `src` folder come first, then the rest; within each, those sharing the most leading
-  folders with one of the task's files, and among equals the later in the record. A Markdown page
-  is left out unless the task holds a file under the same top-level folder. No concern is cut: those
-  that pass 200 characters carry on in a further entry for the same file. A last line counts the
-  files past the forty. The planner reads the store too, when it writes task rows.
+  [`What you can use`](plan.md#plan-view), gathered by owner file for the five files closest to the
+  task in telling words, each as close as its closest entry. A Markdown page is left out unless the
+  task holds a file under the same top-level folder. No concern is cut: those that pass 200 characters
+  carry on in a further entry for the same file. A last line counts the other files and gives the
+  command that lists them. Both lists print `owner::symbol` while the owner's file holds the symbol,
+  and the path alone otherwise, so under `What you can use` the concerns of one file with different
+  symbols take an entry each. The planner reads the store too, when it writes task rows.

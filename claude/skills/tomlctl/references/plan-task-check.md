@@ -45,6 +45,11 @@ on a [request](plan-request.md) not yet `applied`. A denied, `open` or `needs-us
 The drain writes each grant into the row's `files`, so the digest recorded here still matches the gate
 list's afterwards.
 
+The task's accept checks are its spec's, save that a correction granted on such a request whose item
+[names its entry](plan-request.md#naming-an-accept-entry) puts its `check` in place of that entry's
+command, in items 2 and 3 below. Nothing is written to the spec: the drain does that, and the gate
+list then credits what was recorded here for the corrected command.
+
 In order:
 
 1. The `files` form of each of the milestone's gates whose `[[gate]]` entry has one, over the task's
@@ -69,7 +74,9 @@ A task with no check of any kind exits `0` with an empty list.
 An accept check whose entry sets [`expected_s`](tasks-store.md#accept-expected) above `--budget-s` is
 not run: it is recorded `deferred_to_gate`, with no `id` since it gets no script, and the gate's
 [pending tier](plan-engine.md#pending-task-checks) runs it first with a timeout of at least twice its
-`expected_s`.
+`expected_s`. An entry that a granted correction names without a `check` is left to the gate the same
+way: its `summary` names the request, and the gate runs the entry once the drain has written the
+correction.
 
 ## Outcomes and exit
 

@@ -396,7 +396,7 @@ pub(crate) struct PlanRequestAddArgs {
     #[arg(
         long = "json",
         value_name = "SRC",
-        help = json_payload!("{\"paths\":[{\"path\",\"why\"}],\"changes\":[{\"field\",\"what\",\"evidence\"}]}")
+        help = json_payload!("{\"paths\":[{\"path\",\"why\"}],\"changes\":[{\"field\",\"what\",\"evidence\"[,\"accept\"[,\"check\"]]}]}")
     )]
     pub(crate) json: String,
     #[command(flatten)]

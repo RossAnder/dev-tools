@@ -6,7 +6,10 @@ use std::fs;
 use std::path::Path;
 
 use crate::common;
-use common::{OWNERS_STORE, assert_sidecar_matches, cli, parse_json_error_envelope, sandbox};
+use common::{
+    OWNERS_STORE, TASKS_SLUG, assert_sidecar_matches, cli, empty_commit, flow_dir, owner_rows,
+    parse_json_error_envelope, sandbox, seed_tasks, stdout_json, tasks_store,
+};
 
 fn owners(root: &Path, args: &[&str]) -> Value {
     let out = cli(root)
@@ -101,6 +104,143 @@ fn adding_a_known_concern_replaces_it_under_its_id() {
 }
 
 #[test]
+fn a_symbol_is_kept_until_the_owner_path_changes() {
+    let (_dir, root) = sandbox();
+    let add = |row: &str| {
+        owners(&root, &["add", "--json", row]);
+        owners(&root, &["list"])["owners"][0].clone()
+    };
+    let row = add(r#"{"concern":"dates","owner":"src/dates.rs","symbol":"dates::parse_iso"}"#);
+    assert_eq!(row["owner"], "src/dates.rs");
+    assert_eq!(row["symbol"], "dates::parse_iso");
+    let row = add(r#"{"concern":"Dates","owner":"./src/dates.rs","source":"again"}"#);
+    assert_eq!(row["source"], "again");
+    assert_eq!(row["symbol"], "dates::parse_iso");
+    let row = add(r#"{"concern":"dates","owner":"src/dates.rs","symbol":"parse_day"}"#);
+    assert_eq!(row["symbol"], "parse_day");
+    let row = add(r#"{"concern":"dates","owner":"src/time.rs"}"#);
+    assert_eq!(row["symbol"], "");
+}
+
+/// The symbol recorded on the owner of `ISO date parsing` when task 1, whose
+/// note says `src/dates.rs` owns it, is stamped beside a plan store holding
+/// `plan`; no store for `None`.
+fn stamped_symbol(plan: Option<&str>) -> Option<String> {
+    let (_dir, root) = sandbox();
+    let store = format!(
+        "{}\n[[file_notes]]\nref = \"task-1\"\nfile = \"src/dates.rs\"\n\
+         note = \"(new) (owns: ISO date parsing)\"\n",
+        tasks_store(&["A"], &[(1, "A")])
+    );
+    seed_tasks(&root, &store);
+    if let Some(plan) = plan {
+        fs::write(flow_dir(&root, TASKS_SLUG).join("plan.toml"), plan).unwrap();
+    }
+    let sha = empty_commit(&root, "c");
+    let out = stdout_json(
+        &cli(&root)
+            .args(["tasks", "update", "1", "--slug", TASKS_SLUG])
+            .args(["--status", "done", "--commit", &sha])
+            .assert()
+            .success(),
+    );
+    assert_eq!(out["owner_errors"], json!([]), "{out}");
+    let rows = owner_rows(&root);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["owner"].as_str(), Some("src/dates.rs"));
+    rows[0].get("symbol").map(|s| s.as_str().unwrap().into())
+}
+
+/// A plan store with one attempt at task 1 per list of `(symbol, path, owns)`.
+fn attempts_providing(attempts: &[&[(&str, &str, &str)]]) -> String {
+    let attempts: Vec<Value> = attempts
+        .iter()
+        .enumerate()
+        .map(|(i, provides)| {
+            let provides: Vec<Value> = provides
+                .iter()
+                .map(|(symbol, path, owns)| {
+                    json!({"symbol": symbol, "path": path, "use": "u", "changed": "", "owns": owns})
+                })
+                .collect();
+            json!({
+                "task": 1, "run_id": format!("wf_{i}"), "milestone": "A", "status": "done",
+                "summary": "x", "block": "present", "provides": provides,
+            })
+        })
+        .collect();
+    toml::to_string(&json!({"schema_version": 14, "attempt": attempts})).unwrap()
+}
+
+#[test]
+fn a_stamp_records_the_function_the_note_says_owns_the_concern() {
+    let named = ("dates::parse_iso", "./src/dates.rs", "iso  Date parsing");
+    let other = ("dates::format_iso", "src/dates.rs", "ISO date printing");
+    let elsewhere = ("parse", "src/other.rs", "ISO date parsing");
+    let symbol = |attempts: &[&[_]]| stamped_symbol(Some(&attempts_providing(attempts)));
+    let parse_iso = Some("dates::parse_iso".to_string());
+    assert_eq!(symbol(&[&[elsewhere, other, named]]), parse_iso);
+    assert_eq!(symbol(&[&[other], &[other, named]]), parse_iso);
+    assert_eq!(
+        symbol(&[&[("How dates\nare read", "src/dates.rs", "ISO date parsing")]]),
+        Some("How dates are read".to_string())
+    );
+}
+
+#[test]
+fn a_stamp_without_owns_takes_the_files_only_entry_or_none() {
+    let parse = ("dates::parse_iso", "src/dates.rs", "");
+    let format = ("dates::format_iso", "src/dates.rs", "");
+    let elsewhere = ("net::connect", "src/net.rs", "");
+    let one = attempts_providing(&[&[elsewhere, parse]]);
+    assert_eq!(
+        stamped_symbol(Some(&one)),
+        Some("dates::parse_iso".to_string())
+    );
+    let two = attempts_providing(&[&[parse, format]]);
+    let later_has_none = attempts_providing(&[&[parse], &[]]);
+    for plan in [
+        Some(two.as_str()),
+        Some(&later_has_none),
+        Some("attempt = ["),
+        Some("schema_version = 999\n"),
+        None,
+    ] {
+        assert_eq!(stamped_symbol(plan), None, "{plan:?}");
+    }
+}
+
+#[test]
+fn list_marks_stale_an_entry_whose_file_or_symbol_is_gone() {
+    let (_dir, root) = sandbox();
+    fs::create_dir_all(root.join("src/net")).unwrap();
+    fs::write(root.join("src/dates.rs"), "fn parse_iso_date() {}\n").unwrap();
+    fs::write(root.join("src/rules.md"), "## How dates are read\n").unwrap();
+    for (owner, symbol, stale) in [
+        ("src/dates.rs", None, false),
+        ("src/gone.rs", None, true),
+        ("src/gone.rs", Some("parse_iso_date"), true),
+        ("src/dates.rs", Some("parse_iso_date"), false),
+        ("src/dates.rs", Some("dates::parse_iso_date"), false),
+        ("src/dates.rs", Some("dates::parse_iso"), true),
+        ("src/rules.md", Some("How dates are read"), false),
+        ("src/rules.md", Some("How times are read"), true),
+        ("src/net", None, false),
+        ("src/net", Some("connect"), false),
+    ] {
+        let mut row = json!({"concern": "dates", "owner": owner});
+        if let Some(symbol) = symbol {
+            row["symbol"] = json!(symbol);
+        }
+        owners(&root, &["add", "--json", &row.to_string()]);
+        let listed = owners(&root, &["list"])["owners"][0].clone();
+        assert_eq!(listed["stale"], stale, "{row}: {listed}");
+        assert_eq!(listed["symbol"], symbol.unwrap_or_default(), "{row}");
+        owners(&root, &["remove", listed["id"].as_str().unwrap()]);
+    }
+}
+
+#[test]
 fn list_touching_keeps_the_entries_bearing_on_a_path() {
     let (_dir, root) = sandbox();
     seed_two(&root);
@@ -174,6 +314,11 @@ fn a_bad_row_is_refused_with_nothing_written() {
         (r#"{"concern":"x"}"#, "`owner`"),
         (r#"{"concern":"  ","owner":"a.rs"}"#, "`concern`"),
         (r#"{"concern":"x","owner":"a.rs","paths":["["]}"#, "`paths`"),
+        (r#"{"concern":"x","owner":"a.rs","symbol":" "}"#, "`symbol`"),
+        (
+            r#"{"concern":"x","owner":"a.rs","symbol":"a\nb"}"#,
+            "`symbol`",
+        ),
         (r#"{"concern":"x","owner":"a.rs","id":"O7"}"#, "`id`"),
         (r#"{"concern":"x","owner":"a.rs","path":"b"}"#, "`path`"),
     ] {

@@ -24,7 +24,7 @@ use super::surface_brief::{self, users_first};
 use super::surface_round::{Round, SurfacePaths};
 use crate::capture::{self, Entry};
 use crate::cli::{CaptureCheckArgs, PlanPageArgs, PlanTarget};
-use crate::convert::{base64, same_text};
+use crate::convert::{base64, same_text, telling_words};
 use crate::design::passages::says;
 use crate::design::{self, looks};
 use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
@@ -1058,18 +1058,6 @@ fn beside(rows: &[JsonValue], job: &str) -> String {
         "No row names this very job. Closest: {}",
         closest.join("; ")
     )
-}
-
-/// The words of `text` that say what it is about, in lower case.
-fn telling_words(text: &str) -> BTreeSet<String> {
-    const COMMON: [&str; 8] = [
-        "from", "into", "that", "their", "them", "this", "when", "with",
-    ];
-    text.to_lowercase()
-        .split(|c: char| !c.is_alphanumeric())
-        .filter(|word| word.chars().count() > 3 && !COMMON.contains(word))
-        .map(str::to_string)
-        .collect()
 }
 
 /// A capture's pictures and grids as markup, by state.

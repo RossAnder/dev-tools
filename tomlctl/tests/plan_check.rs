@@ -1049,6 +1049,42 @@ fn a_row_added_after_approval_is_not_absent_a_probe() {
     );
 }
 
+#[test]
+fn a_minted_row_with_no_precedent_is_warned_until_it_starts() {
+    for (entry, class) in [
+        ("", "plan/spec-no-precedent"),
+        ("precedent = [\"src/a.rs\"]", "plan/precedent-no-use"),
+    ] {
+        let audited = swap(
+            &with_spec_keys(&format!("executor = \"deep\"\n{entry}")),
+            "last_updated = 2026-11-05",
+            "last_updated = 2026-11-05\naudit = true",
+        );
+        let minted = |tasks: &str| {
+            Flow::seeded(
+                &format!("{tasks}{ADDED}"),
+                &approved_plan(),
+                BRIEF.as_bytes(),
+            )
+        };
+
+        let pending = minted(&audited);
+        assert_reports_warning(&pending, class);
+        assert_eq!(finding_ids(&pending, class), vec![1]);
+
+        for tasks in [
+            swap(&audited, "status = \"pending\"", "status = \"in-progress\""),
+            swap(&audited, "status = \"pending\"", "status = \"done\""),
+            format!("{audited}agent = \"plan-worker-deep\"\n"),
+            deferring(&audited),
+        ] {
+            let classes = minted(&tasks).class_names();
+            assert!(!classes.contains(&class.to_string()), "{classes:?}");
+        }
+        assert_clean(&Flow::seeded(&audited, &approved_plan(), BRIEF.as_bytes()));
+    }
+}
+
 /// `TASKS` with `keys` added to its row's spec.
 fn with_spec_keys(keys: &str) -> String {
     swap(

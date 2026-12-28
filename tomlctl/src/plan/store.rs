@@ -431,6 +431,16 @@ pub(crate) fn load(path: &Path, integrity: &ReadIntegrityArgs) -> Result<PlanSto
     })
 }
 
+/// The store at `path` for a caller that only consults it: `None` when it is
+/// missing or does not read. No sidecar check runs.
+pub(crate) fn load_readable(path: &Path) -> Option<PlanStore> {
+    let integrity = ReadIntegrityArgs {
+        verify_integrity: false,
+        strict_read: false,
+    };
+    load(path, &integrity).ok()
+}
+
 /// The flow's task store, read strictly for a plan verb: a missing store is an
 /// error, and a flow with no plan either is refused as [`require_plan_store`] does.
 pub(super) fn load_tasks(slug: &str, verify_integrity: bool) -> Result<Store> {

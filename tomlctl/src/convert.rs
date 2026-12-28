@@ -5,6 +5,7 @@
 //! - `one_line` — prose folded to a single line, and `same_text`, which compares
 //!   two texts so folded without case
 //! - `distinct` — values without repeats, in first-seen order
+//! - `telling_words` — the words that say what a text is about
 //! - `str_field` / `item_str` — a stored row's text field, empty when absent
 //! - `put_text` — store a text under a key, leaving an empty one out
 //! - `site_path` — the path of a `path:line` site
@@ -45,6 +46,18 @@ pub(crate) fn distinct<T: Ord + Clone>(values: impl IntoIterator<Item = T>) -> V
     values
         .into_iter()
         .filter(|value| seen.insert(value.clone()))
+        .collect()
+}
+
+/// The words of `text` that say what it is about, in lower case.
+pub(crate) fn telling_words(text: &str) -> BTreeSet<String> {
+    const COMMON: [&str; 8] = [
+        "from", "into", "that", "their", "them", "this", "when", "with",
+    ];
+    text.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| word.chars().count() > 3 && !COMMON.contains(word))
+        .map(str::to_string)
         .collect()
 }
 

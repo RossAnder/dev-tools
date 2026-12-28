@@ -1,8 +1,8 @@
 //! `plan task-check` over a temporary repository whose format, lint and test
 //! tools are small shell scripts declared in `.claude/gates.toml`: the fix
 //! form, a lint failure, an own test failing, noise, the fix form's file
-//! scope, a granted path, the build-lock wait and the budget. Every wait is
-//! bounded.
+//! scope, a granted path, a granted correction, the build-lock wait and the
+//! budget. Every wait is bounded.
 
 use std::collections::BTreeMap;
 use std::fs::{self, File};
@@ -534,6 +534,127 @@ fn a_granted_path_is_checked_with_the_tasks_files() {
     );
     put(&repo.root, "src/granted.txt", "changed\n");
     assert_eq!(repo.pending(1).len(), 2, "the digest covers the grant");
+}
+
+/// A worker-owned entry 0 and a gate-owned entry 1, whose stored commands both
+/// leave `old-ran` behind and fail on task 1's own file.
+const STALE_ACCEPT: &str = r#"[
+  { behaviour = "own", check = "sh tools/old.sh own", kind = "forward", positive = "", writes_build = false },
+  { behaviour = "gate", check = "sh tools/old.sh gate", kind = "forward", positive = "", writes_build = true },
+]"#;
+
+/// A repository holding [`STALE_ACCEPT`] and a plan whose one unapplied
+/// request, of task 1, holds a change item per `(accept, check, ruling)`.
+fn corrected_repo(items: &[(u32, Option<&str>, &str)]) -> Option<Repo> {
+    let repo = repo(STALE_ACCEPT)?;
+    put(
+        &repo.root,
+        "tools/old.sh",
+        "touch old-ran\necho 'src/a.txt:3: assertion failed'\nexit 1\n",
+    );
+    put(&repo.root, "tools/new.sh", "touch \"new-ran-$1\"\n");
+    let mut plan = String::from(
+        "schema_version = 15\n\n[[request]]\nid = \"Q1\"\nrun_id = \"wf_1\"\nmilestone = \"A\"\n\
+         task = 1\nat = 2026-12-01T10:00:00Z\nstatus = \"open\"\napplied = false\n",
+    );
+    for (accept, check, ruling) in items {
+        plan.push_str(&format!(
+            "\n[[request.changes]]\nfield = \"accept\"\nwhat = \"w\"\nevidence = \"e\"\n\
+             accept = {accept}\nruling = \"{ruling}\"\nby = \"\"\nreason = \"\"\n"
+        ));
+        if let Some(check) = check {
+            plan.push_str(&format!("check = \"{check}\"\n"));
+        }
+    }
+    put(&flow_dir(&repo.root, SLUG), "plan.toml", &plan);
+    Some(repo)
+}
+
+#[test]
+fn a_granted_corrected_check_runs_in_place_of_the_stored_one() {
+    let Some(repo) = corrected_repo(&[
+        (0, Some("sh tools/new.sh own"), "granted"),
+        (1, Some("sh tools/new.sh gate"), "granted"),
+    ]) else {
+        return;
+    };
+    let before = repo.flow_files();
+    let done = repo.check(1, &[]);
+    assert_eq!(done.code, Some(0), "{}{}", done.stdout, done.stderr);
+    assert!(!repo.root.join("old-ran").exists());
+    let result = repo.result(1);
+    for (kind, name) in [("accept", "own"), ("test", "gate")] {
+        assert!(repo.root.join(format!("new-ran-{name}")).exists());
+        let check = check_of(&result, kind);
+        assert_eq!(check["command"], json!(format!("sh tools/new.sh {name}")));
+        assert_eq!(check["outcome"], json!("pass"), "{result}");
+    }
+    assert!(!result.to_string().contains("old.sh"), "{result}");
+    assert_eq!(repo.flow_files(), before, "the verb writes no flow store");
+
+    let flow = flow_dir(&repo.root, SLUG);
+    let store = flow.join("tasks.toml");
+    let written = fs::read_to_string(&store)
+        .unwrap()
+        .replace("tools/old.sh", "tools/new.sh");
+    write_tasks_store(&store, &written);
+    let applied = fs::read_to_string(flow.join("plan.toml"))
+        .unwrap()
+        .replace("applied = false", "applied = true");
+    put(&flow, "plan.toml", &applied);
+    assert_eq!(
+        repo.pending(1),
+        Vec::<Value>::new(),
+        "the result recorded before the drain is credited after it"
+    );
+}
+
+#[test]
+fn an_entry_left_to_the_gate_by_a_grant_without_a_command_fails_nothing() {
+    let Some(repo) = corrected_repo(&[(0, None, "granted"), (1, None, "granted")]) else {
+        return;
+    };
+    let listed = repo.check(1, &["--list"]).report();
+    let left = listed["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["deferred_to_gate"] == json!(true))
+        .count();
+    assert_eq!(left, 2, "{listed}");
+
+    let done = repo.check(1, &[]);
+    assert_eq!(done.code, Some(0), "{}{}", done.stdout, done.stderr);
+    assert!(!repo.root.join("old-ran").exists());
+    let result = repo.result(1);
+    assert_eq!(result["outcome"], json!("pass"), "{result}");
+    for kind in ["accept", "test"] {
+        let check = check_of(&result, kind);
+        assert_eq!(check["outcome"], json!("deferred_to_gate"), "{result}");
+        assert!(check["summary"].as_str().unwrap().contains("Q1"), "{check}");
+        assert!(check.get("reason").is_none(), "{check}");
+    }
+    assert_eq!(done.report()["counts"]["deferred_to_gate"], json!(2));
+}
+
+#[test]
+fn an_unruled_correction_or_a_denied_one_leaves_the_stored_command_running() {
+    for ruling in ["open", "denied", "needs-user"] {
+        let Some(repo) =
+            corrected_repo(&[(0, Some("sh tools/new.sh own"), ruling), (1, None, ruling)])
+        else {
+            return;
+        };
+        let done = repo.check(1, &[]);
+        assert_eq!(done.code, Some(1), "{ruling}: {}", done.stderr);
+        let result = repo.result(1);
+        for (kind, name) in [("accept", "own"), ("test", "gate")] {
+            let check = check_of(&result, kind);
+            assert_eq!(check["command"], json!(format!("sh tools/old.sh {name}")));
+            assert_eq!(check["outcome"], json!("fail"), "{ruling}: {result}");
+        }
+        assert!(!repo.root.join("new-ran-own").exists(), "{ruling}");
+    }
 }
 
 #[test]

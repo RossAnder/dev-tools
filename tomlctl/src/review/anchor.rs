@@ -19,6 +19,7 @@ use super::add::{check_old, edit_target, occurrences, read_normalised};
 use super::fields::{Direction, Kind};
 use super::invalid;
 use super::store::{self, Finding, Target};
+use crate::anchor;
 use crate::cli::{ReadIntegrityArgs, ReviewStore};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::repo_or_cwd_root;
@@ -152,60 +153,35 @@ fn file_exists(root: &Path, rel: &str) -> std::result::Result<(), String> {
     }
 }
 
-/// The text after the symbol's last `::`, `.` or `/`, or the whole symbol
-/// when nothing follows that separator.
-fn last_segment(symbol: &str) -> &str {
-    let cut = [("::", 2), (".", 1), ("/", 1)]
-        .into_iter()
-        .filter_map(|(sep, len)| symbol.rfind(sep).map(|at| at + len))
-        .max()
-        .unwrap_or(0);
-    let tail = &symbol[cut..];
-    if tail.is_empty() { symbol } else { tail }
-}
-
+/// A symbol holding whitespace is a label a finder wrote for a site with no
+/// identifier, which the file's text need not hold.
 fn symbol_occurs(root: &Path, rel: &str, symbol: &str) -> std::result::Result<(), String> {
     let symbol = symbol.trim();
     if symbol.is_empty() {
         return Ok(());
     }
-    let segment = last_segment(symbol);
     let bytes = std::fs::read(root.join(rel)).map_err(|e| format!("{rel} cannot be read: {e}"))?;
-    match crate::anchor::symbol_regex(segment) {
-        Some(re) if re.is_match(&bytes) => Ok(()),
-        _ if names_no_text(symbol, rel) => Ok(()),
-        _ => Err(format!("`{segment}` does not occur in {rel}")),
+    if symbol.contains(char::is_whitespace) || anchor::symbol_occurs(&bytes, rel, symbol) {
+        return Ok(());
     }
-}
-
-/// Whether `symbol` is a name the file's text need not hold: a label a finder
-/// wrote for a site with no identifier, which holds whitespace, or the file's
-/// own name, which is what a single-file component is called.
-fn names_no_text(symbol: &str, rel: &str) -> bool {
-    let stem = Path::new(rel).file_stem().and_then(|stem| stem.to_str());
-    symbol.contains(char::is_whitespace) || stem.is_some_and(|stem| stem == last_segment(symbol))
+    let text = anchor::searched_text(symbol);
+    Err(format!("`{text}` does not occur in {rel}"))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{last_segment, names_no_text};
+    use super::symbol_occurs;
 
     #[test]
-    fn the_last_segment_follows_the_last_separator() {
-        assert_eq!(last_segment("lib::limit"), "limit");
-        assert_eq!(last_segment("Store.load"), "load");
-        assert_eq!(last_segment("src/a::b.c"), "c");
-        assert_eq!(last_segment("plain"), "plain");
-        assert_eq!(last_segment("trailing::"), "trailing::");
-    }
-
-    #[test]
-    fn a_label_or_the_files_own_name_names_no_text() {
-        assert!(names_no_text("$effect (document)", "src/Page.svelte"));
-        assert!(names_no_text("page-number input", "src/Page.svelte"));
-        assert!(names_no_text("PageNav", "src/lib/PageNav.svelte"));
-        assert!(names_no_text("ui::PageNav", "src/lib/PageNav.svelte"));
-        assert!(!names_no_text("limit", "src/lib.rs"));
-        assert!(!names_no_text("Page", "src/lib/PageNav.svelte"));
+    fn a_label_passes_without_being_in_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("Page.svelte"), "let x = 1;\n").unwrap();
+        let check = |symbol| symbol_occurs(dir.path(), "Page.svelte", symbol);
+        assert!(check("$effect (document)").is_ok());
+        assert!(check("page-number input").is_ok());
+        assert_eq!(
+            check("ui::limit").unwrap_err(),
+            "`limit` does not occur in Page.svelte"
+        );
     }
 }

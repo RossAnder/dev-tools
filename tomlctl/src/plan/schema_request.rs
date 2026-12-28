@@ -7,14 +7,15 @@
 //! status = "open"          # or "ruled", then ruled_at = …
 //! applied = false
 //! [[request.paths]]   path, why, ruling, by, reason
-//! [[request.changes]] field, what, evidence, ruling, by, reason
+//! [[request.changes]] field, what, evidence, accept?, check?, ruling, by, reason
 //! [[request.writes]]  path, from, ruling, by, reason
 //! ```
 //!
 //! Each item carries its own ruling, so one request can be granted in part. A
-//! store holding a request is stamped at least `REQUEST_SCHEMA_VERSION`, and
-//! one holding a `writes` item `NARROW_SCHEMA_VERSION`, so a binary predating
-//! either refuses the store rather than dropping it.
+//! store holding a request is stamped at least `REQUEST_SCHEMA_VERSION`, one
+//! holding a `writes` item `NARROW_SCHEMA_VERSION` and one whose change item
+//! names an accept entry `ACCEPT_ENTRY_SCHEMA_VERSION`, so a binary predating
+//! any of them refuses the store rather than dropping it.
 
 use anyhow::{Result, anyhow};
 use toml::Value as TomlValue;
@@ -111,12 +112,26 @@ pub(crate) struct ChangeItem {
     pub(crate) field: ChangeField,
     pub(crate) what: String,
     pub(crate) evidence: String,
+    /// The position from 0 of the accept entry it corrects; only an `accept`
+    /// item names one. Omitted from the TOML while `None`.
+    pub(crate) accept: Option<u32>,
+    /// The corrected command of the entry `accept` names; omitted from the
+    /// TOML while `""`.
+    pub(crate) check: String,
     pub(crate) ruling: Ruling,
     pub(crate) by: RuledBy,
     pub(crate) reason: String,
 }
 
 impl PlanStore {
+    /// Whether a change item names the accept entry it corrects.
+    pub(crate) fn holds_accept_entry_changes(&self) -> bool {
+        self.requests
+            .iter()
+            .flat_map(|request| &request.changes)
+            .any(|change| change.accept.is_some() || !change.check.is_empty())
+    }
+
     /// One past the highest `Q` number a request carries or the prefix has
     /// ever been assigned, raising the mark so that the id outlives its row.
     pub(crate) fn mint_request_id(&mut self) -> String {
@@ -131,6 +146,17 @@ impl PlanStore {
         self.id_high_water.insert(ID_PREFIX.to_string(), next);
         format!("{ID_PREFIX}{next}")
     }
+}
+
+/// The requests `task` posted that the drain has not yet applied, open or
+/// ruled, in store order.
+pub(crate) fn unapplied_for(
+    requests: &[Request],
+    task: u32,
+) -> impl DoubleEndedIterator<Item = &Request> {
+    requests
+        .iter()
+        .filter(move |request| !request.applied && request.task == task)
 }
 
 /// An absent `by` reads as unset; a present unknown one is refused.
@@ -172,6 +198,11 @@ pub(super) fn request_from_toml(table: &Table, context: &str) -> Result<Request>
                 field: vocab(entry, "field", context)?,
                 what: lf(&str_or(entry, "what")),
                 evidence: lf(&str_or(entry, "evidence")),
+                accept: entry
+                    .contains_key("accept")
+                    .then(|| required_u32(entry, "accept", context))
+                    .transpose()?,
+                check: lf(&str_or(entry, "check")),
                 ruling: vocab(entry, "ruling", context)?,
                 by: ruled_by(entry, context)?,
                 reason: lf(&str_or(entry, "reason")),
@@ -277,6 +308,8 @@ fn change_item_to_toml(item: &ChangeItem) -> TomlValue {
         field,
         what,
         evidence,
+        accept,
+        check,
         ruling,
         by,
         reason,
@@ -288,6 +321,12 @@ fn change_item_to_toml(item: &ChangeItem) -> TomlValue {
     );
     table.insert("what".to_string(), TomlValue::String(lf(what)));
     table.insert("evidence".to_string(), TomlValue::String(lf(evidence)));
+    if let Some(accept) = accept {
+        table.insert("accept".to_string(), TomlValue::Integer(i64::from(*accept)));
+    }
+    if !check.is_empty() {
+        table.insert("check".to_string(), TomlValue::String(lf(check)));
+    }
     insert_ruling(&mut table, *ruling, *by, reason);
     TomlValue::Table(table)
 }
@@ -306,8 +345,8 @@ mod tests {
     use super::*;
     use crate::plan::schema::tests::fixture;
     use crate::plan::schema::{
-        BASE_SCHEMA_VERSION, NARROW_SCHEMA_VERSION, REQUEST_SCHEMA_VERSION,
-        RUN_RECORDS_SCHEMA_VERSION, from_toml, to_toml,
+        ACCEPT_ENTRY_SCHEMA_VERSION, BASE_SCHEMA_VERSION, NARROW_SCHEMA_VERSION,
+        REQUEST_SCHEMA_VERSION, RUN_RECORDS_SCHEMA_VERSION, from_toml, to_toml,
     };
 
     fn at(raw: &str) -> Datetime {
@@ -344,6 +383,8 @@ mod tests {
                 field: ChangeField::Accept,
                 what: "The check names a moved test.".to_string(),
                 evidence: "The test lives in tests/a.rs.".to_string(),
+                accept: None,
+                check: String::new(),
                 ruling: Ruling::NeedsUser,
                 by: RuledBy::Orchestrator,
                 reason: "It changes a success criterion.".to_string(),
@@ -484,6 +525,30 @@ mod tests {
         assert_eq!(keys, ["path", "from", "ruling", "by", "reason"]);
         assert_eq!(rendered_round_trip(&store), store);
         assert!(with_request().write_version() < NARROW_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn a_change_naming_an_accept_entry_round_trips_in_record_order() {
+        let mut store = with_request();
+        store.schema_version = ACCEPT_ENTRY_SCHEMA_VERSION;
+        store.requests[0].changes[0].accept = Some(0);
+        assert_eq!(store.write_version(), ACCEPT_ENTRY_SCHEMA_VERSION);
+        assert_eq!(rendered_round_trip(&store), store);
+        store.requests[0].changes[0].check = "sh tests/a.sh".to_string();
+        assert_eq!(rendered_round_trip(&store), store);
+        let doc = to_toml(&store);
+        let keys: Vec<&str> = doc["request"][0]["changes"][0]
+            .as_table()
+            .expect("a table")
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            keys,
+            [
+                "field", "what", "evidence", "accept", "check", "ruling", "by", "reason"
+            ]
+        );
     }
 
     #[test]

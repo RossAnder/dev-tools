@@ -1573,8 +1573,8 @@ fn capabilities_subcommands_contains_capabilities_and_items() {
     );
 }
 
-/// The features added with `capabilities --require` are all advertised, and
-/// `--require` itself accepts each of them.
+/// Features a caller requires by name are all advertised, and `--require`
+/// itself accepts each of them.
 #[test]
 fn require_lists_every_new_feature() {
     let names = [
@@ -1592,6 +1592,13 @@ fn require_lists_every_new_feature() {
         "review_schedule_constraint",
         "tasks_show_ref",
         "capabilities_require",
+        "owner_symbol",
+        "run_note_owns",
+        "plan_view_planned",
+        "request_accept_check",
+        "minted_precedent",
+        "duplicates_own",
+        "milestone_size",
     ];
     let out = Command::cargo_bin("tomlctl")
         .unwrap()

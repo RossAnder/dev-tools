@@ -26,7 +26,7 @@ use super::checkpoint::dispatching_run;
 use super::claims::{self, Claims, FlowPaths};
 use super::emit::load_milestone_store;
 use super::schema::{Run, RunState};
-use super::schema_request::{Request, Ruling};
+use super::schema_request::{Request, Ruling, unapplied_for};
 use super::stage::{ELABORATE_PREFIX, IMPLEMENT_PREFIX};
 use super::store::{self, REVIEW_STEP};
 use super::worktree;
@@ -600,9 +600,7 @@ fn lane_paths(tasks: &Store, dispatched: &[u32], requests: &[Request]) -> Claims
 /// Each path and each writes target granted to `task` on a request the drain
 /// has not yet applied, so none of them is in the row's `files` yet.
 pub(super) fn granted_paths(requests: &[Request], task: u32) -> impl Iterator<Item = &str> {
-    requests
-        .iter()
-        .filter(move |request| !request.applied && request.task == task)
+    unapplied_for(requests, task)
         .flat_map(|request| {
             let paths = request.paths.iter().map(|item| (item.ruling, &item.path));
             let writes = request.writes.iter().map(|item| (item.ruling, &item.path));

@@ -1542,15 +1542,7 @@ fn plan_outcomes(view: &View, approval: impl Fn(&str) -> Option<jiff::Timestamp>
 /// stats pass never fails on a store it only consults.
 fn first_approval(slug: &str) -> Option<jiff::Timestamp> {
     let path = crate::plan::store::resolve(slug).ok()?;
-    if !path.is_file() {
-        return None;
-    }
-    let integrity = crate::cli::ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    };
-    crate::plan::store::load(&path, &integrity)
-        .ok()?
+    crate::plan::store::load_readable(&path)?
         .approvals
         .iter()
         .filter_map(|a| crate::time::instant(&a.at))

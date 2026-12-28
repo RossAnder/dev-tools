@@ -350,14 +350,18 @@ pub(super) fn require(required: &[(&str, &str)]) -> Result<(), String> {
 /// One `[[provides]]` entry. `Err` names what is wrong with it.
 fn provides(item: &TomlValue) -> Result<Provides, String> {
     let entry = item.as_table().ok_or("it is not a table")?;
-    let [symbol, path, usage, changed] =
-        strings(entry, "provides", ["symbol", "path", "use", "changed"])?;
+    let [symbol, path, usage, changed, owns] = strings(
+        entry,
+        "provides",
+        ["symbol", "path", "use", "changed", "owns"],
+    )?;
     require(&[("symbol", &symbol), ("path", &path), ("use", &usage)])?;
     Ok(Provides {
         symbol,
         path,
         usage,
         changed,
+        owns,
     })
 }
 

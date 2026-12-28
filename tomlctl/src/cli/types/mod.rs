@@ -344,6 +344,18 @@ pub(crate) const FEATURES: &[&str] = &[
     "plan_view_usable",
     // The `beside` key of `plan next`.
     "plan_next_beside",
+    // The `symbol` key of an owner and the `owns` key of a note's `[[provides]]`.
+    "owner_symbol",
+    "run_note_owns",
+    // The worker view's `Planned beside this task`.
+    "plan_view_planned",
+    // The `accept` and `check` keys of a `plan request` change item.
+    "request_accept_check",
+    // The precedent warnings on rows added after approval.
+    "minted_precedent",
+    // The `own` key of a duplicate and the `size` key of `plan duplicates`.
+    "duplicates_own",
+    "milestone_size",
 ];
 
 /// User-facing top-level subcommand names, as they appear in

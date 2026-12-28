@@ -1487,6 +1487,25 @@ fn owner_lines_name_the_concerns_a_rows_files_touch() {
 }
 
 #[test]
+fn owner_lines_name_the_symbol_while_the_file_holds_it() {
+    let flow = Flow::standard();
+    let store = OWNERS.replace("source", "symbol = \"pace::next_retry\"\nsource");
+    fs::write(flow.root.join(".claude/owners.toml"), store).expect("owners.toml");
+    fs::create_dir_all(flow.root.join("src")).expect("src");
+    for (text, owner) in [
+        ("fn next_retry() {}\n", "src/a.rs::pace::next_retry"),
+        ("fn next_try() {}\n", "src/a.rs"),
+    ] {
+        fs::write(flow.root.join("src/a.rs"), text).expect("src/a.rs");
+        let held = flow.view(&["--for", "worker", "--task", "1"]);
+        assert!(
+            held.contains(&format!("- retry pacing: owned by `{owner}`\n")),
+            "{held}"
+        );
+    }
+}
+
+#[test]
 fn owner_lines_name_a_malformed_store_without_failing_the_view() {
     let flow = Flow::standard();
     fs::write(flow.root.join(".claude/owners.toml"), "owners = 3\n").expect("owners.toml");
@@ -1737,33 +1756,186 @@ fn usable_needs_stop_at_eight() {
     );
 }
 
+/// [`worker_row`] with a title and an outcome of its own.
+fn told_row(row: String, title: &str, outcome: &str) -> String {
+    let lines: Vec<String> = row
+        .lines()
+        .map(|line| {
+            if line.starts_with("title = ") {
+                format!("title = \"{title}\"")
+            } else {
+                line.to_string()
+            }
+        })
+        .collect();
+    format!("{}\noutcome = \"{outcome}\"\n", lines.join("\n"))
+}
+
 #[test]
-fn usable_beside_lists_what_done_rows_of_the_milestone_own_and_provide() {
+fn usable_planned_beside_lists_unfinished_rows_that_neither_wait_nor_are_waited_on() {
+    let beside = |id, status| worker_row(id, "C", status, &["src/x.rs"], &[]);
+    let long = format!("Long {}", "z".repeat(300));
     let flow = usable_flow(
         &[
-            worker_row(3, "B", "done", &["src/dates.rs"], &[]),
-            worker_row(4, "B", "done", &["src/plain.rs"], &[]),
-            worker_row(5, "B", "in-progress", &["src/busy.rs"], &[]),
-            worker_row(6, "A", "done", &["src/far.rs"], &[]),
-            worker_row(7, "B", "pending", &["src/c.rs"], &[]),
-            file_note(3, "src/dates.rs", "(owns: ISO dates)"),
-            file_note(5, "src/busy.rs", "(owns: unfinished)"),
-            file_note(6, "src/far.rs", "(owns: elsewhere)"),
+            beside(3, "in-progress"),
+            told_row(beside(4, "pending"), "Read the dates", "Dates are read."),
+            file_note(4, "src/x.rs", "(new) (owns: ISO dates)"),
+            told_row(beside(5, "failed"), "Failed row", &long),
+            beside(6, "parked"),
+            told_row(beside(7, "deferred"), "Deferred row", ""),
+            told_row(beside(8, "done"), "Finished row", ""),
+            told_row(beside(9, "pending"), "First of the chain", ""),
+            worker_row(10, "C", "pending", &["src/x.rs"], &[9]),
+            worker_row(11, "C", "pending", &["src/c.rs"], &[10]),
+            told_row(
+                worker_row(12, "C", "pending", &["src/x.rs"], &[11]),
+                "Waits on the task",
+                "",
+            ),
+            told_row(
+                worker_row(13, "D", "pending", &["src/x.rs"], &[]),
+                "Another milestone",
+                "",
+            ),
         ],
         PLAN,
     );
-    write_run_note(&flow, 3, &providing_note("dates::parse_iso"));
-    let section = usable_of(&flow, "7");
+    let section = usable_of(&flow, "11");
+    assert!(
+        section.contains("**Planned beside this task:**\n\n- 3: Row 3\n"),
+        "{section}"
+    );
     assert!(
         section.contains(
-            "- 3: Row 3\n  - owns ISO dates: src/dates.rs\n  \
-             - dates::parse_iso in src/dates.rs: parse an ISO date\n"
+            "- 4: Read the dates\n  - Dates are read.\n  - owns ISO dates: src/x.rs\n- 5: Failed row\n"
         ),
         "{section}"
     );
-    for absent in ["Row 4", "unfinished", "elsewhere"] {
+    assert!(
+        section.contains(&format!("  - Long {}…", "z".repeat(195))),
+        "{section}"
+    );
+    assert!(section.contains("- 6: Row 6\n"), "{section}");
+    for absent in [
+        "Deferred row",
+        "Finished row",
+        "First of the chain",
+        "Waits on the task",
+        "Another milestone",
+        "more, listed by",
+    ] {
         assert!(!section.contains(absent), "{absent}\n{section}");
     }
+}
+
+#[test]
+fn usable_finished_beside_keeps_full_lines_only_for_two_rare_shared_words() {
+    let done = |id, file: &str| worker_row(id, "C", "done", &[file], &[]);
+    let flow = usable_flow(
+        &[
+            told_row(done(3, "src/x.rs"), "Parse calendar stamps", ""),
+            told_row(done(4, "src/y.rs"), "Parse something", ""),
+            done(5, "src/z.rs"),
+            done(6, "src/broken.rs"),
+            done(7, "src/plain.rs"),
+            done(8, "src/page.md"),
+            done(9, "lib/far.rs"),
+            worker_row(10, "A", "done", &["src/early.rs"], &[]),
+            told_row(
+                worker_row(11, "C", "pending", &["src/c.rs"], &[]),
+                "Show calendar stamps",
+                "",
+            ),
+            file_note(3, "src/x.rs", "(owns: ISO dates)"),
+            file_note(5, "src/z.rs", "(owns: time zones)"),
+        ],
+        PLAN,
+    );
+    for task in [3, 4, 8, 9, 10] {
+        write_run_note(&flow, task, &providing_note(&format!("made_{task}")));
+    }
+    let two_names = providing_note("made_4").replace(
+        "\n```\n",
+        "\n\n[[provides]]\nsymbol = \"also_4\"\npath = \"src/dates.rs\"\nuse = \"x\"\n```\n",
+    );
+    write_run_note(&flow, 4, &two_names);
+    write_run_note(&flow, 6, "# No status line\n");
+    let section = usable_of(&flow, "11");
+    assert!(
+        section.contains(
+            "**Finished beside this task:**\n\n- 3: Parse calendar stamps\n  \
+             - owns ISO dates: src/x.rs\n  - made_3 in src/dates.rs: parse an ISO date\n\
+             - 4: Parse something; src/dates.rs: made_4, also_4\n\
+             - 5: Row 5; owns time zones: src/z.rs\n\
+             - 6: Row 6; Its note cannot be read: "
+        ),
+        "{section}"
+    );
+    for absent in ["Row 7", "Row 8", "Row 9", "Row 10"] {
+        assert!(!section.contains(absent), "{absent}\n{section}");
+    }
+}
+
+#[test]
+fn usable_finished_beside_reaches_a_task_that_holds_a_folder() {
+    let flow = usable_flow(
+        &[
+            worker_row(3, "C", "done", &["src/dates.rs"], &[]),
+            worker_row(4, "C", "pending", &["src/forms/"], &[]),
+        ],
+        PLAN,
+    );
+    write_run_note(&flow, 3, &providing_note("parse_iso"));
+    let section = usable_of(&flow, "4");
+    assert!(
+        section.contains("- 3: Row 3; src/dates.rs: parse_iso\n"),
+        "{section}"
+    );
+}
+
+#[test]
+fn usable_lists_show_the_closest_first_and_count_the_rest() {
+    let mut rows: Vec<String> = (3..=8)
+        .map(|id| {
+            let row = worker_row(id, "C", "pending", &["src/x.rs"], &[]);
+            told_row(row, &format!("Common work {id}"), "")
+        })
+        .collect();
+    rows.push(told_row(
+        worker_row(9, "C", "pending", &["src/x.rs"], &[]),
+        "Calendar",
+        "Stamps are parsed.",
+    ));
+    rows.push(told_row(
+        worker_row(10, "C", "pending", &["src/c.rs"], &[]),
+        "Common work on calendar stamps",
+        "",
+    ));
+    let flow = usable_flow(&rows, PLAN);
+    let mut owners = vec![("calendar arithmetic".to_string(), "deep/a/b.rs".to_string())];
+    owners.extend((1..=6).map(|n| (format!("concern {n}"), format!("src/o{n}.rs"))));
+    owners.insert(1, ("unrelated".to_string(), "deep/a/b.rs".to_string()));
+    fs::write(flow.root.join(".claude/owners.toml"), owners_store(&owners)).expect("owners.toml");
+
+    let section = usable_of(&flow, "10");
+    assert!(
+        section.contains(
+            "**Planned beside this task:**\n\n- 9: Calendar\n  - Stamps are parsed.\n\
+             - 3: Common work 3\n- 4: Common work 4\n- 5: Common work 5\n- 6: Common work 6\n\
+             - 2 more, listed by `tomlctl tasks list --slug plan-view --where milestone=C \
+             --where-not status=done --select id,title --lines`\n"
+        ),
+        "{section}"
+    );
+    assert!(
+        section.contains(
+            "**Recorded owners nearby:**\n\n- unrelated; calendar arithmetic: deep/a/b.rs\n\
+             - concern 6: src/o6.rs\n- concern 5: src/o5.rs\n- concern 4: src/o4.rs\n\
+             - concern 3: src/o3.rs\n\
+             - 2 more files, listed by `tomlctl owners list --template '{concern}: {owner}'`\n"
+        ),
+        "{section}"
+    );
 }
 
 #[test]
@@ -1797,7 +1969,7 @@ fn owners_store(owners: &[(String, String)]) -> String {
 }
 
 #[test]
-fn usable_owners_reach_a_task_that_only_creates_a_file_and_stop_at_forty_files() {
+fn usable_nearby_owners_reach_a_task_that_only_creates_a_file_and_stop_at_five_files() {
     let flow = usable_flow(
         &[
             worker_row(3, "B", "pending", &["src/new.rs"], &[]),
@@ -1807,31 +1979,33 @@ fn usable_owners_reach_a_task_that_only_creates_a_file_and_stop_at_forty_files()
         PLAN,
     );
     let mut owners = vec![("held".to_string(), "src/new.rs".to_string())];
-    owners.extend((1..=41).map(|n| (format!("concern {n}"), format!("src/o{n}.rs"))));
-    owners.push(("also 41".to_string(), "src/o41.rs".to_string()));
-    owners.push(("far away".to_string(), "lib/far.rs".to_string()));
+    owners.extend((1..=7).map(|n| (format!("concern {n}"), format!("src/o{n}.rs"))));
+    owners.push(("also 7".to_string(), "src/o7.rs".to_string()));
     owners.push(("page rule".to_string(), "elsewhere/rules.md".to_string()));
     fs::write(flow.root.join(".claude/owners.toml"), owners_store(&owners)).expect("owners.toml");
+    let more = |left: usize| {
+        format!(
+            "- {left} more files, listed by `tomlctl owners list --template '{{concern}}: {{owner}}'`\n"
+        )
+    };
 
     let section = usable_of(&flow, "3");
     assert!(
-        section.contains("- also 41; concern 41: src/o41.rs\n- concern 40: src/o40.rs\n"),
+        section.contains("- also 7; concern 7: src/o7.rs\n- concern 6: src/o6.rs\n"),
         "{section}"
     );
-    assert!(section.contains("- concern 2: src/o2.rs\n"), "{section}");
-    assert!(
-        section.contains("- 2 more files, listed by `tomlctl owners list`\n"),
-        "{section}"
-    );
-    for absent in ["concern 1:", "held", "far away", "page rule"] {
+    assert!(section.contains("- concern 3: src/o3.rs\n"), "{section}");
+    assert!(section.contains(&more(2)), "{section}");
+    for absent in ["concern 2:", "held", "page rule"] {
         assert!(!section.contains(absent), "{absent}\n{section}");
     }
 
     let section = usable_of(&flow, "4");
     assert!(
-        section.contains("- 4 more files, listed by `tomlctl owners list`\n"),
+        section.contains("- page rule: elsewhere/rules.md\n"),
         "{section}"
     );
+    assert!(section.contains(&more(4)), "{section}");
 }
 
 #[test]
@@ -1858,8 +2032,37 @@ fn usable_owner_with_many_concerns_carries_them_on_uncut() {
 }
 
 #[test]
+fn usable_owner_with_a_symbol_takes_a_line_of_its_own_while_the_file_holds_it() {
+    let flow = usable_flow(&[worker_row(3, "B", "pending", &["lib/new.rs"], &[])], PLAN);
+    let owned = |concern: &str, owner: &str| (concern.to_string(), owner.to_string());
+    let mut owners = vec![
+        owned("plain", "src/io.rs"),
+        owned("gone", "src/io.rs\"\nsymbol = \"lost"),
+        owned("reading", "src/io.rs\"\nsymbol = \"io::read_all"),
+        owned("writing", "src/io.rs\"\nsymbol = \"write_all"),
+        owned("folder", "src/net\"\nsymbol = \"connect"),
+    ];
+    owners.extend((1..=3).map(|n| owned(&format!("concern {n}"), &format!("src/o{n}.rs"))));
+    fs::write(flow.root.join(".claude/owners.toml"), owners_store(&owners)).expect("owners.toml");
+    fs::create_dir_all(flow.root.join("src/net")).expect("src/net");
+    let text = "fn read_all() {}\nfn write_all() {}\n";
+    fs::write(flow.root.join("src/io.rs"), text).expect("src/io.rs");
+
+    let section = usable_of(&flow, "3");
+    assert!(
+        section.contains(
+            "- writing: src/io.rs::write_all\n- reading: src/io.rs::io::read_all\n\
+             - gone; plain: src/io.rs\n"
+        ),
+        "{section}"
+    );
+    assert!(section.contains("- folder: src/net\n"), "{section}");
+    assert!(!section.contains("more files"), "{section}");
+}
+
+#[test]
 fn usable_section_is_absent_with_nothing_to_show_or_no_worker_to_read_it() {
-    let bare = usable_flow(&[worker_row(3, "B", "pending", &["src/c.rs"], &[])], PLAN);
+    let bare = usable_flow(&[worker_row(3, "C", "pending", &["src/c.rs"], &[])], PLAN);
     assert!(!worker_of(&bare, "3").contains(USABLE_HEADING));
 
     let tool = worker_row(3, "B", "pending", &["src/c.rs"], &[1]).replace("\"deep\"", "\"tool\"");

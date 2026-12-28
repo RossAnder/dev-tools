@@ -309,7 +309,10 @@ downstream flow-command templates can feature-gate at boot without parsing
                "plan_next_duplicates", "capture_check", "design_home",
                "plan_surfaces", "plan_run_look", "plan_critique",
                "plan_page", "plan_duplicates", "run_note_reuse",
-               "precedent_use", "plan_view_usable", "plan_next_beside"],
+               "precedent_use", "plan_view_usable", "plan_next_beside",
+               "owner_symbol", "run_note_owns", "plan_view_planned",
+               "request_accept_check", "minted_precedent", "duplicates_own",
+               "milestone_size"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "capabilities", "flow", "json",
                   "backlog", "tasks", "agents", "inputs", "owners",
@@ -589,7 +592,7 @@ Feature meanings:
 | `agents_guard` | `agents guard` denies a tree copy or a barred read from a PreToolUse hook, and `agents audit --read-prefix` reports a recursive search rooted at or above a barred location |
 | `owners` | `owners add` / `remove` / `list` — the project's `.claude/owners.toml` record of which file or directory holds the one implementation of a concern; `owners list --touching <PATH>` keeps the entries bearing on a path |
 | `finding_owner` | a finding may carry `owner` and `owner_concern`, and `review reconcile` appends the owner record entry when it resolves one |
-| `plan_spec_no_precedent` | `plan check` warns `plan/spec-no-precedent` on a `lite` or `deep` task that names no precedent, in an unapproved plan or in a milestone an open `elaborate:<id>` run holds |
+| `plan_spec_no_precedent` | `plan check` warns `plan/spec-no-precedent` on a `lite` or `deep` task that names no precedent, in an unapproved plan, in a milestone an open `elaborate:<id>` run holds, or on a row added after approval that no worker has started |
 | `review_flow_at` | the catalogue's `apply_when` key `flow_at` makes a lens owed a cell or a waiver on a flow-bound code run at that depth and above |
 | `review_flow_base` | a finder's assignment on a flow's run carries `flow_base`, the commit the flow's work started from |
 | `survey_test_lines` | a health signal's `test_lines` detect key also raises it on test lines per 1000 production lines |
@@ -605,5 +608,12 @@ Feature meanings:
 | `plan_duplicates` | `plan run duplicates` stores what became of every duplicate a check or a survey named as a `[[duplicates]]` row of the plan store, and `plan duplicates` prints the figures drawn from those rows and the folders a larger cleanup is due for |
 | `run_note_reuse` | a run note's block may list `[[provides]]` and `[[reuse]]` entries, which `plan run notes` records on the attempt; a binary without this reads them as a malformed block |
 | `precedent_use` | a `precedent` entry opens with its use (`call`, `extend`, `follow` or `none found:`), `plan check` reports `plan/precedent-no-use` and `plan/extend-outside-files`, and `review schedule` fills the entry from a finding's `owner` |
-| `plan_view_usable` | the worker view of `plan view` carries a `What you can use` section: what the tasks it needs and its done milestone siblings provide, and the recorded owners near its files |
+| `plan_view_usable` | the worker view of `plan view` carries a `What you can use` section: what the tasks it needs and its done milestone siblings provide, the unfinished neighbours planned beside it, and the recorded owners near its files |
 | `plan_next_beside` | `plan next` prints `beside`, the checks to settle together with `step`, which is then `reproduce` or `settle` |
+| `owner_symbol` | an owner record entry may name its function, type or heading as `symbol`, and `owners list` prints `symbol` and `stale`, which marks an entry whose file or symbol is gone |
+| `run_note_owns` | a `[[provides]]` entry of a run note may name the concern it answers as `owns`, which picks the `symbol` a commit stamp records for that owner; a binary without this leaves out a `[[provides]]` entry that carries `owns` and records the rest of the block |
+| `plan_view_planned` | the worker view's `What you can use` section lists `Planned beside this task`: the closest unfinished rows of the milestone that can run beside the task |
+| `request_accept_check` | a `plan request` change item may name an accept entry as `accept` and give its corrected command as `check`, which `plan task-check` runs once granted |
+| `minted_precedent` | `plan check` raises the precedent warnings on a row added after approval that no worker has started, outside deferred milestones |
+| `duplicates_own` | a duplicate may carry `own`, saying the checked change wrote a copy of it, and `plan duplicates` counts a milestone's own shipped copies when every duplicate says |
+| `milestone_size` | `plan duplicates` prints each milestone's `size`, the lines and files its stamped commits changed, `null` when git or the stamps cannot give it |

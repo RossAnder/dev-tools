@@ -11,7 +11,12 @@
 //!
 //! `to_toml` inserts keys in that order and `preserve_order` holds it, so a
 //! write is byte-stable with no sort step. A write stamps
-//! `DUPLICATES_SCHEMA_VERSION` when the store holds a duplicates record,
+//! `OWN_COPY_SCHEMA_VERSION` when a duplicate carries `own`,
+//! `ACCEPT_ENTRY_SCHEMA_VERSION` when a request's change item otherwise names
+//! an accept entry, `OWNS_SCHEMA_VERSION` when a `provides` entry otherwise
+//! carries an `owns`,
+//! `DUPLICATES_SCHEMA_VERSION` when the store otherwise holds a duplicates
+//! record,
 //! `BUILT_SCHEMA_VERSION` when it otherwise holds an attempt with `provides`
 //! or `reuse`,
 //! `LOOK_SCHEMA_VERSION` when it otherwise holds a look,
@@ -53,9 +58,20 @@ use crate::tasks::schema::{id_array, lf, normal_path, str_arr_value, str_array};
 use crate::time::as_date as as_datetime;
 
 /// The newest stamp this build reads.
-pub(crate) const SCHEMA_VERSION: i64 = DUPLICATES_SCHEMA_VERSION;
+pub(crate) const SCHEMA_VERSION: i64 = OWN_COPY_SCHEMA_VERSION;
 
-/// The stamp of a store holding a duplicates record.
+/// The stamp of a store holding a duplicate with `own`.
+pub(crate) const OWN_COPY_SCHEMA_VERSION: i64 = 16;
+
+/// The stamp of a store holding a change item that names an accept entry and
+/// no duplicate with `own`.
+pub(crate) const ACCEPT_ENTRY_SCHEMA_VERSION: i64 = 15;
+
+/// The stamp of a store holding a `provides` entry with an `owns` and no such
+/// change item.
+pub(crate) const OWNS_SCHEMA_VERSION: i64 = 14;
+
+/// The stamp of a store holding a duplicates record and no `owns`.
 pub(crate) const DUPLICATES_SCHEMA_VERSION: i64 = 13;
 
 /// The stamp of a store holding an attempt with `provides` or `reuse`.
@@ -96,6 +112,9 @@ pub(crate) const RUN_RECORDS_SCHEMA_VERSION: i64 = 3;
 /// decision class, and the version an unstamped store reads as.
 pub(crate) const BASE_SCHEMA_VERSION: i64 = 2;
 
+const _: () = assert!(OWN_COPY_SCHEMA_VERSION > ACCEPT_ENTRY_SCHEMA_VERSION);
+const _: () = assert!(ACCEPT_ENTRY_SCHEMA_VERSION > OWNS_SCHEMA_VERSION);
+const _: () = assert!(OWNS_SCHEMA_VERSION > DUPLICATES_SCHEMA_VERSION);
 const _: () = assert!(DUPLICATES_SCHEMA_VERSION > BUILT_SCHEMA_VERSION);
 const _: () = assert!(BUILT_SCHEMA_VERSION > LOOK_SCHEMA_VERSION);
 const _: () = assert!(LOOK_SCHEMA_VERSION > HELD_SCHEMA_VERSION);
@@ -611,6 +630,9 @@ pub(crate) struct Provides {
     pub(crate) usage: String,
     /// What an existing user of it sees differently, `""` for nothing.
     pub(crate) changed: String,
+    /// The concern of an `(owns: <concern>)` file note that it answers; omitted
+    /// from the TOML while `""`.
+    pub(crate) owns: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -802,9 +824,30 @@ impl Default for PlanStore {
 }
 
 impl PlanStore {
+    /// The last attempt in store order that records `task`.
+    pub(crate) fn latest_attempt(&self, task: u32) -> Option<&Attempt> {
+        self.attempts.iter().rfind(|attempt| attempt.task == task)
+    }
+
     /// The stamp a write gives this store.
     pub(crate) fn write_version(&self) -> i64 {
-        if !self.duplicates.is_empty() {
+        if self
+            .duplicates
+            .iter()
+            .flat_map(|check| &check.found)
+            .any(|duplicate| duplicate.own.is_some())
+        {
+            OWN_COPY_SCHEMA_VERSION
+        } else if self.holds_accept_entry_changes() {
+            ACCEPT_ENTRY_SCHEMA_VERSION
+        } else if self
+            .attempts
+            .iter()
+            .flat_map(|a| &a.provides)
+            .any(|p| !p.owns.is_empty())
+        {
+            OWNS_SCHEMA_VERSION
+        } else if !self.duplicates.is_empty() {
             DUPLICATES_SCHEMA_VERSION
         } else if self
             .attempts
@@ -1543,6 +1586,7 @@ fn attempt_from_toml(table: &Table, context: &str) -> Result<Attempt> {
                 path: str_or(entry, "path"),
                 usage: lf(&str_or(entry, "use")),
                 changed: lf(&str_or(entry, "changed")),
+                owns: lf(&str_or(entry, "owns")),
             })
         })?,
         reuse: nested(table, "reuse", &context, |entry, context| {
@@ -1661,12 +1705,16 @@ fn attempt_to_toml(attempt: &Attempt) -> TomlValue {
         table.insert("new_patterns".to_string(), str_arr_value(new_patterns));
     }
     insert_records(&mut table, "provides", provides, |p| {
-        text_table(&[
+        let mut fields = vec![
             ("symbol", &p.symbol),
             ("path", &p.path),
             ("use", &p.usage),
             ("changed", &p.changed),
-        ])
+        ];
+        if !p.owns.is_empty() {
+            fields.push(("owns", &p.owns));
+        }
+        text_table(&fields)
     });
     insert_records(&mut table, "reuse", reuse, |r| {
         let did = r.did.as_str().to_string();

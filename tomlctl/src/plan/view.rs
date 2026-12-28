@@ -937,7 +937,10 @@ fn owner_lines(row: &TaskRow) -> Vec<String> {
     };
     crate::concern_owners::touched(&entries, &row.files)
         .into_iter()
-        .map(|entry| format!("{}: owned by {}", entry.concern, code(&entry.owner)))
+        .map(|entry| {
+            let owner = code(&entry.shown(&root, &entry.owner));
+            format!("{}: owned by {owner}", entry.concern)
+        })
         .collect()
 }
 

@@ -4,12 +4,13 @@
 //! ```toml
 //! [[duplicates]]
 //! milestone = "B" / source = "check" / folder = "" / note = "…" / at = …
-//! [[duplicates.found]] what, copies, home, class, shipped, older, outcome, tasks, item, why
+//! [[duplicates.found]] what, copies, home, class, shipped, older, own, outcome, tasks, item, why
 //! ```
 //!
 //! A row with no `found` is a check that found none. A store holding a row is
-//! stamped `DUPLICATES_SCHEMA_VERSION`, so a binary predating the array refuses
-//! the store rather than dropping it.
+//! stamped at least `DUPLICATES_SCHEMA_VERSION`, and one whose duplicate
+//! carries `own` at least `OWN_COPY_SCHEMA_VERSION`, so a binary predating
+//! either refuses the store rather than dropping it.
 
 use anyhow::Result;
 use serde_json::{Map, Value as JsonValue};
@@ -79,6 +80,20 @@ impl DuplicateCheck {
             left: count(DuplicateOutcome::Left),
         }
     }
+
+    /// The shipped duplicates the checked change wrote a copy of, `None` when
+    /// the check found no duplicate or any duplicate, shipped or not, does not
+    /// say.
+    pub(crate) fn own_shipped(&self) -> Option<usize> {
+        if self.found.is_empty() {
+            return None;
+        }
+        self.found.iter().try_fold(0, |count, duplicate| {
+            duplicate
+                .own
+                .map(|own| count + usize::from(own && duplicate.shipped))
+        })
+    }
 }
 
 /// A check's duplicates, all of them and by outcome.
@@ -117,6 +132,9 @@ pub(crate) struct Duplicate {
     pub(crate) shipped: bool,
     /// Whether a copy was there before the change that was checked.
     pub(crate) older: bool,
+    /// Whether the change that was checked wrote at least one of the copies,
+    /// `None` when not recorded; omitted from the TOML then.
+    pub(crate) own: Option<bool>,
     pub(crate) outcome: DuplicateOutcome,
     /// The tasks that fix it.
     pub(crate) tasks: Vec<u32>,
@@ -144,6 +162,10 @@ pub(super) fn duplicate_check_from_toml(table: &Table, context: &str) -> Result<
                 class,
                 shipped: bool_or_false(entry, "shipped", context)?,
                 older: bool_or_false(entry, "older", context)?,
+                own: entry
+                    .contains_key("own")
+                    .then(|| bool_or_false(entry, "own", context))
+                    .transpose()?,
                 outcome: vocab(entry, "outcome", context)?,
                 tasks: id_array(entry, "tasks", context)?,
                 item: str_or(entry, "item"),
@@ -187,6 +209,7 @@ fn duplicate_to_toml(duplicate: &Duplicate) -> TomlValue {
         class,
         shipped,
         older,
+        own,
         outcome,
         tasks,
         item,
@@ -207,6 +230,9 @@ fn duplicate_to_toml(duplicate: &Duplicate) -> TomlValue {
         ("why", text(why)),
     ] {
         table.insert(key.to_string(), value);
+        if let ("older", Some(own)) = (key, own) {
+            table.insert("own".to_string(), TomlValue::Boolean(*own));
+        }
     }
     TomlValue::Table(table)
 }
@@ -235,6 +261,7 @@ mod tests {
             class: DuplicateClass::RuleTwice,
             shipped: true,
             older: true,
+            own: None,
             outcome: DuplicateOutcome::Fixed,
             tasks: vec![12, 13],
             item: "B-1a2b3c4d".to_string(),

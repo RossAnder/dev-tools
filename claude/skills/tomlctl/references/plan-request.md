@@ -16,6 +16,7 @@ granted `writes` item, which it copies itself (see [Writes items](#writes-items)
 ## Contents
 
 - [`plan request add`](#plan-request-add)
+  - [Naming an accept entry](#naming-an-accept-entry)
   - [Writes items](#writes-items)
 - [`plan request rule`](#plan-request-rule)
 - [`plan request list`](#plan-request-list)
@@ -42,13 +43,13 @@ tomlctl plan request add --slug <slug> --task <n> --json <src>
 The payload is one JSON object; an unknown key at any level refuses the call, naming it:
 
 ```json
-{"paths":[{"path":"src/a.rs","why":"The caller lives here."}],"changes":[{"field":"accept","what":"Check the new flag too.","evidence":"tests/a.rs:12"}]}
+{"paths":[{"path":"src/a.rs","why":"The caller lives here."}],"changes":[{"field":"accept","what":"The test was renamed.","evidence":"tests/a.rs:12","accept":0,"check":"cargo test --test a"}]}
 ```
 
 | Key | Meaning |
 |---|---|
 | `paths` | Files the task needs and does not hold; each `{path, why}`, both non-empty. A path is canonicalised: slashes normalised, empty and `.` segments dropped (so a leading `./` goes); one that canonicalises to nothing is refused. |
-| `changes` | Corrections to the task's own spec; each `{field, what, evidence}`, all non-empty. `field` is `accept`, `means`, `constraints`, `detail` or `files`. |
+| `changes` | Corrections to the task's own spec; each `{field, what, evidence}`, all non-empty. `field` is `accept`, `means`, `constraints`, `detail` or `files`. An `accept` item may also carry `accept` and `check`: see [Naming an accept entry](#naming-an-accept-entry). |
 | `writes` | Files under `.claude/` the task needs written; each `{path, from}`, both non-empty and canonicalised as `paths` are. `path` is the repo-relative target, `from` the staged content the worker wrote under `.implement-runs/<slug>/`. See [Writes items](#writes-items). |
 
 Items are numbered in the order given: `p1`, `p2`, … for paths, `c1`, `c2`, … for changes and `w1`,
@@ -90,6 +91,23 @@ Prints the request and one entry per item:
 | `items[].reason` | Why, in a line; `""` while open. |
 | `warnings` | Present only when `.claude/generated.toml` failed to load for a payload with paths; each entry names the problem. No declared output is then granted, so every path stays open. |
 
+### Naming an accept entry
+
+A change item whose `field` is `accept` may say which entry it corrects and with what, so that
+[`plan task-check`](plan-task-check.md#the-list) heeds the grant before the drain has written it:
+
+| Key | Meaning |
+|---|---|
+| `accept` | The entry's position in the task's accept checks, counted from 0 as `plan task-check --list` prints it. It may stand alone. |
+| `check` | The corrected command, non-empty. It needs `accept`. |
+
+Once the item is granted, the task check runs `check` in place of the stored command; an item with
+`accept` alone leaves the entry to the gate. An item with neither key is prose for the drain only.
+The call is refused, posting nothing, when either key sits on another `field`, `check` comes without
+`accept`, the task's spec holds no entry at that position, two items name one entry, or `check` is
+given for an entry `run_by = "look"`, which runs no command. A store holding either key is stamped at least
+`schema_version = 15`.
+
 ### Writes items
 
 A worker never writes under `.claude/`. When its task needs a file there, such as the
@@ -126,7 +144,7 @@ containment guard as tomlctl's other writes, creating missing parent directories
 any ruling; a failed copy refuses the batch. A copy over a target that has a `.sha256` sidecar
 rewrites the sidecar to the new bytes, and refuses the batch first when the content is a `.toml`
 holding CRLF; a target without one gains none. A denial or `needs-user` copies nothing. A store holding
-a `writes` item is stamped `schema_version = 8`, so an older binary refuses it rather than dropping
+a `writes` item is stamped at least `schema_version = 8`, so an older binary refuses it rather than dropping
 the items.
 
 ## `plan request rule`
@@ -182,7 +200,7 @@ prints one per line:
 | `ruled_at` | When the last item was ruled; `""` while open. |
 | `applied` | Whether the drain has written the granted items to the task store. |
 | `paths` | Each `{path, why, ruling, by, reason}`. |
-| `changes` | Each `{field, what, evidence, ruling, by, reason}`. |
+| `changes` | Each `{field, what, evidence, ruling, by, reason}`, and `accept` and `check` where the item gave them. |
 | `writes` | Each `{path, from, ruling, by, reason}`. |
 
 ## `plan request applied`

@@ -66,7 +66,7 @@ Representative entries:
 | `agents_guard` | `agents guard` reads a PreToolUse payload and denies a tree copy or a barred read, failing open; `agents audit --read-prefix` reports a recursive search rooted at or above a barred location ([references/agents.md](agents.md)) |
 | `owners` | `owners add`, `owners remove` and `owners list --touching <PATH>` over the project's owner record `.claude/owners.toml` ([references/owners.md](owners.md)) |
 | `finding_owner` | a finding may carry `owner` and `owner_concern`, and `review reconcile` appends the owner record entry when it resolves one ([references/review-apply.md](review-apply.md)) |
-| `plan_spec_no_precedent` | `plan check` warns `plan/spec-no-precedent` on a `lite` or `deep` task that names no precedent, in an unapproved plan or in a milestone an open `elaborate:<id>` run holds ([references/plan-check.md](plan-check.md#check-classes)) |
+| `plan_spec_no_precedent` | `plan check` warns `plan/spec-no-precedent` on a `lite` or `deep` task that names no precedent, in an unapproved plan, in a milestone an open `elaborate:<id>` run holds, or on a row added after approval that no worker has started ([references/plan-check.md](plan-check.md#check-classes)) |
 | `review_flow_at` | the catalogue's `apply_when` key `flow_at` makes a lens owed a cell or a waiver on a flow-bound code run at that depth and above ([references/review.md](review.md)) |
 | `review_flow_base` | a finder's assignment on a flow's run carries `flow_base`, the commit the flow's work started from ([references/review-runs.md](review-runs.md)) |
 | `survey_test_lines` | a health signal's `test_lines` detect key also raises it on test lines per 1000 production lines |
@@ -92,8 +92,15 @@ Representative entries:
 | `plan_duplicates` | `plan run duplicates` records what became of each duplicate a check or a survey named, and `plan duplicates` prints the figures and the folders due a larger cleanup ([references/plan-duplicates.md](plan-duplicates.md)) |
 | `run_note_reuse` | a run note's block may list `[[provides]]` and `[[reuse]]`, which a binary without it reads as malformed ([references/plan-run.md](plan-run.md#plan-run-notes)) |
 | `precedent_use` | the use word of a `precedent` entry, the classes `plan/precedent-no-use` and `plan/extend-outside-files`, and the entry `review schedule` fills from a finding's owner ([references/plan-check.md](plan-check.md#check-classes), [references/review-apply.md](review-apply.md)) |
-| `plan_view_usable` | the worker view's `What you can use` section ([references/plan.md](plan.md#plan-view)) |
+| `plan_view_usable` | the worker view's `What you can use` section: what needed and finished tasks provide, the planned neighbours and the recorded owners nearby ([references/plan.md](plan.md#plan-view)) |
 | `plan_next_beside` | the `beside` key of `plan next` ([references/plan-next.md](plan-next.md)) |
+| `owner_symbol` | the `symbol` and `stale` keys of an owner ([references/owners.md](owners.md)) |
+| `run_note_owns` | the `owns` key of a run note's `[[provides]]` ([references/plan-run.md](plan-run.md#plan-run-notes)) |
+| `plan_view_planned` | the worker view's `Planned beside this task` list ([references/plan.md](plan.md#plan-view)) |
+| `request_accept_check` | the `accept` and `check` keys of a `plan request` change item ([references/plan-request.md](plan-request.md)) |
+| `minted_precedent` | the precedent warnings on rows added after approval ([references/plan-check.md](plan-check.md#check-classes)) |
+| `duplicates_own` | the `own` key of a duplicate and the own-copies figure of `plan duplicates` ([references/plan-duplicates.md](plan-duplicates.md)) |
+| `milestone_size` | the `size` key of each milestone in `plan duplicates` ([references/plan-duplicates.md](plan-duplicates.md)) |
 | `agent_context` | `tomlctl capabilities` (the `.commands` field of the JSON output) emits a per-subcommand flag schema (type/required/default/values/repeatable + mutex_groups) for runtime introspection without parsing --help prose. |
 
 ## Agent-context schema (`tomlctl capabilities` — `.commands` field)

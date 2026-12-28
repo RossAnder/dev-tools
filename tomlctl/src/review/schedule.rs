@@ -1041,6 +1041,7 @@ impl Compose<'_> {
                     "writes_build": false,
                 }],
                 "executor": "deep",
+                "precedent": ["none found: this task writes a proposal and changes no code"],
             }),
         );
         row.insert(

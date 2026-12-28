@@ -35,8 +35,8 @@ attempt with `block = "absent"` and the task row's status. A note without a bloc
 `block = "malformed"`. A check whose `result` is outside `pass`, `fail` and `not-run` does not
 make the block malformed: that check is left out, the rest of the block is recorded, and the row's
 `problem` names it. The same holds for a `[[sources]]` entry without its required keys, a
-`[[provides]]` entry missing `symbol`, `path` or `use` (`changed` may be left out and reads as
-empty), and a `[[reuse]]` entry missing `need` or `did`, or with a `did` outside `called`,
+`[[provides]]` entry missing `symbol`, `path` or `use` (`changed` and `owns` may be left out and
+read as empty), and a `[[reuse]]` entry missing `need` or `did`, or with a `did` outside `called`,
 `extended`, `followed`, `copied` and `new` (`found` and `why` may be left out); an entry of any of
 the three with an unknown key is left out too. None of these fails the command, and each row's
 `problem` is also stored on its attempt. A second call over unchanged notes writes the same store.
@@ -117,7 +117,7 @@ When `--blocks` names a file, not `-`, whose directory holds a `list.toml` and a
 - **`pre_gate`.** The round stores `pre_gate = true` when at least one command is `fail` or `timeout` and every such command has tier `task` or `cheap`. A proof's row carries no tier, so a round whose failures include a proof, or are only proofs, is never `pre_gate`. It is recomputed after every merge.
 - **`base = "skip"`.** A path is new when it exists in the working tree and is absent at `HEAD` (`git cat-file -e HEAD:<path>` fails). A `fail` command of the call stores `base = "skip"` in either of two cases. In the first, it names at least one target path (its `cd` directory, its manifest path, its scope's paths) and every one is new, whatever its log names. In the second, its log names at least one repo path at a line that [counts](plan-task-check.md#outcomes-and-exit) and every such path is new, resolved against the command's scope (its `cd` or `--cwd` directory, else the nearest directory holding a `[workspace]` `Cargo.toml` from its `--manifest-path` up, else that manifest's directory, else the repository root). So a failure whose log names no path keeps its base rerun when the command names no target path, or one that exists at `HEAD`. The record only marks the command; the run directory writer's `--base` list reads the mark.
 
-A store holding any of these keys, or a `not_run` row, is stamped `9`, and one holding a `held` or an `unjudged` mark `10`.
+A store holding any of these keys, or a `not_run` row, is stamped at least `9`, and one holding a `held` or an `unjudged` mark at least `10`.
 
 ### Narrow runs
 
@@ -145,7 +145,7 @@ full run from standing until it is settled, as a judgement hold does, and neithe
 run's `outcome`. An `accept` of the round that names only the failing commands settles them and leaves
 the gate owing each held command it does not name. A full record's completeness check reads the
 whitespace carry from the previous round's latest full run, round 1 reading round 0's. A store holding
-a narrow run is stamped `8`.
+a narrow run is stamped at least `8`.
 
 **The closing run.** Let R be the narrow run and F the milestone's latest full run before it. R stands as
 the passed gate, and no closing full run is owed, when all of these hold:
@@ -197,7 +197,7 @@ Prints `{"ok":true,"milestone":"A","round":0,"base":true,"commands":[{"command":
 
 ### Gate acceptances
 
-With `--accept`, the call records no run. It upserts one `[[gate_accept]]` (keys in [plan-store.md](plan-store.md)) checked against the round's latest run, and writes no other part of `plan.toml`; `at` is the time of the call. An `accept` and an `extra-round` share the key (`milestone`, `round`), so either replaces an earlier one of the two for that round; a `base` record is keyed on (`milestone`, `round`, `kind`) and sits beside them. A store holding an acceptance is stamped `7`.
+With `--accept`, the call records no run. It upserts one `[[gate_accept]]` (keys in [plan-store.md](plan-store.md)) checked against the round's latest run, and writes no other part of `plan.toml`; `at` is the time of the call. An `accept` and an `extra-round` share the key (`milestone`, `round`), so either replaces an earlier one of the two for that round; a `base` record is keyed on (`milestone`, `round`, `kind`) and sits beside them. A store holding an acceptance is stamped at least `7`.
 
 | Payload key | Meaning | Default |
 |---|---|---|
@@ -257,7 +257,7 @@ Prints `{"ok":true,"milestone":"A","entries":2,"recorded":[…],"replaced":false
 
 ## `plan run visual`
 
-Records the user's acceptance of a failed visual round as one `[[visual_accept]]`, keyed on (`milestone`, `round`); it writes no other part of `plan.toml`, and a second call for the same milestone and round replaces that record. `at` is the time of the call; an undeclared milestone is refused as in [`plan emit`](plan-engine.md#plan-emit). The verb cannot know which states failed and does not check it. It changes no run: the round's own `visual:<id>` run still finishes `failed` through [`plan run finish`](plan.md#plan-run-finish). A store holding an acceptance is stamped `6` (see [plan-store.md](plan-store.md)).
+Records the user's acceptance of a failed visual round as one `[[visual_accept]]`, keyed on (`milestone`, `round`); it writes no other part of `plan.toml`, and a second call for the same milestone and round replaces that record. `at` is the time of the call; an undeclared milestone is refused as in [`plan emit`](plan-engine.md#plan-emit). The verb cannot know which states failed and does not check it. It changes no run: the round's own `visual:<id>` run still finishes `failed` through [`plan run finish`](plan.md#plan-run-finish). A store holding an acceptance is stamped at least `6` (see [plan-store.md](plan-store.md)).
 
 ```bash
 tomlctl plan run visual --slug <slug> --milestone <id> --round <n> --accept --json @<path>
@@ -284,7 +284,7 @@ Prints `{"ok":true,"milestone":"A","round":1}`.
 
 ## `plan run look`
 
-Records what the user said of a milestone's finished surfaces as one `[[look]]`, and writes no other part of `plan.toml`. Every call appends a row, even one that repeats the last, so make it once for each time the user looked. `at` is the time of the call; an undeclared milestone is refused as in [`plan emit`](plan-engine.md#plan-emit), and one with `ui_states` is refused naming `plan run visual`. A store holding a look is stamped `11` (see [plan-store.md](plan-store.md)).
+Records what the user said of a milestone's finished surfaces as one `[[look]]`, and writes no other part of `plan.toml`. Every call appends a row, even one that repeats the last, so make it once for each time the user looked. `at` is the time of the call; an undeclared milestone is refused as in [`plan emit`](plan-engine.md#plan-emit), and one with `ui_states` is refused naming `plan run visual`. A store holding a look is stamped at least `11` (see [plan-store.md](plan-store.md)).
 
 ```bash
 tomlctl plan run look --slug <slug> --milestone <id> --json @<path>

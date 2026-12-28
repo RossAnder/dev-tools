@@ -141,7 +141,7 @@ Prints `{"ok":true,"ids":["D3","D1"],"updated":["D1"]}`: `ids` holds one id per 
 
 A row may carry `class`, the kind of call the decision is: `structure`, `look`, `ux`, `cost`,
 `vocabulary`, `architecture` or `compromise`. An unknown value refuses the batch, naming the
-vocabulary. It is written only when set, and a store holding any classed decision is stamped
+vocabulary. It is written only when set, and a store holding any classed decision is stamped at least
 `schema_version = 4`, so a binary predating the key refuses the store rather than dropping it.
 [`plan gate`](#plan-gate) groups the agent-assumed decisions by class, in that order, unclassed last.
 
@@ -361,10 +361,24 @@ tomlctl plan view --slug <slug> --for worker --task <id>
   - its first eight `needs`: status, the summary of the run note, the concerns its `(owns: ...)` file
     notes declare, each `[[provides]]` entry, or up to six files when there is none, and the note's
     path. The note file is read first, then the latest stored attempt, then the row alone;
-  - the other `done` rows of its milestone that own a concern or provide something;
-  - the recorded owners' concerns that **Owners** does not name, joined by owner file, for up to forty
-    files, those directly in a `src` folder first ([the order and what is left out](owners.md#writers-and-readers)).
+  - `Planned beside this task`: the five closest `pending`, `in-progress`, `failed` or `parked` rows of
+    its milestone that neither wait on it nor are waited on by it, whether started or not, each with
+    its title, its outcome and the concerns its file notes own. A last line counts the others and gives
+    the `tasks list` command for their titles;
+  - `Finished beside this task`: the other `done` rows of its milestone that own a concern or provide
+    something and hold a file with the extension of one of its own files, under the same top-level
+    folder; a path with no extension, which may be a folder, matches any. One that shares two or more
+    telling words that at most a tenth of the flow's tasks use, or at most two tasks in a small flow,
+    lists each concern and `[[provides]]` entry on a line of its own; any other is one line, the names
+    it provides by file and the concerns it owns;
+  - `Recorded owners nearby`: the concerns that **Owners** does not name, joined by owner file, for the
+    five closest files ([what is left out](owners.md#writers-and-readers)). A last line counts the
+    others and gives the command that lists them.
 
+  Telling words are those of over three letters, a few common ones left out, in a task's title, outcome
+  and file names without their folders, or in an owner entry's concern, symbol and file name. The
+  closest is the one with the largest sum of ln(tasks in the flow / tasks using the word) over the
+  words it shares with the task; equal sums go to the lower task id, or the later owner entry.
   A note that cannot be read gives one line naming the problem.
   A row whose spec names a `surface` also gets a `## Surface` section, before the cited design sections,
   which it outranks: the job, the grade that holds and why, the states under their captured names, the

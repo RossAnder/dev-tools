@@ -34,13 +34,14 @@ use super::show::{accept_json, means_json, premises_json};
 use super::{slug, store};
 use crate::cli::{WriteIntegrityArgs, strict_read, write_integrity_opts};
 use crate::concern_owners::{self, NewOwner};
-use crate::convert::distinct;
+use crate::convert::{distinct, one_line, same_text};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::fields::split_pair;
 use crate::generated::path_key;
 use crate::git_stdin::git_at;
 use crate::io::repo_or_cwd_root;
 use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings, unknown_keys};
+use crate::plan::schema::Provides;
 
 /// Row fields `--set` reaches, in the order the refusal message lists them.
 const SETTABLE: [&str; 11] = [
@@ -142,6 +143,25 @@ struct Owned {
     seen_from: Vec<String>,
 }
 
+impl Owned {
+    /// What answers the concern in the owner's file: the entry whose `owns`
+    /// names it, else the file's only entry, else `""`.
+    fn symbol(&self, provides: &[Provides]) -> String {
+        let owner = path_key(&self.file);
+        let on_file: Vec<&Provides> = provides
+            .iter()
+            .filter(|p| path_key(&p.path) == owner)
+            .collect();
+        let named = on_file.iter().find(|p| same_text(&p.owns, &self.concern));
+        let entry = match (named, on_file.as_slice()) {
+            (Some(entry), _) | (None, [entry]) => entry,
+            _ => return String::new(),
+        };
+        // The owner record refuses a symbol of more than one line.
+        one_line(&entry.symbol)
+    }
+}
+
 /// Records in the project's owner record what each stamped row of `outcomes`
 /// owns, returning the report rows of the entries written and of those refused.
 /// The stamps have landed by then, so no failure here is an error of the verb.
@@ -152,12 +172,23 @@ pub(crate) fn record_owners(
 ) -> (Vec<JsonValue>, Vec<JsonValue>) {
     // Without a root every append below fails too, and reports why.
     let root = &repo_or_cwd_root().unwrap_or_default();
+    let plan = outcomes
+        .iter()
+        .any(|outcome| !outcome.owned.is_empty())
+        .then(|| crate::plan::store::resolve(slug).ok())
+        .flatten()
+        .and_then(|path| crate::plan::store::load_readable(&path));
     let entries = outcomes.iter().flat_map(|outcome| {
+        let attempt = plan
+            .as_ref()
+            .and_then(|plan| plan.latest_attempt(outcome.id));
+        let provides = attempt.map_or(&[][..], |attempt| &attempt.provides);
         outcome.owned.iter().map(move |owned| {
             let files = owned.seen_from.iter().map(String::as_str);
             let entry = NewOwner {
                 concern: owned.concern.clone(),
                 owner: owned.file.clone(),
+                symbol: owned.symbol(provides),
                 paths: concern_owners::path_globs(root, files),
                 source: format!("{slug} task {}", outcome.r#ref),
             };

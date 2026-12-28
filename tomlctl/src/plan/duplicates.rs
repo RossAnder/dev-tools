@@ -1,16 +1,19 @@
 //! `plan duplicates`: what each milestone's duplicate check found, what became
-//! of it, what it cost and what later reviews still found, and the folders a
-//! larger cleanup is due for. It reads the stored duplicates, the run rows, the
-//! gate rounds and the flow's code reviews, and writes nothing.
+//! of it, what it cost and what later reviews still found, how large the
+//! milestone's change is, and the folders a larger cleanup is due for. It reads
+//! the stored duplicates, the run rows, the gate rounds, the flow's code reviews
+//! and the milestone's commits, and writes nothing.
 //!
 //! A figure whose source is missing is `None` here, `null` in the digest and
-//! said to be missing in the lines, never 0.
+//! said to be missing in the lines, never 0. The size alone has no line then.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
+use super::change_size::{ChangeSize, percent};
 use super::checkpoint::{CLEANUP_SUPPORT, first_launch, implement_step, stamps_of};
 use super::claims::owns;
 use super::emit::load_milestone_store;
@@ -44,6 +47,8 @@ pub(crate) const DUPLICATES_ROLES: &[&str] = &["human", "digest"];
 struct Figures<'a> {
     milestone: &'a str,
     counts: Option<Counts>,
+    /// `None` when no check is recorded or a duplicate of it lacks `own`.
+    own: Option<usize>,
     check_s: Option<i64>,
     /// `Some(0)` when the check called for no fix.
     fix_s: Option<i64>,
@@ -53,6 +58,8 @@ struct Figures<'a> {
     share: Option<i64>,
     /// `None` when no finished code review covers the milestone.
     later: Option<usize>,
+    /// `None` when no row is stamped or git cannot read a stamped commit.
+    size: Option<ChangeSize>,
 }
 
 enum Cause<'a> {
@@ -90,10 +97,11 @@ pub(super) fn run(args: PlanDuplicatesArgs) -> Result<()> {
         Some(id) => load_milestone_store(slug, id, integrity.verify_integrity)?,
         None => store::load_tasks(slug, integrity.verify_integrity)?,
     };
+    let root = repo_or_cwd_root()?;
     let review = resolve_review_store(Some(slug), None)?;
     let reviews = if review.path.is_file() {
         bounds::duplication_reviews(
-            &repo_or_cwd_root()?,
+            &root,
             &load_review_store(&review.path, &lenient)?,
             &bounds::flow_stamps(slug)?,
         )?
@@ -106,7 +114,7 @@ pub(super) fn run(args: PlanDuplicatesArgs) -> Result<()> {
         .iter()
         .map(|spec| spec.id.as_str())
         .filter(|id| milestone.as_deref().is_none_or(|wanted| wanted == *id))
-        .map(|id| figures(&plan, &tasks, &reviews, id))
+        .map(|id| figures(&root, &plan, &tasks, &reviews, id))
         .collect();
     let due = due(&plan, &tasks, &reviews);
     if digest {
@@ -117,28 +125,30 @@ pub(super) fn run(args: PlanDuplicatesArgs) -> Result<()> {
 }
 
 fn figures<'a>(
+    root: &Path,
     plan: &PlanStore,
     tasks: &Store,
     reviews: &[DuplicationReview],
     milestone: &'a str,
 ) -> Figures<'a> {
-    let counts = checks(plan)
-        .find(|check| check.milestone == milestone)
-        .map(DuplicateCheck::counts);
+    let check = checks(plan).find(|check| check.milestone == milestone);
+    let counts = check.map(DuplicateCheck::counts);
     let check_s = check_time(plan, milestone);
     let (fix_s, fix_shared) = fix_time(plan, tasks, milestone, counts.as_ref());
     let share = check_s
         .zip(fix_s)
         .zip(time_to_gate(plan, milestone))
-        .map(|((check, fix), total)| ((check + fix) * 100 + total / 2) / total);
+        .and_then(|((check, fix), total)| percent(check + fix, total));
     Figures {
         milestone,
         counts,
+        own: check.and_then(DuplicateCheck::own_shipped),
         check_s,
         fix_s,
         fix_shared,
         share,
         later: later_findings(tasks, reviews, milestone),
+        size: ChangeSize::of(root, stamps_of(tasks, milestone)),
     }
 }
 
@@ -351,14 +361,22 @@ fn as_json(figures: &[Figures], due: Option<&[Due]>) -> JsonValue {
     let milestones: Vec<JsonValue> = figures
         .iter()
         .map(|f| {
+            let duplicates = f.counts.as_ref().map(|counts| {
+                let mut object = counts.to_json();
+                if let Some(own) = f.own {
+                    object.insert("own".to_string(), own.into());
+                }
+                object
+            });
             json!({
                 "id": f.milestone,
-                "duplicates": f.counts.as_ref().map(Counts::to_json),
+                "duplicates": duplicates,
                 "check_s": f.check_s,
                 "fix_s": f.fix_s,
                 "fix_shared": f.fix_shared,
                 "share_percent": f.share,
                 "later_findings": f.later,
+                "size": f.size.as_ref().map(ChangeSize::to_json),
             })
         })
         .collect();
@@ -387,8 +405,12 @@ fn as_lines(figures: &[Figures], due: Option<&[Due]>) -> String {
                     0 => String::new(),
                     left => format!(", {left} left"),
                 };
+                let own = f
+                    .own
+                    .map(|own| format!(", {own} its own in shipped code"))
+                    .unwrap_or_default();
                 format!(
-                    "{} found, {} fixed, {} deferred, {} dropped{left}",
+                    "{} found{own}, {} fixed, {} deferred, {} dropped{left}",
                     c.found, c.fixed, c.deferred, c.dropped
                 )
             },
@@ -399,8 +421,13 @@ fn as_lines(figures: &[Figures], due: Option<&[Due]>) -> String {
             Some(1) => "1 more duplication finding on these files".to_string(),
             Some(n) => format!("{n} more duplication findings on these files"),
         };
+        let size = f
+            .size
+            .as_ref()
+            .map(|size| format!("{}\n", size.line()))
+            .unwrap_or_default();
         out.push_str(&format!(
-            "Milestone {}: {counts}\n{}\nLater reviews: {later}\n\n",
+            "Milestone {}: {counts}\n{}\nLater reviews: {later}\n{size}\n",
             f.milestone,
             cost_line(f)
         ));
