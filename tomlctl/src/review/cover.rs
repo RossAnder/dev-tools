@@ -15,6 +15,7 @@ use super::invalid;
 use super::store::{self, RuledOut, Store, Target};
 use crate::cli::{ReviewStore, WriteIntegrityArgs, ndjson_source};
 use crate::io::{read_ndjson_source, read_prose, repo_or_cwd_root};
+use crate::layout::{PLAN_FILE, TASKS_FILE};
 use crate::output::print_json_compact;
 use crate::plan::claims::FlowPaths;
 
@@ -142,7 +143,7 @@ fn check_ruled_out_reach(
     let records: Vec<String> = flow_slug(slug.as_deref(), run.family)
         .map(|slug| {
             let dir = FlowPaths::new(slug).store_dir;
-            ["tasks.toml", "plan.toml"]
+            [TASKS_FILE, PLAN_FILE]
                 .map(|name| format!("{dir}{name}"))
                 .to_vec()
         })

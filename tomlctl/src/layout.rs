@@ -23,6 +23,14 @@ pub const DOCS_FLOWS_DIR: &str = "docs/flows";
 /// Basename of the file under `.claude/flows/<slug>/` that says what the flow
 /// is and its status.
 pub const CONTEXT_FILE: &str = "context.toml";
+/// Basename of the per-flow task store under `.claude/flows/<slug>/`.
+pub const TASKS_FILE: &str = "tasks.toml";
+/// Basename of the per-flow plan store under `.claude/flows/<slug>/`.
+pub const PLAN_FILE: &str = "plan.toml";
+/// Basename of the per-flow agent records under `.claude/flows/<slug>/`.
+pub const AGENTS_FILE: &str = "agents.toml";
+/// Basename of a flow's brief under `docs/flows/<slug>/`.
+pub const BRIEF_FILE: &str = "brief.md";
 /// Basename of the per-flow review store under `.claude/flows/<slug>/`.
 pub const REVIEW_STORE_FILE: &str = "review.toml";
 /// Directory under `.claude/` holding the flow-less `<scope>.toml` review stores.

@@ -237,7 +237,7 @@ tomlctl plan contract --slug <slug> --ndjson <scratch>/elaborate-contract.toml
 tomlctl backlog triage <id> --promote --to <slug> --expect-status open
 ```
 
-After a `tasks remove`, reopen an item no remaining row closes, as [checkpoint.md](../../implement-engine/references/checkpoint.md) step 4 does for a drop.
+Before you remove a row, here or in a milestone sent back, give back the items it closes by [in-a-flow.md, section 5](../../backlog-capture/references/in-a-flow.md#5-give-back-the-items-of-a-removed-row).
 
 **Then the renamed-names sweep** of [prove.md, section 4a](prove.md#4a-check-the-store), "Renamed and removed names", for every name a revised `outcome` renames, removes or reshapes, against the rows as written now.
 

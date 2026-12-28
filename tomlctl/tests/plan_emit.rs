@@ -1667,6 +1667,27 @@ fn rerun_default_comes_from_the_runner_unless_stored_or_declared() {
     assert_eq!(commands[3]["report"]["format"], "vitest-json", "{out}");
 }
 
+#[test]
+fn gate_list_names_a_gates_config_it_cannot_read() {
+    let (_dir, root) = sandbox();
+    let items = vec![row(1, "pending", MILESTONE, &[], &["src/one.rs"])];
+    seed_tasks(&root, &gate_store(items, vec![]));
+    for bytes in [&b"\xff\xfeg\0"[..], b"nope = 1\n"] {
+        write_files(&root, &[(".claude/gates.toml", bytes)]);
+        let assert = cli(&root)
+            .args(["--error-format", "json"])
+            .args(["plan", "emit", "gate-list", "--slug", TASKS_SLUG])
+            .args(["--milestone", MILESTONE])
+            .assert()
+            .failure();
+        let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+        let error = parse_json_error_envelope(&stderr);
+        assert_eq!(error["kind"], "validation", "{stderr}");
+        let message = error["message"].as_str().unwrap();
+        assert!(message.starts_with(".claude/gates.toml: "), "{message}");
+    }
+}
+
 /// Seeds a milestone gating `just test` whose row 1 holds `files`, with a
 /// committed gates config declaring it a suite and a working-tree one
 /// declaring it cheap.
@@ -2521,6 +2542,16 @@ fn reproduce_units_since_launch_filters() {
         ]),
         ["row-1", "row-2", "row-3", "row-4"],
         "an abandoned check rules out no launch before it"
+    );
+    assert_eq!(
+        kept(&[
+            first.clone(),
+            checked.clone(),
+            run("implement", 2, "tasks = [5]"),
+            run("reproduce", 3, "outcome = \"errors\""),
+        ]),
+        ["row-2", "row-3", "row-4"],
+        "a check that finished `errors` does not hide row 4, dispatched since the last `ok` one"
     );
     assert_eq!(
         kept(&[run("implement", 0, "tasks = [1]")]),
@@ -4138,6 +4169,75 @@ fn run_dir_narrow_writes_the_fix_rounds_list_with_filled_commands() {
         json!("cargo nextest run --exact 'a::b'")
     );
     assert_eq!(out["commands"][1]["id"], json!("c2"));
+}
+
+/// Refuses an unknown `--select`, `--get` and `--template` path under `flags`,
+/// then makes the same call without one, over a directory each refusal must
+/// have left as it was: absent, then empty.
+fn assert_gate_list_refusal_writes_nothing(root: &Path, flags: &[&str]) {
+    let dir = root.join(RUN_DIR);
+    let refused = |flag: &str, value: &str| {
+        let mut all = flags.to_vec();
+        all.extend([flag, value]);
+        let assert = emit_run_dir(root, &all).failure().code(1);
+        assert!(assert.get_output().stdout.is_empty(), "{flag}");
+        let err = parse_json_error_envelope(&String::from_utf8_lossy(&assert.get_output().stderr));
+        let message = err["message"].as_str().unwrap();
+        assert!(
+            message.starts_with(&format!("{flag} path `nope` matches no field"))
+                && message.contains("run_dir"),
+            "{message}"
+        );
+    };
+    let bad = [
+        ("--select", "nope"),
+        ("--get", "nope"),
+        ("--template", "{nope}"),
+    ];
+    for (flag, value) in bad {
+        refused(flag, value);
+        assert!(!root.join(".implement-runs").exists(), "{flag}");
+    }
+    fs::create_dir_all(&dir).unwrap();
+    for (flag, value) in bad {
+        refused(flag, value);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 0, "{flag}");
+    }
+
+    let mut all = flags.to_vec();
+    all.extend(["--select", "run_dir,commands"]);
+    let out = run_dir_out(root, &all);
+    let printed: Vec<&str> = out["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["id"].as_str().unwrap())
+        .collect();
+    let rows = list_rows(root);
+    let written: Vec<String> = rows.iter().map(|row| list_text(row, "id")).collect();
+    assert!(!written.is_empty());
+    assert_eq!(printed, written, "{out}");
+}
+
+#[test]
+fn gate_list_full_refuses_an_unknown_output_path_before_it_writes() {
+    let (_dir, root) = sandbox();
+    run_dir_store(&root, &[LINT, "make check"]);
+    assert_gate_list_refusal_writes_nothing(&root, &[]);
+}
+
+#[test]
+fn gate_list_narrow_refuses_an_unknown_output_path_before_it_writes() {
+    let (_dir, root) = sandbox();
+    base_fixture(&root, None);
+    assert_gate_list_refusal_writes_nothing(&root, &["--narrow", "0"]);
+}
+
+#[test]
+fn gate_list_base_refuses_an_unknown_output_path_before_it_writes() {
+    let (_dir, root) = sandbox();
+    base_fixture(&root, Some("rm -rf web/dist"));
+    assert_gate_list_refusal_writes_nothing(&root, &["--narrow", "0", "--base"]);
 }
 
 /// A milestone whose `LINT` gate is marked external, so the list holds it.

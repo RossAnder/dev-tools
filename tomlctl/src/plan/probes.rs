@@ -32,7 +32,7 @@ use crate::output::{print_json_compact, print_text};
 use crate::tasks::schema::{
     Accept, KIND_FALSIFIER, KIND_FORWARD, KIND_GUARD, MilestoneSpec, PREMISE_AT_BASE, Premise,
     Probe, RUN_BY_WORKER, Status, Store, TaskRow, TaskSpec, VERDICT_FAILS, VERDICT_HEALTHY,
-    VERDICT_HOLDS, normal_path, premise_target,
+    VERDICT_HOLDS, normal_path, premise_target, unknown_task,
 };
 use crate::tasks::{mutate_store, resolve_store_path};
 
@@ -215,7 +215,7 @@ fn refuse_out_of_store(store: &Store, scope: Scope) -> Result<()> {
         )));
     }
     if let Some(id) = scope.tasks.iter().find(|id| store.find(**id).is_none()) {
-        return Err(refuse(format!("`--task {id}` names no task in the store")));
+        return Err(unknown_task(*id));
     }
     Ok(())
 }

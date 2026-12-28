@@ -28,7 +28,7 @@ use crate::cli::PlanRunReportArgs;
 use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::tracking::{self, Mode};
-use crate::gates_config::GatesConfig;
+use crate::gates_config::{self, GatesConfig};
 use crate::io::{read_ndjson_source, repo_or_cwd_root};
 use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_string};
 use crate::output::print_json_compact;
@@ -311,7 +311,7 @@ fn audit_entries(
     transcripts: &[PathBuf],
 ) -> Result<Vec<ReportEntry>> {
     let gates = gate_commands(tasks, requests, milestone, root)?;
-    let config = audit::load_config(root)?;
+    let config = gates_config::load_or_refusal(root)?;
     let allowed = allowed_checks(tasks, milestone, &gates, config).with_root(root);
     let mut out = Vec::new();
     for dir in transcripts {
@@ -690,7 +690,16 @@ mod tests {
         for good in ["", "src/a.rs", "docs\\notes\\x.md", "a/..b/c"] {
             assert!(row(good).is_ok(), "{good}");
         }
-        for bad in ["/etc/x", "\\x", "C:/x", "a/../b", "..", "a\\..\\b"] {
+        for bad in [
+            "/etc/x",
+            "\\x",
+            "C:/x",
+            "a/../b",
+            "..",
+            "a\\..\\b",
+            "https://x.test/y.md",
+            "file:///etc/x",
+        ] {
             let message = row(bad).err().expect(bad).to_string();
             assert!(message.contains("must be repo-relative"), "{message}");
         }
@@ -842,7 +851,7 @@ mod tests {
             "[[gate]]\nmatch = '^bun run check'\ntier = \"cheap\"\n",
         )
         .unwrap();
-        let config = audit::load_config(dir.path()).unwrap();
+        let config = gates_config::load(dir.path()).unwrap();
         let gates = ["bun run check".to_string(), "bun run lint".to_string()];
         let allowed = Allowed::new(["bun run check"], &gates, config);
         for command in ["bun run check", "bun run check 2>&1 | tail -5"] {

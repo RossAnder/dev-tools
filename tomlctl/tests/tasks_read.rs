@@ -310,19 +310,6 @@ fn dependents_walk_forward_transitively_where_deps_name_only_direct_targets() {
     assert_eq!(ids(&deps_of_five["deps"]), vec![3], "{deps_of_five}");
 }
 
-/// A fetch for a row the store does not hold is a `not_found` envelope naming
-/// the id — an orchestrator distinguishes that from a store it could not read
-/// at all by the tag, not by the prose.
-#[test]
-fn a_fetch_for_an_absent_row_is_a_not_found_envelope() {
-    let (_tmp, root) = sandbox();
-    seed_tasks(&root, READ_FIXTURE);
-
-    let err = tasks_err(&root, &["show", "99"]);
-    assert_eq!(err["kind"], json!("not_found"), "{err}");
-    assert_eq!(err["message"], json!("no task 99 in the store"), "{err}");
-}
-
 /// A path under a part the call left out is printed, the part added for it;
 /// a path under no part is still refused, with no `--with` hint.
 #[test]

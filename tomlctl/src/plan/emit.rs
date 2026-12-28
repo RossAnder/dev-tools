@@ -39,7 +39,7 @@ use crate::git_stdin::{git_at, git_stdout, head_commit};
 use crate::integrity::hex_lower;
 use crate::io::{read_toml, repo_or_cwd_root, slashed_display};
 use crate::layout::{FLOWS_DIR, REVIEW_RUNS_DIR};
-use crate::output::print_json_line;
+use crate::output::{print_json_line, print_json_line_after};
 use crate::review::reproduce_state;
 use crate::tasks::schema::{
     MilestoneSpec, PREMISE_AT_BASE, Premise, RUN_BY_WORKER, Status, Store, TaskRow, VERDICT_FAILS,
@@ -626,13 +626,17 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
                 &held,
                 &config.config,
             )?;
-            let (dir, ids) = writer.write(&entries, Some(&plan))?;
-            let printed: Vec<JsonValue> = entries
+            let pending = writer.check(entries, Some(&plan))?;
+            let printed: Vec<JsonValue> = pending
+                .entries
                 .iter()
-                .zip(&ids)
-                .map(|(entry, id)| {
-                    let mut row =
-                        json!({ "id": id, "command": entry.command, "source": entry.source });
+                .enumerate()
+                .map(|(index, entry)| {
+                    let mut row = json!({
+                        "id": run_dir::entry_id(index),
+                        "command": entry.command,
+                        "source": entry.source,
+                    });
                     if entry.skip {
                         row["skip"] = json!(true);
                     }
@@ -642,12 +646,13 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
                     row
                 })
                 .collect();
-            return print_json_line(&with_dropped(json!({
+            let out = with_dropped(json!({
                 "commands": printed,
                 "scope": "narrow",
                 "base": true,
-                "run_dir": dir,
-            })));
+                "run_dir": slashed_display(&pending.dir),
+            }));
+            return print_json_line_after(&out, || pending.write());
         }
         let held_full: Vec<&str> = full
             .held
@@ -672,14 +677,17 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
             .iter()
             .map(|entry| narrow_run_entry(entry, &known, &config.config))
             .collect();
-        let (dir, ids) = writer.write(&entries, Some(&plan))?;
-        stamp_ids(written, &ids);
-        let mut out =
-            with_dropped(json!({ "commands": commands, "scope": "narrow", "run_dir": dir }));
+        let pending = writer.check(entries, Some(&plan))?;
+        stamp_ids(written);
+        let mut out = with_dropped(json!({
+            "commands": commands,
+            "scope": "narrow",
+            "run_dir": slashed_display(&pending.dir),
+        }));
         if !held.is_empty() {
             out["held"] = json!(held);
         }
-        return print_json_line(&out);
+        return print_json_line_after(&out, || pending.write());
     }
     let mut sets = gate_sets_with(&tasks, &milestone, &root, &config)?;
     add_pending(
@@ -720,7 +728,7 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
     }
     let accepted = accepted_commands(plan.as_ref(), &milestone);
     held.retain(|entry| !settled_by_accept(entry, &accepted));
-    let mut written_to: Option<String> = None;
+    let mut pending: Option<PendingRunDir> = None;
     if let Some(writer) = writer {
         refuse_unlisted_holds(&hold, &commands)?;
         let (moved, kept): (Vec<JsonValue>, Vec<JsonValue>) =
@@ -737,13 +745,12 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
         );
         let written = if write_held { &mut held } else { &mut commands };
         let entries: Vec<RunEntry> = written.iter().map(RunEntry::from_list).collect();
-        let (dir, ids) = writer.write(&entries, plan.as_ref())?;
-        stamp_ids(written, &ids);
-        written_to = Some(dir);
+        pending = Some(writer.check(entries, plan.as_ref())?);
+        stamp_ids(written);
     }
     let mut out = json!({ "commands": commands, "skipped": skipped });
-    if let Some(dir) = written_to {
-        out["run_dir"] = json!(dir);
+    if let Some(pending) = &pending {
+        out["run_dir"] = json!(slashed_display(&pending.dir));
     }
     if after_round.is_some() {
         if let Some(carried) = &carried {
@@ -778,7 +785,7 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
     if let Some(spec) = milestone_spec.filter(|spec| !spec.ui_states.is_empty()) {
         out["visual"] = visual_object(spec, &looks);
     }
-    print_json_line(&out)
+    print_json_line_after(&out, || pending.map_or(Ok(()), |pending| pending.write()))
 }
 
 /// The visual pass's input: the milestone's states, controls and look entries,
@@ -858,30 +865,55 @@ fn list_round(plan: Option<&PlanStore>, milestone: &str, after: Option<u32>) -> 
     )
 }
 
-impl RunDirCall<'_> {
-    /// Writes `entries`, each with its expected duration from `plan`'s gate
-    /// runs and marked `continue_on_fail` when a run recorded its command as a
-    /// base failure, and returns the directory, absolute with `/`, and each entry's id.
-    fn write(
-        &self,
-        entries: &[RunEntry],
+impl<'a> RunDirCall<'a> {
+    /// Checks the directory, writing nothing, and gives each of `entries` its
+    /// expected duration from `plan`'s gate runs, and `continue_on_fail` when a
+    /// run recorded its command as a base failure.
+    fn check(
+        self,
+        mut entries: Vec<RunEntry>,
         plan: Option<&PlanStore>,
-    ) -> Result<(String, Vec<String>)> {
-        let dir = run_dir::prepare(self.root, &self.dir)?;
-        let mut entries = entries.to_vec();
+    ) -> Result<PendingRunDir<'a>> {
+        let dir = run_dir::check(self.root, &self.dir)?;
         if let Some(plan) = plan {
             size_entries(&mut entries, plan);
             run_dir::mark_routed_base(&mut entries, plan, &self.header.milestone);
         }
-        let ids = run_dir::write_headed(
-            &dir,
-            Some(self.header.clone()),
-            &entries,
-            self.config,
-            &self.config.transient_patterns,
-            self.timeout_s,
+        Ok(PendingRunDir {
+            call: self,
+            dir,
+            entries,
+        })
+    }
+}
+
+/// A run directory checked and not yet written, so the report naming it can
+/// still be refused. `dir` is the resolved form of `call.dir`.
+struct PendingRunDir<'a> {
+    call: RunDirCall<'a>,
+    dir: std::path::PathBuf,
+    entries: Vec<RunEntry>,
+}
+
+impl PendingRunDir<'_> {
+    fn write(self) -> Result<()> {
+        let RunDirCall {
+            config,
+            timeout_s,
+            root,
+            header,
+            ..
+        } = self.call;
+        run_dir::create(root, &self.dir)?;
+        run_dir::write_headed(
+            &self.dir,
+            Some(header),
+            &self.entries,
+            config,
+            &config.transient_patterns,
+            timeout_s,
         )?;
-        Ok((slashed_display(&dir), ids))
+        Ok(())
     }
 }
 
@@ -901,9 +933,9 @@ fn refuse_unlisted_holds(hold: &[String], listed: &[JsonValue]) -> Result<()> {
     Ok(())
 }
 
-fn stamp_ids(entries: &mut [JsonValue], ids: &[String]) {
-    for (entry, id) in entries.iter_mut().zip(ids) {
-        entry["id"] = json!(id);
+fn stamp_ids(entries: &mut [JsonValue]) {
+    for (index, entry) in entries.iter_mut().enumerate() {
+        entry["id"] = json!(run_dir::entry_id(index));
     }
 }
 
@@ -1019,8 +1051,8 @@ fn milestone_units<'a>(tasks: &'a Store, milestone: &str) -> BTreeMap<&'a str, V
 }
 
 /// The files of the rows dispatched by every `implement:<milestone>` run since
-/// the latest finished reproduce run started, or by all of them with no such
-/// run. `None` when one of them stored no task list, so no unit can be ruled
+/// the latest reproduce run that finished `ok` started, or by all of them with
+/// no such run. `None` when one of them stored no task list, so no unit can be ruled
 /// out.
 fn dispatched_files(
     slug: &str,
@@ -1030,7 +1062,7 @@ fn dispatched_files(
 ) -> Result<Option<BTreeSet<String>>> {
     let plan = store::load(&store::resolve(slug)?, integrity)?;
     let implement = checkpoint::implement_step(milestone);
-    let checked = checkpoint::last_reproduce(&plan, milestone);
+    let checked = checkpoint::last_ok_reproduce(&plan, milestone);
     let mut sent: BTreeSet<u32> = BTreeSet::new();
     for run in &plan.runs {
         if run.step != implement || run.state() == RunState::Skipped {

@@ -65,7 +65,7 @@ tomlctl set .claude/flows/<slug>/context.toml status review --no-create
 
 > **`--allow-outside` interaction (double opt-out).** `--allow-outside` turns the `.claude/` containment guard into a no-op, and auto-create is on by default — so `--allow-outside` + a path typo can silently create a stray file ANYWHERE on disk, not just inside `.claude/`. This is a deliberate explicit double opt-out; `--no-create` is the escape hatch. Treat `--allow-outside` write paths as auto-create-capable and pair them with `--no-create` whenever the target is expected to already exist.
 
-Not every write pipeline auto-creates: `tomlctl flow active` (the active-flow registry) already bootstraps on missing and gains no `created` field, and `tomlctl json …` is unchanged (it targets `settings.json`, which always exists).
+Not every write pipeline auto-creates: `tomlctl flow active` (the active-flow registry) already bootstraps on missing and gains no `created` field. `tomlctl json set` creates a missing file, starting from `{}`, with no `created` field in its envelope; `json unset` on a missing file succeeds and creates nothing. Under `--no-create` both, and their dry runs, refuse a missing file with `kind=not_found`.
 
 ### `last_updated` stamping
 

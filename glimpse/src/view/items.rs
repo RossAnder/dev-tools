@@ -16,6 +16,7 @@ use ratatui::layout::{Position, Rect};
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
+use tomlctl::one_line;
 use tui_input::Input;
 
 use super::table::{Column, LEAD, Row, cell, draw_rows, header};
@@ -486,7 +487,7 @@ fn summary_cell(row: &ItemRow, marks: Vec<Span<'static>>, room: usize) -> Vec<Sp
     } else {
         spans_width(&marks) + 1
     };
-    let summary = truncate(&row.summary, room.saturating_sub(reserved));
+    let summary = truncate(&one_line(&row.summary), room.saturating_sub(reserved));
     let pad = room.saturating_sub(text_width(&summary) + reserved);
     let mut spans = vec![Span::raw(summary), Span::raw(" ".repeat(pad))];
     if !marks.is_empty() {
@@ -651,6 +652,19 @@ mod tests {
 
         app.apply(Action::Back);
         assert!(prompt_cursor(Rect::new(0, 0, 60, 6), &app).is_none());
+    }
+
+    #[test]
+    fn a_summary_with_a_line_break_is_drawn_with_a_space() {
+        let app = backlog_app(vec![capture(
+            "R1",
+            "debt",
+            "Cache is stale\nretry it",
+            "src/a.rs",
+        )]);
+        let (rows, _) = draw(&app, 100, 8);
+        let (_, r1) = row_of(&rows, "R1");
+        assert!(r1.contains("Cache is stale retry it"), "{r1:?}");
     }
 
     #[test]

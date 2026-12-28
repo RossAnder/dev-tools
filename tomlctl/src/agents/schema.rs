@@ -31,8 +31,7 @@ use crate::time::as_date;
 
 pub(crate) const SCHEMA_VERSION: i64 = 1;
 
-/// Basename of the per-flow store, beside the flow's `tasks.toml`.
-pub(crate) const STORE_FILE: &str = "agents.toml";
+pub(crate) use crate::layout::AGENTS_FILE as STORE_FILE;
 
 /// Prefix of every minted record id: `A1`, `A2`, ….
 const ID_PREFIX: &str = "A";

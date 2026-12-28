@@ -67,7 +67,7 @@ use crate::io::{
     recheck_claude_containment, relativise, repo_or_cwd_root, with_exclusive_lock,
     with_shared_lock, write_doc_unless_unchanged,
 };
-use crate::layout::{CONTEXT_FILE, flow_dir, flows_dir};
+use crate::layout::{CONTEXT_FILE, PLAN_FILE, TASKS_FILE, flow_dir, flows_dir};
 use crate::output::{print_json_compact, print_json_line};
 
 /// Outcome of a sidecar-state probe. `Mismatch` carries the expected and
@@ -294,8 +294,8 @@ fn check_one_flow(
 ) -> Result<Vec<(PathBuf, String)>> {
     let flow_dir = flow_dir(root, slug);
     let context_file = flow_dir.join(CONTEXT_FILE);
-    let tasks_file = flow_dir.join("tasks.toml");
-    let plan_file = flow_dir.join("plan.toml");
+    let tasks_file = flow_dir.join(TASKS_FILE);
+    let plan_file = flow_dir.join(PLAN_FILE);
     let mut stale_sidecars: Vec<(PathBuf, String)> = Vec::new();
 
     if context_file.exists() {

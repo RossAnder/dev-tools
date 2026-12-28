@@ -117,15 +117,26 @@ pub(in crate::plan) fn mark_routed_base(
     }
 }
 
-/// `raw`, taken from `root` when relative, as an absolute path inside the
-/// repository at `root`, created when absent. Refused when it leaves the
-/// repository, through `..` or a link, or already holds anything, since a
-/// leftover log would be read as this run's.
-pub(in crate::plan) fn prepare(root: &Path, raw: &Path) -> Result<PathBuf> {
-    let root_real = crate::strip_verbatim_drive(
+fn real_root(root: &Path) -> Result<PathBuf> {
+    Ok(crate::strip_verbatim_drive(
         root.canonicalize()
             .with_context(|| format!("resolving {}", root.display()))?,
-    );
+    ))
+}
+
+/// The directory [`check`] resolves `raw` to, created when absent.
+pub(in crate::plan) fn prepare(root: &Path, raw: &Path) -> Result<PathBuf> {
+    let dir = check(root, raw)?;
+    create(root, &dir)?;
+    Ok(dir)
+}
+
+/// `raw`, taken from `root` when relative, as an absolute path inside the
+/// repository at `root`, writing nothing. Refused when it leaves the
+/// repository, through `..` or a link, or already holds anything, since a
+/// leftover log would be read as this run's.
+pub(in crate::plan) fn check(root: &Path, raw: &Path) -> Result<PathBuf> {
+    let root_real = real_root(root)?;
     let joined = if raw.is_absolute() {
         raw.to_path_buf()
     } else {
@@ -178,16 +189,26 @@ pub(in crate::plan) fn prepare(root: &Path, raw: &Path) -> Result<PathBuf> {
             )));
         }
     }
-    if resolved.starts_with(root_real.join(crate::flow::tracking::RUNS_DIR)) {
-        crate::flow::tracking::runs_root(&root_real)?;
-    }
-    fs::create_dir_all(&resolved).with_context(|| format!("creating {}", resolved.display()))?;
     Ok(resolved)
 }
 
+/// Creates `dir`, which [`check`] returned for `root`.
+pub(in crate::plan) fn create(root: &Path, dir: &Path) -> Result<()> {
+    let root_real = real_root(root)?;
+    if dir.starts_with(root_real.join(crate::flow::tracking::RUNS_DIR)) {
+        crate::flow::tracking::runs_root(&root_real)?;
+    }
+    fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))
+}
+
+/// The id [`write_headed`] gives the entry at `index`, `c1` onward.
+pub(in crate::plan) fn entry_id(index: usize) -> String {
+    format!("c{}", index + 1)
+}
+
 /// Writes `list.toml` and the scripts of `entries` into `dir`, an absolute
-/// directory [`prepare`] returned, and returns each entry's id, `c1` onward
-/// in order. `timeout_s` is the budget of an entry that sets none.
+/// directory [`prepare`] returned, and returns each entry's [`entry_id`] in
+/// order. `timeout_s` is the budget of an entry that sets none.
 pub(in crate::plan) fn write(
     dir: &Path,
     entries: &[RunEntry],
@@ -215,7 +236,7 @@ pub(in crate::plan) fn write_headed(
         header,
     };
     for (index, entry) in entries.iter().enumerate() {
-        let id = format!("c{}", index + 1);
+        let id = entry_id(index);
         let recognised = recognise(&entry.command, config);
         let runner = entry
             .runner

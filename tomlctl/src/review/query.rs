@@ -521,12 +521,15 @@ fn excerpts(root: &Path, finding: &Finding, verdicts: &[Row]) -> JsonValue {
 }
 
 /// A citation's repo-relative path and 1-based line range, or `None` when it
-/// is not a `path:line` / `path:a-b` citation inside the repository.
+/// is not a `path:line` / `path:a-b` citation inside the repository. Only the
+/// first position counts: a column or later list entry is ignored.
 pub(super) fn parse_citation(cite: &str) -> Option<(&str, usize, usize)> {
     if cite.chars().any(char::is_whitespace) {
         return None;
     }
-    let (path, lines) = cite.rsplit_once(':')?;
+    let path = crate::convert::site_path(cite);
+    let position = cite.strip_prefix(path)?.strip_prefix(':')?;
+    let lines = position.split([':', ',']).next()?;
     let (from, to) = match lines.split_once('-') {
         Some((a, b)) => (a.parse().ok()?, b.parse().ok()?),
         None => {
@@ -642,6 +645,8 @@ mod tests {
     fn citation_forms() {
         assert_eq!(parse_citation("src/a.rs:12"), Some(("src/a.rs", 12, 12)));
         assert_eq!(parse_citation("src/a.rs:3-9"), Some(("src/a.rs", 3, 9)));
+        assert_eq!(parse_citation("src/a.rs:12:7"), Some(("src/a.rs", 12, 12)));
+        assert_eq!(parse_citation("src/a.rs:1,5-9"), Some(("src/a.rs", 1, 1)));
         for rejected in [
             "src/a.rs",
             "x.toml#R3",

@@ -469,6 +469,37 @@ fn each_blocker_leaves_its_repo_with_neither_backup_nor_rewrite() {
 }
 
 #[test]
+fn a_dirty_repo_is_blocked_though_the_environment_names_a_clean_one() {
+    let tmp = tempfile::tempdir().unwrap();
+    let elsewhere = tempfile::tempdir().unwrap();
+    let clean = repo(elsewhere.path(), "clean", "minimal", &[]);
+    let dirty = repo(tmp.path(), "dirty", "minimal", &[]);
+    put(
+        &dirty,
+        ".claude/flows/new/plan.toml",
+        "schema_version = 9\n\n",
+    );
+    let before = snapshot(&dirty);
+
+    let (output, report) = migrate(
+        tmp.path(),
+        &["--apply"],
+        &[("GIT_DIR", &clean.join(".git")), ("GIT_WORK_TREE", &clean)],
+    );
+    assert!(output.status.success(), "{report}");
+    assert!(
+        report.contains(&format!("== {}: blocked, nothing written", dirty.display())),
+        "{report}"
+    );
+    assert!(
+        report.contains("uncommitted changes to paths it would touch: .claude/flows/new/plan.toml"),
+        "{report}"
+    );
+    assert_eq!(snapshot(&dirty), before);
+    assert!(backups(&dirty).is_empty());
+}
+
+#[test]
 fn abandon_open_runs_clears_an_open_plan_run_and_nothing_else() {
     let tmp = tempfile::tempdir().unwrap();
     let open = repo(tmp.path(), "open-run", "open-run", &[]);

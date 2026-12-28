@@ -4,13 +4,13 @@
 //! writes.
 //!
 //! Stores are read as raw TOML, never through tomlctl's schema, which refuses
-//! the old shapes; tomlctl is called only for the integrity check and the
-//! open-run probe, which sit below its layout refusal.
+//! the old shapes; tomlctl is called only for the integrity check, the
+//! open-run and settings probes and its git command, which sit below its
+//! layout refusal.
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Component, Path};
-use std::process::Command;
 
 use toml::{Table, Value};
 use tomlctl::layout::{self, LAYOUT_STAMP, LAYOUT_VERSION};
@@ -745,10 +745,7 @@ fn integrity(root: &Path, plan: &mut RepoPlan) {
 
 /// The paths under `specs` git reports as changed or untracked, sorted.
 fn dirty_paths(root: &Path, specs: &[String]) -> Result<Vec<String>, String> {
-    let mut command = Command::new("git");
-    command
-        .arg("-C")
-        .arg(root)
+    let output = migrate_support::git_at(root)
         .args([
             "-c",
             "core.quotepath=false",
@@ -758,8 +755,7 @@ fn dirty_paths(root: &Path, specs: &[String]) -> Result<Vec<String>, String> {
             "--untracked-files=all",
             "--",
         ])
-        .args(specs.iter().map(|spec| format!(":(literal){spec}")));
-    let output = command
+        .args(specs.iter().map(|spec| format!(":(literal){spec}")))
         .output()
         .map_err(|e| format!("cannot run git: {e}"))?;
     if !output.status.success() {
@@ -808,6 +804,7 @@ mod tests {
     use super::*;
 
     use std::path::PathBuf;
+    use std::process::Command;
 
     fn put(root: &Path, rel: &str, text: &str) {
         let path = root.join(rel);

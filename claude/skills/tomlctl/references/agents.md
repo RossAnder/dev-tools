@@ -140,7 +140,7 @@ at worst prints a false lead. Given `--pattern`s turn this off and match the who
 With the default patterns, a match is not reported when the command from the match onwards is a
 worker's own run, judged once its leading `time [-p]`, `timeout [options] <duration>`,
 `nice [options]`, `env [options]` and `NAME=value` words are dropped (a leading `cd <dir> &&` is
-kept, and a quoted assignment ends the dropping): a `tomlctl plan task-check` call; a
+kept): a `tomlctl plan task-check` call; a
 `dotnet build` whose one target is a `.csproj` or `.fsproj`, a compile check of one project, while
 a build of a `.sln`, `.slnx`, a directory or no target stays reported; a run the runner module
 tiers cheap, such as a format, lint or type-check tool or a `[[gate]]` entry of tier `cheap`, whose

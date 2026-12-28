@@ -1,7 +1,7 @@
 //! Shared test helpers.
 //!
 //! The `env_lock()` mutex serialises env-var-mutating tests in any module.
-//! Tests in any library module (today `io.rs` and `items.rs`) share it
+//! Tests in any library module (today `io.rs` and `items/mod.rs`) share it
 //! through a single `OnceLock<Mutex<()>>` anchored here.
 //!
 //! `RootGuard` is the only place that sets `TOMLCTL_ROOT`, and `with_root()`

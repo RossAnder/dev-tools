@@ -130,7 +130,7 @@ If the store shows CRLF (`git ls-files --eol <store>` reports `w/crlf`), recover
 {"error":{"kind":"<kind>","message":"<prose>","file":null|"<path>","arg":null|"<arg>"}}
 ```
 
-`arg` names the CLI argument the error is about by its clap id (e.g. `to`, `ids`) where a verb tags one — `backlog triage` does — and is `null` otherwise. A batch verb's refusal of its `--ndjson` source or one of its rows carries `ndjson`, a row's message opening `line N: ` with the row's 1-based source line, blank lines counted; a source naming no rows reads `the --ndjson batch names no rows`. A line that is not a JSON object is refused before any row is read, with `arg` `ndjson` except from `review add`, `review cover --ruled-out`, `review escalation record`, `review escalation fix`, `review reproduce`, `review triage --convert` and `plan run duplicates`, which leave it `null`. Exit code stays 1 on error. Success paths are unchanged — text output on success is byte-identical to default mode.
+`arg` names the CLI argument the error is about by its clap id (e.g. `to`, `ids`) where a verb tags one — `backlog triage` does — and is `null` otherwise. A batch verb's refusal of its `--ndjson` source or one of its rows carries `ndjson`, a row's message opening `line N: ` with the row's 1-based source line, blank lines counted; a source naming no rows reads `the --ndjson batch names no rows`. A refusal met only when the rows are applied to the store, such as an id no row holds, a dangling edge or an undeclared milestone, may name the record instead of the line and leave `arg` `null`; `backlog triage` gives `ids` for an unknown item. A line that is not a JSON object is refused before any row is read, with `arg` `ndjson` except from `review add`, `review cover --ruled-out`, `review escalation record`, `review escalation fix`, `review reproduce`, `review triage --convert` and `plan run duplicates`, which leave it `null`. Exit code stays 1 on error. Success paths are unchanged — text output on success is byte-identical to default mode.
 
 ```bash ignore-guidance-lint
 tomlctl --error-format json get /nonexistent/ledger.toml 2>&1 >/dev/null
@@ -147,7 +147,7 @@ Closed taxonomy (the table lists representative sites per kind, not every call s
 | `validation` | `query.rs` / `items.rs` — flag-mutex violations; `backlog check --ndjson` — a per-line validation error; `backlog check --summary '@<file>'` — a summary payload the validation refuses |
 | `other` | any untagged error — the downcast returned `None` |
 
-Prefer `--error-format json` + `.error.kind` switching over regex-matching stderr text when branching on error class (e.g. "bootstrap the ledger if missing, bubble up otherwise").
+Prefer `--error-format json` + `.error.kind` switching over regex-matching stderr text when branching on error class. `not_found` alone does not say a file is missing: `get` and `json get` give it, with `file` set, for a dotted path that holds nothing, and the `tasks`, `backlog` and `review` verbs for an unknown id. To create a ledger only when it is absent, test for the file.
 
 ## Flow verbs
 

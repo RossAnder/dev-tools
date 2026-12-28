@@ -78,7 +78,7 @@ pub(crate) fn render(frame: &mut Frame, area: Rect, app: &App) {
     lines.push(sample(app));
     lines.push(frontier_sample(app));
     let widest = lines.iter().map(Line::width).max().unwrap_or(0);
-    let width = (widest.max(TITLE.chars().count()) + 4) as u16;
+    let width = (widest.max(super::text_width(TITLE)) + 4) as u16;
     let height = lines.len() as u16 + 2;
     let rect = area.centered(
         Constraint::Length(width.min(area.width)),

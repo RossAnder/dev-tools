@@ -18,7 +18,7 @@ check = "bun run tokens --check"
 | Key | Required | Holds |
 |---|---|---|
 | `id` | yes | The generator's name, unique in the file. It names the `generated:<id>` source of a gate-list command and appears in findings. |
-| `inputs` | yes | A non-empty array of globs over repo-relative paths. `*` does not cross `/`, a leading `./` is ignored and case is folded. [Which entries touch a glob](#what-counts-as-an-input-edit) is below. |
+| `inputs` | yes | A non-empty array of globs over repo-relative paths. `*` does not cross `/`, a leading `./` and a trailing `/` are ignored and case is folded. [Which entries touch a glob](#what-counts-as-an-input-edit) is below. |
 | `outputs` | yes | A non-empty array of literal repo-relative paths, never globs, since a row's `files` holds paths and a grant has to name the exact path to add. |
 | `regenerate` | yes | The command, run from the repo root, that rebuilds the outputs. The worker view prints it for a row that holds an input. |
 | `check` | yes | The command that exits non-zero when the outputs are stale. It enters the milestone gate list. |

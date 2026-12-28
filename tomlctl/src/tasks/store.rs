@@ -18,11 +18,7 @@ use crate::io::{
     OnMissing, mutate_doc, on_missing_for, read_doc, repo_or_cwd_root, strict_read_check,
     warn_if_created,
 };
-use crate::layout::flow_dir;
-
-/// Basename of the per-flow store, and the key `io::seed_doc_for` matches on.
-/// The snapshot reads the store first, so its input list owns the name.
-const STORE_FILE: &str = crate::SNAPSHOT_INPUTS[0];
+use crate::layout::{PLAN_FILE, TASKS_FILE, flow_dir};
 
 /// Resolve the store a `tasks` verb targets. `--file` passes through
 /// verbatim — the write guard still holds it under `.claude/` unless
@@ -42,7 +38,7 @@ pub(crate) fn resolve_store_path(slug: Option<&str>, file: Option<&Path>) -> Res
     // The flow-init slug rule admits neither a separator nor a `..`, which is
     // the only thing keeping `--slug` from reaching outside `.claude/flows/`.
     crate::flow::validate_slug(slug)?;
-    Ok(flow_dir(&repo_or_cwd_root()?, slug).join(STORE_FILE))
+    Ok(flow_dir(&repo_or_cwd_root()?, slug).join(TASKS_FILE))
 }
 
 /// Refuse a `--slug` add whose flow directory does not exist, so a mistyped
@@ -71,7 +67,7 @@ pub(crate) fn require_flow_dir(slug: Option<&str>, file: Option<&Path>, path: &P
 pub(crate) fn has_plan_store(store_path: &Path) -> bool {
     store_path
         .parent()
-        .is_some_and(|dir| dir.join("plan.toml").is_file())
+        .is_some_and(|dir| dir.join(PLAN_FILE).is_file())
 }
 
 /// Read the store at `path`. Under `--verify-integrity` the sidecar check
@@ -161,7 +157,7 @@ mod tests {
         root.join(".claude")
             .join("flows")
             .join("whimsical-hugging-puppy")
-            .join(STORE_FILE)
+            .join(TASKS_FILE)
     }
 
     #[test]

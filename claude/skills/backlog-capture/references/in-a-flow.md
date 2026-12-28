@@ -1,8 +1,8 @@
 # Working the backlog inside a flow
 
 How an orchestrator running a flow looks up the backlog items its work touches, closes the ones it
-can prove settled, sorts what the work raised, and puts a direction to the user. The engine that
-sends you here says when; this file says how. Capture itself, the `check` gate and the field
+can prove settled, sorts what the work raised, puts a direction to the user, and gives back what a
+removed task row was to close. The engine that sends you here says when; this file says how. Capture itself, the `check` gate and the field
 meanings are in [SKILL.md](../SKILL.md). How to ask, when to ask and how to report are the
 [`dialogue`](../../dialogue/SKILL.md) skill's.
 
@@ -165,3 +165,33 @@ the user's words set it aside, which is a park.
   with the old id in `related`, then record the pick on that row.
 - Still rejected: leave the status alone, and add the evidence that was weighed with
   `tomlctl backlog seen <id> --evidence <ref>`, so the next reader knows it was considered.
+
+## 5. Give back the items of a removed row
+
+`tasks remove` reopens nothing and deletes the row's own link, so an item only that row was to
+close would stay claimed by a flow that no longer does it. Do this before the removal, while the
+row can still say what it closes. `plan milestone drop` reopens the items of its rows itself and
+needs none of this.
+
+Read what the row closes, `<ref>` being its `ref`. No output, or an empty list, means there is
+nothing to give back:
+
+```bash
+tomlctl items list .claude/flows/<slug>/tasks.toml --array backlog_links --where ref=<ref> --select closes --lines
+```
+
+For each item, see which rows of the flow close it:
+
+```bash
+tomlctl items list .claude/flows/<slug>/tasks.toml --array backlog_links --where-contains closes=<id> --select ref --lines
+```
+
+When that names a row that is staying, leave the item claimed. When it names only rows that are
+going, reopen the item if it is `promoted` to this flow, with a file that says why the row went:
+
+```bash
+tomlctl backlog triage <id> --reopen --rationale-file <file> --expect-status promoted
+```
+
+Then remove the row. When the removal is refused and the row stays after all, promote the item
+again, as section 3 does.

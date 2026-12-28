@@ -24,7 +24,8 @@ pub(crate) use ndjson::{
     row_context, row_err, row_ids, row_string, row_strings, unknown_keys,
 };
 
-/// The array index of each row's `id`, kept in step with the ops of a batch.
+/// The array index of the first row holding each `id`, the row a scan would
+/// find, kept in step with the ops of a batch.
 type IdIndex = HashMap<String, usize>;
 
 /// Minimum number of `update` ops in a batch before we pay to build an
@@ -161,9 +162,8 @@ pub(crate) fn items_apply_to(doc: &mut TomlValue, ops_json: &str, array_name: &s
 /// by ownership into `apply_op`, eliminating per-op patch clones.
 ///
 /// String-parsing wrapper for tests that exercise the live mutator from a
-/// JSON literal. Production dispatch goes through `compute_apply_mutation_minting`
-/// → `items_apply_parsed_to_opts` so the parse happens once at the CLI
-/// boundary; this wrapper is the internal test surface only.
+/// JSON literal. Production dispatch goes through `compute_apply_mutation_with`
+/// → `items_apply_parsed_to_opts`; this wrapper is the internal test surface only.
 #[cfg(test)]
 pub(crate) fn items_apply_to_opts(
     doc: &mut TomlValue,
@@ -282,9 +282,8 @@ fn missing_json_err(
 
 /// Post-parse sibling of `items_apply_to_opts`. Takes already-parsed
 /// `ops` (consumed by-value to feed the existing `.into_iter()` loop) so
-/// callers that have already validated the JSON shape — `compute_apply_mutation`
-/// (after walking the array for per-op id capture) and the CLI dispatch layer
-/// (after the `MAX_OPS_PER_APPLY` length check) — can avoid a second parse.
+/// callers that have already validated the JSON shape — `compute_apply_mutation_with`
+/// (after walking the array for per-op id capture) — can avoid a second parse.
 /// All validation gates (`--no-remove`, op-shape errors, missing ids) and
 /// error surfaces are byte-identical to the string-parsing path.
 ///
@@ -360,7 +359,7 @@ fn build_id_index(doc: &TomlValue, array_name: &str) -> IdIndex {
     let mut map = HashMap::with_capacity(arr.len());
     for (idx, item) in arr.iter().enumerate() {
         if let Some(id) = item_id(item) {
-            map.insert(id.to_string(), idx);
+            map.entry(id.to_string()).or_insert(idx);
         }
     }
     map
@@ -414,7 +413,7 @@ fn apply_op(
             let len_before = items_array(doc, array_name).len();
             items_add_value_to(doc, json, array_name)?;
             if let (Some(id), Some(map)) = (new_id, index) {
-                map.insert(id, len_before);
+                map.entry(id).or_insert(len_before);
             }
             Ok(None)
         }
@@ -437,7 +436,9 @@ fn apply_op(
             })?;
             let unset = take_unset(obj.remove("unset"))?;
             let expect = take_expect(obj.remove("expect"))?;
-            let found = match index {
+            let changes_id = json.get("id").is_some_and(|new| new.as_str() != Some(&id))
+                || unset.iter().any(|key| key == "id");
+            let found = match &index {
                 Some(map) => map.get(&id).copied(),
                 None => items_array_mut(doc, array_name)?
                     .iter()
@@ -454,7 +455,11 @@ fn apply_op(
             {
                 return Ok(Some(stale));
             }
-            update_at_index(doc, array_name, idx, &id, json, &unset).map(|()| None)
+            update_at_index(doc, array_name, idx, &id, json, &unset)?;
+            if changes_id && let Some(map) = index {
+                *map = build_id_index(doc, array_name);
+            }
+            Ok(None)
         }
         "remove" => {
             let id = obj
@@ -471,11 +476,13 @@ fn apply_op(
             {
                 return Ok(Some(stale));
             }
+            let len_before = items_array(doc, array_name).len();
             items_remove_from(doc, array_name, id)?;
-            // Shifting the later indexes in place spares every remove the
-            // array walk and per-id allocation of a rebuild.
+            let took_one = len_before - items_array(doc, array_name).len() == 1;
+            // Shifting the later indexes in place spares the remove of a
+            // single row the array walk and per-id allocation of a rebuild.
             match (index, removed_idx) {
-                (Some(map), Some(idx)) => {
+                (Some(map), Some(idx)) if took_one => {
                     map.remove(id);
                     for v in map.values_mut() {
                         if *v > idx {
@@ -483,7 +490,7 @@ fn apply_op(
                         }
                     }
                 }
-                (Some(map), None) => *map = build_id_index(doc, array_name),
+                (Some(map), _) => *map = build_id_index(doc, array_name),
                 (None, _) => {}
             }
             Ok(None)
@@ -741,9 +748,8 @@ fn refuse_supplied_id(obj: &serde_json::Map<String, JsonValue>) -> Result<()> {
 
 /// Structural summary of what a mutation WOULD change, together with
 /// the mutated `new_doc` ready for persistence. Produced by
-/// `compute_apply_mutation` / `compute_remove_mutation` (pure: no I/O, no
-/// lock, no sidecar), consumed by `apply_mutation` (I/O: lock + atomic
-/// tempfile + sidecar).
+/// `compute_apply_mutation` / `compute_apply_mutation_with` (pure: no I/O, no
+/// lock, no sidecar); the caller stores the plan's `new_doc`.
 ///
 /// `added`, `updated`, `removed` are the ids of items touched by the
 /// operation in **input order** — a batch that sequentially adds one row,
@@ -783,14 +789,13 @@ impl MutationPlan {
 /// Pure sibling of `items_apply_to_opts`. Clones `doc` into
 /// `plan.new_doc`, runs the existing apply pipeline on the clone, and
 /// records touched ids per op in input order. No lock, no sidecar, no
-/// tempfile — the result is a `MutationPlan` the caller either hands to
-/// `apply_mutation` (live path) or serialises for `--dry-run`.
+/// tempfile — the result is a `MutationPlan` whose `new_doc` the caller stores
+/// (live path), or which it serialises for `--dry-run`.
 ///
 /// Errors are byte-identical to the live path: `--no-remove` violation,
-/// oversize-ops-count (bounded at the CLI layer via `MAX_OPS_PER_APPLY`
-/// BEFORE this helper runs), bad op shapes, missing ids — every error
-/// message surfaces at the same point in the computation it would on a
-/// real run, just without touching the filesystem.
+/// bad op shapes, missing ids — every error message surfaces at the same
+/// point in the computation it would on a real run, just without touching
+/// the filesystem.
 ///
 /// The add/update/remove id capture walks the parsed ops list once BEFORE
 /// handing it off to `items_apply_parsed_to_opts` (which consumes the list by
@@ -824,11 +829,8 @@ pub(crate) fn compute_apply_mutation_with(
     no_remove: bool,
     policy: StalePolicy,
 ) -> Result<GuardedPlan> {
-    // Caller hands us an already-parsed `JsonValue`. The dispatch
-    // layer already parsed the `--ops` payload to enforce
-    // `MAX_OPS_PER_APPLY`; threading the parsed value through here (and
-    // into `items_apply_parsed_to_opts` below) avoids a second / third
-    // pass over the same bytes.
+    // `ops` arrives parsed and is passed on to `items_apply_parsed_to_opts`
+    // so it is not parsed again.
     let JsonValue::Array(arr) = ops else {
         bail!(
             "--ops must be a JSON array (e.g. [{{\"op\":\"update\",\"id\":\"R1\",\"json\":{{...}}}}]); got JSON {}",
@@ -1571,11 +1573,37 @@ status = "open"
         );
     }
 
-    /// An index kept through adds and removes finds the rows a scan finds, so
-    /// a batch leaves the same rows whichever way it is applied.
+    /// Applies `ops` as one batch, which must hold enough updates to build the
+    /// index, and as batches of one, which never do, and returns the document
+    /// both leave.
+    fn apply_with_and_without_the_index(doc: &TomlValue, ops: &str) -> TomlValue {
+        let apply = |doc: &mut TomlValue, ops: Vec<JsonValue>| {
+            items_apply_parsed_to_opts(
+                doc,
+                JsonValue::Array(ops),
+                "items",
+                false,
+                StalePolicy::Abort,
+            )
+            .unwrap();
+        };
+        let ops: Vec<JsonValue> = serde_json::from_str(ops).unwrap();
+        let updates = ops.iter().filter(|op| op["op"] == "update").count();
+        assert!(updates > ID_INDEX_BUILD_THRESHOLD);
+        let mut scanned = doc.clone();
+        for op in &ops {
+            apply(&mut scanned, vec![op.clone()]);
+        }
+        let mut indexed = doc.clone();
+        apply(&mut indexed, ops);
+        assert_eq!(indexed, scanned);
+        indexed
+    }
+
     #[test]
     fn a_batch_applies_alike_with_and_without_the_index() {
-        let ops: Vec<JsonValue> = serde_json::from_str(
+        let doc = apply_with_and_without_the_index(
+            &expect_doc(),
             r#"[
                 {"op":"remove","id":"R1"},
                 {"op":"add","json":{"id":"R9","status":"open"}},
@@ -1584,23 +1612,114 @@ status = "open"
                 {"op":"update","id":"R9","json":{"status":"fixed"}},
                 {"op":"update","id":"R4","json":{"note":"last"},"unset":["status"]}
             ]"#,
+        );
+        assert_eq!(status_of(&doc, "R9"), "fixed");
+    }
+
+    /// Each row's `id` and `status`, in array order.
+    fn ids_and_statuses(doc: &TomlValue) -> Vec<(&str, &str)> {
+        items_array(doc, "items")
+            .iter()
+            .map(|row| (item_id(row).unwrap(), row["status"].as_str().unwrap()))
+            .collect()
+    }
+
+    fn doc_with_a_repeated_id() -> TomlValue {
+        toml::from_str(
+            r#"items = [
+                { id = "R1", status = "open" },
+                { id = "R2", status = "open" },
+                { id = "R3", status = "open" },
+                { id = "R2", status = "open" },
+                { id = "R4", status = "open" },
+            ]"#,
         )
-        .unwrap();
-        let mut indexed = expect_doc();
-        items_apply_parsed_to_opts(
-            &mut indexed,
-            JsonValue::Array(ops.clone()),
-            "items",
-            false,
-            StalePolicy::Abort,
-        )
-        .unwrap();
-        let mut scanned = expect_doc();
-        for op in ops {
-            apply_op(&mut scanned, op, "items", None).unwrap();
-        }
-        assert_eq!(indexed, scanned);
-        assert_eq!(status_of(&indexed, "R9"), "fixed");
+        .unwrap()
+    }
+
+    #[test]
+    fn a_batch_updates_the_first_row_holding_a_repeated_id() {
+        let doc = apply_with_and_without_the_index(
+            &doc_with_a_repeated_id(),
+            r#"[
+                {"op":"update","id":"R2","json":{"status":"fixed"}},
+                {"op":"update","id":"R4","json":{"status":"wontfix"}},
+                {"op":"update","id":"R2","json":{"status":"deferred"}}
+            ]"#,
+        );
+        assert_eq!(
+            ids_and_statuses(&doc),
+            [
+                ("R1", "open"),
+                ("R2", "deferred"),
+                ("R3", "open"),
+                ("R2", "open"),
+                ("R4", "wontfix"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_batch_updates_the_first_row_after_adding_a_held_id() {
+        let doc = apply_with_and_without_the_index(
+            &expect_doc(),
+            r#"[
+                {"op":"add","json":{"id":"R1","status":"new"}},
+                {"op":"update","id":"R1","json":{"status":"fixed"}},
+                {"op":"update","id":"R3","json":{"status":"wontfix"}},
+                {"op":"update","id":"R4","json":{"status":"deferred"}}
+            ]"#,
+        );
+        assert_eq!(
+            ids_and_statuses(&doc),
+            [
+                ("R1", "fixed"),
+                ("R2", "fixed"),
+                ("R3", "wontfix"),
+                ("R4", "deferred"),
+                ("R1", "new"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_batch_reaches_the_rows_after_an_update_that_changed_an_id() {
+        let doc = apply_with_and_without_the_index(
+            &expect_doc(),
+            r#"[
+                {"op":"update","id":"R1","json":{"id":"R9"}},
+                {"op":"add","json":{"id":"R1","status":"new"}},
+                {"op":"update","id":"R1","json":{"status":"fixed"}},
+                {"op":"update","id":"R9","json":{"status":"wontfix"}}
+            ]"#,
+        );
+        assert_eq!(
+            ids_and_statuses(&doc),
+            [
+                ("R9", "wontfix"),
+                ("R2", "fixed"),
+                ("R3", "open"),
+                ("R4", "open"),
+                ("R1", "fixed"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_batch_reaches_the_rows_after_a_remove_that_took_two() {
+        let doc = apply_with_and_without_the_index(
+            &doc_with_a_repeated_id(),
+            r#"[
+                {"op":"remove","id":"R2"},
+                {"op":"update","id":"R1","json":{"status":"fixed"}},
+                {"op":"update","id":"R3","json":{"status":"wontfix"}},
+                {"op":"update","id":"R4","json":{"status":"deferred"}}
+            ]"#,
+        );
+        assert_eq!(
+            ids_and_statuses(&doc),
+            [("R1", "fixed"), ("R3", "wontfix"), ("R4", "deferred")]
+        );
     }
 
     // ----- error-message shape: enum-rejection and state-precondition ------

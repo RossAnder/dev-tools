@@ -1676,8 +1676,8 @@ fn require_of_missing_names_fails_naming_each() {
     );
 }
 
-/// `MUTEX_GROUPS` is advertising only, so the one group `plan probes` publishes
-/// is checked against the refusal clap actually makes.
+/// The one group `plan probes` publishes is checked against the refusal clap
+/// makes.
 #[test]
 fn plan_probes_advertises_the_one_mutex_clap_enforces() {
     let out = Command::cargo_bin("tomlctl")
@@ -1870,10 +1870,7 @@ fn capabilities_commands_includes_items_list_with_count_flag() {
 /// group set-equal to `[count, count_by, group_by, pluck,
 /// count_distinct]` (the shape ArgGroup declared on `ItemsOp::List`). Set
 /// equality (not order-equality) — clap doesn't promise a stable ordering
-/// when emitting group members, and the const-supplemented `MUTEX_GROUPS`
-/// fallback in `src/capabilities.rs` lists them in declaration order which
-/// happens to match clap's ordering today, but pinning a specific order
-/// would couple this test to an implementation detail.
+/// when emitting group members.
 #[test]
 fn capabilities_commands_includes_mutex_groups_for_items_list() {
     let out = Command::cargo_bin("tomlctl")

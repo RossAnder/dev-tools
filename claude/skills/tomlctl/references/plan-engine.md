@@ -349,7 +349,7 @@ milestone's `[[finding_links]]` name.
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--milestone` | id | The milestone whose findings are reproduced. | required |
-| `--since-launch` | — | Keep a unit only when one of its findings' latest reproduction for this flow and milestone is not `gone` (none counts as not `gone`), or its `files` share a path with a row named in the `tasks` of any `implement:<id>` run, skipped ones aside, that started after the latest finished, not abandoned `reproduce:<id>` run started; with no such reproduce run, of any of them. | off |
+| `--since-launch` | — | Keep a unit only when one of its findings' latest reproduction for this flow and milestone is not `gone` (none counts as not `gone`), or its `files` share a path with a row named in the `tasks` of any `implement:<id>` run, skipped ones aside, that started after the latest `reproduce:<id>` run that finished `ok` started; with no such reproduce run, of any of them. | off |
 | `--relaunch` | n, from 1 | Relaunch round `--round` for the units `--task` names. Needs both. | off |
 | `--round` | r | The round relaunched. Refused without `--relaunch`. | the store's highest for this flow and milestone, plus one |
 | `--task` | refs, comma-separated | The units kept, by row `ref`. Refused without `--relaunch`; a ref naming no unit is refused. | all |

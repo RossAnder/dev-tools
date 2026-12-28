@@ -82,7 +82,7 @@ pub const CLI_STACK_BYTES: usize = 8 * 1024 * 1024;
 /// The files of a flow directory that [`snapshot`] reads, store first. Its
 /// `revision` hashes them in this order, so a poller fingerprinting exactly
 /// these files sees every change the snapshot can.
-pub const SNAPSHOT_INPUTS: [&str; 3] = ["tasks.toml", "agents.toml", "plan.toml"];
+pub const SNAPSHOT_INPUTS: [&str; 3] = [layout::TASKS_FILE, layout::AGENTS_FILE, layout::PLAN_FILE];
 
 /// Refuses a flow slug the CLI's `--slug` would refuse, so a consumer can
 /// reject one up front rather than on every [`snapshot`] call.
@@ -109,7 +109,7 @@ pub fn snapshot_if_changed(
     io::silence_advisories();
     flow::validate_slug(slug)?;
     layout::require_migrated(root)?;
-    let store_path = layout::flow_dir(root, slug).join(SNAPSHOT_INPUTS[0]);
+    let store_path = layout::flow_dir(root, slug).join(layout::TASKS_FILE);
     let read_opts = ReadIntegrityArgs {
         verify_integrity: false,
         strict_read: false,

@@ -66,7 +66,7 @@ pub(crate) fn render(frame: &mut Frame, area: Rect, app: &mut App) {
         lines.push(marker("↓ more", end < labels.len()));
     }
 
-    let width = (widest + 2).max(title.chars().count()) + 4;
+    let width = (widest + 2).max(super::text_width(&title)) + 4;
     let width = u16::try_from(width).unwrap_or(u16::MAX).min(area.width);
     let height = u16::try_from(lines.len() + 2)
         .unwrap_or(u16::MAX)

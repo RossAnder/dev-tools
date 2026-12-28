@@ -14,7 +14,6 @@ use regex::Regex;
 use serde_json::{Value as JsonValue, json};
 
 use crate::convert::one_line;
-use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::runner::{self, Recognised};
 use crate::gates_config::{self, GatesConfig, Tier};
 use crate::io::{repo_or_cwd_root, slashed_display};
@@ -101,7 +100,10 @@ fn audit(
     gates: &[String],
 ) -> Result<JsonValue> {
     let defaults = patterns.is_empty();
-    let config = root.filter(|_| defaults).map(load_config).transpose()?;
+    let config = root
+        .filter(|_| defaults)
+        .map(gates_config::load_or_refusal)
+        .transpose()?;
     let regexes = compile(patterns)?;
     let barred = read_paths
         .iter()
@@ -560,7 +562,7 @@ fn bash_searches(command: &str, base: &Path) -> Vec<Search> {
 fn is_lead(word: &str) -> bool {
     COPY_WRAPPERS.contains(&runner::tool_name(word))
         || word.starts_with('-')
-        || is_assignment(word)
+        || runner::is_assignment(word)
         || word
             .trim_end_matches(['s', 'm', 'h'])
             .parse::<f64>()
@@ -707,7 +709,7 @@ fn named_paths(command: &str, barred: &[Regex]) -> Vec<String> {
         let value = word
             .text
             .split_once('=')
-            .filter(|(name, _)| name.starts_with('-') || is_assignment(&format!("{name}=")))
+            .filter(|(name, _)| name.starts_with('-') || runner::is_assignment(&word.text))
             .map(|(_, value)| value)
             .filter(|value| barred.iter().any(|re| re.is_match(value)));
         let path = match value {
@@ -1089,18 +1091,6 @@ fn under(path: &Path, root: &Path) -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
-/// The gates config under `root`: empty when the file is absent, an error
-/// naming the entry when it is malformed.
-pub(crate) fn load_config(root: &Path) -> Result<GatesConfig> {
-    gates_config::load(root).map_err(|message| {
-        tagged_err(
-            ErrorKind::Validation,
-            Some(root.join(gates_config::CONFIG)),
-            message,
-        )
-    })
-}
-
 /// Whether `command`, read from its first word once [`without_wrappers`] has
 /// dropped its prefixes, is a worker's own run: the per-task check call, a
 /// `dotnet build` of one project, a cheap-tier run that matches no default
@@ -1138,8 +1128,9 @@ const DOTNET_BUILD_VALUED: &[&str] = &[
 
 /// `command` less its leading `time`, `timeout [options] <duration>`,
 /// `nice [options]`, `env [options]` and `VAR=value` words, which run the
-/// words after them unchanged. A leading `cd <dir> &&` is kept; an assignment
-/// whose quoted value holds a space ends the stripping.
+/// words after them unchanged. A leading `cd <dir> &&` is kept, and so is an
+/// operator right after an assignment; an assignment with a quote that is
+/// never closed ends the stripping.
 pub(crate) fn without_wrappers(command: &str) -> String {
     let text = command.trim_start();
     let (cd, mut rest) = match split_word(text) {
@@ -1153,8 +1144,11 @@ pub(crate) fn without_wrappers(command: &str) -> String {
         _ => ("", text),
     };
     while let Some((word, after)) = split_word(rest) {
-        if is_assignment(word) {
-            rest = after;
+        if runner::is_assignment(word) {
+            rest = match runner::after_first_word(rest.trim_start()) {
+                Some(after) => after,
+                None => break,
+            };
             continue;
         }
         rest = match runner::tool_name(word) {
@@ -1202,39 +1196,6 @@ fn skip_options<'a>(mut text: &'a str, valued: &[&str]) -> &'a str {
         };
     }
     text
-}
-
-/// A `VAR=value` word in which every quote opened is closed.
-fn is_assignment(word: &str) -> bool {
-    word.split_once('=').is_some_and(|(name, value)| {
-        !name.is_empty()
-            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-            && !name.starts_with(|c: char| c.is_ascii_digit())
-            && quotes_close(value)
-    })
-}
-
-fn quotes_close(text: &str) -> bool {
-    let mut chars = text.char_indices().peekable();
-    let mut quoted = String::new();
-    while let Some((_, c)) = chars.next() {
-        match c {
-            '\'' if !chars.any(|(_, q)| q == '\'') => return false,
-            '"' => loop {
-                match chars.next() {
-                    None => return false,
-                    Some((_, '"')) => break,
-                    Some((_, '\\')) => runner::quoted_backslash(&mut chars, &mut quoted),
-                    Some(_) => {}
-                }
-            },
-            '\\' => {
-                chars.next();
-            }
-            _ => {}
-        }
-    }
-    true
 }
 
 /// A `dotnet build` whose one target is a `.csproj` or `.fsproj`: a compile
@@ -1799,13 +1760,20 @@ mod tests {
         }
         assert_eq!(
             without_wrappers("cd web &&  time timeout -s KILL 5 X='a b' npm test"),
-            "cd web && X='a b' npm test"
+            "cd web && npm test"
         );
         for (command, left) in [
             (r#"RUSTFLAGS="-Dwarnings" A='b' npm test"#, "npm test"),
             (r#"X="a"'b' npm test"#, "npm test"),
-            (r#"X="a\" b" npm test"#, r#"X="a\" b" npm test"#),
-            (r#"X="a"b"c d" npm test"#, r#"X="a"b"c d" npm test"#),
+            (r#"X="a\" b" npm test"#, "npm test"),
+            (r#"X="a"b"c d" npm test"#, "npm test"),
+            (r#"X="it's b" Y=a\ b time npm test"#, "npm test"),
+            (r#"X="a b npm test"#, r#"X="a b npm test"#),
+            ("X='a b npm test", "X='a b npm test"),
+            ("X=1;cargo build", ";cargo build"),
+            ("X='a b';cargo build", ";cargo build"),
+            ("X=1 cargo build; echo it's", "cargo build; echo it's"),
+            ("X=$(cargo build) true", "(cargo build) true"),
         ] {
             assert_eq!(without_wrappers(command), left);
         }
@@ -1871,7 +1839,7 @@ mod tests {
              [[gate]]\nmatch = '^dotnet build'\ntier = \"cheap\"\n",
         )
         .unwrap();
-        let config = load_config(dir.path()).unwrap();
+        let config = gates_config::load(dir.path()).unwrap();
         for command in [
             "bun run check",
             "time bun run check 2>&1 | tail",

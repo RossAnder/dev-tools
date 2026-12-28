@@ -1299,11 +1299,13 @@ fn flag_value<'a>(words: &'a [String], flag: &str) -> Option<&'a str> {
 }
 
 /// One lexed token: a word with its byte span and whether it held an
-/// expansion, or an operator or redirect with its start.
+/// expansion, or an operator or redirect with its start. A word has no end
+/// when it holds a quote that is never closed.
 enum Token {
     Word {
         text: String,
         start: usize,
+        end: Option<usize>,
         expands: bool,
     },
     Op {
@@ -1347,21 +1349,26 @@ fn lex(text: &str) -> Vec<Token> {
     let mut word = String::new();
     let mut start: Option<usize> = None;
     let mut expands = false;
+    let mut last_end = Some(text.len());
     let flush = |tokens: &mut Vec<Token>,
                  word: &mut String,
                  start: &mut Option<usize>,
-                 expands: &mut bool| {
+                 expands: &mut bool,
+                 end: Option<usize>| {
         if let Some(at) = start.take() {
             tokens.push(Token::Word {
                 text: std::mem::take(word),
                 start: at,
+                end,
                 expands: std::mem::take(expands),
             });
         }
     };
     while let Some((at, c)) = chars.next() {
         match c {
-            ' ' | '\t' | '\n' | '\r' => flush(&mut tokens, &mut word, &mut start, &mut expands),
+            ' ' | '\t' | '\n' | '\r' => {
+                flush(&mut tokens, &mut word, &mut start, &mut expands, Some(at));
+            }
             '\'' => {
                 start.get_or_insert(at);
                 let mut closed = false;
@@ -1372,7 +1379,10 @@ fn lex(text: &str) -> Vec<Token> {
                     }
                     word.push(q);
                 }
-                expands |= !closed;
+                if !closed {
+                    expands = true;
+                    last_end = None;
+                }
             }
             '"' => {
                 start.get_or_insert(at);
@@ -1391,7 +1401,10 @@ fn lex(text: &str) -> Vec<Token> {
                         _ => word.push(q),
                     }
                 }
-                expands |= !closed;
+                if !closed {
+                    expands = true;
+                    last_end = None;
+                }
             }
             '\\' => {
                 if unquoted_continuation(&mut chars) {
@@ -1419,7 +1432,7 @@ fn lex(text: &str) -> Vec<Token> {
                     });
                     continue;
                 }
-                flush(&mut tokens, &mut word, &mut start, &mut expands);
+                flush(&mut tokens, &mut word, &mut start, &mut expands, Some(at));
                 let mut op = c.to_string();
                 if let Some((_, next)) = chars.peek()
                     && ((c == '&' && *next == '&')
@@ -1453,8 +1466,18 @@ fn lex(text: &str) -> Vec<Token> {
             }
         }
     }
-    flush(&mut tokens, &mut word, &mut start, &mut expands);
+    flush(&mut tokens, &mut word, &mut start, &mut expands, last_end);
     tokens
+}
+
+/// `text` after its first word; `None` when it opens with no word or with one
+/// holding a quote that is never closed. The `(` of a `$(` ends the word, so
+/// what a substitution runs stays in the text returned.
+pub(crate) fn after_first_word(text: &str) -> Option<&str> {
+    match lex(text).first()? {
+        Token::Word { end, .. } => end.map(|end| &text[end..]),
+        Token::Op { .. } => None,
+    }
 }
 
 pub(crate) fn parse_command(text: &str) -> Command {
@@ -1520,7 +1543,8 @@ pub(crate) fn parse_command(text: &str) -> Command {
     }
 }
 
-fn is_assignment(word: &str) -> bool {
+/// Whether the text before the first `=` of `word` is a shell variable name.
+pub(crate) fn is_assignment(word: &str) -> bool {
     word.split_once('=').is_some_and(|(name, _)| {
         !name.is_empty()
             && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
@@ -1723,6 +1747,24 @@ Error: expect(received).toBe(expected)\n\n  2 failed\n    \
         }
         assert_eq!(words(r"echo a\ b"), ["echo", "a b"]);
         assert_eq!(words("echo \\"), ["echo", ""]);
+    }
+
+    #[test]
+    fn the_text_after_the_first_word_starts_where_the_shell_ends_the_word() {
+        for (text, after) in [
+            ("a b", Some(" b")),
+            ("a", Some("")),
+            ("  a;b", Some(";b")),
+            ("'a b'\"c d\"&&e", Some("&&e")),
+            ("a\\ b\\\nc d", Some(" d")),
+            ("a it's", Some(" it's")),
+            ("a'b c", None),
+            ("a\"b c", None),
+            ("; a", None),
+            ("", None),
+        ] {
+            assert_eq!(after_first_word(text), after, "{text:?}");
+        }
     }
 
     #[test]

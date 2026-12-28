@@ -39,7 +39,7 @@ tomlctl plan probes --slug <slug> --record <capture> --gates --milestone <id>
 | `--premises` | — | Work on the premises instead of the `accept` rows, with either `--emit` or `--record`. | off |
 | `--gates` | — | Work on each milestone's stored gate probes instead of task rows. Refused with `--premises` or `--task`. | off |
 | `--milestone` | id | Restrict either mode to this milestone's pending rows. An id no `[[milestones]]` row carries is refused with `kind=validation`. | all |
-| `--task` | ids, comma-separated | Restrict either mode to these tasks' pending rows. An id no row carries is refused with `kind=validation`. With `--milestone`, a row must satisfy both. | all |
+| `--task` | ids, comma-separated | Restrict either mode to these tasks' pending rows. An id no row carries is refused with `kind=not_found`. With `--milestone`, a row must satisfy both. | all |
 
 Record with the same `--premises`, `--gates`, `--milestone` and `--task` the script was emitted with: the scope
 decides which controls the capture must cover.

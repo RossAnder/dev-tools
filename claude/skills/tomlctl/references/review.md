@@ -28,7 +28,7 @@ The flag surface of the `tomlctl review` group and the shape of the review store
 - **Payload sources.** Each `--ndjson` takes `-` for stdin, otherwise a file path; a leading `@` is accepted, and a `.toml` path is a TOML record file, one line per row. Prose flags (`--note`, `--rationale`, `--incomplete`, the triage reasons, `--trigger`) read stdin when given `-`, and each has a `-file` twin that reads a file the Write tool staged. Text is read with `\r\n` as `\n` and trimmed; an empty value is refused.
 - **Replays are harmless.** `cover`, `verdict`, `resolve`, `reproduce`, `triage`, `settle` and `reconcile` compute their result against the stored rows first and write nothing when it changes nothing, and `plan --ndjson` recognises the wave it already minted, so replaying a call that succeeded reports itself `unchanged` rather than writing a duplicate.
 - **Partial batches.** `add`, `plan --ndjson`, `verdict --ndjson`, `reproduce`, `triage` and `schedule` refuse a failing row or id with its reasons, under `refused`, while the rest land. A call whose every row is refused fails `kind=validation` and writes nothing, as does a refused single `verdict`; `schedule --all` reports their refusals and exit 0.
-- **Output.** Writes print a compact `{"ok":true,…}` envelope. `list` and `show` are row reports ([Rows and header](../SKILL.md#rows-and-header-per-command)); `plan --propose` without `--out` prints NDJSON text. Errors are `kind=validation` unless named otherwise.
+- **Output.** Writes print a compact `{"ok":true,…}` envelope. `list` and `show` are row reports ([Rows and header](../SKILL.md#rows-and-header-per-command)); `plan --propose` without `--out` prints NDJSON text. Errors are `kind=validation` unless named otherwise. A run id the store does not hold is `kind=not_found`, with `file` set to the store, from every verb that takes one, except `list --run`, which prints no rows.
 
 ## Store shape
 
@@ -416,13 +416,13 @@ tomlctl review digest --slug <slug> --run U1 --with duplicates,ruled-out
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--slug` / `--scope` | name | The store. | required, one of |
-| `--run` | run id | The run summarised; an unknown run is `kind=not_found`. | required |
+| `--run` | run id | The run summarised. | required |
 | `--since-wave` | N | Only cells and findings from this wave onward. | every wave |
 | `--with` | `duplicates` \| `ruled-out`, comma-separated | Print `duplicate_candidates` (`duplicates`) and `ruled_out_hits` (`ruled-out`) in full under the same keys. | both as counts |
 
 ### `tomlctl review recheck-targets`
 
-The distinct plan targets a re-check of a run covers: the `applied.target` of every finding the run minted that `review apply` wrote, and every entry of those findings' `addressed` lists, sorted. Writes nothing. Prints `{run, targets}`; an unknown run is `kind=not_found`.
+The distinct plan targets a re-check of a run covers: the `applied.target` of every finding the run minted that `review apply` wrote, and every entry of those findings' `addressed` lists, sorted. Writes nothing. Prints `{run, targets}`.
 
 ```bash
 tomlctl review recheck-targets --slug <slug> --run U1

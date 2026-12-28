@@ -242,10 +242,10 @@ fn read_json_file(file: &Path) -> Result<JsonValue> {
     }
 }
 
-/// `read_json_file` with a missing file read as `{}`.
-fn read_json_or_empty(file: &Path) -> Result<JsonValue> {
+/// `read_json_file` with a missing file read as `{}` unless `no_create`.
+fn read_json_or_empty(file: &Path, no_create: bool) -> Result<JsonValue> {
     match read_json_file(file) {
-        Err(e) if is_not_found(&e) => Ok(JsonValue::Object(serde_json::Map::new())),
+        Err(e) if !no_create && is_not_found(&e) => Ok(JsonValue::Object(serde_json::Map::new())),
         read => read,
     }
 }
@@ -312,9 +312,10 @@ fn handle_get(
 }
 
 /// The write pipeline of `set` and `unset`, `io::mutate_doc_conditional` for a
-/// JSON document: `f` edits the document, `{}` for a missing file, and returns
-/// whether to write it. When it returns `false` the file and sidecar are left
-/// as they are, so a missing file is not created.
+/// JSON document: `f` edits the document and returns whether to write it. A
+/// missing file is `{}`, or `kind=not_found` under `--no-create`. When `f`
+/// returns `false` the file and sidecar are left as they are, so a missing file
+/// is not created.
 fn mutate_json(
     file: &Path,
     integrity: &WriteIntegrityArgs,
@@ -325,7 +326,7 @@ fn mutate_json(
         // is caught.
         guard_write_path(file, integrity.allow_outside)?;
         verify_before_write(file, write_integrity_opts(integrity))?;
-        let mut doc = read_json_or_empty(file)?;
+        let mut doc = read_json_or_empty(file, integrity.no_create)?;
         if !f(&mut doc)? {
             return Ok(());
         }
@@ -436,15 +437,16 @@ fn dry_run_set(
     new_value: JsonValue,
     integrity: WriteIntegrityArgs,
 ) -> Result<()> {
-    let _ = integrity; // dry-run reads skip containment-guard side effects
-    let doc = read_json_or_empty(file)?;
+    // No containment guard: a dry run writes nothing.
+    verify_before_write(file, write_integrity_opts(&integrity))?;
+    let doc = read_json_or_empty(file, integrity.no_create)?;
     let old_value = navigate_json(&doc, path).cloned();
     emit_dry_run_envelope(file, path, "set", old_value, Some(new_value))
 }
 
 fn dry_run_unset(file: &Path, path: &str, integrity: WriteIntegrityArgs) -> Result<()> {
-    let _ = integrity;
-    let doc = read_json_or_empty(file)?;
+    verify_before_write(file, write_integrity_opts(&integrity))?;
+    let doc = read_json_or_empty(file, integrity.no_create)?;
     let old_value = navigate_json(&doc, path).cloned();
     emit_dry_run_envelope(file, path, "unset", old_value, None)
 }

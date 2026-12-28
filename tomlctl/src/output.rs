@@ -1145,11 +1145,20 @@ pub(crate) fn print_json(v: &JsonValue) -> Result<()> {
 /// Compact single-line `print_json` for read verbs: a shaping failure is an
 /// error, as in `print_json`. Write envelopes use `print_json_compact`.
 pub(crate) fn print_json_line(v: &JsonValue) -> Result<()> {
+    print_json_line_after(v, || Ok(()))
+}
+
+/// `print_json_line` for a verb that also writes files: `write` runs only once
+/// `v` is shaped, so a refused output option leaves nothing written, and `v`
+/// is printed only once `write` succeeds.
+pub(crate) fn print_json_line_after(
+    v: &JsonValue,
+    write: impl FnOnce() -> Result<()>,
+) -> Result<()> {
     let o = opts();
-    if o.is_inert() {
-        return write_json(v, Style::Compact);
-    }
-    write_emitted(emit_one(v, Style::Compact, o)?, o)
+    let emitted = emit_one(v, Style::Compact, o)?;
+    write()?;
+    write_emitted(emitted, o)
 }
 
 /// `print_json_compact`'s core. A shaping failure yields the unshaped value

@@ -239,11 +239,10 @@ fn a_detect_table_the_survey_refuses_fails_the_catalogue_check() {
     tomlctl(&tmp).arg("--check").assert().success();
 }
 
-#[test]
-fn a_deprecated_lens_edit_is_named_as_deprecated() {
-    let Some(repo) = Repo::new(&["src/a.rs"]) else {
-        return;
-    };
+/// The stderr of a `standard` run refusing `--lens +idioms`, where `edit`
+/// makes the refused lens out of a usable one.
+fn refused_idioms_edit(edit: impl FnOnce(String) -> String) -> Option<String> {
+    let repo = Repo::new(&["src/a.rs"])?;
     let idioms = lens(
         "idioms",
         "code",
@@ -253,11 +252,7 @@ fn a_deprecated_lens_edit_is_named_as_deprecated() {
         "pattern",
         "",
     );
-    write(
-        &repo.builtin,
-        "lenses/idioms.md",
-        &idioms.replace("status = \"stable\"", "status = \"deprecated\""),
-    );
+    write(&repo.builtin, "lenses/idioms.md", &edit(idioms));
     repo.seed(&[RunSpec {
         id: "U1",
         family: "code",
@@ -273,9 +268,34 @@ fn a_deprecated_lens_edit_is_named_as_deprecated() {
         .args(STORE)
         .assert()
         .failure();
-    let stderr = String::from_utf8_lossy(&out.get_output().stderr).into_owned();
+    Some(String::from_utf8_lossy(&out.get_output().stderr).into_owned())
+}
+
+#[test]
+fn a_deprecated_lens_edit_is_named_as_deprecated() {
+    let Some(stderr) =
+        refused_idioms_edit(|l| l.replace("status = \"stable\"", "status = \"deprecated\""))
+    else {
+        return;
+    };
     assert!(
         stderr.contains("--lens `+idioms`: `idioms` is deprecated"),
+        "stderr: {stderr}"
+    );
+}
+
+#[test]
+fn a_lens_edit_above_the_run_depth_is_refused() {
+    let Some(stderr) = refused_idioms_edit(|l| {
+        l.replace(
+            "status = \"stable\"",
+            "status = \"stable\"\napply_when = { min_depth = \"deep\" }",
+        )
+    }) else {
+        return;
+    };
+    assert!(
+        stderr.contains("--lens `+idioms`: `idioms` needs at least depth `deep`"),
         "stderr: {stderr}"
     );
 }

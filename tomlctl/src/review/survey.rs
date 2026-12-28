@@ -29,6 +29,7 @@ use super::catalogue::{SignalKind, run_catalogue};
 use super::cells::parent_dir;
 use super::store::{self, Run, Signal, Target};
 use crate::cli::{ReviewStore, WriteIntegrityArgs};
+use crate::generated::PathGlobs;
 use crate::git_stdin::{git_at, git_failed, git_not_started, git_stdout, output_with_input};
 use crate::io::{repo_or_cwd_root, strip_bom};
 use crate::output::print_json_compact;
@@ -943,7 +944,7 @@ struct Repo<'a> {
     tracked: Result<Vec<String>, String>,
     test_files: Result<GlobSet, String>,
     diff: Option<Result<Vec<Changed>, String>>,
-    capture: Option<Result<GlobSet, String>>,
+    capture: Option<Result<PathGlobs, String>>,
 }
 
 impl Repo<'_> {
@@ -1009,7 +1010,7 @@ impl Repo<'_> {
 
     /// The `paths` globs of the capture config, read once per survey: empty with
     /// no config or no `paths`, and `Err` naming the file when it cannot be read.
-    fn capture_paths(&mut self) -> Result<GlobSet, String> {
+    fn capture_paths(&mut self) -> Result<PathGlobs, String> {
         if self.capture.is_none() {
             self.capture = Some(
                 ui_capture::load_paths(self.root)

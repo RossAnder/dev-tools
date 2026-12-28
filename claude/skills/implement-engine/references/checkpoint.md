@@ -116,19 +116,9 @@ tomlctl plan milestone update --slug <slug> --id <milestone> --defer --reason '<
 tomlctl plan milestone drop --slug <slug> --id <milestone> --reason '<the pick and why>'
 ```
 
-It is refused when a worker has held one of the rows or another milestone's row stands on one. Tell the user what stands in the way and ask again. Correct each record under `plan_refs` that no longer reads true. Then, for each item under `backlog`, see whether a row of the flow still closes it:
+It is refused when a worker has held one of the rows or another milestone's row stands on one. Tell the user what stands in the way and ask again. Correct each record under `plan_refs` that no longer reads true. The drop has reopened the backlog items it lists under `reopened`, with `--reason` as the rationale. Reopen by hand only the items under `warnings`, once the backlog is repaired, with [`backlog triage --reopen`](../../tomlctl/references/backlog.md#backlog-triage).
 
-```bash
-tomlctl items list .claude/flows/<slug>/tasks.toml --array backlog_links --where-contains closes=<item> --select ref --lines
-```
-
-When none does, the item is claimed by a flow that will not do it, so reopen it:
-
-```bash
-tomlctl backlog triage <item> --reopen --rationale-file <scratch>/reopen-<item>.txt --expect-status promoted
-```
-
-**Move to the backlog** takes the three steps of the plan engine's [approve.md](../../plan-engine/references/approve.md), "Deferred milestones first", under "On a move", and then the reopening above. An item the milestone was to close that already holds the work is reused, never minted again.
+**Move to the backlog** takes the three steps of the plan engine's [approve.md](../../plan-engine/references/approve.md), "Deferred milestones first", under "On a move". Its drop reopens items as the one above does, and those under `warnings` are reopened by hand in the same way. An item the milestone was to close that already holds the work is reused, never minted again.
 
 **Additions.** Propose a milestone or a direction only when something built or learned in this flow argues for it, and say what. With nothing of that kind, propose nothing. A milestone the user takes is added deferred, by the plan engine's [Follow-up milestone](../../plan-engine/references/elaborate.md#follow-up-milestone) up to "Then elaborate", and waits for `/plan <slug> --elaborate <milestone>`. A direction goes by [in-a-flow.md, section 4](../../backlog-capture/references/in-a-flow.md#4-pose-a-direction).
 

@@ -177,11 +177,10 @@ pub(in crate::plan) fn milestone_config(
         });
     let at_head = in_files || granted;
     let config = if at_head {
-        gates_config::load_at_head(root)
+        gates_config::load_at_head(root).map_err(refuse)?
     } else {
-        gates_config::load(root)
-    }
-    .map_err(refuse)?;
+        gates_config::load_or_refusal(root)?
+    };
     Ok(MilestoneConfig { config, at_head })
 }
 

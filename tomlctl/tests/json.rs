@@ -298,6 +298,41 @@ fn json_set_creates_a_missing_file_under_verify_integrity() {
     assert_eq!(fs::read_to_string(&target).unwrap(), "{");
 }
 
+#[test]
+fn json_dry_runs_refuse_a_sidecar_mismatch_as_the_live_write_does() {
+    let (_dir, root) = fresh_tempdir();
+    let target = root.join(".claude").join("x.json");
+    let sidecar = sidecar_for(&target);
+    fs::write(&target, r#"{"a":1}"#).unwrap();
+    let stale = format!("{}  x.json\n", "0".repeat(64));
+    fs::write(&sidecar, &stale).unwrap();
+    let refusal = |call: &[&str]| {
+        let out = Command::cargo_bin("tomlctl")
+            .unwrap()
+            .env("TOMLCTL_ROOT", &root)
+            .env("TOMLCTL_LOCK_TIMEOUT", "5")
+            .args(["--error-format=json", "json", call[0]])
+            .arg(&target)
+            .args(&call[1..])
+            .arg("--verify-integrity")
+            .write_stdin("")
+            .assert()
+            .failure();
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+        let err = parse_json_error_envelope(&stderr);
+        (err["kind"].clone(), err["message"].clone())
+    };
+
+    let calls: [&[&str]; 2] = [&["set", "a", "--json", "2"], &["unset", "a"]];
+    for call in calls {
+        let live = refusal(call);
+        assert_eq!(live.0.as_str(), Some("integrity"), "{call:?}");
+        assert_eq!(refusal(&[call, &["--dry-run"]].concat()), live, "{call:?}");
+        assert_eq!(fs::read_to_string(&target).unwrap(), r#"{"a":1}"#);
+        assert_eq!(fs::read_to_string(&sidecar).unwrap(), stale);
+    }
+}
+
 /// (5) `unset` of a non-existent key is a successful no-op — file
 /// unchanged, exit 0, envelope `ok:true`.
 #[test]
@@ -328,6 +363,86 @@ fn json_unset_of_missing_leaf_is_noop() {
     assert_eq!(before, after, "unset of missing leaf must not rewrite file");
 
     drop(dir);
+}
+
+#[test]
+fn json_set_reads_its_value_from_stdin_and_from_a_file() {
+    let (_dir, root) = fresh_tempdir();
+    let target = root.join(".claude").join("x.json");
+    let staged = root.join("value.json");
+    fs::write(&staged, "[2]").unwrap();
+    let set = |key: &str, source: &str, stdin: &str| {
+        Command::cargo_bin("tomlctl")
+            .unwrap()
+            .env("TOMLCTL_ROOT", &root)
+            .env("TOMLCTL_LOCK_TIMEOUT", "5")
+            .args(["json", "set"])
+            .arg(&target)
+            .args([key, "--json", source])
+            .write_stdin(stdin.to_string())
+            .assert()
+            .success();
+    };
+
+    set("a", "-", r#"{"k":1}"#);
+    set("b", &format!("@{}", staged.display()), "");
+
+    let written: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&target).unwrap()).unwrap();
+    assert_eq!(written, serde_json::json!({"a":{"k":1},"b":[2]}));
+}
+
+#[test]
+fn json_unset_on_a_missing_file_creates_nothing() {
+    let (_dir, root) = fresh_tempdir();
+    let target = root.join(".claude").join("none.json");
+
+    let out = Command::cargo_bin("tomlctl")
+        .unwrap()
+        .env("TOMLCTL_ROOT", &root)
+        .env("TOMLCTL_LOCK_TIMEOUT", "5")
+        .args(["json", "unset"])
+        .arg(&target)
+        .arg("a.b")
+        .write_stdin("")
+        .assert()
+        .success();
+    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
+    let env: serde_json::Value = serde_json::from_str(stdout.trim()).expect("envelope is JSON");
+    assert_eq!(env["ok"], serde_json::Value::Bool(true));
+    assert!(!target.exists());
+    assert!(!sidecar_for(&target).exists());
+}
+
+#[test]
+fn json_writers_under_no_create_refuse_a_missing_file() {
+    let (_dir, root) = fresh_tempdir();
+    let target = root.join(".claude").join("new.json");
+    let calls: [&[&str]; 4] = [
+        &["set", "a", "--json", "1"],
+        &["set", "a", "--json", "1", "--dry-run"],
+        &["unset", "a"],
+        &["unset", "a", "--dry-run"],
+    ];
+
+    for call in calls {
+        let out = Command::cargo_bin("tomlctl")
+            .unwrap()
+            .env("TOMLCTL_ROOT", &root)
+            .env("TOMLCTL_LOCK_TIMEOUT", "5")
+            .args(["--error-format=json", "json", call[0]])
+            .arg(&target)
+            .args(&call[1..])
+            .arg("--no-create")
+            .write_stdin("")
+            .assert()
+            .failure();
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+        let err = parse_json_error_envelope(&stderr);
+        assert_eq!(err["kind"].as_str(), Some("not_found"), "{call:?}");
+        assert!(!target.exists(), "{call:?}");
+        assert!(!sidecar_for(&target).exists(), "{call:?}");
+    }
 }
 
 /// (6) Containment guard refuses writes to paths outside `.claude/`.

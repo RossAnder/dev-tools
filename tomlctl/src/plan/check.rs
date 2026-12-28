@@ -30,7 +30,7 @@ use crate::cli::{PlanCheckArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::runner;
 use crate::gates_config::{self, CONFIG as GATES_CONFIG, GatesConfig, Tier};
-use crate::generated::canonical_path;
+use crate::generated::{PathGlobs, canonical_path};
 use crate::git_stdin::git_quiet;
 use crate::io::repo_or_cwd_root;
 use crate::output::{Rows, print_report};
@@ -1501,7 +1501,7 @@ fn milestone_members(tasks: &Store, id: &str) -> Vec<u32> {
 /// The classes a milestone's declared capture states raise. A `look` entry is
 /// judged on the milestone's `ui_states` only: a control state is one the
 /// inspector must fail, so no behaviour is accepted on it.
-fn ui_findings(tasks: &Store, capture_paths: Option<&globset::GlobSet>) -> Vec<Finding> {
+fn ui_findings(tasks: &Store, capture_paths: Option<&PathGlobs>) -> Vec<Finding> {
     let capture_paths = capture_paths.filter(|globs| !globs.is_empty());
     let mut findings = Vec::new();
     for milestone in &tasks.milestones {
@@ -1582,11 +1582,7 @@ fn ui_findings(tasks: &Store, capture_paths: Option<&globset::GlobSet>) -> Vec<F
             && row.status == Status::Pending
             && !looked
             && structural
-            && capture_paths.is_none_or(|globs| {
-                row.files
-                    .iter()
-                    .any(|file| globs.is_match(normal_path(file)))
-            })
+            && capture_paths.is_none_or(|globs| row.files.iter().any(|file| globs.touches(file)))
         {
             findings.push(Finding {
                 class: "plan/ui-accept-structural",
@@ -1605,7 +1601,7 @@ fn ui_findings(tasks: &Store, capture_paths: Option<&globset::GlobSet>) -> Vec<F
 }
 
 /// Per milestone that is not deferred and declares no `ui_states` and no
-/// surfaces, the rows whose files match a `paths` glob of the project's capture
+/// surfaces, the rows whose files touch a `paths` glob of the project's capture
 /// config. The config belongs to the project, not the plan, so a malformed one
 /// is one warning.
 fn ui_scope_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
@@ -1636,10 +1632,9 @@ fn ui_scope_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
         let mut files: BTreeSet<String> = BTreeSet::new();
         for row in tasks.items.iter().filter(|row| row.milestone == id) {
             for file in &row.files {
-                let file = normal_path(file);
-                if globs.is_match(&file) {
+                if globs.touches(file) {
                     rows.insert(row.id);
-                    files.insert(file);
+                    files.insert(normal_path(file));
                 }
             }
         }

@@ -7,17 +7,7 @@
 use clap::{ArgAction, Command, CommandFactory};
 use serde_json::{Map, Value as JsonValue};
 
-use crate::cli::{Cli, SHAPE_FLAGS};
-
-/// Mutex groups that clap doesn't expose via `Command::get_groups()` —
-/// e.g. shape-mutex constraints enforced at parse-time inside `query.rs`.
-/// Format: `[(subcommand_path, &[&[flag_names_in_one_group]])]` where
-/// `subcommand_path` is the space-separated chain ("items list" / "items get").
-const MUTEX_GROUPS: &[(&str, &[&[&str]])] = &[
-    ("items list", &[&SHAPE_FLAGS]),
-    ("review stats", &[&["slug", "scope", "all"]]),
-    ("plan probes", &[&["emit", "record"]]),
-];
+use crate::cli::Cli;
 
 /// Fallback enum value sets for `ValueEnum` flags whose
 /// `get_value_parser().possible_values()` returns `None` (a clap edge case
@@ -137,10 +127,7 @@ fn walk_commands(cmd: &Command, parent_path: &str, out: &mut Map<String, JsonVal
         if flags.as_object().is_some_and(|m| !m.is_empty()) {
             node.insert("flags".to_string(), flags);
         }
-        node.insert(
-            "mutex_groups".to_string(),
-            describe_mutex_groups(sub, &sub_path),
-        );
+        node.insert("mutex_groups".to_string(), describe_mutex_groups(sub));
 
         // Recurse — get_subcommands() is shallow; descend into each child's children.
         let has_children = sub.get_subcommands().next().is_some();
@@ -264,16 +251,14 @@ fn is_repeatable(arg: &clap::Arg) -> bool {
     matches!(arg.get_action(), ArgAction::Append | ArgAction::Count)
 }
 
-fn describe_mutex_groups(cmd: &Command, sub_path: &str) -> JsonValue {
-    // First, walk clap's native ArgGroups. `ArgGroup::is_multiple()` is
-    // declared as `&mut self` in clap 4 (see docs.rs/clap), so we clone the
-    // borrowed group to query it. ArgGroup: Clone makes this cheap.
-    let mut groups: Vec<JsonValue> = cmd
+/// Lists clap's `ArgGroup`s that allow at most one member. A mutex declared
+/// with `conflicts_with` alone is no group, so it is not listed.
+fn describe_mutex_groups(cmd: &Command) -> JsonValue {
+    let groups: Vec<JsonValue> = cmd
         .get_groups()
         .filter(|g| {
-            // ArgGroup::is_multiple is `&mut self` in clap 4 — clone (cheap;
-            // ArgGroup: Clone) and bind the clone to a `mut` local so the
-            // call typechecks. mutex == !multiple (i.e. at most one allowed).
+            // `ArgGroup::is_multiple` takes `&mut self` in clap 4, so it is
+            // asked of a clone.
             let mut tmp = (*g).clone();
             !tmp.is_multiple()
         })
@@ -285,34 +270,6 @@ fn describe_mutex_groups(cmd: &Command, sub_path: &str) -> JsonValue {
             JsonValue::Array(names)
         })
         .collect();
-
-    // Then, append const-supplemented groups for this sub_path that aren't
-    // already represented in clap's native get_groups() output.
-    let existing_sets: Vec<std::collections::HashSet<String>> = groups
-        .iter()
-        .filter_map(|g| g.as_array())
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|v| v.as_str().map(String::from))
-                .collect()
-        })
-        .collect();
-    for (path, group_lists) in MUTEX_GROUPS {
-        if *path == sub_path {
-            for group in *group_lists {
-                let candidate: std::collections::HashSet<String> =
-                    group.iter().map(|n| n.to_string()).collect();
-                if existing_sets.contains(&candidate) {
-                    continue;
-                }
-                let names: Vec<_> = group
-                    .iter()
-                    .map(|n| JsonValue::String(n.to_string()))
-                    .collect();
-                groups.push(JsonValue::Array(names));
-            }
-        }
-    }
 
     JsonValue::Array(groups)
 }
@@ -401,9 +358,6 @@ mod tests {
             .get("mutex_groups")
             .and_then(|v| v.as_array())
             .expect("mutex_groups array");
-        // The shape mutex must be present — either via clap's native group
-        // accessor (`get_groups()` finds the `#[command(group(...))]` on
-        // ItemsOp::List) or via the MUTEX_GROUPS const fallback.
         let shape_group: Vec<&str> =
             vec!["count", "count_by", "group_by", "pluck", "count_distinct"];
         let found = groups.iter().any(|g| {
@@ -418,7 +372,7 @@ mod tests {
         });
         assert!(
             found,
-            "items list should expose the shape mutex via clap groups or MUTEX_GROUPS"
+            "items list should expose the shape `ArgGroup` declared on `ItemsOp::List`"
         );
     }
 
@@ -622,35 +576,6 @@ mod tests {
         assert_eq!(flag("tasks", "add", "--effort")["type"], "enum");
         assert_eq!(flag("tasks", "add", "--effort")["values"][0], "S");
         assert_eq!(flag("flow", "list", "--status")["type"], "string");
-    }
-
-    #[test]
-    fn mutex_groups_paths_match_real_subcommands() {
-        let all_paths = on_cli_stack(|| {
-            let mut all_paths: Vec<String> = Vec::new();
-            walk(&<Cli as CommandFactory>::command(), "", &mut all_paths);
-            all_paths
-        });
-
-        fn walk(cmd: &Command, parent: &str, out: &mut Vec<String>) {
-            for sub in cmd.get_subcommands() {
-                let name = sub.get_name();
-                let full = if parent.is_empty() {
-                    name.to_string()
-                } else {
-                    format!("{parent} {name}")
-                };
-                out.push(full.clone());
-                walk(sub, &full, out);
-            }
-        }
-
-        for (path, _) in MUTEX_GROUPS {
-            assert!(
-                all_paths.iter().any(|p| p == *path),
-                "MUTEX_GROUPS path `{path}` is not a real subcommand path; available paths: {all_paths:?}"
-            );
-        }
     }
 
     #[test]

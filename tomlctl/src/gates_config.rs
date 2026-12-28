@@ -14,6 +14,7 @@ use regex::Regex;
 use toml::{Table, Value};
 
 use crate::config_fields::{optional_text, said_of, strings, text};
+use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::runner::ReportFormat;
 use crate::generated::{canonical_path, path_glob};
 use crate::git_stdin::{git_at, git_failed, git_output, git_stdout};
@@ -186,6 +187,18 @@ pub(crate) fn load(root: &Path) -> Result<GatesConfig, String> {
     }
 }
 
+/// [`load`] for a verb that cannot go on without it: a config it cannot read
+/// is refused by name.
+pub(crate) fn load_or_refusal(root: &Path) -> anyhow::Result<GatesConfig> {
+    load(root).map_err(|reason| {
+        tagged_err(
+            ErrorKind::Validation,
+            Some(root.join(CONFIG)),
+            format!("{CONFIG}: {reason}"),
+        )
+    })
+}
+
 /// The config as committed at `HEAD` in the repository at `root`. When `HEAD`
 /// has no such file, or no commit exists yet, the working tree's file is read
 /// if git ignores it, since an ignored config is never committed, and the
@@ -205,7 +218,7 @@ pub(crate) fn load_at_head(root: &Path) -> Result<GatesConfig, String> {
         // does not exist, an unborn HEAD included.
         Some(1) if probe.stdout.is_empty() => {
             return if ignored(root)? {
-                load(root)
+                load(root).map_err(|reason| format!("{CONFIG}: {reason}"))
             } else {
                 Ok(GatesConfig::default())
             };
@@ -882,6 +895,7 @@ runners = [
         assert!(config.lookup("npm test").is_some(), "ignored");
 
         fs::write(root.join(CONFIG), "[[gate]]\nmatch = '('\n").unwrap();
-        assert!(load_at_head(root).err().unwrap().contains("gate[0]"));
+        let err = load_at_head(root).err().unwrap();
+        assert!(err.contains(CONFIG) && err.contains("gate[0]"), "{err}");
     }
 }

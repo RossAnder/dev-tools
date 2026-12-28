@@ -3,24 +3,21 @@
 
 use std::path::Path;
 
-use globset::{GlobMatcher, GlobSet, GlobSetBuilder};
+use globset::GlobMatcher;
 
 use crate::config_fields::{strings, text};
 use crate::errors::refusal;
-use crate::generated::path_glob;
+use crate::generated::{PathGlobs, path_glob};
 use crate::io::read_optional_table;
 
 pub(crate) const CONFIG: &str = ".claude/ui-capture.toml";
 
-/// The config's `paths` globs under `root`, as [`path_glob`] reads them. Empty
-/// with no config or no `paths`; `Err` names the problem when the config cannot
-/// be read or its `paths` is not an array of globs.
-pub(crate) fn load_paths(root: &Path) -> Result<GlobSet, String> {
-    let mut builder = GlobSetBuilder::new();
-    for glob in strings(&load_table(root)?, "paths", "")? {
-        builder.add(path_glob(&glob).map_err(|e| format!("`paths` glob {glob:?}: {e}"))?);
-    }
-    builder.build().map_err(|e| format!("`paths`: {e}"))
+/// The config's `paths` globs under `root`. Empty with no config or no `paths`;
+/// `Err` names the problem when the config cannot be read or its `paths` is not
+/// an array of globs.
+pub(crate) fn load_paths(root: &Path) -> Result<PathGlobs, String> {
+    let globs = strings(&load_table(root)?, "paths", "")?;
+    PathGlobs::new(root, &globs).map_err(|e| format!("`paths` {e}"))
 }
 
 /// One `[[shapes]]` entry: the fixtures standing in for one kind of real data.

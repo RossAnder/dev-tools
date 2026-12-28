@@ -1179,9 +1179,12 @@ fn an_unknown_task_is_refused_in_both_modes() {
     for assert in [emit, record] {
         let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
         let error = parse_json_error_envelope(&stderr);
-        assert_eq!(error["kind"], "validation", "{stderr}");
+        assert_eq!(error["kind"], "not_found", "{stderr}");
         assert!(
-            error["message"].as_str().unwrap().contains("--task 9"),
+            error["message"]
+                .as_str()
+                .unwrap()
+                .contains("no task 9 in the store"),
             "{stderr}"
         );
     }

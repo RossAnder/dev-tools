@@ -21,13 +21,10 @@ use crate::cli::{ReadIntegrityArgs, read_integrity_opts};
 use crate::convert::toml_to_json;
 use crate::integrity::hex_lower;
 use crate::io::{items_array, parse_toml_bytes, read_doc_owned};
+use crate::layout::{AGENTS_FILE, PLAN_FILE};
 use crate::plan::probes;
 
 const SCHEMA: u32 = 1;
-// The store's siblings, named once in `SNAPSHOT_INPUTS` so a viewer's
-// fingerprint covers the same files this reads.
-const AGENTS_FILE: &str = crate::SNAPSHOT_INPUTS[1];
-const PLAN_FILE: &str = crate::SNAPSHOT_INPUTS[2];
 const REVISION_HEX_LEN: usize = 16;
 
 /// The snapshot of the flow whose store is `store_path`; its siblings are

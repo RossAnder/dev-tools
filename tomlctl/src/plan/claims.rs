@@ -15,11 +15,17 @@ use crate::io::absolute_anywhere;
 use crate::layout::{DOCS_FLOWS_DIR, FLOWS_DIR, REPO_STORES, REVIEW_STORE_FILE};
 
 /// Why `path` can name no file of the repo, to follow the path in a message,
-/// or `None` when it can: it is absolute or has a `..` segment.
+/// or `None` when it can: it is absolute, is a URL or has a `..` segment.
 pub(crate) fn escapes(path: &str) -> Option<&'static str> {
     let path = canonical_path(path);
     if absolute_anywhere(&path) {
         return Some("is absolute");
+    }
+    if path
+        .split_once('/')
+        .is_some_and(|(first, _)| first.ends_with(':'))
+    {
+        return Some("is a URL");
     }
     path.split('/')
         .any(|segment| segment == "..")
@@ -161,6 +167,22 @@ mod tests {
         }
         assert!(!owns("packages", "packagesX/a.ts"));
         assert!(!owns("packages", "other/packages/a.ts"));
+    }
+
+    #[test]
+    fn a_path_outside_the_repo_escapes_with_its_reason() {
+        for (path, reason) in [
+            ("https://x.test/y.md", Some("is a URL")),
+            ("file:///etc/passwd", Some("is a URL")),
+            ("C:/x", Some("is absolute")),
+            ("/etc/x", Some("is absolute")),
+            ("a/../b", Some("has a `..` segment")),
+            ("ab:c/x", None),
+            ("src/a:/b", None),
+            ("src/a.rs", None),
+        ] {
+            assert_eq!(escapes(path), reason, "{path}");
+        }
     }
 
     #[test]

@@ -519,8 +519,28 @@ pub(crate) fn review_delta(current: &PlanDigest, finished: &[&PlanDigest]) -> Ve
     current
         .iter()
         .filter(|(key, value)| finished.iter().rev().find_map(|d| d.get(*key)) != Some(*value))
+        .filter(|(key, _)| !never_digested(key, finished))
         .map(|(key, _)| key.clone())
         .collect()
+}
+
+/// Whether `key` is a handover field that some builds left out of the digest and
+/// every run in `finished` holding its handover came from one of them, so there
+/// is nothing to compare it with.
+fn never_digested(key: &str, finished: &[&PlanDigest]) -> bool {
+    fn handover(key: &str) -> Option<(&str, &str)> {
+        key.strip_prefix("handover:")?.split_once('.')
+    }
+    let Some((id, field @ ("blocks" | "ready_check"))) = handover(key) else {
+        return false;
+    };
+    let held = || {
+        finished
+            .iter()
+            .flat_map(|digest| digest.keys())
+            .filter_map(|key| handover(key))
+    };
+    !held().any(|(_, other)| other == field) && held().any(|(other, _)| other == id)
 }
 
 #[cfg(test)]
@@ -824,5 +844,19 @@ done = false
 
         let stale = digest(&[("a", "0")]);
         assert_eq!(review_delta(&current, &[&full, &stale]), ["a", "b", "c"]);
+
+        let current = digest(&[
+            ("handover:H1.action", "1"),
+            ("handover:H1.blocks", "2"),
+            ("handover:H1.ready_check", "3"),
+        ]);
+        let narrow = digest(&[("handover:H1.action", "1")]);
+        assert!(review_delta(&current, &[&narrow]).is_empty());
+
+        let wider = digest(&[("handover:H1.blocks", "0")]);
+        assert_eq!(
+            review_delta(&current, &[&narrow, &wider]),
+            ["handover:H1.blocks"]
+        );
     }
 }

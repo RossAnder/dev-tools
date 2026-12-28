@@ -16,7 +16,7 @@ use toml::Value as TomlValue;
 use super::claims::FlowPaths;
 use super::gate::verdict::{Standing, run_standing};
 use super::origin::{Origin, add_entries};
-use super::schema::{GateRound, PlanStore, Run, RunState};
+use super::schema::{GateRound, PlanStore, Run, RunOutcome, RunState};
 use super::stage::{self, CHECKPOINT_PREFIX, IMPLEMENT_PREFIX, REPRODUCE_PREFIX};
 use super::store;
 use super::surface_round::{self, Round};
@@ -230,12 +230,25 @@ pub(super) fn first_launch(
 /// The latest start of a `reproduce:<milestone>` run that finished, with any
 /// outcome; an abandoned run never checked anything.
 pub(super) fn last_reproduce(plan: &PlanStore, milestone: &str) -> Option<Timestamp> {
+    finished_reproduces(plan, milestone)
+        .filter_map(|run| instant(&run.started))
+        .max()
+}
+
+/// [`last_reproduce`] over the runs that finished `ok`: one that finished any
+/// other way may have left a unit unchecked.
+pub(super) fn last_ok_reproduce(plan: &PlanStore, milestone: &str) -> Option<Timestamp> {
+    finished_reproduces(plan, milestone)
+        .filter(|run| run.outcome == Some(RunOutcome::Ok))
+        .filter_map(|run| instant(&run.started))
+        .max()
+}
+
+fn finished_reproduces<'a>(plan: &'a PlanStore, milestone: &str) -> impl Iterator<Item = &'a Run> {
     let step = format!("{REPRODUCE_PREFIX}{milestone}");
     plan.runs
         .iter()
-        .filter(|run| run.step == step && run.state() == RunState::Finished)
-        .filter_map(|run| instant(&run.started))
-        .max()
+        .filter(move |run| run.step == step && run.state() == RunState::Finished)
 }
 
 /// The done milestone, not one a checkpoint's pass added, whose commit is the

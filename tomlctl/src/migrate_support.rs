@@ -1,6 +1,7 @@
 //! The entry points `cargo xtask migrate` writes and checks a repository's
 //! stores through, so a migrated store is parsed, written and re-read by the
-//! same schema code the binary runs.
+//! same schema code the binary runs, and the git command it asks about a
+//! repository with.
 //!
 //! Every function takes the repository root explicitly and sits below the
 //! layout-stamp refusal: the migration calls them before the stamp exists. They
@@ -16,6 +17,7 @@ use anyhow::{Context, Result};
 use toml::Value as TomlValue;
 
 use crate::errors::{ErrorKind, tagged_err};
+pub use crate::git_stdin::git_at;
 use crate::integrity::IntegrityOpts;
 use crate::layout::{LAYOUT_STAMP, LAYOUT_STAMP_CONTENT, REVIEW_SCOPE_DIR, REVIEW_STORE_FILE};
 use crate::plan::schema::{self as plan_schema, PlanStore, RunOutcome};

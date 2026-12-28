@@ -29,6 +29,7 @@ use crate::errors::{ErrorKind, tagged_err};
 use crate::fields::FieldArgs;
 use crate::git_stdin::{commit_of, git_at, git_stdout, is_ancestor};
 use crate::io::{read_prose, relativise, relativise_under, repo_or_cwd_root, slashed_display};
+use crate::layout::PLAN_FILE;
 use crate::output::{Rows, print_json_compact, print_report};
 use crate::plan::target::{PlanDigest, digest_key, plan_digest, review_delta};
 
@@ -416,7 +417,7 @@ fn plan_flow_slug(target: &Target, family: Family) -> Result<Option<String>> {
     if family != Family::Plan {
         return Ok(None);
     }
-    let plan = target.path.with_file_name("plan.toml");
+    let plan = target.path.with_file_name(PLAN_FILE);
     let is_flow = crate::flow::validate_slug(&target.key).is_ok()
         && crate::plan::store::resolve(&target.key)? == plan;
     Ok((is_flow && plan.is_file()).then(|| target.key.clone()))

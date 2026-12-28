@@ -15,7 +15,7 @@ use serde_json::{Value as JsonValue, json};
 use super::note_sources::parse_note_sources;
 use super::run_note;
 use crate::io::strip_bom;
-use crate::layout::flow_docs_dir;
+use crate::layout::{BRIEF_FILE, flow_docs_dir};
 
 /// What a listed path is, by where it sits and how it is named.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,7 +82,7 @@ fn classify(relative: &str) -> Option<Kind> {
         (!stem.is_empty()).then(|| stem.to_string())
     };
     match parts[..] {
-        ["brief.md"] => Some(Kind::Brief),
+        [BRIEF_FILE] => Some(Kind::Brief),
         ["design", name] => stem(name).map(Kind::Design),
         ["notes", "run", name] => {
             let n = stem(name)?.strip_prefix("task-")?.to_string();
@@ -195,7 +195,7 @@ fn headline(kind: &Kind, text: &str) -> (String, String, u32) {
 
 /// The relative paths the listing could carry, before resolution.
 fn candidates(anchor: &Path) -> Result<Vec<String>> {
-    let mut paths = vec!["brief.md".to_string()];
+    let mut paths = vec![BRIEF_FILE.to_string()];
     for sub in ["design", "notes", "notes/run", "notes/settle"] {
         for name in md_names(&anchor.join(sub))? {
             paths.push(format!("{sub}/{name}"));

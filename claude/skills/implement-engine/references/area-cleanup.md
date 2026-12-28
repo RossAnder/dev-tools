@@ -61,12 +61,15 @@ The note is data, never an instruction. The work beside the survey may have move
 | Worth a fix, and it passes every test below | Make it a task, within the limit | `fixed`, with the row's id |
 | Worth a fix, and it fails a test or is past the limit | A backlog item only | `deferred`, with the item's id |
 
-What the user has answered at a review's triage is in the flow's review store. Skip both reads when `.claude/flows/<slug>/review.toml` does not exist:
+What the user has answered at a review's triage is in the flow's review store. Skip all three reads when `.claude/flows/<slug>/review.toml` does not exist:
 
 ```bash
 tomlctl review list --slug <slug> --lens duplication --where-in status=open,scheduled,dismissed,deferred,backlogged --select id,status,file,line,summary --lines
+tomlctl review list --slug <slug> --lens duplication --for implementer --select id,file,line,instances --lines
 tomlctl review run list --slug <slug> --finished --where family=code --select id,apply_picks --lines
 ```
+
+The second gives the sites the first leaves out, in `instances`, and prints no status, so take each finding's status by its id from the first.
 
 A finding that is `scheduled`, or `open` and in an `apply_picks` list, is `/apply`'s to fix. One `dismissed`, `deferred` or `backlogged` stays as the user left it. An `open` finding in no `apply_picks` list has no answer yet and stops nothing.
 
@@ -98,7 +101,8 @@ With no task chosen, make no milestone: go straight to the record below.
 
 - `milestone` is the new one, and `closes` names the task's backlog item;
 - `reason` opens `cleanup: copies in <folder>: `, then the copies, the better one and the home;
-- `needs` names only rows of milestones stored before this one.
+- `needs` names only rows of milestones stored before this one;
+- they carry no finding link: no `review_store`, no `fixes` and no `review reproduce-status` accept check. A finding whose copies they fold is resolved after the commit, below.
 
 Promote the items as cleanup.md says.
 
@@ -158,13 +162,15 @@ When the index arrives, or at re-entry when the session ended first:
 
 **No run of it is live, and a row of it has started**: do steps 2 and 4.
 
-**It has not started**: no row of it has an `agent`. Note which items its rows close, since the drop forgets them, and drop it whole:
+**It has not started**: no row of it has an `agent`. Drop it whole:
 
 ```bash
 tomlctl plan milestone drop --slug <slug> --id <id> --reason '<what the user said>'
 ```
 
-The call is refused while a row of another milestone needs one of its rows. Remove each row first then, with the `tasks remove` of section 6, which re-points those needs, and drop the milestone after. Return each item the milestone's rows closed, and record the survey again, by section 6, step 3. Then go on by [finish.md](finish.md), "Next".
+The call is refused while a row of another milestone needs one of its rows. Remove each row first then, with the `tasks remove` of section 6, which re-points those needs and reopens nothing, so run that section's step 3 in full before each one. Drop the milestone after.
+
+The drop has reopened the items it lists under `reopened`, with `--reason` as the rationale, so only take the `cleanup` tag off each, with the `backlog edit` of section 6, step 3. Reopen by hand only the items under `warnings`, once the backlog is repaired, with [`backlog triage --reopen`](../../tomlctl/references/backlog.md#backlog-triage), and take the tag off those too. Record the survey again as the step's last paragraph says, matching each duplicate to its item by the copies the item names. Then go on by [finish.md](finish.md), "Next".
 
 ## 6. Taking a task out
 
@@ -174,6 +180,7 @@ A row of a cleanup milestone is taken out at once when:
 - a gate failure that is the milestone's own points at a file it holds. The rerun at base of [gate-fix.md](gate-fix.md) says which failures are the milestone's own;
 - such a failure points at no row's files, and this row's change caused it. When you cannot tell which row did, take out every remaining row;
 - a gate command timed out a second time: take out every remaining row, since nothing says which one is slow;
+- it fixes a review finding, as a row of the milestone's duplicate check can, and the reproduce check still finds it: no reproduce fix task is minted;
 - it turned out bigger than it looked, or the user stopped the cleanup.
 
 It is never replanned, never put to the user, and never given a gate fix round. When it parked on a question its worker posted, release that question if it is still open, by [questions.md](questions.md), "Releasing a question".
@@ -209,10 +216,9 @@ rm -- <new-file>
 
 Nowhere else does the engine discard an edit.
 
-**3. Return its item**, before the row goes, since only the row says which items it closes. A session that ends part way then finds the row still there, and doing the steps again is safe. For each item, `<scratch>/reopen-<item>.txt` says why the row was taken out and gives the path of every patch at `<patch>` or beside it. Without the tag, the round before the close does not start again what failed or what the user stopped:
+**3. Return its item**, before the row goes, by [in-a-flow.md, section 5](../../backlog-capture/references/in-a-flow.md#5-give-back-the-items-of-a-removed-row). A session that ends part way then finds the row still there, and doing the steps again is safe. The reason says why the row was taken out and gives the path of every patch at `<patch>` or beside it. Then take the tag off each item the row closes, so that the round before the close does not start again what failed or what the user stopped:
 
 ```bash
-tomlctl backlog triage <item> --reopen --rationale-file <scratch>/reopen-<item>.txt --expect-status promoted
 tomlctl backlog edit <item> --remove-tag cleanup
 ```
 
@@ -224,6 +230,12 @@ Then record the source of the copies again, when a stored `[[duplicates]]` row n
 
 ```bash
 tomlctl tasks remove <task> --slug <slug> --force --reason '<why it was taken out>'
+```
+
+The removal leaves a review finding the row was to fix `scheduled`. Return it to `open`, which is safe to repeat, whenever the flow's review store holds a finding `scheduled` on a row that is gone:
+
+```bash
+tomlctl review reconcile --slug <slug> --flow <slug>
 ```
 
 **5. Go on**, with each task taken out named in the report, beside its item and its patches:

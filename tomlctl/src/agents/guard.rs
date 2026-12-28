@@ -176,6 +176,7 @@ mod tests {
             "rsync -a ./ /tmp/copy",
             "cargo clippy --target-dir /tmp/t",
             "cd tomlctl && cp -r . /tmp/copy",
+            r#"MSG="it's" cp -r . /tmp/copy"#,
         ] {
             let reason = decide(&call(root, "Bash", json!({"command": command})), &[], &[]);
             assert!(
@@ -207,6 +208,7 @@ mod tests {
             ("Glob", json!({"pattern": ".claude/**"})),
             ("Bash", json!({"command": "grep -rn plant .claude/"})),
             ("Bash", json!({"command": "rg plant"})),
+            ("Bash", json!({"command": r#"A="it's" rg x .claude"#})),
             ("Bash", json!({"command": "find . -name '*.toml'"})),
             ("Bash", json!({"command": "cat .claude/flows/f/tasks.toml"})),
         ] {

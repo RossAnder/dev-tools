@@ -26,7 +26,7 @@ use crate::io::{
     repo_or_cwd_root, resolve_plan_arg, sidecar_covers_file, with_exclusive_lock,
     write_toml_with_sidecar,
 };
-use crate::layout::{CONTEXT_FILE, flow_dir};
+use crate::layout::{CONTEXT_FILE, TASKS_FILE, flow_dir};
 use crate::time::{now_rfc3339, today_toml_date};
 
 /// Slug-shape regex: lowercase alphanumeric (digit allowed at start), with
@@ -177,7 +177,7 @@ pub(crate) fn init_flow(
     let root = repo_or_cwd_root()?;
     let plan_path = recorded_plan_path(&root, &plan)?;
     let context_path = flow_file(&root, &slug, CONTEXT_FILE);
-    let tasks_path = flow_file(&root, &slug, "tasks.toml");
+    let tasks_path = flow_file(&root, &slug, TASKS_FILE);
     let mut created: Vec<String> = Vec::new();
 
     if context_path.exists() {

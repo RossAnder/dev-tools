@@ -28,7 +28,7 @@ use crate::flow::schema::{STATUS_DRAFT, STATUS_IN_PROGRESS, set_status, status_o
 use crate::flow::tracking::{self, Mode};
 use crate::git_stdin::{git_at, git_stdout, head_commit};
 use crate::io::repo_or_cwd_root;
-use crate::layout::CONTEXT_FILE;
+use crate::layout::{CONTEXT_FILE, PLAN_FILE, TASKS_FILE};
 use crate::output::{print_json_compact, print_json_line};
 use crate::review::Tier;
 use crate::tasks::finding::ERROR;
@@ -37,7 +37,7 @@ use crate::tasks::{load_store, mutate_store, resolve_store_path};
 
 /// What `HEAD` must hold for a stamp to name a commit carrying the plan: these in
 /// the flow directory, and `COMMITTED_AUTHORED` in the authored directory.
-const COMMITTED_STORES: [&str; 2] = ["tasks.toml", "plan.toml"];
+const COMMITTED_STORES: [&str; 2] = [TASKS_FILE, PLAN_FILE];
 const COMMITTED_AUTHORED: [&str; 2] = [BRIEF_FILE, "design/"];
 
 const APPROVED_BY: &str = "user";

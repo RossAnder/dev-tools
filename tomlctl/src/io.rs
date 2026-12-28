@@ -49,7 +49,7 @@ use toml::Value as TomlValue;
 use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::{IntegrityOpts, hex_lower, sidecar_path};
-use crate::layout::CONTEXT_FILE;
+use crate::layout::{AGENTS_FILE, CONTEXT_FILE, PLAN_FILE, TASKS_FILE};
 
 /// Base retry delay between `try_lock_exclusive` attempts in
 /// `with_exclusive_lock`. Jittered ±20% at call time to avoid lockstep retries
@@ -218,7 +218,7 @@ pub(crate) fn items_array_json<'a>(
 /// JSON-side sibling of `item_id`. Pull the `id` field of an item
 /// JSON object as `&str`, returning `None` when the value isn't an object
 /// or lacks an `id` string. Mirrors `item_id`'s semantics for the
-/// borrowed-fast-path consumers in `dedup.rs` and `items.rs`.
+/// borrowed-fast-path consumers in `items/mod.rs`.
 pub(crate) fn item_id_json(item: &serde_json::Value) -> Option<&str> {
     item.as_object()?.get("id")?.as_str()
 }
@@ -294,11 +294,11 @@ fn read_at_file(path: &str) -> Result<String> {
     Ok(strip_bom(&text).to_string())
 }
 
-/// Drain `reader` into a String, failing loud when it carries more than
-/// `MAX_STDIN_BYTES`. Reads one byte past the cap so an over-long payload
-/// is detected rather than silently truncated — for NDJSON a cut that
-/// landed on a line boundary would otherwise apply as a partial batch and
-/// report `ok`.
+/// Drain `reader` into a String, less one leading BOM, failing loud when it
+/// carries more than `MAX_STDIN_BYTES`. Reads one byte past the cap so an
+/// over-long payload is detected rather than silently truncated — for NDJSON
+/// a cut that landed on a line boundary would otherwise apply as a partial
+/// batch and report `ok`.
 fn read_capped_to_string(reader: impl Read, what: &str) -> Result<String> {
     let mut buf = String::new();
     reader
@@ -308,7 +308,7 @@ fn read_capped_to_string(reader: impl Read, what: &str) -> Result<String> {
     if buf.len() as u64 > MAX_STDIN_BYTES {
         bail!("{}", stdin_overflow_message());
     }
-    Ok(buf)
+    Ok(strip_bom(&buf).to_string())
 }
 
 fn stdin_overflow_message() -> String {
@@ -493,10 +493,12 @@ pub(crate) fn read_prose(
     Ok(Some(text))
 }
 
+const BOM: &str = "\u{feff}";
+
 /// `text` less one leading byte-order mark, which some editors and shells
-/// write and no parser here accepts.
+/// write and serde_json refuses.
 pub(crate) fn strip_bom(text: &str) -> &str {
-    text.strip_prefix('\u{feff}').unwrap_or(text)
+    text.strip_prefix(BOM).unwrap_or(text)
 }
 
 /// The edge strip `read_flag_file` applies: one leading BOM, then one
@@ -519,10 +521,10 @@ pub(crate) fn strip_flag_text(text: String) -> String {
 ///   invocation bails with the identical "already consumed" message.
 /// - Refuses to block on a TTY with the identical guidance message.
 /// - Caps the read at `MAX_STDIN_BYTES`, erroring (not truncating) past it.
+/// - Drops one leading BOM, as the `@<path>` form does.
 /// - Reports the same "stdin was empty — expected JSON payload" error when
-///   stdin closes immediately, rather than letting serde surface its own
-///   EOF message (which would silently change the public-facing error
-///   text).
+///   stdin holds nothing but whitespace, rather than letting serde surface
+///   its own EOF message.
 /// - Accepts the same `@<path>` file form.
 ///
 /// This helper adds no context of its own: callers attach their own
@@ -553,26 +555,71 @@ pub(crate) fn read_json_value_from_arg(arg: &str) -> Result<serde_json::Value> {
 fn parse_json_capped(reader: impl Read) -> Result<serde_json::Value> {
     // One byte past the cap, so hitting the limit means the payload was
     // over it rather than exactly at it.
-    let mut r = std::io::BufReader::new(reader.take(MAX_STDIN_BYTES + 1));
-    // Preserve the "stdin was empty" sentinel: peek the first buffered
-    // chunk; if it never arrives, stdin closed before sending anything
-    // and we want our own message rather than serde's EOF wording.
-    let initial = r.fill_buf().context("reading JSON from stdin")?;
-    if initial.is_empty() {
+    let mut capped = reader.take(MAX_STDIN_BYTES + 1);
+    // `read_to_end` rather than one `fill_buf`, since a pipe may deliver the
+    // BOM's three bytes in separate reads.
+    let mut head = Vec::with_capacity(BOM.len());
+    capped
+        .by_ref()
+        .take(BOM.len() as u64)
+        .read_to_end(&mut head)
+        .context("reading JSON from stdin")?;
+    if head == BOM.as_bytes() {
+        head.clear();
+    }
+    let mut r = std::io::BufReader::new(head.as_slice().chain(&mut capped));
+    let blank = skip_json_whitespace(&mut r).context("reading JSON from stdin")?;
+    let Some((lines, columns)) = blank else {
+        if capped.limit() == 0 {
+            bail!("{}", stdin_overflow_message());
+        }
         bail!(
             "stdin was empty — expected JSON payload (e.g. an object `{{...}}`, array `[...]`, or NDJSON depending on the flag)"
         );
-    }
-    // `from_reader` consumes the BufReader's internal buffer before
-    // refilling from the underlying `Take<…>`, so the peek above does not
-    // strand any bytes. It also drains trailing whitespace to EOF, so a
-    // payload longer than the cap always exhausts the `Take` — whether the
-    // cut landed inside the value (parse error) or after it (clean parse).
-    let parsed = serde_json::from_reader(&mut r);
-    if r.get_ref().limit() == 0 {
+    };
+    // Stands in for the skipped whitespace, so serde's error names the line
+    // and column of the payload as it was piped.
+    let padding = std::io::repeat(b'\n')
+        .take(lines)
+        .chain(std::io::repeat(b' ').take(columns));
+    // `from_reader` drains trailing whitespace to EOF, so a payload longer
+    // than the cap always exhausts the `Take` — whether the cut landed
+    // inside the value (parse error) or after it (clean parse).
+    let parsed = serde_json::from_reader(std::io::BufReader::new(padding.chain(&mut r)));
+    if capped.limit() == 0 {
         bail!("{}", stdin_overflow_message());
     }
     Ok(parsed?)
+}
+
+/// Consume the JSON whitespace `r` starts with and return how many newlines
+/// it held and how many bytes followed the last one, or `None` when `r` holds
+/// nothing else.
+fn skip_json_whitespace(r: &mut impl BufRead) -> std::io::Result<Option<(u64, u64)>> {
+    let (mut lines, mut columns) = (0, 0);
+    loop {
+        let buf = r.fill_buf()?;
+        if buf.is_empty() {
+            return Ok(None);
+        }
+        let blank = buf
+            .iter()
+            .take_while(|b| matches!(b, b' ' | b'\t' | b'\r' | b'\n'))
+            .count();
+        for byte in &buf[..blank] {
+            if *byte == b'\n' {
+                lines += 1;
+                columns = 0;
+            } else {
+                columns += 1;
+            }
+        }
+        let found = blank < buf.len();
+        r.consume(blank);
+        if found {
+            return Ok(Some((lines, columns)));
+        }
+    }
 }
 
 /// The crate's single `--strict-read` gate: a missing `file` becomes a
@@ -858,9 +905,9 @@ const SCHEMA_SEEDED_FLOW_FILES: &[&str] = &[
     // Matching is on basename with no directory scoping, so a task store
     // reached through `--file` from outside `.claude/flows/<slug>/` is seeded
     // too.
-    "tasks.toml",
-    "plan.toml",
-    "agents.toml",
+    TASKS_FILE,
+    PLAN_FILE,
+    AGENTS_FILE,
 ];
 
 /// Whether a missing `path` is seeded with the `schema_version` /
@@ -910,7 +957,7 @@ fn seeded_schema_version(path: &Path) -> Option<i64> {
         return None;
     }
     let name = path.file_name()?;
-    if name == "tasks.toml" {
+    if name == TASKS_FILE {
         Some(crate::tasks::schema::SCHEMA_VERSION)
     } else if name == "backlog.toml" {
         Some(crate::backlog::schema::SCHEMA_VERSION)
@@ -3422,8 +3469,52 @@ arr = [1, 2]
 
     #[test]
     fn parse_json_capped_reports_empty_input() {
-        let err = parse_json_capped(std::io::Cursor::new(Vec::new())).unwrap_err();
-        assert!(format!("{err:#}").contains("stdin was empty"));
+        for input in ["", "\n", "  \r\n", "\u{feff}", "\u{feff}\n"] {
+            let err = parse_json_capped(input.as_bytes()).unwrap_err();
+            assert!(
+                format!("{err:#}").contains("stdin was empty"),
+                "{input:?}: {err:#}"
+            );
+        }
+
+        let blank = vec![b' '; (MAX_STDIN_BYTES + 1) as usize];
+        let err = parse_json_capped(blank.as_slice()).unwrap_err();
+        assert!(format!("{err:#}").contains("exceeds"), "{err:#}");
+    }
+
+    #[test]
+    fn parse_json_capped_drops_one_leading_bom() {
+        /// Hands out one byte per read, as a slow pipe may.
+        struct Trickle<'a>(&'a [u8]);
+        impl Read for Trickle<'_> {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                let n = buf.len().min(1);
+                self.0.read(&mut buf[..n])
+            }
+        }
+
+        let input = "\u{feff}\n{\"record\":1}";
+        assert_eq!(parse_json_capped(input.as_bytes()).unwrap()["record"], 1);
+        let trickled = parse_json_capped(Trickle(input.as_bytes())).unwrap();
+        assert_eq!(trickled["record"], 1);
+        assert!(parse_json_capped("\u{feff}\u{feff}1".as_bytes()).is_err());
+        assert_eq!(parse_json_capped("7".as_bytes()).unwrap(), 7);
+    }
+
+    #[test]
+    fn parse_json_capped_reports_the_position_in_the_piped_text() {
+        let text = "\r\n\n  {bad";
+        let want = serde_json::from_str::<serde_json::Value>(text).unwrap_err();
+        let got = parse_json_capped(text.as_bytes()).unwrap_err();
+        assert_eq!(format!("{got:#}"), want.to_string());
+    }
+
+    #[test]
+    fn read_capped_to_string_drops_one_leading_bom() {
+        let read = |text: &str| read_capped_to_string(text.as_bytes(), "text").unwrap();
+        assert_eq!(read("\u{feff}{\"a\":1}\n"), "{\"a\":1}\n");
+        assert_eq!(read("\u{feff}"), "");
+        assert_eq!(read("x\u{feff}"), "x\u{feff}");
     }
 
     // ----- seed_doc_for -----

@@ -23,6 +23,7 @@ use super::schema::{
 use super::store;
 use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs};
 use crate::errors::refusal as refuse;
+use crate::layout::PLAN_FILE;
 use crate::plan::schema::{Bind, PlanStore};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -78,7 +79,7 @@ pub(crate) fn remove(
 /// The removal has already landed, so an absent `plan.toml`, or one that does
 /// not read, reports nothing rather than failing the call.
 pub(crate) fn plan_records_naming(store_path: &Path, ids: &[u32]) -> Vec<(u32, PlanRef)> {
-    let Some(plan_path) = store_path.parent().map(|dir| dir.join("plan.toml")) else {
+    let Some(plan_path) = store_path.parent().map(|dir| dir.join(PLAN_FILE)) else {
         return Vec::new();
     };
     let integrity = ReadIntegrityArgs {

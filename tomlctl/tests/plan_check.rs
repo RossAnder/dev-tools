@@ -1906,6 +1906,25 @@ fn check_ui_a_milestone_editing_capture_paths_with_no_states_warns() {
     assert_reports_warning(&flow, "plan/ui-milestone-no-states");
     assert_eq!(finding_ids(&flow, "plan/ui-milestone-no-states"), vec![1]);
 
+    for (entry, glob) in [
+        ("web//App.vue", "web/*.vue"),
+        ("web/./App.vue", "web/*.vue"),
+        ("web/", "web/**"),
+        ("web/", "web/*.vue"),
+    ] {
+        let flow = Flow::with_tasks(&swap(
+            TASKS,
+            r#"files = ["src/a.rs"]"#,
+            &format!(r#"files = ["src/a.rs", "{entry}"]"#),
+        ));
+        write_capture_config(&flow, &format!("paths = [\"{glob}\"]\n"));
+        assert_eq!(
+            finding_ids(&flow, "plan/ui-milestone-no-states"),
+            vec![1],
+            "`{entry}` under `{glob}`"
+        );
+    }
+
     let flow = Flow::with_tasks(&ui_tasks(UI_LISTS, true));
     write_capture_config(&flow, "paths = [\"src/**\"]\n");
     assert_clean(&flow);

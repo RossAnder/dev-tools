@@ -133,7 +133,7 @@ pub(crate) fn review_store_path(store: &str) -> Option<String> {
         return Some(format!("{lead}.claude/{}/{rest}", layout::REVIEW_SCOPE_DIR));
     }
     let (dir, file) = rel.rsplit_once('/')?;
-    (file == OLD_REVIEW_STORE_FILE && dir.starts_with(".claude/flows/"))
+    (file == OLD_REVIEW_STORE_FILE && dir.starts_with(&format!("{}/", layout::FLOWS_DIR)))
         .then(|| format!("{lead}{dir}/{}", layout::REVIEW_STORE_FILE))
 }
 

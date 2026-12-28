@@ -12,6 +12,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use tomlctl::layout;
+
 const SKIPPED_DIRS: [&str; 2] = ["node_modules", "target"];
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -66,8 +68,11 @@ pub(crate) fn repos(folder: &Path) -> io::Result<Found> {
 /// Whether `dir` holds `.claude/flows/` or the old flow-less review store
 /// directory.
 fn flow_using(dir: &Path) -> bool {
-    let claude = dir.join(".claude");
-    claude.join("flows").is_dir() || claude.join(super::OLD_REVIEW_SCOPE_DIR).is_dir()
+    layout::flows_dir(dir).is_dir()
+        || dir
+            .join(".claude")
+            .join(super::OLD_REVIEW_SCOPE_DIR)
+            .is_dir()
 }
 
 #[cfg(test)]

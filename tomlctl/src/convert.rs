@@ -121,9 +121,9 @@ pub(crate) enum ScalarType {
 /// When a schema gains a date field written as JSON, extend this list and
 /// the tomlctl skill's `write` reference in lockstep.
 ///
-/// `date_keys_roundtrip_as_toml_datetime`, `backlog_date_keys_coerce` and
-/// `items_add_promotes_iso_date_strings_to_datetime` pin the behaviour, so
-/// swapping an entry back to a raw TOML string fails CI.
+/// `date_keys_roundtrip_as_toml_datetime` and `backlog_date_keys_coerce`
+/// pin the behaviour, so swapping an entry back to a raw TOML string fails
+/// CI.
 pub(crate) const DATE_KEYS: &[&str] = &[
     "created",
     "updated",
@@ -795,7 +795,7 @@ pub(crate) fn json_to_toml(v: &JsonValue) -> Result<TomlValue> {
 
 /// Jump-table membership test mirroring `DATE_KEYS` exactly — the hot-path
 /// lookup used per key on every JSON object inserted. `DATE_KEYS` remains the
-/// enumerable form, iterated by `items.rs` in the
+/// enumerable form, iterated by `items/mod.rs` in the
 /// `date_keys_roundtrip_as_toml_datetime` parity test. Extend this `matches!`
 /// and `DATE_KEYS` together: the `debug_assert_eq!` in `maybe_date_coerce`
 /// turns drift between them into a test failure rather than a runtime one.

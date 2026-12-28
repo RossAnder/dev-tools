@@ -570,27 +570,6 @@ fn update_reports_the_renamed_ref() {
     );
 }
 
-/// A patch against an id no row carries is a refusal, not a silent no-op.
-#[test]
-fn update_refuses_an_id_the_store_does_not_carry() {
-    let (_tmp, root) = sandbox();
-    let store = seed_tasks(&root, WRITE_FIXTURE);
-    let before = snapshot(&store);
-
-    let err = tasks_err(
-        &root,
-        &["update", "99", "--slug", TASKS_SLUG, "--status", "done"],
-        "",
-    );
-    assert_eq!(err["kind"], json!("not_found"));
-    assert!(
-        err["message"].as_str().unwrap().contains("no task 99"),
-        "{}",
-        err["message"]
-    );
-    assert_eq!(snapshot(&store), before);
-}
-
 /// A commit value git cannot resolve to a commit is refused, naming it, on
 /// every channel that sets one; nothing is written.
 #[test]

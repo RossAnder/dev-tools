@@ -23,7 +23,7 @@ const REPOSITORY_ENV: [&str; 5] = [
 
 /// `git -C root`, cleared of the variables a git hook exports, so `root`
 /// alone decides which repository is read.
-pub(crate) fn git_at(root: &Path) -> Command {
+pub fn git_at(root: &Path) -> Command {
     let mut cmd = Command::new("git");
     cmd.arg("-C").arg(root);
     for name in REPOSITORY_ENV {

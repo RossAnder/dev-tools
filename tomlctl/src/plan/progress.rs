@@ -25,7 +25,6 @@ use crate::tasks::schema::{Status, Store};
 
 pub(crate) const PROGRESS: &str = "progress.json";
 pub(crate) const DRAIN: &str = "drain.json";
-const PLAN_FILE: &str = "plan.toml";
 const DEFAULT_BY: &str = "orchestrator";
 
 pub(super) fn progress(args: PlanProgressArgs) -> Result<()> {
@@ -142,8 +141,8 @@ fn now_seconds() -> String {
 fn compute(root: &Path, slug: &str, integrity: &ReadIntegrityArgs) -> Result<JsonValue> {
     crate::flow::validate_slug(slug)?;
     let flow = layout::flow_dir(root, slug);
-    let plan = store::load(&flow.join(PLAN_FILE), integrity)?;
-    let tasks = load_store(&flow.join(crate::SNAPSHOT_INPUTS[0]), integrity)?;
+    let plan = store::load(&flow.join(layout::PLAN_FILE), integrity)?;
+    let tasks = load_store(&flow.join(layout::TASKS_FILE), integrity)?;
     let open = implement_runs(&plan).find(|run| run.is_open());
     let latest = implement_runs(&plan).last();
     let run = open.or(latest);

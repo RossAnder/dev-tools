@@ -27,10 +27,12 @@ pub(crate) struct Generator {
 
 /// Repo-relative path globs, matched with letter case folded and `*` stopping
 /// at `/`.
+#[derive(Clone)]
 pub(crate) struct PathGlobs {
     set: GlobSet,
-    /// The globs less a leading `./`, brace groups holding a `/` expanded, so
-    /// `touches` can walk each segment by segment for a folder entry.
+    /// The globs as `path_glob` holds them, brace groups holding a `/`
+    /// expanded, so `touches` can walk each segment by segment for a folder
+    /// entry.
     globs: Vec<String>,
     /// Where `touches` looks an entry up to tell a file from a folder.
     root: PathBuf,
@@ -40,20 +42,29 @@ impl PathGlobs {
     /// Globs over paths relative to `root`. `Err` names the glob that does not
     /// parse.
     pub(crate) fn new(root: &Path, globs: &[String]) -> Result<Self, String> {
-        let globs: Vec<String> = globs
-            .iter()
-            .map(|g| g.trim_start_matches("./").to_string())
-            .collect();
         let mut builder = GlobSetBuilder::new();
-        for glob in &globs {
-            builder.add(path_glob(glob).map_err(|e| format!("glob {glob:?}: {e}"))?);
+        let mut expanded = Vec::new();
+        for text in globs {
+            let glob = path_glob(text).map_err(|e| format!("glob {text:?}: {e}"))?;
+            expanded.extend(expand_braces(glob.glob()));
+            builder.add(glob);
         }
         let set = builder.build().map_err(|e| e.to_string())?;
         Ok(PathGlobs {
             set,
-            globs: globs.iter().flat_map(|g| expand_braces(g)).collect(),
+            globs: expanded,
             root: root.to_path_buf(),
         })
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.set.is_empty()
+    }
+
+    /// Whether a glob matches `path`, a file's path as `canonical_path` writes
+    /// it. An entry that may be a folder or uncanonical is asked of `touches`.
+    pub(crate) fn is_match(&self, path: &str) -> bool {
+        self.set.is_match(path)
     }
 
     /// Whether a glob matches `entry` or, when `entry` is a folder, could
@@ -68,10 +79,11 @@ impl PathGlobs {
 }
 
 /// A config's glob over repo-relative paths, as every config reads one: a
-/// leading `./` is ignored, `*` stops at `/` and letter case is folded. It
-/// matches paths as `canonical_path` writes them.
+/// leading `./` and a trailing `/` are ignored, `*` stops at `/` and letter case
+/// is folded. It matches paths as `canonical_path` writes them, which never end
+/// in the slash.
 pub(crate) fn path_glob(text: &str) -> Result<Glob, globset::Error> {
-    GlobBuilder::new(text.trim_start_matches("./"))
+    GlobBuilder::new(text.trim_start_matches("./").trim_end_matches('/'))
         .literal_separator(true)
         .case_insensitive(true)
         .build()
@@ -354,9 +366,11 @@ check = "bun run tokens --check"
 
     #[test]
     fn a_glob_matches_an_uncanonical_entry() {
-        let globs = files(&["a/b", "src/*.rs", "lib/**"]);
+        let globs = files(&["a/b", "src/*.rs", "lib/**", "src/gen/"]);
         let globs = PathGlobs::new(Path::new("no-such-root"), &globs).unwrap();
         for entry in [
+            "src/gen/",
+            "src/gen",
             "a//b",
             "a/./b",
             "src//x.rs",

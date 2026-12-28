@@ -22,7 +22,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use toml::Value;
-use tomlctl::migrate_support;
+use tomlctl::{layout, migrate_support};
 
 use crate::migrate::{apply, discover};
 
@@ -74,7 +74,7 @@ struct Store {
 
 impl Store {
     fn rel(&self) -> String {
-        format!(".claude/flows/{}/agents.toml", self.slug)
+        format!("{}/{}", layout::flow_rel(&self.slug), layout::AGENTS_FILE)
     }
 }
 
@@ -131,12 +131,12 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
 /// Every flow's agents store under `root`, sorted by slug, with the rows a
 /// rewrite would change.
 fn scan(root: &Path, default_claude_dir: Option<&Path>) -> Vec<Store> {
-    let Ok(entries) = fs::read_dir(root.join(".claude").join("flows")) else {
+    let Ok(entries) = fs::read_dir(layout::flows_dir(root)) else {
         return Vec::new();
     };
     let mut stores: Vec<Store> = entries
         .filter_map(Result::ok)
-        .filter(|entry| entry.path().join("agents.toml").is_file())
+        .filter(|entry| entry.path().join(layout::AGENTS_FILE).is_file())
         .filter_map(|entry| entry.file_name().into_string().ok())
         .map(|slug| {
             let path = migrate_support::agents_store_path(root, &slug);

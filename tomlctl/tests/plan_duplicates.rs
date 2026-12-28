@@ -253,6 +253,24 @@ fn record_refuses_a_faulty_block_entry() {
             "duplicate 3 in the note: its `shipped`",
         ],
     );
+
+    write_note(
+        &root,
+        &FOUR
+            .replace("copies = [\"src/a.rs:40\", \"src/b.rs:112\"]\n", "")
+            .replace("[\"src/a.rs:9\", \"src/c.rs:3\"]", "[]")
+            .replace("[\"tests/a.rs:9\", \"tests/c.rs:3\"]", "\"tests/a.rs:9\""),
+    );
+    refused(
+        &root,
+        &CHECK,
+        Some(&outcomes()),
+        &[
+            "duplicate 1 in the note: it has no `copies`",
+            "duplicate 2 in the note: it has no `copies`",
+            "duplicate 3 in the note: `copies` is not an array of strings",
+        ],
+    );
 }
 
 #[test]

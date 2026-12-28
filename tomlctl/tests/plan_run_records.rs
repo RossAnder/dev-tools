@@ -2319,6 +2319,7 @@ fn a_wrapped_accept_check_is_no_breach() {
         "nice -n 10",
         "env CI=1",
         "RUSTFLAGS=\"-Dwarnings\" time",
+        "RUSTFLAGS=\"-C debuginfo=0\"",
     ]
     .map(|wrapper| format!("{wrapper} {CHECK}"));
     let other = "time cargo build --manifest-path y/Cargo.toml";

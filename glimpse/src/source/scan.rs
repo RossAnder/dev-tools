@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use tomlctl::LedgerRef;
+use tomlctl::{LedgerRef, layout};
 
 use super::Feed;
 use crate::flows::{self, FlowEntry};
@@ -19,7 +19,7 @@ pub(crate) type FileStat = Option<(SystemTime, u64)>;
 pub(crate) type Fingerprint = [FileStat; tomlctl::SNAPSHOT_INPUTS.len()];
 
 pub(super) fn flow_dir(root: &Path, slug: &str) -> PathBuf {
-    tomlctl::layout::flow_dir(root, slug)
+    layout::flow_dir(root, slug)
 }
 
 pub(super) fn stat(path: &Path) -> FileStat {
@@ -72,7 +72,7 @@ pub(super) fn feed_stat(root: &Path, feed: &Feed) -> FeedStat {
 
 /// `<root>/docs/flows/<slug>`, where a flow's brief, design files and notes live.
 pub(super) fn authored_dir(root: &Path, slug: &str) -> PathBuf {
-    tomlctl::layout::flow_docs_dir(root, slug)
+    layout::flow_docs_dir(root, slug)
 }
 
 /// The stat of every file `tomlctl::authored_list` can list under `dir`: `brief.md`, and the
@@ -80,7 +80,7 @@ pub(super) fn authored_dir(root: &Path, slug: &str) -> PathBuf {
 /// directory holds none, and no other subdirectory is walked.
 fn markdown_stats(dir: &Path) -> BTreeMap<PathBuf, FileStat> {
     let mut stats = BTreeMap::new();
-    let brief = dir.join("brief.md");
+    let brief = dir.join(layout::BRIEF_FILE);
     if brief.is_file() {
         let current = stat(&brief);
         stats.insert(brief, current);
@@ -155,12 +155,12 @@ pub(super) fn flows_fingerprint(
             Some(old) if old.times.tasks.is_none() && dir.is_some() && old.dir == dir => *old,
             _ => {
                 let path = entry.path();
-                let tasks = file_modified(&path.join("tasks.toml"));
+                let tasks = file_modified(&path.join(layout::TASKS_FILE));
                 FlowStat {
                     dir,
                     times: FlowTimes {
                         tasks,
-                        context: tasks.and_then(|_| modified(&path.join("context.toml"))),
+                        context: tasks.and_then(|_| modified(&path.join(layout::CONTEXT_FILE))),
                     },
                 }
             }

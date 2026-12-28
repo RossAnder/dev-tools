@@ -13,6 +13,7 @@ use anyhow::Result;
 use serde_json::Value as JsonValue;
 
 use super::invalid;
+use crate::layout::{BRIEF_FILE, PLAN_FILE, TASKS_FILE};
 use crate::plan::claims::FlowPaths;
 use crate::plan::store::BriefPath;
 pub(super) use crate::plan::target::{RecordTarget, parse};
@@ -28,11 +29,11 @@ impl RecordTarget {
             Self::TaskField { .. }
             | Self::SpecField { .. }
             | Self::SpecEntry { .. }
-            | Self::Milestone { .. } => format!("{}tasks.toml", flow.store_dir),
+            | Self::Milestone { .. } => format!("{}{TASKS_FILE}", flow.store_dir),
             Self::Decision { .. } | Self::Contract { .. } | Self::Handover { .. } => {
-                format!("{}plan.toml", flow.store_dir)
+                format!("{}{PLAN_FILE}", flow.store_dir)
             }
-            Self::Brief { .. } => format!("{}brief.md", flow.docs_dir),
+            Self::Brief { .. } => format!("{}{BRIEF_FILE}", flow.docs_dir),
             Self::Design { file, .. } => format!("{}{file}", flow.docs_dir),
         }
     }

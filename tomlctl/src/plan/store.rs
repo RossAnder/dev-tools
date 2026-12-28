@@ -29,8 +29,8 @@ use crate::review::{Tier, plan_family};
 use crate::tasks::schema::{Accept, Store};
 use crate::tasks::{load_store, resolve_store_path};
 
-const STORE_FILE: &str = "plan.toml";
-pub(crate) const BRIEF_FILE: &str = "brief.md";
+pub(crate) use crate::layout::BRIEF_FILE;
+use crate::layout::PLAN_FILE;
 pub(super) use crate::layout::REVIEW_STORE_FILE;
 pub(super) const REVIEW_STEP: &str = "review";
 
@@ -39,7 +39,7 @@ pub(super) const REVIEW_STEP: &str = "review";
 /// from reaching outside `.claude/flows/`.
 pub(crate) fn resolve(slug: &str) -> Result<PathBuf> {
     crate::flow::validate_slug(slug)?;
-    Ok(layout::flow_dir(&repo_or_cwd_root()?, slug).join(STORE_FILE))
+    Ok(layout::flow_dir(&repo_or_cwd_root()?, slug).join(PLAN_FILE))
 }
 
 /// `<root>/docs/flows/<slug>`, holding the files agents author with Write and
@@ -546,7 +546,7 @@ mod tests {
         root.join(".claude")
             .join("flows")
             .join(SLUG)
-            .join(STORE_FILE)
+            .join(PLAN_FILE)
     }
 
     fn seed_store(path: &Path) {

@@ -103,7 +103,7 @@ When `features` includes `agent_context`, the capabilities document also carries
 Shape: `commands.<subcommand>` (recursively for nested subcommands like `items.subcommands.list`) carries:
 
 - `flags` — map of flag-name → entry. Each entry has `type` (`string` / `bool` / `enum`), `required` (bool), `repeatable` (bool), and optional `default` and `values` (allowed enum variants). Positional arguments appear with their angle-bracketed display name (e.g. `<file>`).
-- `mutex_groups` — list of clap `ArgGroup` mutex sets; an agent can refuse a combination locally without round-tripping through the binary. Note: mutex groups are assembled from two sources — clap's generated `ArgGroup` declarations AND a supplementary `MUTEX_GROUPS` const in `capabilities.rs`. If you extend the CLI, update both; omitting the const supplement will produce incomplete mutex data in the capabilities output.
+- `mutex_groups` — list of clap `ArgGroup` mutex sets; an agent can refuse a combination locally without round-tripping through the binary. A mutex declared with `conflicts_with` alone is not listed.
 - `subcommands` — present only when the command has nested subcommands (e.g. `items`, `blocks`).
 
 The global flags — `--error-format` and the [output options](output-options.md#output-options) — appear once, under the document's root `global_flags` key, in the same entry shape, and in no command's `flags`. A command accepts its `.commands` flags plus every `global_flags` entry.

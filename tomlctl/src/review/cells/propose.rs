@@ -3,6 +3,7 @@
 
 use super::slicing::*;
 use super::*;
+use crate::layout::TASKS_FILE;
 use crate::review::catalogue::{check_depth, check_usable};
 
 pub(super) const TASKS_PER_EXECUTOR_CELL: usize = 4;
@@ -219,7 +220,7 @@ pub(super) struct PlanTask {
 fn task_store_path(target: &Target) -> Option<PathBuf> {
     let dir = target.path.parent()?;
     let flows = dir.parent()?;
-    (flows.file_name()? == "flows").then(|| dir.join("tasks.toml"))
+    (flows.file_name()? == "flows").then(|| dir.join(TASKS_FILE))
 }
 
 fn load_tasks(path: &Path) -> Result<Vec<PlanTask>> {

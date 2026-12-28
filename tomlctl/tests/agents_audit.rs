@@ -344,6 +344,21 @@ fn a_cheap_tier_gate_command_is_a_worker_check() {
 }
 
 #[test]
+fn a_gates_config_that_cannot_be_read_is_refused_by_name() {
+    let tmp = tempfile::tempdir().unwrap();
+    write_transcript(tmp.path(), "agent-a1.jsonl", &[bash_line("cargo build")]);
+    fs::create_dir_all(tmp.path().join(".claude")).unwrap();
+    fs::write(tmp.path().join(".claude/gates.toml"), b"\xff\xfeg\0").unwrap();
+    let assert = cli(tmp.path())
+        .args(["agents", "audit", "--transcripts"])
+        .arg(tmp.path())
+        .assert()
+        .failure();
+    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+    assert!(stderr.contains(".claude/gates.toml: "), "{stderr}");
+}
+
+#[test]
 fn narrow_a_command_copied_into_later_transcript_lines_is_reported_once() {
     let tmp = tempfile::tempdir().unwrap();
     write_transcript(

@@ -78,7 +78,7 @@ pub(crate) fn render(frame: &mut Frame, area: Rect, app: &mut App) {
         all
     };
     let title = format!(" flows · auto-follow {auto} ");
-    let width = (widest.max(title.chars().count()) + 4) as u16;
+    let width = (widest.max(super::text_width(&title)) + 4) as u16;
     let height = lines.len() as u16 + 2;
     let rect = area.centered(
         Constraint::Length(width.min(area.width)),
