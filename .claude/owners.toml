@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-28
-last_id = 166
+last_id = 247
 
 [[owners]]
 id = "O1"
@@ -82,8 +82,16 @@ added = 2026-12-22
 id = "O7"
 concern = "which rows a minted fix row needs"
 owner = "claude/skills/implement-engine/references/replan.md"
-paths = ["claude/skills/implement-engine/references/duplicate-check.md"]
-source = "accretion-guards task point-the-duplicate-check-at-the-one-rule-for-a-minted-rows-needs"
+paths = [
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/commit-conventions/SKILL.md",
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+]
+source = "reuse-before-copy task quote-a-commit-template-test-a-settled-gate-and-order-a-minted-row-by-one-rule-each"
 added = 2026-12-22
 
 [[owners]]
@@ -1771,8 +1779,15 @@ paths = [
     "tomlctl/src/backlog/triage.rs",
     "tomlctl/src/plan/gate/list.rs",
     "tomlctl/tests/backlog_write.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/agents.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/questions.md",
 ]
-source = "reuse-before-copy task the-audit-reads-the-end-of-a-shell-word-through-the-gate-runners-own-reader"
+source = "reuse-before-copy task make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
 added = 2026-12-28
 
 [[owners]]
@@ -2925,6 +2940,831 @@ paths = [
     "tomlctl/src/flow/doctor.rs",
     "tomlctl/tests/flow_active.rs",
     "tomlctl/tests/layout_stamp.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+    "tomlctl/src/backlog/ids.rs",
+    "claude/skills/tomlctl/references/backlog.md",
 ]
-source = "reuse-before-copy task one-function-drops-a-flows-rows-from-the-registry-and-a-dry-run-refuses-what-the-live-verb-refuses"
+source = "reuse-before-copy task replace-a-flows-registry-rows-in-one-function-and-leave-the-id-widths-to-their-constant"
+added = 2026-12-28
+
+[[owners]]
+id = "O167"
+concern = "what the coverage note of a review cell holds"
+owner = "claude/skills/review-method/SKILL.md"
+paths = [
+    "claude/skills/review-method/references/plan-records.md",
+    "claude/skills/review-method/references/finding-kinds.md",
+    "claude/skills/review-lenses/checks/two-control-probe.md",
+    "claude/skills/review-lenses/methods/dry-run.md",
+    "claude/skills/review-lenses/lenses/plan-executor.md",
+    "claude/skills/review-lenses/lenses/plan-grounding.md",
+    "claude/skills/review-lenses/lenses/test-pruning.md",
+    "claude/skills/review-lenses/lenses/doc-drift.md",
+    "claude/skills/review-lenses/lenses/plan-dependencies.md",
+    "claude/skills/review-lenses/lenses/test-gaps.md",
+    "claude/skills/review-lenses/lenses/ripple.md",
+    "claude/skills/review-lenses/lenses/seams.md",
+    "claude/skills/review-lenses/lenses/diagnostics-dx.md",
+    "claude/skills/review-lenses/lenses/plan-risk.md",
+    "claude/skills/review-lenses/lenses/plan-premortem.md",
+    "claude/skills/review-lenses/lenses/feasibility.md",
+]
+source = "reuse-before-copy task count-a-clean-check-in-the-coverage-note-and-rate-an-unrunnable-accept-check-critical-everywhere"
+added = 2026-12-28
+
+[[owners]]
+id = "O168"
+concern = "severity of a fault in a plan task"
+owner = "claude/skills/review-lenses/lenses/plan-executor.md"
+paths = [
+    "claude/skills/review-method/SKILL.md",
+    "claude/skills/review-method/references/plan-records.md",
+    "claude/skills/review-method/references/finding-kinds.md",
+    "claude/skills/review-lenses/checks/two-control-probe.md",
+    "claude/skills/review-lenses/methods/dry-run.md",
+    "claude/skills/review-lenses/lenses/plan-grounding.md",
+    "claude/skills/review-lenses/lenses/test-pruning.md",
+    "claude/skills/review-lenses/lenses/doc-drift.md",
+    "claude/skills/review-lenses/lenses/plan-dependencies.md",
+    "claude/skills/review-lenses/lenses/test-gaps.md",
+    "claude/skills/review-lenses/lenses/ripple.md",
+    "claude/skills/review-lenses/lenses/seams.md",
+    "claude/skills/review-lenses/lenses/diagnostics-dx.md",
+    "claude/skills/review-lenses/lenses/plan-risk.md",
+    "claude/skills/review-lenses/lenses/plan-premortem.md",
+    "claude/skills/review-lenses/lenses/feasibility.md",
+]
+source = "reuse-before-copy task count-a-clean-check-in-the-coverage-note-and-rate-an-unrunnable-accept-check-critical-everywhere"
+added = 2026-12-28
+
+[[owners]]
+id = "O169"
+concern = "what a review verifier is asked and how a wave's escalations are indexed"
+owner = "claude/workflows/review-pipeline.js"
+paths = [
+    "claude/skills/review-engine/references/agent-waves.md",
+    "claude/workflows/plan-review.js",
+]
+source = "reuse-before-copy task give-a-verifier-of-an-agent-wave-the-instruction-and-the-index-the-workflow-gives"
+added = 2026-12-28
+
+[[owners]]
+id = "O170"
+concern = "how a commit message is passed to git"
+owner = "claude/skills/commit-conventions/SKILL.md"
+paths = [
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/commands/commit.md",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F270"
+added = 2026-12-28
+
+[[owners]]
+id = "O171"
+concern = "when an accepted gate lets a milestone go on"
+owner = "claude/skills/implement-engine/references/gate-fix.md"
+paths = [
+    "claude/skills/commit-conventions/SKILL.md",
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/replan.md",
+]
+source = "reuse-before-copy task quote-a-commit-template-test-a-settled-gate-and-order-a-minted-row-by-one-rule-each"
+added = 2026-12-28
+
+[[owners]]
+id = "O172"
+concern = "which audited commands of a run are a breach"
+owner = "tomlctl/src/plan/run_report.rs"
+paths = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/agents.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/questions.md",
+]
+source = "reuse-before-copy task make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
+added = 2026-12-28
+
+[[owners]]
+id = "O173"
+concern = "how a gate acceptance names a command"
+owner = "tomlctl/src/plan/gate/record.rs"
+paths = [
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/agents.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/questions.md",
+]
+source = "reuse-before-copy task make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
+added = 2026-12-28
+
+[[owners]]
+id = "O174"
+concern = "what agents audit reports by default"
+owner = "claude/skills/tomlctl/references/agents.md"
+paths = [
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/questions.md",
+]
+source = "reuse-before-copy task make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
+added = 2026-12-28
+
+[[owners]]
+id = "O175"
+concern = "which questions of a run the drain settles"
+owner = "claude/skills/implement-engine/references/questions.md"
+paths = [
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/agents.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/implement-engine/references/drain.md",
+]
+source = "reuse-before-copy task make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
+added = 2026-12-28
+
+[[owners]]
+id = "O176"
+concern = "the widths a backlog id widens through"
+owner = "tomlctl/src/backlog/ids.rs"
+paths = [
+    "tomlctl/src/flow/active.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+    "claude/skills/tomlctl/references/backlog.md",
+]
+source = "reuse-before-copy task replace-a-flows-registry-rows-in-one-function-and-leave-the-id-widths-to-their-constant"
+added = 2026-12-28
+
+[[owners]]
+id = "O177"
+concern = "review finding contract"
+owner = "claude/skills/review-method/SKILL.md"
+paths = ["claude/skills/research-methods/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F155"
+added = 2026-12-28
+
+[[owners]]
+id = "O178"
+concern = "review verdict rules"
+owner = "claude/skills/review-method/SKILL.md"
+paths = ["claude/skills/review-method/references/verifying.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F157"
+added = 2026-12-28
+
+[[owners]]
+id = "O179"
+concern = "severity of plan task faults"
+owner = "claude/skills/review-lenses/lenses/plan-executor.md"
+paths = ["claude/skills/review-lenses/methods/dry-run.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F158"
+added = 2026-12-28
+
+[[owners]]
+id = "O180"
+concern = "lens rework procedure"
+owner = "claude/skills/review-lenses/SKILL.md"
+paths = ["claude/skills/review-engine/references/measurement.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F159"
+added = 2026-12-28
+
+[[owners]]
+id = "O181"
+concern = "recording every site of one pattern"
+owner = "claude/skills/review-lenses/methods/sweep.md"
+paths = ["claude/skills/review-lenses/lenses/algorithm.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F160"
+added = 2026-12-28
+
+[[owners]]
+id = "O182"
+concern = "severity of a vacuous accept check"
+owner = "claude/skills/review-lenses/checks/falsifiability.md"
+paths = ["claude/skills/review-lenses/checks/two-control-probe.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F161"
+added = 2026-12-28
+
+[[owners]]
+id = "O183"
+concern = "baseline command dispatch"
+owner = "claude/skills/review-engine/references/survey.md"
+paths = [
+    "claude/skills/review-lenses/checks/lint-baseline.md",
+    "claude/skills/review-lenses/checks/profile-baseline.md",
+    "claude/skills/review-lenses/SKILL.md",
+    "claude/commands/optimise.md",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F162"
+added = 2026-12-28
+
+[[owners]]
+id = "O184"
+concern = "coverage note contents"
+owner = "claude/skills/review-method/SKILL.md"
+paths = [
+    "claude/skills/review-lenses/checks/falsifiability.md",
+    "claude/skills/review-lenses/checks/acceptance-contradiction.md",
+    "claude/skills/review-lenses/checks/two-control-probe.md",
+    "claude/skills/review-lenses/methods/dry-run.md",
+    "claude/skills/review-lenses/methods/steelman.md",
+    "claude/skills/review-lenses/methods/history-idiom.md",
+    "claude/skills/review-lenses/methods/trace.md",
+    "claude/skills/review-lenses/lenses/plan-grounding.md",
+    "claude/skills/review-lenses/lenses/contrarian.md",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F163"
+added = 2026-12-28
+
+[[owners]]
+id = "O185"
+concern = "mop-up retry limit"
+owner = "claude/skills/review-engine/SKILL.md"
+paths = ["claude/skills/review-engine/references/agent-waves.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F164"
+added = 2026-12-28
+
+[[owners]]
+id = "O186"
+concern = "concern tag meanings"
+owner = "claude/skills/review-lenses/vocabulary.toml"
+paths = ["claude/skills/review-lenses/vocabulary.toml"]
+source = ".claude/flows/reuse-before-copy/review.toml F165"
+added = 2026-12-28
+
+[[owners]]
+id = "O187"
+concern = "drawing the two-line status line"
+owner = "statusline/src/render/full.rs"
+paths = ["claude/config/statusline.fish"]
+source = ".claude/flows/reuse-before-copy/review.toml F166"
+added = 2026-12-28
+
+[[owners]]
+id = "O188"
+concern = "collecting what a Workflow agent escalates"
+owner = "claude/workflows/implement-milestone.js"
+paths = [
+    "claude/workflows/implement-visual.js",
+    "claude/workflows/review-pipeline.js",
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/plan-investigate.js",
+    "claude/workflows/plan-prove.js",
+    "claude/workflows/plan-review.js",
+    "claude/workflows/ui-directions.js",
+    "claude/workflows/ui-judge.js",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F167"
+added = 2026-12-28
+
+[[owners]]
+id = "O189"
+concern = "whether a Workflow argument is one non-empty line"
+owner = "claude/workflows/implement-milestone.js"
+paths = [
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/implement-visual.js",
+    "claude/workflows/ui-directions.js",
+    "claude/workflows/plan-investigate.js",
+    "claude/workflows/plan-review.js",
+    "claude/workflows/review-pipeline.js",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F168"
+added = 2026-12-28
+
+[[owners]]
+id = "O190"
+concern = "folding a text to one cut line in a Workflow script"
+owner = "claude/workflows/implement-milestone.js"
+paths = [
+    "claude/workflows/ui-judge.js",
+    "claude/workflows/ui-directions.js",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F169"
+added = 2026-12-28
+
+[[owners]]
+id = "O191"
+concern = "whether a Workflow agent returned the note it was asked for"
+owner = "claude/workflows/plan-investigate.js"
+paths = [
+    "claude/workflows/plan-investigate.js",
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/implement-visual.js",
+    "claude/workflows/plan-prove.js",
+    "claude/workflows/ui-judge.js",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F170"
+added = 2026-12-28
+
+[[owners]]
+id = "O192"
+concern = "reading the store argument of a review Workflow"
+owner = "claude/workflows/review-pipeline.js"
+paths = ["claude/workflows/review-pipeline.js"]
+source = ".claude/flows/reuse-before-copy/review.toml F172"
+added = 2026-12-28
+
+[[owners]]
+id = "O193"
+concern = "the form of a milestone id in a Workflow script"
+owner = "claude/workflows/implement-milestone.js"
+paths = ["claude/workflows/review-pipeline.js"]
+source = ".claude/flows/reuse-before-copy/review.toml F174"
+added = 2026-12-28
+
+[[owners]]
+id = "O194"
+concern = "the form of a capture state's name"
+owner = "tomlctl/src/plan/milestone.rs"
+paths = ["claude/workflows/implement-visual.js"]
+source = ".claude/flows/reuse-before-copy/review.toml F175"
+added = 2026-12-28
+
+[[owners]]
+id = "O195"
+concern = "what a Workflow asks of a review verifier"
+owner = "claude/workflows/review-pipeline.js"
+paths = [
+    "claude/workflows/plan-review.js",
+    "claude/workflows/review-pipeline.js",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F176"
+added = 2026-12-28
+
+[[owners]]
+id = "O196"
+concern = "reading a report's header field"
+owner = "claude/skills/tomlctl/references/output-options.md"
+paths = ["claude/skills/tomlctl/references/plan.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F182"
+added = 2026-12-28
+
+[[owners]]
+id = "O197"
+concern = "how the output options combine"
+owner = "claude/skills/tomlctl/references/output-options.md"
+paths = [
+    "claude/skills/tomlctl/references/backlog-recipes.md",
+    "tomlctl/README.md",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F183"
+added = 2026-12-28
+
+[[owners]]
+id = "O198"
+concern = "whether agents.toml is tracked in git"
+owner = "claude/skills/tomlctl/references/agents.md"
+paths = ["claude/skills/tomlctl/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F184"
+added = 2026-12-28
+
+[[owners]]
+id = "O199"
+concern = "keeping the flow stores out of git"
+owner = "claude/skills/tomlctl/references/flow.md"
+paths = ["claude/skills/tomlctl/references/agents.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F185"
+added = 2026-12-28
+
+[[owners]]
+id = "O200"
+concern = "which verbs take --verify-integrity"
+owner = "claude/skills/tomlctl/references/flow.md"
+paths = ["claude/skills/tomlctl/references/flow.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F186"
+added = 2026-12-28
+
+[[owners]]
+id = "O201"
+concern = "which write verbs take --dry-run"
+owner = "claude/skills/tomlctl/references/write.md"
+paths = [
+    "claude/skills/tomlctl/references/write.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F187"
+added = 2026-12-28
+
+[[owners]]
+id = "O202"
+concern = "passing a value that starts with a slash under Git Bash"
+owner = "claude/skills/tomlctl/SKILL.md"
+paths = ["claude/skills/tomlctl/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F188"
+added = 2026-12-28
+
+[[owners]]
+id = "O203"
+concern = "how a backlog id is derived and widened"
+owner = "claude/skills/tomlctl/references/backlog.md"
+paths = [
+    "claude/skills/tomlctl/references/backlog.md",
+    "tomlctl/README.md",
+    "tomlctl/src/backlog/evidence.rs",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F189"
+added = 2026-12-28
+
+[[owners]]
+id = "O204"
+concern = "the default patterns of agents audit"
+owner = "claude/skills/tomlctl/references/agents.md"
+paths = [
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/agents.md",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F191"
+added = 2026-12-28
+
+[[owners]]
+id = "O205"
+concern = "how the user's apply picks are recorded"
+owner = "claude/skills/tomlctl/references/review-dispositions.md"
+paths = [
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/README.md",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F192"
+added = 2026-12-28
+
+[[owners]]
+id = "O206"
+concern = "when a failed gate command is retried"
+owner = "claude/skills/tomlctl/references/gates-config.md"
+paths = ["claude/skills/tomlctl/references/gate.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F194"
+added = 2026-12-28
+
+[[owners]]
+id = "O207"
+concern = "the placeholders of a rerun template"
+owner = "claude/skills/tomlctl/references/gate.md"
+paths = [
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F195"
+added = 2026-12-28
+
+[[owners]]
+id = "O208"
+concern = "how a gate round's outcome is decided"
+owner = "claude/skills/tomlctl/references/plan-run.md"
+paths = ["claude/skills/tomlctl/references/plan-store.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F196"
+added = 2026-12-28
+
+[[owners]]
+id = "O209"
+concern = "the tiers of a plan finding"
+owner = "claude/skills/tomlctl/references/review-dispositions.md"
+paths = ["tomlctl/README.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F197"
+added = 2026-12-28
+
+[[owners]]
+id = "O210"
+concern = "whether git tracks the inputs store"
+owner = "claude/skills/flow-contract-user-inputs/SKILL.md"
+paths = ["claude/skills/flow-contract-user-inputs/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F225"
+added = 2026-12-28
+
+[[owners]]
+id = "O211"
+concern = "where a run's transcript path is kept"
+owner = "claude/skills/implement-engine/references/run-milestone.md"
+paths = ["claude/skills/implement-engine/references/requests.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F226"
+added = 2026-12-28
+
+[[owners]]
+id = "O212"
+concern = "when an accepted gate lets a milestone commit"
+owner = "claude/skills/implement-engine/references/gate-fix.md"
+paths = ["claude/skills/implement-engine/references/finish.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F227"
+added = 2026-12-28
+
+[[owners]]
+id = "O213"
+concern = "ordering rows that hold one file"
+owner = "claude/skills/implement-engine/references/replan.md"
+paths = ["claude/skills/implement-engine/references/replan.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F228"
+added = 2026-12-28
+
+[[owners]]
+id = "O214"
+concern = "what a gate probe may do"
+owner = "claude/skills/implement-engine/references/run-milestone.md"
+paths = ["claude/skills/implement-engine/references/run-milestone.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F229"
+added = 2026-12-28
+
+[[owners]]
+id = "O215"
+concern = "open elaboration runs of another session"
+owner = "claude/skills/plan-engine/references/elaborate.md"
+paths = ["claude/skills/plan-engine/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F230"
+added = 2026-12-28
+
+[[owners]]
+id = "O216"
+concern = "how many building tasks run at once"
+owner = "claude/skills/implement-engine/references/run-milestone.md"
+paths = ["claude/skills/implement-engine/references/replan.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F231"
+added = 2026-12-28
+
+[[owners]]
+id = "O217"
+concern = "what the fan-out check leaves out"
+owner = "claude/skills/plan-engine/references/open-and-challenge.md"
+paths = [
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/cold-read.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F233"
+added = 2026-12-28
+
+[[owners]]
+id = "O218"
+concern = "when a cold read may be relaunched"
+owner = "claude/skills/plan-engine/references/cold-read.md"
+paths = ["claude/skills/plan-engine/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F234"
+added = 2026-12-28
+
+[[owners]]
+id = "O219"
+concern = "how capture states are named"
+owner = "claude/skills/plan-engine/references/ui-layout.md"
+paths = [
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/implement-engine/references/visual.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F235"
+added = 2026-12-28
+
+[[owners]]
+id = "O220"
+concern = "which milestones are UI"
+owner = "claude/skills/plan-engine/references/ui-directions.md"
+paths = ["claude/skills/plan-engine/references/ui-layout.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F236"
+added = 2026-12-28
+
+[[owners]]
+id = "O221"
+concern = "taking a milestone out of a flow"
+owner = "claude/skills/tomlctl/references/plan-milestone.md"
+paths = ["claude/skills/apply-engine/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F237"
+added = 2026-12-28
+
+[[owners]]
+id = "O222"
+concern = "when the engine goes on to the next milestone"
+owner = "claude/skills/implement-engine/references/finish.md"
+paths = ["claude/skills/apply-engine/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F238"
+added = 2026-12-28
+
+[[owners]]
+id = "O223"
+concern = "what the user does to backlog rows in glimpse"
+owner = "claude/skills/backlog-capture/SKILL.md"
+paths = ["claude/skills/backlog-capture/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F239"
+added = 2026-12-28
+
+[[owners]]
+id = "O224"
+concern = "who may write which inputs verb"
+owner = "claude/skills/flow-contract-user-inputs/SKILL.md"
+paths = ["claude/skills/flow-contract-user-inputs/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F240"
+added = 2026-12-28
+
+[[owners]]
+id = "O225"
+concern = "commit dialect detection"
+owner = "claude/skills/commit-conventions/references/detection.md"
+paths = ["claude/skills/commit-conventions/references/generation-runbook.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F272"
+added = 2026-12-28
+
+[[owners]]
+id = "O226"
+concern = "naming the apply hand-off after triage"
+owner = "claude/skills/review-engine/references/triage-and-close.md"
+paths = ["claude/commands/review.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F273"
+added = 2026-12-28
+
+[[owners]]
+id = "O227"
+concern = "plan-review triage by tier"
+owner = "claude/skills/review-engine/references/plan-flow.md"
+paths = ["claude/commands/review-plan.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F274"
+added = 2026-12-28
+
+[[owners]]
+id = "O228"
+concern = "command time budgets in a verification dispatch"
+owner = "claude/agents/verification.md"
+paths = ["claude/commands/optimise.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F275"
+added = 2026-12-28
+
+[[owners]]
+id = "O229"
+concern = "what context a plan dry run may hold"
+owner = "claude/skills/review-lenses/methods/dry-run.md"
+paths = ["claude/agents/plan-executor.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F276"
+added = 2026-12-28
+
+[[owners]]
+id = "O230"
+concern = "deciding rule-out hits"
+owner = "claude/skills/review-engine/references/compose.md"
+paths = ["claude/agents/plan-review-lead.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F278"
+added = 2026-12-28
+
+[[owners]]
+id = "O231"
+concern = "what an unanswered worker question does to its task"
+owner = "claude/skills/implement-engine/references/questions.md"
+paths = ["claude/agents/plan-worker-deep.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F279"
+added = 2026-12-28
+
+[[owners]]
+id = "O232"
+concern = "coverage note shape"
+owner = "claude/skills/review-method/SKILL.md"
+paths = [
+    "claude/agents/plan-executor.md",
+    "claude/skills/review-lenses/methods/dry-run.md",
+    "claude/agents/review-sweeper.md",
+    "claude/skills/review-lenses/methods/sweep.md",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F280"
+added = 2026-12-28
+
+[[owners]]
+id = "O233"
+concern = "writing a cell's findings to the store"
+owner = "claude/skills/review-method/SKILL.md"
+paths = ["claude/agents/plan-executor.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F281"
+added = 2026-12-28
+
+[[owners]]
+id = "O234"
+concern = "where the ADR convention is declared"
+owner = "claude/skills/documentation-conventions/templates/documentation-conventions.toml.example"
+paths = ["claude/skills/documentation-conventions/references/adr-admission.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F282"
+added = 2026-12-28
+
+[[owners]]
+id = "O235"
+concern = "commit-conventions config schema"
+owner = "claude/skills/commit-conventions/templates/commit-conventions.toml.example"
+paths = [
+    "claude/skills/commit-conventions/references/detection.md",
+    "claude/skills/commit-conventions/templates/commit-conventions.toml.example",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F284"
+added = 2026-12-28
+
+[[owners]]
+id = "O236"
+concern = "what becomes of a row parked on a question its worker posted"
+owner = "claude/skills/implement-engine/references/questions.md"
+paths = ["claude/skills/implement-engine/references/apply-rows.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F503"
+added = 2026-12-28
+
+[[owners]]
+id = "O237"
+concern = "how a base rerun's result sets the base keys"
+owner = "claude/skills/tomlctl/references/plan-run.md"
+paths = ["claude/skills/implement-engine/references/gate-fix.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F504"
+added = 2026-12-28
+
+[[owners]]
+id = "O238"
+concern = 'when a failed command is marked base = "skip"'
+owner = "claude/skills/tomlctl/references/plan-run.md"
+paths = ["claude/skills/implement-engine/references/gate-fix.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F505"
+added = 2026-12-28
+
+[[owners]]
+id = "O239"
+concern = "which commands an agents audit reports"
+owner = "claude/skills/tomlctl/references/agents.md"
+paths = ["claude/skills/implement-engine/references/drain.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F506"
+added = 2026-12-28
+
+[[owners]]
+id = "O240"
+concern = "what a pick records as its reason"
+owner = "claude/skills/dialogue/SKILL.md"
+paths = ["claude/commands/backlog.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F507"
+added = 2026-12-28
+
+[[owners]]
+id = "O241"
+concern = "the option and question limits of AskUserQuestion"
+owner = "claude/skills/dialogue/SKILL.md"
+paths = ["claude/commands/test-bootstrap.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F508"
+added = 2026-12-28
+
+[[owners]]
+id = "O242"
+concern = "which store writes a plan worker may make"
+owner = "claude/agents/plan-worker-deep.md"
+paths = ["claude/skills/flow-contract-task-store/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F509"
+added = 2026-12-28
+
+[[owners]]
+id = "O243"
+concern = "when a supplied probe key is accepted"
+owner = "claude/skills/tomlctl/references/tasks-store.md"
+paths = ["claude/skills/flow-contract-task-store/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F510"
+added = 2026-12-28
+
+[[owners]]
+id = "O244"
+concern = "the fields of a TANGENTIAL line"
+owner = "claude/skills/backlog-capture/SKILL.md"
+paths = ["claude/agents/verification.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F511"
+added = 2026-12-28
+
+[[owners]]
+id = "O245"
+concern = "which fields the evidence audit reads filenames from"
+owner = "claude/skills/tomlctl/references/backlog.md"
+paths = ["claude/skills/backlog-capture/SKILL.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F512"
+added = 2026-12-28
+
+[[owners]]
+id = "O246"
+concern = "which command a gate acceptance may name"
+owner = "claude/skills/tomlctl/references/plan-run.md"
+paths = ["claude/skills/implement-engine/references/gate-fix.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F513"
+added = 2026-12-28
+
+[[owners]]
+id = "O247"
+concern = "what a look's why records"
+owner = "claude/skills/implement-engine/references/finished-look.md"
+paths = [
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F514"
 added = 2026-12-28

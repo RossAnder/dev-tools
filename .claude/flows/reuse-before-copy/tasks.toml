@@ -298,6 +298,71 @@ ref = "correct-the-test-bootstrap-and-the-adr-page-and-delete-an-unused-script"
 file = "claude/config/statusline.fish"
 note = "(delete)"
 
+[[file_notes]]
+ref = "count-a-clean-check-in-the-coverage-note-and-rate-an-unrunnable-accept-check-critical-everywhere"
+file = "claude/skills/review-method/SKILL.md"
+note = "(owns: what the coverage note of a review cell holds)"
+
+[[file_notes]]
+ref = "count-a-clean-check-in-the-coverage-note-and-rate-an-unrunnable-accept-check-critical-everywhere"
+file = "claude/skills/review-lenses/lenses/plan-executor.md"
+note = "(owns: severity of a fault in a plan task)"
+
+[[file_notes]]
+ref = "give-a-verifier-of-an-agent-wave-the-instruction-and-the-index-the-workflow-gives"
+file = "claude/workflows/review-pipeline.js"
+note = "(owns: what a review verifier is asked and how a wave's escalations are indexed)"
+
+[[file_notes]]
+ref = "quote-a-commit-template-test-a-settled-gate-and-order-a-minted-row-by-one-rule-each"
+file = "claude/skills/commit-conventions/SKILL.md"
+note = "(owns: how a commit message is passed to git)"
+
+[[file_notes]]
+ref = "quote-a-commit-template-test-a-settled-gate-and-order-a-minted-row-by-one-rule-each"
+file = "claude/skills/implement-engine/references/gate-fix.md"
+note = "(owns: when an accepted gate lets a milestone go on)"
+
+[[file_notes]]
+ref = "quote-a-commit-template-test-a-settled-gate-and-order-a-minted-row-by-one-rule-each"
+file = "claude/skills/implement-engine/references/replan.md"
+note = "(owns: which rows a minted fix row needs)"
+
+[[file_notes]]
+ref = "make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
+file = "tomlctl/src/plan/run_report.rs"
+note = "(owns: which audited commands of a run are a breach)"
+
+[[file_notes]]
+ref = "make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
+file = "tomlctl/src/gate/runner/mod.rs"
+note = "(owns: how a shell command's words are read)"
+
+[[file_notes]]
+ref = "make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
+file = "tomlctl/src/plan/gate/record.rs"
+note = "(owns: how a gate acceptance names a command)"
+
+[[file_notes]]
+ref = "make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
+file = "claude/skills/tomlctl/references/agents.md"
+note = "(owns: what agents audit reports by default)"
+
+[[file_notes]]
+ref = "make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
+file = "claude/skills/implement-engine/references/questions.md"
+note = "(owns: which questions of a run the drain settles)"
+
+[[file_notes]]
+ref = "replace-a-flows-registry-rows-in-one-function-and-leave-the-id-widths-to-their-constant"
+file = "tomlctl/src/flow/active.rs"
+note = "(owns: dropping a flow's rows from the registry)"
+
+[[file_notes]]
+ref = "replace-a-flows-registry-rows-in-one-function-and-leave-the-id-widths-to-their-constant"
+file = "tomlctl/src/backlog/ids.rs"
+note = "(owns: the widths a backlog id widens through)"
+
 [[backlog_links]]
 ref = "give-the-plan-check-classes-a-page-of-their-own"
 closes = ["B-14c96cf2"]
@@ -1441,6 +1506,12 @@ fixes = [
     "F282",
     "F166",
 ]
+settles = []
+
+[[finding_links]]
+ref = "rate-a-check-that-cannot-see-its-tasks-change-by-the-one-severity-rule"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F161"]
 settles = []
 
 [[specs]]
@@ -8804,7 +8875,7 @@ check = "tomlctl review anchor F155 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -8814,7 +8885,7 @@ check = "tomlctl review anchor F157 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -8824,7 +8895,7 @@ check = "tomlctl review anchor F277 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -8945,7 +9016,7 @@ check = "tomlctl review anchor F158 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -8955,7 +9026,7 @@ check = "tomlctl review anchor F161 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -8965,7 +9036,7 @@ check = "tomlctl review anchor F163 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -8975,7 +9046,7 @@ check = "tomlctl review anchor F276 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -8985,7 +9056,7 @@ check = "tomlctl review anchor F280 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -8995,7 +9066,7 @@ check = "tomlctl review anchor F281 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9089,7 +9160,7 @@ check = "tomlctl review anchor F160 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9183,7 +9254,7 @@ check = "tomlctl review anchor F275 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9193,7 +9264,7 @@ check = "tomlctl review anchor F162 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9203,7 +9274,7 @@ check = "tomlctl review anchor F273 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9273,7 +9344,7 @@ check = "tomlctl review anchor F159 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9283,7 +9354,7 @@ check = "tomlctl review anchor F164 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9293,7 +9364,7 @@ check = "tomlctl review anchor F165 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9362,7 +9433,7 @@ check = "tomlctl review anchor F274 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9372,7 +9443,7 @@ check = "tomlctl review anchor F278 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9498,7 +9569,7 @@ check = "tomlctl review anchor F167 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9508,7 +9579,7 @@ check = "tomlctl review anchor F168 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9518,7 +9589,7 @@ check = "tomlctl review anchor F169 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9528,7 +9599,7 @@ check = "tomlctl review anchor F170 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9630,7 +9701,7 @@ check = "tomlctl review anchor F172 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9640,7 +9711,7 @@ check = "tomlctl review anchor F174 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9650,7 +9721,7 @@ check = "tomlctl review anchor F175 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9660,7 +9731,7 @@ check = "tomlctl review anchor F176 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9783,7 +9854,7 @@ check = "tomlctl review anchor F182 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9793,7 +9864,7 @@ check = "tomlctl review anchor F183 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9803,7 +9874,7 @@ check = "tomlctl review anchor F187 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9813,7 +9884,7 @@ check = "tomlctl review anchor F189 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9823,7 +9894,7 @@ check = "tomlctl review anchor F190 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9833,7 +9904,7 @@ check = "tomlctl review anchor F192 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9843,7 +9914,7 @@ check = "tomlctl review anchor F197 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9853,7 +9924,7 @@ check = "tomlctl review anchor F512 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9948,7 +10019,7 @@ check = "tomlctl review anchor F184 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9958,7 +10029,7 @@ check = "tomlctl review anchor F188 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9968,7 +10039,7 @@ check = "tomlctl review anchor F225 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9978,7 +10049,7 @@ check = "tomlctl review anchor F240 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -9988,7 +10059,7 @@ check = "tomlctl review anchor F516 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10058,7 +10129,7 @@ check = "tomlctl review anchor F185 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10068,7 +10139,7 @@ check = "tomlctl review anchor F191 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10078,7 +10149,7 @@ check = "tomlctl review anchor F186 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10174,7 +10245,7 @@ check = "tomlctl review anchor F193 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10184,7 +10255,7 @@ check = "tomlctl review anchor F196 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10194,7 +10265,7 @@ check = "tomlctl review anchor F504 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10204,7 +10275,7 @@ check = "tomlctl review anchor F505 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10214,7 +10285,7 @@ check = "tomlctl review anchor F513 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10224,7 +10295,7 @@ check = "tomlctl review anchor F514 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10307,7 +10378,7 @@ check = "tomlctl review anchor F194 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10317,7 +10388,7 @@ check = "tomlctl review anchor F195 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10327,7 +10398,7 @@ check = "tomlctl review anchor F509 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10337,7 +10408,7 @@ check = "tomlctl review anchor F510 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10443,7 +10514,7 @@ check = "tomlctl review anchor F235 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10453,7 +10524,7 @@ check = "tomlctl review anchor F236 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10523,7 +10594,7 @@ check = "tomlctl review anchor F226 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10533,7 +10604,7 @@ check = "tomlctl review anchor F228 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10543,7 +10614,7 @@ check = "tomlctl review anchor F231 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10609,7 +10680,7 @@ check = "tomlctl review anchor F227 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10666,7 +10737,7 @@ check = "tomlctl review anchor F229 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10676,7 +10747,7 @@ check = "tomlctl review anchor F232 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10686,7 +10757,7 @@ check = "tomlctl review anchor F506 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10743,7 +10814,7 @@ check = "tomlctl review anchor F503 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10753,7 +10824,7 @@ check = "tomlctl review anchor F279 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10835,7 +10906,7 @@ check = "tomlctl review anchor F230 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10845,7 +10916,7 @@ check = "tomlctl review anchor F234 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10855,7 +10926,7 @@ check = "tomlctl review anchor F233 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10924,7 +10995,7 @@ check = "tomlctl review anchor F237 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -10934,7 +11005,7 @@ check = "tomlctl review anchor F238 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11004,7 +11075,7 @@ check = "tomlctl review anchor F239 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11014,7 +11085,7 @@ check = "tomlctl review anchor F507 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11024,7 +11095,7 @@ check = "tomlctl review anchor F511 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11102,7 +11173,7 @@ check = "tomlctl review anchor F270 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11112,7 +11183,7 @@ check = "tomlctl review anchor F271 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11122,7 +11193,7 @@ check = "tomlctl review anchor F283 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11132,7 +11203,7 @@ check = "tomlctl review anchor F286 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11213,7 +11284,7 @@ check = "tomlctl review anchor F272 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11223,7 +11294,7 @@ check = "tomlctl review anchor F284 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11233,7 +11304,7 @@ check = "tomlctl review anchor F285 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11310,7 +11381,7 @@ check = "tomlctl review anchor F508 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11320,7 +11391,7 @@ check = "tomlctl review anchor F517 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11330,7 +11401,7 @@ check = "tomlctl review anchor F282 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11340,7 +11411,7 @@ check = "tomlctl review anchor F166 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11350,7 +11421,7 @@ outcome = "The command guard and the agents audit see a shell named on the line 
 constraints = [
     "Touch no file outside this task's files.",
     "A site a finding names in a file this task does not hold belongs to another task: leave it, and do not request the file.",
-    "Report no command the guard passes today that copies nothing: the guard's and the audit's existing tests pass unchanged.",
+    '''Report no command the guard passes today that copies nothing: the guard's and the audit's existing tests pass unchanged, except the case of a_command_is_read_into_words_with_their_spans_and_redirections that reads `a $'b\'c # d'`, which expects one word, `$b'c # d@2-13`, as bash reads it.''',
 ]
 design = ["design/direction.md#milestone-d"]
 precedent = [
@@ -11400,7 +11471,7 @@ check = 'git grep -q "static REDIRECTION" -- tomlctl/src/agents/audit.rs'
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11410,7 +11481,7 @@ check = 'git grep -q "Escaped" -- tomlctl/src/gate/runner/mod.rs'
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
 
@@ -11450,9 +11521,219 @@ check = 'git grep -q "fn drop_slug_rows" -- tomlctl/src/flow/active.rs && git gr
 at = "base"
 
 [specs.premises.probe]
-at = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
+at = "8f29d8f6a19acbe6593c4edf90710602c3ed4304"
 neg_rc = 0
 verdict = "holds"
+
+[[specs]]
+ref = "rate-a-check-that-cannot-see-its-tasks-change-by-the-one-severity-rule"
+outcome = "An accept check that proves nothing gets one severity whichever of the plan review pages the reader follows: critical when no other entry on the task discriminates, major when one does. In two-control-probe.md's mapping `permanently-green` takes its severity from the Vacuous entry rule of falsifiability.md, as `vacuous` there already does"
+constraints = [
+    "Only two-control-probe.md should need an edit; the other files are held because the finding names them.",
+    "Keep what the `permanently-green` line says of naming the binding assertion and of a verdict reached by reading. Leave `unsatisfiable`, `broken` and `guard-alone` critical.",
+    "State the split once, in falsifiability.md, and link to it. Change no other rule.",
+]
+precedent = ["call claude/skills/review-lenses/checks/falsifiability.md: severity of a vacuous accept check"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone D --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs]]
+ref = "count-a-clean-check-in-the-coverage-note-and-rate-an-unrunnable-accept-check-critical-everywhere"
+outcome = "Every lens, method and check of the review catalogue says a check that came out clean is counted in the coverage note, as review-method/SKILL.md does, and none calls it a line there. The two worked rows of an accept check that runs a test binary no task creates, in plan-records.md and finding-kinds.md, carry severity critical"
+constraints = [
+    "Keep what each line says is not a finding or never a row; only how the coverage note records it changes, such as `is counted in the coverage note, never a row`.",
+    "Edit neither home: review-method/SKILL.md and the severity lines of lenses/plan-executor.md already read right.",
+    "In the two worked rows change the severity alone, and keep each row valid JSON on one line.",
+]
+precedent = ["call claude/skills/review-method/SKILL.md: coverage note contents"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "no page of the catalogue calls a clean check a coverage-note line"
+check = "! git grep --untracked -qF -e 'coverage-note line' -- claude/skills/review-lenses"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "neither worked row rates the unrunnable accept check major"
+check = """! grep -nE '(The acceptance|Task 4.s acceptance) runs a test binary no task creates", "severity": "major"' claude/skills/review-method/references/plan-records.md claude/skills/review-method/references/finding-kinds.md"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "give-a-verifier-of-an-agent-wave-the-instruction-and-the-index-the-workflow-gives"
+outcome = "agent-waves.md gives a verifier the same instruction as `verifierAsk` in review-pipeline.js does for a single finding, a batch and a panel seat, and describes the wave index's `escalated` and `escalations` as `collectEscalation` builds them: blank entries dropped and not counted, each text trimmed, and one over 2000 characters cut so that it ends in ` [cut]`"
+constraints = [
+    "Edit agent-waves.md only: the scripts are right as they stand.",
+    "Drop the `blocked_on` text and the sentence a panel seat gets in its place; the agent's body holds both.",
+    "The `batch:` line names every kind of batch the page dispatches, the plan family's critical and major defects included, spelled as review-pipeline.js spells it.",
+]
+precedent = [
+    "call claude/workflows/review-pipeline.js::verifierAsk",
+    "call claude/workflows/review-pipeline.js::collectEscalation",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the page no longer holds the old verifier instruction"
+check = "! grep -nF 'refute that claim too by trying to write the fix' claude/skills/review-engine/references/agent-waves.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the page says how a cut escalation ends"
+check = "grep -qF '[cut]' claude/skills/review-engine/references/agent-waves.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "quote-a-commit-template-test-a-settled-gate-and-order-a-minted-row-by-one-rule-each"
+outcome = """The four commit templates of the engines pass the message in single quotes, as Step 5 of commit-conventions says. The step table of implement-engine/SKILL.md skips the Visual pass and the Finished look by the gate test its Commit row uses, so an acceptance that leaves a held command owed holds all three back. The New tasks section of replan.md orders a minted row against a later milestone's unfinished holder by the list under "A holder" in "Widening a row from `needs_files`", so a started holder there parks the minted row and a pending one gains it in its `needs`"""
+constraints = [
+    "Edit neither commit-conventions/SKILL.md nor gate-fix.md: both already read right.",
+    "In the templates change the quotes around `<message>` alone; the quoting rule stays in Step 5.",
+    "In the two table rows replace only the clause on the gate, and keep every other clause of the cell.",
+    "In replan.md state the order once, in the widening list, and point to it from New tasks. Keep the rule that a minted row needs the latest holder in this milestone or already done.",
+]
+precedent = [
+    "call claude/skills/commit-conventions/SKILL.md: Step 5",
+    "extend claude/skills/implement-engine/references/replan.md: Widening a row from `needs_files`",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "no commit template double-quotes its message"
+check = """! git grep --untracked -qF -e 'commit -m "<message>"' -- claude"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "no row of the step table takes an acceptance alone as a settled gate"
+check = "! grep -nF 'nor a gate acceptance for its last round' claude/skills/implement-engine/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "a minted row has no order of its own against a later milestone's holder"
+check = "! grep -nF 'give each unfinished later-milestone holder the new row' claude/skills/implement-engine/references/replan.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
+outcome = """`plan run report` records a git command that changes the index, a kill by name and a `bun` or `node` `-e` import of a file under `scripts/` as a breach even when an accept check of the milestone holds the same command, as drain.md says, and plan-run.md says so too. plan-run.md says an acceptance of any kind may name a command as the run holds it or as the full command it stands for. The `done` row of drain.md's status table sends a row whose worker posted a question to questions.md, "At the drain". `without_heredoc_bodies` asks `line_goes_on` alone whether a line goes on, so a shell named on a line that ends in an escaped backslash, or in a comment ending in one, no longer keeps the body of a heredoc below it. The README's two lines on `agents audit` name no partial list of defaults and point to agents.md"""
+constraints = [
+    "A command that only quotes such a command stays allowed when an accept check holds it, as a `git grep` for the text `git commit` does: judge what the words of the segment run, by the runner's shell reader, not the text a pattern matches.",
+    "Every command the guard denies and the audit reports today is still denied and reported, save the false lead the outcome names. Where joining an open quote into `line_goes_on` would change another case an existing test holds, keep that case and say in the note how.",
+    "Keep one list of the patterns: a subset the report needs is taken from `DEFAULT_PATTERNS`, never written out beside it.",
+    "Leave `normalise` in audit.rs and `shell_word` in the runner alone: the user left the findings on their copies open.",
+    "record.rs, questions.md and agents.md already read right; edit one only when the change needs it. No present user is left worse off; name in the note what any of them will see changed.",
+]
+precedent = [
+    "extend tomlctl/src/plan/run_report.rs::Allowed::breach",
+    "call tomlctl/src/gate/runner/mod.rs::Nesting::line_goes_on",
+    "call claude/skills/tomlctl/references/agents.md: the --pattern row",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "an accept check that holds an index change or a kill by name does not license it"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_check_licenses_no_index_change_or_kill_by_name)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "a shell on a line that does not go on keeps no heredoc body below it"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_line_that_does_not_go_on_keeps_no_heredoc_below_it)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "the audit has no test of its own for a line that goes on"
+check = '''! grep -nF "ends_with('\\\\')" tomlctl/src/agents/audit.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "naming a command either way is no longer said of a base waiver alone"
+check = "! grep -nE '^- For .base.*either as the run holds it' claude/skills/tomlctl/references/plan-run.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the done row of the drain's table names the page that settles a question"
+check = "grep -qE '^[|] .done. [|].*questions[.]md' claude/skills/implement-engine/references/drain.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the README lists no part of the audit's defaults"
+check = "! grep -nF 'by default whole builds and test suites, process kills by name and git index changes' tomlctl/README.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "replace-a-flows-registry-rows-in-one-function-and-leave-the-id-widths-to-their-constant"
+outcome = "One function in flow/active.rs, beside `drop_slug_rows`, replaces a flow's registry rows with one row at the first one's place, and both `upsert_entry` and `touch` call it. The help of `backlog evidence dir` says that ids widen on collision and names no widths"
+constraints = [
+    "Neither verb writes a different registry than it does now: the existing tests of flow/active.rs and tests/flow_active.rs pass unchanged.",
+    "The comment on `upsert_entry` calling it the one writer of a whole row moves to the shared function or goes.",
+    "ids.rs and backlog.md already read right; leave both.",
+]
+precedent = [
+    "extend tomlctl/src/flow/active.rs::drop_slug_rows",
+    "call tomlctl/src/backlog/ids.rs::ID_WIDTHS",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "one function alone drops a flow's rows to put one back"
+check = """test "$(grep -c 'drop_slug_rows(arr' tomlctl/src/flow/active.rs)" -le 1"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the help of the evidence verb names no widths"
+check = "! grep -nF '10 to 12 hex' tomlctl/src/cli/types/backlog.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
 
 [[milestones]]
 id = "A"
@@ -20754,6 +21035,69 @@ new = "elaborated"
 actor = "orchestrator"
 reason = "C and its follow-ups are committed; 26 rows carry the 82 picks and the five backlog items the goal names; decisions D31 to D37; the cold read found no unactionable point and one false clause, corrected"
 
+[[changes]]
+at = 2026-12-28T14:35:06Z
+ref = "read-a-continued-heredoc-line-and-an-escaped-quote-as-the-shell-does"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","A site a finding names in a file this task does not hold belongs to another task: leave it, and do not request the file.","Report no command the guard passes today that copies nothing: the guard's and the audit's existing tests pass unchanged."]"""
+new = '''["Touch no file outside this task's files.","A site a finding names in a file this task does not hold belongs to another task: leave it, and do not request the file.","Report no command the guard passes today that copies nothing: the guard's and the audit's existing tests pass unchanged, except the case of a_command_is_read_into_words_with_their_spans_and_redirections that reads `a $'b\\'c # d'`, which expects one word, `$b'c # d@2-13`, as bash reads it."]'''
+actor = "orchestrator"
+reason = "granted amend Q17: the existing tests pass unchanged except the one case of a_command_is_read_into_words_with_their_spans_and_redirections that pinned the word ending at the escaped quote, which bash does not do"
+
+[[changes]]
+at = 2026-12-28T14:43:23Z
+ref = "rate-a-check-that-cannot-see-its-tasks-change-by-the-one-severity-rule"
+field = "*"
+old = ""
+new = "Rate a check that cannot see its task's change by the one severity rule"
+actor = "orchestrator"
+reason = 'reproduce D round 1: F161 still reproduces: two-control-probe.md rates `permanently-green` critical even beside a discriminating entry, and its verdict section puts a "test X passes" entry whose test binds nothing under that verdict, while falsifiability.md and lenses/plan-executor.md call the same entry vacuous, so major beside one that discriminates'
+
+[[changes]]
+at = 2026-12-28T14:44:11Z
+ref = "count-a-clean-check-in-the-coverage-note-and-rate-an-unrunnable-accept-check-critical-everywhere"
+field = "*"
+old = ""
+new = "Count a clean check in the coverage note and rate an unrunnable accept check critical everywhere"
+actor = "orchestrator"
+reason = "duplicates D: review-method/SKILL.md says a clean check is a count and never a line of its own, while two-control-probe.md:62, dry-run.md:18, lenses/plan-executor.md:39 and 47, plan-grounding.md:51 and ten more lenses call it a coverage-note line; the method is the better and the home. Beside it, plan-records.md:131 and finding-kinds.md:44 rate an accept check that runs a test no task creates major, where lenses/plan-executor.md:74 and two-control-probe.md:59 say critical; the lens is the better, since it gives the reason, and the home"
+
+[[changes]]
+at = 2026-12-28T14:44:11Z
+ref = "give-a-verifier-of-an-agent-wave-the-instruction-and-the-index-the-workflow-gives"
+field = "*"
+old = ""
+new = "Give a verifier of an Agent wave the instruction and the index the Workflow gives"
+actor = "orchestrator"
+reason = "duplicates D: agent-waves.md:76 still holds the verifier instruction that `verifierAsk` in review-pipeline.js and plan-review.js replaced, and its lines 142 and 146 describe the index's escalations as they were before `collectEscalation` trimmed and marked them; the scripts are the better, since the review-verifier agent's own body holds the unblock procedure and a reader can see that a text was cut; the home is review-pipeline.js"
+
+[[changes]]
+at = 2026-12-28T14:44:11Z
+ref = "quote-a-commit-template-test-a-settled-gate-and-order-a-minted-row-by-one-rule-each"
+field = "*"
+old = ""
+new = "Quote a commit template, test a settled gate and order a minted row by one rule each"
+actor = "orchestrator"
+reason = "duplicates D: three rules of the engine pages stand twice and differ. The commit templates at finish.md:49 and 121, run-milestone.md:34 and elaborate.md:373 double-quote the message, which Step 5 of commit-conventions/SKILL.md now forbids; Step 5 is the better and the home. The Visual pass and Finished look rows of implement-engine/SKILL.md take any acceptance as a settled gate, where its Commit row and gate-fix.md ask for `gate_passed`; the Commit row is the better, gate-fix.md the home. In replan.md a widened row parks beside a started holder in a later milestone, where a minted row only joins that holder's needs; the widening list is the better and the home"
+
+[[changes]]
+at = 2026-12-28T14:44:11Z
+ref = "make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
+field = "*"
+old = ""
+new = "Make the run audit, its pages and the drain agree on breaches, acceptances and questions"
+actor = "orchestrator"
+reason = "duplicates D: drain.md:145 calls a git index change, a kill by name and an evaluated scripts/ import a breach whatever check they match, where `Allowed::segment` in run_report.rs:457 and plan-run.md:250 let an accept check license one; the drain's rule is the better, run_report.rs the home. plan-run.md:211 lets only a `base` waiver name the full command, where `check_accept` in record.rs takes it for every kind; the code is the better and the home. drain.md:47 sends only a parked row to questions.md, which settles a done row's question too; questions.md is the better and the home. audit.rs:1405 tests by a trailing backslash whether a line goes on, twelve lines above its call of `Nesting::line_goes_on`, which is the better, in runner/mod.rs. README.md:69 and 490 list the audit's default patterns without two of them; agents.md is the better and the home"
+
+[[changes]]
+at = 2026-12-28T14:44:11Z
+ref = "replace-a-flows-registry-rows-in-one-function-and-leave-the-id-widths-to-their-constant"
+field = "*"
+old = ""
+new = "Replace a flow's registry rows in one function and leave the id widths to their constant"
+actor = "orchestrator"
+reason = "duplicates D: `upsert_entry` at flow/active.rs:408 and `touch` at :617, both written in this milestone, each find a flow's first registry row, drop all its rows and put one back there; neither is better, and the home is a function beside `drop_slug_rows`. Beside it, the help of `backlog evidence dir` at cli/types/backlog.rs:714 says ids widen from 8 to 10 to 12 hex, where `ID_WIDTHS` in backlog/ids.rs and backlog.md:491 go to 16; the constant is the home"
+
 [[items]]
 id = 1
 ref = "give-the-plan-check-classes-a-page-of-their-own"
@@ -26054,7 +26398,7 @@ id = 163
 ref = "give-a-review-finder-one-set-of-rules-for-a-finding"
 title = "Give a review finder one set of rules for a finding"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/research-methods/SKILL.md",
@@ -26082,15 +26426,15 @@ Fix: Retitle the section `checker — refuted` and make its first sentence: allo
 F277: Finders are told never to name scratch after their lens; the codebase-review reference they also read says to do exactly that
 What goes wrong: A run holds several cells of one lens, as this one does with four doc-consolidation cells. A finder whose lens judges project code reads codebase-review.md as research-methods directs, sees 'Scratch goes in a lens-named subdirectory', and writes to <scratchpad>/doc-consolidation/. A second cell of the lens does the same, and one overwrites or reads the other's probe files.
 Fix: In codebase-review.md, 'Read-only, always', replace the lens-named sentence with: scratch goes in your own subdirectory of the session scratchpad, named as your agent's own rules say, never its root or a shared name. The research agents' own block already gives them the lens name. In the same file, scope the 'list its open, deferred and wontfix items' command to agents whose assignment gives no other way to read the store, since review agents must read it through `--for`."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 164
 ref = "make-the-plan-dry-run-one-procedure-that-classes-a-fault-by-its-effect"
 title = "Make the plan dry run one procedure that classes a fault by its effect"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/agents/plan-executor.md",
@@ -26147,15 +26491,15 @@ F163 and F280 name more files than this task holds. Do their sites in the files 
 Fix F276 before the rest of plan-executor.md, since it cuts the section the others read around. In two-control-probe.md the last sentence of the mapping section is the one F163 means. The shared blocks at the end of plan-executor.md stay as they are.
 
 The lens, claude/skills/review-lenses/lenses/plan-executor.md, has one probe that reads the milestone's other tasks, for a capability two of them each need. Step 1 of the method forbids that. Keep both: the dry run itself reads nothing but the view, and the method lets the bound lens's look at the other tasks come only after the dry run of a task is written down. Say it in step 1 of dry-run.md, with the words "only after the dry run", and let plan-executor.md point there."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 165
 ref = "count-in-the-coverage-note-and-record-the-sites-of-a-pattern-one-way"
 title = "Count in the coverage note and record the sites of a pattern one way"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/review-lenses/lenses/algorithm.md",
@@ -26196,15 +26540,15 @@ Files here: claude/skills/review-lenses/methods/sweep.md, claude/agents/review-s
 The home of the coverage note is the "Coverage note" section of claude/skills/review-method/SKILL.md, and of the rule-out file its "Store writes" section. Read both first; this task changes neither. A sweeper's note still names the `NAMES` entries a thin cell left ungrepped.
 
 The last bullet F163 names in contrarian.md is about advisories over the cap of three. Nobody cleared those, so they are no rule-outs: the note gives how many were left out."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 166
 ref = "let-the-survey-page-say-how-baseline-commands-run"
 title = "Let the survey page say how baseline commands run"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/review-engine/references/survey.md",
@@ -26241,15 +26585,15 @@ Fix: In review.md's Hand-off bullet and optimise.md's Stage 8, drop the `or --al
 Do F275 first, then F162, and leave out what F162 says about a 540-second budget: no "each budget at or below 540", and no replacing of the bullet in optimise.md that gives a benchmark a larger budget. That bullet stays, reworded as F275 says. In profile-baseline.md say that a slow benchmark gets a larger `timeout` by the survey page, or say nothing about it.
 
 plan-review.js has a baseline timeout of its own and is not part of this task."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 167
 ref = "correct-three-single-lines-in-the-review-engine-and-its-vocabulary"
 title = "Correct three single lines in the review engine and its vocabulary"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/review-engine/references/measurement.md",
@@ -26282,15 +26626,15 @@ meaning = "Migrations and public-API or schema changes not followed by a milesto
 ## How to do it
 
 For F165 read the "Owns" section of the lens that owns each concern before writing its meaning: feasibility.md, scope-conservatism's owner and risky-task-checkpoints' owner under claude/skills/review-lenses/lenses/."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 168
 ref = "send-plan-review-triage-and-rule-out-hits-to-the-pages-that-own-them"
 title = "Send plan-review triage and rule-out hits to the pages that own them"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/commands/review-plan.md",
@@ -26315,15 +26659,15 @@ Fix: In plan-review-lead.md step 4, decide each hit by compose.md section 7, Rul
 ## How to do it
 
 In plan-review-lead.md, steps 3, 5 and 6 of the same list show the form: "Decide each … by `compose.md` section 7, <part>". Write step 4 as "… by `compose.md` section 7, Rule-out hits, …" and keep what the lead cannot do itself: it dispatches nothing, so ids go under `reverify` or `reverify_single`."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 169
 ref = "give-the-workflow-scripts-one-helper-for-each-check-they-share"
 title = "Give the Workflow scripts one helper for each check they share"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/workflows/implement-milestone.js",
@@ -26389,15 +26733,15 @@ A script cannot import, so a shared helper is text between two `SHARED-BLOCK` ma
 Raise `SCRIPT_VERSION` by one in each script whose arguments, index or prompts change for a caller. A script that only carries the changed block text, with nothing its caller could see, keeps its number.
 
 The cut mark: implement-visual.js ends a cut text with ` [cut; see note]`; choose one mark that is true in every script, since not every one has a note, and keep a cut text within ESCALATION_CHARS, the mark included. `cap` in implement-visual.js still serves its defects.'''
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 170
 ref = "read-the-review-arguments-once-in-the-two-review-scripts"
 title = "Read the review arguments once in the two review scripts"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/workflows/review-pipeline.js",
@@ -26443,15 +26787,15 @@ const reverifyPrompt = (ids, wave, batch) => [
 Give the new wave test a title that holds these words exactly: "a wave given both a slug and a scope is refused".
 
 Before writing `verifierAsk`, read claude/agents/review-verifier.md and leave out of the prompt what that body already tells the verifier. What a panel seat may not do is said once, wherever it is said today. Raise `SCRIPT_VERSION` by one in each script whose arguments, index or prompts change here, unless the task before this one already raised it in this milestone."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 171
 ref = "correct-what-the-tomlctl-pages-and-readme-say-of-eight-behaviours"
 title = "Correct what the tomlctl pages and README say of eight behaviours"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "tomlctl/README.md",
@@ -26520,15 +26864,15 @@ A filename named in the item's `problem` prose or `evidence` list is not in the 
 ## How to do it
 
 Each finding gives its new text; use it. tomlctl/src/backlog/evidence.rs changes in one comment only."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 172
 ref = "correct-the-tomlctl-skill-and-the-inputs-contract-on-tracking-and-permissions"
 title = "Correct the tomlctl skill and the inputs contract on tracking and permissions"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/tomlctl/SKILL.md",
@@ -26573,15 +26917,15 @@ Settled as: Deny rules refuse and never prompt, so apply the edit as written, in
 Leave the JSON block, the closing "Agents should never emit" line and .claude/settings.json unchanged.
 Old text, in claude/skills/tomlctl/SKILL.md:
 is explicitly denied by three deny rules in that same file and falls through to an interactive permission prompt:"""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 173
 ref = "correct-what-agentsmd-and-flowmd-say-of-tracking-patterns-and-integrity"
 title = "Correct what agents.md and flow.md say of tracking, patterns and integrity"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/tomlctl/references/agents.md",
@@ -26619,15 +26963,15 @@ Any verb neither listed nor in the write bundle rejects the flag at the clap lay
 ## How to do it
 
 For F186 take the verbs that refuse the flag from the binary, not from the finding: `tomlctl capabilities --get commands` prints each verb with its flags, and a verb with no `--verify-integrity` refuses it. On 2026-12-28 those were `sweep`, `blocks verify`, `capabilities`, `flow tracking`, `agents audit`, `agents guard`, `plan critique score`, `plan drain`, and every verb of the `gate`, `capture` and `design` groups."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 174
 ref = "correct-the-gate-record-pages-on-outcomes-base-reruns-and-acceptances"
 title = "Correct the gate record pages on outcomes, base reruns and acceptances"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/tomlctl/references/plan-run.md",
@@ -26677,15 +27021,15 @@ Old text, in claude/skills/tomlctl/references/plan-run.md:
 ## How to do it
 
 claude/skills/implement-engine/references/gate-fix.md is right on all of these and is not this task's to change. The code: `apply_base` in tomlctl/src/plan/gate/record.rs for a base rerun, `round_outcome` in tomlctl/src/plan/gate/verdict.rs for the outcome, `record_accept` in record.rs for what an acceptance may name. For the skip mark, find where `base` is set to `BASE_SKIP` in record.rs and follow it to the test of the command's target paths."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 175
 ref = "say-once-how-a-gate-retries-what-a-rerun-template-takes-and-when-a-probe-key-stands"
 title = "Say once how a gate retries, what a rerun template takes and when a probe key stands"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/tomlctl/references/gate.md",
@@ -26727,15 +27071,15 @@ A supplied `probe` key is refused, because only `plan probes --record` writes it
 ## How to do it
 
 F195 also names claude/skills/plan-engine/references/write-and-prove.md, which the row "Place a wide search check on the last task that clears it" holds. For F509 take the second form the finding offers: keep the row write here and link to the "writes" rule of claude/agents/plan-worker-deep.md for the others.'''
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 176
 ref = "place-a-wide-search-check-on-the-last-task-that-clears-it"
 title = "Place a wide search check on the last task that clears it"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/plan-engine/references/write-and-prove.md",
@@ -26778,15 +27122,15 @@ Files here: claude/skills/plan-engine/references/write-and-prove.md
 In plan-cold-reader.md add one bullet under "What counts": an accept check whose search covers a path that a later task of the milestone holds and has still to clear, on a task that does not need that one. The reader names the task, the check and the later task. Use the same words there. The shared blocks at the end of that file stay as they are.
 
 Add no check to `tomlctl plan check` for it.'''
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 177
 ref = "settle-one-rule-for-a-file-another-row-holds-and-for-a-kept-transcript"
 title = "Settle one rule for a file another row holds and for a kept transcript"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/implement-engine/references/requests.md",
@@ -26817,15 +27161,15 @@ marks its task `builds`, which the pool runs one at a time.
 ## How to do it
 
 The rule on holders lives in replan.md, "Widening a row from `needs_files`", and requests.md, "Order the holders", keeps its search command and links there. What requests.md alone says stays with it: a started holder in another milestone grants nothing, and the granted row is parked."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 178
 ref = "let-only-a-passed-gate-or-an-owed-run-decide-whether-a-milestone-commits"
 title = "Let only a passed gate or an owed run decide whether a milestone commits"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/implement-engine/references/finish.md",
@@ -26845,15 +27189,15 @@ Fix: State the test once, as gate-fix.md, `Past the last round`, has it: the mil
 ## How to do it
 
 The home is gate-fix.md, "Past the last round", which this task does not change. Keep what the same sentences say about a visual pass and a look: only the gate part moves. The table row in SKILL.md lists what holds the commit back, so its clause is the negation of the test."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 179
 ref = "let-a-gate-probe-read-over-the-network-and-judge-every-audited-command"
 title = "Let a gate probe read over the network and judge every audited command"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/implement-engine/references/run-milestone.md",
@@ -26884,15 +27228,15 @@ Fix: In drain.md, judge every segment that matches one of agents audit's default
 ## How to do it
 
 Keep the premise rule in step 3 of run-milestone.md as it is, its ban on network calls included. For F506 read `plan run report --include audit` in claude/skills/tomlctl/references/plan-run.md and the default patterns in the flag table of claude/skills/tomlctl/references/agents.md, and link to the latter. The other bullets of the allow list stay."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 180
 ref = "keep-an-unanswered-question-from-failing-a-fix-row-or-being-lost"
 title = "Keep an unanswered question from failing a fix row or being lost"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/implement-engine/references/apply-rows.md",
@@ -26917,15 +27261,15 @@ Fix: In questions.md, 'What a worker sends' and 'Releasing a question', add the 
 ## How to do it
 
 Use the words "only to improve a helper" in questions.md, as claude/agents/plan-worker-deep.md, "Asking the user", describes the case. That body and requests.md are right already and are not this task's to change. In apply-rows.md the exception names questions.md, "At the drain", as where such a row is settled."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 181
 ref = "give-the-planners-relaunch-and-fan-out-rules-one-home-each"
 title = "Give the planner's relaunch and fan-out rules one home each"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/plan-engine/SKILL.md",
@@ -26961,15 +27305,15 @@ Only the note paths the launch asks for are excluded, because they are what the 
 Read claude/skills/plan-engine/scripts/fanout-check.sh for what is left out: the `specs` and `tolerated` arrays. The script does not change. elaborate.md, section 7, and cold-read.md, "Relaunch", are right already and stay the homes.
 
 F233 is wrong in one clause. With an `--exclude`, HEAD may move through commits that touch only the paths in the `tolerated` array: the excludes, the launch's notes, `.claude/flows/<slug>/`, `docs/flows/<slug>/notes/run/` and the backlog store with its sidecar. The directories of other flows with an open run are not among them: the check ignores an uncommitted write there and still fails on a commit that touches one. Write it that way."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 182
 ref = "correct-three-lines-of-the-apply-engines-page"
 title = "Correct three lines of the apply engine's page"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = ["claude/skills/apply-engine/SKILL.md"]
 needs = []
@@ -26994,15 +27338,15 @@ The engine runs milestones in its schedule's order and continues while nothing i
 ## How to do it
 
 B-ed20d614: the bullet on the Intent of a new flow's brief gives `tomlctl review show <passing ids> --scope <scope> --template '{id}: {summary}'`. The verb requires `--for`, so the command is refused as written. Write it as `tomlctl review show <passing ids> --scope <scope> --for orchestrator --template '{id}: {summary}'`."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 183
 ref = "take-a-backlog-pick-as-its-own-reason-and-name-the-area-of-a-flaky-test"
 title = "Take a backlog pick as its own reason and name the area of a flaky test"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/backlog-capture/SKILL.md",
@@ -27035,15 +27379,15 @@ TANGENTIAL: defect | <id> | failed under <the command>, passed on <narrow rerun 
 ## How to do it
 
 claude/skills/backlog-capture/SKILL.md holds 477 lines and may hold 500 at most.'''
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 184
 ref = "pass-a-commit-message-to-git-one-way-and-match-the-configs-own-key-names"
 title = "Pass a commit message to git one way and match the config's own key names"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/commands/commit.md",
@@ -27081,15 +27425,15 @@ use `git stash` or a feature branch with `--no-verify`.
 ## How to do it
 
 Step 5 must be safe as written: a message naming `getUser` in backticks reaches git unchanged under bash and under PowerShell. Both quote with single quotes; an apostrophe is written '\'' in bash and doubled in PowerShell. Try the bash form with `printf '%s\n'` before writing it down.'''
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 185
 ref = "give-the-commit-dialect-rules-and-the-config-schema-one-copy-each"
 title = "Give the commit dialect rules and the config schema one copy each"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/skills/commit-conventions/references/generation-runbook.md",
@@ -27124,15 +27468,15 @@ halt and emit the same notice. The skill does not invent dialects.
 Check the one `git log … | rg -cP` form you leave in the runbook by running it in this repository. Which tables the example config shows commented out is for you to see from the file; a table for `plain` follows the others.
 
 The detection page gives its regexes in a table, where each `|` is written `\|`. Undo that in the command the runbook shows.'''
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 186
 ref = "correct-the-test-bootstrap-and-the-adr-page-and-delete-an-unused-script"
 title = "Correct the test bootstrap and the ADR page, and delete an unused script"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "claude/commands/test-bootstrap.md",
@@ -27175,15 +27519,15 @@ Old text, in claude/config/statusline.fish:
 For F508 the four options are **upgrade-stack**, **refresh-part**, **remove** and **abort**. A pick of refresh-part is followed by a second question between add-coverage-gates and refresh-showcase; when the last run used `--no-showcase`, it goes straight to add-coverage-gates. The recovery section names the guard and lists no options.
 
 Delete claude/config/statusline.fish and nothing else that names it: tomlctl/tests/fixtures/review_replay/u3/tracked.txt is a frozen listing."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 187
 ref = "read-a-continued-heredoc-line-and-an-escaped-quote-as-the-shell-does"
 title = "Read a continued heredoc line and an escaped quote as the shell does"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "tomlctl/src/agents/audit.rs",
@@ -27204,15 +27548,15 @@ Where the runner's reader lacks something this needs, improve it there and name 
 Left alone, and kept in B-af672f24: a `)` of a `case` pattern inside a substitution, `"$((true); …)"` read as arithmetic, doubled escapes inside backquotes, and the shift in `$((1 << n))`.
 
 The text `lex` gives for a word has its backslashes taken out, and an existing test case expects the shell in `C:\tools\pwsh.exe <<EOF` to be found. Read a word from the line by its offsets, not from that text, where a backslash can matter.'''
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
 
 [[items]]
 id = 188
 ref = "keep-one-registry-row-for-a-flow-that-is-added-or-touched"
 title = "Keep one registry row for a flow that is added or touched"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "D"
 files = [
     "tomlctl/src/flow/active.rs",
@@ -27225,5 +27569,175 @@ detail = """
 B-310f5f04: `upsert_entry` and `touch` find a row with `find_slug_index`, which gives the first, so a second row of the same flow, left by a hand edit or a merge of the tracked file, stays as it was and a reader can match its old branch.
 
 In `upsert_entry` write the new entry where the first row stands and drop the flow's other rows. In `touch` keep the first row, stamp it and drop the rest. The position of the first row and the order of the other flows do not change. What `--dry-run` prints for either verb stays as it is. Seed the two-row registry in the tests by writing the file, since no verb makes one."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
+
+[[items]]
+id = 189
+ref = "rate-a-check-that-cannot-see-its-tasks-change-by-the-one-severity-rule"
+title = "Rate a check that cannot see its task's change by the one severity rule"
+effort = "S"
+status = "done"
+milestone = "D"
+files = [
+    "claude/agents/plan-executor.md",
+    "claude/skills/review-lenses/methods/dry-run.md",
+    "claude/skills/review-lenses/lenses/plan-executor.md",
+    "claude/skills/review-lenses/checks/two-control-probe.md",
+    "claude/skills/review-lenses/checks/falsifiability.md",
+    "claude/skills/review-lenses/checks/acceptance-contradiction.md",
+    "claude/skills/review-method/references/plan-records.md",
+]
+needs = [164]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
+
+[[items]]
+id = 190
+ref = "count-a-clean-check-in-the-coverage-note-and-rate-an-unrunnable-accept-check-critical-everywhere"
+title = "Count a clean check in the coverage note and rate an unrunnable accept check critical everywhere"
+effort = "S"
+status = "done"
+milestone = "D"
+files = [
+    "claude/skills/review-method/SKILL.md",
+    "claude/skills/review-method/references/plan-records.md",
+    "claude/skills/review-method/references/finding-kinds.md",
+    "claude/skills/review-lenses/checks/two-control-probe.md",
+    "claude/skills/review-lenses/methods/dry-run.md",
+    "claude/skills/review-lenses/lenses/plan-executor.md",
+    "claude/skills/review-lenses/lenses/plan-grounding.md",
+    "claude/skills/review-lenses/lenses/test-pruning.md",
+    "claude/skills/review-lenses/lenses/doc-drift.md",
+    "claude/skills/review-lenses/lenses/plan-dependencies.md",
+    "claude/skills/review-lenses/lenses/test-gaps.md",
+    "claude/skills/review-lenses/lenses/ripple.md",
+    "claude/skills/review-lenses/lenses/seams.md",
+    "claude/skills/review-lenses/lenses/diagnostics-dx.md",
+    "claude/skills/review-lenses/lenses/plan-risk.md",
+    "claude/skills/review-lenses/lenses/plan-premortem.md",
+    "claude/skills/review-lenses/lenses/feasibility.md",
+]
+needs = [
+    163,
+    165,
+    189,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
+
+[[items]]
+id = 191
+ref = "give-a-verifier-of-an-agent-wave-the-instruction-and-the-index-the-workflow-gives"
+title = "Give a verifier of an Agent wave the instruction and the index the Workflow gives"
+effort = "S"
+status = "done"
+milestone = "D"
+files = [
+    "claude/skills/review-engine/references/agent-waves.md",
+    "claude/workflows/review-pipeline.js",
+    "claude/workflows/plan-review.js",
+]
+needs = [
+    167,
+    170,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
+
+[[items]]
+id = 192
+ref = "quote-a-commit-template-test-a-settled-gate-and-order-a-minted-row-by-one-rule-each"
+title = "Quote a commit template, test a settled gate and order a minted row by one rule each"
+effort = "S"
+status = "done"
+milestone = "D"
+files = [
+    "claude/skills/commit-conventions/SKILL.md",
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+    "claude/skills/implement-engine/references/replan.md",
+]
+needs = [
+    23,
+    177,
+    178,
+    179,
+    181,
+    184,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
+
+[[items]]
+id = 193
+ref = "make-the-run-audit-its-pages-and-the-drain-agree-on-breaches-acceptances-and-questions"
+title = "Make the run audit, its pages and the drain agree on breaches, acceptances and questions"
+effort = "M"
+status = "done"
+milestone = "D"
+files = [
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/agents.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/questions.md",
+]
+needs = [
+    109,
+    155,
+    171,
+    173,
+    174,
+    179,
+    180,
+    187,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"
+
+[[items]]
+id = 194
+ref = "replace-a-flows-registry-rows-in-one-function-and-leave-the-id-widths-to-their-constant"
+title = "Replace a flow's registry rows in one function and leave the id widths to their constant"
+effort = "S"
+status = "done"
+milestone = "D"
+files = [
+    "tomlctl/src/flow/active.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+    "tomlctl/src/backlog/ids.rs",
+    "claude/skills/tomlctl/references/backlog.md",
+]
+needs = [
+    92,
+    171,
+    188,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "b135f5906553ac05f333ba3173c75c876e2921fb"

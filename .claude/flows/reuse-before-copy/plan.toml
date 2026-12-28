@@ -9,7 +9,7 @@ scope = []
 C = 5
 D = 37
 H = 2
-Q = 16
+Q = 17
 
 [[decision]]
 id = "D1"
@@ -1846,6 +1846,127 @@ run_id = "wf_95c03d10-e83"
 session = "9c5d13d5-743d-49c4-9536-9afd5e0a2d06"
 started = 2026-12-28T14:12:02Z
 finished = 2026-12-28T14:16:39Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:D"
+workflow = "implement-milestone"
+args_hash = "dcbfaa527c72a750e916a5f5851682a78d3faa1260a6e4f1eb6ef78aa17fd7ed"
+run_id = "wf_2bb62a85-004"
+session = "93dc2cc0-24f3-4932-a0a0-a73dc7e1e8bb"
+started = 2026-12-28T14:28:01Z
+finished = 2026-12-28T14:34:49Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+]
+digest_at = 2026-12-28T14:27:26Z
+
+[run.store_digest]
+changes = "826a508876aee5ff"
+milestones = "01aa43aed8bb4789"
+rest = "0b9e3d379059bab2"
+rows = "0b5659b2c4da6972"
+specs = "5f42a567d8f65a69"
+
+[[run]]
+step = "reproduce:D"
+workflow = "review-pipeline"
+args_hash = "461d195dc4b9c8beb312d9ffcbe46c34733954027446d114955c4b6e070f51b9"
+run_id = "wf_4d0646c1-f24"
+session = "93dc2cc0-24f3-4932-a0a0-a73dc7e1e8bb"
+started = 2026-12-28T14:36:15Z
+finished = 2026-12-28T14:37:22Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "duplicates:D"
+run_id = ""
+session = "93dc2cc0-24f3-4932-a0a0-a73dc7e1e8bb"
+started = 2026-12-28T14:36:15Z
+finished = 2026-12-28T14:44:22Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:D"
+workflow = "implement-milestone"
+args_hash = "20794d026f2e12632c747e70302afc670e808844aa8a8e2aa95d27bae6a3178b"
+run_id = "wf_9d761473-b38"
+session = "93dc2cc0-24f3-4932-a0a0-a73dc7e1e8bb"
+started = 2026-12-28T14:44:50Z
+finished = 2026-12-28T14:50:18Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    189,
+    190,
+    191,
+    192,
+    193,
+    194,
+]
+digest_at = 2026-12-28T14:44:33Z
+
+[run.store_digest]
+changes = "c997ce021d5fa88e"
+milestones = "01aa43aed8bb4789"
+rest = "10992d6a4d8369d9"
+rows = "d29a3b6ca3f70acd"
+specs = "b4a3e4c8e3a85373"
+
+[[run]]
+step = "survey:claude/workflows"
+run_id = ""
+session = "93dc2cc0-24f3-4932-a0a0-a73dc7e1e8bb"
+started = 2026-12-28T14:44:50Z
+finished = ""
+skip_reason = ""
+
+[[run]]
+step = "survey:claude/skills/tomlctl/references"
+run_id = ""
+session = "93dc2cc0-24f3-4932-a0a0-a73dc7e1e8bb"
+started = 2026-12-28T14:44:50Z
+finished = ""
+skip_reason = ""
+
+[[run]]
+step = "reproduce:D"
+workflow = "review-pipeline"
+args_hash = "75ecc9fa568a81c30f27e03bb5455b2dccf8c19fa4cc8c777bbd3466cfb37470"
+run_id = "wf_b011e30c-24f"
+session = "93dc2cc0-24f3-4932-a0a0-a73dc7e1e8bb"
+started = 2026-12-28T14:50:51Z
+finished = 2026-12-28T14:51:49Z
 skip_reason = ""
 outcome = "ok"
 
@@ -13058,6 +13179,2053 @@ result = "pass"
 need = "a finding's edit target"
 found = "tomlctl/src/review/store.rs edited_paths"
 did = "called"
+why = ""
+
+[[attempt]]
+task = 163
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "an agent holding both skills is told which one rules, checkers may refute what the skill allows, and scratch is no longer named after the lens"
+block = "present"
+files_touched = [
+    "claude/skills/research-methods/SKILL.md",
+    "claude/skills/research-methods/references/codebase-review.md",
+    "claude/skills/review-method/SKILL.md",
+    "claude/skills/review-method/references/verifying.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'Allowed only on a row a sweeper cell wrote, when a predicate' -- claude/skills/review-method/references/verifying.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'Scratch goes in a lens-named subdirectory' -- claude/skills/research-methods/references/codebase-review.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'review-method' -- claude/skills/research-methods/SKILL.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Method"
+path = "claude/skills/review-method/SKILL.md"
+use = "says which of review-method and research-methods rules on a review finding"
+changed = "names the points where the research-methods bar and its steps 6 and 7 give way"
+
+[[attempt.reuse]]
+need = "the rule on what a checker may refute"
+found = "claude/skills/review-method/SKILL.md Verdicts table"
+did = "followed"
+why = ""
+
+[[attempt.reuse]]
+need = "the rule on naming a scratch folder"
+found = "the scratch rule in each agent body"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 164
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the plan dry run is one method that classes a fault by its effect, and the executor holds only the worker view"
+block = "present"
+files_touched = [
+    "claude/agents/plan-executor.md",
+    "claude/skills/review-lenses/methods/dry-run.md",
+    "claude/skills/review-lenses/lenses/plan-executor.md",
+    "claude/skills/review-lenses/checks/two-control-probe.md",
+    "claude/skills/review-lenses/checks/falsifiability.md",
+    "claude/skills/review-lenses/checks/acceptance-contradiction.md",
+    "claude/skills/review-method/references/plan-records.md",
+]
+
+[[attempt.deviations]]
+what = "The cleanup example in plan-records.md now drops a listed file the work never touches, instead of swapping in a needed file"
+why = "The old example filed a needed file missing from `files` as cleanup, which the corrected rule calls a defect; executors read these examples"
+means = "F158's fix, which names only the method and the agent body"
+
+[[attempt.deviations]]
+what = "The method's list of what not to read gained `unless the task's detail names it`"
+why = "The agent body held that exception and the lens agrees with it; cutting the agent section would have lost it. The alternative, dropping it, would have changed a rule no finding names"
+means = "F276's fix, which only cuts the agent section"
+
+[[attempt.deviations]]
+what = "The look at a milestone's other tasks after the dry run also covers a file two tasks both edit"
+why = "The method's own files step asks for that comparison, so step 1 forbade it as well as the lens's probe"
+means = "The detail names only the lens's look for a shared capability"
+
+[[attempt.deviations]]
+what = "The agent body points at step 5 of the method for classing a fault, rather than repeating its cases"
+why = "The constraint asks for each rule once, with links from the other pages"
+means = "F158's fix, which makes the same change in both places"
+
+[[attempt.deviations]]
+what = "falsifiability's step 3 now counts predictions as judged statically, where it asked the note to say so for each"
+why = "It was a second per-item ask on the page, beside the sentence the finding names"
+means = "F163's edit, which names the last sentence only"
+
+[[attempt.tangential]]
+kind = "defect"
+area = "claude/skills/review-method/references"
+summary = "The worked examples in plan-records.md and finding-kinds.md give severity major to an accept check that runs a test no task creates, where the plan-executor lens calls a check no correct implementation can pass critical"
+why = "An executor copying the example rates below its own calibration"
+proposal = "Set both examples to critical"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'and every `docs/flows/<flow slug>/design/*.md`' -- claude/agents/plan-executor.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'a missing path in `files`, a wrong flag in an accept check' -- claude/skills/review-lenses/methods/dry-run.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'a missing path in its files, a wrong flag in an accept check' -- claude/agents/plan-executor.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'The coverage note lists' -- claude/skills/review-lenses/checks/falsifiability.md claude/skills/review-lenses/checks/acceptance-contradiction.md claude/skills/review-lenses/checks/two-control-probe.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'an accept check that cannot fail, a decision' -- claude/skills/review-lenses/lenses/plan-executor.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e '--dry-run' -- claude/agents/plan-executor.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'only after the dry run' -- claude/skills/review-lenses/methods/dry-run.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Procedure"
+path = "claude/skills/review-lenses/methods/dry-run.md"
+use = "what a plan dry run may hold, and how it classes a fault"
+changed = "A missing needed file or an accept check that cannot run is a defect, not cleanup; other tasks may be compared only after the dry run of a task is written down"
+
+[[attempt.provides]]
+symbol = "Severity calibration"
+path = "claude/skills/review-lenses/lenses/plan-executor.md"
+use = "severity of plan task faults"
+changed = "An accept check that cannot fail is critical when no other entry on the task discriminates, major otherwise"
+
+[[attempt.reuse]]
+need = "severity of a vacuous accept check"
+found = "claude/skills/review-lenses/checks/falsifiability.md, Vacuous entry"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "shape of the coverage note, and where a cleared candidate goes"
+found = "claude/skills/review-method/SKILL.md, Coverage note"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "submitting a cell's findings"
+found = "claude/skills/review-method/SKILL.md, Store writes"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "what context a plan dry run may hold"
+found = "claude/skills/review-lenses/methods/dry-run.md, step 1"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 165
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the eight files ask for counts in the coverage note, and a pattern's sites are recorded as the sweep method says"
+block = "present"
+files_touched = [
+    "claude/skills/review-lenses/lenses/algorithm.md",
+    "claude/skills/review-lenses/lenses/contrarian.md",
+    "claude/skills/review-lenses/lenses/plan-grounding.md",
+    "claude/skills/review-lenses/methods/history-idiom.md",
+    "claude/skills/review-lenses/methods/steelman.md",
+    "claude/skills/review-lenses/methods/sweep.md",
+    "claude/skills/review-lenses/methods/trace.md",
+    "claude/agents/review-sweeper.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'carries every site under `instances`' -- claude/skills/review-lenses/lenses/algorithm.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'fix_files' -- claude/skills/review-lenses/methods/sweep.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'The coverage note names each direction you challenged' -- claude/skills/review-lenses/methods/steelman.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'one coverage-note line per probe' -- claude/skills/review-lenses/lenses/plan-grounding.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'each sweep that found or failed something by name' -- claude/skills/review-lenses/methods/sweep.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Recording the result"
+path = "claude/skills/review-lenses/methods/sweep.md"
+use = "where a cleanup and a defect each record the sites of one pattern"
+changed = "a defect names the files of its other sites in fix_files; the coverage note's shape is left to review-method"
+
+[[attempt.reuse]]
+need = "recording every site of one pattern"
+found = "claude/skills/review-lenses/methods/sweep.md Recording the result"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "what a coverage note and a rule-out file hold"
+found = "claude/skills/review-method/SKILL.md Coverage note"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 166
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the survey page alone says how baselines are dispatched and timed, and both carriers point at the triage page for `/apply`"
+block = "present"
+files_touched = [
+    "claude/skills/review-engine/references/survey.md",
+    "claude/commands/optimise.md",
+    "claude/commands/review.md",
+    "claude/skills/review-lenses/SKILL.md",
+    "claude/skills/review-lenses/checks/lint-baseline.md",
+    "claude/skills/review-lenses/checks/profile-baseline.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The apply hand-off row of both carriers' bindings tables now points at the engine's triage-and-close reference instead of spelling out `/apply` with finding ids"
+why = "The row always named explicit ids, while step 4 of that reference prefers a bare call when all picks sit under the run; leaving it would have kept a second, conflicting rule. Keeping the row and fixing only the stage 8 text was the alternative."
+means = "the finding's fix, which named only the stage 8 text"
+
+[[attempt.deviations]]
+what = "optimise.md's stage 2 sentence no longer repeats that all lines go in one dispatch with `keep_going`; it links to the survey page"
+why = "The outcome says the survey page alone states how baselines are dispatched"
+means = "the finding's fix, which named only the timeout bullet"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'keep each at or below 540' -- claude/skills/review-engine/references/survey.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'once per line, one at a time' -- claude/skills/review-lenses/checks/lint-baseline.md claude/skills/review-lenses/checks/profile-baseline.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'runs in its own `verification` dispatch' -- claude/skills/review-lenses/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'or `--all` for `apply all`' -- claude/commands/review.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'or with `--all` for `apply all`' -- claude/commands/optimise.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "6. Baselines — the verification dispatch"
+path = "claude/skills/review-engine/references/survey.md"
+use = "how baseline commands are dispatched, timed and recorded"
+changed = "a command's budget has no ceiling, a slow baseline gets a larger one, and splitting is optional"
+
+[[attempt.reuse]]
+need = "the rule for a command's time budget in a verification dispatch"
+found = "claude/agents/verification.md"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "where baseline dispatch is described"
+found = "claude/skills/review-engine/references/survey.md section 6"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "how to name the apply hand-off"
+found = "claude/skills/review-engine/references/triage-and-close.md stage 8, step 4"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 167
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "three lines corrected in the measurement page, the Agent-wave page and the vocabulary"
+block = "present"
+files_touched = [
+    "claude/skills/review-engine/references/measurement.md",
+    "claude/skills/review-engine/references/agent-waves.md",
+    "claude/skills/review-lenses/vocabulary.toml",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'ships as a new `experimental` id opted into beside the old one' -- claude/skills/review-engine/references/measurement.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'An id the mop-up also fails to verify stays' -- claude/skills/review-engine/references/agent-waves.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'schema changes not followed by a milestone commit' -- claude/skills/review-lenses/vocabulary.toml"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "concern tag meanings"
+path = "claude/skills/review-lenses/vocabulary.toml"
+use = "what each concern tag covers"
+changed = "the feasibility, risky-task-checkpoints and scope-conservatism meanings now match their owning lenses"
+
+[[attempt.reuse]]
+need = "how a reworked lens ships"
+found = "claude/skills/review-lenses/SKILL.md Lifecycle and promotion"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "how many mop-up tries a finding gets"
+found = "claude/skills/review-engine/SKILL.md stage 5"
+did = "followed"
+why = ""
+
+[[attempt]]
+task = 168
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "plan-review triage and rule-out hits now point to the pages that own them"
+block = "present"
+files_touched = [
+    "claude/commands/review-plan.md",
+    "claude/agents/plan-review-lead.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'the row is resolved with `review triage --resolve`' -- claude/commands/review-plan.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'when its latest verifier rationale does not address the rule-out' -- claude/agents/plan-review-lead.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'Rule-out hits, ' -- claude/agents/plan-review-lead.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Stage 7 — triage"
+path = "claude/commands/review-plan.md"
+use = "triage of the user and question tiers follows plan-flow.md section 7"
+changed = "no option names or verbs of its own for those tiers; a revised question-tier row is recorded as addressed, as section 7 says"
+
+[[attempt.provides]]
+symbol = "Phase settle — rule-out hits"
+path = "claude/agents/plan-review-lead.md"
+use = "rule-out hits are decided by compose.md section 7, Rule-out hits"
+changed = "a hit about another claim is no longer re-verified"
+
+[[attempt.reuse]]
+need = "plan-review triage by tier"
+found = "claude/skills/review-engine/references/plan-flow.md section 7"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "deciding rule-out hits"
+found = "claude/skills/review-engine/references/compose.md section 7, Rule-out hits"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 169
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the four checks the Workflow scripts share each have one helper in a shared block"
+block = "present"
+files_touched = [
+    "claude/workflows/implement-milestone.js",
+    "claude/workflows/implement-visual.js",
+    "claude/workflows/plan-investigate.js",
+    "claude/workflows/plan-prove.js",
+    "claude/workflows/plan-review.js",
+    "claude/workflows/review-pipeline.js",
+    "claude/workflows/ui-directions.js",
+    "claude/workflows/ui-judge.js",
+    "scripts/shared-blocks.toml",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/workflows/tests/visual.test.mjs",
+    "claude/workflows/tests/ui-directions.test.mjs",
+    "claude/workflows/tests/ui-judge.test.mjs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'ONE_LINE' -- claude/workflows/*.js"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'const short = ' -- claude/workflows/*.js"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'namesNote' -- claude/workflows/*.js"
+result = "pass"
+
+[[attempt.checks]]
+command = """! git grep --untracked -qF -e 'name = "workflow-one-line"' -- scripts/shared-blocks.toml"""
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'a note path with spaces around it' -- claude/workflows/tests/harness.test.mjs"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'an escalation that is cut ends in a mark' -- claude/workflows/tests/harness.test.mjs"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'a path of spaces alone is refused' -- claude/workflows/tests/harness.test.mjs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(workflow_scripts_logic_passes_under_node)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "collectEscalation"
+path = "claude/workflows/implement-milestone.js"
+use = "record what a Workflow agent escalates, one text or a list, under a key naming what it ran for (block workflow-escalation)"
+changed = "a text over 2000 characters now ends in ` [cut]`, inside the limit; in implement-visual that replaces ` [cut; see note]`; review-pipeline trims texts, drops blank entries and leaves them out of a cell's `escalated` count"
+
+[[attempt.provides]]
+symbol = "oneLine"
+path = "claude/workflows/implement-milestone.js"
+use = "whether a value is one non-empty line (block workflow-base)"
+changed = "implement-milestone and implement-visual now refuse a root, path, ref or description of spaces alone"
+
+[[attempt.provides]]
+symbol = "foldTo"
+path = "claude/workflows/implement-milestone.js"
+use = "fold a text to one line and cut it to a length, ending in an ellipsis (block workflow-base)"
+changed = "a reason cut by ui-judge or ui-directions no longer splits a surrogate pair, and is counted in code points"
+
+[[attempt.provides]]
+symbol = "noteFault"
+path = "claude/workflows/plan-investigate.js"
+use = "whether an agent returned the note it was asked for: 'no-note', 'mismatch' or null (block workflow-names-note)"
+changed = "a path with spaces around it is taken by all five scripts, and a blank one counts as no note"
+
+[[attempt.reuse]]
+need = "collect what an agent escalates"
+found = "collectEscalation, block workflow-escalation"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "whether an argument is one non-empty line"
+found = "oneLine, block workflow-review-args"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "fold a text to one cut line"
+found = "agentLabel, block workflow-base, and short, block workflow-short"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "whether an agent returned its note"
+found = "namesNote, block workflow-names-note"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 170
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "both modes of review-pipeline read `store` in one place, and the two review scripts share one verifier text"
+block = "present"
+files_touched = [
+    "claude/workflows/review-pipeline.js",
+    "claude/workflows/plan-review.js",
+    "claude/workflows/implement-visual.js",
+    "scripts/shared-blocks.toml",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/workflows/tests/visual.test.mjs",
+]
+deviations = []
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/review-engine/references/agent-waves.md"
+summary = "The Verifier prompt section still holds the old verifier instruction, with the blocked_on and panel-seat sentences, while its lead line says the instruction is the Workflow's"
+why = "A run on the Agent-wave fallback gives its verifiers a different reminder than the Workflow does, the drift this change removed between the two scripts"
+proposal = "Replace the instruction with the text of verifierAsk in review-pipeline.js, and drop the unblock-sentence clause from the panel seat bullet"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'A-Za-z0-9_-]*$/' -- claude/workflows/review-pipeline.js"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'const STATE = ' -- claude/workflows/implement-visual.js"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'const readStore = ' -- claude/workflows/review-pipeline.js"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'const verifierAsk = ' -- claude/workflows/plan-review.js"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'a wave given both a slug and a scope is refused' -- claude/workflows/tests/harness.test.mjs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(workflow_scripts_logic_passes_under_node)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "readStore"
+path = "claude/workflows/review-pipeline.js"
+use = "read the store argument of a review Workflow into its flag, or the reason it is refused"
+changed = "a wave now also refuses a slug beside a scope, and a slug or scope that is not of slug form; its refusal says what is wrong with the store instead of `store.slug|store.scope`"
+
+[[attempt.provides]]
+symbol = "verifierAsk"
+path = "claude/workflows/review-pipeline.js"
+use = "what a Workflow asks of a review verifier: the show command, the --by flags and the return shape (block workflow-review-args)"
+changed = "the prompt no longer repeats how to challenge a block, what a panel seat may not do, or weighing rule-outs, all of which the verifier's own body states"
+
+[[attempt.reuse]]
+need = "read the store argument"
+found = "claude/workflows/review-pipeline.js reproduce mode's inline check"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "the form of a milestone id"
+found = "claude/workflows/implement-milestone.js MILESTONE_ID, block workflow-milestone-id"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "the form of a capture state's name"
+found = "SLUG in the workflow-base block"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "the verifier prompt"
+found = "claude/workflows/review-pipeline.js verifierPrompt and claude/workflows/plan-review.js reverifyPrompt"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 171
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the README and reference pages now describe the eight behaviours as the binary has them"
+block = "present"
+files_touched = [
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/backlog-recipes.md",
+    "claude/skills/tomlctl/references/write.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/backlog.md",
+    "tomlctl/src/backlog/evidence.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/evidence.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'names a row field and is refused' -- claude/skills/tomlctl/references/plan.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'when every template path is covered by a select path' -- claude/skills/tomlctl/references/backlog-recipes.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'is accepted on every write subcommand' -- claude/skills/tomlctl/references/write.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'Widths widen 8 → 10 → 12 hex' -- claude/skills/tomlctl/references/backlog.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'recursive grep' -- tomlctl/README.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'taking the last triage' -- claude/skills/tomlctl/references/capabilities.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e '`question`, `user`, `mechanical`' -- tomlctl/README.md"
+result = "pass"
+
+[[attempt]]
+task = 172
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the tomlctl skill and the inputs contract agree on tracking, release and permissions"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/SKILL.md",
+    "claude/skills/flow-contract-user-inputs/SKILL.md",
+    "claude/skills/tomlctl/references/inputs.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'never committed and never shared between clones' -- claude/skills/flow-contract-user-inputs/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'git-ignored user-input store' -- claude/skills/tomlctl/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'the gitignored `.claude/flows/<slug>/agents.toml`' -- claude/skills/tomlctl/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'falls through to an interactive permission prompt' -- claude/skills/tomlctl/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'flow tracking' -- claude/skills/flow-contract-user-inputs/SKILL.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "The store"
+path = "claude/skills/flow-contract-user-inputs/SKILL.md"
+use = "whether git tracks .claude/inputs.toml, and what a record may therefore hold"
+changed = "tracking is the clone's choice, and a record never holds a secret or unpublishable text"
+
+[[attempt.provides]]
+symbol = "Writers"
+path = "claude/skills/flow-contract-user-inputs/SKILL.md"
+use = "who may write which inputs verb"
+changed = "the /implement orchestrator may also release a plan question with handle"
+
+[[attempt.reuse]]
+need = "whether git tracks the inputs store"
+found = "claude/skills/flow-contract-user-inputs/SKILL.md The store"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "the verb that shows the clone's tracking choice"
+found = "claude/skills/tomlctl/references/flow.md flow tracking"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 173
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "agents.md and flow.md corrected for tracking, default patterns and --verify-integrity"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/references/agents.md",
+    "claude/skills/tomlctl/references/flow.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'Do not ignore `.claude/` wholesale' -- claude/skills/tomlctl/references/agents.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'The default patterns cover builds and whole-suite test runs' -- claude/skills/tomlctl/references/agents.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'Any verb neither listed nor in the write bundle rejects the flag' -- claude/skills/tomlctl/references/flow.md"
+result = "pass"
+
+[[attempt.reuse]]
+need = "keeping the flow stores out of git"
+found = "claude/skills/tomlctl/references/flow.md flow tracking"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 174
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the gate record pages now say what the record does on outcomes, base reruns, skip marks and acceptances"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/implement-engine/references/gate.md",
+]
+deviations = []
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/tomlctl/references/plan-run.md"
+summary = "Gate acceptances says an accept or extra-round names a command of the run, but check_accept in tomlctl/src/plan/gate/record.rs also takes the full command a narrow entry stands for, whatever the kind"
+why = "the page states a narrower rule than the verb for two of the three kinds"
+proposal = "move the sentence on naming a command either way up to the line that introduces both bullets"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'plan view --digest' -- claude/skills/tomlctl/references/plan-run.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'base_summary' -- claude/skills/tomlctl/references/plan-run.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'when a timeout is the only non-pass' -- claude/skills/tomlctl/references/plan-store.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'when every path its failure names is new in the milestone' -- claude/skills/implement-engine/references/gate.md"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! git grep --untracked -qF -e '| `why` | The user'\''s own words; refused when blank.' -- claude/skills/tomlctl/references/plan-run.md'''
+result = "pass"
+
+[[attempt.provides]]
+symbol = 'Run directories, the base = "skip" bullet'
+path = "claude/skills/tomlctl/references/plan-run.md"
+use = 'the one rule for when a failed command is marked base = "skip"'
+changed = "states both conditions; plan-store.md and gate.md link to it"
+
+[[attempt.reuse]]
+need = 'when a failed command is marked base = "skip"'
+found = "claude/skills/tomlctl/references/plan-run.md, Run directories"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "how a base rerun's result sets the base keys"
+found = "claude/skills/tomlctl/references/plan-run.md, Base reruns"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "which command a base acceptance may name"
+found = "claude/skills/tomlctl/references/plan-run.md, Gate acceptances"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "what a look's why records"
+found = "claude/skills/implement-engine/references/finished-look.md, Record the answer"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 175
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the gate retry, rerun placeholder, worker write and probe key rules are each stated once"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/references/gate.md",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "claude/skills/flow-contract-task-store/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'When a `transient` pattern matches its log, the first log moves to' -- claude/skills/tomlctl/references/gate.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e '`{ids_regex}` (the ids as one escaped' -- claude/skills/tomlctl/references/plan-milestone.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'with `{ids}`, `{ids_regex}` or' -- claude/skills/tomlctl/references/tasks-store.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'A supplied `probe` key is refused, because only' -- claude/skills/flow-contract-task-store/SKILL.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "gate run-list: list.toml keys"
+path = "claude/skills/tomlctl/references/gate.md"
+use = "every key of a run's list file, the retry rule linked to the gates-config page"
+changed = "adds transient_defaults, the transient, retry and runners rows and the setup tier; a transient match alone no longer reads as rerunning a command"
+
+[[attempt.reuse]]
+need = "when a failed gate command is retried"
+found = "claude/skills/tomlctl/references/gates-config.md Transients and retries"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "the placeholders of a rerun template"
+found = "claude/skills/tomlctl/references/gate.md gate rerun"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "which store writes a plan worker may make"
+found = "claude/agents/plan-worker-deep.md What you never do"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "when a supplied probe key is accepted"
+found = "claude/skills/tomlctl/references/tasks-store.md Store shape"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 176
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the wide-check rule is on the planner's page and in the cold reader, and the look examples and UI judging have one home each"
+block = "present"
+files_touched = [
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/ui-layout.md",
+    "claude/skills/implement-engine/references/visual.md",
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/agents/plan-cold-reader.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'settings-short-window' -- claude/skills/plan-engine/references/write-and-prove.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'settings-narrow' -- claude/skills/implement-engine/references/visual.md claude/skills/ui-capture/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'the template taking `{ids}`, `{ids_regex}`' -- claude/skills/plan-engine/references/write-and-prove.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'A milestone is UI when its rows add a surface' -- claude/skills/plan-engine/references/ui-layout.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'the last task that clears it' -- claude/skills/plan-engine/references/write-and-prove.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'the last task that clears it' -- claude/agents/plan-cold-reader.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "The spec rules"
+path = "claude/skills/plan-engine/references/write-and-prove.md"
+use = "where an accept check that searches more than its own task's files goes"
+changed = "a wide search check goes on the last task that clears it, which needs the others"
+
+[[attempt.provides]]
+symbol = "What counts"
+path = "claude/agents/plan-cold-reader.md"
+use = "the kinds of finding a cold reader reports"
+changed = "it also reports an accept check placed before the last task that clears it"
+
+[[attempt.reuse]]
+need = "a look entry example with numbered states"
+found = "claude/skills/plan-engine/references/ui-layout.md, section 5, Look entries"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "which milestones are UI"
+found = "claude/skills/plan-engine/references/ui-directions.md, section 1"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "the placeholders of a rerun template"
+found = "claude/skills/tomlctl/references/gate.md, gate rerun"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 177
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "one rule orders a file's holders, and the kept transcript is read from the run directory"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/implement-engine/references/requests.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "A started holder in a later milestone parks the widened row even when a dependency path already runs between the two"
+why = "The finding does not say which of the two wins. Its uncommitted edits in the file would be swept into this milestone's commit whatever the order of the rows, and the request page already parks without looking for a path"
+means = "the fix wording of the holder finding"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'A holder in a later milestone would hold this milestone behind it' -- claude/skills/implement-engine/references/replan.md"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! git grep --untracked -qF -e 'transcript file sits in that session'\''s scratchpad' -- claude/skills/implement-engine/references/requests.md'''
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'which the pool runs one at a time' -- claude/skills/implement-engine/references/replan.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Widening a row from `needs_files`, A holder"
+path = "claude/skills/implement-engine/references/replan.md"
+use = "order a row that gains a file and the other rows holding that file"
+changed = "a pending holder in a later milestone gains the need and nobody is asked; a started one there parks the widened row"
+
+[[attempt.reuse]]
+need = "order the rows that hold one file"
+found = "claude/skills/implement-engine/references/replan.md, Widening a row from `needs_files`"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "where a run's transcript path is kept"
+found = "claude/skills/implement-engine/references/run-milestone.md, Launch and record"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "how many building tasks run at once"
+found = "claude/skills/implement-engine/references/run-milestone.md, Write the args file"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 178
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the commit step, the re-entry page and the step table all go by `gate_passed` or `plan next`, never by an acceptance alone"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/SKILL.md",
+]
+deviations = []
+
+[[attempt.tangential]]
+kind = "defect"
+area = "claude/skills/implement-engine/SKILL.md"
+summary = "The step table's Visual pass and Finished look rows still skip only when the gate has neither passed nor a gate acceptance for its last round, so an acceptance that leaves a held command owed does not hold those steps back"
+why = "The visual pass could be started from the table before the held run that gate-fix.md puts first; the commit itself is now held back"
+proposal = "Give both rows the test the Commit row now has"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'when the user accepted its last round (a `[[gate_accept]]` row of kind `accept`' -- claude/skills/implement-engine/references/finish.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'The gate has not passed and the plan store holds no gate acceptance for its last round' -- claude/skills/implement-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'An owing run at re-entry' -- claude/skills/implement-engine/references/finish-reentry.md"
+result = "pass"
+
+[[attempt.reuse]]
+need = "the test for when an accepted gate lets a milestone commit"
+found = "claude/skills/implement-engine/references/gate-fix.md, Past the last round"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 179
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "a gate probe may read over the network, and the drain judges every audited segment a default pattern or gate command matches"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/implement-engine/references/drain.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'by the rule step 3 gives for a premise script' -- claude/skills/implement-engine/references/run-milestone.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'is the `cli::dispatch::tests` subset' -- claude/skills/implement-engine/references/drain.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Gate probes"
+path = "claude/skills/implement-engine/references/run-milestone.md"
+use = "what a stored gate probe may do when it is read at the pick"
+changed = "a probe that only reads over the network is run, where it was refused before"
+
+[[attempt.provides]]
+symbol = "What the run's agents ran"
+path = "claude/skills/implement-engine/references/drain.md"
+use = "how each command the agents audit reports is judged allowed or a breach"
+changed = "every segment matching a default pattern is judged; index changes, kills by name and evaluated scripts/ imports are always breaches"
+
+[[attempt.reuse]]
+need = "the list of commands an agents audit reports"
+found = "claude/skills/tomlctl/references/agents.md, the --pattern row of the flag table"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "what a gate probe may do"
+found = "claude/skills/implement-engine/references/run-milestone.md, Gate probes"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 180
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "unanswered worker questions no longer fail a fix row, and one asked only to improve a helper is settled on its `done` row"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/implement-engine/references/questions.md",
+]
+deviations = []
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/implement-engine/references/drain.md"
+summary = "drain.md step 2 sends the reader to questions.md, At the drain, only for a parked row, not for a done row with a question asked only to improve a helper"
+why = "in a session that did not relay the question, the orchestrator may not open the page, and the question stays open"
+proposal = "in the done row of drain.md's status table, link to questions.md, At the drain, for a row whose worker posted a question"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'At the drain' -- claude/skills/implement-engine/references/apply-rows.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'only to improve a helper' -- claude/skills/implement-engine/references/questions.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "At the drain"
+path = "claude/skills/implement-engine/references/questions.md"
+use = "settle a question left on a parked or a done row"
+changed = "a done row's question is now released, or its late answer carried to the copy's backlog item or fix row"
+
+[[attempt.provides]]
+symbol = "Failure on an apply row"
+path = "claude/skills/implement-engine/references/apply-rows.md"
+use = "what a failed or parked apply row becomes"
+changed = "a row waiting on the user stays parked and never counts as an apply failure"
+
+[[attempt.reuse]]
+need = "what becomes of a row parked on a question its worker posted"
+found = "claude/skills/implement-engine/references/questions.md, At the drain"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "how a row parked on a needs-user item or a denied write is asked about"
+found = "claude/skills/implement-engine/references/finish-reentry.md, Parked rows at the next invocation"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 181
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "each relaunch rule and the fan-out check's list of what it leaves out now has one home"
+block = "present"
+files_touched = [
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/cold-read.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'against the `head-before.txt`' -- claude/skills/plan-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'from another session is asked about through' -- claude/skills/plan-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'Only the note paths the launch asks for are excluded' -- claude/skills/plan-engine/references/open-and-challenge.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e '`ui-directions` launch' -- claude/skills/plan-engine/references/open-and-challenge.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "What it leaves out"
+path = "claude/skills/plan-engine/references/open-and-challenge.md"
+use = "the full list of paths the fan-out check skips, and which commits HEAD may move through"
+changed = "names the excludes, the backlog store, other flows with an open run, and the HEAD rule"
+
+[[attempt.provides]]
+symbol = "The open-run rule"
+path = "claude/skills/plan-engine/SKILL.md"
+use = "how a /plan re-entry settles each open run"
+changed = "another session's elaboration is left alone unless the same milestone is being elaborated; relaunch conditions are linked, not restated"
+
+[[attempt.reuse]]
+need = "open elaboration runs of another session"
+found = "claude/skills/plan-engine/references/elaborate.md section 7"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "when a cold read may be relaunched"
+found = "claude/skills/plan-engine/references/cold-read.md Relaunch"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "what the fan-out check leaves out"
+found = "claude/skills/plan-engine/references/open-and-challenge.md section 3"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 182
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "three lines of the apply engine's page corrected"
+block = "present"
+files_touched = ["claude/skills/apply-engine/SKILL.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'A milestone once added cannot be removed' -- claude/skills/apply-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'continues while nothing is parked' -- claude/skills/apply-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e '--scope <scope> --template '\\''{id}: {summary}'\\''' -- claude/skills/apply-engine/SKILL.md"
+result = "pass"
+
+[[attempt.reuse]]
+need = "say what becomes of a dropped milestone"
+found = "claude/skills/tomlctl/references/plan-milestone.md plan milestone drop"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "say when the engine goes on to the next milestone"
+found = "claude/skills/implement-engine/references/finish.md Next"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 183
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "a textless dismiss, park or resolve pick is applied, the triage actions are listed once, and a flaky test is filed under its path"
+block = "present"
+files_touched = [
+    "claude/skills/backlog-capture/SKILL.md",
+    "claude/commands/backlog.md",
+    "claude/agents/verification.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'picked without `text` is declined' -- claude/commands/backlog.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e '(dismiss, reopen,' -- claude/skills/backlog-capture/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'TANGENTIAL: defect | <id> |' -- claude/agents/verification.md"
+result = "pass"
+
+[[attempt.reuse]]
+need = "what a pick without typed text records as its reason"
+found = "claude/skills/dialogue/SKILL.md rule on reasons"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 184
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the skill's Step 5 alone says how a message reaches git, in single quotes, and /commit points there"
+block = "present"
+files_touched = [
+    "claude/commands/commit.md",
+    "claude/skills/commit-conventions/SKILL.md",
+    "claude/skills/commit-conventions/references/examples.md",
+]
+
+[[attempt.deviations]]
+what = "The commitlint line under Step 4 now single-quotes the draft and points at Step 5; no finding names that line"
+why = "It double-quoted the message, the form Step 5 now forbids, so the page would have contradicted itself. Leaving it and only reporting it was the alternative"
+means = ""
+
+[[attempt.deviations]]
+what = "Step 5 no longer claims to be portable to cmd"
+why = "cmd does not treat single quotes as quoting, so the claim is false for the new form"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/implement-engine/references/finish.md"
+summary = """The engines' commit command templates still show a double-quoted `-m "<message>"`: finish.md:49 and 121, run-milestone.md:34, and plan-engine/references/elaborate.md:373"""
+why = "An agent that fills the template as printed lets bash run a name in backticks, which the commit-conventions skill's Step 5 now forbids"
+proposal = "Write the templates with single quotes, `-m '<subject>'`, and leave the quoting rule to Step 5"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'COMMIT_MSG' -- claude/commands/commit.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e '[custom] pattern' -- claude/skills/commit-conventions/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'backtick' -- claude/skills/commit-conventions/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e '--no-verify' -- claude/skills/commit-conventions/references/examples.md"
+result = "pass"
+
+[[attempt.sources]]
+url = "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_quoting_rules"
+query = ""
+claim = "In PowerShell a single-quoted string is passed verbatim, an apostrophe inside it is written doubled, and a curly quotation mark counts as a normal one"
+how_verified = "read on the official page, not run: PowerShell is not installed on this machine"
+fetched_at = 2026-12-28
+version = "7.6"
+
+[[attempt.provides]]
+symbol = "Step 5: Execute the commit"
+path = "claude/skills/commit-conventions/SKILL.md"
+use = "how a commit message is passed to git, and how to quote it in bash and PowerShell"
+changed = "each -m value goes in single quotes, never double; cmd is no longer covered"
+
+[[attempt.reuse]]
+need = "how a commit message is passed to git"
+found = "claude/skills/commit-conventions/SKILL.md Step 5"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 185
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the runbook classifies by the detection page, the example config is the one full schema, and an unknown dialect halts with one message"
+block = "present"
+files_touched = [
+    "claude/skills/commit-conventions/references/generation-runbook.md",
+    "claude/skills/commit-conventions/references/detection.md",
+    "claude/skills/commit-conventions/templates/commit-conventions.toml.example",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The runbook's list of tool config commands is replaced by a link to section 2 of the detection page, not kept with a link beside it"
+why = "Keeping it would leave a second, partial list of the same files. The only name it held that section 2 still lacks is .git-cliff.toml, which git-cliff's documentation does not list as a config file"
+means = "point the tool list above it at detection.md section 2 as well"
+
+[[attempt.deviations]]
+what = "The runbook's command adds --include-zero to rg"
+why = "Without it rg -c prints nothing and exits 1 when no subject matches, which reads as a failure"
+means = "git log -n 50 --format=%s | rg -cP '<regex from section 5>'"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'p{Emoji}' -- claude/skills/commit-conventions/references/generation-runbook.md"
+result = "pass"
+
+[[attempt.checks]]
+command = '''git grep --untracked -qE -e '^#? ?\[plain\]' -- claude/skills/commit-conventions/templates/commit-conventions.toml.example'''
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e 'unknown dialect' -- claude/skills/commit-conventions/references/detection.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git grep --untracked -qF -e '.czrc' -- claude/skills/commit-conventions/references/detection.md"
+result = "pass"
+
+[[attempt.sources]]
+url = "https://github.com/orhun/git-cliff/blob/main/website/docs/configuration/index.md"
+query = ""
+claim = "git-cliff looks for cliff.toml, .cliff.toml and .config/cliff.toml in the project directory; .git-cliff.toml is not among them"
+how_verified = "read through Context7, library /orhun/git-cliff"
+fetched_at = 2026-12-28
+version = ""
+
+[[attempt.provides]]
+symbol = "commit-conventions config schema"
+path = "claude/skills/commit-conventions/templates/commit-conventions.toml.example"
+use = "the full schema of .claude/commit-conventions.toml, one table per dialect"
+changed = "it has a [plain] table, the [gitmoji] subject lengths, and the [custom] subject and body lengths"
+
+[[attempt.provides]]
+symbol = "1. .claude/commit-conventions.toml"
+path = "claude/skills/commit-conventions/references/detection.md"
+use = "what a missing or unknown dialect does"
+changed = "an unknown dialect halts with a message naming the value"
+
+[[attempt.reuse]]
+need = "classify a repository's history by dialect"
+found = "claude/skills/commit-conventions/references/detection.md section 5"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "list the tool configs that pin a dialect"
+found = "claude/skills/commit-conventions/references/detection.md section 2"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "one full copy of the config schema"
+found = "claude/skills/commit-conventions/templates/commit-conventions.toml.example"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 186
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the guard asks four options, YAML stubs use `#`, the ADR page names one home, and the fish status line is deleted"
+block = "present"
+files_touched = [
+    "claude/commands/test-bootstrap.md",
+    "claude/skills/documentation-conventions/references/adr-admission.md",
+    "claude/config/statusline.fish",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'with five options' -- claude/commands/test-bootstrap.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'offers upgrade / add-coverage-gates / remove / abort' -- claude/commands/test-bootstrap.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'and states it in `docs/adr/README.md` with' -- claude/skills/documentation-conventions/references/adr-admission.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "test ! -e claude/config/statusline.fish"
+result = "pass"
+
+[[attempt]]
+task = 187
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "the guard and the audit read a continued heredoc line and an escaped `$'…'` quote as the shell does, and the redirection pattern is gone"
+block = "present"
+files_touched = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "`Nesting::quoted` became `line_goes_on`, which is also true after an escaped line break"
+why = "its one caller asks whether the next line belongs to this one, and a test for a trailing backslash in audit.rs would misread an escaped backslash or one in a comment"
+means = "hold it in the same way while the line is continued"
+
+[[attempt.deviations]]
+what = "`Nesting` pairs the two `$` of `$$`"
+why = '''it took the quote in `$$'a\'` for an escaping one; now that `lex` asks `Nesting` which quotes those are, that would have hidden a copy the guard sees today'''
+means = "call Nesting: it already knows the `$'…'` quote"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/agents/audit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/gate/runner/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'static REDIRECTION' -- tomlctl/src/agents/audit.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_heredoc_line_continued_into_a_shell_keeps_its_body)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_copy_after_an_escaped_quote_is_seen)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_quoted_target_with_a_space_names_no_shell)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "gate::runner::lex"
+path = "tomlctl/src/gate/runner/mod.rs"
+use = "read a shell command into words and operators"
+changed = '''a `$'…'` word goes on past an escaped quote; in its text `\'`, `\"` and `\\` lose their backslash, other escapes and the leading `$` stay, and it still counts as expanding'''
+
+[[attempt.provides]]
+symbol = "gate::runner::Nesting::line_goes_on"
+path = "tomlctl/src/gate/runner/mod.rs"
+use = "whether the line read last goes on with the next: an escaped break, or a break inside a quote"
+changed = "was `quoted`, which left out the escaped break"
+
+[[attempt.provides]]
+symbol = "gate::runner::Nesting::read"
+path = "tomlctl/src/gate/runner/mod.rs"
+use = "find comments, `$'…'` quotes, heredocs and quoted substitutions in shell text"
+changed = 'the second `$` of `$$` opens no quote and no substitution, so `"$$(a)"` lists none'
+
+[[attempt.provides]]
+symbol = "agents::audit::without_heredoc_bodies"
+path = "tomlctl/src/agents/audit.rs"
+use = "a command less the heredoc bodies that are file content"
+changed = "a body starts below the whole joined line, so a shell named after a trailing backslash keeps it, and a delimiter split over a continued line is read"
+
+[[attempt.reuse]]
+need = "which words of a line are redirection targets"
+found = "tomlctl/src/agents/audit.rs simple_commands, over runner::lex"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "which apostrophes open a `$'…'` quote"
+found = "tomlctl/src/gate/runner/mod.rs Nesting"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "whether a line goes on after a backslash"
+found = "tomlctl/src/gate/runner/mod.rs Nesting::quoted"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 188
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+status = "done"
+summary = "adding or touching a flow leaves one registry row for it"
+block = "present"
+files_touched = [
+    "tomlctl/src/flow/active.rs",
+    "tomlctl/tests/flow_active.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/flow/active.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/flow_active.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(add_leaves_one_row_of_a_flow_held_twice)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(touch_leaves_one_row_of_a_flow_held_twice)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "upsert_entry"
+path = "tomlctl/src/flow/active.rs"
+use = "write a flow's whole registry row"
+changed = "other rows of the same flow are dropped, and the new one stands where the first did"
+
+[[attempt.reuse]]
+need = "drop a flow's other rows"
+found = "tomlctl/src/flow/active.rs drop_slug_rows"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 189
+run_id = "wf_9d761473-b38"
+milestone = "D"
+status = "done"
+summary = "`permanently-green` now takes its severity from the Vacuous entry rule of falsifiability"
+block = "present"
+files_touched = ["claude/skills/review-lenses/checks/two-control-probe.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Fence or finding mapping"
+path = "claude/skills/review-lenses/checks/two-control-probe.md"
+use = "severity of each probe verdict"
+changed = "permanently-green is critical or major by the Vacuous entry rule, no longer always critical"
+
+[[attempt.reuse]]
+need = "severity of an accept check that cannot see its task's change"
+found = "claude/skills/review-lenses/checks/falsifiability.md Vacuous entry"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 190
+run_id = "wf_9d761473-b38"
+milestone = "D"
+status = "done"
+summary = "clean checks are counted in the coverage note and the two worked rows rate the unrunnable accept check critical"
+block = "present"
+files_touched = [
+    "claude/skills/review-method/references/plan-records.md",
+    "claude/skills/review-method/references/finding-kinds.md",
+    "claude/skills/review-lenses/checks/two-control-probe.md",
+    "claude/skills/review-lenses/methods/dry-run.md",
+    "claude/skills/review-lenses/lenses/plan-executor.md",
+    "claude/skills/review-lenses/lenses/plan-grounding.md",
+    "claude/skills/review-lenses/lenses/test-pruning.md",
+    "claude/skills/review-lenses/lenses/doc-drift.md",
+    "claude/skills/review-lenses/lenses/plan-dependencies.md",
+    "claude/skills/review-lenses/lenses/test-gaps.md",
+    "claude/skills/review-lenses/lenses/ripple.md",
+    "claude/skills/review-lenses/lenses/seams.md",
+    "claude/skills/review-lenses/lenses/diagnostics-dx.md",
+    "claude/skills/review-lenses/lenses/plan-risk.md",
+    "claude/skills/review-lenses/lenses/plan-premortem.md",
+    "claude/skills/review-lenses/lenses/feasibility.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! git grep --untracked -qF -e 'coverage-note line' -- claude/skills/review-lenses"
+result = "pass"
+
+[[attempt.checks]]
+command = """! grep -nE '(The acceptance|Task 4.s acceptance) runs a test binary no task creates", "severity": "major"' claude/skills/review-method/references/plan-records.md claude/skills/review-method/references/finding-kinds.md"""
+result = "pass"
+
+[[attempt.reuse]]
+need = "wording for how a clean check is recorded"
+found = "claude/skills/review-method/SKILL.md coverage note"
+did = "followed"
+why = ""
+
+[[attempt]]
+task = 191
+run_id = "wf_9d761473-b38"
+milestone = "D"
+status = "done"
+summary = "the Agent-wave page gives a verifier the Workflow's instruction and describes the wave index's escalations as they are built"
+block = "present"
+files_touched = ["claude/skills/review-engine/references/agent-waves.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nF 'refute that claim too by trying to write the fix' claude/skills/review-engine/references/agent-waves.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -qF '[cut]' claude/skills/review-engine/references/agent-waves.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Verifier prompt"
+path = "claude/skills/review-engine/references/agent-waves.md"
+use = "the prompt a fallback wave gives a verifier, for a single finding, a batch or a panel seat"
+changed = "the instruction matches the Workflow's and no longer spells out the blocked-finding steps; the batch line also names defect and reverify batches"
+
+[[attempt.reuse]]
+need = "the verifier instruction"
+found = "claude/workflows/review-pipeline.js verifierAsk"
+did = "followed"
+why = ""
+
+[[attempt.reuse]]
+need = "how a cell's escalations are indexed"
+found = "claude/workflows/review-pipeline.js collectEscalation"
+did = "followed"
+why = ""
+
+[[attempt]]
+task = 192
+run_id = "wf_9d761473-b38"
+milestone = "D"
+status = "done"
+summary = "the commit templates, the two gate clauses and the minted-row order each follow one rule"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/finish.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/replan.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """! git grep --untracked -qF -e 'commit -m "<message>"' -- claude"""
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nF 'nor a gate acceptance for its last round' claude/skills/implement-engine/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nF 'give each unfinished later-milestone holder the new row' claude/skills/implement-engine/references/replan.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "New tasks"
+path = "claude/skills/implement-engine/references/replan.md"
+use = "order a minted row against a later milestone's unfinished holder, by the widening list"
+changed = "a started later-milestone holder now parks the minted row"
+
+[[attempt.reuse]]
+need = "how to quote a commit message"
+found = "claude/skills/commit-conventions/SKILL.md Step 5"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "order a row against another holder of its file"
+found = "claude/skills/implement-engine/references/replan.md Widening a row from needs_files"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 193
+run_id = "wf_9d761473-b38"
+milestone = "D"
+status = "done"
+summary = "no accept check licenses an index change, a kill by name or a `scripts/` import any more, `line_goes_on` alone joins the lines of a heredoc's command, and the pages say so"
+block = "present"
+files_touched = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/agents.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/implement-engine/references/drain.md",
+]
+
+[[attempt.deviations]]
+what = "each entry of `DEFAULT_PATTERNS` now carries whether an accept check may license it, and the report reads the compiled lists from audit.rs"
+why = "a mark on the entry keeps one list; picking entries by position would break when the list is reordered, and by text would write them out twice"
+means = "none suggested"
+
+[[attempt.deviations]]
+what = "`shell_script` reads PowerShell's `-Command`, cut short or in any case, with every word after it as the script"
+why = "`Stop-Process -Name` reaches a Bash call through `powershell -Command`, which the reader took for no script, so an accept check would still have licensed it"
+means = "none suggested"
+
+[[attempt.tangential]]
+kind = "defect"
+area = "tomlctl/src/agents/audit.rs"
+summary = "`is_lead` does not know the shell keywords or `xargs`, so `tree_copy` and `bash_searches` miss a copy or search after `then`, `do` or `{`, as in `{ cp -r . /tmp/x; }`"
+why = "the guard lets such a tree copy through and the audit does not report it"
+proposal = "let `is_lead` take the words of `RUNS_NEXT`, which `runs_unlicensed` already skips, and drop that list"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/agents/audit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/gate/runner/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/gate/record.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_report.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nF "ends_with('\\\\')" tomlctl/src/agents/audit.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nE '^- For .base.*either as the run holds it' claude/skills/tomlctl/references/plan-run.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -qE '^[|] .done. [|].*questions[.]md' claude/skills/implement-engine/references/drain.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nF 'by default whole builds and test suites, process kills by name and git index changes' tomlctl/README.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_check_licenses_no_index_change_or_kill_by_name)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_line_that_does_not_go_on_keeps_no_heredoc_below_it)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "agents::audit::runs_unlicensed"
+path = "tomlctl/src/agents/audit.rs"
+use = "whether a command runs an index change, a kill by name or a `scripts/` import, which no accept check licenses"
+changed = ""
+
+[[attempt.provides]]
+symbol = "agents::audit::DEFAULT_REGEXES"
+path = "tomlctl/src/agents/audit.rs"
+use = "the audit's default patterns, compiled"
+changed = "now visible to the crate; `DEFAULT_PATTERNS` is private and each entry has its licence"
+
+[[attempt.provides]]
+symbol = "agents::audit::commands_run"
+path = "tomlctl/src/agents/audit.rs"
+use = "every simple command a Bash command runs, scripts included"
+changed = "each command knows which one is piped into it, and a PowerShell `-Command` script is read, so the guard and the audit also see a tree copy or a barred read inside one"
+
+[[attempt.provides]]
+symbol = "agents::audit::without_heredoc_bodies"
+path = "tomlctl/src/agents/audit.rs"
+use = "a command less the heredoc bodies that are file content"
+changed = "a shell on a line ending in an escaped backslash, or in a comment ending in one, no longer keeps a body below it; one named inside a quote that runs over several lines keeps the body of a heredoc opened on the line that closes the quote"
+
+[[attempt.provides]]
+symbol = "plan run report --include audit"
+path = "tomlctl/src/plan/run_report.rs"
+use = "judge each audited command allowed or a breach"
+changed = "an index change, a kill by name or a `scripts/` import is a breach even when an accept check or worker check holds it"
+
+[[attempt.reuse]]
+need = "whether a line goes on with the next"
+found = "tomlctl/src/gate/runner/mod.rs Nesting::line_goes_on"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "the commands a segment runs, scripts and substitutions included"
+found = "tomlctl/src/agents/audit.rs commands_run"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "the default patterns, compiled"
+found = "tomlctl/src/agents/audit.rs DEFAULT_REGEXES"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "the list of the audit's defaults, for the README"
+found = "claude/skills/tomlctl/references/agents.md the --pattern row"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 194
+run_id = "wf_9d761473-b38"
+milestone = "D"
+status = "done"
+summary = "one function replaces a flow's registry rows, and the evidence help names no widths"
+block = "present"
+files_touched = [
+    "tomlctl/src/flow/active.rs",
+    "tomlctl/src/cli/types/backlog.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/ids.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/backlog.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/flow/active.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """test "$(grep -c 'drop_slug_rows(arr' tomlctl/src/flow/active.rs)" -le 1"""
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nF '10 to 12 hex' tomlctl/src/cli/types/backlog.rs"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "flow::active::replace_slug_rows"
+path = "tomlctl/src/flow/active.rs"
+use = "put one row in place of all of a flow's registry rows, where the first stood, or append it"
+changed = ""
+
+[[attempt.reuse]]
+need = "drop a flow's rows and put one back"
+found = "tomlctl/src/flow/active.rs drop_slug_rows"
+did = "extended"
 why = ""
 
 [[gate_round]]
@@ -24488,6 +26656,834 @@ failed_ids = []
 log = ""
 tier = "suite"
 
+[[gate_round]]
+milestone = "D"
+round = 0
+seq = 1
+at = 2026-12-28T14:58:53Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'and every `docs/flows/<flow slug>/design/*.md`' -- claude/agents/plan-executor.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'a missing path in `files`, a wrong flag in an accept check' -- claude/skills/review-lenses/methods/dry-run.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'a missing path in its files, a wrong flag in an accept check' -- claude/agents/plan-executor.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'The coverage note lists' -- claude/skills/review-lenses/checks/falsifiability.md claude/skills/review-lenses/checks/acceptance-contradiction.md claude/skills/review-lenses/checks/two-control-probe.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'an accept check that cannot fail, a decision' -- claude/skills/review-lenses/lenses/plan-executor.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "git grep --untracked -qF -e '--dry-run' -- claude/agents/plan-executor.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "git grep --untracked -qF -e 'only after the dry run' -- claude/skills/review-lenses/methods/dry-run.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'carries every site under `instances`' -- claude/skills/review-lenses/lenses/algorithm.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "git grep --untracked -qF -e 'fix_files' -- claude/skills/review-lenses/methods/sweep.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'The coverage note names each direction you challenged' -- claude/skills/review-lenses/methods/steelman.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'one coverage-note line per probe' -- claude/skills/review-lenses/lenses/plan-grounding.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'each sweep that found or failed something by name' -- claude/skills/review-lenses/methods/sweep.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'ships as a new `experimental` id opted into beside the old one' -- claude/skills/review-engine/references/measurement.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'An id the mop-up also fails to verify stays' -- claude/skills/review-engine/references/agent-waves.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'schema changes not followed by a milestone commit' -- claude/skills/review-lenses/vocabulary.toml"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'ONE_LINE' -- claude/workflows/*.js"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'const short = ' -- claude/workflows/*.js"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'namesNote' -- claude/workflows/*.js"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """! git grep --untracked -qF -e 'name = "workflow-one-line"' -- scripts/shared-blocks.toml"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "git grep --untracked -qF -e 'a note path with spaces around it' -- claude/workflows/tests/harness.test.mjs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "git grep --untracked -qF -e 'an escalation that is cut ends in a mark' -- claude/workflows/tests/harness.test.mjs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "git grep --untracked -qF -e 'a path of spaces alone is refused' -- claude/workflows/tests/harness.test.mjs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(workflow_scripts_logic_passes_under_node)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.144s] 1 test run: 1 passed, 4322 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/evidence.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'names a row field and is refused' -- claude/skills/tomlctl/references/plan.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'when every template path is covered by a select path' -- claude/skills/tomlctl/references/backlog-recipes.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'is accepted on every write subcommand' -- claude/skills/tomlctl/references/write.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'Widths widen 8 → 10 → 12 hex' -- claude/skills/tomlctl/references/backlog.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'recursive grep' -- tomlctl/README.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'taking the last triage' -- claude/skills/tomlctl/references/capabilities.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "git grep --untracked -qF -e '`question`, `user`, `mechanical`' -- tomlctl/README.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'Do not ignore `.claude/` wholesale' -- claude/skills/tomlctl/references/agents.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'The default patterns cover builds and whole-suite test runs' -- claude/skills/tomlctl/references/agents.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'Any verb neither listed nor in the write bundle rejects the flag' -- claude/skills/tomlctl/references/flow.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'plan view --digest' -- claude/skills/tomlctl/references/plan-run.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "git grep --untracked -qF -e 'base_summary' -- claude/skills/tomlctl/references/plan-run.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'when a timeout is the only non-pass' -- claude/skills/tomlctl/references/plan-store.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'when every path its failure names is new in the milestone' -- claude/skills/implement-engine/references/gate.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''! git grep --untracked -qF -e '| `why` | The user'\''s own words; refused when blank.' -- claude/skills/tomlctl/references/plan-run.md'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'A holder in a later milestone would hold this milestone behind it' -- claude/skills/implement-engine/references/replan.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''! git grep --untracked -qF -e 'transcript file sits in that session'\''s scratchpad' -- claude/skills/implement-engine/references/requests.md'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'which the pool runs one at a time' -- claude/skills/implement-engine/references/replan.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'when the user accepted its last round (a `[[gate_accept]]` row of kind `accept`' -- claude/skills/implement-engine/references/finish.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'The gate has not passed and the plan store holds no gate acceptance for its last round' -- claude/skills/implement-engine/SKILL.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "git grep --untracked -qF -e 'An owing run at re-entry' -- claude/skills/implement-engine/references/finish-reentry.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'by the rule step 3 gives for a premise script' -- claude/skills/implement-engine/references/run-milestone.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'is the `cli::dispatch::tests` subset' -- claude/skills/implement-engine/references/drain.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'against the `head-before.txt`' -- claude/skills/plan-engine/SKILL.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'from another session is asked about through' -- claude/skills/plan-engine/SKILL.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'Only the note paths the launch asks for are excluded' -- claude/skills/plan-engine/references/open-and-challenge.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "git grep --untracked -qF -e '`ui-directions` launch' -- claude/skills/plan-engine/references/open-and-challenge.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/agents/audit.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/gate/runner/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! git grep --untracked -qF -e 'static REDIRECTION' -- tomlctl/src/agents/audit.rs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_heredoc_line_continued_into_a_shell_keeps_its_body)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.010s] 1 test run: 1 passed, 4322 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_copy_after_an_escaped_quote_is_seen)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.007s] 1 test run: 1 passed, 4322 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_quoted_target_with_a_space_names_no_shell)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.007s] 1 test run: 1 passed, 4322 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/flow/active.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/flow_active.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(add_leaves_one_row_of_a_flow_held_twice)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.014s] 1 test run: 1 passed, 4322 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(touch_leaves_one_row_of_a_flow_held_twice)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.015s] 1 test run: 1 passed, 4322 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo doc --manifest-path tomlctl/Cargo.toml --lib --no-deps --document-private-items"
+outcome = "pass"
+exit = 0
+duration_s = 3
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 11
+summary = "Summary [  11.276s] 4323 tests run: 4323 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 25
+summary = "Summary [   0.862s] 808 tests run: 808 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 17
+summary = "Summary [   0.071s] 72 tests run: 72 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "tomlctl review reproduce-status --flow reuse-before-copy --milestone D --slug reuse-before-copy --expect gone"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "test ! -e claude/config/statusline.fish"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(workflow_scripts_logic_passes_under_node)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(~workflow_scripts_logic_passes_under_node)"
+failed_ids = []
+log = ""
+source = "accept:169:7"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(workflow_scripts_logic_passes_under_node)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(~workflow_scripts_logic_passes_under_node)"
+failed_ids = []
+log = ""
+source = "accept:170:5"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_heredoc_line_continued_into_a_shell_keeps_its_body)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(~a_heredoc_line_continued_into_a_shell_keeps_its_body)"
+failed_ids = []
+log = ""
+source = "accept:187:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_copy_after_an_escaped_quote_is_seen)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(~a_copy_after_an_escaped_quote_is_seen)"
+failed_ids = []
+log = ""
+source = "accept:187:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_quoted_target_with_a_space_names_no_shell)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(~a_quoted_target_with_a_space_names_no_shell)"
+failed_ids = []
+log = ""
+source = "accept:187:2"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(add_leaves_one_row_of_a_flow_held_twice)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(~add_leaves_one_row_of_a_flow_held_twice)"
+failed_ids = []
+log = ""
+source = "accept:188:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(touch_leaves_one_row_of_a_flow_held_twice)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(~touch_leaves_one_row_of_a_flow_held_twice)"
+failed_ids = []
+log = ""
+source = "accept:188:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_check_licenses_no_index_change_or_kill_by_name)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(~a_check_licenses_no_index_change_or_kill_by_name)"
+failed_ids = []
+log = ""
+source = "accept:193:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_line_that_does_not_go_on_keeps_no_heredoc_below_it)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(~a_line_that_does_not_go_on_keeps_no_heredoc_below_it)"
+failed_ids = []
+log = ""
+source = "accept:193:1"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 331
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[report]]
 at = 2026-12-28T00:35:55Z
 milestone = "B"
@@ -24995,6 +27991,24 @@ why = "settle_kind turns an unknown --kind into a tag without trimming it, so `b
 ruling = "granted"
 by = "orchestrator"
 reason = "settle_kind stores an unknown kind as a tag with its outer spaces, which the outcome rules out for `add`; no running row holds the file, and no constraint or Non-goal rules it out"
+
+[[request]]
+id = "Q17"
+run_id = "wf_2bb62a85-004"
+milestone = "D"
+task = 187
+at = 2026-12-28T14:31:46Z
+status = "ruled"
+ruled_at = 2026-12-28T14:32:08Z
+applied = true
+
+[[request.changes]]
+field = "constraints"
+what = '''The existing tests pass unchanged, except the one case of a_command_is_read_into_words_with_their_spans_and_redirections that reads `a $'b\'c # d'`: it expects the word to end at the escaped quote (`$b\c@2-8 #@9-10 d@11-13`), which is the fault this task fixes. It is to expect one word, `$b'c # d@2-14`.'''
+evidence = "tomlctl/src/agents/audit.rs:2273"
+ruling = "granted"
+by = "orchestrator"
+reason = '''bash reads `$'b\'c # d'` as one word, so this one case pins the misreading the outcome removes; the constraint's intent (deny nothing that copies nothing) is untouched, and every other existing test still passes unchanged. The span asked for is off by one: the command is 13 bytes long and the word ends with it, so the case expects `a@0-1 $b'c # d@2-13`, not 2-14. Take the end offset from the command, never from what the code prints'''
 
 [[duplicates]]
 milestone = "apply-1"
@@ -28493,3 +31507,330 @@ outcome = "dropped"
 tasks = []
 item = ""
 why = "test set-up that agrees, with a small gain for edits in over a dozen files"
+
+[[duplicates]]
+milestone = "D"
+source = "check"
+folder = ""
+note = "docs/flows/reuse-before-copy/notes/run/duplicates-D.md"
+at = 2026-12-28T14:44:21Z
+
+[[duplicates.found]]
+what = "The instruction a review verifier is given"
+copies = [
+    "claude/skills/review-engine/references/agent-waves.md:76",
+    "claude/workflows/review-pipeline.js:76",
+    "claude/workflows/plan-review.js:81",
+]
+home = "claude/workflows/review-pipeline.js"
+class = "differs"
+shipped = true
+older = true
+outcome = "fixed"
+tasks = [191]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "How an escalation is counted, trimmed and cut in a review wave's index"
+copies = [
+    "claude/skills/review-engine/references/agent-waves.md:142",
+    "claude/skills/review-engine/references/agent-waves.md:146",
+    "claude/workflows/review-pipeline.js:55",
+]
+home = "claude/workflows/review-pipeline.js"
+class = "differs"
+shipped = true
+older = true
+outcome = "fixed"
+tasks = [191]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "The severity of an accept check that cannot pass"
+copies = [
+    "claude/skills/review-lenses/lenses/plan-executor.md:74",
+    "claude/skills/review-lenses/checks/two-control-probe.md:59",
+    "claude/skills/review-method/references/plan-records.md:131",
+    "claude/skills/review-method/references/finding-kinds.md:44",
+]
+home = "claude/skills/review-lenses/lenses/plan-executor.md"
+class = "differs"
+shipped = false
+older = true
+outcome = "fixed"
+tasks = [190]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "How a commit message is quoted for the shell"
+copies = [
+    "claude/skills/commit-conventions/SKILL.md:146",
+    "claude/skills/implement-engine/references/finish.md:49",
+    "claude/skills/implement-engine/references/finish.md:121",
+    "claude/skills/implement-engine/references/run-milestone.md:34",
+    "claude/skills/plan-engine/references/elaborate.md:373",
+]
+home = "claude/skills/commit-conventions/SKILL.md"
+class = "differs"
+shipped = false
+older = true
+outcome = "fixed"
+tasks = [192]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "When a milestone's gate counts as settled, so that the next step may run"
+copies = [
+    "claude/skills/implement-engine/SKILL.md:65",
+    "claude/skills/implement-engine/SKILL.md:66",
+    "claude/skills/implement-engine/SKILL.md:70",
+    "claude/skills/implement-engine/references/gate-fix.md:154",
+]
+home = "claude/skills/implement-engine/references/gate-fix.md"
+class = "differs"
+shipped = false
+older = true
+outcome = "fixed"
+tasks = [192]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "How a gate acceptance may name a command"
+copies = [
+    "claude/skills/tomlctl/references/plan-run.md:211",
+    "claude/skills/tomlctl/references/plan-run.md:212",
+    "tomlctl/src/plan/gate/record.rs:1319",
+]
+home = "tomlctl/src/plan/gate/record.rs"
+class = "differs"
+shipped = true
+older = true
+outcome = "fixed"
+tasks = [193]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "Which rows the drain settles a worker's question for"
+copies = [
+    "claude/skills/implement-engine/references/drain.md:47",
+    "claude/skills/implement-engine/references/drain.md:49",
+    "claude/skills/implement-engine/references/questions.md:132",
+]
+home = "claude/skills/implement-engine/references/questions.md"
+class = "differs"
+shipped = false
+older = true
+outcome = "fixed"
+tasks = [193]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "Which audited commands are a breach even when an accept check names them"
+copies = [
+    "claude/skills/implement-engine/references/drain.md:145",
+    "claude/skills/tomlctl/references/plan-run.md:250",
+    "tomlctl/src/plan/run_report.rs:457",
+]
+home = "tomlctl/src/plan/run_report.rs"
+class = "differs"
+shipped = true
+older = true
+outcome = "fixed"
+tasks = [193]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "Whether a shell line goes on with the next"
+copies = [
+    "tomlctl/src/agents/audit.rs:1405",
+    "tomlctl/src/gate/runner/mod.rs:1393",
+]
+home = "tomlctl/src/gate/runner/mod.rs"
+class = "differs"
+shipped = true
+older = true
+outcome = "fixed"
+tasks = [193]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "The widths a backlog id widens through on collision"
+copies = [
+    "tomlctl/src/cli/types/backlog.rs:714",
+    "claude/skills/tomlctl/references/backlog.md:491",
+    "tomlctl/src/backlog/ids.rs:29",
+]
+home = "tomlctl/src/backlog/ids.rs"
+class = "differs"
+shipped = true
+older = true
+outcome = "fixed"
+tasks = [194]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "How a row that gains a file is ordered against a later milestone's row holding it"
+copies = [
+    "claude/skills/implement-engine/references/replan.md:75",
+    "claude/skills/implement-engine/references/replan.md:138",
+]
+home = "claude/skills/implement-engine/references/replan.md"
+class = "differs"
+shipped = false
+older = true
+outcome = "fixed"
+tasks = [192]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "What the coverage note says of a check that came out clean"
+copies = [
+    "claude/skills/review-method/SKILL.md:189",
+    "claude/skills/review-lenses/checks/two-control-probe.md:62",
+    "claude/skills/review-lenses/methods/dry-run.md:18",
+    "claude/skills/review-lenses/lenses/plan-executor.md:39",
+    "claude/skills/review-lenses/lenses/plan-executor.md:47",
+    "claude/skills/review-lenses/lenses/plan-grounding.md:51",
+]
+home = "claude/skills/review-method/SKILL.md"
+class = "differs"
+shipped = false
+older = true
+outcome = "fixed"
+tasks = [190]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "What agents audit reports by default"
+copies = [
+    "tomlctl/README.md:69",
+    "tomlctl/README.md:490",
+    "claude/skills/tomlctl/references/agents.md:115",
+    "tomlctl/src/agents/audit.rs:26",
+]
+home = "claude/skills/tomlctl/references/agents.md"
+class = "differs"
+shipped = true
+older = true
+outcome = "fixed"
+tasks = [193]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "The header, payload keys, record command and return schema of a reproduce prompt"
+copies = [
+    "claude/workflows/review-pipeline.js:159",
+    "claude/workflows/review-pipeline.js:194",
+]
+home = "claude/workflows/review-pipeline.js"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the user decided on 2026-12-28 to leave the unpicked findings of review run U4 open (D33), and F173 names this copy"
+
+[[duplicates.found]]
+what = "The rule that a backlog id is one path component, with its refusal"
+copies = [
+    "tomlctl/src/backlog/evidence.rs:73",
+    "tomlctl/src/plan/open.rs:174",
+]
+home = "tomlctl/src/backlog/evidence.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the user decided on 2026-12-28 to leave the unpicked findings of review run U4 open (D33), and F309 names this copy"
+
+[[duplicates.found]]
+what = "Folding `.` and `..` out of a path without reading the disk"
+copies = [
+    "tomlctl/src/store_guard.rs:118",
+    "tomlctl/src/agents/audit.rs:1123",
+]
+home = "tomlctl/src/store_guard.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the user decided on 2026-12-28 to leave the unpicked findings of review run U4 open (D33), and F371 names this copy"
+
+[[duplicates.found]]
+what = "Quoting one word for the shell, with the characters that need no quotes"
+copies = [
+    "tomlctl/src/gate/runner/mod.rs:1826",
+    "tomlctl/src/plan/task_check.rs:712",
+]
+home = "tomlctl/src/gate/runner/mod.rs"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the user decided on 2026-12-28 to leave the unpicked findings of review run U4 open (D33), and F430 names this copy"
+
+[[duplicates.found]]
+what = "Replacing all of a flow's registry rows with one, at the first row's place"
+copies = [
+    "tomlctl/src/flow/active.rs:408",
+    "tomlctl/src/flow/active.rs:617",
+]
+home = "tomlctl/src/flow/active.rs"
+class = "rule-twice"
+shipped = true
+older = false
+outcome = "fixed"
+tasks = [194]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "Cutting a text to a limit so that it ends in a mark"
+copies = [
+    "claude/workflows/implement-visual.js:111",
+    "claude/workflows/implement-visual.js:122",
+]
+home = "claude/workflows/implement-visual.js"
+class = "rule-twice"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the two cuts end in different marks on purpose, and one shared function would put a cut that takes its mark into all eight carriers of the escalation block for a caller in one of them"
+
+[[duplicates.found]]
+what = "Turning a thrown agent into a return, by hand beside the caught helper"
+copies = [
+    "claude/workflows/review-pipeline.js:211",
+    "claude/workflows/review-pipeline.js:241",
+    "claude/workflows/review-pipeline.js:356",
+]
+home = "claude/workflows/review-pipeline.js"
+class = "passed-over"
+shipped = true
+older = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the user decided on 2026-12-28 to leave the unpicked findings of review run U4 open (D33), and F171 names this copy"
