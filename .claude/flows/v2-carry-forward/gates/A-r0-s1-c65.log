@@ -1,0 +1,32 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+────────────
+ Nextest run ID 55c2c3c3-e07b-402b-961a-479972b30542 with nextest profile: default
+    Starting 4369 tests across 3 binaries
+        FAIL [   0.034s] (3036/4369) tomlctl::it plan_duplicates::figures_with_no_source_are_said_to_be_missing
+  stdout ───
+
+    running 1 test
+    test plan_duplicates::figures_with_no_source_are_said_to_be_missing ... FAILED
+
+    failures:
+
+    failures:
+        plan_duplicates::figures_with_no_source_are_said_to_be_missing
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2378 filtered out; finished in 0.03s
+
+  stderr ───
+
+    thread 'plan_duplicates::figures_with_no_source_are_said_to_be_missing' (1147283) panicked at tomlctl/tests/plan_duplicates.rs:843:5:
+    Milestone B: 0 found, 0 its own in shipped code, 0 fixed, 0 deferred, 0 dropped
+    Check 5 min, no fixes, share of the time to the first gate not known
+    Later reviews: not reviewed yet
+
+    Heavy duplication: none
+
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [  11.564s] 4369 tests run: 4368 passed, 1 failed, 0 skipped
+        FAIL [   0.034s] (3036/4369) tomlctl::it plan_duplicates::figures_with_no_source_are_said_to_be_missing
+error: test run failed

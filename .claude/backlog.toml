@@ -24309,17 +24309,20 @@ value = "A rule changed in one script reaches the others."
 [[backlog]]
 id = "B-4a84b235"
 kind = "debt"
-summary = "8 facts the tomlctl reference pages, the README and the help still state two ways"
+summary = "7 facts the tomlctl reference pages, the README and the help still state two ways"
 area = "claude/skills/tomlctl/references"
 tags = ["duplication"]
 status = "open"
 created = 2026-12-28T15:01:57Z
 last_seen = 2026-12-28T15:01:57Z
 seen_count = 1
-fingerprints = ["4a84b235ca43b4ce"]
+fingerprints = [
+    "4a84b235ca43b4ce",
+    "946c5db6641ad43e",
+]
 origin = "implement"
 flow = "reuse-before-copy"
-problem = "The help of `--strict-integrity` and the README say a failed sidecar only warns by default, which holds for `json set` and `json unset` alone; the closing-run rule in plan-run.md counts a dropped milestone as one that follows, where the code does not; the README says `review apply` refuses every advisory row, where `--user-accepted` takes one carrying `new`; eight passages give the plan store's `schema_version` as one number, where it is the highest any held shape asks for; write.md leaves `--verify-integrity` out of the write bundle and `plan.toml` out of the seeded files; plan.md's lists of the `plan run` and `plan emit` leaves are behind the pages they point to; and drain.md allows a worker more commands than the audit report does, without saying that an override row settles them."
+problem = "The help of `--strict-integrity` and the README say a failed sidecar only warns by default, which holds for `json set` and `json unset` alone; the closing-run rule in plan-run.md counts a dropped milestone as one that follows, where the code does not; the README says `review apply` refuses every advisory row, where `--user-accepted` takes one carrying `new`; write.md leaves `--verify-integrity` out of the write bundle and `plan.toml` out of the seeded files; plan.md's lists of the `plan run` and `plan emit` leaves are behind the pages they point to; and drain.md allows a worker more commands than the audit report does, without saying that an override row settles them. An eighth, the plan store's `schema_version` given as one number, was corrected by milestone A of the flow v2-carry-forward."
 base_sha = "9c8fe52149dccd5b75f0ae78016eb30717987b62"
 evidence = [
     "docs/flows/reuse-before-copy/notes/run/survey-claude-skills-tomlctl-references.md",
@@ -24616,3 +24619,29 @@ evidence = [
 need = "ready"
 proposal = "In `recognise_at`, when the entry names the runner the adapter recognises from the same command, keep the selection and the scope the adapter read, and take the tier, lock and report from the entry."
 value = "Declaring a `files` form for a suite then costs no repeated test runs at the gate."
+
+[[backlog]]
+id = "B-ab2b3ab3"
+kind = "debt"
+summary = "Three descriptions lag behind what milestone A of v2-carry-forward built: a commit stamp's symbol, the size in plan duplicates, and the empty check"
+area = "tomlctl/src/plan/duplicates.rs"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-28T22:20:36Z
+last_seen = 2026-12-28T22:20:36Z
+seen_count = 1
+fingerprints = ["ab2b3ab30daaa417"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = """
+- tasks-write.md says which fields a commit stamp writes to the owner record and leaves out `symbol`, which it now fills from the finishing worker's note.
+- The help of `tomlctl plan duplicates` does not say that it also prints the size of each milestone's change.
+- The comment on the `own` field of `Figures` in plan/duplicates.rs gives two cases of `None` and leaves out the third, a check that found no duplicate."""
+base_sha = "2f735fb0db72b8eb09d4935e4d304a39752a3cff"
+evidence = [
+    "claude/skills/tomlctl/references/tasks-write.md",
+    "tomlctl/src/cli/types/plan.rs",
+]
+need = "ready"
+proposal = "Add a clause with a link to owners.md#writers-and-readers in tasks-write.md, name the size in the doc comment of the `Duplicates` variant of the plan command, and name the empty check in the field's comment."
+value = "A reader of any of the three learns what the code does now."

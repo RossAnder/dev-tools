@@ -22,6 +22,26 @@ ref = "show-a-worker-its-unfinished-neighbours-and-only-what-bears-of-the-rest"
 file = "tomlctl/src/convert.rs"
 note = "(owns: the telling words of a text)"
 
+[[file_notes]]
+ref = "keep-one-lookup-of-a-tasks-latest-attempt-and-one-lenient-read-of-the-plan-store"
+file = "tomlctl/src/plan/schema.rs"
+note = "(owns: a task's latest recorded attempt)"
+
+[[file_notes]]
+ref = "keep-one-lookup-of-a-tasks-latest-attempt-and-one-lenient-read-of-the-plan-store"
+file = "tomlctl/src/plan/store.rs"
+note = "(owns: reading a flow's plan store where a failure counts as none)"
+
+[[file_notes]]
+ref = "keep-one-filter-of-a-tasks-requests-that-are-not-yet-applied"
+file = "tomlctl/src/plan/schema_request.rs"
+note = "(owns: a task's requests the drain has not yet applied)"
+
+[[file_notes]]
+ref = "keep-one-reader-of-gits-numstat-output"
+file = "tomlctl/src/git_stdin.rs"
+note = "(owns: reading git's --numstat output)"
+
 [[backlog_links]]
 ref = "run-a-granted-correction-to-an-accept-check-in-the-workers-own-check"
 closes = []
@@ -105,7 +125,7 @@ check = '''grep -q 'const KEYS: \[&str; 6\]' tomlctl/src/concern_owners.rs'''
 at = "base"
 
 [specs.premises.probe]
-at = "396e04bf75f017702c2bc12bc04cfa5622af8fca"
+at = "2f735fb0db72b8eb09d4935e4d304a39752a3cff"
 neg_rc = 0
 verdict = "holds"
 
@@ -115,7 +135,7 @@ check = "grep -q 'pub(crate) fn symbol_regex' tomlctl/src/anchor.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "396e04bf75f017702c2bc12bc04cfa5622af8fca"
+at = "2f735fb0db72b8eb09d4935e4d304a39752a3cff"
 neg_rc = 0
 verdict = "holds"
 
@@ -161,7 +181,7 @@ check = """grep -q '"symbol", "path", "use", "changed"' tomlctl/src/plan/run_not
 at = "base"
 
 [specs.premises.probe]
-at = "396e04bf75f017702c2bc12bc04cfa5622af8fca"
+at = "2f735fb0db72b8eb09d4935e4d304a39752a3cff"
 neg_rc = 0
 verdict = "holds"
 
@@ -217,7 +237,7 @@ check = "grep -q 'other.status == Status::Done' tomlctl/src/plan/view/usable.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "396e04bf75f017702c2bc12bc04cfa5622af8fca"
+at = "2f735fb0db72b8eb09d4935e4d304a39752a3cff"
 neg_rc = 0
 verdict = "holds"
 
@@ -227,7 +247,7 @@ check = "grep -q '^fn closure(tasks: &Store, id: u32)' tomlctl/src/plan/holders.
 at = "base"
 
 [specs.premises.probe]
-at = "396e04bf75f017702c2bc12bc04cfa5622af8fca"
+at = "2f735fb0db72b8eb09d4935e4d304a39752a3cff"
 neg_rc = 0
 verdict = "holds"
 
@@ -288,7 +308,7 @@ check = '''grep -q 'const CHANGE_KEYS: &\[&str\] = &\["field", "what", "evidence
 at = "base"
 
 [specs.premises.probe]
-at = "396e04bf75f017702c2bc12bc04cfa5622af8fca"
+at = "2f735fb0db72b8eb09d4935e4d304a39752a3cff"
 neg_rc = 0
 verdict = "holds"
 
@@ -326,7 +346,7 @@ check = "grep -q 'it is minted after approval, so it is not checked' tomlctl/src
 at = "base"
 
 [specs.premises.probe]
-at = "396e04bf75f017702c2bc12bc04cfa5622af8fca"
+at = "2f735fb0db72b8eb09d4935e4d304a39752a3cff"
 neg_rc = 0
 verdict = "holds"
 
@@ -952,6 +972,163 @@ kind = "forward"
 positive = ""
 writes_build = true
 
+[[specs]]
+ref = "keep-one-lookup-of-a-tasks-latest-attempt-and-one-lenient-read-of-the-plan-store"
+outcome = "The commit stamp, the worker view and the commit notes find a task's latest attempt through one method of PlanStore, and the commit stamp and the task removal read the plan store leniently through one function of plan/store.rs."
+constraints = [
+    "No verb's output changes, and a missing, unreadable or too new plan store still fails neither the stamp nor the removal.",
+    "`attempts_building` in tomlctl/src/plan/run_look.rs also asks that the attempt's milestone match, which is another question: leave it as it is.",
+    "`optional_plan` in tomlctl/src/plan/emit.rs refuses an unreadable store, which is another rule: leave it as it is.",
+    "Add no parameter or option that picks between two behaviours.",
+]
+precedent = [
+    "extend tomlctl/src/plan/schema.rs::PlanStore",
+    "extend tomlctl/src/plan/store.rs::load",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "No copy of the latest-attempt lookup is left outside plan/schema.rs"
+check = '''! grep -nE 'rfind\(\|(a|attempt)\| (a|attempt)\.task == ' tomlctl/src/tasks/update.rs tomlctl/src/plan/view/usable.rs tomlctl/src/plan/emit.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "No copy of the lenient plan store read is left outside plan/store.rs"
+check = '''! grep -nE 'fn readable_plan|plan::store::load\(' tomlctl/src/tasks/update.rs tomlctl/src/tasks/remove.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.means]]
+text = "`PlanStore::latest_attempt(&self, task: u32) -> Option<&Attempt>`, and in plan/store.rs a function that takes the plan store's path and returns `Option<PlanStore>`"
+binding = "suggested"
+detail = "update.rs resolves its slug to a path first, with `plan::store::resolve`; remove.rs already has the path"
+
+[[specs]]
+ref = "keep-one-filter-of-a-tasks-requests-that-are-not-yet-applied"
+outcome = "The worker's own check, the lane check and the file holder lookup find a task's unapplied requests through one function of plan/schema_request.rs."
+constraints = [
+    "Share only the choice of the requests. Each caller goes on reading its own kind of item and its own ruling test, since one function for all three would need a switch.",
+    "No verb's output changes.",
+]
+precedent = ["extend tomlctl/src/plan/schema_request.rs::Request"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "No copy of the filter is left outside plan/schema_request.rs"
+check = '''! grep -nE '!request\.applied' tomlctl/src/plan/task_check.rs tomlctl/src/plan/lane.rs tomlctl/src/plan/holders.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "keep-one-reader-of-gits-numstat-output"
+outcome = "The size of a milestone's change and the changed lines of a review's scope are both read from git's --numstat output by one reader in git_stdin.rs."
+constraints = [
+    "The two git calls stay apart: one is `git show` of a commit, the other `git diff` of a range, and each keeps what it does when git fails.",
+    "Neither figure changes for any repository: a binary file adds no lines, and a renamed file counts once, under its new path.",
+    "`statusline/src/git.rs` reads the same output in a crate that does not link tomlctl: leave it as it is.",
+]
+precedent = ["extend tomlctl/src/git_stdin.rs::git_quiet"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Neither caller splits a --numstat record itself"
+check = '''! grep -nE "splitn?\((3, )?'.t'\)" tomlctl/src/plan/change_size.rs tomlctl/src/review/runs.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.means]]
+text = "An iterator over the `-z` text giving added, deleted and the path of each file; `changed_lines` adds `-z` to its call and sums the counts"
+binding = "suggested"
+detail = "the unit test of the rename and binary shapes can move with the reader or stay where it is"
+
+[[specs]]
+ref = "state-the-plan-stores-stamp-and-an-older-binarys-reading-of-owns-as-they-are"
+outcome = "The README says an older binary leaves out a `[[provides]]` entry that carries `owns` and records the rest of the block, and every page that gives the stamp of a plan store holding one kind of record gives it as the least the store is stamped."
+constraints = [
+    "The full rule of the stamp stays in claude/skills/tomlctl/references/plan-store.md alone: write `at least` before each number, and restate no list of versions.",
+    "Change the wording of these statements only, in the pages named in `files`: plan.md once, plan-run.md five times, plan-request.md twice, plan-duplicates.md once, and the module text of schema_duplicates.rs, which can follow the wording of the module text of tomlctl/src/plan/schema_request.rs.",
+    "The README's row for `run_note_reuse` is right as it stands: a binary without that one does read the block as malformed.",
+]
+precedent = ["follow tomlctl/src/plan/schema_request.rs::REQUEST_SCHEMA_VERSION"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The README no longer says the whole block is malformed"
+check = "! grep -n 'run_note_owns.*malformed block' tomlctl/README.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "No page gives a store's stamp as one fixed number"
+check = "! grep -nE 'is stamped( `[0-9]+`| `schema_version|$)' claude/skills/tomlctl/references/plan.md claude/skills/tomlctl/references/plan-run.md claude/skills/tomlctl/references/plan-request.md claude/skills/tomlctl/references/plan-duplicates.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The module text of the duplicates record gives its stamp as the least"
+check = "! grep -n '^//! stamped .DUPLICATES_SCHEMA_VERSION' tomlctl/src/plan/schema_duplicates.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "move-the-last-copy-of-the-unapplied-requests-filter-to-its-home"
+outcome = "The plan records a task removal reports find the task's unapplied requests through `schema_request::unapplied_for`, so the rule is written once."
+constraints = ["No verb's output changes, the order of the reported records included."]
+precedent = ["extend tomlctl/src/plan/schema_request.rs::unapplied_for"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "No copy of the filter is left in the task removal"
+check = '''! grep -nE '!request\.applied' tomlctl/src/tasks/remove.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.means]]
+text = "Iterate `unapplied_for(&plan.requests, id)` and widen its visibility to `pub(crate)`"
+binding = "suggested"
+detail = ""
+
+[[specs]]
+ref = "leave-the-count-of-own-copies-out-when-a-check-found-no-duplicate"
+outcome = "For a check that found no duplicate, `plan duplicates` prints the line and the digest it printed before `own` existed, with no count of own copies."
+constraints = [
+    "Change no test: the failing one states the behaviour wanted, since stores written before `own` must read as they did.",
+    "A check with at least one duplicate counts, or leaves out, its own copies as it does now.",
+    "The page's paragraph on the count says that a check with no duplicate gives none.",
+]
+precedent = ["extend tomlctl/src/plan/schema_duplicates.rs::own_shipped"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The figures of an empty check read as they did"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_duplicates::figures_with_no_source_are_said_to_be_missing)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "`DuplicateCheck::own_shipped` returns `None` when `found` is empty"
+binding = "suggested"
+detail = "both the text line and the digest read it, so neither needs a test of its own"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl records and shows what tasks share: the function an owner entry names, the unfinished tasks beside a worker, a corrected check a worker can run, minted tasks that name what they build on, which copies a milestone wrote itself, and how large its change is"
@@ -980,7 +1157,7 @@ serves = [
 gate = "cargo xtask install"
 probe = "cargo xtask --help 2>&1 | grep -q 'usage: cargo xtask install'"
 verdict = "holds"
-at = "396e04bf75f017702c2bc12bc04cfa5622af8fca"
+at = "2f735fb0db72b8eb09d4935e4d304a39752a3cff"
 
 [[milestones]]
 id = "B"
@@ -1074,12 +1251,102 @@ probe = "bash scripts/link-claude.sh --dry-run"
 verdict = "holds"
 at = "396e04bf75f017702c2bc12bc04cfa5622af8fca"
 
+[[changes]]
+at = 2026-12-28T22:12:52Z
+ref = "keep-one-lookup-of-a-tasks-latest-attempt-and-one-lenient-read-of-the-plan-store"
+field = "*"
+old = ""
+new = "Keep one lookup of a task's latest attempt and one lenient read of the plan store"
+actor = "orchestrator"
+reason = "duplicates A: update.rs:194, view/usable.rs:382 and emit.rs:187 each find a task's latest attempt with the same rfind, none better than another, and the home is a PlanStore method in plan/schema.rs; update.rs:166 and remove.rs:85 each read the plan store taking a failure as none, update.rs is the better since it is a named function, and the home is plan/store.rs"
+
+[[changes]]
+at = 2026-12-28T22:12:52Z
+ref = "keep-one-filter-of-a-tasks-requests-that-are-not-yet-applied"
+field = "*"
+old = ""
+new = "Keep one filter of a task's requests that are not yet applied"
+actor = "orchestrator"
+reason = "duplicates A: task_check.rs:506, lane.rs:605 and holders.rs:174 each filter the requests of one task that are not applied; lane.rs is the better base, since it takes the request slice and a task id; the home is plan/schema_request.rs"
+
+[[changes]]
+at = 2026-12-28T22:12:52Z
+ref = "keep-one-reader-of-gits-numstat-output"
+field = "*"
+old = ""
+new = "Keep one reader of git's --numstat output"
+actor = "orchestrator"
+reason = "duplicates A: change_size.rs:57 and review/runs.rs:596 each read the added and deleted counts of --numstat, a binary file's dashes included; change_size.rs is the better, since it reads -z records, follows a rename and keeps the path; the home is git_stdin.rs"
+
+[[changes]]
+at = 2026-12-28T22:12:52Z
+ref = "state-the-plan-stores-stamp-and-an-older-binarys-reading-of-owns-as-they-are"
+field = "*"
+old = ""
+new = "State the plan store's stamp and an older binary's reading of `owns` as they are"
+actor = "orchestrator"
+reason = "duplicates A: README.md:614 says a binary without run_note_owns reads an entry with `owns` as a malformed block, while plan-run.md:40 rightly says that entry alone is left out; plan-duplicates.md:72, plan-request.md:108 and the module text of schema_duplicates.rs give one stamp where plan-store.md:266 rightly says the highest any part calls for; the better copies are plan-run.md and plan-store.md, which are the homes"
+
+[[changes]]
+at = 2026-12-28T22:13:08Z
+ref = "name-the-records-a-small-review-of-one-milestone-covers"
+field = "needs"
+old = "[]"
+new = "[33]"
+actor = "orchestrator"
+reason = "shares tomlctl/src/review/runs.rs with task 33, a duplicate fix added to milestone A, and runs after it"
+
+[[changes]]
+at = 2026-12-28T22:13:08Z
+ref = "keep-the-users-request-word-for-word-in-the-brief"
+field = "needs"
+old = "[3,5]"
+new = "[3,5,34]"
+actor = "orchestrator"
+reason = "shares claude/skills/tomlctl/references/plan.md with task 34, a duplicate fix added to milestone A, and runs after it"
+
+[[changes]]
+at = 2026-12-28T22:13:08Z
+ref = "leave-out-rechecks-of-what-has-not-changed-or-was-only-tidied"
+field = "needs"
+old = "[18]"
+new = "[18,31]"
+actor = "orchestrator"
+reason = "shares tomlctl/src/tasks/update.rs, tomlctl/src/plan/store.rs and tomlctl/src/plan/emit.rs with task 31, a duplicate fix added to milestone A, and runs after it"
+
+[[changes]]
+at = 2026-12-28T22:15:34Z
+ref = "keep-one-lookup-of-a-tasks-latest-attempt-and-one-lenient-read-of-the-plan-store"
+field = "files"
+old = '["tomlctl/src/plan/schema.rs","tomlctl/src/plan/store.rs","tomlctl/src/tasks/update.rs","tomlctl/src/tasks/remove.rs","tomlctl/src/plan/view/usable.rs","tomlctl/src/plan/emit.rs"]'
+new = '["tomlctl/src/plan/schema.rs","tomlctl/src/plan/store.rs","tomlctl/src/tasks/update.rs","tomlctl/src/tasks/remove.rs","tomlctl/src/plan/view/usable.rs","tomlctl/src/plan/emit.rs","tomlctl/src/review/stats.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q2: Reuse item: first_approval holds another lenient read of the plan store (resolve, load, ok); move it to the one function this task adds in plan/store.rs."
+
+[[changes]]
+at = 2026-12-28T22:15:41Z
+ref = "move-the-last-copy-of-the-unapplied-requests-filter-to-its-home"
+field = "*"
+old = ""
+new = "Move the last copy of the unapplied-requests filter to its home"
+actor = "orchestrator"
+reason = "duplicates A: remove.rs:123 still filters the unapplied requests of one task inline; task 32 asked for the file and was denied it because task 31 held it then; the home is schema_request::unapplied_for"
+
+[[changes]]
+at = 2026-12-28T22:18:52Z
+ref = "leave-the-count-of-own-copies-out-when-a-check-found-no-duplicate"
+field = "*"
+old = ""
+new = "Leave the count of own copies out when a check found no duplicate"
+actor = "orchestrator"
+reason = "gate A round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails on plan_duplicates::figures_with_no_source_are_said_to_be_missing: a check with no duplicate now prints `0 its own in shipped code`, so a store written before `own` reads differently"
+
 [[items]]
 id = 1
 ref = "name-the-function-in-an-owner-entry"
 title = "Name the function in an owner entry"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/concern_owners.rs",
@@ -1107,15 +1374,15 @@ A write that replaces an entry keeps the symbol it holds when the new row gives 
 `tasks/update.rs` and `review/reconcile.rs` build `NewOwner` by its fields, so each gives the new one empty here; task 2 fills the first.
 
 Workers record qualified names such as `dates::parse_iso`, which the file does not hold as text: of 231 such names in one flow's notes, 3 stood in their file whole, and 216 did by their last segment. `symbol_occurs` in review/anchor.rs already cuts a name to that segment and lets a single-file component pass by the file's own name. Move that lookup to anchor.rs and have both use it. One difference stays with the caller: a review's symbol that holds a space is a label and passes unseen, while an owner's is a heading and has to be in the file."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
 
 [[items]]
 id = 2
 ref = "fill-an-owner-entrys-function-from-the-finishing-workers-note"
 title = "Fill an owner entry's function from the finishing worker's note"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/run_note.rs",
@@ -1136,15 +1403,15 @@ detail = """
 `record_owners` in tasks/update.rs writes the owner entries of a stamped row. For each concern the row owns, take the symbol from the `[[provides]]` entry of the task's latest attempt whose `owns` names the concern and whose `path` is the owner's file. With none, take the one `[[provides]]` entry on that file when there is exactly one. Otherwise write the entry without a symbol. A missing or unreadable plan store gives no symbol and never fails the stamp.
 
 A plan store that holds an `owns` must be refused by a binary that does not know it, as schema.rs does for every added shape."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
 
 [[items]]
 id = 3
 ref = "show-a-worker-its-unfinished-neighbours-and-only-what-bears-of-the-rest"
 title = "Show a worker its unfinished neighbours and only what bears of the rest"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/view/usable.rs",
@@ -1172,15 +1439,15 @@ Closeness is the sum, over the telling words two texts share, of ln(N/n), where 
 4. The five closest recorded owners the `Owners` list does not already hold, then one line with how many more there are and the command that lists them, `tomlctl owners list --template '{concern}: {owner}'`. `near` in concern_owners.rs keeps its rule on Markdown pages and loses its order by folder.
 
 The rule for finished rows was measured on 2026-12-28 over the 52 tasks of milestone C of the closed flow `reuse-before-copy`, where every row is done and so every list is at its longest: the median list goes from 21 KB to about 6 KB, with 5 rows in full and 28 by name. `tomlctl plan view --slug reuse-before-copy --for worker --task <n>` prints such a view."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
 
 [[items]]
 id = 4
 ref = "run-a-granted-correction-to-an-accept-check-in-the-workers-own-check"
 title = "Run a granted correction to an accept check in the worker's own check"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/schema_request.rs",
@@ -1203,15 +1470,15 @@ A change item with `field` `accept` may carry `accept`, the entry's position cou
 `plan task-check` already adds granted paths to the row. Before it reads the gate sets and the checks, put each granted, unapplied command of the task's requests in place of the stored one on the loaded task store, since both the worker's own checks and the ones derived from the gate read the spec there. A granted item that names its entry and gives no command leaves that entry to the gate, which runs it once the drain has written the correction: record it with the outcome `deferred_to_gate`, which fails nothing, and name the request in `summary`. `reason` stays as it is, since it holds only the runner's own words and a record with any other cannot be read back. An item that names no entry changes nothing here.
 
 `plan request list` prints the two keys. The drain goes on writing the grant to the stored spec."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
 
 [[items]]
 id = 5
 ref = "warn-when-a-task-added-during-a-run-names-no-code-to-build-on"
 title = "Warn when a task added during a run names no code to build on"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/check.rs",
@@ -1227,15 +1494,15 @@ detail = """
 `rows_being_authored` covers, once a plan is approved, only the milestones being elaborated. Add to it every `pending` row with an empty `agent` that was added after the first approval, read from the row's add entry in the change log, in a milestone that is not deferred. Correct the doc comment on `no_precedent_findings`, which says such rows are not checked, and the two rows of the class table.
 
 A settle row that `review schedule` mints writes a proposal and changes no code, so nobody should have to settle a warning on it: have the verb mint it with the entry `none found: this task writes a proposal and changes no code`."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
 
 [[items]]
 id = 6
 ref = "record-which-copies-the-checked-milestone-wrote-itself"
 title = "Record which copies the checked milestone wrote itself"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/schema_duplicates.rs",
@@ -1253,15 +1520,15 @@ needs = [
 coupling = []
 action = "Add an optional `own` to a duplicate: whether the change that was checked wrote at least one of its copies."
 detail = "`older` is true when any one copy was there before, which held for nearly every record and so tells nothing. `own` is false only when every copy was there before the change. A note's block may leave it out, and a stored row without it reads as unknown, never as false. `plan duplicates` prints, for a milestone whose rows all carry it, how many shipped copies are the milestone's own, as in `20 found, 7 its own in shipped code`, and gives the count in the digest form; with any row unknown it prints and counts nothing for it."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
 
 [[items]]
 id = 7
 ref = "report-how-large-a-milestones-change-is"
 title = "Report how large a milestone's change is"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/plan/change_size.rs",
@@ -1274,15 +1541,15 @@ needs = []
 coupling = []
 action = "Have `plan duplicates` print `size` for each milestone it prints: added and deleted lines, net lines, new and deleted files, and the share of added lines that is tests."
 detail = "Read it with `git show --numstat` and `--diff-filter` over the distinct commits stamped on the milestone's rows; those are its work commits, and the flow's own stores go in others. A line counts as a test when its file's path holds `test` or `spec` in any letter case. The text form adds one line to the milestone's figures, such as `+1,240 lines net, 6 new files, 41% of the added lines are tests`; the digest form adds the key. A milestone with no stamped commit, or with a commit git cannot read, prints no line, and `size` as null."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
 
 [[items]]
 id = 8
 ref = "name-the-new-keys-in-capabilities"
 title = "Name the new keys in capabilities"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "A"
 files = [
     "tomlctl/src/cli/types/mod.rs",
@@ -1302,8 +1569,8 @@ needs = [
 coupling = []
 action = "Add the features `owner_symbol`, `run_note_owns`, `plan_view_planned`, `request_accept_check`, `minted_precedent`, `duplicates_own` and `milestone_size` to the FEATURES list, the README's sample and table, and the capabilities reference."
 detail = "One line for each feature in each table, saying what a caller can rely on, in the form the neighbouring rows have: `owner_symbol`, the `symbol` and `stale` keys of an owner; `run_note_owns`, the `owns` key of a note's `[[provides]]`; `plan_view_planned`, the worker view's `Planned beside this task`; `request_accept_check`, the `accept` and `check` keys of a change item; `minted_precedent`, the precedent warnings on rows added after approval; `duplicates_own`, the `own` key of a duplicate; `milestone_size`, the `size` key of `plan duplicates`. Two rows that stand now go stale with this milestone, so correct them in both tables: `plan_view_usable`, whose section now also holds the planned neighbours, and `plan_spec_no_precedent`, which now also covers a row added after approval that no worker has started."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
 
 [[items]]
 id = 9
@@ -1550,7 +1817,7 @@ files = [
     "tomlctl/tests/review_runs.rs",
     "claude/skills/tomlctl/references/review-runs.md",
 ]
-needs = []
+needs = [33]
 coupling = []
 action = "Let the targets of a plan re-check be limited to one milestone, in a flow whose plan was reviewed and in one that never was."
 detail = ""
@@ -1579,6 +1846,7 @@ files = [
 needs = [
     3,
     5,
+    34,
 ]
 coupling = []
 action = "Give a new brief a section that holds what the user asked for in their own words, apart from the Intent written from it."
@@ -1615,7 +1883,10 @@ files = [
     "tomlctl/src/gate/mod.rs",
     "claude/skills/tomlctl/references/plan-next.md",
 ]
-needs = [18]
+needs = [
+    18,
+    31,
+]
 coupling = []
 action = "Have tomlctl say when recorded premise verdicts still stand, and leave cleanup findings out of the reproduce check."
 detail = "In plan-next.md the rows `premises`, `reproduce` and `settle` of the step rules change with the code."
@@ -1828,3 +2099,132 @@ action = "Add the features `checkpoint_direction`, `recheck_milestone`, `brief_r
 detail = "One for what each of tasks 18 to 21 adds, task 21 having two. When milestone C is elaborated a name may change; change it in this row, in task 28 and in the contract between them together."
 agent = ""
 commit = ""
+
+[[items]]
+id = 31
+ref = "keep-one-lookup-of-a-tasks-latest-attempt-and-one-lenient-read-of-the-plan-store"
+title = "Keep one lookup of a task's latest attempt and one lenient read of the plan store"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/review/stats.rs",
+]
+needs = [
+    3,
+    6,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
+
+[[items]]
+id = 32
+ref = "keep-one-filter-of-a-tasks-requests-that-are-not-yet-applied"
+title = "Keep one filter of a task's requests that are not yet applied"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/schema_request.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/holders.rs",
+]
+needs = [
+    3,
+    4,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
+
+[[items]]
+id = 33
+ref = "keep-one-reader-of-gits-numstat-output"
+title = "Keep one reader of git's --numstat output"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/plan/change_size.rs",
+    "tomlctl/src/review/runs.rs",
+]
+needs = [7]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
+
+[[items]]
+id = 34
+ref = "state-the-plan-stores-stamp-and-an-older-binarys-reading-of-owns-as-they-are"
+title = "State the plan store's stamp and an older binary's reading of `owns` as they are"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/tomlctl/references/plan-request.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/src/plan/schema_duplicates.rs",
+]
+needs = [8]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
+
+[[items]]
+id = 35
+ref = "move-the-last-copy-of-the-unapplied-requests-filter-to-its-home"
+title = "Move the last copy of the unapplied-requests filter to its home"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/schema_request.rs",
+    "tomlctl/src/tasks/remove.rs",
+]
+needs = [
+    31,
+    32,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"
+
+[[items]]
+id = 36
+ref = "leave-the-count-of-own-copies-out-when-a-check-found-no-duplicate"
+title = "Leave the count of own copies out when a check found no duplicate"
+effort = "S"
+status = "done"
+milestone = "A"
+files = [
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+]
+needs = [34]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "74f3e66186dcc4e85bce99f808910feaf131eba2"

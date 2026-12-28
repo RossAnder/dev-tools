@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-28
-last_id = 268
+last_id = 274
 
 [[owners]]
 id = "O1"
@@ -3992,4 +3992,169 @@ paths = [
     "claude/skills/implement-engine/references/gate-fix.md",
 ]
 source = "reuse-before-copy task point-the-base-skip-rule-at-the-one-account-of-which-paths-a-log-names"
+added = 2026-12-28
+
+[[owners]]
+id = "O269"
+concern = "the telling words of a text"
+owner = "tomlctl/src/convert.rs"
+paths = [
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/tests/plan_view.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/tomlctl/references/owners.md",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "tomlctl/src/plan/open.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/tests/plan_open.rs",
+    "tomlctl/tests/plan_check.rs",
+    "claude/skills/tomlctl/references/plan-check.md",
+    "tomlctl/src/review/tier.rs",
+    "claude/skills/tomlctl/references/review-dispositions.md",
+    "claude/skills/review-method/references/plan-records.md",
+    "claude/skills/review-engine/references/plan-flow.md",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/plan/schema_request.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/lane.rs",
+]
+source = "v2-carry-forward task show-a-worker-its-unfinished-neighbours-and-only-what-bears-of-the-rest"
+added = 2026-12-28
+symbol = "convert::telling_words"
+
+[[owners]]
+id = "O270"
+concern = "how large a milestone's change is"
+owner = "tomlctl/src/plan/change_size.rs"
+paths = [
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/review/runs.rs",
+]
+source = "v2-carry-forward task report-how-large-a-milestones-change-is"
+added = 2026-12-28
+symbol = "change_size::ChangeSize"
+
+[[owners]]
+id = "O271"
+concern = "a task's latest recorded attempt"
+owner = "tomlctl/src/plan/schema.rs"
+paths = [
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/plan/probes.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/review/reproduce.rs",
+    "tomlctl/src/review/store.rs",
+    "tomlctl/tests/plan_probes.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "tomlctl/tests/plan_next.rs",
+    "tomlctl/tests/review_reproduce.rs",
+    "claude/skills/tomlctl/references/plan-probes.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/review-apply.md",
+    "tomlctl/src/tasks/schema.rs",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "tomlctl/src/tasks/add.rs",
+    "tomlctl/src/tasks/show.rs",
+    "tomlctl/src/gate/mod.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "tomlctl/src/plan/schema_request.rs",
+]
+source = "v2-carry-forward task keep-one-lookup-of-a-tasks-latest-attempt-and-one-lenient-read-of-the-plan-store"
+added = 2026-12-28
+symbol = "PlanStore::latest_attempt"
+
+[[owners]]
+id = "O272"
+concern = "reading a flow's plan store where a failure counts as none"
+owner = "tomlctl/src/plan/store.rs"
+paths = [
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/plan/probes.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/review/reproduce.rs",
+    "tomlctl/src/review/store.rs",
+    "tomlctl/tests/plan_probes.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "tomlctl/tests/plan_next.rs",
+    "tomlctl/tests/review_reproduce.rs",
+    "claude/skills/tomlctl/references/plan-probes.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/review-apply.md",
+    "tomlctl/src/tasks/schema.rs",
+    "claude/skills/tomlctl/references/tasks-store.md",
+    "tomlctl/src/tasks/add.rs",
+    "tomlctl/src/tasks/show.rs",
+    "tomlctl/src/gate/mod.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "tomlctl/src/plan/schema_request.rs",
+]
+source = "v2-carry-forward task keep-one-lookup-of-a-tasks-latest-attempt-and-one-lenient-read-of-the-plan-store"
+added = 2026-12-28
+symbol = "plan::store::load_readable"
+
+[[owners]]
+id = "O273"
+concern = "a task's requests the drain has not yet applied"
+owner = "tomlctl/src/plan/schema_request.rs"
+symbol = "schema_request::unapplied_for"
+paths = [
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/tasks/remove.rs",
+]
+source = "v2-carry-forward task keep-one-filter-of-a-tasks-requests-that-are-not-yet-applied"
+added = 2026-12-28
+
+[[owners]]
+id = "O274"
+concern = "reading git's --numstat output"
+owner = "tomlctl/src/git_stdin.rs"
+symbol = "git_stdin::numstat_files"
+paths = [
+    "tomlctl/src/plan/change_size.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/recheck.rs",
+    "tomlctl/src/plan/target.rs",
+    "tomlctl/tests/review_plan_records.rs",
+    "claude/skills/tomlctl/references/review.md",
+    "tomlctl/src/review/fields.rs",
+    "tomlctl/tests/review_runs.rs",
+    "claude/skills/tomlctl/references/review-runs.md",
+]
+source = "v2-carry-forward task keep-one-reader-of-gits-numstat-output"
 added = 2026-12-28
