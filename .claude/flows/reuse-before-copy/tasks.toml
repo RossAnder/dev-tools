@@ -128,6 +128,106 @@ ref = "read-the-projects-config-files-through-one-set-of-helpers"
 file = "tomlctl/src/config_fields.rs"
 note = "(new) (owns: reading a text or a list from a config table)"
 
+[[file_notes]]
+ref = "compare-two-datetimes-as-instants-when-both-carry-an-offset"
+file = "claude/skills/tomlctl/references/query.md"
+note = "edit"
+
+[[file_notes]]
+ref = "compare-two-datetimes-as-instants-when-both-carry-an-offset"
+file = "tomlctl/src/convert.rs"
+note = "edit"
+
+[[file_notes]]
+ref = "compare-two-datetimes-as-instants-when-both-carry-an-offset"
+file = "tomlctl/src/query.rs"
+note = "edit: tests only"
+
+[[file_notes]]
+ref = "drop-two-spent-dead-code-marks-and-correct-the-text-this-milestone-left-stale"
+file = "claude/skills/flow-contract-user-inputs/SKILL.md"
+note = "edit"
+
+[[file_notes]]
+ref = "drop-two-spent-dead-code-marks-and-correct-the-text-this-milestone-left-stale"
+file = "claude/skills/tomlctl/references/agents.md"
+note = "edit"
+
+[[file_notes]]
+ref = "drop-two-spent-dead-code-marks-and-correct-the-text-this-milestone-left-stale"
+file = "claude/skills/tomlctl/references/plan-milestone.md"
+note = "edit"
+
+[[file_notes]]
+ref = "drop-two-spent-dead-code-marks-and-correct-the-text-this-milestone-left-stale"
+file = "claude/skills/tomlctl/references/review.md"
+note = "edit"
+
+[[file_notes]]
+ref = "drop-two-spent-dead-code-marks-and-correct-the-text-this-milestone-left-stale"
+file = "tomlctl/README.md"
+note = "edit"
+
+[[file_notes]]
+ref = "drop-two-spent-dead-code-marks-and-correct-the-text-this-milestone-left-stale"
+file = "tomlctl/src/errors.rs"
+note = "edit: one comment"
+
+[[file_notes]]
+ref = "drop-two-spent-dead-code-marks-and-correct-the-text-this-milestone-left-stale"
+file = "tomlctl/src/io.rs"
+note = "edit: one comment"
+
+[[file_notes]]
+ref = "drop-two-spent-dead-code-marks-and-correct-the-text-this-milestone-left-stale"
+file = "tomlctl/src/tasks/schema.rs"
+note = "edit: two attributes"
+
+[[file_notes]]
+ref = "ask-git-a-rows-commit-and-a-milestones-latest-run-in-one-place-each"
+file = "tomlctl/src/git_stdin.rs"
+note = "(owns: running git against one repository)"
+
+[[file_notes]]
+ref = "ask-git-a-rows-commit-and-a-milestones-latest-run-in-one-place-each"
+file = "tomlctl/src/tasks/schema.rs"
+note = "(owns: whether a task row carries a commit)"
+
+[[file_notes]]
+ref = "ask-git-a-rows-commit-and-a-milestones-latest-run-in-one-place-each"
+file = "tomlctl/src/plan/checkpoint.rs"
+note = "(owns: a milestone's latest implement run)"
+
+[[file_notes]]
+ref = "take-the-flow-folder-names-from-their-owner-in-the-review-and-the-migration"
+file = "tomlctl/src/layout.rs"
+note = "(owns: repo-level store paths)"
+
+[[file_notes]]
+ref = "refuse-a-stray-key-a-wrong-type-and-a-bad-call-in-one-set-of-words"
+file = "tomlctl/src/items/ndjson.rs"
+note = "(owns: refusing a stray key or a wrong type in a payload row)"
+
+[[file_notes]]
+ref = "refuse-a-stray-key-a-wrong-type-and-a-bad-call-in-one-set-of-words"
+file = "tomlctl/src/cli/types/shared.rs"
+note = "(owns: the read and write integrity flags)"
+
+[[file_notes]]
+ref = "read-a-continued-line-and-a-wrappers-name-by-the-runners-own-rules"
+file = "tomlctl/src/gate/runner/mod.rs"
+note = "(owns: how a shell command's words are read)"
+
+[[file_notes]]
+ref = "gather-the-files-a-milestones-rows-name-in-one-function"
+file = "tomlctl/src/plan/gate/list.rs"
+note = "(owns: the files a milestone's rows name)"
+
+[[file_notes]]
+ref = "read-the-finding-ids-a-review-verb-is-given-in-one-function"
+file = "tomlctl/src/review/mod.rs"
+note = "(owns: the finding ids a review verb is given)"
+
 [[backlog_links]]
 ref = "give-the-plan-check-classes-a-page-of-their-own"
 closes = ["B-14c96cf2"]
@@ -725,6 +825,18 @@ fixes = [
     "F475",
     "F476",
 ]
+settles = []
+
+[[finding_links]]
+ref = "find-the-proofs-task-through-the-task-store-in-the-gate-list"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F376"]
+settles = []
+
+[[finding_links]]
+ref = "find-the-run-review-triage-run-names-through-the-review-store"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F444"]
 settles = []
 
 [[specs]]
@@ -3002,8 +3114,8 @@ positive = ""
 writes_build = true
 
 [[specs.accept]]
-behaviour = "no module keeps a private one-line refusal"
-check = '''! git grep --untracked -qE 'fn (refuse|refusal|invalid|refused)\(m(essage|sg): ' -- tomlctl/src ':!tomlctl/src/errors.rs''''
+behaviour = "no module of this task keeps a private one-line refusal"
+check = '''! git grep --untracked -qE 'fn (refuse|refusal|invalid|refused)\(m(essage|sg): ' -- tomlctl/src/inputs.rs tomlctl/src/output.rs tomlctl/src/plan/milestone.rs tomlctl/src/plan/critique.rs tomlctl/src/plan/drop.rs tomlctl/src/plan/duplicates.rs tomlctl/src/plan/page.rs tomlctl/src/plan/run_duplicates.rs tomlctl/src/plan/run_look.rs tomlctl/src/plan/surface.rs tomlctl/src/tasks/dispatch.rs'''
 kind = "forward"
 positive = ""
 writes_build = false
@@ -3022,8 +3134,8 @@ neg_rc = 1
 verdict = "healthy"
 
 [[specs.accept]]
-behaviour = "no module keeps its own first-seen filter as a function"
-check = '''! git grep --untracked -qE 'fn (unique|dedupe|dedup_keep_order)\(' -- tomlctl/src'''
+behaviour = "inputs.rs and ledgers.rs keep no first-seen filter of their own as a function"
+check = '''! git grep --untracked -qE 'fn (unique|dedupe|dedup_keep_order)\(' -- tomlctl/src/inputs.rs tomlctl/src/ledgers.rs'''
 kind = "forward"
 positive = ""
 writes_build = false
@@ -3043,7 +3155,7 @@ check = "tomlctl review anchor F336 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3053,7 +3165,7 @@ check = "tomlctl review anchor F350 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3063,7 +3175,7 @@ check = "tomlctl review anchor F352 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3073,7 +3185,7 @@ check = "tomlctl review anchor F369 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3083,7 +3195,7 @@ check = "tomlctl review anchor F297 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3093,7 +3205,7 @@ check = "tomlctl review anchor F299 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3103,7 +3215,7 @@ check = "tomlctl review anchor F437 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3113,7 +3225,7 @@ check = "tomlctl review anchor F482 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3123,7 +3235,7 @@ check = "tomlctl review anchor F293 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3160,8 +3272,8 @@ positive = ""
 writes_build = true
 
 [[specs.accept]]
-behaviour = "the variables to clear are listed once"
-check = '''! git grep --untracked -qE 'env_remove\("GIT_DIR"\)' -- tomlctl/src ':!tomlctl/src/git_stdin.rs''''
+behaviour = "this task's files take the variables to clear from git_stdin.rs"
+check = '''! git grep --untracked -qE 'env_remove\("GIT_DIR"\)' -- tomlctl/src/gate tomlctl/src/repo_files.rs tomlctl/src/test_support.rs'''
 kind = "forward"
 positive = ""
 writes_build = false
@@ -3181,7 +3293,7 @@ check = "tomlctl review anchor F345 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3191,7 +3303,7 @@ check = "tomlctl review anchor F319 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3201,7 +3313,7 @@ check = "tomlctl review anchor F349 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3211,7 +3323,7 @@ check = "tomlctl review anchor F288 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3221,7 +3333,7 @@ check = "tomlctl review anchor F417 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3271,22 +3383,6 @@ neg_rc = 1
 verdict = "healthy"
 
 [[specs.accept]]
-behaviour = "the sidecar suffix is declared once"
-check = '''! git grep --untracked -qE 'const [A-Z_]+: &str = "\.sha256"' -- tomlctl/src ':!tomlctl/src/integrity.rs''''
-kind = "forward"
-positive = ""
-writes_build = false
-run_by = "gate"
-
-[[specs.accept]]
-behaviour = "no module declares a flow's status words itself"
-check = '''! git grep --untracked -qE 'const STATUS_(COMPLETE|DRAFT|IN_PROGRESS)|fn context_status\(' -- tomlctl/src/plan'''
-kind = "forward"
-positive = ""
-writes_build = false
-run_by = "gate"
-
-[[specs.accept]]
 behaviour = "every finding this milestone fixes no longer reproduces"
 check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone"
 kind = "forward"
@@ -3300,7 +3396,7 @@ check = "tomlctl review anchor F292 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3310,7 +3406,7 @@ check = "tomlctl review anchor F331 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3320,7 +3416,7 @@ check = "tomlctl review anchor F410 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3330,7 +3426,7 @@ check = "tomlctl review anchor F327 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3340,7 +3436,7 @@ check = "tomlctl review anchor F370 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3350,7 +3446,7 @@ check = "tomlctl review anchor F356 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3393,22 +3489,6 @@ positive = ""
 writes_build = true
 
 [[specs.accept]]
-behaviour = "the premise words are declared once"
-check = "! git grep --untracked -qE 'const (PREMISE_AT_BASE|VERDICT_HOLDS|VERDICT_FAILS)' -- tomlctl/src ':!tomlctl/src/tasks/schema.rs'"
-kind = "forward"
-positive = ""
-writes_build = false
-run_by = "gate"
-
-[[specs.accept]]
-behaviour = "no module finds a milestone with a function of its own"
-check = "! git grep --untracked -qE 'fn spec_of' -- tomlctl/src/plan"
-kind = "forward"
-positive = ""
-writes_build = false
-run_by = "gate"
-
-[[specs.accept]]
 behaviour = "every finding this milestone fixes no longer reproduces"
 check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone"
 kind = "forward"
@@ -3422,7 +3502,7 @@ check = "tomlctl review anchor F326 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3432,7 +3512,7 @@ check = "tomlctl review anchor F377 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3442,7 +3522,7 @@ check = "tomlctl review anchor F343 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3452,7 +3532,7 @@ check = "tomlctl review anchor F395 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3462,7 +3542,7 @@ check = "tomlctl review anchor F515 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3472,7 +3552,7 @@ check = "tomlctl review anchor F287 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3564,7 +3644,7 @@ check = "tomlctl review anchor F415 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3574,7 +3654,7 @@ check = "tomlctl review anchor F418 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3584,7 +3664,7 @@ check = "tomlctl review anchor F416 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3622,7 +3702,7 @@ check = "tomlctl review anchor F420 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3676,7 +3756,7 @@ check = "tomlctl review anchor F424 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3756,7 +3836,7 @@ check = "tomlctl review anchor F365 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3766,7 +3846,7 @@ check = "tomlctl review anchor F366 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3776,7 +3856,7 @@ check = "tomlctl review anchor F346 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3786,7 +3866,7 @@ check = "tomlctl review anchor F347 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3852,8 +3932,16 @@ neg_rc = 1
 verdict = "healthy"
 
 [[specs.accept]]
-behaviour = "the store is stamped by `stamp_root` alone"
-check = '''! git grep --untracked -qE 'insert\(FIELD_LAST_UPDATED' -- tomlctl/src/backlog ':!tomlctl/src/backlog/schema.rs''''
+behaviour = "outside compact.rs and reconcile.rs the store is stamped by `stamp_root` alone"
+check = '''! git grep --untracked -qE 'insert\(FIELD_LAST_UPDATED' -- tomlctl/src/backlog ':!tomlctl/src/backlog/schema.rs' ':!tomlctl/src/backlog/compact.rs' ':!tomlctl/src/backlog/reconcile.rs''''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "no module keeps its own first-seen filter as a function"
+check = '''! git grep --untracked -qE 'fn (unique|dedupe|dedup_keep_order)\(' -- tomlctl/src'''
 kind = "forward"
 positive = ""
 writes_build = false
@@ -3873,7 +3961,7 @@ check = "tomlctl review anchor F294 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3883,7 +3971,7 @@ check = "tomlctl review anchor F295 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3893,7 +3981,7 @@ check = "tomlctl review anchor F296 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -3943,7 +4031,7 @@ check = "tomlctl review anchor F289 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4003,7 +4091,7 @@ check = "tomlctl review anchor F315 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4055,6 +4143,14 @@ neg_rc = 1
 verdict = "healthy"
 
 [[specs.accept]]
+behaviour = "no module declares a flow's status words itself"
+check = '''! git grep --untracked -qE 'const STATUS_(COMPLETE|DRAFT|IN_PROGRESS)|fn context_status\(' -- tomlctl/src/plan'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
 behaviour = "every finding this milestone fixes no longer reproduces"
 check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone"
 kind = "forward"
@@ -4068,7 +4164,7 @@ check = "tomlctl review anchor F400 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4129,7 +4225,7 @@ check = "tomlctl review anchor F401 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4163,8 +4259,8 @@ precedent = [
 executor = "deep"
 
 [[specs.accept]]
-behaviour = "no plan module spells a step name itself"
-check = """! git grep --untracked -qE 'const [A-Z_]+: &str = "(implement|reproduce|visual|before|elaborate):"' -- tomlctl/src/plan ':!tomlctl/src/plan/stage.rs'"""
+behaviour = "no plan module but request.rs and run_report.rs spells a step name itself"
+check = """! git grep --untracked -qE 'const [A-Z_]+: &str = "(implement|reproduce|visual|before|elaborate):"' -- tomlctl/src/plan ':!tomlctl/src/plan/stage.rs' ':!tomlctl/src/plan/request.rs' ':!tomlctl/src/plan/run_report.rs'"""
 kind = "forward"
 positive = ""
 writes_build = false
@@ -4183,6 +4279,22 @@ neg_rc = 1
 verdict = "healthy"
 
 [[specs.accept]]
+behaviour = "the sidecar suffix is declared once"
+check = '''! git grep --untracked -qE 'const [A-Z_]+: &str = "\.sha256"' -- tomlctl/src ':!tomlctl/src/integrity.rs''''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "the premise words are declared once"
+check = "! git grep --untracked -qE 'const (PREMISE_AT_BASE|VERDICT_HOLDS|VERDICT_FAILS)' -- tomlctl/src ':!tomlctl/src/tasks/schema.rs'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
 behaviour = "every finding this milestone fixes no longer reproduces"
 check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone"
 kind = "forward"
@@ -4196,7 +4308,7 @@ check = "tomlctl review anchor F376 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4206,7 +4318,7 @@ check = "tomlctl review anchor F385 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4216,7 +4328,7 @@ check = "tomlctl review anchor F383 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4226,7 +4338,7 @@ check = "tomlctl review anchor F387 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4236,7 +4348,7 @@ check = "tomlctl review anchor F388 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4303,6 +4415,30 @@ neg_rc = 1
 verdict = "healthy"
 
 [[specs.accept]]
+behaviour = "no module finds a milestone with a function of its own"
+check = "! git grep --untracked -qE 'fn spec_of' -- tomlctl/src/plan"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "a payload's keys are checked in one place"
+check = '''! git grep --untracked -qE 'fn check_keys\(' -- tomlctl/src/plan ':!tomlctl/src/plan/run_look.rs''''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "no module keeps a private one-line refusal; gate/blocks.rs's tags its argument and stays"
+check = '''! git grep --untracked -qE 'fn (refuse|refusal|invalid|refused)\(m(essage|sg): ' -- tomlctl/src ':!tomlctl/src/errors.rs' ':!tomlctl/src/plan/gate/blocks.rs''''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
 behaviour = "every finding this milestone fixes no longer reproduces"
 check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone"
 kind = "forward"
@@ -4316,7 +4452,7 @@ check = "tomlctl review anchor F380 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4326,7 +4462,7 @@ check = "tomlctl review anchor F374 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4400,7 +4536,7 @@ check = "tomlctl review anchor F444 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4410,7 +4546,7 @@ check = "tomlctl review anchor F449 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4420,7 +4556,7 @@ check = "tomlctl review anchor F448 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4430,7 +4566,7 @@ check = "tomlctl review anchor F452 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4440,7 +4576,7 @@ check = "tomlctl review anchor F451 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4450,7 +4586,7 @@ check = "tomlctl review anchor F443 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4460,7 +4596,7 @@ check = "tomlctl review anchor F467 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4470,7 +4606,7 @@ check = "tomlctl review anchor F462 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4533,7 +4669,7 @@ check = "tomlctl review anchor F464 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4593,7 +4729,7 @@ check = "tomlctl review anchor F483 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4603,7 +4739,7 @@ check = "tomlctl review anchor F484 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4659,7 +4795,7 @@ check = "tomlctl review anchor F480 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4669,7 +4805,7 @@ check = "tomlctl review anchor F481 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4679,7 +4815,7 @@ check = "tomlctl review anchor F473 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4689,7 +4825,7 @@ check = "tomlctl review anchor F477 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4758,7 +4894,7 @@ check = "tomlctl review anchor F469 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4768,7 +4904,7 @@ check = "tomlctl review anchor F470 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4778,7 +4914,7 @@ check = "tomlctl review anchor F471 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4788,7 +4924,7 @@ check = "tomlctl review anchor F362 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4843,7 +4979,7 @@ check = "tomlctl review anchor F472 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4893,7 +5029,7 @@ check = "tomlctl review anchor F348 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -4932,7 +5068,7 @@ positive = ""
 writes_build = true
 
 [[specs.accept]]
-behaviour = "an input and a decision of two lines each draw on one row with a space between the lines"
+behaviour = "an input of two lines draws on one row with a space between the lines, and a task's Links section shows a decision's first line, as the Plan surface does"
 check = "cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(a_two_line_input_draws_on_one_row)'"
 kind = "forward"
 positive = ""
@@ -4997,7 +5133,7 @@ check = "tomlctl review anchor F241 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5007,7 +5143,7 @@ check = "tomlctl review anchor F257 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5017,7 +5153,7 @@ check = "tomlctl review anchor F243 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5027,7 +5163,7 @@ check = "tomlctl review anchor F244 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5037,7 +5173,7 @@ check = "tomlctl review anchor F242 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5047,7 +5183,7 @@ check = "tomlctl review anchor F253 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5057,7 +5193,7 @@ check = "tomlctl review anchor F221 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5067,7 +5203,7 @@ check = "tomlctl review anchor F245 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5132,7 +5268,7 @@ check = "tomlctl review anchor F199 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5142,7 +5278,7 @@ check = "tomlctl review anchor F205 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5192,7 +5328,7 @@ check = "tomlctl review anchor F198 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5242,7 +5378,7 @@ check = "tomlctl review anchor F441 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5280,7 +5416,7 @@ check = "tomlctl review anchor F317 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5340,7 +5476,7 @@ check = "tomlctl review anchor F316 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5350,7 +5486,7 @@ check = "tomlctl review anchor F375 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5407,7 +5543,7 @@ check = "tomlctl review anchor F475 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5417,7 +5553,7 @@ check = "tomlctl review anchor F476 --slug reuse-before-copy"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5458,13 +5594,29 @@ at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
 neg_rc = 1
 verdict = "healthy"
 
+[[specs.accept]]
+behaviour = "the store is stamped by `stamp_root` alone"
+check = '''! git grep --untracked -qE 'insert\(FIELD_LAST_UPDATED' -- tomlctl/src/backlog ':!tomlctl/src/backlog/schema.rs''''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "the variables to clear are listed once"
+check = '''! git grep --untracked -qE 'env_remove\("GIT_DIR"\)' -- tomlctl/src ':!tomlctl/src/git_stdin.rs''''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
 [[specs.premises]]
 claim = "the backlog's reading verbs hold private helpers"
 check = "git grep -qE 'fn (str_field|text|refused|literal_or_file)' -- tomlctl/src/backlog/cluster.rs tomlctl/src/backlog/compact.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5499,8 +5651,8 @@ positive = ""
 writes_build = true
 
 [[specs.accept]]
-behaviour = "a payload's keys are checked in one place"
-check = '''! git grep --untracked -qE 'fn check_keys\(' -- tomlctl/src/plan ':!tomlctl/src/plan/run_look.rs''''
+behaviour = "outside gate/record.rs a payload's keys are checked in one place"
+check = '''! git grep --untracked -qE 'fn check_keys\(' -- tomlctl/src/plan ':!tomlctl/src/plan/run_look.rs' ':!tomlctl/src/plan/gate/record.rs''''
 kind = "forward"
 positive = ""
 writes_build = false
@@ -5518,13 +5670,21 @@ at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
 neg_rc = 1
 verdict = "healthy"
 
+[[specs.accept]]
+behaviour = "no plan module spells a step name itself"
+check = """! git grep --untracked -qE 'const [A-Z_]+: &str = "(implement|reproduce|visual|before|elaborate):"' -- tomlctl/src/plan ':!tomlctl/src/plan/stage.rs'"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
 [[specs.premises]]
 claim = "request.rs and records.rs hold their own key checks"
 check = "git grep -qE 'fn check_keys' -- tomlctl/src/plan/request.rs && git grep -qE 'fn check_keys' -- tomlctl/src/plan/records.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5590,7 +5750,7 @@ check = "git grep -qE 'let mut fence' -- tomlctl/src/review/catalogue.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5644,7 +5804,7 @@ check = '''git grep -qE 'fn put\(table: &mut Table' -- tomlctl/src/plan/schema_l
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5693,7 +5853,7 @@ check = '''git grep -qE 'fn (instance_path|citation_path)\(' -- tomlctl/src/revi
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5738,7 +5898,7 @@ check = """git grep -q 'const JSON_FORMS' -- tomlctl/src/output.rs && ! git grep
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
 
@@ -5797,9 +5957,493 @@ check = """git grep -q '"backlog": retired.closes' -- tomlctl/src/plan/drop.rs &
 at = "base"
 
 [specs.premises.probe]
-at = "46db77f9f781cfb5abb1d4c8034fc736d9108dc9"
+at = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
 neg_rc = 0
 verdict = "holds"
+
+[[specs]]
+ref = "compare-two-datetimes-as-instants-when-both-carry-an-offset"
+outcome = "A datetime query finds and orders rows by the instant they name when both sides carry an offset, whatever offset each is written with"
+constraints = [
+    "A bare-date right-hand side still matches every time on that day.",
+    "A datetime with no offset still compares by its text, as today.",
+    "Change no other behaviour, and touch no file outside this task's files.",
+]
+precedent = [
+    "call tomlctl/src/time.rs::instant",
+    "extend tomlctl/src/convert.rs::cmp_datetime",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "`--where` finds a row stored in `Z` by the same instant written `+00:00` and `+01:00`, bare and as `@datetime:`, and `--where-gt` with that instant leaves the row out"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_datetime_matches_in_any_offset)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the comparison reads both sides through the shared `instant`"
+check = '''git grep --untracked -qE '\binstant\(' -- tomlctl/src/convert.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "drop-two-spent-dead-code-marks-and-correct-the-text-this-milestone-left-stale"
+outcome = "The two verdict constants carry no dead-code mark, and the named pages and comments say what the code of this milestone does"
+constraints = [
+    "Change no behaviour: only attributes, comments and prose move.",
+    "Edit inside the existing bullets and table rows, adding no new line to a page.",
+    "State what holds now, never what it used to be.",
+    "Touch no file outside this task's files.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the verdict constants carry no dead-code mark"
+check = "! git grep --untracked -qF 'allow(dead_code)' -- tomlctl/src/tasks/schema.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "no comment names a function that is gone"
+check = "! git grep --untracked -qE 'apply_op_indexed|`items_next_id`' -- tomlctl/src/io.rs tomlctl/src/errors.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the inputs contract names the table a removal writes, and the README row names the inputs store"
+check = '''git grep --untracked -qF 'id_high_water' -- claude/skills/flow-contract-user-inputs/SKILL.md && git grep --untracked -qE '^\| `id_high_water` \|.*inputs' -- tomlctl/README.md'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the `--base-link` row says the repository itself is refused"
+check = '''git grep --untracked -qE '^\| `--base-link` \|.*`\./`' -- claude/skills/tomlctl/references/plan-milestone.md'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the review page names the `.toml` record file as a payload source, and the agents page the `@<path>` form"
+check = '''git grep --untracked -qE '^- \*\*Payload sources\.\*\*.*`\.toml`' -- claude/skills/tomlctl/references/review.md && git grep --untracked -qE '^\| \*\(positional\)\* \|.*`@<path>`' -- claude/skills/tomlctl/references/agents.md'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "find-the-proofs-task-through-the-task-store-in-the-gate-list"
+outcome = "F376 is gone: no plan module looks a task row up by id outside `Store::find`"
+constraints = [
+    "Change nothing the gate list prints.",
+    "Touch no file outside this task's files.",
+]
+precedent = ["call tomlctl/src/tasks/schema.rs::find"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs]]
+ref = "find-the-run-review-triage-run-names-through-the-review-store"
+outcome = "F444 is gone: `review triage` finds the run `--run` names through `store::find_run`, and an unknown one is `not_found`"
+constraints = [
+    "Keep the refusal of a finished run and its words.",
+    "Touch no file outside this task's files.",
+]
+precedent = ["call tomlctl/src/review/store.rs::find_run"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs]]
+ref = "ask-git-a-rows-commit-and-a-milestones-latest-run-in-one-place-each"
+outcome = "Git's answers about a commit and a repository come from git_stdin.rs, a row's missing commit is judged by one method of its row, and a milestone's latest implement run is found in checkpoint.rs. `plan approve` checks and stamps the repository at its root."
+constraints = [
+    "No present user of any copy is left worse off; name in the note what any of them will see changed.",
+    "Keep the words of each verb's own refusal of a rev that names no commit.",
+    "Leave flow/active.rs, the ancestor test of plan/checkpoint.rs and `latest_run` of plan/gate/list.rs, which is about gate runs, as they are.",
+    "Add no parameter that switches between two behaviours.",
+    "Touch no file outside this task's files.",
+]
+precedent = [
+    "extend tomlctl/src/git_stdin.rs::git_at",
+    "extend tomlctl/src/tasks/schema.rs::is_committed",
+    "extend tomlctl/src/plan/checkpoint.rs::implement_step",
+    "call tomlctl/src/io.rs::is_not_found",
+    "call tomlctl/src/plan/claims.rs::FlowPaths",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "with GIT_DIR naming another repository, `plan approve` stamps the HEAD of the repository at its root"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(approve_stamps_the_roots_head_under_an_exported_git_dir)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a row whose commit is blank counts as carrying none wherever a commit is asked for"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_blank_commit_is_no_commit)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "approve.rs starts no git of its own and tests no GIT_DIR"
+check = '''! git grep --untracked -qE 'Command::new\("git"\)|var_os\("GIT_DIR"\)' -- tomlctl/src/plan/approve.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "a rev's commit is resolved in git_stdin.rs alone"
+check = '''! git grep --untracked -qE 'rev-parse", "--verify", "--quiet"|fn resolve\(root' -- tomlctl/src/plan/drift.rs tomlctl/src/review/runs.rs tomlctl/src/gate/base.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "the ancestor test stands in git_stdin.rs, beside the one checkpoint.rs keeps on purpose"
+check = """! git grep --untracked -qE '"--is-ancestor"' -- tomlctl/src/review/bounds.rs tomlctl/src/plan/drift.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "the shared git directory is asked for in git_stdin.rs, and in active.rs with its second question"
+check = """! git grep --untracked -qE '"--git-common-dir"' -- tomlctl/src/backlog tomlctl/src/flow/tracking.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "a row's commit is tested in tasks/schema.rs alone"
+check = '''! git grep --untracked -qE 'row\.commit(\.trim\(\))?\.is_empty\(\)' -- tomlctl/src ':!tomlctl/src/tasks/schema.rs''''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "the latest implement run and its refusals stand in checkpoint.rs alone"
+check = '''! git grep --untracked -qE 'fn latest_run\(|fn latest_run<|run is recorded in the flow' -- tomlctl/src/plan/run_notes.rs tomlctl/src/plan/lane.rs tomlctl/src/plan/run_report.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "the agents store and `backlog add` keep no private copy of a shared helper"
+check = '''! git grep --untracked -qE 'fn (lf|str_or|is_not_found)\(' -- tomlctl/src/agents/schema.rs tomlctl/src/backlog/add.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "these files take the two flow folder names from their owner"
+check = '''! git grep --untracked -qE '"/\.claude/flows/"|starts_with\((&format!\()?"(\.claude|docs)/flows/|format!\("docs/flows/' -- tomlctl/src/flow/tracking.rs tomlctl/src/review/bounds.rs tomlctl/src/review/schedule.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "take-the-flow-folder-names-from-their-owner-in-the-review-and-the-migration"
+outcome = "The review and the migration take a flow's folders from layout.rs, and every path they build is the same text as before"
+constraints = [
+    "Every path built, stored or printed stays byte for byte what it was.",
+    "No present user is left worse off; name in the note what any of them will see changed.",
+    "Touch no file outside this task's files.",
+]
+precedent = [
+    "call tomlctl/src/plan/claims.rs::FlowPaths",
+    "extend tomlctl/src/layout.rs::FLOWS_DIR",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the review builds no flow path from a literal folder name"
+check = '''! git grep --untracked -qE 'format!\("(\.claude|docs)/flows/\{slug\}' -- tomlctl/src/review/cover.rs tomlctl/src/review/target.rs tomlctl/src/review/tier.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "the migration builds and tests no flow path from a literal folder name"
+check = '''! git grep --untracked -qE 'format!\("\.claude/flows/\{slug\}|starts_with\("\.claude/flows/"\)|"\.claude/flows"\.to_string\(\)' -- xtask/src/migrate/apply.rs xtask/src/migrate/classify.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "refuse-a-stray-key-a-wrong-type-and-a-bad-call-in-one-set-of-words"
+outcome = "A row with stray keys is refused naming every one of them in the same words by every verb that reads NDJSON rows, and the wrong-type words, the strict read flags and the plain refusal are each written once"
+constraints = [
+    "No present user of any copy is left worse off: a hint a verb gives today is still given. Name in the note what any of them will see changed.",
+    "Every refusal keeps its kind.",
+    "Add no parameter that switches between two behaviours.",
+    "Touch no file outside this task's files.",
+]
+precedent = [
+    "extend tomlctl/src/items/ndjson.rs::unknown_keys",
+    "extend tomlctl/src/items/ndjson.rs::row_string",
+    "extend tomlctl/src/cli/types/shared.rs::WriteIntegrityArgs",
+    "call tomlctl/src/errors.rs::refusal",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "`tasks update`, `tasks add-many`, `backlog seen`, `backlog check`, `review escalation record` and `review reproduce` each name both keys of a row with two stray ones"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_row_with_two_stray_keys_is_refused_naming_both)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "no row reader words the refusal of an unknown key itself"
+check = '''! git grep --untracked -qE '— a row takes \{|; accepted: \{\}", ROW_KEYS|; a probe carries only|; an escalation carries|; a reproduction carries|"unknown field `\{key\}` — accepted' -- tomlctl/src/tasks/update.rs tomlctl/src/tasks/add.rs tomlctl/src/backlog/seen.rs tomlctl/src/backlog/check.rs tomlctl/src/review/escalation.rs tomlctl/src/review/reproduce.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "the wrong-type words of a JSON text or list stand in ndjson.rs alone"
+check = "! git grep --untracked -qE 'must be an array of strings, got|holds a non-string entry' -- tomlctl/src/backlog/fields.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "`review::store` builds no strict read of its own"
+check = "! git grep --untracked -qE 'fn read_args' -- tomlctl/src/review/store.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "the three closures are gone"
+check = '''! git grep --untracked -qE 'tagged_err\(ErrorKind::Validation, None, (msg|message)\)' -- tomlctl/src/backlog/fields.rs tomlctl/src/ui_capture.rs tomlctl/src/plan/surface_brief.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "read-a-continued-line-and-a-wrappers-name-by-the-runners-own-rules"
+outcome = "The gate runner and the audit read a line continued with a backslash alike, and a wrapper is dropped however its path and suffix are written"
+constraints = [
+    "No command the guard denies today is let through, and none it lets through is denied, save by the two rules named here.",
+    "Name in the note what a user of either will see changed.",
+    "Touch no file outside this task's files.",
+]
+precedent = [
+    "extend tomlctl/src/gate/runner/mod.rs::quoted_backslash",
+    "call tomlctl/src/gate/runner/mod.rs::tool_name",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "a command continued over two lines lexes to the same words as on one line, with no empty word"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(an_unquoted_line_continuation_joins_the_lines)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "`timeout.exe 60 <command>` and a backslashed path to a wrapper are dropped like `timeout 60 <command>`"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_wrapper_is_dropped_whatever_its_path_and_suffix)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "`without_wrappers` works out no tool name itself"
+check = """! git grep --untracked -qF "word.rsplit('/')" -- tomlctl/src/agents/audit.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "recognise-a-source-pointer-in-an-evidence-name-by-the-shared-rule"
+outcome = "An evidence name that ends in a line, a range, a column or a comma list is classed as a source pointer"
+constraints = [
+    "Every name classed as a source pointer today still is one.",
+    "Touch no file outside this task's files.",
+]
+precedent = ["call tomlctl/src/convert.rs::site_path"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "`a.rs:3-9` and `a.rs:1,5-9` are source pointers, as `a.rs:3` is"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_range_after_a_name_is_a_source_pointer)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "`classify` keeps no position rule of its own"
+check = """! git grep --untracked -qF "name.rsplit_once(':')" -- tomlctl/src/backlog/evidence.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "gather-the-files-a-milestones-rows-name-in-one-function"
+outcome = "The digests a failing gate run stores and the check that looks them up take their paths from one function"
+constraints = [
+    "What either verb prints and stores stays as it is.",
+    "Touch no file outside this task's files.",
+]
+precedent = ["extend tomlctl/src/plan/gate/list.rs::whitespace_round"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the query stands in list.rs, in one function"
+check = '''git grep --untracked -qE 'fn milestone_files\(' -- tomlctl/src/plan/gate/list.rs && ! git grep --untracked -qE 'fn milestone_files\(' -- tomlctl/src/plan/gate/record.rs && test "$(git grep --untracked -hF 'row.files.iter().map(|file| normal_path(file))' -- tomlctl/src/plan/gate/list.rs tomlctl/src/plan/gate/record.rs | wc -l)" = 1'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "read-the-finding-ids-a-review-verb-is-given-in-one-function"
+outcome = "`review triage` and `review apply` read the ids they are given through one function"
+constraints = [
+    "Both keep the order given and the words of the refusal.",
+    "Touch no file outside this task's files.",
+]
+precedent = [
+    "extend tomlctl/src/review/mod.rs",
+    "call tomlctl/src/convert.rs::distinct",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the ids are read in review/mod.rs alone"
+check = '''git grep --untracked -qE 'fn distinct_ids\(' -- tomlctl/src/review/mod.rs && ! git grep --untracked -qE 'fn distinct_ids\(|no finding ids given' -- tomlctl/src/review/triage.rs tomlctl/src/review/apply.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "read-the-clock-through-rollupepoch_seconds-across-glimpse"
+outcome = "glimpse turns the clock into epoch seconds in one function"
+constraints = [
+    "Change nothing glimpse draws, logs or writes.",
+    "Touch no file outside this task's files.",
+]
+precedent = ["call glimpse/src/rollup.rs::epoch_seconds"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "no other shipped code measures the time since the epoch"
+check = '''! git grep --untracked -qE 'duration_since\((SystemTime::)?UNIX_EPOCH\)' -- glimpse/src ':!glimpse/src/rollup.rs''''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "read-a-proposals-date-through-the-time-module"
+outcome = "A proposal's age is worked out from the date the time module reads"
+constraints = [
+    "A native datetime and a quoted one both still count.",
+    "Touch no file outside this task's files.",
+]
+precedent = [
+    "call tomlctl/src/time.rs::as_date",
+    "call tomlctl/src/time.rs::instant",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "settle.rs parses no stored date itself"
+check = "! git grep --untracked -qF 'raw.parse().ok()' -- tomlctl/src/review/settle.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "repair-two-messages-a-seventh-key-check-and-a-misread-assignment"
+outcome = "The two refusals read as committed, `backlog triage --ndjson` names every stray key in the shared words, and an assignment whose value ends in a wrapper's name is read as an assignment"
+constraints = [
+    "Change nothing else in the three files, tests of the three repairs aside.",
+    "Touch no file outside this task's files.",
+]
+precedent = ["call tomlctl/src/items/ndjson.rs::check_row_keys"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "both refusals of the gate list hold their space"
+check = '''! git grep --untracked -qE '`--narrow\{round\}`|`--base`needs' -- tomlctl/src/plan/gate/list.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "a `backlog triage --ndjson` row with two stray keys is refused naming both"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_triage_row_with_two_stray_keys_names_both)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "`T=/usr/bin/timeout cargo build` keeps `cargo build` as its command"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(an_assignment_naming_a_wrapper_is_an_assignment)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs]]
+ref = "expect-a-finished-look-to-leave-an-empty-backlog-item-out"
+outcome = "The test expects what a finished look with no backlog item stores: no `backlog` key"
+constraints = [
+    "Change that one assertion and nothing else.",
+    "Touch no file outside this task's files.",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a clean surface lands with no backlog item stored"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(look_row_lands_a_clean_surface_with_no_backlog_item)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "say-in-flowmd-which-verbs-name-the-flag-when-an-ndjson-line-is-no-object"
+outcome = "flow.md says which `arg` a line that is not a JSON object is refused with, for the verbs that name the flag and for those that do not"
+constraints = [
+    "Change that one sentence and nothing else.",
+    "Touch no file outside this task's files.",
+]
+precedent = ["call tomlctl/src/items/ndjson.rs::parse_ndjson_batch"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the sentence that gives `null` for every verb is gone"
+check = "! git grep --untracked -qF 'is refused before any row is read, with `arg` `null`.' -- claude/skills/tomlctl/references/flow.md"
+kind = "forward"
+positive = ""
+writes_build = false
 
 [[milestones]]
 id = "A"
@@ -13549,6 +14193,276 @@ new = "elaborated"
 actor = "orchestrator"
 reason = "The 87 code picks of review U4 and the six promised backlog items are laid out as 36 rows with their own files, order, shared homes and checks (D20 to D30); the cold read found eight points and one false claim, all settled; 94 premises hold and 40 probes are healthy"
 
+[[changes]]
+at = 2026-12-28T09:33:30Z
+ref = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+field = "spec.accept"
+old = '''[{"behaviour":"a JSON `@file` and an NDJSON file that open with a byte-order mark are read like the same files without one","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_bom_led_payload_is_read)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a path is absolute on any platform by a leading slash, a leading backslash or a drive letter, and `1:x` is not one","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(absolute_anywhere_wants_a_letter_before_the_colon)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"no module keeps a private one-line refusal","check":"! git grep --untracked -qE 'fn (refuse|refusal|invalid|refused)\\(m(essage|sg): ' -- tomlctl/src ':!tomlctl/src/errors.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"a stored date is read in time.rs alone","check":"! git grep --untracked -qE 'fn as_date\\(' -- tomlctl/src ':!tomlctl/src/time.rs'","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"no module keeps its own first-seen filter as a function","check":"! git grep --untracked -qE 'fn (unique|dedupe|dedup_keep_order)\\(' -- tomlctl/src","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+new = '''[{"behaviour":"a JSON `@file` and an NDJSON file that open with a byte-order mark are read like the same files without one","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_bom_led_payload_is_read)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a path is absolute on any platform by a leading slash, a leading backslash or a drive letter, and `1:x` is not one","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(absolute_anywhere_wants_a_letter_before_the_colon)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"no module of this task keeps a private one-line refusal","check":"! git grep --untracked -qE 'fn (refuse|refusal|invalid|refused)\\(m(essage|sg): ' -- tomlctl/src/inputs.rs tomlctl/src/output.rs tomlctl/src/plan/milestone.rs tomlctl/src/plan/critique.rs tomlctl/src/plan/drop.rs tomlctl/src/plan/duplicates.rs tomlctl/src/plan/page.rs tomlctl/src/plan/run_duplicates.rs tomlctl/src/plan/run_look.rs tomlctl/src/plan/surface.rs tomlctl/src/tasks/dispatch.rs","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"a stored date is read in time.rs alone","check":"! git grep --untracked -qE 'fn as_date\\(' -- tomlctl/src ':!tomlctl/src/time.rs'","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"inputs.rs and ledgers.rs keep no first-seen filter of their own as a function","check":"! git grep --untracked -qE 'fn (unique|dedupe|dedup_keep_order)\\(' -- tomlctl/src/inputs.rs tomlctl/src/ledgers.rs","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+actor = "orchestrator"
+reason = "granted amend Q3: both whole-tree searches could not pass while later rows held the copies, so they are scoped to this row's files; the whole-tree forms moved to rows 78 and 72"
+
+[[changes]]
+at = 2026-12-28T09:33:30Z
+ref = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
+field = "spec.accept"
+old = '''[{"behaviour":"the tracked files of a repository are listed from its own index while GIT_DIR names another repository","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(tracked_files_ignore_an_exported_git_dir)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the list runner digests the folder it is given while GIT_DIR names another repository","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(tree_digest_ignores_an_exported_git_dir)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the variables to clear are listed once","check":"! git grep --untracked -qE 'env_remove\\(\"GIT_DIR\"\\)' -- tomlctl/src ':!tomlctl/src/git_stdin.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+new = '''[{"behaviour":"the tracked files of a repository are listed from its own index while GIT_DIR names another repository","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(tracked_files_ignore_an_exported_git_dir)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the list runner digests the folder it is given while GIT_DIR names another repository","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(tree_digest_ignores_an_exported_git_dir)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"this task's files take the variables to clear from git_stdin.rs","check":"! git grep --untracked -qE 'env_remove\\(\"GIT_DIR\"\\)' -- tomlctl/src/gate tomlctl/src/repo_files.rs tomlctl/src/test_support.rs","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+actor = "orchestrator"
+reason = "granted amend Q1: the seven matches left sat in files rows 68, 71, 74, 78 and 93 held, so the check is scoped to this row's files; the whole-tree form moved to row 93"
+
+[[changes]]
+at = 2026-12-28T09:33:30Z
+ref = "name-a-flows-folders-files-and-status-words-once"
+field = "spec.accept"
+old = '''[{"behaviour":"an owners.toml whose sidecar does not match blocks the migration, as the other repository-level stores do","check":"cargo nextest run --manifest-path xtask/Cargo.toml -E 'test(a_stale_owner_record_blocks_the_migration)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the migration's backup holds owners.toml","check":"cargo nextest run --manifest-path xtask/Cargo.toml -E 'test(the_backup_holds_the_owner_record)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the folder names stand in layout.rs","check":"git grep --untracked -qE 'pub fn flow_docs_dir\\(' -- tomlctl/src/layout.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the sidecar suffix is declared once","check":"! git grep --untracked -qE 'const [A-Z_]+: &str = \"\\.sha256\"' -- tomlctl/src ':!tomlctl/src/integrity.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"no module declares a flow's status words itself","check":"! git grep --untracked -qE 'const STATUS_(COMPLETE|DRAFT|IN_PROGRESS)|fn context_status\\(' -- tomlctl/src/plan","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+new = '''[{"behaviour":"an owners.toml whose sidecar does not match blocks the migration, as the other repository-level stores do","check":"cargo nextest run --manifest-path xtask/Cargo.toml -E 'test(a_stale_owner_record_blocks_the_migration)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the migration's backup holds owners.toml","check":"cargo nextest run --manifest-path xtask/Cargo.toml -E 'test(the_backup_holds_the_owner_record)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the folder names stand in layout.rs","check":"git grep --untracked -qE 'pub fn flow_docs_dir\\(' -- tomlctl/src/layout.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+actor = "orchestrator"
+reason = "granted amend Q2: the sidecar suffix check moves to row 77 and the status words check to row 75, which hold the last copies"
+
+[[changes]]
+at = 2026-12-28T09:33:30Z
+ref = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+field = "spec.accept"
+old = """[{"behaviour":"`tasks update`, `remove`, `show`, `closure --task` and `ready --in-flight` each refuse an id no row carries with kind `not_found`","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(an_unknown_task_is_not_found_from_every_verb)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"`tasks add --action-file` and `--detail-file` drop a leading byte-order mark and one trailing newline, and a missing file names its flag","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_body_file_is_read_like_a_title_file)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the premise words are declared once","check":"! git grep --untracked -qE 'const (PREMISE_AT_BASE|VERDICT_HOLDS|VERDICT_FAILS)' -- tomlctl/src ':!tomlctl/src/tasks/schema.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"no module finds a milestone with a function of its own","check":"! git grep --untracked -qE 'fn spec_of' -- tomlctl/src/plan","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]"""
+new = """[{"behaviour":"`tasks update`, `remove`, `show`, `closure --task` and `ready --in-flight` each refuse an id no row carries with kind `not_found`","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(an_unknown_task_is_not_found_from_every_verb)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"`tasks add --action-file` and `--detail-file` drop a leading byte-order mark and one trailing newline, and a missing file names its flag","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_body_file_is_read_like_a_title_file)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]"""
+actor = "orchestrator"
+reason = "granted amend Q4: the premise words check moves to row 77 and the `fn spec_of` check to row 78, which hold the last copies"
+
+[[changes]]
+at = 2026-12-28T09:33:30Z
+ref = "give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal"
+field = "spec.accept"
+old = '''[{"behaviour":"with the root in one repository and the working folder in another, `backlog add --auto-base-sha` stores the HEAD of the root's repository","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(auto_base_sha_is_a_commit_of_the_stores_repository)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"from a linked worktree of the store's repository it stores that worktree's HEAD","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(auto_base_sha_in_a_linked_worktree_is_that_worktrees_commit)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"`backlog relate` with an id no item ever had says so and speaks of no compaction","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(relate_says_an_unknown_id_never_existed)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a backlog row is found in one place","check":"! git grep --untracked -qE 'fn (find_item|index_of)' -- tomlctl/src/backlog","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the store is stamped by `stamp_root` alone","check":"! git grep --untracked -qE 'insert\\(FIELD_LAST_UPDATED' -- tomlctl/src/backlog ':!tomlctl/src/backlog/schema.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+new = '''[{"behaviour":"with the root in one repository and the working folder in another, `backlog add --auto-base-sha` stores the HEAD of the root's repository","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(auto_base_sha_is_a_commit_of_the_stores_repository)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"from a linked worktree of the store's repository it stores that worktree's HEAD","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(auto_base_sha_in_a_linked_worktree_is_that_worktrees_commit)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"`backlog relate` with an id no item ever had says so and speaks of no compaction","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(relate_says_an_unknown_id_never_existed)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a backlog row is found in one place","check":"! git grep --untracked -qE 'fn (find_item|index_of)' -- tomlctl/src/backlog","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"outside compact.rs and reconcile.rs the store is stamped by `stamp_root` alone","check":"! git grep --untracked -qE 'insert\\(FIELD_LAST_UPDATED' -- tomlctl/src/backlog ':!tomlctl/src/backlog/schema.rs' ':!tomlctl/src/backlog/compact.rs' ':!tomlctl/src/backlog/reconcile.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"no module keeps its own first-seen filter as a function","check":"! git grep --untracked -qE 'fn (unique|dedupe|dedup_keep_order)\\(' -- tomlctl/src","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+actor = "orchestrator"
+reason = "granted amend Q5: compact.rs and reconcile.rs are row 93's, so they are excluded here and the check as it stood moved to row 93; the first-seen filter check of Q3 is added here, since this row and row 67 held the last two copies"
+
+[[changes]]
+at = 2026-12-28T09:33:30Z
+ref = "move-plan-approve-close-claims-and-commit-paths-onto-the-shared-helpers"
+field = "spec.accept"
+old = '''[{"behaviour":"the status is read and written by flow/schema.rs alone","check":"! git grep --untracked -qE 'fn context_status\\(|const (CONTEXT_FILE|STATUS_[A-Z_]+)' -- tomlctl/src/plan/approve.rs tomlctl/src/plan/close.rs tomlctl/src/plan/commit_paths.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"`FlowPaths` is built from the names in layout.rs","check":"git grep --untracked -qE 'DOCS_FLOWS_DIR' -- tomlctl/src/plan/claims.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+new = '''[{"behaviour":"the status is read and written by flow/schema.rs alone","check":"! git grep --untracked -qE 'fn context_status\\(|const (CONTEXT_FILE|STATUS_[A-Z_]+)' -- tomlctl/src/plan/approve.rs tomlctl/src/plan/close.rs tomlctl/src/plan/commit_paths.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"`FlowPaths` is built from the names in layout.rs","check":"git grep --untracked -qE 'DOCS_FLOWS_DIR' -- tomlctl/src/plan/claims.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"no module declares a flow's status words itself","check":"! git grep --untracked -qE 'const STATUS_(COMPLETE|DRAFT|IN_PROGRESS)|fn context_status\\(' -- tomlctl/src/plan","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+actor = "orchestrator"
+reason = "granted amend Q2: takes the status words check from row 66, since this row deletes the last copies"
+
+[[changes]]
+at = 2026-12-28T09:33:30Z
+ref = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
+field = "spec.accept"
+old = '''[{"behaviour":"no plan module spells a step name itself","check":"! git grep --untracked -qE 'const [A-Z_]+: &str = \"(implement|reproduce|visual|before|elaborate):\"' -- tomlctl/src/plan ':!tomlctl/src/plan/stage.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"the premise words and step names of these verbs are the shared ones","check":"! git grep --untracked -qE 'const (PREMISE_AT_BASE|STEP_PREFIX|IMPLEMENT|SIDECAR_SUFFIX)\\b' -- tomlctl/src/plan/emit.rs tomlctl/src/plan/next.rs tomlctl/src/plan/probes.rs tomlctl/src/plan/lane.rs tomlctl/src/plan/holders.rs tomlctl/src/plan/progress.rs tomlctl/src/plan/run_notes.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+new = '''[{"behaviour":"no plan module but request.rs and run_report.rs spells a step name itself","check":"! git grep --untracked -qE 'const [A-Z_]+: &str = \"(implement|reproduce|visual|before|elaborate):\"' -- tomlctl/src/plan ':!tomlctl/src/plan/stage.rs' ':!tomlctl/src/plan/request.rs' ':!tomlctl/src/plan/run_report.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"the premise words and step names of these verbs are the shared ones","check":"! git grep --untracked -qE 'const (PREMISE_AT_BASE|STEP_PREFIX|IMPLEMENT|SIDECAR_SUFFIX)\\b' -- tomlctl/src/plan/emit.rs tomlctl/src/plan/next.rs tomlctl/src/plan/probes.rs tomlctl/src/plan/lane.rs tomlctl/src/plan/holders.rs tomlctl/src/plan/progress.rs tomlctl/src/plan/run_notes.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the sidecar suffix is declared once","check":"! git grep --untracked -qE 'const [A-Z_]+: &str = \"\\.sha256\"' -- tomlctl/src ':!tomlctl/src/integrity.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"the premise words are declared once","check":"! git grep --untracked -qE 'const (PREMISE_AT_BASE|VERDICT_HOLDS|VERDICT_FAILS)' -- tomlctl/src ':!tomlctl/src/tasks/schema.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+actor = "orchestrator"
+reason = "granted amend Q6: request.rs and run_report.rs are row 94's, so they are excluded here and the whole-tree form moved to row 94; takes the sidecar suffix check of Q2 and the premise words check of Q4"
+
+[[changes]]
+at = 2026-12-28T09:33:30Z
+ref = "move-the-gate-records-onto-the-shared-helpers-and-one-latest-run"
+field = "spec.accept"
+old = '''[{"behaviour":"`plan task-check` counts a failure in `src/a.rs` as the task's own when its files hold `src//a.rs`","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_file_entry_with_a_doubled_slash_is_the_tasks_own)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a row holding `.claude//gates.toml` gives `gates_config = \"head\"` in the gate list","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_gates_config_entry_with_a_doubled_slash_is_held)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"record.rs keeps no second copy","check":"! git grep --untracked -qE 'fn (latest_run|check_keys|refusal)\\(' -- tomlctl/src/plan/gate/record.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the row's spec is found by the store","check":"! git grep --untracked -qE 'fn spec_of' -- tomlctl/src/plan/emit.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+new = '''[{"behaviour":"`plan task-check` counts a failure in `src/a.rs` as the task's own when its files hold `src//a.rs`","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_file_entry_with_a_doubled_slash_is_the_tasks_own)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a row holding `.claude//gates.toml` gives `gates_config = \"head\"` in the gate list","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_gates_config_entry_with_a_doubled_slash_is_held)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"record.rs keeps no second copy","check":"! git grep --untracked -qE 'fn (latest_run|check_keys|refusal)\\(' -- tomlctl/src/plan/gate/record.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the row's spec is found by the store","check":"! git grep --untracked -qE 'fn spec_of' -- tomlctl/src/plan/emit.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"no module finds a milestone with a function of its own","check":"! git grep --untracked -qE 'fn spec_of' -- tomlctl/src/plan","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"a payload's keys are checked in one place","check":"! git grep --untracked -qE 'fn check_keys\\(' -- tomlctl/src/plan ':!tomlctl/src/plan/run_look.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"no module keeps a private one-line refusal; gate/blocks.rs's tags its argument and stays","check":"! git grep --untracked -qE 'fn (refuse|refusal|invalid|refused)\\(m(essage|sg): ' -- tomlctl/src ':!tomlctl/src/errors.rs' ':!tomlctl/src/plan/gate/blocks.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+actor = "orchestrator"
+reason = "granted amend Q4: takes the `fn spec_of` check from row 67; granted amend Q8: takes the whole-folder check_keys check from row 94; granted amend Q3: takes the whole-tree refusal check from row 64, leaving out gate/blocks.rs, whose refusal tags the --blocks argument and so stays by F336"
+
+[[changes]]
+at = 2026-12-28T09:33:30Z
+ref = "measure-fold-and-time-text-once-across-glimpses-views"
+field = "spec.accept"
+old = '''[{"behaviour":"a title of double-width characters is cut to its side column with `…`","check":"cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(a_double_width_title_stays_in_its_column)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a form is as wide as its widest option in cells","check":"cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(a_double_width_option_fits_the_form)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"an input and a decision of two lines each draw on one row with a space between the lines","check":"cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(a_two_line_input_draws_on_one_row)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"task details and the Plan surface show the same recorded verdict for a premise no longer probeable","check":"cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(a_recorded_verdict_shows_when_its_probe_is_skipped)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a change to an empty value reads `(empty)` in task details","check":"cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(a_cleared_field_reads_empty)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"`tomlctl::one_line` folds line breaks and runs of spaces to one space","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(one_line_folds_like_the_cli)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the views' private copies are gone","check":"! git grep --untracked -qE 'fn (str_width|collapse)\\b' -- glimpse/src","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the activity panel keeps no elapsed format of its own","check":"! git grep --untracked -qE 'fn format_elapsed' -- glimpse/src/view/activity.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+new = '''[{"behaviour":"a title of double-width characters is cut to its side column with `…`","check":"cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(a_double_width_title_stays_in_its_column)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a form is as wide as its widest option in cells","check":"cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(a_double_width_option_fits_the_form)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"an input of two lines draws on one row with a space between the lines, and a task's Links section shows a decision's first line, as the Plan surface does","check":"cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(a_two_line_input_draws_on_one_row)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"task details and the Plan surface show the same recorded verdict for a premise no longer probeable","check":"cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(a_recorded_verdict_shows_when_its_probe_is_skipped)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a change to an empty value reads `(empty)` in task details","check":"cargo nextest run --manifest-path glimpse/Cargo.toml -E 'test(a_cleared_field_reads_empty)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"`tomlctl::one_line` folds line breaks and runs of spaces to one space","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(one_line_folds_like_the_cli)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the views' private copies are gone","check":"! git grep --untracked -qE 'fn (str_width|collapse)\\b' -- glimpse/src","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the activity panel keeps no elapsed format of its own","check":"! git grep --untracked -qE 'fn format_elapsed' -- glimpse/src/view/activity.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"every finding this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow reuse-before-copy --milestone C --slug reuse-before-copy --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+actor = "orchestrator"
+reason = "granted amend Q7: the detail under F243 tells link_section to take a decision's first line, as plan_state and plan_details do, so the behaviour is reworded to match; the check command is unchanged"
+
+[[changes]]
+at = 2026-12-28T09:33:30Z
+ref = "move-the-backlogs-reading-verbs-onto-the-shared-helpers"
+field = "spec.accept"
+old = '''[{"behaviour":"no reading verb keeps a private field reader or refusal","check":"! git grep --untracked -qE 'fn (str_field|text|refused|literal_or_file)\\b' -- tomlctl/src/backlog/cluster.rs tomlctl/src/backlog/compact.rs tomlctl/src/backlog/convert.rs tomlctl/src/backlog/reconcile.rs tomlctl/src/backlog/dispatch.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}}]'''
+new = '''[{"behaviour":"no reading verb keeps a private field reader or refusal","check":"! git grep --untracked -qE 'fn (str_field|text|refused|literal_or_file)\\b' -- tomlctl/src/backlog/cluster.rs tomlctl/src/backlog/compact.rs tomlctl/src/backlog/convert.rs tomlctl/src/backlog/reconcile.rs tomlctl/src/backlog/dispatch.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"the store is stamped by `stamp_root` alone","check":"! git grep --untracked -qE 'insert\\(FIELD_LAST_UPDATED' -- tomlctl/src/backlog ':!tomlctl/src/backlog/schema.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"the variables to clear are listed once","check":"! git grep --untracked -qE 'env_remove\\(\"GIT_DIR\"\\)' -- tomlctl/src ':!tomlctl/src/git_stdin.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+actor = "orchestrator"
+reason = "granted amend Q5: takes the stamp check from row 72, since this row moves the last copy; granted amend Q1: takes the whole-tree GIT_DIR check from row 65"
+
+[[changes]]
+at = 2026-12-28T09:33:30Z
+ref = "read-a-plan-payloads-rows-through-one-set-of-helpers"
+field = "spec.accept"
+old = '''[{"behaviour":"a payload object and an NDJSON row with two unknown keys are each refused naming both","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_refusal_names_every_unknown_key)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a payload's keys are checked in one place","check":"! git grep --untracked -qE 'fn check_keys\\(' -- tomlctl/src/plan ':!tomlctl/src/plan/run_look.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"the task store is loaded by plan/store.rs alone","check":"! git grep --untracked -qE 'fn load_tasks\\(' -- tomlctl/src/plan/request.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}}]'''
+new = '''[{"behaviour":"a payload object and an NDJSON row with two unknown keys are each refused naming both","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(a_refusal_names_every_unknown_key)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"outside gate/record.rs a payload's keys are checked in one place","check":"! git grep --untracked -qE 'fn check_keys\\(' -- tomlctl/src/plan ':!tomlctl/src/plan/run_look.rs' ':!tomlctl/src/plan/gate/record.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"the task store is loaded by plan/store.rs alone","check":"! git grep --untracked -qE 'fn load_tasks\\(' -- tomlctl/src/plan/request.rs","kind":"forward","positive":"","writes_build":false,"probe":{"at":"46db77f9f781cfb5abb1d4c8034fc736d9108dc9","neg_rc":1,"pos_rc":null,"verdict":"healthy"}},{"behaviour":"no plan module spells a step name itself","check":"! git grep --untracked -qE 'const [A-Z_]+: &str = \"(implement|reproduce|visual|before|elaborate):\"' -- tomlctl/src/plan ':!tomlctl/src/plan/stage.rs'","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'''
+actor = "orchestrator"
+reason = "granted amend Q8: gate/record.rs is row 78's, so it is excluded here and the whole-folder form moved to row 78; granted amend Q6: takes the whole-tree step name check from row 77"
+
+[[changes]]
+at = 2026-12-28T09:33:30Z
+ref = "check-a-detect-table-a-lens-and-a-fenced-block-by-one-rule-each"
+field = "files"
+old = '["tomlctl/src/review/catalogue.rs","tomlctl/src/review/cells/propose.rs","tomlctl/src/review/survey.rs","tomlctl/tests/review_catalogue.rs"]'
+new = '["tomlctl/src/review/catalogue.rs","tomlctl/src/review/cells/propose.rs","tomlctl/src/review/survey.rs","tomlctl/tests/review_catalogue.rs","tomlctl/tests/review_survey.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q9: health_window_above_cap_is_refused pins the late refusal the outcome replaces, so the test must expect the refusal at run start"
+
+[[changes]]
+at = 2026-12-28T09:34:16Z
+ref = "compare-two-datetimes-as-instants-when-both-carry-an-offset"
+field = "*"
+old = ""
+new = "Compare two datetimes as instants when both carry an offset"
+actor = "orchestrator"
+reason = "escalation from task 81: its outcome is not met for an offset spelled another way, and `cmp_datetime` is in convert.rs, which that row does not hold"
+
+[[changes]]
+at = 2026-12-28T09:34:16Z
+ref = "drop-two-spent-dead-code-marks-and-correct-the-text-this-milestone-left-stale"
+field = "*"
+old = ""
+new = "Drop two spent dead-code marks and correct the text this milestone left stale"
+actor = "orchestrator"
+reason = "escalations from tasks 66 and 67 and side findings of tasks 83, 85, 91, 92 and 95: this milestone's own changes left these marks and sentences out of date, in files no row could edit at the time"
+
+[[changes]]
+at = 2026-12-28T09:43:55Z
+ref = "find-the-proofs-task-through-the-task-store-in-the-gate-list"
+field = "*"
+old = ""
+new = "Find the proof's task through the task store in the gate list"
+actor = "orchestrator"
+reason = "reproduce C round 1: F376 still reproduces. tomlctl/src/plan/gate/list.rs:756 still has `tasks.items.iter().find(|row| u64::from(row.id) == task)`, an inline by-id lookup in a file the finding names; `tasks.find` would replace it. The site is in row 78's file, so this row holds that file and not the whole list of row 77"
+
+[[changes]]
+at = 2026-12-28T09:43:55Z
+ref = "find-the-run-review-triage-run-names-through-the-review-store"
+field = "*"
+old = ""
+new = "Find the run `review triage --run` names through the review store"
+actor = "orchestrator"
+reason = "reproduce C round 1: F444 still reproduces. tomlctl/src/review/triage.rs:544 and :1050 still spell the lookup out as validation: `review triage F1 --picks --run U9` printed kind validation. The file is not in the finding's instances, but the edit's `every verb` covers it, so this row holds triage.rs and its test in place of the files of row 79, whose sites are all fixed"
+
+[[changes]]
+at = 2026-12-28T09:45:49Z
+ref = "ask-git-a-rows-commit-and-a-milestones-latest-run-in-one-place-each"
+field = "*"
+old = ""
+new = "Ask git, a row's commit and a milestone's latest run in one place each"
+actor = "orchestrator"
+reason = "duplicates C: HEAD's commit (approve.rs:484, emit.rs:106), a rev's commit (drift.rs:171, runs.rs:472, base.rs:801), the ancestor test (bounds.rs:436, drift.rs:188) and the shared git directory (add.rs:107, tracking.rs:223, convert.rs:161), whose home is git_stdin.rs; a row without a commit (six sites), whose home is tasks/schema.rs; the latest implement run (run_notes.rs:75, lane.rs:379, run_report.rs:173), whose home is checkpoint.rs; `lf` (agents/schema.rs:626) and `is_not_found` (backlog/add.rs:787); the flow folder names in tracking.rs, bounds.rs and schedule.rs"
+
+[[changes]]
+at = 2026-12-28T09:45:49Z
+ref = "take-the-flow-folder-names-from-their-owner-in-the-review-and-the-migration"
+field = "*"
+old = ""
+new = "Take the flow folder names from their owner in the review and the migration"
+actor = "orchestrator"
+reason = "duplicates C: the two flow folder names are spelt out in cover.rs:144, target.rs:29, tier.rs:579 and :607, and at eleven sites of xtask's apply.rs and classify.rs, beside `FLOWS_DIR` and `DOCS_FLOWS_DIR`; the constants are the better copy and layout.rs is the recorded owner"
+
+[[changes]]
+at = 2026-12-28T09:45:49Z
+ref = "refuse-a-stray-key-a-wrong-type-and-a-bad-call-in-one-set-of-words"
+field = "*"
+old = ""
+new = "Refuse a stray key, a wrong type and a bad call in one set of words"
+actor = "orchestrator"
+reason = "duplicates C: refusing an unknown key (ndjson.rs:92, update.rs:375, add.rs:893, seen.rs:175, check.rs:629, escalation.rs:231, reproduce.rs:185) and reading a JSON text or list (ndjson.rs:142 and :158, fields.rs:241), whose home is items/ndjson.rs; the strict read flags (review/store.rs:1538, records.rs:442, milestone.rs:1309, tasks/store.rs:133, update.rs:1515); the plain refusal (fields.rs:330, ui_capture.rs:106, surface_brief.rs:241), whose home is errors.rs"
+
+[[changes]]
+at = 2026-12-28T09:45:49Z
+ref = "read-a-continued-line-and-a-wrappers-name-by-the-runners-own-rules"
+field = "*"
+old = ""
+new = "Read a continued line and a wrapper's name by the runner's own rules"
+actor = "orchestrator"
+reason = "duplicates C: what an unquoted backslash before a line break means (runner/mod.rs:1390, audit.rs:829; the audit's is the better) and the tool a command word names (runner/mod.rs:1316, audit.rs:1154; the runner's is the better); the home of both is gate/runner/mod.rs"
+
+[[changes]]
+at = 2026-12-28T09:45:49Z
+ref = "recognise-a-source-pointer-in-an-evidence-name-by-the-shared-rule"
+field = "*"
+old = ""
+new = "Recognise a source pointer in an evidence name by the shared rule"
+actor = "orchestrator"
+reason = "duplicates C: recognising a position after a path (convert.rs:72, evidence.rs:212; `site_path` is the better, since it takes ranges and comma lists); the home is convert.rs"
+
+[[changes]]
+at = 2026-12-28T09:45:49Z
+ref = "gather-the-files-a-milestones-rows-name-in-one-function"
+field = "*"
+old = ""
+new = "Gather the files a milestone's rows name in one function"
+actor = "orchestrator"
+reason = "duplicates C: gathering the paths a milestone's rows name (record.rs:1482, list.rs:66; `milestone_files` is the better, being a function); the home is gate/list.rs"
+
+[[changes]]
+at = 2026-12-28T09:45:49Z
+ref = "read-the-finding-ids-a-review-verb-is-given-in-one-function"
+field = "*"
+old = ""
+new = "Read the finding ids a review verb is given in one function"
+actor = "orchestrator"
+reason = "duplicates C: reading the finding ids given (triage.rs:472, apply.rs:186; `distinct_ids` is the better, being a function); the home is review/mod.rs"
+
+[[changes]]
+at = 2026-12-28T09:45:49Z
+ref = "read-the-clock-through-rollupepoch_seconds-across-glimpse"
+field = "*"
+old = ""
+new = "Read the clock through `rollup::epoch_seconds` across glimpse"
+actor = "orchestrator"
+reason = "duplicates C: turning the clock into epoch seconds (rollup.rs:205, hook.rs:120, setup.rs:71, app.rs:1251; `epoch_seconds` is the better, being the shared one); the home is glimpse/src/rollup.rs"
+
+[[changes]]
+at = 2026-12-28T09:45:49Z
+ref = "read-a-proposals-date-through-the-time-module"
+field = "*"
+old = ""
+new = "Read a proposal's date through the time module"
+actor = "orchestrator"
+reason = "duplicates C: reading a stored date as an instant (time.rs:84, settle.rs:398; the pair in time.rs is the better and the recorded owner); the home is time.rs"
+
+[[changes]]
+at = 2026-12-28T09:51:44Z
+ref = "repair-two-messages-a-seventh-key-check-and-a-misread-assignment"
+field = "*"
+old = ""
+new = "Repair two messages, a seventh key check and a misread assignment"
+actor = "orchestrator"
+reason = "side findings of tasks 102, 106 and 107, checked in the tree: list.rs lost a space in two messages the committed text has, backlog/triage.rs is a seventh reader of the kind task 106 folded in, and task 107 widened a misread assignment to backslashed paths"
+
+[[changes]]
+at = 2026-12-28T09:53:45Z
+ref = "repair-two-messages-a-seventh-key-check-and-a-misread-assignment"
+field = "files"
+old = '["tomlctl/src/agents/audit.rs","tomlctl/src/backlog/triage.rs","tomlctl/src/plan/gate/list.rs"]'
+new = '["tomlctl/src/agents/audit.rs","tomlctl/src/backlog/triage.rs","tomlctl/src/plan/gate/list.rs","tomlctl/tests/backlog_write.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q10: triage_ndjson_names_an_unknown_row_key asserts `accepted:`, which the shared check_row_keys refusal words as `expected one of`; change that one assertion"
+
+[[changes]]
+at = 2026-12-28T09:53:45Z
+ref = "repair-two-messages-a-seventh-key-check-and-a-misread-assignment"
+field = "needs"
+old = "[99,107,109]"
+new = "[73,99,107,109]"
+actor = "orchestrator"
+reason = "granted scope Q10: triage_ndjson_names_an_unknown_row_key asserts `accepted:`, which the shared check_row_keys refusal words as `expected one of`; change that one assertion"
+
+[[changes]]
+at = 2026-12-28T09:59:39Z
+ref = "expect-a-finished-look-to-leave-an-empty-backlog-item-out"
+field = "*"
+old = ""
+new = "Expect a finished look to leave an empty backlog item out"
+actor = "orchestrator"
+reason = "gate C round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast failed plan_run_records::look_row_lands_a_clean_surface_with_no_backlog_item, which passes at the milestone's base"
+
+[[changes]]
+at = 2026-12-28T10:06:58Z
+ref = "say-in-flowmd-which-verbs-name-the-flag-when-an-ndjson-line-is-no-object"
+field = "*"
+old = ""
+new = "Say in flow.md which verbs name the flag when an NDJSON line is no object"
+actor = "orchestrator"
+reason = "this milestone's own change left a false line in the docs: flow.md says `arg` is null for a line that is no object, and `tasks update`, `backlog triage` and the other batch verbs now print `ndjson` there"
+
 [[items]]
 id = 1
 ref = "give-the-plan-check-classes-a-page-of-their-own"
@@ -15181,7 +16095,7 @@ id = 64
 ref = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
 title = "Put the shared text, path and refusal helpers in one home each"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/agents/schema.rs",
@@ -15284,15 +16198,15 @@ The helper each of these names stands already, built by a task this one waited o
 F287: `tasks add --action-file` and `--detail-file` keep a BOM and trailing newline that `--title-file` strips, through a second file reader
 Move `literal_or_file` from tasks/add.rs to io.rs beside `read_flag_file` as pub(crate), and import it from there in tasks/dispatch.rs. Leave `add::body`: task 67 removes it.
 Files here: io.rs, tasks/add.rs, tasks/dispatch.rs'''
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 65
 ref = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
 title = "Start every git call from one place that ignores a hook's variables"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/gate/base.rs",
@@ -15343,15 +16257,15 @@ F417: The list runner starts git without clearing the variables a hook exports, 
 With `git_quiet` built on `git_at`, the list runner no longer reads an exported GIT_DIR. Test that its tree digest covers the folder named, not the repository the variables name.
 The failure: `gate run-list --cwd <dir>` is started with GIT_DIR and GIT_WORK_TREE exported for another repository, as from a git hook or a script that sets them. `tree_digest` then lists and hashes that other repository. A change under `<dir>` leaves each row's `tree` unchanged, so a later resume, which reuses a passed row whose command and `tree` match, can carry a pass over code that was never run.
 Files here: gate/base.rs, gate/run_list.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 66
 ref = "name-a-flows-folders-files-and-status-words-once"
 title = "Name a flow's folders, files and status words once"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/agents/record.rs",
@@ -15426,15 +16340,15 @@ The helper each of these names stands already, built by a task this one waited o
 F293: The backlog store's path is built by hand in four modules although layout.rs, the recorded owner, holds `BACKLOG_STORE`
 In `flow::active::active_flow_path`, join the root with `layout::REGISTRY_STORE`.
 Files here: flow/active.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 67
 ref = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
 title = "Put the task store's shared lookups and words in its schema"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "claude/skills/tomlctl/references/tasks-write.md",
@@ -15531,15 +16445,15 @@ Files here: tasks/update.rs
 F352: Keeping the first of each repeated id is written nine times, twice as the same function named unique
 Call `convert::distinct` in place of the private function or the inline `seen.insert` filter that keeps the first of each repeated value.
 Files here: tasks/show.rs, tasks/update.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 68
 ref = "read-command-words-once-in-the-gate-runner-the-audit-and-the-guard"
 title = "Read command words once in the gate runner, the audit and the guard"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/agents/audit.rs",
@@ -15611,15 +16525,15 @@ Files here: agents/transcript.rs, flow/active.rs
 F482: A leading BOM is stripped by hand in about ten readers, and the JSON and NDJSON payload readers miss it, so such a file is refused
 Strip a leading byte-order mark with `io::strip_bom`.
 Files here: gate/runner/dotnet.rs'''
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 69
 ref = "skip-a-line-of-spaces-in-the-ids-file-of-gate-rerun"
 title = "Skip a line of spaces in the ids file of `gate rerun`"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/gate/extract.rs",
@@ -15635,15 +16549,15 @@ F420: `gate rerun` parses an ids file with its own copy of `parse_ids`, and the 
 In gate/extract.rs `rerun`, read the file with `fs::read` and take the ids from `run_dir::parse_ids(&bytes)`, dropping the local line filter. Import `parse_ids` beside what the file already takes from `run_dir`. Add a whitespace-only line to the verb's test.
 The failure: An ids file holds `a::b`, a line of three spaces and `c::d`. The verb's help says blank lines are skipped, and `parse_ids`, which every other reader of an id file calls, skips it. `gate rerun` fills the form with `'a::b' '   ' 'c::d'`, so the printed rerun passes the runner a filter of spaces.
 Files here: gate/extract.rs, tests/gate_runner.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 70
 ref = "read-a-gate-runs-list-file-in-one-place"
 title = "Read a gate run's list file in one place"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = ["tomlctl/src/gate/run_dir.rs"]
 needs = [64]
@@ -15669,15 +16583,15 @@ Files here: gate/run_dir.rs
 F350: The path-to-`/`-text conversion is private to io.rs, and thirteen other files write it again
 Call `io::slashed_display` wherever a Path is shown as its lossy text with `\` turned into `/`, and delete a private function that did it.
 Files here: gate/run_dir.rs'''
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 71
 ref = "read-the-projects-config-files-through-one-set-of-helpers"
 title = "Read the project's config files through one set of helpers"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/concern_owners.rs",
@@ -15751,15 +16665,15 @@ Files here: io.rs
 F482: A leading BOM is stripped by hand in about ten readers, and the JSON and NDJSON payload readers miss it, so such a file is refused
 Strip a leading byte-order mark with `io::strip_bom`.
 Files here: design/passages.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 72
 ref = "give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal"
 title = "Give the backlog store one stamp, one row lookup and one refusal"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "claude/skills/tomlctl/references/backlog-queue.md",
@@ -15854,15 +16768,15 @@ Files here: backlog/add.rs
 F515: An id that names no row is `not_found` from some verbs and `validation` from others, in the task store and the backlog alike
 In focus.rs `unknown`, give an id that never existed the `not_found` refusal the other backlog verbs give; a compacted id stays `validation`. Change the kind `add_of_a_terminal_or_unknown_row_is_refused` expects, and say it in backlog-queue.md.
 Files here: backlog-queue.md, backlog/focus.rs'''
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 73
 ref = "read-a-backlog-payload-with-the-readers-its-flags-use"
 title = "Read a backlog payload with the readers its flags use"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/backlog/add.rs",
@@ -15879,15 +16793,15 @@ F289: `backlog add --json` and `add-many` store the blank tags, evidence and pro
 Read each payload field with the readers in backlog/fields.rs: make `Given::from_json` and `Given::settled` pub(super), have `request_from_payload` and `payload_value` take text and list values as `Given::from_json(field, value)` then `settled()`, and delete `text_value`, `list_value`, `string_of` and `strings_of`. Keep the date and count arms of `payload_value`. Add a test that a payload and the flags carrying the same blank values store the same row.
 The failure: `backlog add --json` with {"tags":[" ","t1"],"evidence":[""],"problem":"  ","origin":""} stores all four as given. The same values as flags store only tags = ["t1"], because `Given::settled` trims list entries and drops blank ones. A blank tag then forms its own group in `backlog cluster --per-tag`, and a blank `problem` reads as filled in. The type errors differ too: `must be a string; got number` here, `must be a string, got number` from `edit --ndjson`.
 Files here: backlog/add.rs, backlog/fields.rs, tests/backlog_write.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 74
 ref = "move-the-plan-check-milestone-view-and-target-code-onto-the-shared-helpers"
 title = "Move the plan check, milestone, view and target code onto the shared helpers"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/plan/check.rs",
@@ -15943,15 +16857,15 @@ Files here: plan/check.rs
 F515: An id that names no row is `not_found` from some verbs and `validation` from others, in the task store and the backlog alike
 Return `tasks::schema::unknown_task(id)` for a task no row carries, in place of the refusal spelled here.
 Files here: plan/view.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 75
 ref = "move-plan-approve-close-claims-and-commit-paths-onto-the-shared-helpers"
 title = "Move plan approve, close, claims and commit paths onto the shared helpers"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/flow/schema.rs",
@@ -16009,15 +16923,15 @@ Files here: plan/claims.rs
 F482: A leading BOM is stripped by hand in about ten readers, and the JSON and NDJSON payload readers miss it, so such a file is refused
 Strip a leading byte-order mark with `io::strip_bom`.
 Files here: plan/authored.rs, plan/run_note.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 76
 ref = "name-the-steps-the-store-loader-and-the-run-folder-of-a-plan-once"
 title = "Name the steps, the store loader and the run folder of a plan once"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/plan/mod.rs",
@@ -16063,15 +16977,15 @@ Files here: plan/store.rs
 F385: The step name `implement:` is spelt in eight places and `visual:`, `elaborate:` and `review` in two each
 Add `IMPLEMENT_PREFIX`, `REPRODUCE_PREFIX`, `VISUAL_PREFIX` and `BEFORE_PREFIX` beside stage.rs's `CHECKPOINT_PREFIX`, make its `ELABORATE_PREFIX` pub(super), make plan/store.rs's `REVIEW_STEP` pub(super), and use the first in mod.rs. The other modules move in tasks 77 and 94.
 Files here: plan/mod.rs, plan/stage.rs, plan/store.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 77
 ref = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
 title = "Move the plan's run verbs onto the shared lookups and step names"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/plan/checkpoint.rs",
@@ -16171,15 +17085,15 @@ Files here: plan/progress.rs, plan/task_check.rs
 F515: An id that names no row is `not_found` from some verbs and `validation` from others, in the task store and the backlog alike
 Return `tasks::schema::unknown_task(id)` in task_check.rs, and in holders.rs for a requester no row carries, which is `validation` today.
 Files here: plan/holders.rs, plan/task_check.rs'''
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 78
 ref = "move-the-gate-records-onto-the-shared-helpers-and-one-latest-run"
 title = "Move the gate records onto the shared helpers and one latest run"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/plan/emit.rs",
@@ -16248,15 +17162,15 @@ Files here: plan/gate/record.rs
 F400: A flow's own directories are formatted by hand in drift, record and approve, passing over `claims::FlowPaths`
 Take the flow's folder from `claims::FlowPaths`, or from `layout::FLOWS_DIR` and `layout::DOCS_FLOWS_DIR` where the site has no slug.
 Files here: plan/gate/record.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 79
 ref = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
 title = "Give the review store one run lookup, one replay rule and one refused batch"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/review/add.rs",
@@ -16348,15 +17262,15 @@ Files here: review/bounds.rs
 F369: Reading a row's string field, or empty text when it has none, is the same private helper in six modules
 Call `convert::str_field` on a table in place of the private reader, and delete it.
 Files here: review/store.rs'''
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 80
 ref = "move-the-reviews-write-verbs-onto-the-shared-store-helpers"
 title = "Move the review's write verbs onto the shared store helpers"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/review/add.rs",
@@ -16409,15 +17323,15 @@ Files here: review/recheck.rs, review/reconcile.rs, review/schedule.rs, review/t
 F482: A leading BOM is stripped by hand in about ten readers, and the JSON and NDJSON payload readers miss it, so such a file is refused
 Strip a leading byte-order mark with `io::strip_bom`.
 Files here: review/escalation.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 81
 ref = "match-a-datetime-by-its-value-and-split-every-keyval-one-way"
 title = "Match a datetime by its value, and split every KEY=VAL one way"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/fields.rs",
@@ -16441,15 +17355,15 @@ F484: `--where` splits KEY=VAL with its own copy of `fields::split_pair`, whose 
 Delete `split_kv` and have `predicate_kv` call `crate::fields::split_pair(flag.trim_start_matches("--"), s)`, which tags the refusal and names the flag. Return the empty-key refusals of `--where-has` and `--where-missing` in `WhereFilters::predicates` through `tagged_err(ErrorKind::Validation, ..)` too. In tasks/update.rs replace the hand-written `--set` split with `split_pair("set", pair)?`. Move the `split_kv` unit test to assert the kind and the flag name.
 The failure: `tomlctl --error-format json items list f.toml --where-gt foo` prints `{"kind":"other","message":"expected KEY=VAL ... got `foo`"}`, naming no flag. `--set foo` on `set`, split by `fields::split_pair`, is refused as `validation` and names its flag, and so is a `*` key in the same `--where`. A caller that treats `validation` as its own mistake and `other` as a tool failure takes the wrong branch.
 Files here: fields.rs, query.rs, tasks/update.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 82
 ref = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
 title = "Lock, verify and refuse the same way for TOML and JSON stores"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "claude/skills/tomlctl/references/flow.md",
@@ -16490,15 +17404,15 @@ Pass `JsonOp::Set` straight to `json::dispatch`, deleting the match that rebuild
 Old text: let json = read_json_arg(&json).context("parsing --json")?;
 Files here: cli/dispatch.rs, json.rs
 Other callers move in task 72."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 83
 ref = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
 title = "Declare the list shapes and id lists once, and read one kind of batch"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "claude/skills/tomlctl/references/inputs.md",
@@ -16556,15 +17470,15 @@ The helper each of these names stands already, built by a task this one waited o
 F352: Keeping the first of each repeated id is written nine times, twice as the same function named unique
 Call `convert::distinct` in place of the private function or the inline `seen.insert` filter that keeps the first of each repeated value.
 Files here: cli/dispatch/items.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 84
 ref = "say-what-plan-run-gate-json-really-takes"
 title = "Say what `plan run gate --json` really takes"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "claude/skills/tomlctl/references/plan-run.md",
@@ -16580,15 +17494,15 @@ F472: The help of `plan run gate --json` is a copy of the `--ndjson` text and pr
 Say what the reader takes, in the words the other `--json` flags use: ``The acceptance payload as a JSON object; pass `-` to read from stdin or `@<path>` to read a file (a `.toml` path is a record file)``. Correct the `--json` row of the `plan run gate` table in claude/skills/tomlctl/references/plan-run.md the same way.
 The failure: `tomlctl plan run gate --slug f --milestone A --round 1 --accept --json acc.json`, as the help says to write it, fails with `parsing --json: expected value at line 1 column 1`: the flag is read by `read_json_value_from_arg`, which takes literal JSON, `-` or `@<path>`. With `@acc.json` the file is read.
 Files here: plan-run.md, cli/types/plan.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 85
 ref = "never-hand-out-a-removed-inputs-id-again"
 title = "Never hand out a removed input's id again"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/inputs.rs",
@@ -16605,15 +17519,15 @@ F348: inputs mints ids with its own copy of the numbering rule that ignores reti
 Make `items::items_next_id_in` pub(crate) and mint through it with ARRAY and the prefix `I`, passing the document into `write`'s closure in place of the rows, and delete `inputs::next_id`. In `migrate_support::prune_array`, call `items::record_id_high_water(&mut doc, key, &removed)` when the field pruned on is `id`, before the store is written. Add a test: add two records, remove the second through `remove_input_records`, add again and expect I3.
 The failure: `cargo xtask migrate --apply` drops input records aimed at a v1 ledger. When the dropped record is the newest, say I7, `prune_array` records no mark and the next `tomlctl inputs add` returns I7 again, though the doc says an id is never reused. Every note, answer or commit that cites I7 now names another record. The items module keeps an `[id_high_water]` mark for this case and inputs does not read it.
 Files here: inputs.rs, items/mod.rs, migrate_support.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 86
 ref = "measure-fold-and-time-text-once-across-glimpses-views"
 title = "Measure, fold and time text once across glimpse's views"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "glimpse/src/plan_state.rs",
@@ -16693,15 +17607,15 @@ Delete `format_elapsed` in view/activity.rs and its test `elapsed_formats_compac
 Old text: fn format_elapsed(secs: u64) -> String {
     let (h, m, s) = (secs / 3_600, secs % 3_600 / 60, secs % 60);
 Files here: glimpse/src/view/activity.rs'''
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 87
 ref = "take-times-and-folder-names-from-tomlctl-in-glimpse"
 title = "Take times and folder names from tomlctl in glimpse"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "glimpse/src/flows.rs",
@@ -16730,15 +17644,15 @@ F205: The docs/flows and .claude/flows directories are spelled out again in glim
 tomlctl's own joins moved to layout.rs in earlier tasks. Call `tomlctl::layout::flows_dir`, `docs_flows_dir` and `flow_docs_dir` from `flows::flows_root`, `scan::authored_dir` and `watch::Roots::new`, and build doc.rs's `docs/flows/..` title from `layout::DOCS_FLOWS_DIR`.
 Old text: root.join("docs").join("flows").join(slug)
 Files here: glimpse/src/flows.rs, glimpse/src/source/doc.rs, glimpse/src/source/scan.rs, glimpse/src/watch.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 88
 ref = "reload-herdr-through-the-one-herdr-runner"
 title = "Reload Herdr through the one Herdr runner"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "glimpse/src/herdr.rs",
@@ -16754,15 +17668,15 @@ F198: reload_herdr copies Herdr's binary lookup and run, and the two report a he
 Add `pub fn reload_config(&self) -> Result<(), String>` to Herdr, running `self.exec(&["server".into(), "reload-config".into()]).map(drop)`. In Herdr::exec, when error_message gives an empty text, return `herdr exited with {status}`, taken over from reload_herdr. In setup, call `Herdr::from_env().reload_config()` and delete reload_herdr with its now unused imports. Add a herdr.rs test for the empty-stderr message.
 The failure: `glimpse setup` adds the keybinding while herdr rejects `server reload-config` with its JSON error on stderr. reload_herdr returns stderr raw, so the report reads `herdr: reload failed ({"error":{"code":..,"message":..}})`, where Herdr::exec would give only the message. The other way round, a herdr that exits non-zero with empty stderr makes Herdr::exec return an empty error, so hook.log ends `cannot open the glimpse pane: ` with no cause, where reload_herdr says `herdr exited with ..`.
 Files here: glimpse/src/herdr.rs, glimpse/src/setup.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 89
 ref = "read-a-briefs-section-by-one-rule-in-the-plan-and-the-review"
 title = "Read a brief's section by one rule in the plan and the review"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/plan/check.rs",
@@ -16784,15 +17698,15 @@ F441: review reads a brief section by its own heading and fence rules, so it ref
 Keep one reader of a brief section. In plan/check.rs, beside design_section_in and over the same Outline, add a function returning the byte offset and body of the section whose heading's derive_ref equals the wanted title's, refusing a title held by two headings as review does now. Call it from review/target.rs::brief_section and from plan/view.rs::brief_section, then delete section_spans, heading_level and their unit tests from review/add.rs. Outline already uses tasks::markdown::FenceState. Add a test to review_plan_records.rs that a finding on a differently capitalised heading is accepted.
 The failure: A brief headed `## Success Criteria` (capital C) passes `plan check` and gets a `brief#Success criteria` digest, because the plan side matches headings by derive_ref. `review add` and `review apply` match the title exactly, so every finding on `brief#Success criteria` is refused with "brief.md has no `Success criteria` section". A four-backtick fence holding a ``` sample also closes early for review only, exposing sample headings as real ones.
 Files here: plan/check.rs, plan/view.rs, review/add.rs, review/target.rs, tests/review_plan_records.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 90
 ref = "keep-one-list-of-a-handovers-keys"
 title = "Keep one list of a handover's keys"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "claude/skills/review-method/references/plan-records.md",
@@ -16813,15 +17727,15 @@ F317: Two lists of a handover's keys disagree: review targets and the plan diges
 Keep one list of settable handover keys, HANDOVER_SET_KEYS, and derive the review list from it: those keys less `id`, plus `done`, so a key added to the record reaches review and the digest. `note` may be left out by name, since it is an observation made afterwards. `record_value`, `write_key` and `record_edit` handle the added keys already. Add them to the `handover:H<n>` row of plan-records.md, and a test that `handover:H1.blocks` parses. A flow reviewed before this shows the new keys once in its delta.
 The failure: A plan review finds a handover whose `blocks` names the wrong task. A row with target `handover:H1.blocks` is refused, `expected a key, one of reason, action, when, done_when, source_task, done`, so the fix cannot be recorded or applied. The digest loops over the same list, so changing `blocks` or `ready_check` after a finished review adds nothing to the review delta, and `plan approve --review ran` passes without saying the record changed.
 Files here: claude/skills/review-method/references/plan-records.md, plan/records.rs, plan/target.rs, tests/plan_records.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 91
 ref = "refuse-the-repository-itself-as-a-base-path-and-strip-wrappers-one-way"
 title = "Refuse the repository itself as a base path, and strip wrappers one way"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/agents/audit.rs",
@@ -16851,15 +17765,15 @@ F375: The report's own wrapper stripping knows only `timeout`, so an accept chec
 Make `audit::without_wrappers` the one stripper: `split_segments` calls it on each segment's text, then collapses the whitespace and drops a lone `cd <dir>`; delete `without_timeout` and `is_assignment` from run_report.rs. First let `without_wrappers` take an assignment whose quotes open and close in its one word, such as `RUSTFLAGS="-Dwarnings"`, which the report strips today and the audit does not. Test the `time`, `nice` and `env` forms beside the existing `timeout` one.
 The failure: A milestone's accept check is `cargo build --manifest-path x/Cargo.toml` and the worker runs `time cargo build --manifest-path x/Cargo.toml`. `split_segments` leaves `time` on the segment, no accept check matches, and `plan run report --include audit` records `breach` with needs_person true. The same command under `timeout 60` is recorded `allowed`. `audit::without_wrappers`, which the same module's `worker_run` uses, strips all four wrappers.
 Files here: agents/audit.rs, plan/run_report.rs, tests/plan_run_records.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 92
 ref = "define-the-id-list-and-the-payload-help-of-the-command-line-once"
 title = "Define the id list and the payload help of the command line once"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/cli/dispatch.rs",
@@ -16907,15 +17821,15 @@ Add two macros to cli/types/shared.rs built on `concat!`: `ndjson_source!("<what
 Old text: #[arg(long = "json", value_name = "VALUE")]
         json: String,
 Files here: cli/types/backlog.rs, cli/types/cmd.rs, cli/types/inputs.rs, cli/types/owners.rs, cli/types/plan.rs, cli/types/shared.rs, cli/types/tasks.rs, review/add.rs, review/cells/args.rs, review/cover.rs, review/escalation.rs, review/reproduce.rs, review/triage.rs, review/verdict.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 93
 ref = "move-the-backlogs-reading-verbs-onto-the-shared-helpers"
 title = "Move the backlog's reading verbs onto the shared helpers"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/backlog/check.rs",
@@ -16978,15 +17892,15 @@ Files here: backlog/convert.rs, backlog/reconcile.rs
 F410: The flow file name `context.toml` and its closed status `complete` are declared or spelt out in eleven modules
 In target.rs use `layout::CONTEXT_FILE` and the status words of flow/schema.rs.
 Files here: backlog/target.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 94
 ref = "read-a-plan-payloads-rows-through-one-set-of-helpers"
 title = "Read a plan payload's rows through one set of helpers"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/items/mod.rs",
@@ -17051,21 +17965,22 @@ Files here: plan/run_report.rs
 F515: An id that names no row is `not_found` from some verbs and `validation` from others, in the task store and the backlog alike
 In request.rs, a request for a task no row carries is `validation` today: return `tasks::schema::unknown_task(id)`. An NDJSON row's refusal keeps its line and its kind.
 Files here: plan/request.rs"""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 95
 ref = "check-a-detect-table-a-lens-and-a-fenced-block-by-one-rule-each"
 title = "Check a detect table, a lens and a fenced block by one rule each"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/review/catalogue.rs",
     "tomlctl/src/review/cells/propose.rs",
     "tomlctl/src/review/survey.rs",
     "tomlctl/tests/review_catalogue.rs",
+    "tomlctl/tests/review_survey.rs",
 ]
 needs = [79]
 coupling = []
@@ -17119,15 +18034,15 @@ Files here: review/survey.rs
 F482: A leading BOM is stripped by hand in about ten readers, and the JSON and NDJSON payload readers miss it, so such a file is refused
 Strip a leading byte-order mark with `io::strip_bom`.
 Files here: review/catalogue.rs, review/survey.rs'''
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 96
 ref = "keep-one-helper-that-puts-a-text-into-a-toml-table"
 title = "Keep one helper that puts a text into a TOML table"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/convert.rs",
@@ -17145,15 +18060,15 @@ detail = """
 `put` in plan/schema_look.rs and `put_text` in tasks/surfaces.rs and review/store.rs store a text under a key. They differ in two ways. surfaces.rs and review/store.rs leave an empty text out, while schema_look.rs stores it. schema_look.rs and surfaces.rs pass the text through `tasks::schema::lf`, while review/store.rs stores it as it is.
 
 Add `pub(crate) fn put_text(table: &mut Table, key: &str, text: &str)` to convert.rs, which leaves an empty text out and stores the rest as given, and call it in all three; the first two pass `&lf(text)`. A look written from now on leaves out an empty `why`, `backlog` or `word`. Its reader already takes an absent key as empty, and a stored look with the empty keys still reads the same: keep a test for that. Name the change in the run note. Leave `put_texts`, which each store shapes differently."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 97
 ref = "cut-the-position-off-a-path-in-one-place"
 title = "Cut the position off a path in one place"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/backlog/normalise.rs",
@@ -17176,15 +18091,15 @@ Add `pub(crate) fn site_path(site: &str) -> &str` to convert.rs. It trims the si
 Delete `instance_path` and call `site_path` in fields.rs, bounds.rs and reconcile.rs. `citation_path` takes `#id` off first, which only a citation may carry, and then calls it. `evidence_components` splits what it gives. Leave `parse_citation` in review/query.rs: it needs the line numbers and refuses a citation without them.
 
 A citation with a column or a comma list is accepted from now on. Name that in the run note, since a verdict's citation is checked with it. Keep every case the present tests hold, those in backlog/check.rs included."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 98
 ref = "name-the-json-form-when-plan-duplicates-refuses-an-output-flag"
 title = "Name the JSON form when `plan duplicates` refuses an output flag"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "claude/skills/tomlctl/references/output-options.md",
@@ -17195,15 +18110,15 @@ needs = [94]
 coupling = []
 action = "`plan duplicates --select ..` in its text form is refused naming `plan duplicates --for digest` as the JSON form, as `plan view` does."
 detail = 'Add `("plan duplicates", Some("`plan duplicates --for digest`"))` to `JSON_FORMS` in output.rs. In output-options.md, name `plan duplicates` in the **Text output** paragraph beside `plan view --for human|worker`. Put the test in tests/plan_duplicates.rs, beside the ones that print the text form.'
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
 
 [[items]]
 id = 99
 ref = "hand-back-a-dropped-milestones-backlog-items-in-the-same-call"
 title = "Hand back a dropped milestone's backlog items in the same call"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "claude/skills/tomlctl/references/plan-milestone.md",
@@ -17225,5 +18140,485 @@ After the task store is written, take each of `retired.closes` that no remaining
 The drop has happened by then, so a backlog that cannot be written does not undo it: the call still prints what it dropped, exits 0, and adds a `warnings` list as `plan close` does, one entry `{kind: "backlog", ids, reason}` naming the items that stay claimed and why. `warnings` is always printed, empty when nothing went wrong.
 
 Say it in the `plan milestone drop` section of plan-milestone.md, which now says the drop leaves the items as they are. The engine pages that reopen the items by hand, area-cleanup.md and checkpoint.md, change in milestone D: leave them."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 100
+ref = "compare-two-datetimes-as-instants-when-both-carry-an-offset"
+title = "Compare two datetimes as instants when both carry an offset"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "claude/skills/tomlctl/references/query.md",
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/query.rs",
+]
+needs = [
+    81,
+    97,
+]
+coupling = []
+action = "`convert::cmp_datetime` compares two full datetimes by their text, so the same instant written `+00:00` and `Z` is unequal and orders wrongly"
+detail = """
+Task 81's outcome says `--where d=<datetime>` finds a row by the time it names, however it is spelled. The space-separated spelling works now; an offset written another way does not. A row holding `d = 2026-01-01T10:00:00Z` is not found by `--where 'd=2026-01-01T10:00:00+00:00'` or `--where 'd=2026-01-01T11:00:00+01:00'`, with no error.
+
+In tomlctl/src/convert.rs `cmp_datetime`, keep the first arm, where a bare-date right-hand side compares the date alone. In the other arm, take `crate::time::instant` of both sides: when both are `Some`, compare the two timestamps; otherwise keep the comparison of the Display text. Bring the doc comment into line with what the function then does.
+
+`cmp_datetime` is shared, so `--where`, `@datetime:`, `--where-gt`, `--where-gte`, `--where-lt` and `--where-lte` all follow. In claude/skills/tomlctl/references/query.md, beside the "Same-day dates" paragraph, say in one sentence that two datetimes that both carry an offset compare as instants."""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 101
+ref = "drop-two-spent-dead-code-marks-and-correct-the-text-this-milestone-left-stale"
+title = "Drop two spent dead-code marks and correct the text this milestone left stale"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "claude/skills/flow-contract-user-inputs/SKILL.md",
+    "claude/skills/tomlctl/references/agents.md",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/review.md",
+    "tomlctl/README.md",
+    "tomlctl/src/errors.rs",
+    "tomlctl/src/io.rs",
+    "tomlctl/src/tasks/schema.rs",
+]
+needs = [
+    64,
+    67,
+    82,
+    99,
+]
+coupling = []
+action = "Two `#[allow(dead_code)]` marks are spent, and five pages and two comments no longer say what the code does after tasks 77, 83, 85, 91, 92 and 95"
+detail = """
+Eight small edits, each spelled out. Read the code named before you word a sentence about it.
+
+1. tomlctl/src/tasks/schema.rs: delete the `#[allow(dead_code)]` line above `VERDICT_HOLDS` and the one above `VERDICT_FAILS`. Both constants are used in plan/emit.rs and plan/probes.rs now.
+2. tomlctl/src/io.rs, the doc comment of `capture_row_id`: it names `apply_op_indexed`, which is now `apply_op` in items/mod.rs. Correct the name, and check the sentence still holds for that function.
+3. tomlctl/src/errors.rs, the doc comment of `Validation`: it names `items_next_id`, which does not exist. The function is `items_next_id_in`.
+4. claude/skills/flow-contract-user-inputs/SKILL.md, section on the store: the **Shape** bullet lists the root keys of inputs.toml. Add the optional `[id_high_water]` table, written when a migration removes a record. The **Ids** bullet gives a withdrawn record keeping its id as the only reason an id is not reused; add that a removed record's number is kept in that table.
+5. tomlctl/README.md, the `id_high_water` row of the capability table: it names the task, plan and review stores. Add the inputs store.
+6. claude/skills/tomlctl/references/plan-milestone.md, the `--base-link` row of `plan milestone add`: the refused paths are an absolute path, one with a `..` part and one given twice. Add the repository itself, written `.` or `./`.
+7. claude/skills/tomlctl/references/review.md: the **Payload sources** bullet does not say that `--ndjson` also takes a `.toml` record file; add it. The `review survey` paragraph says a health `window` over 36,500 days is recorded under `unknown`; the catalogue check and `review run start` now refuse that table first, so say that, and that the survey records it only for a run started before the check.
+8. claude/skills/tomlctl/references/agents.md, the positional row of `agents record`: the payload is also taken as `@<path>`; add it."""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 102
+ref = "find-the-proofs-task-through-the-task-store-in-the-gate-list"
+title = "Find the proof's task through the task store in the gate list"
+effort = "S"
+status = "done"
+milestone = "C"
+files = ["tomlctl/src/plan/gate/list.rs"]
+needs = [
+    77,
+    78,
+]
+coupling = []
+action = "F376: one inline by-id lookup is left, in gate/list.rs, where the task store already offers `Store::find`"
+detail = "The reproduce check found one site left: in tomlctl/src/plan/gate/list.rs, the loop over `full.proofs` finds a proof's row with `tasks.items.iter().find(|row| u64::from(row.id) == task)`. Replace it with `tasks.find(u32::try_from(task).ok()?)`, or the same within the closure's own shape. A task number that does not fit a `u32` names no row, as today."
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 103
+ref = "find-the-run-review-triage-run-names-through-the-review-store"
+title = "Find the run `review triage --run` names through the review store"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "tomlctl/src/review/triage.rs",
+    "tomlctl/tests/review_triage.rs",
+]
+needs = [
+    79,
+    80,
+    92,
+]
+coupling = []
+action = "F444: `review triage` still looks the run of `--run` up itself in two places, and refuses an unknown one as `validation` where every other verb says `not_found`"
+detail = """
+The reproduce check found two sites left in tomlctl/src/review/triage.rs: the `--run` named beside `--picks`, and the `--run` that names an open run for a replacement advisory. Both spell the lookup out and refuse an unknown run as `validation`. Call `store::find_run` at both, with the store's path and the verb, so an unknown run is `not_found` in the words every other verb uses.
+
+The second site goes on to refuse a finished run in words of its own, which say what the replacement needs: keep those. The lookup that finds the run an advisory itself names is about the store's own content and not about `--run`: leave it.
+
+tomlctl/tests/review_triage.rs asserts `--run U9 is not in this store`. Move that test to the shared words, and make it assert the kind `not_found`."""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 104
+ref = "ask-git-a-rows-commit-and-a-milestones-latest-run-in-one-place-each"
+title = "Ask git, a row's commit and a milestone's latest run in one place each"
+effort = "L"
+status = "done"
+milestone = "C"
+files = [
+    "tomlctl/src/agents/schema.rs",
+    "tomlctl/src/backlog/add.rs",
+    "tomlctl/src/backlog/convert.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/io.rs",
+    "tomlctl/src/plan/approve.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/drift.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/run_notes.rs",
+    "tomlctl/src/plan/run_report.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/tasks/milestones.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/tests/plan_approve.rs",
+]
+needs = [
+    65,
+    67,
+    68,
+    73,
+    75,
+    77,
+    78,
+    79,
+    91,
+    92,
+    93,
+    97,
+    101,
+]
+coupling = []
+action = "Eight copies that share files: HEAD's commit, a rev's commit, the ancestor test and the shared git directory; a row without a commit; the latest implement run; `lf` and `is_not_found`; and the flow folder names in three of these files"
+detail = """
+Each part names the copies, the better one and its home. docs/flows/reuse-before-copy/notes/run/duplicates-C.md holds the evidence, under the number given.
+
+**Git, in tomlctl/src/git_stdin.rs (1, 7, 8, 9).** Three functions beside `git_at`:
+
+- The full sha of the commit a rev names, `None` when it names none. The better copy is `resolve` in plan/drift.rs. `resolve_rev` in review/runs.rs and in gate/base.rs keep their own refusals around it.
+- Whether one commit is an ancestor of another: exit 1 is no, anything higher an error that names both commits. The better copy is `is_ancestor` in review/bounds.rs. `is_ancestor_of_head` in plan/drift.rs goes, passing `HEAD`. The one in plan/checkpoint.rs reads every failure as no, on purpose, and stays.
+- The git directory a repository's worktrees share, joined onto the root, with git's own failure as the error. `exclude_path` in flow/tracking.rs takes the error; `common_git_dir` in backlog/add.rs resolves links on top of it; `backup_dir` in backlog/convert.rs falls back when it fails. `main_worktree` in flow/active.rs asks two questions of one process and stays apart.
+
+`head_commit` in plan/approve.rs starts git by hand and honours an exported `GIT_DIR`, while the uncommitted-files check before it and `plan emit launch-args` read the repository at the root. Have it use the shared rev lookup, and drop its `GIT_DIR` test, so an approval checks and stamps one repository. `loose_head` stays: it only spares a process.
+
+**A row's commit, in tomlctl/src/tasks/schema.rs (5).** `TaskRow::is_committed` trims the commit; plan/emit.rs, plan/next.rs (two) and `is_started` in tasks/milestones.rs do not, so a blank one reads two ways. Add a method for "carries a commit", trimmed, have `is_committed` use it, and call it at every test of a row's commit in this task's files. `is_started` and the same rule in `lane_paths` of plan/lane.rs, a worker's row with no commit, become one method too.
+
+**The latest implement run, in tomlctl/src/plan/checkpoint.rs (10).** The query stands in run_notes.rs, lane.rs and run_report.rs, and its two refusals word for word in the first two. Put the query, which returns the run or none, beside `implement_step`, and a second function there that refuses a missing run and one with no task ids. run_report.rs takes the query alone.
+
+**Two private copies (12, 13).** Delete `lf` in agents/schema.rs for the one in tasks/schema.rs, and `str_or` beside it, which is also equal. Delete `is_not_found` in backlog/add.rs for `io::is_not_found`.
+
+**Folder names (17).** In flow/tracking.rs `patterns`, in review/bounds.rs where a path is tested against the two flow folders, and in review/schedule.rs where the settle note's path is built, take the names from tomlctl/src/layout.rs or `plan::claims::FlowPaths`. A message that shows a path to a reader keeps its words.
+
+**One comment.** In io.rs, the doc comment of `capture_row_id` lists call sites that no longer exist. Cut the list and keep the reason for the empty-string fallback."""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 105
+ref = "take-the-flow-folder-names-from-their-owner-in-the-review-and-the-migration"
+title = "Take the flow folder names from their owner in the review and the migration"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "tomlctl/src/layout.rs",
+    "tomlctl/src/review/cover.rs",
+    "tomlctl/src/review/target.rs",
+    "tomlctl/src/review/tier.rs",
+    "xtask/src/migrate/apply.rs",
+    "xtask/src/migrate/classify.rs",
+]
+needs = [
+    66,
+    89,
+    92,
+]
+coupling = []
+action = "The names `.claude/flows` and `docs/flows` are still spelt out in review/cover.rs, target.rs and tier.rs and in the migration, beside the constants of layout.rs that hold them"
+detail = """
+tomlctl/src/layout.rs holds `FLOWS_DIR` and `DOCS_FLOWS_DIR`, and `plan::claims::FlowPaths` gives a flow's `store_dir` and `docs_dir` as repo-relative text. docs/flows/reuse-before-copy/notes/run/duplicates-C.md lists the sites under number 17.
+
+- In tomlctl/src/review/cover.rs, target.rs and tier.rs, build a flow's path from `FlowPaths`.
+- In xtask/src/migrate/apply.rs and classify.rs, build a flow's folder from the public constants of `tomlctl::layout`, which both files use already. Where the same `.claude/flows/{slug}` text is built many times, one small helper is enough; put it in layout.rs only if both files need it. These are the present folder names. A name that only an old layout has stays literal.
+
+Tests and comments keep their literals, since a test that spells its path out does its job. The other sites of these names belong to another task: leave them."""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 106
+ref = "refuse-a-stray-key-a-wrong-type-and-a-bad-call-in-one-set-of-words"
+title = "Refuse a stray key, a wrong type and a bad call in one set of words"
+effort = "M"
+status = "done"
+milestone = "C"
+files = [
+    "tomlctl/src/backlog/check.rs",
+    "tomlctl/src/backlog/fields.rs",
+    "tomlctl/src/backlog/seen.rs",
+    "tomlctl/src/cli/types/shared.rs",
+    "tomlctl/src/items/mod.rs",
+    "tomlctl/src/items/ndjson.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/plan/records.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/review/escalation.rs",
+    "tomlctl/src/review/reproduce.rs",
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/tasks/add.rs",
+    "tomlctl/src/tasks/store.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/ui_capture.rs",
+]
+needs = [
+    67,
+    71,
+    72,
+    73,
+    81,
+    85,
+    90,
+    91,
+    92,
+    93,
+    94,
+    96,
+]
+coupling = []
+action = "Four copies that share files: refusing an unknown key of a row, reading a JSON text or list, the strict read flags of a write verb, and the plain validation refusal"
+detail = """
+docs/flows/reuse-before-copy/notes/run/duplicates-C.md holds the evidence, under the number given.
+
+**An unknown key (6).** `items::unknown_keys` names every stray key of a row in one set of words; `check_row_keys` adds the line. Six readers do it themselves, most of them naming only the first key.
+
+- backlog/seen.rs, backlog/check.rs and `task_from_row` in tasks/add.rs call `check_row_keys` as it stands.
+- tasks/update.rs `batch_row` keeps its two hints, for a dotted `spec.` key and for a field that belongs inside `set`, ahead of the shared words.
+- review/escalation.rs and review/reproduce.rs gather reasons, so they push the text of `unknown_keys` as one reason.
+- Left out on purpose: `backlog add`, whose rule is any field a row stores, and the readers of a key inside a row's `spec` or `surface`, which name the place.
+
+Unit tests in these files that assert the old words move with them.
+
+**A JSON text or list (14).** `row_string` and `row_strings` in items/ndjson.rs and `Given::from_json` in backlog/fields.rs word the same three wrong-type refusals. Split the readers in ndjson.rs so that the part without the line returns the message alone, have the two row readers add the line to it, and call that part from `from_json`, which keeps its own rule that `null` clears a field.
+
+**The strict read of a write verb (19).** `review::store::read_args` builds it from the write flags; plan/records.rs, plan/milestone.rs, tasks/store.rs and tasks/update.rs build the same by hand from the same flags. Move it to cli/types/shared.rs beside the two flag types, and have review/store.rs re-export it under its present name, so the review verbs do not change. A struct literal in a test, or one built from something other than a write verb's flags, stays.
+
+**The plain refusal (20).** Call `errors::refusal` in place of the closures over `tagged_err(ErrorKind::Validation, None, ..)` in backlog/fields.rs, ui_capture.rs and plan/surface_brief.rs."""
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 107
+ref = "read-a-continued-line-and-a-wrappers-name-by-the-runners-own-rules"
+title = "Read a continued line and a wrapper's name by the runner's own rules"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/gate/runner/mod.rs",
+]
+needs = [
+    68,
+    91,
+]
+coupling = []
+action = "The gate runner's `lex` keeps a line break after an unquoted backslash where the audit drops it, and the audit works a wrapper's tool name out by hand where the runner has `tool_name`"
+detail = '''
+docs/flows/reuse-before-copy/notes/run/duplicates-C.md holds the evidence, under 2 and 3.
+
+**A continued line.** In a shell, an unquoted backslash before a line break joins the two lines. `simple_commands` in agents/audit.rs drops both characters; `lex` in gate/runner/mod.rs puts the line break into the word. The audit's rule is the right one. Put it in one helper in gate/runner/mod.rs beside `quoted_backslash`, which both already share for the quoted case, and call it from both. In `lex`, a continuation standing alone must not open an empty word. Keep what each does with a backslash at the end of the text.
+
+**A wrapper's name.** `without_wrappers` in agents/audit.rs splits the word at `/` only and keeps `.exe`, so `timeout.exe` and `C:\bin\timeout` are not dropped. Call `runner::tool_name`, as every other name test in that file does.
+
+The two lexers stay two: one marks what the shell would expand, the other reads redirects.'''
+agent = "plan-worker-deep"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 108
+ref = "recognise-a-source-pointer-in-an-evidence-name-by-the-shared-rule"
+title = "Recognise a source pointer in an evidence name by the shared rule"
+effort = "S"
+status = "done"
+milestone = "C"
+files = ["tomlctl/src/backlog/evidence.rs"]
+needs = [
+    72,
+    97,
+]
+coupling = []
+action = "`classify` in backlog/evidence.rs takes only digits after the last colon as a position, so `a.rs:3-9` reads as no filename where `convert::site_path` sees a range"
+detail = "In tomlctl/src/backlog/evidence.rs, `classify` has its own rule for a position written after a path. `convert::site_path` cuts a line, a range, a column or a comma list off a path everywhere else. After `classify` has trimmed the decoration, call `site_path` on the trimmed name: when it gives back less than the whole name, the name is a source pointer. Delete the hand-written test. docs/flows/reuse-before-copy/notes/run/duplicates-C.md holds the evidence, under 4."
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 109
+ref = "gather-the-files-a-milestones-rows-name-in-one-function"
+title = "Gather the files a milestone's rows name in one function"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/record.rs",
+]
+needs = [
+    78,
+    102,
+]
+coupling = []
+action = "`whitespace_round` in gate/list.rs repeats the query of `milestone_files` in gate/record.rs, and each reads what the other wrote"
+detail = "`milestone_files` in tomlctl/src/plan/gate/record.rs gathers the normalised paths a milestone's rows name, and the digests a failing gate run stores are keyed on them. `whitespace_round` in gate/list.rs gathers the same paths again to look those digests up. A path normalised differently in one of them is not found, and a round is then no longer carried over a whitespace-only change. Move `milestone_files` to gate/list.rs, which record.rs already calls, and use it in both. docs/flows/reuse-before-copy/notes/run/duplicates-C.md holds the evidence, under 11."
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 110
+ref = "read-the-finding-ids-a-review-verb-is-given-in-one-function"
+title = "Read the finding ids a review verb is given in one function"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "tomlctl/src/review/apply.rs",
+    "tomlctl/src/review/mod.rs",
+    "tomlctl/src/review/triage.rs",
+]
+needs = [
+    80,
+    92,
+    103,
+]
+coupling = []
+action = "`review apply` writes out what `distinct_ids` in review/triage.rs does, its refusal included, and both drop repeats by hand beside `convert::distinct`"
+detail = "`distinct_ids` in tomlctl/src/review/triage.rs trims the ids given, drops the blank and the repeated ones, and refuses an empty list. `execute` in review/apply.rs writes the same out. Move `distinct_ids` to review/mod.rs with the verb as an argument, drop repeats in it with `convert::distinct`, and call it from both. `review show` keeps repeats on purpose and is left alone. docs/flows/reuse-before-copy/notes/run/duplicates-C.md holds the evidence, under 15."
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 111
+ref = "read-the-clock-through-rollupepoch_seconds-across-glimpse"
+title = "Read the clock through `rollup::epoch_seconds` across glimpse"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "glimpse/src/app.rs",
+    "glimpse/src/hook.rs",
+    "glimpse/src/setup.rs",
+]
+needs = [
+    86,
+    87,
+    88,
+]
+coupling = []
+action = "hook.rs, setup.rs and app.rs turn the system clock into epoch seconds by hand beside `rollup::epoch_seconds`"
+detail = "`rollup::epoch_seconds` in glimpse/src/rollup.rs gives whole seconds since the epoch, and zero for a clock set before it. `log_error` in glimpse/src/hook.rs, the setup run in glimpse/src/setup.rs and `rebuild_plan` in glimpse/src/app.rs each write the same out. Call it with `SystemTime::now()` at the three sites and drop the imports they leave unused. Tests that build a time from the epoch are left alone. docs/flows/reuse-before-copy/notes/run/duplicates-C.md holds the evidence, under 16."
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 112
+ref = "read-a-proposals-date-through-the-time-module"
+title = "Read a proposal's date through the time module"
+effort = "S"
+status = "done"
+milestone = "C"
+files = ["tomlctl/src/review/settle.rs"]
+needs = [
+    80,
+    92,
+]
+coupling = []
+action = "`proposal_at` in review/settle.rs writes out `time::as_date` followed by `time::instant`"
+detail = "`proposal_at` in tomlctl/src/review/settle.rs reads a stored `proposal_at`, native or quoted, as an instant. `time::as_date` reads a stored date in either form and `time::instant` turns it into a timestamp. Use the two, and keep the function only if it still says something its one line does not. docs/flows/reuse-before-copy/notes/run/duplicates-C.md holds the evidence, under 18."
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 113
+ref = "repair-two-messages-a-seventh-key-check-and-a-misread-assignment"
+title = "Repair two messages, a seventh key check and a misread assignment"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/backlog/triage.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/tests/backlog_write.rs",
+]
+needs = [
+    73,
+    99,
+    107,
+    109,
+]
+coupling = []
+action = "Two refusals of the gate list lost a space in this milestone, `backlog triage --ndjson` still refuses a stray key in words of its own, and `without_wrappers` reads an assignment as a wrapper"
+detail = """
+Three small repairs, one per file.
+
+1. tomlctl/src/plan/gate/list.rs: two refusals read `--narrow{round}` and `--base`needs. Restore the space each had: "`--narrow {round}` needs a recorded gate run" and "`--base` needs a recorded gate run". Change nothing else in the file.
+2. tomlctl/src/backlog/triage.rs, `parse_batch`: it refuses an unknown key of a row in its own words and names only the first. Call `items::check_row_keys` with its `ROW_KEYS`, as every other reader of NDJSON rows does.
+3. tomlctl/src/agents/audit.rs, `without_wrappers`: it tests a word for a wrapper's name before it tests for an assignment, so `T=/usr/bin/timeout cargo build` is read as a `timeout` and loses `cargo` as its duration. Test `is_assignment` first."""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 114
+ref = "expect-a-finished-look-to-leave-an-empty-backlog-item-out"
+title = "Expect a finished look to leave an empty backlog item out"
+effort = "S"
+status = "done"
+milestone = "C"
+files = ["tomlctl/tests/plan_run_records.rs"]
+needs = [
+    91,
+    96,
+]
+coupling = []
+action = "`look_row_lands_a_clean_surface_with_no_backlog_item` still reads `backlog` as a stored empty string, which a look now leaves out"
+detail = """
+A finished look in plan.toml leaves an empty `why`, `backlog` or `word` out, by decision D29. In tomlctl/tests/plan_run_records.rs the test `look_row_lands_a_clean_surface_with_no_backlog_item` still indexes `looks[0]["backlog"]` and expects an empty string, so it panics with `index not found`. Assert that the look holds no `backlog` key instead. The code is right and stays as it is.
+
+The other assertion of an empty `backlog` in that file, on a gate acceptance's record, passes and is left alone."""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"
+
+[[items]]
+id = 115
+ref = "say-in-flowmd-which-verbs-name-the-flag-when-an-ndjson-line-is-no-object"
+title = "Say in flow.md which verbs name the flag when an NDJSON line is no object"
+effort = "S"
+status = "done"
+milestone = "C"
+files = ["claude/skills/tomlctl/references/flow.md"]
+needs = [
+    82,
+    94,
+]
+coupling = []
+action = "flow.md says a line that is not a JSON object is refused with `arg` `null`, which this milestone made false for every verb that reads its batch through `parse_ndjson_batch`"
+detail = """
+In claude/skills/tomlctl/references/flow.md, the paragraph on `arg` holds this sentence:
+
+"A line that is not a JSON object is refused before any row is read, with `arg` `null`."
+
+`parse_ndjson_batch` in tomlctl/src/items/ndjson.rs now gives such a refusal the `arg` `ndjson`. The readers that call `parse_ndjson_objects` directly still leave it `null`: `review add`, `review cover --ruled-out`, `review escalation record`, `review reproduce`, the callers of `one_object` in tomlctl/src/review/triage.rs, and `plan run duplicates`. Read those callers, then replace the sentence with one that says both, naming the verbs and flags that leave it `null`. Keep it to one sentence."""
+agent = "plan-worker-lite"
+commit = "0ae6ac51511e5389523f66030b883fa879d69297"

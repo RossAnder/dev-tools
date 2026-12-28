@@ -1,0 +1,27 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+────────────
+ Nextest run ID 864cd01f-557d-438c-9e3e-320ae178283e with nextest profile: default
+    Starting 4263 tests across 3 binaries
+        FAIL [   0.015s] (3424/4263) tomlctl::it plan_run_records::look_row_lands_a_clean_surface_with_no_backlog_item
+  stdout ───
+
+    running 1 test
+    test plan_run_records::look_row_lands_a_clean_surface_with_no_backlog_item ... FAILED
+
+    failures:
+
+    failures:
+        plan_run_records::look_row_lands_a_clean_surface_with_no_backlog_item
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2316 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'plan_run_records::look_row_lands_a_clean_surface_with_no_backlog_item' (1327929) panicked at tomlctl/tests/plan_run_records.rs:2983:24:
+    index not found
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [  11.169s] 4263 tests run: 4262 passed, 1 failed, 0 skipped
+        FAIL [   0.015s] (3424/4263) tomlctl::it plan_run_records::look_row_lands_a_clean_surface_with_no_backlog_item
+error: test run failed

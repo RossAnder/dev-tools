@@ -20715,11 +20715,11 @@ seen_count = 1
 fingerprints = ["933d8348899970e5"]
 origin = "backlog"
 flow = "trustworthy-flow-runs"
-problem = "parse_ndjson_objects raises its not-an-object refusal without the ndjson arg tag, so a --error-format json consumer branching on arg must special-case it. flow.md documents the exception."
+problem = "The verbs that read their batch through parse_ndjson_batch now give this refusal the arg ndjson, since reuse-before-copy. Seven readers still call parse_ndjson_objects directly and leave it null: review add, review cover --ruled-out, review escalation record, review escalation fix, review reproduce, review triage --convert and plan run duplicates. A --error-format json consumer branching on arg must special-case them. flow.md lists them."
 base_sha = "edd33558c2c5783225349eff39435ece8b75746b"
 related = ["B-e4e3e248"]
 need = "ready"
-proposal = "Tag the refusal in parse_ndjson_objects after checking the plan/** callers that pass it other flags."
+proposal = "Move the readers that take --ndjson and may refuse an empty batch onto parse_ndjson_batch. Those that accept zero rows, such as review add, need the tag without the empty-batch refusal, and review cover's flag is --ruled-out, so its arg is ruled_out. Then drop the list from flow.md."
 
 [[backlog]]
 id = "B-d9f51ed8"
@@ -22004,9 +22004,12 @@ area = "tomlctl/src/plan/task_check.rs"
 tags = ["requests"]
 status = "open"
 created = 2026-12-23T23:29:09Z
-last_seen = 2026-12-23T23:29:09Z
-seen_count = 1
-fingerprints = ["8951cf523449f178"]
+last_seen = 2026-12-28T10:09:22Z
+seen_count = 2
+fingerprints = [
+    "8951cf523449f178",
+    "4fb50be8269704d6",
+]
 origin = "implement"
 flow = "ui-design-path"
 problem = "A worker may ask for a wrong accept check to be corrected, and the orchestrator grants it while the worker runs. `plan task-check` already counts granted paths as the task's files, but it reads the accept checks from the stored spec, which the drain amends later. In ui-design-path the task ended `done` with its check recorded as failed, the worker ran the corrected command by hand, and only the gate proved it."
@@ -22559,7 +22562,7 @@ kind = "debt"
 summary = "The implement:<id> step name of a milestone run is spelled out in about ten tomlctl modules instead of read from one constant"
 area = "tomlctl/src/plan"
 tags = ["duplication"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T22:00:56Z
 last_seen = 2026-12-27T22:00:56Z
 seen_count = 1
@@ -22578,6 +22581,11 @@ proposal = "Put the prefix beside DUPLICATES_PREFIX and SURVEY_PREFIX in tomlctl
 value = "The step names are how runs are found, so one spelled differently would drop runs without an error."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"]
+resolved_commits = ["0ae6ac51511e5389523f66030b883fa879d69297"]
 
 [[backlog]]
 id = "B-ac3da8ac"
@@ -22585,7 +22593,7 @@ kind = "debt"
 summary = "A small helper that puts a text into a TOML table is written three times across tomlctl's stores"
 area = "tomlctl/src/plan/schema_look.rs"
 tags = ["duplication"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T22:00:56Z
 last_seen = 2026-12-27T22:00:56Z
 seen_count = 1
@@ -22603,6 +22611,11 @@ need = "ready"
 proposal = "Compare how each treats an empty text, then keep one beside the shared TOML readers and call it from all three."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks keep-one-helper-that-puts-a-text-into-a-toml-table)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["keep-one-helper-that-puts-a-text-into-a-toml-table"]
+resolved_commits = ["0ae6ac51511e5389523f66030b883fa879d69297"]
 
 [[backlog]]
 id = "B-9bafab36"
@@ -22610,7 +22623,7 @@ kind = "debt"
 summary = "Cutting the line number off a path:line site is written four times, and each copy accepts different suffixes"
 area = "tomlctl/src/review/fields.rs"
 tags = ["duplication"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T22:00:56Z
 last_seen = 2026-12-27T22:00:56Z
 seen_count = 1
@@ -22628,6 +22641,11 @@ need = "investigation"
 settled_by = "Which suffixes each caller must accept, and whether any of the differences is deliberate."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks cut-the-position-off-a-path-in-one-place)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["cut-the-position-off-a-path-in-one-place"]
+resolved_commits = ["0ae6ac51511e5389523f66030b883fa879d69297"]
 
 [[backlog]]
 id = "B-2418f0e1"
@@ -22661,7 +22679,7 @@ kind = "debt"
 summary = "Passing --select to plan duplicates in its text form is refused without saying that --for digest gives the JSON"
 area = "tomlctl/src/output.rs"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T22:00:56Z
 last_seen = 2026-12-27T22:00:56Z
 seen_count = 1
@@ -22675,6 +22693,11 @@ need = "ready"
 proposal = "Add `plan duplicates` with its digest form to JSON_FORMS in output.rs, and to the text-output paragraph of the output-options reference."
 promoted = 2026-12-27
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks name-the-json-form-when-plan-duplicates-refuses-an-output-flag)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["name-the-json-form-when-plan-duplicates-refuses-an-output-flag"]
+resolved_commits = ["0ae6ac51511e5389523f66030b883fa879d69297"]
 
 [[backlog]]
 id = "B-681aafd2"
@@ -22739,7 +22762,7 @@ kind = "debt"
 summary = "The refusal of an unknown key in a JSON row, check_keys, is written four times under tomlctl/src/plan"
 area = "tomlctl/src/plan"
 tags = ["duplication"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T23:04:08Z
 last_seen = 2026-12-27T23:04:08Z
 seen_count = 1
@@ -22760,6 +22783,11 @@ proposal = "Give the reading of a JSON payload row one module under tomlctl/src/
 value = "One message for an unknown key, and one correction where a row holds two wrong ones."
 promoted = 2026-12-28
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks read-a-plan-payloads-rows-through-one-set-of-helpers)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["read-a-plan-payloads-rows-through-one-set-of-helpers"]
+resolved_commits = ["0ae6ac51511e5389523f66030b883fa879d69297"]
 
 [[backlog]]
 id = "B-a4f723fa"
@@ -22793,7 +22821,7 @@ kind = "defect"
 summary = "Dropping an unstarted cleanup milestone before its backlog items are returned can leave them claimed with no task"
 area = "claude/skills/implement-engine/references/area-cleanup.md"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-27T23:04:08Z
 last_seen = 2026-12-27T23:04:08Z
 seen_count = 1
@@ -22811,3 +22839,157 @@ proposal = "Have `tomlctl plan milestone drop` reopen the items its removed rows
 value = "What a stopped cleanup was to fix is offered again instead of being lost from sight. `backlog reconcile` does list such an item as unlinked, so it can be found by hand."
 promoted = 2026-12-28
 promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks hand-back-a-dropped-milestones-backlog-items-in-the-same-call)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["hand-back-a-dropped-milestones-backlog-items-in-the-same-call"]
+resolved_commits = ["0ae6ac51511e5389523f66030b883fa879d69297"]
+
+[[backlog]]
+id = "B-fc371fc3"
+kind = "defect"
+summary = "plan check matches a task's files against the UI capture globs without collapsing a doubled slash, so web//App.vue is not seen as a UI file"
+area = "tomlctl/src/plan/check.rs"
+tags = ["paths"]
+status = "open"
+created = 2026-12-28T10:09:22Z
+last_seen = 2026-12-28T10:09:22Z
+seen_count = 1
+fingerprints = ["fc371fc32ec442bb"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`ui_findings` and `ui_scope_findings` compare the `normal_path` form of a row's file, which keeps a doubled slash. The generated map, the gates config and the owner record compare the `canonical_path` form, so one entry is read two ways and a UI file can miss its UI findings. Writing the path with single slashes avoids it."
+base_sha = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
+evidence = ["tomlctl/src/plan/check.rs"]
+need = "ready"
+proposal = "Match `canonical_path(file)` in both functions, as the other glob readers do, with a test holding a doubled slash."
+value = "A plan that touches the screen is told so however its paths are written."
+
+[[backlog]]
+id = "B-4d2698b0"
+kind = "defect"
+summary = "The gate list refuses a malformed or unreadable .claude/gates.toml in the working tree without naming the file"
+area = "tomlctl/src/plan/gate/list.rs"
+tags = ["messages"]
+status = "open"
+created = 2026-12-28T10:09:22Z
+last_seen = 2026-12-28T10:09:22Z
+seen_count = 1
+fingerprints = ["4d2698b04e666dcd"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`milestone_config` passes on the reason `gates_config::load` gives, which is the TOML or permission error alone. `load_at_head` does name the file, so the same mistake reads well in one case and not in the other."
+base_sha = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
+evidence = [
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/gates_config.rs",
+]
+need = "ready"
+proposal = "Put the config's path before the reason in `milestone_config`, as the readers of the other config files do."
+value = "Whoever breaks the file learns which file it is."
+
+[[backlog]]
+id = "B-9e0214f1"
+kind = "defect"
+summary = "json set --dry-run and json unset --dry-run accept --verify-integrity and ignore it"
+area = "tomlctl/src/json.rs"
+tags = ["integrity"]
+status = "open"
+created = 2026-12-28T10:09:22Z
+last_seen = 2026-12-28T10:09:22Z
+seen_count = 1
+fingerprints = ["9e0214f1f05f80b8"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`dry_run_set` and `dry_run_unset` drop the integrity flags, so a rehearsal reports a change that the live write refuses over a sidecar mismatch. Run the write itself to see the refusal: it writes nothing on a mismatch."
+base_sha = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
+evidence = ["tomlctl/src/json.rs"]
+need = "ready"
+proposal = "Call `verify_before_write` before the read in both, as the live write does."
+value = "A dry run tells the truth about the write it stands for."
+
+[[backlog]]
+id = "B-1ccddc89"
+kind = "defect"
+summary = "When two rows share an id, which one an items update changes depends on how many updates are in the batch"
+area = "tomlctl/src/items/mod.rs"
+tags = ["ids"]
+status = "open"
+created = 2026-12-28T10:09:22Z
+last_seen = 2026-12-28T10:09:22Z
+seen_count = 1
+fingerprints = ["1ccddc891b187c5d"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "A batch of one or two updates scans the array and changes the first row with the id. A larger batch goes through `build_id_index`, which keeps the last. It takes a store that already holds a repeated id, such as after a merge, so it is rare."
+base_sha = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
+evidence = ["tomlctl/src/items/mod.rs"]
+need = "ready"
+proposal = "Keep the first index in `build_id_index` and in the add arm, and rebuild the index after a remove that took several rows."
+value = "The same update reaches the same row whatever else is in the batch."
+
+[[backlog]]
+id = "B-70739281"
+kind = "defect"
+summary = "glimpse sizes the link, selector and theme overlays by their title's character count, so a title in wide characters is cut"
+area = "glimpse/src/view"
+tags = ["display-width"]
+status = "open"
+created = 2026-12-28T10:09:22Z
+last_seen = 2026-12-28T10:09:22Z
+seen_count = 1
+fingerprints = ["70739281a77fc63d"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "The rows inside these overlays are measured in terminal cells and the title in characters, so a title holding wide characters can be cut although the pane has room."
+base_sha = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
+evidence = [
+    "glimpse/src/view/links.rs",
+    "glimpse/src/view/selector.rs",
+    "glimpse/src/view/themes.rs",
+]
+related = ["B-29b27f75"]
+need = "ready"
+proposal = "Measure the three titles with `view::text_width`."
+value = "It is the one place in these overlays that still counts characters."
+
+[[backlog]]
+id = "B-3f8c15df"
+kind = "debt"
+summary = "A plan puts a whole-crate search check on the task that starts a clean-up, where it cannot pass until the last task is done"
+area = "claude/skills/plan-engine"
+tags = ["accept-checks"]
+status = "open"
+created = 2026-12-28T10:09:22Z
+last_seen = 2026-12-28T10:09:22Z
+seen_count = 1
+fingerprints = ["3f8c15df00c23f4a"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "Milestone C of reuse-before-copy moved the callers of each shared helper over several tasks. Checks that no copy is left anywhere in the crate sat on the first task of a chain, while later tasks still held copies. Seven tasks ended with a failed check recorded and each asked for a correction, which was granted. Nothing was built wrong, but each cost a request and a ruling."
+base_sha = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
+evidence = ["claude/skills/plan-engine/references/write-and-prove.md"]
+related = ["B-8951cf52"]
+need = "decision"
+proposal = "Say in the plan engine's rules for accept checks that a search over more than the task's own files goes on the last task that clears it, and have the cold reader look for it. A `plan check` warning could catch it by command: an accept check that searches a path which a later task of the milestone holds."
+value = "Large clean-ups are where this shows, and the plan engine now writes more of them."
+
+[[backlog]]
+id = "B-86d96ddf"
+kind = "defect"
+summary = "plan emit gate-list --run-dir writes the run directory and only then refuses an unknown --select path"
+area = "tomlctl/src/plan/gate"
+tags = ["output-options"]
+status = "open"
+created = 2026-12-28T10:09:22Z
+last_seen = 2026-12-28T10:09:22Z
+seen_count = 1
+fingerprints = ["86d96ddf60e56dc5"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "The verb exits 1 naming the unknown field, as if nothing had happened, but the directory holds the whole list. The next call is then refused because the directory is not empty. The list that was written is complete and can be run."
+base_sha = "1abdb14d04d9dc7f246386a2ac399207f58a175b"
+evidence = ["tomlctl/src/plan/gate/list.rs"]
+need = "ready"
+proposal = "Build and check the output before the directory is written, or say in the refusal that the directory was written. Other verbs that write and then print may do the same: look at them together."
+value = "A non-zero exit from a verb that writes should mean that nothing was written."

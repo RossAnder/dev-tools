@@ -12721,10 +12721,12 @@ fix_files = ["glimpse/src/herdr.rs"]
 owner = "glimpse/src/herdr.rs"
 owner_concern = "running the herdr CLI"
 anchor = "code|glimpse/src/setup.rs|reload_herdr"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy reload-herdr-through-the-one-herdr-runner 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "reload_herdr-copies-herdrs-binary-lookup-and-run-and-the-two-report-a-herdr-failure-differently"
+apply_task = "reload-herdr-through-the-one-herdr-runner"
 apply_task_id = 88
 
 [[findings]]
@@ -12757,10 +12759,12 @@ fix_files = [
 owner = "tomlctl/src/time.rs"
 owner_concern = "turning a stored datetime into a timestamp"
 anchor = "code|glimpse/src/hook.rs|parse_utc"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy take-times-and-folder-names-from-tomlctl-in-glimpse 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "glimpse-hand-writes-an-rfc-3339-parser-and-formatter-beside-the-jiff-backed-time-module-of-the-tomlctl-it-links-and-1-more"
+apply_task = "take-times-and-folder-names-from-tomlctl-in-glimpse"
 apply_task_id = 87
 
 [[findings]]
@@ -12966,10 +12970,12 @@ fix_files = ["tomlctl/src/layout.rs"]
 owner = "tomlctl/src/layout.rs"
 owner_concern = "repo-level store paths"
 anchor = "code|glimpse/src/source/scan.rs|authored_dir"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy take-times-and-folder-names-from-tomlctl-in-glimpse 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "glimpse-hand-writes-an-rfc-3339-parser-and-formatter-beside-the-jiff-backed-time-module-of-the-tomlctl-it-links-and-1-more"
+apply_task = "take-times-and-folder-names-from-tomlctl-in-glimpse"
 apply_task_id = 87
 
 [[findings]]
@@ -13405,10 +13411,12 @@ instances = [
 owner = "glimpse/src/rollup.rs"
 owner_concern = "the time between two stored stamps"
 anchor = "code|glimpse/src/rollup.rs|span"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy measure-fold-and-time-text-once-across-glimpses-views 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task = "measure-fold-and-time-text-once-across-glimpses-views"
 apply_task_id = 86
 
 [[findings]]
@@ -13958,10 +13966,12 @@ fix_files = [
 owner = "glimpse/src/view/mod.rs"
 owner_concern = "measuring and cutting text in terminal cells"
 anchor = "code|glimpse/src/view/ego.rs|truncate"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy measure-fold-and-time-text-once-across-glimpses-views 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task = "measure-fold-and-time-text-once-across-glimpses-views"
 apply_task_id = 86
 
 [[findings]]
@@ -13993,10 +14003,12 @@ fix_files = ["glimpse/src/view/plan_details.rs"]
 owner = "glimpse/src/view/plan_details.rs"
 owner_concern = "how a probe's verdict reads"
 anchor = "code|glimpse/src/view/task_spec.rs|verdict"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy measure-fold-and-time-text-once-across-glimpses-views 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task = "measure-fold-and-time-text-once-across-glimpses-views"
 apply_task_id = 86
 
 [[findings]]
@@ -14032,10 +14044,12 @@ fix_files = [
 owner = "tomlctl/src/convert.rs"
 owner_concern = "folding text to one line"
 anchor = "code|glimpse/src/view/details.rs|item_content"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy measure-fold-and-time-text-once-across-glimpses-views 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task = "measure-fold-and-time-text-once-across-glimpses-views"
 apply_task_id = 86
 
 [[findings]]
@@ -14071,10 +14085,12 @@ fix_files = [
 owner = "tomlctl/src/convert.rs"
 owner_concern = "folding text to one line"
 anchor = "code|glimpse/src/view/inbox.rs|one_line"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy measure-fold-and-time-text-once-across-glimpses-views 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task = "measure-fold-and-time-text-once-across-glimpses-views"
 apply_task_id = 86
 
 [[findings]]
@@ -14100,10 +14116,12 @@ fn format_elapsed(secs: u64) -> String {
 owner = "glimpse/src/view/fmt.rs"
 owner_concern = "short durations and token counts"
 anchor = "code|glimpse/src/view/activity.rs|format_elapsed"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy measure-fold-and-time-text-once-across-glimpses-views 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task = "measure-fold-and-time-text-once-across-glimpses-views"
 apply_task_id = 86
 
 [[findings]]
@@ -14334,10 +14352,12 @@ instances = [
 owner = "glimpse/src/plan_state.rs"
 owner_concern = "fallback text for an empty value"
 anchor = "code|glimpse/src/view/plan_details.rs|or"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy measure-fold-and-time-text-once-across-glimpses-views 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task = "measure-fold-and-time-text-once-across-glimpses-views"
 apply_task_id = 86
 
 [[findings]]
@@ -14451,10 +14471,12 @@ fix_files = ["glimpse/src/view/mod.rs"]
 owner = "glimpse/src/view/mod.rs"
 owner_concern = "measuring and cutting text in terminal cells"
 anchor = "code|glimpse/src/view/markdown.rs|spans_width"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy measure-fold-and-time-text-once-across-glimpses-views 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task = "measure-fold-and-time-text-once-across-glimpses-views"
 apply_task_id = 86
 
 [[findings]]
@@ -15315,10 +15337,12 @@ fix_files = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "reading a flag given as text or as a file"
 anchor = "code|tomlctl/src/tasks/add.rs|body"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-task-stores-shared-lookups-and-words-in-its-schema 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "whether-a-row-or-a-whole-milestone-is-done-and-committed-is-written-out-at-nine-sites-some-trimming-the-commit-and-some-not-and-5-more"
+apply_task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
 apply_task_id = 67
 
 [[findings]]
@@ -15353,10 +15377,12 @@ fix_files = [
 owner = "tomlctl/src/git_stdin.rs"
 owner_concern = "running git in a named repository"
 anchor = "code|tomlctl/src/backlog/add.rs|resolve_base_sha"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy start-every-git-call-from-one-place-that-ignores-a-hooks-variables 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "some-git-callers-clear-the-exported-git_dir-variables-and-most-do-not-so-tomlctl-sweep-can-read-another-repositorys-index-and-4-more"
+apply_task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
 apply_task_id = 65
 
 [[findings]]
@@ -15390,10 +15416,12 @@ fix_files = [
 owner = "tomlctl/src/backlog/fields.rs"
 owner_concern = "reading a backlog field's value from a flag or JSON"
 anchor = "code|tomlctl/src/backlog/add.rs|request_from_payload"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy read-a-backlog-payload-with-the-readers-its-flags-use 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "backlog-add-json-and-add-many-store-the-blank-tags-evidence-and-problem-that-the-flag-form-drops-through-their-own-field-readers"
+apply_task = "read-a-backlog-payload-with-the-readers-its-flags-use"
 apply_task_id = 73
 
 [[findings]]
@@ -15495,10 +15523,12 @@ fix_files = ["tomlctl/src/layout.rs"]
 owner = "tomlctl/src/layout.rs"
 owner_concern = "where a flow's stores live"
 anchor = "code|tomlctl/src/backlog/target.rs|Resolver::new"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy name-a-flows-folders-files-and-status-words-once 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-folder-of-a-flows-stores-claudeflowsslug-is-spelled-out-in-about-fourteen-modules-while-layoutrs-says-it-owns-such-names-and-5-more"
+apply_task = "name-a-flows-folders-files-and-status-words-once"
 apply_task_id = 66
 
 [[findings]]
@@ -15528,10 +15558,12 @@ instances = [
 owner = "tomlctl/src/layout.rs"
 owner_concern = "repo-level store paths"
 anchor = "code|tomlctl/src/backlog/schema.rs|backlog_path"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-shared-text-path-and-refusal-helpers-in-one-home-each 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
 apply_task_id = 64
 
 [[findings]]
@@ -15566,10 +15598,12 @@ fix_files = [
 owner = "tomlctl/src/backlog/schema.rs"
 owner_concern = "stamping the backlog store as updated"
 anchor = "code|tomlctl/src/backlog/triage.rs|apply_rows"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "six-backlog-writers-stamp-last_updated-by-hand-and-pass-over-stamp_root-which-refuses-the-bad-root-they-skip-in-silence-and-2-more"
+apply_task = "give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal"
 apply_task_id = 72
 
 [[findings]]
@@ -15600,10 +15634,12 @@ fix_files = ["tomlctl/src/backlog/schema.rs"]
 owner = "tomlctl/src/backlog/schema.rs"
 owner_concern = "finding a backlog row by id"
 anchor = "code|tomlctl/src/backlog/evidence_ops.rs|find_item"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "six-backlog-writers-stamp-last_updated-by-hand-and-pass-over-stamp_root-which-refuses-the-bad-root-they-skip-in-silence-and-2-more"
+apply_task = "give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal"
 apply_task_id = 72
 
 [[findings]]
@@ -15635,10 +15671,12 @@ fix_files = [
 owner = "tomlctl/src/backlog/schema.rs"
 owner_concern = "the refusal for a missing live backlog row"
 anchor = "code|tomlctl/src/backlog/relate.rs|not_found"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "six-backlog-writers-stamp-last_updated-by-hand-and-pass-over-stamp_root-which-refuses-the-bad-root-they-skip-in-silence-and-2-more"
+apply_task = "give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal"
 apply_task_id = 72
 
 [[findings]]
@@ -15673,10 +15711,12 @@ fix_files = ["tomlctl/src/io.rs"]
 owner = "tomlctl/src/io.rs"
 owner_concern = "reading a store row's string field"
 anchor = "code|tomlctl/src/backlog/reconcile.rs|str_field"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-shared-text-path-and-refusal-helpers-in-one-home-each 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
 apply_task_id = 64
 
 [[findings]]
@@ -15734,10 +15774,12 @@ fix_files = [
 owner = "tomlctl/src/time.rs"
 owner_concern = "reading a stored date, native or quoted"
 anchor = "code|tomlctl/src/tasks/schema.rs|as_date"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-shared-text-path-and-refusal-helpers-in-one-home-each 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
 apply_task_id = 64
 
 [[findings]]
@@ -16194,10 +16236,12 @@ fix_files = ["tomlctl/src/plan/check.rs"]
 owner = "tomlctl/src/plan/check.rs"
 owner_concern = "whether a path has tracked files under it"
 anchor = "code|tomlctl/src/plan/milestone.rs|check_links_untracked"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy move-the-plan-check-milestone-view-and-target-code-onto-the-shared-helpers 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-tracked-files-query-for-a-base-link-is-written-twice-and-only-plan-checks-copy-clears-the-git-variables-a-hook-exports"
+apply_task = "move-the-plan-check-milestone-view-and-target-code-onto-the-shared-helpers"
 apply_task_id = 74
 
 [[findings]]
@@ -16231,10 +16275,12 @@ fix_files = [
 owner = "tomlctl/src/plan/claims.rs"
 owner_concern = "whether a path can name a file of the repository"
 anchor = "code|tomlctl/src/plan/milestone.rs|check_repo_path"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy refuse-the-repository-itself-as-a-base-path-and-strip-wrappers-one-way 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "check_repo_path-is-its-own-repo-path-rule-and-stores-and-as-base-paths-which-the-base-tree-then-refuses-and-1-more"
+apply_task = "refuse-the-repository-itself-as-a-base-path-and-strip-wrappers-one-way"
 apply_task_id = 91
 
 [[findings]]
@@ -16270,10 +16316,12 @@ fix_files = [
 owner = "tomlctl/src/plan/records.rs"
 owner_concern = "the keys of a plan record"
 anchor = "code|tomlctl/src/plan/records.rs|HANDOVER_KEYS"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy keep-one-list-of-a-handovers-keys 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "two-lists-of-a-handovers-keys-disagree-review-targets-and-the-plan-digest-miss-blocks-and-ready_check"
+apply_task = "keep-one-list-of-a-handovers-keys"
 apply_task_id = 90
 
 [[findings]]
@@ -16343,10 +16391,12 @@ fix_files = ["tomlctl/src/git_stdin.rs"]
 owner = "tomlctl/src/git_stdin.rs"
 owner_concern = "running git at a repository root"
 anchor = "code|tomlctl/src/plan/check.rs|tracked_under"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy start-every-git-call-from-one-place-that-ignores-a-hooks-variables 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "some-git-callers-clear-the-exported-git_dir-variables-and-most-do-not-so-tomlctl-sweep-can-read-another-repositorys-index-and-4-more"
+apply_task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
 apply_task_id = 65
 
 [[findings]]
@@ -16557,10 +16607,12 @@ fix_files = ["tomlctl/src/tasks/schema.rs"]
 owner = "tomlctl/src/tasks/schema.rs"
 owner_concern = "whether a task row or milestone is committed"
 anchor = "code|tomlctl/src/plan/check.rs|no_files_finding"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-task-stores-shared-lookups-and-words-in-its-schema 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "whether-a-row-or-a-whole-milestone-is-done-and-committed-is-written-out-at-nine-sites-some-trimming-the-commit-and-some-not-and-5-more"
+apply_task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
 apply_task_id = 67
 
 [[findings]]
@@ -16592,10 +16644,12 @@ fix_files = ["tomlctl/src/flow/schema.rs"]
 owner = "tomlctl/src/flow/schema.rs"
 owner_concern = "a flow's status in context.toml"
 anchor = "code|tomlctl/src/plan/approve.rs|context_status"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy name-a-flows-folders-files-and-status-words-once 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-folder-of-a-flows-stores-claudeflowsslug-is-spelled-out-in-about-fourteen-modules-while-layoutrs-says-it-owns-such-names-and-5-more"
+apply_task = "name-a-flows-folders-files-and-status-words-once"
 apply_task_id = 66
 
 [[findings]]
@@ -16707,10 +16761,12 @@ fix_files = ["tomlctl/src/layout.rs"]
 owner = "tomlctl/src/layout.rs"
 owner_concern = "a flow's own directories"
 anchor = "code|tomlctl/src/plan/store.rs|resolve"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy name-a-flows-folders-files-and-status-words-once 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-folder-of-a-flows-stores-claudeflowsslug-is-spelled-out-in-about-fourteen-modules-while-layoutrs-says-it-owns-such-names-and-5-more"
+apply_task = "name-a-flows-folders-files-and-status-words-once"
 apply_task_id = 66
 
 [[findings]]
@@ -16859,10 +16915,12 @@ fix_files = ["tomlctl/src/errors.rs"]
 owner = "tomlctl/src/errors.rs"
 owner_concern = "a validation refusal"
 anchor = "code|tomlctl/src/plan/approve.rs|refuse"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-shared-text-path-and-refusal-helpers-in-one-home-each 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
 apply_task_id = 64
 
 [[findings]]
@@ -17044,10 +17102,12 @@ fix_files = ["tomlctl/src/tasks/schema.rs"]
 owner = "tomlctl/src/tasks/schema.rs"
 owner_concern = "when a premise is checked, read from its `at`"
 anchor = "code|tomlctl/src/plan/check.rs|premise_finding"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-task-stores-shared-lookups-and-words-in-its-schema 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "whether-a-row-or-a-whole-milestone-is-done-and-committed-is-written-out-at-nine-sites-some-trimming-the-commit-and-some-not-and-5-more"
+apply_task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
 apply_task_id = 67
 
 [[findings]]
@@ -17121,10 +17181,12 @@ fix_files = [
 owner = "tomlctl/src/git_stdin.rs"
 owner_concern = "running git against one repository"
 anchor = "code|tomlctl/src/repo_files.rs|tracked_files"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy start-every-git-call-from-one-place-that-ignores-a-hooks-variables 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "some-git-callers-clear-the-exported-git_dir-variables-and-most-do-not-so-tomlctl-sweep-can-read-another-repositorys-index-and-4-more"
+apply_task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
 apply_task_id = 65
 
 [[findings]]
@@ -17157,10 +17219,12 @@ fix_files = ["tomlctl/src/gates_config.rs"]
 owner = "tomlctl/src/generated.rs"
 owner_concern = "canonical form of a repo-relative path"
 anchor = "code|tomlctl/src/generated.rs|PathGlobs::touches"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy read-the-projects-config-files-through-one-set-of-helpers 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-readers-of-five-config-files-each-parse-arrays-of-strings-their-own-way-and-disagree-on-blank-entries-and-trimming-and-3-more"
+apply_task = "read-the-projects-config-files-through-one-set-of-helpers"
 apply_task_id = 71
 
 [[findings]]
@@ -17196,10 +17260,12 @@ fix_files = [
 owner = "tomlctl/src/generated.rs"
 owner_concern = "matching repo-relative path globs from a config"
 anchor = "code|tomlctl/src/ui_capture.rs|path_glob"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy read-the-projects-config-files-through-one-set-of-helpers 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-readers-of-five-config-files-each-parse-arrays-of-strings-their-own-way-and-disagree-on-blank-entries-and-trimming-and-3-more"
+apply_task = "read-the-projects-config-files-through-one-set-of-helpers"
 apply_task_id = 71
 
 [[findings]]
@@ -17234,10 +17300,12 @@ fix_files = [
 owner = "tomlctl/src/items/mod.rs"
 owner_concern = "minting a numbered row id"
 anchor = "code|tomlctl/src/inputs.rs|next_id"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy never-hand-out-a-removed-inputs-id-again 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "inputs-mints-ids-with-its-own-copy-of-the-numbering-rule-that-ignores-retired-ids-so-a-removed-top-id-is-handed-out-again"
+apply_task = "never-hand-out-a-removed-inputs-id-again"
 apply_task_id = 85
 
 [[findings]]
@@ -17285,10 +17353,12 @@ instances = [
 owner = "tomlctl/src/git_stdin.rs"
 owner_concern = "running git against one repository"
 anchor = "code|tomlctl/src/git_stdin.rs|output_with_input"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy start-every-git-call-from-one-place-that-ignores-a-hooks-variables 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "some-git-callers-clear-the-exported-git_dir-variables-and-most-do-not-so-tomlctl-sweep-can-read-another-repositorys-index-and-4-more"
+apply_task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
 apply_task_id = 65
 
 [[findings]]
@@ -17326,10 +17396,12 @@ instances = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "showing a path with forward slashes"
 anchor = "code|tomlctl/src/io.rs|slashed_display"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-shared-text-path-and-refusal-helpers-in-one-home-each 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
 apply_task_id = 64
 
 [[findings]]
@@ -17394,10 +17466,12 @@ fix_files = ["tomlctl/src/convert.rs"]
 owner = "tomlctl/src/convert.rs"
 owner_concern = "dropping repeats in first-seen order"
 anchor = "code|tomlctl/src/ledgers.rs|unique"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-shared-text-path-and-refusal-helpers-in-one-home-each 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
 apply_task_id = 64
 
 [[findings]]
@@ -17543,10 +17617,12 @@ instances = [
 owner = "tomlctl/src/layout.rs"
 owner_concern = "repo-level store paths"
 anchor = "code|tomlctl/src/layout.rs|REPO_STORES"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy name-a-flows-folders-files-and-status-words-once 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-folder-of-a-flows-stores-claudeflowsslug-is-spelled-out-in-about-fourteen-modules-while-layoutrs-says-it-owns-such-names-and-5-more"
+apply_task = "name-a-flows-folders-files-and-status-words-once"
 apply_task_id = 66
 
 [[findings]]
@@ -17695,10 +17771,12 @@ old = "pub(crate) fn apply_single_op("
 owner = "tomlctl/src/items/mod.rs"
 owner_concern = "applying one op to a row array"
 anchor = "code|tomlctl/src/items/mod.rs|apply_single_op"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-output-shape-conflict-is-spelled-out-on-items-list-and-tasks-list-but-missing-from-backlog-list-which-silently-drops-a-shape-flag-and-3-more"
+apply_task = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
 apply_task_id = 83
 
 [[findings]]
@@ -17779,10 +17857,12 @@ fix_files = [
 owner = "tomlctl/src/config_fields.rs"
 owner_concern = "reading string fields of a config table"
 anchor = "code|tomlctl/src/generated.rs|list_key"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy read-the-projects-config-files-through-one-set-of-helpers 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-readers-of-five-config-files-each-parse-arrays-of-strings-their-own-way-and-disagree-on-blank-entries-and-trimming-and-3-more"
+apply_task = "read-the-projects-config-files-through-one-set-of-helpers"
 apply_task_id = 71
 
 [[findings]]
@@ -17812,10 +17892,12 @@ fix_files = ["tomlctl/src/io.rs"]
 owner = "tomlctl/src/io.rs"
 owner_concern = "reading an optional config file"
 anchor = "code|tomlctl/src/gates_config.rs|load"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy read-the-projects-config-files-through-one-set-of-helpers 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-readers-of-five-config-files-each-parse-arrays-of-strings-their-own-way-and-disagree-on-blank-entries-and-trimming-and-3-more"
+apply_task = "read-the-projects-config-files-through-one-set-of-helpers"
 apply_task_id = 71
 
 [[findings]]
@@ -17894,10 +17976,12 @@ fix_files = ["tomlctl/src/convert.rs"]
 owner = "tomlctl/src/convert.rs"
 owner_concern = "a row's string field or empty text"
 anchor = "code|tomlctl/src/inputs.rs|str_of"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-shared-text-path-and-refusal-helpers-in-one-home-each 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
 apply_task_id = 64
 
 [[findings]]
@@ -17926,10 +18010,12 @@ instances = [
 owner = "tomlctl/src/integrity.rs"
 owner_concern = "the sidecar file's name"
 anchor = "code|tomlctl/src/integrity.rs|sidecar_path"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy name-a-flows-folders-files-and-status-words-once 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-folder-of-a-flows-stores-claudeflowsslug-is-spelled-out-in-about-fourteen-modules-while-layoutrs-says-it-owns-such-names-and-5-more"
+apply_task = "name-a-flows-folders-files-and-status-words-once"
 apply_task_id = 66
 
 [[findings]]
@@ -18044,10 +18130,12 @@ fix_files = [
 owner = "tomlctl/src/plan/claims.rs"
 owner_concern = "which `files` entry owns a path"
 anchor = "code|tomlctl/src/plan/task_check.rs|among"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy move-the-gate-records-onto-the-shared-helpers-and-one-latest-run 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "which-gate-run-is-the-latest-is-decided-by-two-latest_run-functions-and-several-inline-queries-and-1-more"
+apply_task = "move-the-gate-records-onto-the-shared-helpers-and-one-latest-run"
 apply_task_id = 78
 
 [[findings]]
@@ -18081,10 +18169,12 @@ fix_files = [
 owner = "tomlctl/src/agents/audit.rs"
 owner_concern = "stripping the wrappers a command runs under"
 anchor = "code|tomlctl/src/plan/run_report.rs|split_segments"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy refuse-the-repository-itself-as-a-base-path-and-strip-wrappers-one-way 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "check_repo_path-is-its-own-repo-path-rule-and-stores-and-as-base-paths-which-the-base-tree-then-refuses-and-1-more"
+apply_task = "refuse-the-repository-itself-as-a-base-path-and-strip-wrappers-one-way"
 apply_task_id = 91
 
 [[findings]]
@@ -18119,10 +18209,12 @@ instances = [
 owner = "tomlctl/src/tasks/schema.rs"
 owner_concern = "looking up a task row or its spec"
 anchor = "code|tomlctl/src/plan/emit.rs|spec_of"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "spec_of-and-inline-lookups-in-ten-files-rewrite-storespec_for-and-storefind-which-the-task-store-already-offers-and-4-more"
+apply_task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
 apply_task_id = 77
 
 [[findings]]
@@ -18160,10 +18252,12 @@ fix_files = ["tomlctl/src/tasks/schema.rs"]
 owner = "tomlctl/src/tasks/schema.rs"
 owner_concern = "finding a milestone's record by id"
 anchor = "code|tomlctl/src/plan/checkpoint.rs|spec_of"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-task-stores-shared-lookups-and-words-in-its-schema 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "whether-a-row-or-a-whole-milestone-is-done-and-committed-is-written-out-at-nine-sites-some-trimming-the-commit-and-some-not-and-5-more"
+apply_task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
 apply_task_id = 67
 
 [[findings]]
@@ -18256,10 +18350,12 @@ instances = [
 owner = "tomlctl/src/plan/gate/list.rs"
 owner_concern = "the latest gate run of a milestone or round"
 anchor = "code|tomlctl/src/plan/gate/record.rs|latest_run"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy move-the-gate-records-onto-the-shared-helpers-and-one-latest-run 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "which-gate-run-is-the-latest-is-decided-by-two-latest_run-functions-and-several-inline-queries-and-1-more"
+apply_task = "move-the-gate-records-onto-the-shared-helpers-and-one-latest-run"
 apply_task_id = 78
 
 [[findings]]
@@ -18355,10 +18451,12 @@ fix_files = ["tomlctl/src/plan/store.rs"]
 owner = "tomlctl/src/plan/store.rs"
 owner_concern = "loading a flow's task store for a plan verb"
 anchor = "code|tomlctl/src/plan/request.rs|load_tasks"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "spec_of-and-inline-lookups-in-ten-files-rewrite-storespec_for-and-storefind-which-the-task-store-already-offers-and-4-more"
+apply_task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
 apply_task_id = 77
 
 [[findings]]
@@ -18421,10 +18519,12 @@ fix_files = [
 owner = "tomlctl/src/plan/stage.rs"
 owner_concern = "the step names of a plan's runs"
 anchor = "code|tomlctl/src/plan/lane.rs|STEP_PREFIX"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "spec_of-and-inline-lookups-in-ten-files-rewrite-storespec_for-and-storefind-which-the-task-store-already-offers-and-4-more"
+apply_task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
 apply_task_id = 77
 
 [[findings]]
@@ -18480,10 +18580,12 @@ instances = [
 owner = "tomlctl/src/plan/run_look.rs"
 owner_concern = "reading the fields of a plan verb's JSON payload"
 anchor = "code|tomlctl/src/plan/request.rs|check_keys"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "spec_of-and-inline-lookups-in-ten-files-rewrite-storespec_for-and-storefind-which-the-task-store-already-offers-and-4-more"
+apply_task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
 apply_task_id = 77
 
 [[findings]]
@@ -18515,10 +18617,12 @@ fix_files = [
 owner = "tomlctl/src/items/ndjson.rs"
 owner_concern = "checking the keys of an NDJSON row"
 anchor = "code|tomlctl/src/plan/run_report.rs|parse_row"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "spec_of-and-inline-lookups-in-ten-files-rewrite-storespec_for-and-storefind-which-the-task-store-already-offers-and-4-more"
+apply_task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
 apply_task_id = 77
 
 [[findings]]
@@ -18754,10 +18858,12 @@ fix_files = ["tomlctl/src/tasks/schema.rs"]
 owner = "tomlctl/src/tasks/schema.rs"
 owner_concern = "the words of a premise and its verdict"
 anchor = "code|tomlctl/src/plan/emit.rs|PREMISE_AT_BASE"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-task-stores-shared-lookups-and-words-in-its-schema 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "whether-a-row-or-a-whole-milestone-is-done-and-committed-is-written-out-at-nine-sites-some-trimming-the-commit-and-some-not-and-5-more"
+apply_task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
 apply_task_id = 67
 
 [[findings]]
@@ -18898,10 +19004,12 @@ fix_files = ["tomlctl/src/plan/claims.rs"]
 owner = "tomlctl/src/plan/claims.rs"
 owner_concern = "the names of a flow's own directories"
 anchor = "code|tomlctl/src/plan/drift.rs|unowned_commits"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy move-plan-approve-close-claims-and-commit-paths-onto-the-shared-helpers 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "a-flows-own-directories-are-formatted-by-hand-in-drift-record-and-approve-passing-over-claimsflowpaths"
+apply_task = "move-plan-approve-close-claims-and-commit-paths-onto-the-shared-helpers"
 apply_task_id = 75
 
 [[findings]]
@@ -18933,10 +19041,12 @@ instances = [
 owner = "tomlctl/src/plan/holders.rs"
 owner_concern = "where a flow's run directory lives"
 anchor = "code|tomlctl/src/plan/task_check.rs|check_dir"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy name-the-steps-the-store-loader-and-the-run-folder-of-a-plan-once 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "a-flows-directory-under-implement-runs-is-built-by-hand-at-six-sites-beside-holdersrun_dir-which-names-it"
+apply_task = "name-the-steps-the-store-loader-and-the-run-folder-of-a-plan-once"
 apply_task_id = 76
 
 [[findings]]
@@ -19193,10 +19303,12 @@ fix_files = ["tomlctl/src/layout.rs"]
 owner = "tomlctl/src/layout.rs"
 owner_concern = "the name and closed status of a flow's context file"
 anchor = "code|tomlctl/src/plan/commit_paths.rs|CONTEXT_FILE"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy name-a-flows-folders-files-and-status-words-once 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-folder-of-a-flows-stores-claudeflowsslug-is-spelled-out-in-about-fourteen-modules-while-layoutrs-says-it-owns-such-names-and-5-more"
+apply_task = "name-a-flows-folders-files-and-status-words-once"
 apply_task_id = 66
 
 [[findings]]
@@ -19337,10 +19449,12 @@ fix_files = [
 owner = "tomlctl/src/gate/runner/mod.rs"
 owner_concern = "reading a shell command into words"
 anchor = "code|tomlctl/src/agents/audit.rs|simple_commands"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy read-command-words-once-in-the-gate-runner-the-audit-and-the-guard 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-guards-own-shell-lexer-drops-a-backslash-inside-double-quotes-that-the-runners-lexer-keeps-so-a-quoted-windows-path-escapes-a-read-bar-and-2-more"
+apply_task = "read-command-words-once-in-the-gate-runner-the-audit-and-the-guard"
 apply_task_id = 68
 
 [[findings]]
@@ -19374,10 +19488,12 @@ fix_files = [
 owner = "tomlctl/src/gate/runner/rerun.rs"
 owner_concern = "a .NET test name less its theory arguments"
 anchor = "code|tomlctl/src/gate/runner/rerun.rs|methods"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy read-command-words-once-in-the-gate-runner-the-audit-and-the-guard 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-guards-own-shell-lexer-drops-a-backslash-inside-double-quotes-that-the-runners-lexer-keeps-so-a-quoted-windows-path-escapes-a-read-bar-and-2-more"
+apply_task = "read-command-words-once-in-the-gate-runner-the-audit-and-the-guard"
 apply_task_id = 68
 
 [[findings]]
@@ -19411,10 +19527,12 @@ fix_files = [
 owner = "tomlctl/src/git_stdin.rs"
 owner_concern = "starting git for one directory's repository"
 anchor = "code|tomlctl/src/gate/run_list.rs|git_at"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy start-every-git-call-from-one-place-that-ignores-a-hooks-variables 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "some-git-callers-clear-the-exported-git_dir-variables-and-most-do-not-so-tomlctl-sweep-can-read-another-repositorys-index-and-4-more"
+apply_task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
 apply_task_id = 65
 
 [[findings]]
@@ -19453,10 +19571,12 @@ fix_files = [
 owner = "tomlctl/src/gate/runner/mod.rs"
 owner_concern = "tool name of a command word"
 anchor = "code|tomlctl/src/agents/audit.rs|copies_tree"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy read-command-words-once-in-the-gate-runner-the-audit-and-the-guard 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-guards-own-shell-lexer-drops-a-backslash-inside-double-quotes-that-the-runners-lexer-keeps-so-a-quoted-windows-path-escapes-a-read-bar-and-2-more"
+apply_task = "read-command-words-once-in-the-gate-runner-the-audit-and-the-guard"
 apply_task_id = 68
 
 [[findings]]
@@ -19523,10 +19643,12 @@ fix_files = ["tomlctl/src/gate/extract.rs"]
 owner = "tomlctl/src/gate/run_dir.rs"
 owner_concern = "reading a test id file"
 anchor = "code|tomlctl/src/gate/extract.rs|rerun"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy skip-a-line-of-spaces-in-the-ids-file-of-gate-rerun 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "gate-rerun-parses-an-ids-file-with-its-own-copy-of-parse_ids-and-the-copy-takes-a-line-of-spaces-as-a-test-id"
+apply_task = "skip-a-line-of-spaces-in-the-ids-file-of-gate-rerun"
 apply_task_id = 69
 
 [[findings]]
@@ -19655,10 +19777,12 @@ old = """
 owner = "tomlctl/src/io.rs"
 owner_concern = "one-line TOML parse error"
 anchor = "code|tomlctl/src/gate/run_dir.rs|read_header"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy read-a-gate-runs-list-file-in-one-place 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "listtoml-is-read-and-parsed-twice-in-one-file-each-printing-the-parsers-multi-line-error-where-parse_toml_reason-gives-one-line"
+apply_task = "read-a-gate-runs-list-file-in-one-place"
 apply_task_id = 70
 
 [[findings]]
@@ -20037,10 +20161,12 @@ fix_files = ["tomlctl/src/io.rs"]
 owner = "tomlctl/src/io.rs"
 owner_concern = "paths absolute on any platform"
 anchor = "code|tomlctl/src/flow/active.rs|is_machine_local_worktree"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-shared-text-path-and-refusal-helpers-in-one-home-each 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
 apply_task_id = 64
 
 [[findings]]
@@ -20158,10 +20284,12 @@ fix_files = [
 owner = "tomlctl/src/plan/check.rs"
 owner_concern = "finding a brief or design section by its heading"
 anchor = "code|tomlctl/src/review/add.rs|section_spans"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy read-a-briefs-section-by-one-rule-in-the-plan-and-the-review 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "review-reads-a-brief-section-by-its-own-heading-and-fence-rules-so-it-refuses-sections-the-plan-check-accepts"
+apply_task = "read-a-briefs-section-by-one-rule-in-the-plan-and-the-review"
 apply_task_id = 89
 
 [[findings]]
@@ -20238,10 +20366,12 @@ fix_files = [
 owner = "tomlctl/src/review/survey.rs"
 owner_concern = "reading a signal's detect table"
 anchor = "code|tomlctl/src/review/catalogue.rs|validate_vocabulary"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
 apply_task_id = 79
 
 [[findings]]
@@ -20279,10 +20409,12 @@ fix_files = ["tomlctl/src/review/store.rs"]
 owner = "tomlctl/src/review/store.rs"
 owner_concern = "finding a review run by its id"
 anchor = "code|tomlctl/src/review/digest.rs|find_run"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
 apply_task_id = 79
 
 [[findings]]
@@ -20393,10 +20525,12 @@ fix_files = ["tomlctl/src/review/mod.rs"]
 owner = "tomlctl/src/review/mod.rs"
 owner_concern = "refusing a batch of review rows"
 anchor = "code|tomlctl/src/review/reproduce.rs|refuse_if_nothing_landed"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
 apply_task_id = 79
 
 [[findings]]
@@ -20432,10 +20566,12 @@ fix_files = ["tomlctl/src/review/store.rs"]
 owner = "tomlctl/src/review/store.rs"
 owner_concern = "writing a review store only when a call changes it"
 anchor = "code|tomlctl/src/review/verdict.rs|run"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
 apply_task_id = 79
 
 [[findings]]
@@ -20496,10 +20632,12 @@ instances = [
 owner = "tomlctl/src/review/add.rs"
 owner_concern = "reading a field of a review JSON row"
 anchor = "code|tomlctl/src/review/add.rs|route_of"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
 apply_task_id = 79
 
 [[findings]]
@@ -20529,10 +20667,12 @@ instances = [
 owner = "tomlctl/src/review/store.rs"
 owner_concern = "reading a list field of a stored review row"
 anchor = "code|tomlctl/src/review/schedule.rs|fix_files"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
 apply_task_id = 79
 
 [[findings]]
@@ -20794,10 +20934,12 @@ old = """
 owner = "tomlctl/src/tasks/markdown.rs"
 owner_concern = "which markdown lines are fenced code"
 anchor = "code|tomlctl/src/review/catalogue.rs|parse_sections"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
 apply_task_id = 79
 
 [[findings]]
@@ -20849,10 +20991,12 @@ instances = ["tomlctl/src/review/apply.rs"]
 owner = "tomlctl/src/review/add.rs"
 owner_concern = "counting where a text occurs"
 anchor = "code|tomlctl/src/review/add.rs|expect_holds"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy move-the-reviews-write-verbs-onto-the-shared-store-helpers 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "review-add-and-review-apply-count-a-prose-edits-expect-by-different-rules-and-add-rewrites-applys-is_prose"
+apply_task = "move-the-reviews-write-verbs-onto-the-shared-store-helpers"
 apply_task_id = 80
 
 [[findings]]
@@ -20923,10 +21067,12 @@ instances = ["tomlctl/src/review/catalogue.rs"]
 owner = "tomlctl/src/review/catalogue.rs"
 owner_concern = "whether a run may use a catalogue entry"
 anchor = "code|tomlctl/src/review/cells/propose.rs|parse_lens_edits"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
 apply_task_id = 79
 
 [[findings]]
@@ -20987,10 +21133,12 @@ fix_files = [
 owner = "tomlctl/src/cli/types/shared.rs"
 owner_concern = "which list output shapes exclude each other"
 anchor = "code|tomlctl/src/cli/types/backlog.rs|BacklogOp::List"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-output-shape-conflict-is-spelled-out-on-items-list-and-tasks-list-but-missing-from-backlog-list-which-silently-drops-a-shape-flag-and-3-more"
+apply_task = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
 apply_task_id = 83
 
 [[findings]]
@@ -21030,10 +21178,12 @@ fix_files = [
 owner = "tomlctl/src/cli/types/shared.rs"
 owner_concern = "a list of ids on the command line"
 anchor = "code|tomlctl/src/cli/types/inputs.rs|InputsOp::Ack"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-output-shape-conflict-is-spelled-out-on-items-list-and-tasks-list-but-missing-from-backlog-list-which-silently-drops-a-shape-flag-and-3-more"
+apply_task = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
 apply_task_id = 83
 
 [[findings]]
@@ -21069,10 +21219,12 @@ fix_files = [
 owner = "tomlctl/src/items/ndjson.rs"
 owner_concern = "reading an NDJSON batch"
 anchor = "code|tomlctl/src/cli/dispatch.rs|inputs_dispatch"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-output-shape-conflict-is-spelled-out-on-items-list-and-tasks-list-but-missing-from-backlog-list-which-silently-drops-a-shape-flag-and-3-more"
+apply_task = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
 apply_task_id = 83
 
 [[findings]]
@@ -21101,10 +21253,12 @@ evidence = [
 ]
 fix_files = ["claude/skills/tomlctl/references/plan-run.md"]
 anchor = "code|tomlctl/src/cli/types/plan.rs|PlanRunGateArgs::json"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy say-what-plan-run-gate-json-really-takes 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-help-of-plan-run-gate-json-is-a-copy-of-the-ndjson-text-and-promises-a-bare-file-path-which-its-reader-refuses"
+apply_task = "say-what-plan-run-gate-json-really-takes"
 apply_task_id = 84
 
 [[findings]]
@@ -21140,10 +21294,12 @@ fix_files = [
 owner = "tomlctl/src/convert.rs"
 owner_concern = "refusing a dotted path that holds nothing"
 anchor = "code|tomlctl/src/cli/dispatch.rs|run"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy lock-verify-and-refuse-the-same-way-for-toml-and-json-stores 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-lock-key-resolves-a-missing-target-by-hand-instead-of-through-canonical_anchored-so-one-store-gets-two-locks-while-its-folder-is-new-and-3-more"
+apply_task = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
 apply_task_id = 82
 
 [[findings]]
@@ -21219,10 +21375,12 @@ fix_files = [
 owner = "tomlctl/src/cli/types/shared.rs"
 owner_concern = "a list of ids on the command line"
 anchor = "code|tomlctl/src/cli/types/tasks.rs|TaskKeys"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy define-the-id-list-and-the-payload-help-of-the-command-line-once 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-id-list-flag-is-three-structs-with-the-same-two-arguments-and-the-same-into_ids-and-eight-more-verbs-declare-it-by-hand-without-the-hidden-id-and-1-more"
+apply_task = "define-the-id-list-and-the-payload-help-of-the-command-line-once"
 apply_task_id = 92
 
 [[findings]]
@@ -21263,10 +21421,12 @@ fix_files = ["tomlctl/src/cli/types/shared.rs"]
 owner = "tomlctl/src/cli/types/shared.rs"
 owner_concern = "the help text of a payload source flag"
 anchor = "code|tomlctl/src/cli/types/cmd.rs|JsonOp::Set"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy define-the-id-list-and-the-payload-help-of-the-command-line-once 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-id-list-flag-is-three-structs-with-the-same-two-arguments-and-the-same-into_ids-and-eight-more-verbs-declare-it-by-hand-without-the-hidden-id-and-1-more"
+apply_task = "define-the-id-list-and-the-payload-help-of-the-command-line-once"
 apply_task_id = 92
 
 [[findings]]
@@ -21294,10 +21454,12 @@ instances = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "reading a JSON value from a flag"
 anchor = "code|tomlctl/src/cli/dispatch.rs|run"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy lock-verify-and-refuse-the-same-way-for-toml-and-json-stores 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-lock-key-resolves-a-missing-target-by-hand-instead-of-through-canonical_anchored-so-one-store-gets-two-locks-while-its-folder-is-new-and-3-more"
+apply_task = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
 apply_task_id = 82
 
 [[findings]]
@@ -21383,10 +21545,12 @@ evidence = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "the canonical form of a path that may not exist yet"
 anchor = "code|tomlctl/src/io.rs|lock_path_in"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy lock-verify-and-refuse-the-same-way-for-toml-and-json-stores 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-lock-key-resolves-a-missing-target-by-hand-instead-of-through-canonical_anchored-so-one-store-gets-two-locks-while-its-folder-is-new-and-3-more"
+apply_task = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
 apply_task_id = 82
 
 [[findings]]
@@ -21420,10 +21584,12 @@ fix_files = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "the integrity check before a write"
 anchor = "code|tomlctl/src/io.rs|verify_before_write"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy lock-verify-and-refuse-the-same-way-for-toml-and-json-stores 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-lock-key-resolves-a-missing-target-by-hand-instead-of-through-canonical_anchored-so-one-store-gets-two-locks-while-its-folder-is-new-and-3-more"
+apply_task = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
 apply_task_id = 82
 
 [[findings]]
@@ -21463,10 +21629,12 @@ fix_files = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "dropping a leading BOM from a text file"
 anchor = "code|tomlctl/src/io.rs|read_at_file"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy put-the-shared-text-path-and-refusal-helpers-in-one-home-each 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
 apply_task_id = 64
 
 [[findings]]
@@ -21496,10 +21664,12 @@ evidence = [
 owner = "tomlctl/src/convert.rs"
 owner_concern = "comparing a datetime field with a query value"
 anchor = "code|tomlctl/src/query.rs|datetime_eq_str"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy match-a-datetime-by-its-value-and-split-every-keyval-one-way 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "a-datetime-is-matched-by-its-text-in-a-bare-where-but-by-value-in-datetime-and-where-gte-so-one-spelling-finds-no-rows-and-1-more"
+apply_task = "match-a-datetime-by-its-value-and-split-every-keyval-one-way"
 apply_task_id = 81
 
 [[findings]]
@@ -21533,10 +21703,12 @@ fix_files = [
 owner = "tomlctl/src/fields.rs"
 owner_concern = "splitting a KEY=VALUE flag"
 anchor = "code|tomlctl/src/query.rs|split_kv"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "reuse-before-copy match-a-datetime-by-its-value-and-split-every-keyval-one-way 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "a-datetime-is-matched-by-its-text-in-a-bare-where-but-by-value-in-datetime-and-where-gte-so-one-spelling-finds-no-rows-and-1-more"
+apply_task = "match-a-datetime-by-its-value-and-split-every-keyval-one-way"
 apply_task_id = 81
 
 [[findings]]
@@ -22373,11 +22545,13 @@ fix_files = [
 ]
 related = ["F313"]
 anchor = "code|tomlctl/src/tasks/update.rs|apply"
-status = "scheduled"
+status = "resolved"
 first_seen = 2026-12-28
 converted_from = "F313"
+resolution = "reuse-before-copy put-the-task-stores-shared-lookups-and-words-in-its-schema 0ae6ac51511e5389523f66030b883fa879d69297"
+resolved = 2026-12-28
 apply_flow = "reuse-before-copy"
-apply_task = "whether-a-row-or-a-whole-milestone-is-done-and-committed-is-written-out-at-nine-sites-some-trimming-the-commit-and-some-not-and-5-more"
+apply_task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
 apply_task_id = 67
 
 [[findings]]
@@ -27413,3 +27587,1807 @@ verdict = "gone"
 by = "verifier"
 citation = "claude/skills/implement-engine/references/area-cleanup.md:60-75 drops a copy named by a finding that is scheduled, picked, dismissed, deferred or backlogged; both reads at :67-68 ran with exit 0 against this flow's store and printed the statuses and U3's apply_picks"
 at = 2026-12-27
+
+[[reproductions]]
+finding = "F424"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "read-a-gate-runs-list-file-in-one-place"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/gate/run_dir.rs:302-306 list_table is the file's only read and parse of list.toml, through io::parse_toml_reason (one-line reason); read_list:313 and read_header:451 both call it, and `rg 'does not parse' tomlctl/src/gate/run_dir.rs` has no hit"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F400"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "move-plan-approve-close-claims-and-commit-paths-onto-the-shared-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/claims.rs:135 builds FlowPaths from layout's FLOWS_DIR and DOCS_FLOWS_DIR; approve.rs:434, drift.rs:325 and 417, gate/record.rs:179 use FlowPaths; lane.rs:591, emit.rs:932 and holders.rs:71 use the layout constants. rg for '.claude/flows|docs/flows' in tomlctl/src/plan finds no hand-built flow directory left at these sites"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F420"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "skip-a-line-of-spaces-in-the-ids-file-of-gate-rerun"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/gate/extract.rs:66 takes ids from `parse_ids`; `target/debug/tomlctl gate rerun '--form=X {ids}'` on `a::b`, three spaces, `c::d` prints `X 'a::b' 'c::d'`"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F401"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "name-the-steps-the-store-loader-and-the-run-folder-of-a-plan-once"
+verdict = "gone"
+by = "verifier"
+citation = "All six sites now build on holders::run_dir (holders.rs:65): task_check.rs:232, progress.rs:126 and :233, run_report.rs:96, surface_round.rs:95, page.rs:120. rg for RUNS_DIR over tomlctl/src leaves no other per-flow join; progress.rs:113 is the exempt flow_runs, and task_check.rs:242 is the bare runs root."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F289"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "read-a-backlog-payload-with-the-readers-its-flags-use"
+verdict = "gone"
+by = "verifier"
+citation = """tomlctl/src/backlog/add.rs:767 payload_given reads through Given::from_json then settled. Ran target/debug/tomlctl (built after the edit) in scratch stores: `backlog add --json`, `add-many` and the flag form, given the finding's blank values, each stored tags = ["t1"] and no evidence, problem or origin; problem:5 gives `must be a string, got number`."""
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F294"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/backlog/schema.rs:416 is the only insert of FIELD_LAST_UPDATED: rg over tomlctl/src finds the insert at schema.rs:420 alone. All seven hand-stamped sites now call it with `?`: triage.rs:348, edit.rs:378, compact.rs:106, focus.rs:403, reconcile.rs:519, relate.rs:203 and :253."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F295"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/backlog/schema.rs:426 holds the one find_row and :439 require_row; rg finds no find_item or stored_row. Callers: evidence.rs:91, evidence_ops.rs:128 and :237, query.rs:115, :286 and :313, add.rs:331, tasks/backlog_refs.rs:86, plan/open.rs:172."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F296"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/backlog/schema.rs:451 missing_live_row speaks of compaction only when find_row hits. Used by relate.rs:78, edit.rs:248 and seen.rs:82 through live_index, triage.rs:330 and focus.rs:275; relate's index_of and not_found are gone. By reading, no test run. focus now gives not_found for an unknown id (focus.rs:279), which the task's outcome asks for."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F315"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "move-the-plan-check-milestone-view-and-target-code-onto-the-shared-helpers"
+verdict = "gone"
+by = "verifier"
+citation = 'tomlctl/src/plan/milestone.rs:176 calls check.rs:1271 tracked_under, whose git_quiet clears GIT_DIR and GIT_INDEX_FILE (git_stdin.rs:26). Ran target/debug/tomlctl plan milestone add --base-link web over a tracked web/ with GIT_INDEX_FILE absent, then with GIT_DIR on another repo: both exit 1, "has tracked files under it"'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F464"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "move-the-reviews-write-verbs-onto-the-shared-store-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/apply.rs:690 and :696 count with add.rs::occurrences (add.rs:676, overlapping), as expect_holds does at add.rs:606, so `aXa` in `aXaXa` is two matches to both verbs and apply errors as ambiguous; add.rs:582 calls apply::is_prose (apply.rs:474, pub(super)) and the inline match is gone"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F415"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "read-command-words-once-in-the-gate-runner-the-audit-and-the-guard"
+verdict = "gone"
+by = "verifier"
+citation = 'tomlctl/src/agents/audit.rs:824 calls runner::quoted_backslash, as lex does; working-tree target/debug/tomlctl `agents guard --read-path` denies `cat ".claude\flows\x\plan.toml"` double- and single-quoted (the older installed binary allows the double-quoted form)'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F418"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "read-command-words-once-in-the-gate-runner-the-audit-and-the-guard"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/agents/audit.rs:926 uses the one runner::tool_name (gate/runner/mod.rs:1316), no other copy left in agents/ or gate/runner/; working-tree target/debug/tomlctl `agents guard` denies `cp.exe -r . /tmp/x` and `/usr/bin/rsync.exe -a . /tmp/x` (the older installed binary allows both)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F416"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "read-command-words-once-in-the-gate-runner-the-audit-and-the-guard"
+verdict = "gone"
+by = "verifier"
+citation = '''tomlctl/src/gate/runner/rerun.rs:89 calls the shared without_arguments; working-tree target/debug/tomlctl `gate rerun` on id `Ns.Mod.handles (empty) input` prints `FullyQualifiedName=Ns.Mod.handles \(empty\) input` and `--filter-method 'Ns.Mod.handles (empty) input'`, the whole name'''
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F483"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "match-a-datetime-by-its-value-and-split-every-keyval-one-way"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/query.rs:1458-1461 compares every parsed RHS through cmp_datetime; target/debug/tomlctl built after the edit: `items list f.toml --where 'd=2026-01-01 10:00:00' --count` on d = 2026-01-01T10:00:00 prints count 1, as does the @datetime: form"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F484"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "match-a-datetime-by-its-value-and-split-every-keyval-one-way"
+verdict = "gone"
+by = "verifier"
+citation = 'split_kv is deleted; tomlctl/src/query.rs:2093 and tomlctl/src/tasks/update.rs:1047 call fields::split_pair; target/debug/tomlctl `--error-format json items list f.toml --where-gt foo` prints kind validation, message "`--where-gt foo` needs the form KEY=VALUE"; empty --where-has/--where-missing are validation too'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F365"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "read-the-projects-config-files-through-one-set-of-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/config_fields.rs:35 `strings` trims and refuses a blank; generated, gates_config, concern_owners, ui_capture and design all read their lists through it. Only regex keys stay apart, untrimmed on purpose (tomlctl/src/gates_config.rs:458)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F366"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "read-the-projects-config-files-through-one-set-of-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/io.rs:683 `read_optional_table` is called by all five loads (gates_config.rs:183, generated.rs:111, ui_capture.rs:114, concern_owners.rs:80, design/mod.rs:329). Side effect: a read error through tomlctl/src/plan/gate/list.rs:177 no longer names the config"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F346"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "read-the-projects-config-files-through-one-set-of-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "`target/debug/tomlctl owners list --touching <path>`, a build newer than every source: 3 entries each for tomlctl/src/io.rs, tomlctl/src//io.rs and tomlctl/./src/io.rs; tomlctl/src/generated.rs:62 and tomlctl/src/gates_config.rs:130 match on canonical_path"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F347"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "read-the-projects-config-files-through-one-set-of-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/ui_capture.rs:21 builds `paths` with generated::path_glob, which sets case_insensitive(true) (tomlctl/src/generated.rs:73); the local path_glob is deleted, and the test a_ui_path_matches_in_any_case asserts Web/App.vue matches web/** (read, not run)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F292"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "name-a-flows-folders-files-and-status-words-once"
+verdict = "gone"
+by = "verifier"
+citation = 'tomlctl/src/layout.rs:73 flows_dir and :79 flow_dir; a multiline rg for .join(".claude").join("flows") over tomlctl/src hits only test code, and tomlctl/src/backlog/target.rs:78 with every listed instance calls the layout functions'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F331"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "name-a-flows-folders-files-and-status-words-once"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/store.rs:42 and :51 call layout::flow_dir and flow_docs_dir (tomlctl/src/layout.rs:79, :90); tomlctl/src/plan/claims.rs:135 builds FlowPaths from FLOWS_DIR and DOCS_FLOWS_DIR, which tomlctl/src/plan/approve.rs:434 uses; no hand-spelled join is left outside tests"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F410"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "name-a-flows-folders-files-and-status-words-once"
+verdict = "gone"
+by = "verifier"
+citation = 'tomlctl/src/layout.rs:25 is the only CONTEXT_FILE declaration and tomlctl/src/flow/schema.rs:50 the only STATUS_COMPLETE; rg for the literals "context.toml" and "complete" finds no other shipped code in tomlctl/src, and tomlctl/src/plan/commit_paths.rs:222-226 uses both constants'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F327"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "name-a-flows-folders-files-and-status-words-once"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/flow/schema.rs:54 status_of and :65 set_status; rg context_status over tomlctl/src finds nothing; tomlctl/src/plan/approve.rs:323 and :574, tomlctl/src/plan/close.rs:43 and :50 and tomlctl/src/plan/commit_paths.rs:226 call them"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F370"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "name-a-flows-folders-files-and-status-words-once"
+verdict = "gone"
+by = "verifier"
+citation = 'tomlctl/src/integrity.rs:36 is the only ".sha256" literal in shipped tomlctl/src code; used at tomlctl/src/integrity.rs:41, tomlctl/src/layout.rs:110, tomlctl/src/plan/lane.rs:555, tomlctl/src/plan/claims.rs:140 and tomlctl/src/plan/holders.rs:100'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F356"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "name-a-flows-folders-files-and-status-words-once"
+verdict = "gone"
+by = "verifier"
+citation = "xtask/src/migrate/classify.rs:730, xtask/src/migrate/apply.rs:369 and xtask/src/migrate/apply.rs:389 all iterate layout::REPO_STORES, pub at tomlctl/src/layout.rs:65 and holding OWNERS_STORE; the three literal lists are deleted"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F472"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "say-what-plan-run-gate-json-really-takes"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/cli/types/plan.rs:625 builds the --json help from json_payload! (tomlctl/src/cli/types/shared.rs:22-28: `-` for stdin or `@<path>` for a file), which is what read_json_value_from_arg takes (tomlctl/src/io.rs:537-553); claude/skills/tomlctl/references/plan-run.md:106 says the same. Neither promises a bare file path."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F380"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "move-the-gate-records-onto-the-shared-helpers-and-one-latest-run"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/gate/list.rs:599 latest_run gives (index, run) and :613 latest_gate is the one (round, seq) query; record.rs:887,960,1136, verdict.rs:258, next.rs:297, emit.rs:822,856 and list.rs:467 call them, record.rs's copy is deleted, and whitespace_round (list.rs:56) keeps its full-scope filter. Separate slip in the same uncommitted diff: two refusal messages lost a space, list.rs:869 `--narrow{round}` (HEAD: `--narrow {round}`) and list.rs:1086 `--base`needs (HEAD: `--base` needs)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F374"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "move-the-gate-records-onto-the-shared-helpers-and-one-latest-run"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/task_check.rs:753 among is claims::owns(entry, path) and tomlctl/src/plan/gate/list.rs:148 holds is claims::owns(entry, GATES_CONFIG); owns (claims.rs:31) compares canonical_path forms, which drop empty and `.` segments (generated.rs:312), so `src//a.rs` owns src/a.rs and `.claude//gates.toml` owns the config. Tests added at task_check.rs:867 and plan_emit.rs a_gates_config_entry_with_a_doubled_slash_is_held; read, not run"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F326"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/tasks/schema.rs:551 is_committed and :658 milestone_committed are the one copy; every named site calls them: plan/check.rs:697,716,1416, plan/check/surfaces.rs:180, plan/milestone.rs:574, tasks/check.rs:510, tasks/update.rs:615, tasks/backlog_refs.rs:180, tasks/milestones.rs:239, review/reconcile.rs:189"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F377"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/tasks/schema.rs:653 Store::milestone; rg 'spec_of' tomlctl/src finds nothing, and rg for a by-id `.id == ` closure over milestones leaves no non-test lookup of a record in the 13 listed files, only milestone.rs positions (:929 and before_slot), which need the index; each listed file calls `.milestone(`"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F343"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/check.rs:606-609 only tests the `after:` prefix and takes the id from premise_target; PREMISE_AT_BASE is declared once, tomlctl/src/tasks/schema.rs:357, and tomlctl/src/tasks/add.rs:747 compares with it"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F395"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/tasks/schema.rs:70,71,357 hold the only VERDICT_HOLDS, VERDICT_FAILS and PREMISE_AT_BASE declarations; writer plan/probes.rs:822-824 and reader plan/emit.rs:1467-1468 import them, as do next.rs:29, check.rs:47 and tasks/add.rs:27"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F515"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+verdict = "gone"
+by = "verifier"
+citation = 'target/debug/tomlctl (newer than every tomlctl/src file) in a scratch repo: `tasks update 99`, `tasks remove 99`, `tasks show 99` and `backlog focus B-deadbeef` (with and without --remove) each print "kind":"not_found"; builder at tomlctl/src/tasks/schema.rs:593, docs at tasks-write.md:229,269 and backlog-queue.md:71'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F287"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+verdict = "gone"
+by = "verifier"
+citation = 'target/debug/tomlctl in a scratch repo: `tasks add --title-file t.md --action-file b.md --detail-file b.md`, both files with a BOM and final newline, stored action = "Do the thing" and detail = "Do the thing"; a missing file reports: reading `--action-file` `nope.md`. One reader, tomlctl/src/io.rs:451, called at tasks/dispatch.rs:50-51'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F198"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "reload-herdr-through-the-one-herdr-runner"
+verdict = "gone"
+by = "verifier"
+citation = "glimpse/src/setup.rs:87 calls Herdr::from_env().reload_config() and reload_herdr is deleted; glimpse/src/herdr.rs:156 runs it through exec, whose failure_message (herdr.rs:178) gives the JSON message alone, or `herdr exited with {status}` on empty stderr"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F345"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/repo_files.rs:40 builds on git_stdin.rs:25 git_at, which removes all five variables. Replay with GIT_DIR naming a second repo: `tomlctl sweep -e needle` over a force-added ignored file gives hits [] on the installed pre-fix binary, and ignored.txt:1 on target/debug/tomlctl built from this tree. The review and plan sites named in the fix also call git_at or git_quiet."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F319"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
+verdict = "gone"
+by = "verifier"
+citation = '''tomlctl/src/git_stdin.rs:15 holds the only five-variable list and :25 git_at the only cleared builder. `rg 'Command::new\("git"\)' tomlctl/src` outside it leaves io.rs:1884 and plan/approve.rs:486 (kept on purpose) and a test in migrate_support.rs:797; check.rs:1277, gate/list.rs:831, gate/record.rs:616, convert.rs:161, active.rs:76, tracking.rs and test_support.rs:116 all go through it.'''
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F349"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/git_stdin.rs:36-73 owns git_stdout, git_output, git_quiet and git_failed. gate/base.rs has no git, git_command or git_failed of its own, run_list.rs no git_at, and milestone.rs:176 calls check::tracked_under. flow/tracking.rs:455 git_ok and plan/emit.rs:1195 git remain only as text-decoding adapters over git_stdout(git_at(..)), with no command or failure message of their own."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F288"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/backlog/add.rs:95-100 reads HEAD at the store's root unless the process folder shares its repository. Replay in repo A with TOMLCTL_ROOT=B: `backlog add --auto-base-sha` stored A's HEAD c263abc6 on the installed pre-fix binary and B's HEAD 69798315 on target/debug/tomlctl built from this tree."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F417"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/gate/run_list.rs:445 and :496-512 call git_stdin::git_quiet, which clears the variables. Replay with GIT_DIR and GIT_WORK_TREE naming repo b, `gate run-list --cwd a`, a change in a, then `--resume run1`: the pre-fix binary kept tree de18a8a4 and credited run1; the current build went from tree 4c8061e7 to dba412a1 with credited_from null."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F348"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "never-hand-out-a-removed-inputs-id-again"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/migrate_support.rs:362 records the mark on an `id` prune and tomlctl/src/inputs.rs:239 and :438 mint through `items_next_id_in`, which reads it; the built lib test `a_removed_input_id_is_not_handed_out_again` (add I1 and I2, remove I2, add gives I3) prints `ok`"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F469"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/cli/types/backlog.rs:177; `target/debug/tomlctl backlog list --count --count-by kind`: `the argument '--count' cannot be used with '--count-by <FIELD>'`, exit 2"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F470"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
+verdict = "gone"
+by = "verifier"
+citation = '`target/debug/tomlctl inputs ack I1,I2 --by x`: `{"applied":["I1","I2"],"skipped":[]}`; `inputs withdraw --id I3`: `{"applied":["I3"],"reopened":[]}`'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F471"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
+verdict = "gone"
+by = "verifier"
+citation = "`target/debug/tomlctl --error-format json inputs handle --by x --ndjson f`, row on line 3: kind `validation`, `line 3: a row needs a string `note``, arg `ndjson`; a non-JSON line 3 gives the same kind, line and arg"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F362"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/items/mod.rs:373 `apply_op` is the only op dispatch, with the one missing-op text at :391; rg finds no apply_single_op, apply_op_indexed or items_update_value_to in tomlctl/src or tomlctl/tests"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F336"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = '''tomlctl/src/errors.rs:126 holds the one `refusal(message)`; rg 'fn (refuse|refusal|invalid|refused)\b' over tomlctl/src finds no other message-only validation refusal, and the listed files import it, some as `refuse` or `invalid`'''
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F350"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = '''tomlctl/src/io.rs:2048 `slashed_display` is pub(crate); outside it, rg for `to_string_lossy()` then `replace('\\', "/")` over tomlctl/src hits test code only; gate::base::shown, query::slash and catalogue::slash_path are deleted'''
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F352"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/convert.rs:43 `distinct`; rg 'fn (unique|dedupe|dedup_keep_order)' finds none, and the nine named sites call it (ledgers.rs:286, inputs.rs:375, concern_owners.rs:244, items.rs:53, edit.rs:176, query.rs:126, update.rs:180, show.rs:42, bounds.rs:66)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F369"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/convert.rs:53 `str_field`, with `item_str` at :58 for a value; the six named private helpers (inputs, review/store, backlog/convert, reconcile, backlog_refs, plan/open) are deleted and their callers use these two"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F297"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/convert.rs:58 `item_str` (convert.rs, not io.rs, by the plan's D22); the named backlog, backlog_refs and plan/open sites call it, including check.rs:192 and add.rs:337, whose `stored_id` stays only as an index wrapper over it"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F299"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/time.rs:84 is the only `fn as_date` under tomlctl/src; agents/schema.rs:29, review/store.rs:43, tasks/schema.rs:30, plan/schema.rs:52, plan/schema_request.rs:28, backlog/next.rs:36 and backlog/compact.rs:147 use it"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F437"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/io.rs:2054 `absolute_anywhere` wants an ASCII letter before `:`; the four sites call it: flow/active.rs:96 and :166, agents/transcript.rs:204, plan/claims.rs:21"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F482"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "target/debug/tomlctl, built after the last source edit, in a scratch repo: `set-json .claude/x.toml b --json @p.json` and `backlog add-many --ndjson b.ndjson` on BOM-led files both return ok:true rc=0; the installed older build fails the first with `expected value at line 1 column 1`"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F293"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/ledgers.rs:38, inputs.rs:121, flow/active.rs:64, backlog/schema.rs:322, backlog/focus.rs:423 and backlog/triage.rs:513, 528, 787 join the layout.rs constants; the hand-built `.claude` + `backlog.toml` joins left are in tests"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F317"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "keep-one-list-of-a-handovers-keys"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/records.rs:67-79: HANDOVER_KEYS is deleted and review_keys derives a handover's keys from HANDOVER_SET_KEYS less id and note plus done, so blocks and ready_check are in it; target.rs:143 parses with that list and target.rs:347 digests over it, with values from records.rs:595-596. Read, not run."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F480"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/io.rs:1383-1386 lock_path_in keys on canonical_anchored of the absolute target. Scratch repo, relative `set .claude/flows/new/x.toml` before and after new/ exists: the old binary adds a second .lock for the store, the current target/debug build adds none"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F481"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
+verdict = "gone"
+by = "verifier"
+citation = "`json set .claude/new.json a --json 1 --verify-integrity` on a missing file: the current target/debug build prints ok:true, the old binary kind `integrity`. tomlctl/src/json.rs mutate_json, the one pipeline of set and unset, calls io::verify_before_write before read_json_or_empty"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F473"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
+verdict = "gone"
+by = "verifier"
+citation = "`--error-format json get .claude/x.toml zz` on the current target/debug build: kind `not_found`, file `.claude/x.toml`, as `json get` gives; both call path_not_found, tomlctl/src/convert.rs:185, from tomlctl/src/cli/dispatch.rs:173 and tomlctl/src/json.rs:286"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F477"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/cli/dispatch.rs `Cmd::Json { op } => crate::json::dispatch(op)?`; json.rs handle_set and backlog/add.rs:563 call read_json_value_from_arg. `json set x.json a --json {bad` now prints `parsing --json: key must be a string at line 1 column 2`, payload not repeated; `--json -` still reads stdin"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F199"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "take-times-and-folder-names-from-tomlctl-in-glimpse"
+verdict = "gone"
+by = "verifier"
+citation = "glimpse/src/hook.rs:102-110 format_utc and parse_utc only call tomlctl::utc_text and tomlctl::epoch_seconds (tomlctl/src/lib.rs:179, :184), backed by jiff at tomlctl/src/time.rs:99 and :108; rg 'days_from_civil|146_097|719_468' over glimpse finds nothing"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F205"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "take-times-and-folder-names-from-tomlctl-in-glimpse"
+verdict = "gone"
+by = "verifier"
+citation = 'glimpse/src/flows.rs:78, glimpse/src/source/scan.rs:22 and :75, glimpse/src/watch.rs:80-81, glimpse/src/source/doc.rs:82, tomlctl/src/lib.rs:112, tomlctl/src/plan/authored.rs:121 and tomlctl/src/plan/store.rs:42 and :51 all read tomlctl/src/layout.rs:73-92; rg for join("docs")/join("flows") in these files hits only their test modules'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F376"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
+verdict = "reproduces"
+by = "verifier"
+citation = "tomlctl/src/plan/gate/list.rs:756 still has `tasks.items.iter().find(|row| u64::from(row.id) == task)`, an inline by-id lookup in a file the finding names; `tasks.find(u32::try_from(task).ok()?)` would replace it. It is the only site left: `spec_of` is deleted, and this task's own files all use `find`/`spec_for`. The line is in task 78's file, not this task's."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F385"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/stage.rs:35-45 holds the only definitions; lane.rs:30-31, checkpoint.rs:178 and :201, next.rs:423, :435 and :447, progress.rs:16, request.rs:30, records.rs:15 and mod.rs:73 use them; rg for the step literals in tomlctl/src/plan finds no other non-test spelling outside doc comments and message text"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F383"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/store.rs:436 is the one `load_tasks`, called at request.rs:82 and :434, emit.rs:78, probes.rs:87, task_check.rs:269, checkpoint.rs:59, next.rs:61, duplicates.rs:90 and schedule.rs:26; none of the eight named files still writes the strict read out"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F387"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/run_look.rs:310, :315, :344 and :352 hold the only `check_keys`, `entries`, `text` and `text_or_empty` of these payloads; request.rs:25, run_visual.rs:14 and gate/record.rs:48 import them, record.rs `parse_accept` takes `text` for `why`, and `optional_text` is gone"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F388"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/items/ndjson.rs:114 `check_row_keys` is called at run_report.rs:625, gate/record.rs:1561, request.rs:665 and records.rs:222, :345 and :667; no inline unknown-key check of an NDJSON row is left in those four files"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F475"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "define-the-id-list-and-the-payload-help-of-the-command-line-once"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/cli/types/shared.rs:57-97: the one id_list! macro declares ItemIds and TaskIds; rg finds no TaskKeys and no other `num_args = 1..` in tomlctl/src, and all eight hand-declared verbs flatten ItemIds. The built binary takes `review show --id F475,F476`, and `review schedule --all --id F475` is refused as a conflict"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F476"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "define-the-id-list-and-the-payload-help-of-the-command-line-once"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/cli/types/shared.rs:10-30: ndjson_source! and json_payload! hold the two sentences; rg finds them typed out nowhere else but the exempt escalation.rs:79 --index and the plain-text plan.rs:595. `tomlctl json set --help` prints `JSON-encoded value; pass `-` to read from stdin or `@<path>`...`; reproduce, escalation record/fix and tasks update name the `.toml` record file and the leading `@`"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F316"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "refuse-the-repository-itself-as-a-base-path-and-strip-wrappers-one-way"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/milestone.rs:141-155 refuses on claims::escapes or an empty canonical_path, so `.` and `./` are refused for every base flag; test binary built after the last source edit: plan_milestone::the_repository_itself_is_no_base_path ... ok (add and update)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F375"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "refuse-the-repository-itself-as-a-base-path-and-strip-wrappers-one-way"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/run_report.rs:535 strips each segment with audit::without_wrappers and without_timeout is deleted; test binary built after the last source edit: plan_run_records::a_wrapped_accept_check_is_no_breach ... ok (timeout, time, nice, env, quoted assignment allowed; another manifest still a breach)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F441"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "read-a-briefs-section-by-one-rule-in-the-plan-and-the-review"
+verdict = "gone"
+by = "verifier"
+citation = '`review add --dry-run` in a scratch flow (brief headed `## Success Criteria`, plus a four-backtick fence holding a sample `## Unknowns`): the installed old binary refuses both rows (no `Success criteria` section; 2 `Unknowns` sections), target/debug/tomlctl built after the edits prints "refused":[]. tomlctl/src/review/target.rs:101 now calls plan/check.rs sections_titled, and review/apply.rs:615 goes through the same function; section_spans and heading_level are deleted.'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F241"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "measure-fold-and-time-text-once-across-glimpses-views"
+verdict = "gone"
+by = "verifier"
+citation = "glimpse/src/view/ego.rs:27 imports super::truncate and its own copy is deleted; wrap (ego.rs:394, 413), action_rows (ego.rs:433) and right_aligned (ego.rs:376, used at 706, 824, 854, 883) measure cells; glimpse/src/view/form.rs:26 sizes options by text_width. Read from code; the new tests were not run here"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F257"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "measure-fold-and-time-text-once-across-glimpses-views"
+verdict = "gone"
+by = "verifier"
+citation = "glimpse/src/view/mod.rs:51 is the only spans_width; `rg 'spans_width|str_width|Span::width' glimpse/src/view` finds no str_width and no other definition, and header.rs:65, legend.rs:297, layers.rs:571 and details.rs:773 call the shared one"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F243"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "measure-fold-and-time-text-once-across-glimpses-views"
+verdict = "gone"
+by = "verifier"
+citation = "glimpse/src/view/details.rs:559 and :569 fold the input's row and link label; glimpse/src/view/task_spec.rs:339 takes the decision's headline, :344 folds the contract claim, :373 and :311 the handover action. Outside the cited scenario, items.rs:489 still cuts a backlog summary without folding it"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F244"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "measure-fold-and-time-text-once-across-glimpses-views"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/lib.rs:172 exports one_line over convert::one_line, with a case at tomlctl/tests/library_facade.rs:1401; inbox.rs's one_line and transcript.rs's collapse are deleted and both import tomlctl::one_line (glimpse/src/transcript.rs:20). The one_line at source/doc.rs:246 takes an error's first line, a different job"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F242"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "measure-fold-and-time-text-once-across-glimpses-views"
+verdict = "gone"
+by = "verifier"
+citation = "glimpse/src/view/plan_details.rs:736 returns `not probed` only when no probe is recorded and the entry is not probeable, and :740 reads an empty verdict as unprobed; Builder::probe (plan_details.rs:701) and task_spec.rs:136 both call it, and task_spec's verdict is deleted"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F253"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "measure-fold-and-time-text-once-across-glimpses-views"
+verdict = "gone"
+by = "verifier"
+citation = "glimpse/src/plan_state.rs:711 is the only `fn or`, imported at plan_details.rs:15 and task_spec.rs:15; task_spec.rs:241 falls back to (empty) for both the old and the new value"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F221"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "measure-fold-and-time-text-once-across-glimpses-views"
+verdict = "gone"
+by = "verifier"
+citation = "glimpse/src/rollup.rs:198 span returns Option<u64> and is called by plan_state.rs:474, view/details.rs:729, view/activity.rs:51 and view/layers.rs:469; no parse_utc is left in those views outside tests, and plan_state.rs:519-521 uses it only to compare stamps"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F245"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "measure-fold-and-time-text-once-across-glimpses-views"
+verdict = "gone"
+by = "verifier"
+citation = "glimpse/src/view/activity.rs:53 formats with fmt::duration; its format_elapsed and test are deleted, and the panel tests expect `running 12m34s` (:175) and `running 2h06m` (:201)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F444"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "reproduces"
+by = "verifier"
+citation = """tomlctl/src/review/triage.rs:544 and :1050 still spell the lookup out as validation: `tomlctl --error-format json review triage F1 --picks --run U9` printed kind "validation", "--run U9 is not in this store". Every listed instance is fixed: digest, report, resolve, run show/finish/update, recheck-targets, add, cover, plan, escalation record and survey all printed not_found for U9 through store.rs:1507. What is left is the two --run lookups in triage.rs, which `instances` does not name but the edit's "every verb" covers."""
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F449"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/store.rs:1549 `replay` holds the only `let mut trial = current.clone()` over a store; verdict.rs:164, reproduce.rs:122, triage.rs:462 and :502, resolve.rs:133, settle.rs:161, reconcile.rs:100 and escalation.rs:124 call it. store.rs:1538 `read_args` builds the read flags in add, apply, schedule, survey, reconcile, cover and cells/; no other non-test `strict_read: true` is left under review/."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F448"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = 'tomlctl/src/review/mod.rs:206 `refused_rows` and :216 `refused_batch` are called by add, plan, verdict, triage (both), schedule, apply and reproduce. `tomlctl --error-format json review reproduce --ndjson r.ndjson` with one unknown finding printed kind validation, "every reproduction row was refused; nothing was written", "arg":"ndjson".'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F452"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/store.rs:1031 `strings_of`, with `texts` at :1039 and `Finding::list` at :344 built on it. Used by edited_paths (store.rs:361), schedule.rs:564 and :1083 (its fix_files is deleted), bounds.rs:310, recheck.rs:60, reconcile.rs:130 and triage.rs:375; `stored_picks` no longer exists."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F451"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/add.rs:320 `strings` sits beside `str_of` (:312); route_of calls it at add.rs:656-657, runs.rs:267 for `scope`, cells/append.rs:40-42 for its lists. `rg 'fn text' digest.rs` finds nothing: digest.rs and query.rs::backlog_row read through str_of."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F443"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = 'tomlctl/src/review/catalogue.rs:1082 calls survey.rs:272 `detect_problem`, which runs Detect::parse. On a catalogue copy with test-growth `threshold = "three"`, `review catalogue --check` printed "1 validation error(s): `signals.test-growth.detect.threshold` must be an integer or `{ per_kloc = N }`"; the unchanged copy printed ok.'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F467"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/cells/propose.rs:315-317: a `+id` edit calls catalogue.rs:1242 `check_usable` and :1263 `check_depth`, the two functions bind_cell calls at catalogue.rs:915-916, prefixed `--lens <edit>: `; the inline disabled and min_depth refusals are gone and lens_serves stays for `-id` only."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F462"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 1
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/catalogue.rs:1408 (parse_sections) and :1536 (check_facet_sections) both use tasks::markdown::FenceState; no hand-kept `let mut fence` is left. FenceState closes a fence only through closes_fence(line, marker, width) (tasks/markdown.rs:16), so a ``` line leaves a four-backtick fence open; the unit test at catalogue.rs:3004 pins it."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F400"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "move-plan-approve-close-claims-and-commit-paths-onto-the-shared-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/approve.rs:436 builds both path lists from FlowPaths; so do drift.rs:292 and :384 and gate/record.rs:179. The slug-less sites lane.rs:570, emit.rs:930 and holders.rs:71 use layout::FLOWS_DIR/DOCS_FLOWS_DIR, as FlowPaths::new does at claims.rs:135. rg for '.claude/flows|docs/flows' over these files hits only comments and tests."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F464"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "move-the-reviews-write-verbs-onto-the-shared-store-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/apply.rs:681 and :687 count `expect` and `new` with add.rs:676 `occurrences` (overlaps included), as add.rs:606 does, and the `hits` closure is gone; add.rs:582 calls `apply::is_prose` (pub(super), apply.rs:465) in place of the inline match"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F294"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal"
+verdict = "gone"
+by = "verifier"
+citation = '''`rg 'insert\(\s*(schema::)?FIELD_LAST_UPDATED' tomlctl/src/backlog` hits only schema.rs:420, inside stamp_root; it is called at triage.rs:348, edit.rs:378, focus.rs:403, relate.rs:203 and :253, compact.rs:106, reconcile.rs:519'''
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F295"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/backlog/schema.rs:426 holds the one find_row and :439 require_row; all six sites call them: evidence.rs:91, evidence_ops.rs:128 and :237, query.rs:115, :286 and :313, add.rs:323, plan/open.rs:172, tasks/backlog_refs.rs:86; find_item and stored_row are deleted"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F296"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "give-the-backlog-store-one-stamp-one-row-lookup-and-one-refusal"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/backlog/schema.rs:451 missing_live_row speaks of compaction only when find_row finds the id; used by relate.rs:78 and edit.rs:248 through live_index, triage.rs:330 and focus.rs:275; relate's not_found and index_of are deleted; read, not run: tests/backlog_write.rs relate_says_an_unknown_id_never_existed pins it"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F289"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "read-a-backlog-payload-with-the-readers-its-flags-use"
+verdict = "gone"
+by = "verifier"
+citation = """tomlctl/src/backlog/add.rs:760 reads payload text and lists by Given::from_json then settled; the old readers are gone. Ran the finding's payload in scratch repos on target/debug/tomlctl: add --json, add-many and the flags each store tags = ["t1"] and no evidence, problem or origin; add and edit both say `must be a string, got number`"""
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F380"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "move-the-gate-records-onto-the-shared-helpers-and-one-latest-run"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/gate/list.rs:604 is the only latest_run and returns the index; record.rs:887, 960 and 1136 call it. latest_gate at list.rs:618 serves verdict.rs:258, next.rs:297, list.rs:472 and emit.rs:820, 854. The queries left (list.rs:73, verdict.rs:106, 450) add a scope or an upper bound."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F374"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "move-the-gate-records-onto-the-shared-helpers-and-one-latest-run"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/task_check.rs:753 among calls claims::owns, as does holds at tomlctl/src/plan/gate/list.rs:153; claims.rs:31 compares canonical_path forms, which drop empty and `.` segments (generated.rs:312). By trace, tests not run: src//a.rs owns src/a.rs, so is_noise is false, and .claude//gates.toml sets at_head."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F385"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/stage.rs:35-45 holds the only non-test spellings of the elaborate, implement, reproduce, visual and before prefixes under src/plan (rg); lane.rs:30-31, checkpoint.rs:20, next.rs:23, progress.rs:16, request.rs:30, records.rs:15 and mod.rs:73 use them, run_report.rs:17 uses implement_step, and lane.rs:453 uses REVIEW_STEP"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F383"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/store.rs:436 is the only load_tasks; request.rs:82,434, emit.rs:76, probes.rs:87, task_check.rs:269, checkpoint.rs:59, next.rs:61, duplicates.rs:90 and schedule.rs:26 call it, and rg finds no load_store( call left in those eight files"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F387"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/run_look.rs:310-352 holds the only check_keys, entries, text and text_or_empty of the four files; request.rs:25, run_visual.rs:14 and gate/record.rs:48 import them, record.rs:1221 reads `why` through text, and rg finds no optional_text left"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F388"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "move-the-plans-run-verbs-onto-the-shared-lookups-and-step-names"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/items/ndjson.rs:114 defines check_row_keys; run_report.rs:619, gate/record.rs:1550, request.rs:665 and records.rs:222,345,661 call it, and no inline row.keys().find check or records::check_keys remains in those files"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F292"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "name-a-flows-folders-files-and-status-words-once"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/layout.rs:73 flows_dir and :79 flow_dir own the path; tomlctl/src/backlog/target.rs:78, tasks/store.rs:45, review/store.rs:1203, review/stats.rs:249 and the other listed sites call them; a sweep of tomlctl/src shipped code finds no join of .claude, flows left"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F331"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "name-a-flows-folders-files-and-status-words-once"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/store.rs:42 and :51 call layout::flow_dir and layout::flow_docs_dir; authored.rs:121, progress.rs:144, tasks/store.rs:45, flow/init.rs:55, migrate_support.rs:403 and lib.rs:112 do too, and plan/claims.rs:135 builds FlowPaths from FLOWS_DIR and DOCS_FLOWS_DIR"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F410"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "name-a-flows-folders-files-and-status-words-once"
+verdict = "gone"
+by = "verifier"
+citation = "CONTEXT_FILE is declared only at tomlctl/src/layout.rs:25 and STATUS_COMPLETE only at tomlctl/src/flow/schema.rs:50; commit_paths.rs:222, close.rs:42, approve.rs:278, open.rs:53, io.rs:1011, backlog/target.rs:90, agents/record.rs:603 and the flow modules use them; the literal is left only in message text"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F327"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "name-a-flows-folders-files-and-status-words-once"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/flow/schema.rs:54 status_of and :65 set_status are the one reader and writer; rg 'fn context_status' tomlctl/src has no hit; close.rs:43 and :50, approve.rs:322 and :560 and commit_paths.rs:226 call them"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F370"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "name-a-flows-folders-files-and-status-words-once"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/integrity.rs:36 is the only SIDECAR_SUFFIX declaration, used at integrity.rs:41, layout.rs:116, plan/lane.rs:534, plan/claims.rs:140 and plan/holders.rs:100"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F356"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "name-a-flows-folders-files-and-status-words-once"
+verdict = "gone"
+by = "verifier"
+citation = "xtask/src/migrate/classify.rs:730, apply.rs:373 and apply.rs:393 all iterate layout::REPO_STORES (tomlctl/src/layout.rs:65, pub, holds OWNERS_STORE); the three literal lists are gone"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F415"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "read-command-words-once-in-the-gate-runner-the-audit-and-the-guard"
+verdict = "gone"
+by = "verifier"
+citation = '''tomlctl/src/agents/audit.rs:824 calls runner::quoted_backslash (gate/runner/mod.rs:1326), as lex does at mod.rs:1386; `target/debug/tomlctl agents guard --read-path '\.claude[/\\]flows[/\\]'` on `cat ".claude\flows\x\plan.toml"` printed permissionDecision deny, as for the single-quoted form'''
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F418"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "read-command-words-once-in-the-gate-runner-the-audit-and-the-guard"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/agents/audit.rs:928 and :935 use the one runner::tool_name (gate/runner/mod.rs:1316), no other copy left in agents/ or gate/; `target/debug/tomlctl agents guard` printed permissionDecision deny on `cp.exe -r . /tmp/x` and `/usr/bin/rsync.exe -a . /tmp/x`, nothing on `cp.exe a.txt /tmp/x`"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F416"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "read-command-words-once-in-the-gate-runner-the-audit-and-the-guard"
+verdict = "gone"
+by = "verifier"
+citation = '''tomlctl/src/gate/runner/rerun.rs:89 calls without_arguments (:78), shared with dotnet.rs:797; fill_rerun compiled alone on id `Ns.Mod.handles (empty) input` printed `--filter 'FullyQualifiedName=Ns.Mod.handles \(empty\) input'` and `--filter-method 'Ns.Mod.handles (empty) input'`'''
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F315"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "move-the-plan-check-milestone-view-and-target-code-onto-the-shared-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/milestone.rs:174 calls check.rs:1271 tracked_under, whose git_quiet clears the hook variables (git_stdin.rs:26). Probe with target/debug/tomlctl, `plan milestone add --base-link web` over a tracked web/: refused, exit 1, with GIT_INDEX_FILE and with GIT_DIR exported; the older installed binary printed ok:true for both"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F326"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/tasks/schema.rs:559 (is_committed) and :672 (milestone_committed) are the one test; rg for `Status::Done &&` over plan, tasks, review and backlog hits only schema.rs:560, and check.rs:697/716/1416, surfaces.rs:180, milestone.rs:572, update.rs:631, backlog_refs.rs:180, milestones.rs:235 and reconcile.rs:189 call them"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F377"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/tasks/schema.rs:667 (Store::milestone); a multiline rg for inline `milestones.iter().find/any/filter` by id finds no lookup outside schema.rs:668 and test code, only `.position` calls that need the index; `spec_of` has no hit in tomlctl/src"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F343"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/check.rs:606-609: premise_finding returns None unless `at` starts with `after:`, then reads the id with premise_target; PREMISE_AT_BASE is declared only at tomlctl/src/tasks/schema.rs:360 and used at tasks/add.rs:747"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F395"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/tasks/schema.rs:70-71 and :360 hold the only declarations of VERDICT_HOLDS, VERDICT_FAILS and PREMISE_AT_BASE; plan/probes.rs:822-824 writes and plan/emit.rs:1465-1466 reads the same constants"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F515"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+verdict = "gone"
+by = "verifier"
+citation = 'target/debug/tomlctl (newer than every source file) in a scratch repo: `tasks update 99 --status done`, `remove 99`, `show 99`, `ready --in-flight 99`, `closure --task 99 --up` and `backlog focus B-deadbeef` each print "kind":"not_found"; builder at tomlctl/src/tasks/schema.rs:607, focus.rs:273'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F287"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-task-stores-shared-lookups-and-words-in-its-schema"
+verdict = "gone"
+by = "verifier"
+citation = 'target/debug/tomlctl in a scratch repo: `tasks add --title-file t.md --action-file b.md --detail-file b.md` with BOM and newline stored action = "Do the thing" clean (od -c), and a missing file reports reading `--action-file` `nope.md`; tomlctl/src/tasks/dispatch.rs:50-51 calls io::literal_or_file'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F483"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "match-a-datetime-by-its-value-and-split-every-keyval-one-way"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/query.rs:1458 compares through cmp_datetime; target/debug/tomlctl items list f.toml --where 'd=2026-01-01 10:00:00' --count on d = 2026-01-01T10:00:00 prints count 1, the same as @datetime:"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F484"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "match-a-datetime-by-its-value-and-split-every-keyval-one-way"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/query.rs:2093 and tomlctl/src/tasks/update.rs:1063 call fields::split_pair, split_kv is deleted; target/debug/tomlctl --error-format json items list f.toml --where-gt foo prints kind validation, message `--where-gt foo` needs the form KEY=VALUE"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F198"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "reload-herdr-through-the-one-herdr-runner"
+verdict = "gone"
+by = "verifier"
+citation = "glimpse/src/setup.rs:85 calls Herdr::from_env().reload_config() and reload_herdr is deleted; glimpse/src/herdr.rs:156-184 runs it through exec, whose failure_message extracts the JSON message and gives `herdr exited with {status}` when that is empty, so both callers report alike"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F345"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/repo_files.rs:40 calls git_at; `GIT_DIR=<A>/.git TOMLCTL_ROOT=<B> target/debug/tomlctl sweep -e needle` now hits the force-added x.ign, where the installed older binary printed no hits with coverage_complete true"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F319"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
+verdict = "gone"
+by = "verifier"
+citation = '''tomlctl/src/git_stdin.rs:26 git_at is the one builder and clears all five variables; `rg 'Command::new\("git"\)' tomlctl/src` leaves only it, io.rs:1878 (git_toplevel_or_cwd, kept on purpose) and a test at migrate_support.rs:797'''
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F349"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/git_stdin.rs:37 git_stdout and :125 git_failed own the run and its message; no listed site builds its own git command. git_ok (flow/tracking.rs:451) and git (plan/emit.rs:1193) remain only as text conversions over git_stdout; milestone.rs:174 calls tracked_under"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F288"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/backlog/add.rs:89; run in repo A with TOMLCTL_ROOT=B, target/debug/tomlctl `backlog add --auto-base-sha` stored B's HEAD 6936f830, where the installed older binary stored A's 40cf62ef"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F417"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "start-every-git-call-from-one-place-that-ignores-a-hooks-variables"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/gate/run_list.rs:496 uses git_quiet; with GIT_DIR and GIT_WORK_TREE naming A, target/debug/tomlctl `gate run-list --cwd B --resume run1` after a change in B gave a new tree (4cd4bcdd to ba81b321) and credited_from null; the older binary kept the tree and credited run1"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F348"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "never-hand-out-a-removed-inputs-id-again"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/migrate_support.rs:362 records the high-water mark before the store is written when pruning by `id`; both mints (tomlctl/src/inputs.rs:239, :438) use items_next_id_in, which starts from that mark (tomlctl/src/items/mod.rs:604); inputs::next_id is deleted. Traced, test at inputs.rs:891 read, not run."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F480"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/io.rs:1378-1380 keys the lock on `canonical_anchored` of the absolute target. Run with the current debug build: `tomlctl set .claude/deep/er/x.toml a 1` with both folders missing made one lock file, and a second `set` after they existed made no new one. Unit test at io.rs:2834."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F481"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/json.rs:327 `mutate_json`, the one pipeline of set and unset, calls io's `verify_before_write` before the read. Run: `json set .claude/new.json a --json 1 --verify-integrity` on a missing file gives ok:true, exit 0; over a file changed to `{` it gives kind integrity, not parse."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F473"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
+verdict = "gone"
+by = "verifier"
+citation = "`tomlctl --error-format json get .claude/x.toml zz` prints kind not_found, file .claude/x.toml, and `json get .claude/x.json zz` prints kind not_found, file .claude/x.json; both use convert.rs:185 `path_not_found` (dispatch.rs:173, json.rs:286). flow.md:144 lists both verbs."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F477"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "lock-verify-and-refuse-the-same-way-for-toml-and-json-stores"
+verdict = "gone"
+by = "verifier"
+citation = 'tomlctl/src/cli/dispatch.rs:261 passes the op straight to json::dispatch; json.rs:348 and backlog/add.rs:555 call `read_json_value_from_arg(..).context("parsing --json")`. Run: `json set` with a malformed --json prints `parsing --json: key must be a string at line 1 column 2`, without the payload; `--json -` still reads stdin.'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F365"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "read-the-projects-config-files-through-one-set-of-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/config_fields.rs:34 `strings` is the one list reader, called at generated.rs:141, gates_config.rs:337 and :340, concern_owners.rs:516, ui_capture.rs:20 and :99, design/mod.rs:342; test a_blank_entry_is_refused_by_every_config passes; only the regex keys stay untrimmed, on purpose (gates_config.rs:458)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F366"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "read-the-projects-config-files-through-one-set-of-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/io.rs:677 `read_optional_table` is called by all five loads: gates_config.rs:183, generated.rs:111, ui_capture.rs:111, concern_owners.rs:80, design/mod.rs:329; no non-test fs::read_to_string is left in those files, and gates_config::load no longer prefixes the config's name"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F346"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "read-the-projects-config-files-through-one-set-of-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "`target/debug/tomlctl owners list --touching <p>` gives 3 entries for each of tomlctl/src/io.rs, tomlctl/src//io.rs and tomlctl/./src/io.rs (the last two gave 2 before); tomlctl/src/generated.rs:62 and gates_config.rs:130 match on canonical_path, and both uncanonical-path tests pass"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F347"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "read-the-projects-config-files-through-one-set-of-helpers"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/ui_capture.rs:21 and :53 call generated::path_glob, which folds case (tomlctl/src/generated.rs:76); ui_capture's own path_glob is deleted; test ui_capture::tests::a_ui_path_matches_in_any_case passes, `Web/App.vue` matching `web/**`"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F199"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "take-times-and-folder-names-from-tomlctl-in-glimpse"
+verdict = "gone"
+by = "verifier"
+citation = "glimpse/src/hook.rs:103-111: format_utc and parse_utc only call tomlctl::utc_text and tomlctl::epoch_seconds, backed by jiff in tomlctl/src/time.rs; rg for days_from_civil and 146_097 finds nothing in glimpse"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F205"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "take-times-and-folder-names-from-tomlctl-in-glimpse"
+verdict = "gone"
+by = "verifier"
+citation = """glimpse/src/source/scan.rs:75 calls layout::flow_docs_dir; flows.rs:78, watch.rs:80-81, doc.rs:82, tomlctl/src/lib.rs:112, plan/store.rs:42,51 and plan/authored.rs also read layout.rs; rg for join("flows") and join("docs") hits only test code in the finding's files"""
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F449"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/store.rs:1543 holds the one replay(); verdict.rs:164, reproduce.rs:123, triage.rs:462, resolve.rs:133 and settle.rs:161 call it, and `rg 'trial ==' tomlctl/src/review` hits store.rs:1551 only"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F448"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/mod.rs:222 refused_rows and mod.rs:232 refused_batch serve add.rs:261, cells/append.rs:155, verdict.rs:230, triage.rs:648 and 660, schedule.rs:274, apply.rs:212; reproduce.rs:140 now goes through batch_err, which tags the ndjson argument"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F452"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/store.rs:1031 strings_of backs texts and Finding::list (store.rs:344); used at store.rs:361, schedule.rs:564 and 1087, bounds.rs:311, recheck.rs:60, reconcile.rs:130, triage.rs:375; schedule.rs::fix_files and triage.rs::stored_picks are deleted"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F451"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/add.rs:320 is the one pub(super) strings; route_of calls it at add.rs:656-657, runs.rs:267 for scope, cells/append.rs:40-42; digest.rs::text is deleted (`rg 'fn text' digest.rs` finds nothing) and query.rs:566 uses str_of"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F443"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = """tomlctl/src/review/catalogue.rs:1082 reports survey.rs:272 detect_problem, which runs the survey's own Detect::parse, so threshold = "three" fails validate() with `must be an integer or { per_kloc = N }`; read by tracing, test in tomlctl/tests/review_catalogue.rs not run"""
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F467"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/cells/propose.rs:315-317 calls catalogue.rs:1242 check_usable and catalogue.rs:1263 check_depth for a +id edit under the --lens prefix; bind_cell calls the same two at catalogue.rs:915-916; lens_serves stays for -id at propose.rs:320"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F462"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "give-the-review-store-one-run-lookup-one-replay-rule-and-one-refused-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/catalogue.rs:1410 (parse_sections) and catalogue.rs:1538 (check_facet_sections) use FenceState::consume; no hand-kept fence match is left in the file, and tasks/markdown.rs closes_fence needs run >= width, so ``` no longer closes a four-backtick fence"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F336"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = '''tomlctl/src/errors.rs:126 is the one message-only `refusal`; rg 'fn (refuse|refusal|invalid|refused)\b' over tomlctl/src finds only variants carrying a path, an argument name, reasons or a row, and test helpers'''
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F350"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/io.rs:2042 `slashed_display` is pub(crate); rg for `to_string_lossy().replace` finds it elsewhere in test code only; gate::base::shown, query::slash and catalogue::slash_path are gone, and flow/tracking.rs:219 calls it after strip_prefix"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F352"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = '''tomlctl/src/convert.rs:43 `distinct`; rg 'fn (unique|dedup_keep_order|dedupe)\b' finds none; the named sites call it: ledgers.rs:286, inputs.rs:375, concern_owners.rs:244, cli/dispatch/items.rs:53, backlog/edit.rs:176, backlog/query.rs:126, tasks/update.rs:180, tasks/show.rs:42, review/bounds.rs:67'''
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F369"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/convert.rs:53 `str_field` and :58 `item_str`; the six named private helpers are deleted, and inputs.rs:382, review/store.rs:1448, backlog/convert.rs:78, backlog/reconcile.rs:245, tasks/backlog_refs.rs:98 and plan/open.rs:185 call these two"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F297"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/convert.rs:58 `item_str` (in convert.rs, not io.rs); called at backlog/cluster.rs:69, compact.rs:176, add.rs:329, check.rs:192, edit.rs:216, relate.rs:138, seen.rs:86, reconcile.rs:245, tasks/backlog_refs.rs:98, plan/open.rs:185; add.rs `stored_id` stays only as an index wrapper over it"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F299"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/time.rs:84 is the only `fn as_date` in tomlctl/src; agents/schema.rs:30, review/store.rs:43, tasks/schema.rs:30, plan/schema.rs:52 and plan/schema_request.rs:28 import it, and backlog/next.rs:36 and backlog/compact.rs:147 call it"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F437"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/io.rs:2048 `absolute_anywhere` wants an ASCII letter before `:` (test at io.rs:3336); the four named sites call it: flow/active.rs:96 and :166, agents/transcript.rs:204, plan/claims.rs:21"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F482"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "target/debug/tomlctl, newer than every file in tomlctl/src, in a scratch repo with BOM-led files: `set-json .claude/x.toml b --json @p.json` and `backlog add-many --ndjson b.ndjson` both print ok:true, rc=0; tomlctl/src/io.rs:294 and :396 call `strip_bom`"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F293"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "put-the-shared-text-path-and-refusal-helpers-in-one-home-each"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/backlog/schema.rs:322, backlog/focus.rs:423, backlog/triage.rs:513, 528 and 779, ledgers.rs:38, inputs.rs:121 and flow/active.rs:64 join the layout.rs constants; the hand-built `.claude` + `backlog.toml` joins rg still finds are in test code"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F316"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "refuse-the-repository-itself-as-a-base-path-and-strip-wrappers-one-way"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/milestone.rs:139 check_repo_path refuses on claims::escapes or an empty canonical_path; run_report.rs is_repo_relative is deleted. cargo nextest: PASS plan_milestone::the_repository_itself_is_no_base_path (`.` and `./` for --base-link, --base-copy, --base-overlay, on add and update)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F375"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "refuse-the-repository-itself-as-a-base-path-and-strip-wrappers-one-way"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/run_report.rs:529 split_segments calls audit::without_wrappers; without_timeout and is_assignment are deleted there. cargo nextest: PASS plan_run_records::a_wrapped_accept_check_is_no_breach (time, nice -n 10, env CI=1, timeout 60, quoted RUSTFLAGS all `allowed`; another manifest stays `breach`)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F441"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "read-a-briefs-section-by-one-rule-in-the-plan-and-the-review"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/review/target.rs:103 reads via plan::check::sections_titled (check.rs:307: derive_ref titles, FenceState fences); apply.rs:606 and view.rs:1294 share it; section_spans is deleted. Prebuilt it binary: a_brief_heading_in_other_capitals_takes_a_finding ... ok; unit test with a four-backtick fence ... ok"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F376"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "find-the-proofs-task-through-the-task-store-in-the-gate-list"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/gate/list.rs:761 now reads `tasks.find(u32::try_from(task).ok()?)`, then `spec_for` at 762. `rg` over the finding's 11 files finds no `spec_of` and no immutable inline by-id or by-ref lookup; probes.rs:663 and :768 use `iter_mut`, which `find`/`spec_for` cannot serve. Outside the finding's listed files, inline by-id lookups remain at plan/check.rs:1734 and plan/milestone.rs:369."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F317"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "keep-one-list-of-a-handovers-keys"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/records.rs:67-78 derives review_keys from HANDOVER_SET_KEYS (blocks, ready_check included), read by parse at target.rs:143 and the digest at target.rs:347. In a scratch repo, target/debug/tomlctl `review apply F1 --user-accepted --dry-run` on `handover:H1.ready_check` gives ok:true, applied F1; the older installed binary refuses it with `expected a key, one of reason, action, when, done_when, source_task, done`"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F469"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
+verdict = "gone"
+by = "verifier"
+citation = "target/debug/tomlctl `backlog list --count --count-by kind`: `'--count' cannot be used with '--count-by <FIELD>'`, exit 2; `--count-by kind --group-by status` likewise; tomlctl/src/cli/types/backlog.rs:177 uses SHAPE_FLAGS from tomlctl/src/cli/types/shared.rs:233"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F470"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
+verdict = "gone"
+by = "verifier"
+citation = "target/debug/tomlctl in a scratch repo: `inputs ack I1,I2 --by x` -> applied [I1,I2]; `inputs handle I1 --id I2` -> applied both; `inputs withdraw --id I3` -> applied [I3]; ItemIds flattened at tomlctl/src/cli/types/inputs.rs:50, 69 and 98"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F471"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
+verdict = "gone"
+by = "verifier"
+citation = "target/debug/tomlctl `inputs handle --by x --ndjson f`, two blank lines then a row: `line 3: a row needs a string `note``, kind validation, arg ndjson; a non-JSON line gives `line 2`, validation, ndjson; tomlctl/src/cli/dispatch.rs:360; parse_ndjson and parse_ndjson_lines no longer exist"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F362"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "declare-the-list-shapes-and-id-lists-once-and-read-one-kind-of-batch"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/items/mod.rs:373 is the one `apply_op` dispatch, called at :332 with an optional index; the missing-op text occurs once, at :391; rg finds no apply_single_op, apply_op_indexed or items_update_value_to in tomlctl or glimpse/src"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F444"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "find-the-run-review-triage-run-names-through-the-review-store"
+verdict = "gone"
+by = "verifier"
+citation = "triage.rs:525 and :1028 call store::find_run (store.rs:1507). Current debug build, scratch store: `review triage F1 --picks --run U9` and `--convert cleanup --run U9` both print kind not_found, `no run U9 in this store`. digest.rs find_run and resolve.rs has_run are deleted; lookups left read a row's own run, not --run."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F475"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "define-the-id-list-and-the-payload-help-of-the-command-line-once"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/cli/types/shared.rs:58-98 declares both arguments and into_ids once, in id_list!, for ItemIds and TaskIds; TaskKeys is gone and `rg num_args tomlctl/src` finds no other declaration. All eight verbs flatten ItemIds, `review show --id F475,F476` prints both rows, and `review schedule --all --id F475` is refused as a conflict"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F476"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 2
+task = "define-the-id-list-and-the-payload-help-of-the-command-line-once"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/cli/types/shared.rs:10-30 holds the source sentences in ndjson_source! and json_payload!, used by all 35 payload arguments under cli/types and review; tomlctl/src/cli/types/cmd.rs:480 gives `json set --json` its help, and the built binary prints the `.toml` record file for review reproduce, escalation record and escalation fix, and the leading `@` for tasks update"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F316"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 3
+task = "refuse-the-repository-itself-as-a-base-path-and-strip-wrappers-one-way"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/milestone.rs:139-152 builds on claims::escapes and canonical_path; target/debug/tomlctl (newer than src) in a scratch repo: `plan milestone add --base-overlay ./`, and `.`/`./` for --base-link and --base-copy, each refused: `it names nothing below the repository root`; is_repo_relative is deleted"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F375"
+flow = "reuse-before-copy"
+milestone = "C"
+round = 3
+task = "refuse-the-repository-itself-as-a-base-path-and-strip-wrappers-one-way"
+verdict = "gone"
+by = "verifier"
+citation = 'tomlctl/src/plan/run_report.rs:529 calls audit::without_wrappers; target/debug/tomlctl (newer than src) `plan run report --include audit` in a scratch flow: the accept check under `time`, `nice -n 10`, `env CI=1`, `timeout 60` and `RUSTFLAGS="-Dwarnings" time` is `allowed`, needs_person false; `time` on another manifest is still `breach`'
+at = 2026-12-28
