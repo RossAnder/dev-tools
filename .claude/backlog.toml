@@ -1,5 +1,5 @@
 schema_version = 2
-last_updated = 2026-12-27
+last_updated = 2026-12-28
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -22739,7 +22739,7 @@ kind = "debt"
 summary = "The refusal of an unknown key in a JSON row, check_keys, is written four times under tomlctl/src/plan"
 area = "tomlctl/src/plan"
 tags = ["duplication"]
-status = "open"
+status = "promoted"
 created = 2026-12-27T23:04:08Z
 last_seen = 2026-12-27T23:04:08Z
 seen_count = 1
@@ -22758,6 +22758,8 @@ related = ["B-ac3da8ac"]
 need = "ready"
 proposal = "Give the reading of a JSON payload row one module under tomlctl/src/plan, holding the `Row` alias, the refusal and one `check_keys` that names every unknown key, and move the four to it."
 value = "One message for an unknown key, and one correction where a row holds two wrong ones."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
 
 [[backlog]]
 id = "B-a4f723fa"
@@ -22791,7 +22793,7 @@ kind = "defect"
 summary = "Dropping an unstarted cleanup milestone before its backlog items are returned can leave them claimed with no task"
 area = "claude/skills/implement-engine/references/area-cleanup.md"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-27T23:04:08Z
 last_seen = 2026-12-27T23:04:08Z
 seen_count = 1
@@ -22807,3 +22809,5 @@ evidence = [
 need = "ready"
 proposal = "Have `tomlctl plan milestone drop` reopen the items its removed rows closed, in the same call, and drop that step from the page."
 value = "What a stopped cleanup was to fix is offered again instead of being lost from sight. `backlog reconcile` does list such an item as unlinked, so it can be found by hand."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"

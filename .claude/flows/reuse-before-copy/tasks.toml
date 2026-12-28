@@ -1,5 +1,5 @@
 schema_version = 8
-last_updated = 2026-12-27
+last_updated = 2026-12-28
 audit = true
 id_high_water = 12
 
@@ -2754,7 +2754,7 @@ support = "cleanup"
 
 [[milestones]]
 id = "C"
-rationale = "This repository holds one version of each function, rule and message that is worth having once, among them the implement: step name (B-54ed4e14), the helper that puts a text into a TOML table (B-ac3da8ac) and the rule that cuts a line number off a path (B-9bafab36); and a refused output flag on plan duplicates names its JSON form (B-2f8834d2)"
+rationale = "This repository holds one version of each function, rule and message that is worth having once, among them the implement: step name (B-54ed4e14), the helper that puts a text into a TOML table (B-ac3da8ac), the rule that cuts a line number off a path (B-9bafab36) and the refusal of an unknown key in a payload row, which names every such key (B-eba58671); a refused output flag on plan duplicates names its JSON form (B-2f8834d2); and dropping a milestone hands back the backlog items its rows had claimed (B-3fa8644e)"
 gates = [
     "bash scripts/gate-stamp.sh run fmt-tomlctl",
     "bash scripts/gate-stamp.sh run fmt-glimpse",
@@ -3184,6 +3184,15 @@ old = ""
 new = "Say which folders `--folder` refuses and how the root is stored"
 actor = "orchestrator"
 reason = "cleanup: B-a4f723fa, the --folder row of plan run duplicates does not say which folders are refused or how the repository root is stored"
+
+[[changes]]
+at = 2026-12-28T00:35:12Z
+ref = "milestone:C"
+field = "goal"
+old = "This repository holds one version of each function, rule and message that is worth having once, among them the implement: step name (B-54ed4e14), the helper that puts a text into a TOML table (B-ac3da8ac) and the rule that cuts a line number off a path (B-9bafab36); and a refused output flag on plan duplicates names its JSON form (B-2f8834d2)"
+new = "This repository holds one version of each function, rule and message that is worth having once, among them the implement: step name (B-54ed4e14), the helper that puts a text into a TOML table (B-ac3da8ac), the rule that cuts a line number off a path (B-9bafab36) and the refusal of an unknown key in a payload row, which names every such key (B-eba58671); a refused output flag on plan duplicates names its JSON form (B-2f8834d2); and dropping a milestone hands back the backlog items its rows had claimed (B-3fa8644e)"
+actor = "orchestrator"
+reason = 'user picks at the checkpoint after B: B-eba58671 and B-3fa8644e, both "Add to last milestone"'
 
 [[items]]
 id = 1

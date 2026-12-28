@@ -1,5 +1,5 @@
 schema_version = 13
-last_updated = 2026-12-27
+last_updated = 2026-12-28
 
 [binding]
 branch = "main"
@@ -720,8 +720,9 @@ step = "checkpoint:B"
 run_id = ""
 session = "44b95f61-793e-431f-ac4c-0ca429353c26"
 started = 2026-12-27T22:26:08Z
-finished = ""
+finished = 2026-12-28T00:35:31Z
 skip_reason = ""
+outcome = "ok"
 
 [[run]]
 step = "implement:apply-1"
@@ -4887,9 +4888,9 @@ log = ""
 tier = "suite"
 
 [[report]]
-at = 2026-12-27T22:26:22Z
+at = 2026-12-28T00:35:55Z
 milestone = "B"
-why = "Milestones A and B committed; the checkpoint of B is open and waits for a new session at the user's pick, before milestone C is elaborated"
+why = "the checkpoint after B is finished: apply-1 and cleanup-1 committed, C kept and waiting on its survey"
 
 [[report.entries]]
 kind = "reconcile"
@@ -4914,11 +4915,108 @@ path = ""
 needs_person = false
 
 [[report.entries]]
-kind = "handover"
-task = 4
-text = "H1 from task 4 (restart): Close and reopen a running glimpse pane, so that it loads the rebuilt binary. — when: After milestone A's commit, when a glimpse pane was open while it ran.; done when: The pane shows this flow again without an error about a newer store."
+kind = "audit"
+task = 0
+text = "agent-a031252fb14232f95: tomlctl plan task-check --slug reuse-before-copy --task 48 --list; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::provides_and_reuse_entries/)' 2>&1 | tail -15 — allowed"
+ref = "agent-a031252fb14232f95:70dd0b21"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a031252fb14232f95: ...ome/ross/Dev/dev-tools && tomlctl plan task-check --slug reuse-before-copy --task 48 --list; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::provides_and_reuse_entrie... — allowed"
+ref = "agent-a031252fb14232f95:448e11de"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-a3775bea7d0963924: tomlctl plan task-check --slug reuse-before-copy --task 36; echo "exit=$?"; bash scripts/verify-shared-blocks.sh; echo "exit=$?"; git diff --stat -- claude/agents/plan-worker-lite.md claude/agents/pla... — allowed'
+ref = "agent-a3775bea7d0963924:3896965a"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = 'agent-a3775bea7d0963924: ...ls && tomlctl plan task-check --slug reuse-before-copy --task 36; echo "exit=$?"; bash scripts/verify-shared-blocks.sh; echo "exit=$?"; git diff --stat -- claude/agents/plan-worker-lite.md claude/agen... — allowed'
+ref = "agent-a3775bea7d0963924:4a3cf793"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a40d35f47a2a9eb16: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::/) + test(/plan::origin::/)' 2>&1 | tail -25; test -f .implement-runs/reuse-before-copy/drain.js... — allowed"
+ref = "agent-a40d35f47a2a9eb16:e917f731"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-a4919b4d91e3ee934: ...copy --task 44; echo "exit $?"; cat .claude/gates.toml | rg -n 'narrow|files' ; (timeout 170 cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(bind_cell) | test(/^plan_duplicates::/) | tes... — allowed"""
+ref = "agent-a4919b4d91e3ee934:cdbbf88d"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a5f27da7595e2777b: cargo test --manifest-path tomlctl/Cargo.toml --lib -- tasks::precedent:: 2>&1 | tail -20; git diff --stat -- tomlctl/src/tasks/precedent.rs tomlctl/src/review/schedule.rs; test -f .implement-runs/reu... — allowed"
+ref = "agent-a5f27da7595e2777b:511d7931"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a5f27da7595e2777b: cd /home/ross/Dev/dev-tools && cargo test --manifest-path tomlctl/Cargo.toml --lib -- tasks::precedent:: 2>&1 | tail -20; git diff --stat -- tomlctl/src/tasks/precedent.rs tomlctl/src/review/schedule.... — allowed"
+ref = "agent-a5f27da7595e2777b:930d832d"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a7052c563f4aaeeb0: cd /home/ross/Dev/dev-tools; tomlctl plan task-check --slug reuse-before-copy --task 51; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::reproduce_units/)' 2>&1 | tail -40; ... — allowed"
+ref = "agent-a7052c563f4aaeeb0:8826fc23"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-a7052c563f4aaeeb0: ...s target/debug/tomlctl; grep -c "since the latest finished .reproduce" target/debug/tomlctl; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(reproduce_units_since_launch_filters)' 2>&1 |... — allowed"""
+ref = "agent-a7052c563f4aaeeb0:a57ad0fd"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''agent-a7052c563f4aaeeb0: cd /home/ross/Dev/dev-tools; cargo nextest list --manifest-path tomlctl/Cargo.toml --list-type binaries-only --message-format json 2>/dev/null | tr ',' '\n' | grep binary-path; for b in $(cargo nextes... — breach'''
+ref = "agent-a7052c563f4aaeeb0:f504862c"
 path = ""
 needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac030da07a990a491: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::usable_/) | test(/concern_owners::tests::/)' 2>&1 | tail -40; git diff --stat -- tomlctl/tests/p... — allowed"
+ref = "agent-ac030da07a990a491:b79bb05f"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-adfdc3f76d49c7810: ...ome/ross/Dev/dev-tools; tomlctl plan task-check --slug reuse-before-copy --task 42; echo "exit $?"; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_duplicates::/)' 2>&1 | tail -60 — allowed"""
+ref = "agent-adfdc3f76d49c7810:45eadd1b"
+path = ""
+needs_person = false
 
 [[report.entries]]
 kind = "handover"
