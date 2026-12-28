@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-28
-last_id = 164
+last_id = 166
 
 [[owners]]
 id = "O1"
@@ -1886,8 +1886,14 @@ added = 2026-12-28
 id = "O89"
 concern = "reading a backlog field's value from a flag or JSON"
 owner = "tomlctl/src/backlog/fields.rs"
-paths = ["tomlctl/src/backlog/add.rs"]
-source = ".claude/flows/reuse-before-copy/review.toml F289"
+paths = [
+    "tomlctl/src/backlog/add.rs",
+    "tomlctl/src/backlog/seen.rs",
+    "tomlctl/src/backlog/edit.rs",
+    "tomlctl/tests/backlog_edit.rs",
+    "tomlctl/src/backlog/check.rs",
+]
+source = "reuse-before-copy task store-a-tag-the-same-way-whichever-backlog-verb-writes-it"
 added = 2026-12-28
 
 [[owners]]
@@ -2894,4 +2900,31 @@ paths = [
     "tomlctl/src/concern_owners.rs",
 ]
 source = ".claude/flows/reuse-before-copy/review.toml F502"
+added = 2026-12-28
+
+[[owners]]
+id = "O165"
+concern = "the paths a finding's fix edits"
+owner = "tomlctl/src/review/store.rs"
+paths = [
+    "tomlctl/src/review/select.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/review/fields.rs",
+    "tomlctl/tests/review_schedule.rs",
+    "claude/skills/tomlctl/references/review-apply.md",
+]
+source = "reuse-before-copy task hold-back-a-clean-up-that-removes-a-test-named-only-among-its-fix-files"
+added = 2026-12-28
+
+[[owners]]
+id = "O166"
+concern = "dropping a flow's rows from the registry"
+owner = "tomlctl/src/flow/active.rs"
+paths = [
+    "tomlctl/src/flow/init.rs",
+    "tomlctl/src/flow/doctor.rs",
+    "tomlctl/tests/flow_active.rs",
+    "tomlctl/tests/layout_stamp.rs",
+]
+source = "reuse-before-copy task one-function-drops-a-flows-rows-from-the-registry-and-a-dry-run-refuses-what-the-live-verb-refuses"
 added = 2026-12-28

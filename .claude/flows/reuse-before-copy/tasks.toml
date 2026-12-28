@@ -278,6 +278,21 @@ ref = "one-reader-says-where-a-command-ends-what-a-redirection-takes-and-where-a
 file = "tomlctl/src/gate/runner/mod.rs"
 note = "(owns: reading a shell command into words)"
 
+[[file_notes]]
+ref = "hold-back-a-clean-up-that-removes-a-test-named-only-among-its-fix-files"
+file = "tomlctl/src/review/store.rs"
+note = "(owns: the paths a finding's fix edits)"
+
+[[file_notes]]
+ref = "store-a-tag-the-same-way-whichever-backlog-verb-writes-it"
+file = "tomlctl/src/backlog/fields.rs"
+note = "(owns: reading a backlog field's value from a flag or JSON)"
+
+[[file_notes]]
+ref = "one-function-drops-a-flows-rows-from-the-registry-and-a-dry-run-refuses-what-the-live-verb-refuses"
+file = "tomlctl/src/flow/active.rs"
+note = "(owns: dropping a flow's rows from the registry)"
+
 [[backlog_links]]
 ref = "give-the-plan-check-classes-a-page-of-their-own"
 closes = ["B-14c96cf2"]
@@ -507,6 +522,26 @@ refs = []
 [[backlog_links]]
 ref = "the-audit-splits-a-command-into-words-with-the-gate-runners-reader"
 closes = ["B-dd6d2717"]
+refs = []
+
+[[backlog_links]]
+ref = "refuse-to-open-or-register-a-flow-where-the-flow-data-was-never-migrated"
+closes = ["B-44f7071c"]
+refs = []
+
+[[backlog_links]]
+ref = "show-a-worker-the-decisions-bound-to-the-task-that-held-its-folder"
+closes = ["B-dc27fae1"]
+refs = []
+
+[[backlog_links]]
+ref = "hold-back-a-clean-up-that-removes-a-test-named-only-among-its-fix-files"
+closes = ["B-12742651"]
+refs = []
+
+[[backlog_links]]
+ref = "store-a-tag-the-same-way-whichever-backlog-verb-writes-it"
+closes = ["B-6b5d9b73"]
 refs = []
 
 [[finding_links]]
@@ -8170,6 +8205,266 @@ text = "Put the descriptor into the redirection's own token, as `lex` already do
 binding = "suggested"
 detail = "`heredoc_delimiters` is called one line at a time, so a quote opened on an earlier line is unseen unless its caller reads the whole command. docs/flows/reuse-before-copy/notes/run/duplicates-apply-3.md holds what the check found of each copy, and task-154.md what the merge before this one compared"
 
+[[specs]]
+ref = "refuse-to-open-or-register-a-flow-where-the-flow-data-was-never-migrated"
+outcome = "In a repository that holds flow data and no layout stamp, `flow active add`, `remove` and `touch`, `plan open` and `flow doctor --fix` write nothing, no registry, folder, store or sidecar, and refuse in the words every other store verb uses; the registry is written through `io::mutate_doc`, which holds the one locked write"
+constraints = [
+    "`mutate_active` goes through `io::mutate_doc` with a seed for a missing registry, and the prune in flow/doctor.rs through `mutate_active` or `mutate_doc`; neither keeps a lock, read and write of its own",
+    "`plan open` is refused before it writes its first file, and `bootstrap_seeded_store` keeps what `mutate_doc` does not do: an existing file keeps its bytes and only gains a missing sidecar",
+    "A repository with no flow data yet is still opened, registered and stamped by its first store, as today",
+    "No present user of the registry is left worse off otherwise: the envelope of each verb, the skipped write when nothing changed, `--allow-outside`, `--verify-integrity` and `--no-write-integrity` behave as today, and a prune whose registry is already gone still reports it. Name in the run note what any of them will see changed",
+    "Change nothing in io.rs or layout.rs; request the file if the work cannot be done without it",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "use tomlctl/src/io.rs::mutate_doc: the locked, layout-checked store write the registry repeats",
+    "use tomlctl/src/layout.rs::check_store_path: the refusal for a repository with flow data and no stamp",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The registry has no locked write of its own"
+check = "! grep -nE 'with_exclusive_lock' tomlctl/src/flow/active.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "An unmigrated repository is left untouched by the registry verbs, `plan open` and `flow doctor --fix`, each held by a test"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^layout_stamp::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Opening, registering and repairing a flow elsewhere behave as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(flow_active|flow_doctor|flow_resolve|plan_open|plan_approve|plan_close|integrity_guards)::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Call `layout::check_store_path` on the context path at the top of `init_flow`, before anything is created, and again in `bootstrap_seeded_store`"
+binding = "suggested"
+detail = "Seen on 2026-12-28 in a scratch repository holding `.claude/flows/demo/context.toml` and no stamp: `plan open --slug other` wrote `context.toml`, `tasks.toml` and the registry, and then refused at its next read"
+
+[[specs]]
+ref = "show-a-worker-the-decisions-bound-to-the-task-that-held-its-folder"
+outcome = "In the worker view, two tasks share a file whenever a `files` entry of one owns, or is owned by, an entry of the other, so a decision bound to the last earlier task that held `src/` reaches a later task holding `src/a.rs`, and the other way round"
+constraints = [
+    "Ask plan/claims.rs whether entries share a path, as the path branch of `bind_names` already does; no comparison of `files` entries is left in view.rs, and claims.rs does not change",
+    "Two tasks that name the same file read as today: the last earlier holder's decisions in full, any other's in one line",
+    "Among several earlier tasks that share the path, a folder's holder counts by its place in the milestone order like any other",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["use tomlctl/src/plan/claims.rs::overlaps: the one rule for which entry owns a path"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The view compares no `files` entries by their text"
+check = '''! grep -nE 'normal_path\(' tomlctl/src/plan/view.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "A decision reaches a task through a shared folder, in both directions, and every other reach is as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The view's own unit tests pass"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- plan::view::"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "hold-back-a-clean-up-that-removes-a-test-named-only-among-its-fix-files"
+outcome = "`Finding::edited_paths` gives every path a finding's fix edits, its edit target, its `instances` and its `fix_files`, trimmed and each once, and scheduling and the hold on test removals both read it, so `review schedule --all` holds a removal whose test is named only in `fix_files`"
+constraints = [
+    "The edit target stays the first path, since the ordering of prose fixes behind code fixes turns on it",
+    "An explicit id still schedules a held finding, and the reason printed stays `test removal`",
+    "Routing answers as today for every finding",
+    "In review-apply.md change only the sentence of the Selection rule that says what a test removal is, so that it names `fix_files` beside `instances`",
+    "Correct each comment that says `edited_paths` leaves `fix_files` out",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/review/store.rs::edited_paths: the paths a finding's fix edits"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "Scheduling adds no paths of its own to the finding's list"
+check = '''! grep -nE 'edited_paths\(\)\.chain' tomlctl/src/review/schedule.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The Selection rule names `fix_files` where it says what a test removal is"
+check = "grep -oE 'a test removal .{0,320}' claude/skills/tomlctl/references/review-apply.md | grep -q 'fix_files'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "`--all` holds a removal whose test is named only in `fix_files`, an explicit id schedules it, and every other selection is as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(review_schedule|review_reconcile|review_reproduce|review_apply)::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The review module's own unit tests pass"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- review::"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "store-a-tag-the-same-way-whichever-backlog-verb-writes-it"
+outcome = "`backlog add`, `backlog edit` and `backlog seen`, by flag and by batch row, store each tag and each evidence entry without its outer spaces and store no blank one, by one function in backlog/fields.rs"
+constraints = [
+    "`--remove-tag` still removes a tag already stored with outer spaces, given with the spaces or without",
+    "An entry already stored and not named by the call keeps its spelling",
+    "A call that adds only blank entries changes no list and is otherwise answered as today",
+    "Add no switch that picks between two behaviours of one function (claude/skills/implement-engine/references/shared-code.md)",
+    "Name in the run note what a present user of `edit` or `seen` will see changed",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/backlog/fields.rs::settled: trims list entries and drops blank ones"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "`seen` cleans no list by a function of its own"
+check = '''! grep -nE '^fn said\(' tomlctl/src/backlog/seen.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "A tag added by `edit` or `seen` with outer spaces is stored without them, a blank one is not stored, and a spaced one already stored can be removed"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^backlog_edit::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The other backlog verbs behave as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(backlog_write|backlog_read|backlog_check_batch|backlog_queue|backlog_reconcile)::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "backlog-check-reads-the-kind-and-tags-of-a-call-as-the-stores-keep-them"
+outcome = "`backlog check`, by flags and by batch, answers the same for ` ci ` as for `ci` and for ` direction ` as for `direction`, and a blank tag or evidence entry matches nothing"
+constraints = [
+    "In `Probe::new` pass the tags and the evidence through `settled_entries` and compare the trimmed kind; change nothing else in what a probe is compared by",
+    "Every probe given without outer spaces is answered as today",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["use tomlctl/src/backlog/fields.rs::settled_entries: trims list entries and drops blank ones"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The probe compares no kind as written"
+check = "! grep -nE 'is_direction: kind == Some' tomlctl/src/backlog/check.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "A unit test holds that outer spaces on a kind, a tag and an evidence entry change no answer"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- backlog::check::"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "one-function-drops-a-flows-rows-from-the-registry-and-a-dry-run-refuses-what-the-live-verb-refuses"
+outcome = "`flow active remove`, the deregistering of a closed flow and the doctor's prune drop every registry row that names the slug, by one function in flow/active.rs, and `flow active add`, `remove` and `touch` with `--dry-run` refuse a repository with flow data and no layout stamp in the words the live verbs use"
+constraints = [
+    "The one function says whether it dropped any row, so `remove` still reports `removed`",
+    "The prune still reports a registry that has gone, and creates none",
+    "Each verb's envelope keeps its keys, and a dry run in a stamped repository, or in one with no flow data yet, prints what it prints today",
+    "A dry run writes nothing, no lock file included",
+    "Add no switch that picks between two behaviours of one function (claude/skills/implement-engine/references/shared-code.md)",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/flow/active.rs::find_slug_index: how a registry row is known by its slug",
+    "use tomlctl/src/layout.rs::check_store_path: the refusal for a repository with flow data and no stamp",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "No verb drops a registry row by its place"
+check = '''! grep -nE 'arr\.remove\(' tomlctl/src/flow/active.rs tomlctl/src/flow/init.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Two rows of one slug both go, and each dry run refuses a repository never migrated, held by tests"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(flow_active|layout_stamp)::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Closing and repairing a flow behave as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(flow_doctor|plan_close|plan_open)::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "the-ordering-of-prose-fixes-takes-a-findings-edit-target-from-its-list-of-edited-paths"
+outcome = "`interactions` takes a finding's edit target from `edited_paths().first()`, as `split` does, and orders every pair as before"
+constraints = [
+    "A finding with no edited path is skipped, as one with a blank target is today",
+    "Change nothing else in the file",
+]
+precedent = ["use tomlctl/src/review/store.rs::edited_paths: the paths a fix edits, its edit target first"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Scheduling reads no `target_file` to find where a fix lands"
+check = '''! grep -nE 'text\("target_file"\)' tomlctl/src/review/schedule.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Scheduling orders and groups findings as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_schedule::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl and glimpse can hold and show what the new rules need: why a task was added is read in one place, every duplicate a check names is stored and counted, a precedent says call, extend or follow, and a worker sees what it can use"
@@ -8366,6 +8661,25 @@ external_gates = ["cargo xtask install"]
 support = "apply"
 
 [[milestones]]
+id = "cleanup-3"
+rationale = "Fold four sets of copies that already behave differently into one version each: a repository whose flow data was never migrated is left untouched by the verbs that open or register a flow, a decision reaches a worker through a shared folder, review schedule --all holds back a test removal named only among the fix files, and a tag is stored the same way whichever backlog verb writes it"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo doc --manifest-path tomlctl/Cargo.toml --lib --no-deps --document-private-items",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "cleanup"
+
+[[milestones]]
 id = "D"
 rationale = "The skills, agents, commands and Workflow scripts give a reader one answer each: no two pages contradict each other, no two scripts judge the same argument differently, and stopping a cleanup relies on the milestone drop that hands its backlog items back. The planner's pages also place an accept check that searches more than its task's own files on the last task that clears it, and the cold reader looks for one placed earlier (B-3f8c15df)"
 gates = [
@@ -8380,6 +8694,7 @@ after = [
     "apply-2",
     "cleanup-2",
     "apply-3",
+    "cleanup-3",
 ]
 ui = false
 serves = ["S10"]
@@ -16784,6 +17099,96 @@ new = "One reader says where a command ends, what a redirection takes and where 
 actor = "orchestrator"
 reason = "duplicates apply-3: three rules of shell reading are written beside `lex` in gate/runner/mod.rs and already differ. Digits glued to a redirection are its descriptor in `simple_commands` and an argument in `parse_command`, so `cargo nextest run 2>log` reads as a run narrowed to a test named 2. `heredoc_delimiters` in agents/audit.rs searches the text for `<<` and takes a quoted '<<EOF' for a heredoc, hiding the lines after it. `SEPARATOR` in plan/run_report.rs cuts a command inside quotes. `lex` is the better of the last two, the audit of the first, and gate/runner/mod.rs is the home"
 
+[[changes]]
+at = 2026-12-28T12:43:56Z
+ref = "milestone:cleanup-3"
+field = "*"
+old = ""
+new = "Fold four sets of copies that already behave differently into one version each: a repository whose flow data was never migrated is left untouched by the verbs that open or register a flow, a decision reaches a worker through a shared folder, review schedule --all holds back a test removal named only among the fix files, and a tag is stored the same way whichever backlog verb writes it"
+actor = "orchestrator"
+reason = "cleanup: B-44f7071c, B-dc27fae1, B-12742651, B-6b5d9b73"
+
+[[changes]]
+at = 2026-12-28T12:43:56Z
+ref = "milestone:D"
+field = "after"
+old = '["C","apply-2","cleanup-2","apply-3"]'
+new = '["C","apply-2","cleanup-2","apply-3","cleanup-3"]'
+actor = "orchestrator"
+reason = "cleanup: B-44f7071c, B-dc27fae1, B-12742651, B-6b5d9b73"
+
+[[changes]]
+at = 2026-12-28T12:44:05Z
+ref = "refuse-to-open-or-register-a-flow-where-the-flow-data-was-never-migrated"
+field = "*"
+old = ""
+new = "Refuse to open or register a flow where the flow data was never migrated"
+actor = "orchestrator"
+reason = "cleanup: copies in tomlctl/src: flow/active.rs `mutate_active`, flow/init.rs `bootstrap_seeded_store` and the registry prune in flow/doctor.rs each write out the locked store write of `io::mutate_doc`, and the first two leave out its layout check; `mutate_doc` is the better, and the home is tomlctl/src/io.rs"
+
+[[changes]]
+at = 2026-12-28T12:44:05Z
+ref = "show-a-worker-the-decisions-bound-to-the-task-that-held-its-folder"
+field = "*"
+old = ""
+new = "Show a worker the decisions bound to the task that held its folder"
+actor = "orchestrator"
+reason = "cleanup: copies in tomlctl/src/plan: `bind_names` and `latest_earlier_holder` in plan/view.rs compare `files` entries as equal text, where plan/claims.rs holds the rule that a folder entry owns what is beneath it; claims.rs is the better and the home"
+
+[[changes]]
+at = 2026-12-28T12:44:05Z
+ref = "hold-back-a-clean-up-that-removes-a-test-named-only-among-its-fix-files"
+field = "*"
+old = ""
+new = "Hold back a clean-up that removes a test named only among its fix files"
+actor = "orchestrator"
+reason = "cleanup: copies in tomlctl/src/review: `route` in fields.rs and `edited` in schedule.rs count `fix_files` among the paths a fix edits, and `Finding::edited_paths` in store.rs, which the hold on test removals in select.rs reads, does not; `edited` is the better, since it also trims and drops repeats, and the home is store.rs"
+
+[[changes]]
+at = 2026-12-28T12:44:05Z
+ref = "store-a-tag-the-same-way-whichever-backlog-verb-writes-it"
+field = "*"
+old = ""
+new = "Store a tag the same way whichever backlog verb writes it"
+actor = "orchestrator"
+reason = "cleanup: copies in tomlctl/src/backlog: `Given::settled` in fields.rs trims the entries of a list and drops blank ones, `said` in seen.rs only drops blank ones, and the amending flags in edit.rs do neither; `settled` is the better and fields.rs the home"
+
+[[changes]]
+at = 2026-12-28T12:49:33Z
+ref = "store-a-tag-the-same-way-whichever-backlog-verb-writes-it"
+field = "files"
+old = '["tomlctl/src/backlog/fields.rs","tomlctl/src/backlog/seen.rs","tomlctl/src/backlog/edit.rs","tomlctl/tests/backlog_edit.rs"]'
+new = '["tomlctl/src/backlog/fields.rs","tomlctl/src/backlog/seen.rs","tomlctl/src/backlog/edit.rs","tomlctl/tests/backlog_edit.rs","tomlctl/src/backlog/add.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q16: settle_kind turns an unknown --kind into a tag without trimming it, so `backlog add --kind ' x '` stores the tag ' x '; trim the word there, for add, add-many and edit alike"
+
+[[changes]]
+at = 2026-12-28T12:53:08Z
+ref = "backlog-check-reads-the-kind-and-tags-of-a-call-as-the-stores-keep-them"
+field = "*"
+old = ""
+new = "backlog check reads the kind and tags of a call as the stores keep them"
+actor = "orchestrator"
+reason = "duplicates cleanup-3: backlog/check.rs `Probe::new` compares a call's kind and tags as written, where `settle_kind` in backlog/add.rs and `settled_entries` in backlog/fields.rs now drop outer spaces and blank tags before a row is stored, so a check can miss what an add of the same words would store; the two helpers are the better, and the home is tomlctl/src/backlog/fields.rs"
+
+[[changes]]
+at = 2026-12-28T12:53:08Z
+ref = "one-function-drops-a-flows-rows-from-the-registry-and-a-dry-run-refuses-what-the-live-verb-refuses"
+field = "*"
+old = ""
+new = "One function drops a flow's rows from the registry, and a dry run refuses what the live verb refuses"
+actor = "orchestrator"
+reason = "duplicates cleanup-3: a flow's row is dropped from the registry in flow/doctor.rs `apply_active_prune`, which drops every row naming the slug, and in flow/active.rs `remove` and flow/init.rs `deregister`, which drop only the first; the prune's way is the better, and the home is tomlctl/src/flow/active.rs. Beside it, `flow active add`, `remove` and `touch` with `--dry-run` still preview a write that the live verbs now refuse in a repository never migrated"
+
+[[changes]]
+at = 2026-12-28T12:53:08Z
+ref = "the-ordering-of-prose-fixes-takes-a-findings-edit-target-from-its-list-of-edited-paths"
+field = "*"
+old = ""
+new = "The ordering of prose fixes takes a finding's edit target from its list of edited paths"
+actor = "orchestrator"
+reason = "duplicates cleanup-3: review/schedule.rs `interactions` works out a finding's edit target from `target_file` and `file` by hand, where `Finding::edited_paths` in review/store.rs gives it as the first path and `split` in the same file already takes it from there; `edited_paths` is the better and store.rs the home"
+
 [[items]]
 id = 1
 ref = "give-the-plan-check-classes-a-page-of-their-own"
@@ -21922,3 +22327,159 @@ action = ""
 detail = ""
 agent = "plan-worker-deep"
 commit = "5fc55d39c4c22dcbed41bf0967eb42197fd34efd"
+
+[[items]]
+id = 156
+ref = "refuse-to-open-or-register-a-flow-where-the-flow-data-was-never-migrated"
+title = "Refuse to open or register a flow where the flow data was never migrated"
+effort = "S"
+status = "done"
+milestone = "cleanup-3"
+files = [
+    "tomlctl/src/flow/active.rs",
+    "tomlctl/src/flow/init.rs",
+    "tomlctl/src/flow/doctor.rs",
+    "tomlctl/tests/layout_stamp.rs",
+]
+needs = [
+    66,
+    68,
+    116,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "f8e065d687cbfa4b438120aae0b41db06bf98473"
+
+[[items]]
+id = 157
+ref = "show-a-worker-the-decisions-bound-to-the-task-that-held-its-folder"
+title = "Show a worker the decisions bound to the task that held its folder"
+effort = "S"
+status = "done"
+milestone = "cleanup-3"
+files = [
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/tests/plan_view.rs",
+]
+needs = [
+    10,
+    74,
+    89,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "f8e065d687cbfa4b438120aae0b41db06bf98473"
+
+[[items]]
+id = 158
+ref = "hold-back-a-clean-up-that-removes-a-test-named-only-among-its-fix-files"
+title = "Hold back a clean-up that removes a test named only among its fix files"
+effort = "S"
+status = "done"
+milestone = "cleanup-3"
+files = [
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/review/select.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/review/fields.rs",
+    "tomlctl/tests/review_schedule.rs",
+    "claude/skills/tomlctl/references/review-apply.md",
+]
+needs = [
+    9,
+    34,
+    64,
+    79,
+    80,
+    92,
+    96,
+    97,
+    104,
+    106,
+    152,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "f8e065d687cbfa4b438120aae0b41db06bf98473"
+
+[[items]]
+id = 159
+ref = "store-a-tag-the-same-way-whichever-backlog-verb-writes-it"
+title = "Store a tag the same way whichever backlog verb writes it"
+effort = "S"
+status = "done"
+milestone = "cleanup-3"
+files = [
+    "tomlctl/src/backlog/fields.rs",
+    "tomlctl/src/backlog/seen.rs",
+    "tomlctl/src/backlog/edit.rs",
+    "tomlctl/tests/backlog_edit.rs",
+    "tomlctl/src/backlog/add.rs",
+]
+needs = [
+    72,
+    73,
+    106,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "f8e065d687cbfa4b438120aae0b41db06bf98473"
+
+[[items]]
+id = 160
+ref = "backlog-check-reads-the-kind-and-tags-of-a-call-as-the-stores-keep-them"
+title = "backlog check reads the kind and tags of a call as the stores keep them"
+effort = "S"
+status = "done"
+milestone = "cleanup-3"
+files = ["tomlctl/src/backlog/check.rs"]
+needs = [159]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "f8e065d687cbfa4b438120aae0b41db06bf98473"
+
+[[items]]
+id = 161
+ref = "one-function-drops-a-flows-rows-from-the-registry-and-a-dry-run-refuses-what-the-live-verb-refuses"
+title = "One function drops a flow's rows from the registry, and a dry run refuses what the live verb refuses"
+effort = "S"
+status = "done"
+milestone = "cleanup-3"
+files = [
+    "tomlctl/src/flow/active.rs",
+    "tomlctl/src/flow/init.rs",
+    "tomlctl/src/flow/doctor.rs",
+    "tomlctl/tests/flow_active.rs",
+    "tomlctl/tests/layout_stamp.rs",
+]
+needs = [156]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "f8e065d687cbfa4b438120aae0b41db06bf98473"
+
+[[items]]
+id = 162
+ref = "the-ordering-of-prose-fixes-takes-a-findings-edit-target-from-its-list-of-edited-paths"
+title = "The ordering of prose fixes takes a finding's edit target from its list of edited paths"
+effort = "S"
+status = "done"
+milestone = "cleanup-3"
+files = ["tomlctl/src/review/schedule.rs"]
+needs = [158]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "f8e065d687cbfa4b438120aae0b41db06bf98473"

@@ -23495,3 +23495,363 @@ evidence = [
 need = "ready"
 proposal = "Take the words of the line from `runner::lex` and leave out those a redirection names. Keep reading the words inside `$( )` and quotes, which the pattern leaves in today and which can name the shell."
 value = "The last pattern that reads shell syntax beside the reader goes."
+
+[[backlog]]
+id = "B-44f7071c"
+kind = "defect"
+summary = "Opening a flow or registering one writes into a repository whose flow data was never migrated, which every other verb refuses"
+area = "tomlctl/src/flow/active.rs"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "resolved"
+created = 2026-12-28T12:43:49Z
+last_seen = 2026-12-28T12:43:49Z
+seen_count = 1
+fingerprints = ["44f7071cdabb4a95"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`mutate_active` in flow/active.rs, `bootstrap_seeded_store` in flow/init.rs and the registry prune in flow/doctor.rs each write out the locked store write that `io::mutate_doc` holds, and the first two leave out its layout check. In a repository with flow data and no stamp, `flow active add` writes the registry, and `plan open` writes the flow's context, tasks and registry entry and only then refuses (seen 2026-12-28 in a scratch repository)."
+base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
+evidence = [
+    "tomlctl/src/flow/active.rs",
+    "tomlctl/src/flow/init.rs",
+    "tomlctl/src/flow/doctor.rs",
+    "tomlctl/src/io.rs",
+]
+need = "ready"
+proposal = "Send the registry's writes and the prune through `io::mutate_doc`, the better copy, and check the layout before `plan open` writes its first file. The home is io.rs."
+value = "An unmigrated repository is left as it was, and a refused `plan open` leaves no half-opened flow."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks refuse-to-open-or-register-a-flow-where-the-flow-data-was-never-migrated)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["refuse-to-open-or-register-a-flow-where-the-flow-data-was-never-migrated"]
+resolved_commits = ["f8e065d687cbfa4b438120aae0b41db06bf98473"]
+
+[[backlog]]
+id = "B-dc27fae1"
+kind = "defect"
+summary = "The worker view compares two tasks' files by equal text, so a decision bound to a task that held a folder does not reach a task holding a file in it"
+area = "tomlctl/src/plan/view.rs"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "resolved"
+created = 2026-12-28T12:43:49Z
+last_seen = 2026-12-28T12:43:49Z
+seen_count = 1
+fingerprints = ["dc27fae160667db7"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`bind_names` and `latest_earlier_holder` in plan/view.rs compare entries with `normal_path`, where plan/claims.rs holds the one rule for which entry owns a path, a folder entry owning what is beneath it. The path branch of `bind_names` uses that rule already."
+base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
+evidence = [
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/claims.rs",
+]
+need = "ready"
+proposal = "Use `claims::overlaps` and `claims::owns` in both. The better copy and the home is plan/claims.rs."
+value = "A worker sees the decisions behind the folder it works in."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks show-a-worker-the-decisions-bound-to-the-task-that-held-its-folder)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["show-a-worker-the-decisions-bound-to-the-task-that-held-its-folder"]
+resolved_commits = ["f8e065d687cbfa4b438120aae0b41db06bf98473"]
+
+[[backlog]]
+id = "B-12742651"
+kind = "defect"
+summary = "review schedule --all does not hold back a clean-up that removes a test named only among the files its fix edits"
+area = "tomlctl/src/review/select.rs"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "resolved"
+created = 2026-12-28T12:43:49Z
+last_seen = 2026-12-28T12:43:49Z
+seen_count = 1
+fingerprints = ["12742651f1ff2b05"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "Which paths a finding's fix edits is worked out by `route` in review/fields.rs and `edited` in review/schedule.rs, which count `fix_files`, and by `Finding::edited_paths`, which the hold on test removals reads and which does not. So such a finding is checked as a test removal and then scheduled without the user having named it."
+base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
+evidence = [
+    "tomlctl/src/review/select.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/review/fields.rs",
+    "claude/skills/tomlctl/references/review-apply.md",
+]
+need = "ready"
+proposal = "Let `Finding::edited_paths` in review/store.rs give the whole list, as `schedule::edited`, the better copy, does, and have scheduling and the hold read it. Say so in the Selection rule of review-apply.md."
+value = "No test is removed by `--all` without the user having picked it."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks hold-back-a-clean-up-that-removes-a-test-named-only-among-its-fix-files)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["hold-back-a-clean-up-that-removes-a-test-named-only-among-its-fix-files"]
+resolved_commits = ["f8e065d687cbfa4b438120aae0b41db06bf98473"]
+
+[[backlog]]
+id = "B-6b5d9b73"
+kind = "defect"
+summary = "backlog edit --add-tag and backlog seen store a tag with its outer spaces, so one tag is held twice and a filter misses it"
+area = "tomlctl/src/backlog/fields.rs"
+tags = [
+    "cleanup",
+    "duplication",
+]
+status = "resolved"
+created = 2026-12-28T12:43:49Z
+last_seen = 2026-12-28T12:43:49Z
+seen_count = 1
+fingerprints = ["6b5d9b73c560332b"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`Given::settled` in backlog/fields.rs trims list entries and drops blank ones, and `add` and the replacing flags of `edit` go through it. `said` in backlog/seen.rs only drops blank ones, and the amending flags of `edit` do neither, so ` alpha`, `alpha` and an empty tag can stand side by side. `--tag` filters and the shared-tag test of `backlog check` compare exactly."
+base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
+evidence = [
+    "tomlctl/src/backlog/fields.rs",
+    "tomlctl/src/backlog/seen.rs",
+    "tomlctl/src/backlog/edit.rs",
+]
+need = "ready"
+proposal = "Lift the list part of `settled`, the better copy, into one function in fields.rs, call it for the amending flags and for `seen`, and delete `said`. `--remove-tag` must still remove a tag already stored with spaces."
+value = "One spelling of a tag, whichever verb wrote it."
+promoted = 2026-12-28
+promoted_to = "reuse-before-copy"
+resolved = 2026-12-28
+resolution = "resolved by flow `reuse-before-copy` (tasks store-a-tag-the-same-way-whichever-backlog-verb-writes-it)"
+resolved_flow = "reuse-before-copy"
+resolved_tasks = ["store-a-tag-the-same-way-whichever-backlog-verb-writes-it"]
+resolved_commits = ["f8e065d687cbfa4b438120aae0b41db06bf98473"]
+
+[[backlog]]
+id = "B-1d0029b2"
+kind = "debt"
+summary = "Naming a task, milestone, finding, cell or run that does not exist is refused as not found by some verbs and as a validation error by others"
+area = "tomlctl/src"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-28T12:43:49Z
+last_seen = 2026-12-28T12:43:49Z
+seen_count = 1
+fingerprints = ["1d0029b29ac18033"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = """
+A folder survey (2026-12-28) lists the lookups and their refusals, in five wordings for a milestone alone. Its claims were not checked one by one:
+- (differs) Refusing a milestone the store does not hold, as not found in some places and as validation in others, in five wordings: tasks/ready.rs:35, tasks/closure.rs:68, tasks/add.rs:802, plan/milestone.rs:932, plan/milestone.rs:1360, plan/milestone.rs:568, plan/check.rs:133, plan/emit.rs:79, plan/probes.rs:214, plan/target.rs:266; home tasks/schema.rs
+- (differs) Refusing a task ref or id the store does not hold, as not found in some places and as validation in others: tasks/show.rs:137, tasks/update.rs:1600, tasks/update.rs:1758, review/tier.rs:363, review/tier.rs:406, plan/probes.rs:218, plan/run_duplicates.rs:377; home tasks/schema.rs
+- (differs) looking up a finding, cell or run by id and refusing an unknown one: the same mistake is validation from some verbs and not_found from others: review/store.rs:1507, review/add.rs:245, review/cover.rs:218, review/escalation.rs:409, review/settle.rs:305, review/anchor.rs:63, review/reproduce.rs:342, review/facade.rs:29, review/query.rs:271, review/select.rs:169, review/triage.rs:1006; home review/store.rs
+- (differs) opening the task store of a named flow and refusing a flow that has none: validation from two verbs, not_found from the third: review/bounds.rs:55, review/reconcile.rs:90, review/reproduce.rs:380; home tasks/store.rs"""
+base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
+evidence = [
+    "docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-tasks.md",
+    "docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-review.md",
+]
+need = "investigation"
+proposal = "One lookup per record that refuses a missing one as not found, in tasks/schema.rs for tasks and milestones and review/store.rs for findings, cells and runs, and move the callers to it. First list which callers or scripts branch on today's error kind."
+value = "A script can tell a wrong name from a wrong argument."
+
+[[backlog]]
+id = "B-1f669d77"
+kind = "debt"
+summary = "13 surveyed copies left in the backlog verbs, 3 of them said to behave differently already"
+area = "tomlctl/src/backlog"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-28T12:43:49Z
+last_seen = 2026-12-28T12:43:49Z
+seen_count = 1
+fingerprints = ["1f669d77bf7d8c32"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = """
+The folder survey of tomlctl/src/backlog (2026-12-28) named these beside the ones fixed or already held by a review finding. The lines are as the survey gave them, and the claims were not checked one by one. The note says which copy is the better one and why:
+- (differs) The evidence files of one backlog id: one copy reads an unusable id as having none, the other fails the whole command: backlog/query.rs:347, backlog/check.rs:436; home backlog/evidence.rs
+- (differs) Refusing an unknown key of a batch row: triage names the first one only, in its own words: items/ndjson.rs:92, backlog/triage.rs:702; home items/ndjson.rs
+- (differs) The ids a row's relation fields name: `cluster` takes text or an array in any of them, `show` only the form each field should have: backlog/cluster.rs:107, backlog/query.rs:357; home backlog/schema.rs
+- (rule-twice) Moving a row to dismissed: clear what the status does not own, then write status, date and reason: backlog/triage.rs:245, backlog/relate.rs:324; home backlog/triage.rs
+- (rule-twice) Walking the flow folders, projecting each context.toml and recording the unreadable ones: flow/list.rs:172, backlog/target.rs:82, flow/resolve.rs:500; home flow/list.rs
+- (rule-twice) The old backlog kind names that are still accepted: backlog/convert.rs:35, inputs.rs:105; home backlog/convert.rs
+- (rule-twice) Refusing the retired `context` key and pointing at `problem`: backlog/fields.rs:187, backlog/add.rs:671; home backlog/fields.rs
+- (passed-over) Reading a stored row's list field as strings: review/store.rs:1031, tasks/schema.rs:1818, backlog/check.rs:195, backlog/ids.rs:95, backlog/query.rs:222, backlog/query.rs:359, backlog/evidence.rs:168, plan/open.rs:191, tasks/backlog_refs.rs:170; home convert.rs
+- (passed-over) Building a TOML array from strings: backlog/add.rs:429, backlog/edit.rs:154, backlog/schema.rs:305, gate/run_dir.rs:633, agents/schema.rs:597; home convert.rs
+- (passed-over) Building a validation error that names the backlog store: backlog/edit.rs:124, backlog/relate.rs:72; home backlog/schema.rs
+- (passed-over) The names of the retired fields `dedup_id` and `context`: backlog/schema.rs:63, backlog/schema.rs:77, backlog/convert.rs:32, backlog/convert.rs:33; home backlog/schema.rs
+- (other) Running a change on the preview document under `--dry-run` and in one locked write otherwise, then reporting which: backlog/edit.rs:370, backlog/focus.rs:426, backlog/triage.rs:790; home backlog/schema.rs
+- (other) Listing the content fields and the caller's other keys for a refusal: backlog/fields.rs:212, backlog/edit.rs:322; home backlog/fields.rs"""
+base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
+evidence = ["docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-backlog.md"]
+need = "investigation"
+proposal = "Take the ones that differ first. Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not."
+value = "The next change to each rule reaches every user of it."
+
+[[backlog]]
+id = "B-f13c941c"
+kind = "debt"
+summary = "9 surveyed copies left in the plan verbs, 3 of them said to behave differently already"
+area = "tomlctl/src/plan"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-28T12:43:49Z
+last_seen = 2026-12-28T12:43:49Z
+seen_count = 1
+fingerprints = ["f13c941c13b70756"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = """
+The folder survey of tomlctl/src/plan (2026-12-28) named these beside the ones fixed or already held by a review finding. The lines are as the survey gave them, and the claims were not checked one by one. The note says which copy is the better one and why:
+- (differs) Whether a written path is repo-relative, and its normal form: one copy refuses a doubled slash, an inner dot segment and any colon, the other takes them: plan/claims.rs:19, generated.rs:312, plan/note_sources.rs:195, plan/note_sources.rs:204; home plan/claims.rs
+- (differs) Reading the --json payload of a plan verb: the object, a vocabulary word, a list of objects and an optional text, which takes null in one copy and refuses it in the other: plan/run_look.rs:298, plan/run_look.rs:333, plan/run_look.rs:352, plan/gate/record.rs:1199, plan/gate/record.rs:1206, plan/gate/record.rs:1222, plan/gate/record.rs:1244, plan/run_visual.rs:80, plan/request.rs:323, plan/request.rs:357; home plan/run_look.rs
+- (differs) Which files are a flow's design files: one copy walks every folder under design, the other lists the top level only: plan/target.rs:461, plan/authored.rs:86, plan/authored.rs:199; home plan/authored.rs
+- (rule-twice) Resolving an authored file and refusing one whose links lead out of the flow's docs directory: plan/store.rs:81, plan/run_notes.rs:185, plan/authored.rs:126, plan/check.rs:331; home plan/store.rs
+- (rule-twice) Which premises can be checked now: a check to run, and at base or after a task that is done: plan/probes.rs:178, plan/emit.rs:1397; home plan/probes.rs
+- (rule-twice) Whether a required section of the brief is empty: plan/check.rs:426, plan/view.rs:1299; home plan/check.rs
+- (passed-over) The names tasks.toml and plan.toml, spelt out beside constants that already hold them: lib.rs:85, plan/store.rs:32, plan/progress.rs:28, plan/approve.rs:40, tasks/store.rs:74, tasks/remove.rs:81, flow/init.rs:180, flow/doctor.rs:297, flow/doctor.rs:298, agents/guard.rs:142, backlog/reconcile.rs:619, review/cells/propose.rs:222, review/cover.rs:145, review/runs.rs:419, store_guard.rs:166, store_guard.rs:169, io.rs:861, io.rs:862, io.rs:913; home layout.rs
+- (passed-over) The stored mark of a failure no base rerun can answer: plan/gate/list.rs:33, plan/gate/record.rs:333; home plan/schema.rs
+- (passed-over) The key a milestone goes by in the change trail and in a review target: tasks/schema.rs:74, plan/lane.rs:183, plan/milestone.rs:45, plan/target.rs:152, plan/target.rs:238, review/target.rs:47; home tasks/schema.rs"""
+base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
+evidence = ["docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-plan.md"]
+need = "investigation"
+proposal = "Take the ones that differ first. Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not."
+value = "The next change to each rule reaches every user of it."
+
+[[backlog]]
+id = "B-1550491b"
+kind = "debt"
+summary = "11 surveyed copies left in the review verbs, 1 of them said to behave differently already"
+area = "tomlctl/src/review"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-28T12:43:49Z
+last_seen = 2026-12-28T12:43:49Z
+seen_count = 1
+fingerprints = ["1550491b4bf043e9"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = """
+The folder survey of tomlctl/src/review (2026-12-28) named these beside the ones fixed or already held by a review finding. The lines are as the survey gave them, and the claims were not checked one by one. The note says which copy is the better one and why:
+- (differs) whether a cell's concern is a lens, a probe or a check: review stats leaves out probes only, so a check gets a row in the per-lens table: review/catalogue.rs:1283, review/stats.rs:109, review/stats.rs:669, review/stats.rs:678, review/stats.rs:719, review/fields.rs:1013; home review/catalogue.rs
+- (rule-twice) whether a review store belongs to a flow that holds a plan.toml: review/cells/mod.rs:421, review/add.rs:450, review/query.rs:456, review/runs.rs:415; home review/store.rs
+- (rule-twice) which file kinds a judgement lens reads: its kinds, or code when it names none: review/cells/slicing.rs:168, review/cells/propose.rs:93; home review/cells/slicing.rs
+- (rule-twice) whether a finding_links entry ties a finding of this review store to a task: review/reconcile.rs:239, review/reconcile.rs:263, review/reconcile.rs:286, review/schedule.rs:1322, review/reproduce.rs:374; home tasks/schema.rs
+- (rule-twice) listing the tracked files with the same git call, and splitting git's NUL-separated paths into a list: review/survey.rs:563, review/cells/mod.rs:89, review/bounds.rs:269, review/runs.rs:572, review/runs.rs:611, gate/base.rs:396, repo_files.rs:77, flow/tracking.rs:377, plan/task_check.rs:793; home git_stdin.rs
+- (rule-twice) reading a +id or -id edit into its sign and id, with the same refusal: review/catalogue.rs:1006, review/catalogue.rs:990, review/catalogue.rs:1227, review/cells/propose.rs:306; home review/catalogue.rs
+- (rule-twice) reading a run's ceiling_overrides entries: review/digest.rs:939, review/stats.rs:778; home review/store.rs
+- (rule-twice) a list of words beside the enum that already holds them: finding outcomes, stats axes, sealed cell statuses: review/fields.rs:238, review/resolve.rs:80, review/stats.rs:121, review/stats.rs:124, review/cover.rs:68, review/schema_out.rs:306; home review/fields.rs
+- (rule-twice) the lens a context-free cell stands in for, named by a constant and again by its text: review/cells/propose.rs:40, review/cells/append.rs:24; home review/cells/propose.rs
+- (rule-twice) the sentence that says when old is required, in the refusal and in the schema: review/fields.rs:997, review/schema_out.rs:152; home review/fields.rs
+- (passed-over) five small helpers written out where one exists: the clock as text, a sorted folder listing, a run's highest wave, a repository file read with LF endings, a path without its ./ and closing slash: review/runs.rs:304, review/runs.rs:911, time.rs:74, review/stats.rs:273, io.rs:1989, review/cells/append.rs:301, review/store.rs:387, review/query.rs:544, review/add.rs:670, review/cells/mod.rs:287, review/cells/mod.rs:230; home none named"""
+base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
+evidence = ["docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-review.md"]
+need = "investigation"
+proposal = "Take the ones that differ first. Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not."
+value = "The next change to each rule reaches every user of it."
+
+[[backlog]]
+id = "B-cebe2fa5"
+kind = "debt"
+summary = "18 surveyed copies left in the task verbs, 4 of them said to behave differently already"
+area = "tomlctl/src/tasks"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-28T12:43:49Z
+last_seen = 2026-12-28T12:43:49Z
+seen_count = 1
+fingerprints = ["cebe2fa55d512c8d"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = """
+The folder survey of tomlctl/src/tasks (2026-12-28) named these beside the ones fixed or already held by a review finding. The lines are as the survey gave them, and the claims were not checked one by one. The note says which copy is the better one and why:
+- (differs) Whether two files entries name the same path: some compare normal_path texts, others canonical paths with folders owning what is beneath them: tasks/schema.rs:798, generated.rs:329, plan/claims.rs:31, plan/view.rs:738, plan/view.rs:782, plan/check.rs:666, review/tier.rs:407; home plan/claims.rs
+- (differs) Writing an audit row and asking for its reason: the date, the default actor and the trimming: tasks/add.rs:221, tasks/add.rs:409, tasks/update.rs:980, tasks/update.rs:996, tasks/remove.rs:256, tasks/remove.rs:316, tasks/remove.rs:346, tasks/remove.rs:358, plan/milestone.rs:35, plan/milestone.rs:626, plan/milestone.rs:947, plan/surface.rs:133; home tasks/schema.rs
+- (differs) Sorting, grading and printing the findings of a check and exiting by them; one verb sorts the backlog findings in, the other prints them last: tasks/dispatch.rs:259, plan/check.rs:80, tasks/check.rs:57, tasks/backlog_refs.rs:64, plan/check.rs:243; home tasks/finding.rs
+- (differs) Reading a comma-separated list of task ids, blank entries skipped in one copy and refused in the other: tasks/update.rs:419, tasks/update.rs:1279; home tasks/update.rs
+- (rule-twice) Which rows a row waits on: its needs and its coupling together: tasks/graph.rs:218, tasks/check.rs:131, tasks/show.rs:334, tasks/remove.rs:181, tasks/remove.rs:280, plan/emit.rs:1528; home tasks/schema.rs
+- (rule-twice) Printing a spec's accept entries and premises and a row's fields as JSON, key by key: tasks/show.rs:205, tasks/show.rs:223, tasks/show.rs:257, tasks/show.rs:316, tasks/snapshot.rs:276, tasks/snapshot.rs:384; home tasks/show.rs
+- (rule-twice) Reading an array of tables out of a store, absent as empty and a malformed one refused with its place: tasks/schema.rs:1332, tasks/schema.rs:1352, tasks/schema.rs:1429, tasks/schema.rs:1837, tasks/surfaces.rs:203, tasks/surfaces.rs:311, plan/schema.rs:1010, plan/schema.rs:2151, review/store.rs:1099; home tasks/schema.rs
+- (rule-twice) Keeping a stored probe on an entry re-issued unchanged, and dropping probes before a comparison, once for accepts and once for premises: tasks/update.rs:750, tasks/update.rs:768, tasks/update.rs:1809, tasks/update.rs:1821; home tasks/update.rs
+- (rule-twice) The refusal of a status or effort outside its vocabulary: tasks/update.rs:1376, tasks/add.rs:838, tasks/schema.rs:746, tasks/schema.rs:777; home tasks/schema.rs
+- (rule-twice) Reading a file's bytes, none when it does not exist: tasks/snapshot.rs:217, plan/request.rs:573; home io.rs
+- (rule-twice) Gathering the milestone ids in store order for the graph's groups: tasks/closure.rs:52, tasks/check.rs:529, tasks/snapshot.rs:94; home tasks/graph.rs
+- (rule-twice) The refusal of a field no review edit reaches: tasks/update.rs:1734, tasks/update.rs:1747, tasks/update.rs:1565; home tasks/update.rs
+- (passed-over) Walking every task that transitively waits on one, over needs and coupling: tasks/graph.rs:271, plan/emit.rs:1518; home tasks/graph.rs
+- (passed-over) Finding a row, a spec or a finding link by its ref, written out beside the store's own lookups: tasks/schema.rs:628, tasks/schema.rs:651, tasks/update.rs:1595, tasks/update.rs:1790, tasks/snapshot.rs:259, plan/emit.rs:986, plan/emit.rs:994, plan/emit.rs:1482, plan/view.rs:634, plan/milestone.rs:382, plan/lane.rs:630, plan/probes.rs:771; home tasks/schema.rs
+- (passed-over) Finding the repository root above a flow's store by counting folders: layout.rs:104, tasks/snapshot.rs:156, plan/progress.rs:90; home layout.rs
+- (passed-over) The file name of the plan store: lib.rs:85, tasks/store.rs:74, tasks/remove.rs:81, plan/store.rs:32, plan/progress.rs:28, review/runs.rs:419, flow/doctor.rs:298; home lib.rs
+- (passed-over) Joining ids or quoted names into a sentence, and the words for no task: tasks/finding.rs:25, tasks/finding.rs:38, tasks/finding.rs:57, tasks/graph.rs:112, tasks/graph.rs:403, tasks/check.rs:189, tasks/backlog_refs.rs:94, plan/view.rs:1287, plan/run_duplicates.rs:374, plan/check/surfaces.rs:92, plan/check/surfaces.rs:127; home tasks/finding.rs
+- (passed-over) Building the ref a milestone's audit trail is keyed on from its prefix and id: plan/lane.rs:183, plan/milestone.rs:45, review/target.rs:47; home tasks/schema.rs"""
+base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
+evidence = ["docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-tasks.md"]
+need = "investigation"
+proposal = "Take the ones that differ first. Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not."
+value = "The next change to each rule reaches every user of it."
+
+[[backlog]]
+id = "B-62ebe0e5"
+kind = "debt"
+summary = "18 surveyed copies left in the crate's top-level modules and across its folders, 2 of them said to behave differently already"
+area = "tomlctl/src"
+tags = ["duplication"]
+status = "open"
+created = 2026-12-28T12:43:49Z
+last_seen = 2026-12-28T12:43:49Z
+seen_count = 1
+fingerprints = ["62ebe0e5b15593ac"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = """
+The folder survey of tomlctl/src (2026-12-28) named these beside the ones fixed or already held by a review finding. The lines are as the survey gave them, and the claims were not checked one by one. The note says which copy is the better one and why:
+- (differs) Which line opens and closes a fenced code block: one copy refuses a fence indented more than three spaces, the other takes any indent: plan/run_note.rs:156, plan/run_note.rs:174, tasks/markdown.rs:32, tasks/markdown.rs:46; home tasks/markdown.rs
+- (differs) How a path glob in a project config is read: folded case and `*` stopping at `/` in one place, neither in the review's configs: generated.rs:73, review/survey.rs:355, review/fields.rs:1394, review/catalogue.rs:1761, review/catalogue.rs:2076; home generated.rs
+- (rule-twice) A closed set of words as an enum with its list, as_str and parse: two macros and five hand-written enums: plan/schema.rs:120, review/fields.rs:19, tasks/schema.rs:709, tasks/schema.rs:753, agents/schema.rs:274, agents/schema.rs:296, agents/schema.rs:315; home vocabulary.rs
+- (rule-twice) Reading an optional array of tables from a store, with an error that names the key and the index: plan/schema.rs:1010, plan/schema.rs:2151, review/store.rs:565, review/store.rs:1099, tasks/schema.rs:1429, tasks/schema.rs:1837, tasks/schema.rs:1873, tasks/surfaces.rs:203, agents/schema.rs:627; home tasks/schema.rs
+- (rule-twice) Splitting git's NUL-separated output into paths, two of the copies being the same listing of tracked files: gate/base.rs:396, gate/run_list.rs:523, plan/task_check.rs:793, repo_files.rs:77, review/runs.rs:572, review/runs.rs:611, review/bounds.rs:275, review/cells/mod.rs:89, review/survey.rs:563, flow/tracking.rs:382; home git_stdin.rs
+- (rule-twice) Reading a typed key of a TOML table, with the bounds of timeout_s, retry and rerun_max_s written in both the gates config and a run's list file: config_fields.rs:23, config_fields.rs:34, gate/run_dir.rs:637, gate/run_dir.rs:358, gates_config.rs:306; home config_fields.rs
+- (rule-twice) What an unchanged, stale or refused judgement does to a triage outcome, before the lock and again inside it: review/triage.rs:862, review/triage.rs:928; home review/triage.rs
+- (rule-twice) Writing a spec's accept entries and premises as JSON: tasks/show.rs:223, tasks/show.rs:257, tasks/snapshot.rs:276; home tasks/show.rs
+- (rule-twice) The file names tasks.toml, plan.toml and agents.toml, spelt out where layout.rs names only context.toml and review.toml: lib.rs:85, io.rs:861, io.rs:913, store_guard.rs:166, agents/schema.rs:35, plan/store.rs:32, plan/progress.rs:28, plan/approve.rs:40, flow/init.rs:180, flow/doctor.rs:297, tasks/store.rs:74, tasks/remove.rs:81, review/runs.rs:419, review/cover.rs:145, review/cells/propose.rs:222, review/target.rs:31; home layout.rs
+- (rule-twice) Which characters make a path a glob: generated.rs:149, generated.rs:261, design/mod.rs:515, gate/run_list.rs:1712, agents/audit.rs:421; home generated.rs
+- (rule-twice) Reading the bytes of a file that may be missing: tasks/snapshot.rs:217, plan/request.rs:573, inputs.rs:183, ledgers.rs:86; home io.rs
+- (rule-twice) Reading a file as lossy text with CRLF as LF: plan/authored.rs:158, plan/target.rs:452, review/add.rs:670, review/query.rs:547; home io.rs
+- (rule-twice) Writing an optional list of texts or tables into a TOML table, left out when empty: tasks/surfaces.rs:326, tasks/surfaces.rs:332, review/store.rs:1164, review/store.rs:1177, plan/schema_request.rs:224; home tasks/schema.rs
+- (passed-over) Trimming the ids given on the command line, and dropping blanks and repeats: review/mod.rs:207, review/reproduce.rs:311, review/select.rs:73, plan/request.rs:743; home cli/types/shared.rs
+- (passed-over) Whether a repo-relative path is a folder or lies under it: plan/claims.rs:31, review/catalogue.rs:1314, review/query.rs:492, review/bounds.rs:494, gate/run_list.rs:473, flow/tracking.rs:69, gate/runner/cargo.rs:543; home generated.rs
+- (passed-over) Whether a shell word is a VAR=value assignment: gate/runner/mod.rs:1523, agents/audit.rs:1208; home gate/runner/mod.rs
+- (passed-over) Folding backslashes and dropping a leading ./ from a path: tasks/schema.rs:798, plan/note_sources.rs:195; home tasks/schema.rs
+- (passed-over) Reading a date that is native or quoted: time.rs:84, plan/run_note.rs:428; home time.rs"""
+base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
+evidence = ["docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src.md"]
+need = "investigation"
+proposal = "Take the ones that differ first. Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not."
+value = "The next change to each rule reaches every user of it."
+
+[[backlog]]
+id = "B-310f5f04"
+kind = "defect"
+summary = "Where the flow registry holds two rows of one flow, adding or touching the flow updates the first and leaves the other stale"
+area = "tomlctl/src/flow/active.rs"
+tags = []
+status = "open"
+created = 2026-12-28T12:55:54Z
+last_seen = 2026-12-28T12:55:54Z
+seen_count = 1
+fingerprints = ["310f5f048a248bd2"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`upsert_entry` and `touch` find a row with `find_slug_index`, which gives the first. The verbs write one row per flow, so two only follow a hand edit or a merge of the tracked file, and a reader can then match the stale row's branch. Removing a flow drops every row of it already."
+base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
+evidence = ["tomlctl/src/flow/active.rs"]
+need = "ready"
+proposal = "In `upsert_entry` drop the flow's other rows with `drop_slug_rows` before the new one is written. Have `touch` keep the first row and drop the rest."
+value = "One row per flow after any write."

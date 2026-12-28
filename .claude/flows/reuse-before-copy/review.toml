@@ -23259,8 +23259,10 @@ old = """
 owner = "tomlctl/src/flow/active.rs"
 owner_concern = "writing the active-flow registry"
 anchor = "code|tomlctl/src/flow/doctor.rs|apply_active_prune"
-status = "open"
+status = "resolved"
 first_seen = 2026-12-28
+resolution = "Folded by milestone cleanup-3, commit f8e065d6: `apply_active_prune` in tomlctl/src/flow/doctor.rs now writes through `io::mutate_doc`, with a closure that only drops the rows, and holds no lock, guard, read or recheck of its own. It calls `mutate_doc` and not `mutate_active`, since the latter would create a registry that has gone."
+resolved = 2026-12-28
 
 [[findings]]
 id = "F435"
