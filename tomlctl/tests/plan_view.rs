@@ -1877,20 +1877,56 @@ fn usable_finished_beside_keeps_full_lines_only_for_two_rare_shared_words() {
 }
 
 #[test]
+fn usable_finished_beside_counts_a_word_as_rare_up_to_a_tenth_of_the_tasks() {
+    let titled = |id, milestone, status, title: &str| {
+        told_row(
+            worker_row(id, milestone, status, &["src/x.rs"], &[]),
+            title,
+            "",
+        )
+    };
+    for (tasks, line) in [
+        (29, "- 3: Parse calendar stamps; src/dates.rs: made_3\n"),
+        (
+            30,
+            "- 3: Parse calendar stamps\n  - made_3 in src/dates.rs: parse an ISO date\n",
+        ),
+    ] {
+        let mut rows = vec![
+            titled(3, "C", "done", "Parse calendar stamps"),
+            titled(4, "A", "done", "Common calendar stamps"),
+            titled(5, "C", "pending", "Show calendar stamps"),
+        ];
+        // `TASKS` holds rows 1 and 2.
+        rows.extend((6..=tasks).map(|id| worker_row(id, "A", "done", &["src/y.rs"], &[])));
+        let flow = usable_flow(&rows, PLAN);
+        write_run_note(&flow, 3, &providing_note("made_3"));
+        let section = usable_of(&flow, "5");
+        assert!(section.contains(line), "{tasks} tasks\n{section}");
+    }
+}
+
+#[test]
 fn usable_finished_beside_reaches_a_task_that_holds_a_folder() {
-    let flow = usable_flow(
-        &[
-            worker_row(3, "C", "done", &["src/dates.rs"], &[]),
-            worker_row(4, "C", "pending", &["src/forms/"], &[]),
-        ],
-        PLAN,
-    );
-    write_run_note(&flow, 3, &providing_note("parse_iso"));
-    let section = usable_of(&flow, "4");
-    assert!(
-        section.contains("- 3: Row 3; src/dates.rs: parse_iso\n"),
-        "{section}"
-    );
+    for (done, pending) in [
+        ("src/dates.rs", "src/forms/"),
+        ("src/dates.rs", "src/"),
+        ("src/", "src/forms/a.rs"),
+    ] {
+        let flow = usable_flow(
+            &[
+                worker_row(3, "C", "done", &[done], &[]),
+                worker_row(4, "C", "pending", &[pending], &[]),
+            ],
+            PLAN,
+        );
+        write_run_note(&flow, 3, &providing_note("parse_iso"));
+        let section = usable_of(&flow, "4");
+        assert!(
+            section.contains("- 3: Row 3; src/dates.rs: parse_iso\n"),
+            "{done} beside {pending}\n{section}"
+        );
+    }
 }
 
 #[test]
@@ -1932,7 +1968,8 @@ fn usable_lists_show_the_closest_first_and_count_the_rest() {
             "**Recorded owners nearby:**\n\n- unrelated; calendar arithmetic: deep/a/b.rs\n\
              - concern 6: src/o6.rs\n- concern 5: src/o5.rs\n- concern 4: src/o4.rs\n\
              - concern 3: src/o3.rs\n\
-             - 2 more files, listed by `tomlctl owners list --template '{concern}: {owner}'`\n"
+             - 2 more files, listed by `tomlctl owners list --template \
+             '{concern}: {owner} {symbol} (stale: {stale})'`\n"
         ),
         "{section}"
     );
@@ -1985,7 +2022,8 @@ fn usable_nearby_owners_reach_a_task_that_only_creates_a_file_and_stop_at_five_f
     fs::write(flow.root.join(".claude/owners.toml"), owners_store(&owners)).expect("owners.toml");
     let more = |left: usize| {
         format!(
-            "- {left} more files, listed by `tomlctl owners list --template '{{concern}}: {{owner}}'`\n"
+            "- {left} more files, listed by `tomlctl owners list --template \
+             '{{concern}}: {{owner}} {{symbol}} (stale: {{stale}})'`\n"
         )
     };
 

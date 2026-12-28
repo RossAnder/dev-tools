@@ -18,7 +18,7 @@ use crate::convert::{one_line, telling_words};
 use crate::generated::path_key;
 use crate::io::repo_or_cwd_root;
 use crate::output::truncate_text;
-use crate::plan::claims::FlowPaths;
+use crate::plan::claims::{FlowPaths, overlaps_folded};
 use crate::plan::emit::EXECUTORS;
 use crate::plan::holders::unfinished_beside;
 use crate::plan::run_note;
@@ -247,18 +247,20 @@ fn finished_lines(view: &Plan<'_>, row: &TaskRow, shown: &[u32], telling: &Telli
         .collect()
 }
 
-/// Whether a path of `a` and one of `b` lie under one top folder and have one
-/// extension. A path with none may be a folder, which can hold any kind.
+/// Whether a path of `a` and one of `b` overlap, or lie under one top folder
+/// and have one extension. A path with none may be a folder, which can hold any
+/// kind.
 fn share_a_kind(a: &[String], b: &[String]) -> bool {
     let b: Vec<String> = b.iter().map(|path| path_key(path)).collect();
     let extension = |key: &str| Path::new(key).extension().map(|kind| kind.to_owned());
     a.iter().map(|path| path_key(path)).any(|a| {
         b.iter().any(|b| {
-            top_folder(&a) == top_folder(b)
-                && match (extension(&a), extension(b)) {
-                    (Some(a), Some(b)) => a == b,
-                    _ => true,
-                }
+            overlaps_folded(&a, b)
+                || top_folder(&a) == top_folder(b)
+                    && match (extension(&a), extension(b)) {
+                        (Some(a), Some(b)) => a == b,
+                        _ => true,
+                    }
         })
     })
 }
@@ -303,7 +305,8 @@ fn owner_lines(row: &TaskRow, telling: &Telling) -> Vec<String> {
     let left = near.len().saturating_sub(MOST_OWNERS);
     if left > 0 {
         lines.push(format!(
-            "{left} more files, listed by `tomlctl owners list --template '{{concern}}: {{owner}}'`"
+            "{left} more files, listed by \
+             `tomlctl owners list --template '{{concern}}: {{owner}} {{symbol}} (stale: {{stale}})'`"
         ));
     }
     lines

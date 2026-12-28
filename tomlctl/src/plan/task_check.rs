@@ -742,13 +742,19 @@ fn class_checks(tasks: &Store, row: &TaskRow, config: &GatesConfig, root: &Path)
 /// `{file}` by each file in turn, the commands joined by `&&`.
 fn fill(form: &str, files: &[&str]) -> String {
     let joined = files.iter().map(|f| quote(f)).collect::<Vec<_>>().join(" ");
-    let form = form.replace("{files}", &joined);
+    // Only the template is searched, so a name holding a placeholder stays quoted.
+    let filled = |file: &str| {
+        form.split("{files}")
+            .map(|part| part.replace("{file}", file))
+            .collect::<Vec<_>>()
+            .join(&joined)
+    };
     if !form.contains("{file}") {
-        return form;
+        return filled("{file}");
     }
     files
         .iter()
-        .map(|file| form.replace("{file}", &quote(file)))
+        .map(|file| filled(&quote(file)))
         .collect::<Vec<_>>()
         .join(" && ")
 }
@@ -892,6 +898,17 @@ mod tests {
             "fmt a.rs && fmt b.rs"
         );
         assert_eq!(fill("clippy --all", &["a.rs"]), "clippy --all");
+
+        let names = ["a{file};x", "b{files}"];
+        assert_eq!(fill("fmt {files}", &names), "fmt 'a{file};x' 'b{files}'");
+        assert_eq!(
+            fill("fmt {file}", &names),
+            "fmt 'a{file};x' && fmt 'b{files}'"
+        );
+        assert_eq!(
+            fill("fmt {file} of {files}", &names),
+            "fmt 'a{file};x' of 'a{file};x' 'b{files}' && fmt 'b{files}' of 'a{file};x' 'b{files}'"
+        );
     }
 
     #[test]

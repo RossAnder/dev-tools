@@ -367,10 +367,11 @@ tomlctl plan view --slug <slug> --for worker --task <id>
     the `tasks list` command for their titles;
   - `Finished beside this task`: the other `done` rows of its milestone that own a concern or provide
     something and hold a file with the extension of one of its own files, under the same top-level
-    folder; a path with no extension, which may be a folder, matches any. One that shares two or more
-    telling words that at most a tenth of the flow's tasks use, or at most two tasks in a small flow,
-    lists each concern and `[[provides]]` entry on a line of its own; any other is one line, the names
-    it provides by file and the concerns it owns;
+    folder; a path with no extension, which may be a folder, matches any. A row also counts when a
+    file or folder it holds covers one of the task's own, or the other way round. One that shares two
+    or more telling words that at most a tenth of the flow's tasks use, or at most two tasks in a
+    small flow, lists each concern and `[[provides]]` entry on a line of its own; any other is one
+    line, the names it provides by file and the concerns it owns;
   - `Recorded owners nearby`: the concerns that **Owners** does not name, joined by owner file, for the
     five closest files ([what is left out](owners.md#writers-and-readers)). A last line counts the
     others and gives the command that lists them.

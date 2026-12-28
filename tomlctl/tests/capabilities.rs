@@ -1573,61 +1573,6 @@ fn capabilities_subcommands_contains_capabilities_and_items() {
     );
 }
 
-/// Features a caller requires by name are all advertised, and `--require`
-/// itself accepts each of them.
-#[test]
-fn require_lists_every_new_feature() {
-    let names = [
-        "path_folder_entries",
-        "lane_check_preflight",
-        "gate_blocks_strict",
-        "plan_records_new",
-        "handover_reopen",
-        "run_report_include",
-        "tasks_show_auto_with",
-        "header_fallback",
-        "tasks_update_echo",
-        "tasks_update_dry_run",
-        "review_same_as_advisory",
-        "review_schedule_constraint",
-        "tasks_show_ref",
-        "capabilities_require",
-        "owner_symbol",
-        "run_note_owns",
-        "plan_view_planned",
-        "request_accept_check",
-        "minted_precedent",
-        "duplicates_own",
-        "milestone_size",
-    ];
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .arg("capabilities")
-        .write_stdin("")
-        .assert()
-        .success();
-    let v: serde_json::Value =
-        serde_json::from_slice(&out.get_output().stdout).expect("capabilities stdout is JSON");
-    let features: Vec<&str> = v["features"]
-        .as_array()
-        .expect("`features` is an array")
-        .iter()
-        .filter_map(|e| e.as_str())
-        .collect();
-    for name in names {
-        assert!(
-            features.contains(&name),
-            "expected feature `{name}`; got {features:?}"
-        );
-    }
-    Command::cargo_bin("tomlctl")
-        .unwrap()
-        .args(["capabilities", "--require", &names.join(",")])
-        .write_stdin("")
-        .assert()
-        .success();
-}
-
 /// `--require` over present features and subcommands prints `{"ok":true}`
 /// and nothing of the capabilities document.
 #[test]

@@ -227,10 +227,10 @@ tomlctl plan run start --slug <slug> --step challenge --session "$CLAUDE_CODE_SE
 Agent({subagent_type: "plan-challenger", description: "structure challenge", prompt: "intent: <Intent, from the brief>\nfuture state: <Success criteria, from the brief>\ncode root: <absolute repo root>\nnote: docs/flows/<slug>/notes/structure-challenge.md\nowners:\n<owner record lines>"})
 ```
 
-The `owners:` line is a computed signal, followed by the output of this command:
+The `owners:` line is a computed signal, followed by the output of this command, which leaves out each entry whose file or symbol is gone:
 
 ```bash
-tomlctl owners list --template '{concern}: {owner}'
+tomlctl owners list --where stale=false --template '{concern}: {owner} {symbol}'
 ```
 
 Pass the owner record in no other form: its `source` names flows and tasks, which the challenger must not see.

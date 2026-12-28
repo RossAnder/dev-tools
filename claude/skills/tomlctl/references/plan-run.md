@@ -44,10 +44,10 @@ the three with an unknown key is left out too. None of these fails the command, 
 An attempt's `checks` come from the `task-result.json` that [`plan task-check`](plan-task-check.md)
 left under `.implement-runs/<slug>/checks/task-<n>/` when it exists and parses, one check per
 entry with its `command`: an `outcome` of `pass`, `fixed` or `flaky` reads as `pass`, `fail` or
-`timeout` as `fail`, and `noise` or `not_run` as `not-run`; a `no_checks` record gives the attempt
-no checks. Every other key of the attempt still comes from the note, missing or not. A task with no
-such file, one that does not parse, or one that resolves outside `.implement-runs/`, keeps the
-note's checks.
+`timeout` as `fail`, and `noise`, `not_run` or `deferred_to_gate` as `not-run`; a `no_checks`
+record gives the attempt no checks. Every other key of the attempt still comes from the note,
+missing or not. A task with no such file, one that does not parse, or one that resolves outside
+`.implement-runs/`, keeps the note's checks.
 
 ```bash
 tomlctl plan run notes --slug <slug> --milestone <id>

@@ -180,9 +180,10 @@ pub(crate) enum PlanHandoverOp {
 /// `plan request` leaves.
 #[derive(Subcommand)]
 pub(crate) enum PlanRequestOp {
-    /// Post a running task's one request of its run: files it needs and
-    /// corrections to its spec. Rules what a command can settle at once and
-    /// leaves the rest open for `plan request rule`.
+    /// Post a running task's one request of its run: files it needs,
+    /// corrections to its spec and files under `.claude/` for tomlctl to
+    /// write. Rules what a command can settle at once and leaves the rest open
+    /// for `plan request rule`.
     Add(PlanRequestAddArgs),
     /// Rule a request's open items, all or nothing.
     Rule(PlanRequestRuleArgs),
@@ -396,7 +397,7 @@ pub(crate) struct PlanRequestAddArgs {
     #[arg(
         long = "json",
         value_name = "SRC",
-        help = json_payload!("{\"paths\":[{\"path\",\"why\"}],\"changes\":[{\"field\",\"what\",\"evidence\"[,\"accept\"[,\"check\"]]}]}")
+        help = json_payload!("{\"paths\":[{\"path\",\"why\"}],\"changes\":[{\"field\",\"what\",\"evidence\"[,\"accept\"[,\"check\"]]}],\"writes\":[{\"path\",\"from\"}]}")
     )]
     pub(crate) json: String,
     #[command(flatten)]

@@ -8,10 +8,10 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result};
-use serde_json::{Map, Value as JsonValue, json};
+use serde_json::{Value as JsonValue, json};
 
 use super::emit::load_milestone_store;
-use super::run_look::{check_keys, entries, text, text_or_empty};
+use super::run_look::{check_keys, entries, index_of, text, text_or_empty};
 use super::schema::{VisualAccept, WaivedDefect, WaivedLook};
 use super::store;
 use crate::cli::PlanRunVisualArgs;
@@ -19,8 +19,6 @@ use crate::errors::refusal;
 use crate::io::read_json_value_from_arg;
 use crate::output::print_json_compact;
 use crate::tasks::schema::{RUN_BY_LOOK, Store};
-
-type Row = Map<String, JsonValue>;
 
 const PAYLOAD_KEYS: &[&str] = &["why", "states", "looks", "defects", "backlog"];
 const LOOK_KEYS: &[&str] = &["task", "accept"];
@@ -219,14 +217,6 @@ fn check_looks(tasks: &Store, milestone: &str, looks: &[WaivedLook]) -> Result<(
         }
     }
     Ok(())
-}
-
-fn index_of(object: &Row, key: &str, at: &str) -> Result<u32> {
-    object
-        .get(key)
-        .and_then(JsonValue::as_u64)
-        .and_then(|n| u32::try_from(n).ok())
-        .ok_or_else(|| refusal(format!("{at}: `{key}` must be a non-negative integer")))
 }
 
 #[cfg(test)]

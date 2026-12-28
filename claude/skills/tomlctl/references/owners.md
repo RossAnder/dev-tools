@@ -87,7 +87,7 @@ A store that is not valid TOML fails with `kind=parse`, and one with a malformed
 `kind=validation`, naming the row and the key.
 
 ```bash
-tomlctl owners list --touching src/forms/date_field.rs --template '{concern}: {owner}'
+tomlctl owners list --touching src/forms/date_field.rs --template '{concern}: {owner} {symbol} (stale: {stale})'
 ```
 
 | Flag | Value | Meaning | Default |
@@ -130,8 +130,8 @@ Only tomlctl writes the store; `set` and `set-json` refuse it.
   task's latest attempt in the flow's plan store, as [`plan run notes`](plan-run.md#plan-run-notes)
   recorded it: that of the `[[provides]]` entry on the owner's file whose `owns` names the concern,
   letter case and spacing aside, or else of the only `[[provides]]` entry on that file. With neither,
-  or with no plan store it can read, it gives none, which keeps a symbol already recorded on the same
-  file, and the stamp succeeds all the same.
+  with a symbol the file does not hold, or with no plan store it can read, it gives none, which keeps
+  a symbol already recorded on the same file, and the stamp succeeds all the same.
 - **Readers:** the worker view (`plan view --for worker`), which prints the entries touching the
   task's files under `Owners` and, for a `lite` or `deep` task, the others under
   [`What you can use`](plan.md#plan-view), gathered by owner file for the five files closest to the

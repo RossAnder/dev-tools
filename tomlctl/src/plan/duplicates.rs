@@ -5,7 +5,8 @@
 //! and the milestone's commits, and writes nothing.
 //!
 //! A figure whose source is missing is `None` here, `null` in the digest and
-//! said to be missing in the lines, never 0. The size alone has no line then.
+//! said to be missing in the lines, never 0. A missing size has no line, and a
+//! missing `own` count is left out of both the lines and the digest.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -47,7 +48,8 @@ pub(crate) const DUPLICATES_ROLES: &[&str] = &["human", "digest"];
 struct Figures<'a> {
     milestone: &'a str,
     counts: Option<Counts>,
-    /// `None` when no check is recorded or a duplicate of it lacks `own`.
+    /// `None` when no check is recorded, or it found no duplicate, or one of its
+    /// duplicates lacks `own`.
     own: Option<usize>,
     check_s: Option<i64>,
     /// `Some(0)` when the check called for no fix.

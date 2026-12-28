@@ -135,7 +135,7 @@ fn shown(root: &Path, commit: &str, flags: &[&str]) -> Option<String> {
 
 fn is_test(path: &str) -> bool {
     let path = path.to_lowercase();
-    TEST_MARKS.iter().any(|mark| path.contains(mark))
+    !path.ends_with(".md") && TEST_MARKS.iter().any(|mark| path.contains(mark))
 }
 
 /// `n` with a comma between each three digits.

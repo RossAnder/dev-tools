@@ -669,6 +669,7 @@ fn size_of_a_milestones_change_is_read_from_its_commits() {
 
     write("a.rs", 10);
     write("DateSpec.cs", 533);
+    write("test-gaps.md", 100);
     write("scratch.rs", 2);
     fs::write(src.join("logo.bin"), b"\0\x01\n\0").unwrap();
     fs::rename(src.join("old.rs"), src.join("moved.rs")).unwrap();
@@ -685,14 +686,14 @@ fn size_of_a_milestones_change_is_read_from_its_commits() {
     write_plan(&root, json!({}));
     let text = lines(&root, &["--milestone", "A"]);
     let expected = "Later reviews: not reviewed yet\n\
-         +1,295 lines net, 3 new files, 1 deleted, 41% of the added lines are tests\n\n";
+         +1,395 lines net, 4 new files, 1 deleted, 38% of the added lines are tests\n\n";
     assert!(text.contains(expected), "{text}");
     let milestones = digest(&root)["milestones"].clone();
     assert_eq!(
         milestones[0]["size"],
         json!({
-            "added": 1300, "deleted": 5, "net": 1295, "new_files": 3, "deleted_files": 1,
-            "test_percent": 41,
+            "added": 1400, "deleted": 5, "net": 1395, "new_files": 4, "deleted_files": 1,
+            "test_percent": 38,
         })
     );
     assert_eq!(milestones[1].get("size"), Some(&json!(null)));

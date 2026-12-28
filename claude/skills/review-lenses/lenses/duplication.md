@@ -31,7 +31,7 @@ Does the change write down a fact or a piece of logic that already has an owner,
 - **Check the owner record.** The project records which module owns a concern. Read the entries bearing on your slice, one `--touching` per path, a glob given as the folder it starts from:
 
   ```bash
-  tomlctl owners list --touching <path> --template '{concern}: {owner}'
+  tomlctl owners list --touching <path> --template '{concern}: {owner} {symbol} (stale: {stale})'
   ```
 
   A copy in a file no entry names touches nothing, so run it once more without `--touching` and hold what the change adds against every concern listed. Report a new copy of a recorded concern at once, with no rule of three; its fix is to use the recorded owner.

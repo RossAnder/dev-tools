@@ -1119,7 +1119,7 @@ fn spec_no_precedent_is_quiet_for_any_named_precedent_and_for_a_tool_row() {
 }
 
 #[test]
-fn spec_no_precedent_is_not_raised_for_a_deferred_milestone_or_an_approved_plan() {
+fn spec_no_precedent_is_not_raised_for_a_deferred_milestone_or_a_row_approved_with_the_plan() {
     let unnamed = with_spec_keys("executor = \"deep\"");
     assert_clean(&Flow::with_tasks(&deferring(&unnamed)));
     assert_clean(&Flow::seeded(&unnamed, &approved_plan(), BRIEF.as_bytes()));
@@ -1201,7 +1201,7 @@ fn precedent_use_extend_warns_when_the_task_does_not_hold_the_file() {
 }
 
 #[test]
-fn precedent_use_is_checked_on_an_approved_plan_only_while_it_is_elaborated() {
+fn precedent_use_of_a_row_approved_with_the_plan_is_checked_only_while_it_is_elaborated() {
     for (entry, class) in [
         ("src/a.rs", "plan/precedent-no-use"),
         ("extend src/b.rs", "plan/extend-outside-files"),

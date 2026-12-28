@@ -11,7 +11,7 @@ verdicts are [plan-probes.md](plan-probes.md).
 ## `plan.toml` store shape
 
 ```toml
-schema_version = 7
+schema_version = 16
 last_updated = 2026-11-05
 
 [binding]

@@ -72,10 +72,15 @@ impl Owner {
     }
 
     fn holds_symbol(&self, root: &Path) -> bool {
-        !self.symbol.is_empty()
-            && std::fs::read(root.join(&self.owner))
-                .is_ok_and(|bytes| symbol_occurs(&bytes, &self.owner, &self.symbol))
+        file_holds_symbol(root, &self.owner, &self.symbol)
     }
+}
+
+/// Whether the file `owner` under `root` holds `symbol`: never for `""`, a
+/// folder or a file that cannot be read.
+pub(crate) fn file_holds_symbol(root: &Path, owner: &str, symbol: &str) -> bool {
+    !symbol.is_empty()
+        && std::fs::read(root.join(owner)).is_ok_and(|bytes| symbol_occurs(&bytes, owner, symbol))
 }
 
 /// What a caller gives for a row; the store assigns `id` and `added`.

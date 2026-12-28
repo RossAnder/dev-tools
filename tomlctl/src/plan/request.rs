@@ -22,7 +22,7 @@ use serde_json::{Value as JsonValue, json};
 
 use super::claims;
 use super::holders::{self, Holder, fold_key};
-use super::run_look::{check_keys, entries, text};
+use super::run_look::{check_keys, entries, index_of, text};
 use super::schema::PlanStore;
 use super::schema_request::{
     ChangeField, ChangeItem, PathItem, Request, RequestStatus, RuledBy, Ruling, WriteItem,
@@ -382,18 +382,8 @@ fn parse_payload(value: &JsonValue) -> Result<Payload> {
             )));
         }
         let accept = entry
-            .get("accept")
-            .map(|value| {
-                value
-                    .as_u64()
-                    .and_then(|n| u32::try_from(n).ok())
-                    .ok_or_else(|| {
-                        refusal(format!(
-                            "{at}: `accept` must be the entry's position, a whole number \
-                             counted from 0"
-                        ))
-                    })
-            })
+            .contains_key("accept")
+            .then(|| index_of(entry, "accept", &at))
             .transpose()?;
         let check = if entry.contains_key("check") {
             if accept.is_none() {

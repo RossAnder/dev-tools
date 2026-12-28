@@ -321,6 +321,9 @@ fn no_checks_outcome_an_empty_list_records_no_checks_and_exits_zero() {
     let Some(repo) = repo(NO_ACCEPT) else {
         return;
     };
+    let listed = repo.check(3, &["--list"]);
+    assert_eq!(listed.code, Some(0));
+    assert_eq!(listed.report()["checks"], json!([]));
     let done = repo.check(3, &[]);
     assert_eq!(done.code, Some(0), "{}{}", done.stdout, done.stderr);
     let result = repo.result(3);
@@ -717,17 +720,4 @@ fn the_reproduce_check_is_left_to_the_gate() {
     assert_eq!(done.code, Some(0), "{}{}", done.stdout, done.stderr);
     let kinds = kinds(&repo.result(1));
     assert!(!kinds.contains(&json!("test")) && !kinds.contains(&json!("accept")));
-}
-
-#[test]
-fn empty_a_task_with_no_check_exits_zero_with_an_empty_list() {
-    let Some(repo) = repo(NO_ACCEPT) else {
-        return;
-    };
-    let listed = repo.check(3, &["--list"]);
-    assert_eq!(listed.code, Some(0));
-    assert_eq!(listed.report()["checks"], json!([]));
-    let done = repo.check(3, &[]);
-    assert_eq!(done.code, Some(0), "{}{}", done.stdout, done.stderr);
-    assert_eq!(repo.result(3)["checks"], json!([]));
 }

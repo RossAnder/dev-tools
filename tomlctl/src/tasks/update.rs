@@ -145,8 +145,9 @@ struct Owned {
 
 impl Owned {
     /// What answers the concern in the owner's file: the entry whose `owns`
-    /// names it, else the file's only entry, else `""`.
-    fn symbol(&self, provides: &[Provides]) -> String {
+    /// names it, else the file's only entry, else `""`. Also `""` when the file
+    /// under `root` does not hold it.
+    fn symbol(&self, root: &Path, provides: &[Provides]) -> String {
         let owner = path_key(&self.file);
         let on_file: Vec<&Provides> = provides
             .iter()
@@ -158,7 +159,12 @@ impl Owned {
             _ => return String::new(),
         };
         // The owner record refuses a symbol of more than one line.
-        one_line(&entry.symbol)
+        let symbol = one_line(&entry.symbol);
+        if concern_owners::file_holds_symbol(root, &self.file, &symbol) {
+            symbol
+        } else {
+            String::new()
+        }
     }
 }
 
@@ -188,7 +194,7 @@ pub(crate) fn record_owners(
             let entry = NewOwner {
                 concern: owned.concern.clone(),
                 owner: owned.file.clone(),
-                symbol: owned.symbol(provides),
+                symbol: owned.symbol(root, provides),
                 paths: concern_owners::path_globs(root, files),
                 source: format!("{slug} task {}", outcome.r#ref),
             };

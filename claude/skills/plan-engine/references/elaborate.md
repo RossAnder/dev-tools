@@ -75,12 +75,13 @@ Pass the milestone's gates on the same call with `--gate` and `--external-gate`,
 [[record]]
 title = "Cache the parsed import manifest"
 effort = "S"
-files = ["src/import/manifest.rs"]
+files = ["src/import/manifest.rs", "tests/import.rs"]
 milestone = "P"
 reason = "follow-up milestone P, added at the user's request"
 action = "Parse the import manifest once per run and reuse it."
 [record.spec]
 outcome = "The import path parses its manifest once per run."
+precedent = ["extend src/import/manifest.rs", "extend tests/import.rs"]
 executor = "lite"
 [[record.spec.accept]]
 behaviour = "the manifest is parsed once"
@@ -160,7 +161,7 @@ For each `affected_decisions` entry, read the decision (`tomlctl plan view --slu
 
 ## 2. Surface and decide
 
-Put each assumption the elaboration rests on through the three tests of [open-and-challenge.md, section 5](open-and-challenge.md#5-surface). The budget is four questions in the first round, section 1's backlog picks included, asked in one `AskUserQuestion` call of up to four; when more survive, ask the four whose `if_false` changes the most for the user. A question an answer opens is asked in a further call outside the budget, and rounds go on until no answer opens a new one, never answered by assumption. Each is recorded first as a decision with `surfaced = true` and a `class`, and its answer recorded after. When nothing survives, record nothing.
+Put each assumption the elaboration rests on through the three tests of [open-and-challenge.md, section 5](open-and-challenge.md#5-surface). The budget is four questions in the first round, section 1's backlog picks included, asked in one `AskUserQuestion` call of up to four; when more survive, ask the four whose `if_false` changes the most for the user. A backlog item the budget leaves out is named in the text before the question, by its id and what it asks for, so the user can take it up in their answer. A question an answer opens is asked in a further call outside the budget, and rounds go on until no answer opens a new one, never answered by assumption. Each is recorded first as a decision with `surfaced = true` and a `class`, and its answer recorded after. When nothing survives, record nothing.
 
 **Stale decisions.** Each decision section 1 found stale is an item of this round, outside the four-question budget, put to the user with the commits that made it stale and the brief lines naming the same choice, and the amended text first. On a yes, amend it inside this elaboration rather than leaving it for a second cycle: re-issue the decision through `plan decide` with its new text, `surfaced = true` and the user's provenance, and correct each brief line in `docs/flows/<slug>/brief.md` with the Edit tool. The user's yes is the agreement to the change of intent that [approve.md](approve.md)'s "Amend" asks for, so section 6 stamps `plan approve --amend` with this elaboration's commit and shows no second gate. A no keeps the decision's text, and its reason is recorded on it with `plan decide`: the picked option's label, or its description where the label is too short to hold it, unless the user's note on the selection overrides it, by the `dialogue` skill. The reason is never asked for separately.
 

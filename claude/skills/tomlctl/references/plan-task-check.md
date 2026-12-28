@@ -59,7 +59,10 @@ In order:
    `cheap`, `narrow` otherwise. The `fix` form is filled with those same files, and one with neither
    placeholder is left off, so a fix form is never given a file the task does not hold. The check
    takes the build lock when the entry sets `build_lock = true` or the runner module gives the form's
-   own command `parallel_safe = false`.
+   own command `parallel_safe = false`. After these forms, when one of the milestone's gates is a
+   `dotnet test`, comes the first such gate run over the test classes the task's own test files
+   declare, one check per test project, without the gate's own selection or `--no-build`: kind
+   `narrow`, taking the build lock unless its runner is `parallel_safe`.
 2. Each accept check the task owns as `worker`, kind `accept`, taking the build lock when its runner is
    not `parallel_safe`.
 3. Each accept check of the task the gate list turns into a proof, in its stored narrow form, and each

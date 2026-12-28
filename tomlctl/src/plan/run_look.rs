@@ -359,6 +359,14 @@ pub(super) fn text_or_empty(object: &Row, key: &str, at: &str) -> Result<String>
     }
 }
 
+pub(super) fn index_of(object: &Row, key: &str, at: &str) -> Result<u32> {
+    object
+        .get(key)
+        .and_then(JsonValue::as_u64)
+        .and_then(|n| u32::try_from(n).ok())
+        .ok_or_else(|| refuse(format!("{at}: `{key}` must be a non-negative integer")))
+}
+
 fn texts(object: &Row, key: &str, at: &str) -> Result<Option<Vec<String>>> {
     let Some(value) = object.get(key) else {
         return Ok(None);

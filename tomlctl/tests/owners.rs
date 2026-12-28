@@ -127,6 +127,12 @@ fn a_symbol_is_kept_until_the_owner_path_changes() {
 /// `plan`; no store for `None`.
 fn stamped_symbol(plan: Option<&str>) -> Option<String> {
     let (_dir, root) = sandbox();
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::write(
+        root.join("src/dates.rs"),
+        "// How dates are read\nfn parse_iso() {}\nfn format_iso() {}\n",
+    )
+    .unwrap();
     let store = format!(
         "{}\n[[file_notes]]\nref = \"task-1\"\nfile = \"src/dates.rs\"\n\
          note = \"(new) (owns: ISO date parsing)\"\n",
@@ -185,6 +191,10 @@ fn a_stamp_records_the_function_the_note_says_owns_the_concern() {
         symbol(&[&[("How dates\nare read", "src/dates.rs", "ISO date parsing")]]),
         Some("How dates are read".to_string())
     );
+    for absent in ["dates::parse_iso, format_iso", "dates::parse_time"] {
+        let provided = (absent, "src/dates.rs", "ISO date parsing");
+        assert_eq!(symbol(&[&[provided]]), None, "{absent}");
+    }
 }
 
 #[test]
