@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-28
-last_id = 274
+last_id = 278
 
 [[owners]]
 id = "O1"
@@ -1442,8 +1442,9 @@ paths = [
     "claude/skills/review-engine/references/compose.md",
     "claude/commands/review.md",
     "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/implement-engine/references/shared-code.md",
 ]
-source = "reuse-before-copy task write-the-one-page-of-rules-on-shared-code"
+source = ".claude/flows/v2-carry-forward/review.toml F86"
 added = 2026-12-27
 
 [[owners]]
@@ -2400,7 +2401,7 @@ paths = [
     "tomlctl/src/plan/gate/record.rs",
     "tomlctl/src/plan/run_look.rs",
 ]
-source = "reuse-before-copy task read-a-null-optional-field-of-a-plan-payload-as-left-out"
+source = ".claude/flows/v2-carry-forward/review.toml F101"
 added = 2026-12-28
 
 [[owners]]
@@ -4157,4 +4158,45 @@ paths = [
     "claude/skills/tomlctl/references/review-runs.md",
 ]
 source = "v2-carry-forward task keep-one-reader-of-gits-numstat-output"
+added = 2026-12-28
+
+[[owners]]
+id = "O275"
+concern = "the command that lists the owner record in short form"
+owner = "claude/skills/tomlctl/references/owners.md"
+paths = [
+    "claude/skills/review-lenses/lenses/duplication.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/tests/plan_view.rs",
+]
+source = "v2-carry-forward task print-the-owner-record-with-the-function-and-the-stale-mark-wherever-it-is-listed"
+added = 2026-12-28
+
+[[owners]]
+id = "O276"
+concern = "whether one file claim covers another"
+owner = "tomlctl/src/plan/claims.rs"
+paths = ["tomlctl/src/plan/view/usable.rs"]
+source = ".claude/flows/v2-carry-forward/review.toml F80"
+added = 2026-12-28
+
+[[owners]]
+id = "O277"
+concern = "whether an owner's file holds its symbol"
+owner = "tomlctl/src/concern_owners.rs"
+paths = ["tomlctl/src/tasks/update.rs"]
+source = ".claude/flows/v2-carry-forward/review.toml F82"
+added = 2026-12-28
+
+[[owners]]
+id = "O278"
+concern = "which owners the worker view lists"
+owner = "claude/skills/tomlctl/references/plan.md"
+paths = [
+    "tomlctl/README.md",
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+]
+source = ".claude/flows/v2-carry-forward/review.toml F102"
 added = 2026-12-28

@@ -24671,3 +24671,26 @@ evidence = [
 need = "ready"
 proposal = "Add a clause with a link to owners.md#writers-and-readers in tasks-write.md, name the size in the doc comment of the `Duplicates` variant of the plan command, and name the empty check in the field's comment."
 value = "A reader of any of the three learns what the code does now."
+
+[[backlog]]
+id = "B-1f1f9697"
+kind = "debt"
+summary = "gates-config.md says a file name holding a single quote is never substituted and its check is reported unrun, but the task check escapes the name and runs it"
+area = "claude/skills/tomlctl/references/gates-config.md"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-28T22:57:51Z
+last_seen = 2026-12-28T22:57:51Z
+seen_count = 1
+fingerprints = ["1f1f96977d9bb8ad"]
+origin = "review"
+flow = "v2-carry-forward"
+problem = "The section on the `files` and `fix` forms ends by saying that a file whose name holds a single quote is never substituted and that its check is reported unrun. The task check's `quote` function escapes the quote and fills the name in like any other, and nothing else fills a `files` form, so a reader expects a check to be skipped that in fact runs."
+base_sha = "dbb7e61ea00b31dbbe3dd1a00a30bedf26caedaf"
+evidence = [
+    "claude/skills/tomlctl/references/gates-config.md:140",
+    "tomlctl/src/plan/task_check.rs:756",
+]
+need = "ready"
+proposal = "Replace the sentence with one saying that a quote in a file name is escaped, so the check runs on that file too."
+value = "A project owner who reads the page will not work around a limit that does not exist."

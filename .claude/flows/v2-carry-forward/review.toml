@@ -2,7 +2,7 @@ schema_version = 3
 last_updated = 2026-12-28
 
 [id_high_water]
-U = 1
+U = 2
 
 [[runs]]
 id = "U1"
@@ -1141,6 +1141,566 @@ overturned = 0
 "task:use-the-shorter-rechecks-and-require-the-new-keys.needs" = "943dca35a93d9bbee1ad6b034dbf65b5a9952c4d4a8efa4c2f10fc4fda78bf66"
 "task:warn-when-a-task-added-during-a-run-names-no-code-to-build-on.spec.accept" = "df400c47083bd7655d65a25f668bd0a6aabe5f1a172cbbbe19ed18c165735369"
 
+[[runs]]
+id = "U3"
+command = "review"
+family = "code"
+depth = "standard"
+started = "2026-12-28T22:45:52Z"
+finished = "2026-12-28T22:58:30Z"
+base = "2f735fb0db72b8eb09d4935e4d304a39752a3cff"
+head = "160a31cdc6c33f0af8bb56f3e39a7387c0d31785"
+scope = [
+    "claude/agents/plan-challenger.md",
+    "claude/agents/plan-investigator.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+    "claude/skills/apply-engine/SKILL.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/implement-engine/references/area-cleanup.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/questions.md",
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/implement-engine/references/report.md",
+    "claude/skills/implement-engine/references/requests.md",
+    "claude/skills/implement-engine/references/shared-code.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/review-lenses/lenses/test-gaps.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/owners.md",
+    "claude/skills/tomlctl/references/plan-check.md",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/tomlctl/references/plan-request.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/README.md",
+    "tomlctl/src/anchor.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/cli/types/owners.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/plan/change_size.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/request.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/schema_request.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/review/anchor.rs",
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/owners.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "tomlctl/tests/plan_request.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/plan_task_check.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/review_schedule.rs",
+]
+stamps = [
+    "74f3e66186dcc4e85bce99f808910feaf131eba2",
+    "160a31cdc6c33f0af8bb56f3e39a7387c0d31785",
+]
+changed_lines = 2695
+substrate = "workflow"
+agents = 32
+apply_picks = [
+    "F77",
+    "F80",
+    "F81",
+    "F82",
+    "F83",
+    "F86",
+    "F87",
+    "F88",
+    "F89",
+    "F90",
+    "F91",
+    "F92",
+    "F93",
+    "F94",
+    "F95",
+    "F96",
+    "F97",
+    "F98",
+    "F99",
+    "F100",
+    "F101",
+    "F102",
+    "F104",
+]
+
+[runs.models]
+surveyor = "haiku"
+sweeper = "haiku"
+checker = "haiku"
+finder = "opus"
+finder-cf = "opus"
+verifier = "opus"
+executor = "opus"
+
+[runs.catalogue]
+project = ".claude/review-lenses"
+tree_sha = "942f40ebf241de8fb9a0d03a56bb5800ee1e2a05914fd48d00189d6d2947078c"
+config_sha = "43eed0e78dc0dd0c218061c5c3815a24759d33c893287e7aeb2feb5b593f9463"
+
+[[runs.signals]]
+name = "lang:rust"
+source = "detector"
+roots = [
+    ".",
+    "glimpse",
+    "statusline",
+    "tomlctl",
+    "xtask",
+]
+
+[[runs.signals]]
+name = "harness:claude"
+source = "detector"
+roots = [
+    "claude/agents",
+    "claude/commands",
+    "claude/skills/apply-engine",
+    "claude/skills/backlog-capture",
+    "claude/skills/backlog-clear",
+    "claude/skills/commit-conventions",
+    "claude/skills/design-language",
+    "claude/skills/dialogue",
+    "claude/skills/documentation-conventions",
+    "claude/skills/flow-contract-showcase-bundle",
+    "claude/skills/flow-contract-task-store",
+    "claude/skills/flow-contract-user-inputs",
+    "claude/skills/flow-preflight",
+    "claude/skills/implement-engine",
+    "claude/skills/plan-engine",
+    "claude/skills/research-methods",
+    "claude/skills/review-engine",
+    "claude/skills/review-lenses",
+    "claude/skills/review-method",
+    "claude/skills/test-author",
+    "claude/skills/tomlctl",
+    "claude/skills/ui-capture",
+    "claude/skills/ui-critique",
+]
+
+[[runs.signals]]
+name = "rename-or-removal"
+source = "detector"
+roots = [
+    "tomlctl/src",
+    "tomlctl/src/plan",
+    "tomlctl/src/plan/view",
+    "tomlctl/src/review",
+    "tomlctl/tests",
+]
+
+[[runs.signals]]
+name = "docs-touched"
+source = "detector"
+roots = [
+    "claude/agents",
+    "claude/skills/apply-engine",
+    "claude/skills/flow-preflight",
+    "claude/skills/implement-engine/references",
+    "claude/skills/plan-engine/references",
+    "claude/skills/review-lenses/lenses",
+    "claude/skills/tomlctl/references",
+    "tomlctl",
+]
+
+[[runs.signals]]
+name = "tests-touched"
+source = "detector"
+roots = ["tomlctl/tests"]
+
+[[runs.signals]]
+name = "test-growth"
+source = "detector"
+roots = [
+    ".",
+    "glimpse",
+    "statusline",
+    "tomlctl",
+    "xtask",
+]
+evidence = ["lang:rust: +70014 net test lines, +58648 net production lines in 90 days"]
+
+[[runs.signals]]
+name = "test-ratio-high"
+source = "detector"
+roots = [
+    ".",
+    "glimpse",
+    "statusline",
+    "tomlctl",
+    "xtask",
+]
+evidence = ["lang:rust: 170955 test lines, 150589 production lines at HEAD"]
+
+[[runs.signals]]
+name = "doc-growth"
+source = "detector"
+roots = [
+    ".",
+    ".claude/flows/eventual-churning-sunrise",
+    ".claude/flows/federated-beaming-hollerith",
+    ".claude/flows/giggly-conjuring-brook",
+    ".claude/flows/glimpse-ux-backlog",
+    ".claude/flows/glimpse-v2-visibility",
+    ".claude/flows/harness-consolidation",
+    ".claude/flows/human-only-handovers",
+    ".claude/flows/implement-v2-run-hardening",
+    ".claude/flows/jiggly-exploring-robin",
+    ".claude/flows/mid-run-requests",
+    ".claude/flows/milestone-cadence",
+    ".claude/flows/milestones-by-dependency",
+    ".claude/flows/polymorphic-wondering-magpie",
+    ".claude/flows/review-system-v2",
+    ".claude/flows/review-system-v2/archive",
+    ".claude/flows/review-v2-cells-and-handoff",
+    ".claude/flows/review-v2-first-run-repairs",
+    ".claude/flows/shimmying-marinating-bumblebee",
+    ".claude/flows/temporal-snuggling-pnueli",
+    ".claude/flows/toasty-wobbling-stonebraker",
+    ".claude/flows/tomlctl-audit-fixes",
+    ".claude/flows/tomlctl-test-and-gate-cost",
+    ".claude/flows/twinkling-hopping-otter",
+    ".claude/flows/v2-apply",
+    ".claude/flows/v2-harness-tuning",
+    ".claude/flows/v2-planning",
+    ".claude/flows/v2-run-loop",
+    ".claude/flows/v2-soak-fixes",
+    ".claude/flows/v2-ui-fidelity",
+    ".claude/flows/v2-usage-audit-gaps",
+    ".claude/flows/v2-verify-early",
+    ".claude/flows/we-ve-just-implement-the-shimmying-kettle",
+    "claude/agents",
+    "claude/commands",
+    "claude/plugins/question-guard",
+    "claude/skills/apply-engine",
+    "claude/skills/apply-v2-engine",
+    "claude/skills/backlog-capture",
+    "claude/skills/backlog-capture/references",
+    "claude/skills/backlog-clear",
+    "claude/skills/commit-conventions",
+    "claude/skills/commit-conventions/references",
+    "claude/skills/design-language",
+    "claude/skills/design-language/references",
+    "claude/skills/dialogue",
+    "claude/skills/documentation-conventions",
+    "claude/skills/documentation-conventions/references",
+    "claude/skills/flow-contract-apply-constraints",
+    "claude/skills/flow-contract-apply-dependency-sort",
+    "claude/skills/flow-contract-apply-pipeline",
+    "claude/skills/flow-contract-apply-pipeline/references",
+    "claude/skills/flow-contract-apply-rollback-protocol",
+    "claude/skills/flow-contract-apply-vet-implement-lite",
+    "claude/skills/flow-contract-execution-record-schema",
+    "claude/skills/flow-contract-flow-context",
+    "claude/skills/flow-contract-ledger-disposition-sweep",
+    "claude/skills/flow-contract-ledger-schema",
+    "claude/skills/flow-contract-plan-output-format",
+    "claude/skills/flow-contract-plan-output-format/references",
+    "claude/skills/flow-contract-plan-restructure",
+    "claude/skills/flow-contract-plansdirectory-prompt",
+    "claude/skills/flow-contract-reconciler",
+    "claude/skills/flow-contract-showcase-bundle",
+    "claude/skills/flow-contract-task-store",
+    "claude/skills/flow-contract-user-inputs",
+    "claude/skills/flow-contract-vet-research",
+    "claude/skills/flow-preflight",
+    "claude/skills/implement-engine",
+    "claude/skills/implement-engine/references",
+    "claude/skills/implement-v2-engine",
+    "claude/skills/implement-v2-engine/references",
+    "claude/skills/plan-engine",
+    "claude/skills/plan-engine/references",
+    "claude/skills/plan-v2-engine",
+    "claude/skills/plan-v2-engine/references",
+    "claude/skills/research-methods",
+    "claude/skills/research-methods/references",
+    "claude/skills/review-engine",
+    "claude/skills/review-engine/references",
+    "claude/skills/review-lenses",
+    "claude/skills/review-lenses/checks",
+    "claude/skills/review-lenses/facets",
+    "claude/skills/review-lenses/lenses",
+    "claude/skills/review-lenses/methods",
+    "claude/skills/review-method",
+    "claude/skills/review-method/references",
+    "claude/skills/review-v2-engine",
+    "claude/skills/review-v2-engine/references",
+    "claude/skills/review-v2-lenses",
+    "claude/skills/review-v2-lenses/checks",
+    "claude/skills/review-v2-lenses/facets",
+    "claude/skills/review-v2-lenses/lenses",
+    "claude/skills/review-v2-lenses/methods",
+    "claude/skills/review-v2-method",
+    "claude/skills/review-v2-method/references",
+    "claude/skills/test-author",
+    "claude/skills/tomlctl",
+    "claude/skills/tomlctl/references",
+    "claude/skills/ui-capture",
+    "claude/skills/ui-capture/references",
+    "claude/skills/ui-critique",
+    "claude/skills/ui-critique/references",
+    "claude/skills/v2-dialogue",
+    "docs/design",
+    "docs/flows/accretion-guards",
+    "docs/flows/accretion-guards/design",
+    "docs/flows/accretion-guards/notes",
+    "docs/flows/accretion-guards/notes/run",
+    "docs/flows/flow-steering",
+    "docs/flows/flow-steering/design",
+    "docs/flows/flow-steering/notes",
+    "docs/flows/flow-steering/notes/run",
+    "docs/flows/glimpse-v2-visibility",
+    "docs/flows/glimpse-v2-visibility/design",
+    "docs/flows/glimpse-v2-visibility/notes",
+    "docs/flows/glimpse-v2-visibility/notes/run",
+    "docs/flows/harness-consolidation",
+    "docs/flows/harness-consolidation/design",
+    "docs/flows/harness-consolidation/notes",
+    "docs/flows/harness-consolidation/notes/run",
+    "docs/flows/human-only-handovers",
+    "docs/flows/human-only-handovers/design",
+    "docs/flows/human-only-handovers/notes",
+    "docs/flows/human-only-handovers/notes/run",
+    "docs/flows/implement-v2-run-hardening",
+    "docs/flows/implement-v2-run-hardening/design",
+    "docs/flows/implement-v2-run-hardening/notes",
+    "docs/flows/implement-v2-run-hardening/notes/run",
+    "docs/flows/mid-run-requests",
+    "docs/flows/mid-run-requests/design",
+    "docs/flows/mid-run-requests/notes",
+    "docs/flows/mid-run-requests/notes/run",
+    "docs/flows/milestone-cadence",
+    "docs/flows/milestone-cadence/notes",
+    "docs/flows/milestone-cadence/notes/run",
+    "docs/flows/milestones-by-dependency",
+    "docs/flows/milestones-by-dependency/design",
+    "docs/flows/milestones-by-dependency/notes",
+    "docs/flows/milestones-by-dependency/notes/run",
+    "docs/flows/reuse-before-copy",
+    "docs/flows/reuse-before-copy/design",
+    "docs/flows/reuse-before-copy/notes",
+    "docs/flows/reuse-before-copy/notes/run",
+    "docs/flows/review-v2-cells-and-handoff",
+    "docs/flows/review-v2-cells-and-handoff/design",
+    "docs/flows/review-v2-cells-and-handoff/notes",
+    "docs/flows/review-v2-cells-and-handoff/notes/run",
+    "docs/flows/tomlctl-audit-fixes",
+    "docs/flows/tomlctl-audit-fixes/design",
+    "docs/flows/tomlctl-audit-fixes/notes",
+    "docs/flows/tomlctl-audit-fixes/notes/run",
+    "docs/flows/tomlctl-test-and-gate-cost",
+    "docs/flows/tomlctl-test-and-gate-cost/design",
+    "docs/flows/tomlctl-test-and-gate-cost/notes",
+    "docs/flows/tomlctl-test-and-gate-cost/notes/run",
+    "docs/flows/trustworthy-flow-runs",
+    "docs/flows/trustworthy-flow-runs/design",
+    "docs/flows/trustworthy-flow-runs/notes",
+    "docs/flows/trustworthy-flow-runs/notes/run",
+    "docs/flows/ui-design-path",
+    "docs/flows/ui-design-path/design",
+    "docs/flows/ui-design-path/notes",
+    "docs/flows/ui-design-path/notes/run",
+    "docs/flows/v2-apply",
+    "docs/flows/v2-apply/design",
+    "docs/flows/v2-apply/notes",
+    "docs/flows/v2-apply/notes/run",
+    "docs/flows/v2-carry-forward",
+    "docs/flows/v2-carry-forward/design",
+    "docs/flows/v2-carry-forward/notes",
+    "docs/flows/v2-carry-forward/notes/run",
+    "docs/flows/v2-harness-tuning",
+    "docs/flows/v2-harness-tuning/design",
+    "docs/flows/v2-harness-tuning/notes",
+    "docs/flows/v2-harness-tuning/notes/run",
+    "docs/flows/v2-run-loop",
+    "docs/flows/v2-run-loop/design",
+    "docs/flows/v2-run-loop/notes",
+    "docs/flows/v2-run-loop/notes/run",
+    "docs/flows/v2-soak-fixes",
+    "docs/flows/v2-soak-fixes/design",
+    "docs/flows/v2-soak-fixes/notes",
+    "docs/flows/v2-soak-fixes/notes/run",
+    "docs/flows/v2-ui-fidelity",
+    "docs/flows/v2-ui-fidelity/design",
+    "docs/flows/v2-ui-fidelity/notes",
+    "docs/flows/v2-ui-fidelity/notes/run",
+    "docs/flows/v2-usage-audit-gaps",
+    "docs/flows/v2-usage-audit-gaps/design",
+    "docs/flows/v2-usage-audit-gaps/notes",
+    "docs/flows/v2-usage-audit-gaps/notes/run",
+    "docs/flows/v2-verify-early",
+    "docs/flows/v2-verify-early/design",
+    "docs/flows/v2-verify-early/notes",
+    "docs/flows/v2-verify-early/notes/run",
+    "docs/flows/v2-visual-loop",
+    "docs/flows/v2-visual-loop/notes",
+    "docs/ideas",
+    "docs/ideas/consolidation",
+    "docs/plans",
+    "docs/references",
+    "glimpse",
+    "pi",
+    "statusline",
+    "themes",
+    "themes/firefox",
+    "themes/nvim",
+    "tomlctl",
+    "xtask/tests/fixtures/ready/.claude/flows/new",
+    "xtask/tests/fixtures/ready/.review-v2-runs/U1",
+    "xtask/tests/fixtures/ready/docs/plans",
+    "xtask/tests/fixtures/ready/docs/plans/archive",
+]
+
+[[runs.signals]]
+name = "churn-hotspot"
+source = "detector"
+roots = [
+    "tomlctl/src",
+    "tomlctl/src/cli/types",
+    "tomlctl/src/plan",
+    "tomlctl/src/review",
+    "tomlctl/src/tasks",
+    "tomlctl/tests",
+]
+evidence = [
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/tests/review_schedule.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/plan/request.rs",
+]
+
+[[runs.signals]]
+name = "finding-hotspot"
+source = "detector"
+roots = [
+    "tomlctl/src",
+    "tomlctl/src/cli/types",
+    "tomlctl/src/plan",
+    "tomlctl/src/review",
+    "tomlctl/src/tasks",
+    "tomlctl/tests",
+]
+evidence = [
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/tests/review_schedule.rs",
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/tests/plan_task_check.rs",
+]
+
+[[runs.signals]]
+name = "backlog-cluster"
+source = "detector"
+roots = [".claude"]
+
+[[runs.signals]]
+name = "trust-boundary"
+source = "judged"
+accepted = true
+evidence = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/plan/request.rs",
+]
+
+[[runs.signals]]
+name = "new-seam"
+source = "judged"
+accepted = false
+evidence = ["tomlctl/src/plan/schema.rs"]
+
+[runs.baselines]
+lint-baseline = "/tmp/tmp.A5kkABlBcJ/c1.log"
+harness-gates = "/tmp/tmp.A5kkABlBcJ/c2.log"
+ui-capture = "none — the change touches no UI"
+
+[runs.counts]
+cells = 15
+uncovered = 0
+defect = 10
+cleanup = 14
+advisory = 2
+refuted = 0
+suppressed = 0
+
+[runs.audit]
+sampled = 7
+overturned = 0
+
 [[cells]]
 id = "C1"
 run = "U1"
@@ -1958,6 +2518,1116 @@ reason = "The empty accept check is deliberate: milestone D is deferred and elab
 file = ".claude/flows/v2-carry-forward/tasks.toml"
 symbol = "run-a-granted-correction-to-an-accept-check-in-the-workers-own-check"
 reason = "An entry a grant leaves to the gate is run even when worker-owned: add_pending in gate/list.rs builds the task's own checks"
+
+[[cells]]
+id = "C15"
+run = "U3"
+wave = 1
+slice = [
+    "tomlctl/src/anchor.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/cli/types/owners.rs",
+    "tomlctl/src/review/anchor.rs",
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/run_note.rs",
+]
+concerns = ["correctness"]
+agent = "review-finder"
+reason = "the proposal put 30 source files in one cell; split by subsystem: the owner record, its symbol and who fills it"
+facets = ["rust"]
+status = "covered"
+sealed = true
+note = "All production code of the 8 slice files read (5 files in full); the test modules of update.rs, remove.rs and run_note.rs were read only in part, and the diff does not touch them. Every hunk of the slice's diff traced to its callers. 3 probes run (symbol lookup in a scratch repo, recorded notes replayed through the stamp's rule, live owner entries) and 1 sweep over 4 removed helper names. 5 sites ruled out."
+
+[[cells.bound]]
+concern = "correctness"
+hash = "7f806130477f6c8b53fee4d1d134425c86c8eb78d582c7ea1077a9e49aa836e5"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/correctness.md"
+methods = [
+    "trace",
+    "sweep",
+]
+
+[[cells.ruled_out]]
+file = "tomlctl/src/tasks/update.rs"
+symbol = "Owned::symbol"
+reason = "taking the file's only provides entry when no `owns` matches is documented in owners.md and pinned by a test"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/concern_owners.rs"
+symbol = "set_ownership"
+reason = "keeping the held symbol when the row gives none and the path is unchanged is documented and pinned by a test"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/concern_owners.rs"
+symbol = "near"
+reason = "the dropped folder ranking is deliberate: usable.rs owner_lines now sorts by closeness, with this order as the tie-break"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/review/anchor.rs"
+symbol = "symbol_occurs"
+reason = "a label with whitespace passes unseen by design; results equal the old last_segment and names_no_text pair"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/review/reconcile.rs"
+symbol = "owner_entry"
+reason = "the empty symbol is deliberate: a finding names no function, and the held one stays while the path is unchanged"
+
+[[cells]]
+id = "C16"
+run = "U3"
+wave = 1
+slice = [
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/convert.rs",
+]
+concerns = ["correctness"]
+agent = "review-finder"
+reason = "the proposal put 30 source files in one cell; split by subsystem: the worker view and what it chooses to show"
+facets = ["rust"]
+status = "covered"
+sealed = true
+note = "Files read in full: 5, less the unit tests of convert.rs. The changed code was traced to every caller of 6 helpers; the unchanged rest of view.rs, page.rs and convert.rs was read once, not traced. Probes run: 3 worker views of this flow, 3 folder claims in a scratch repo, 2 commands the view prints. Sites ruled out: 5."
+
+[[cells.bound]]
+concern = "correctness"
+hash = "7f806130477f6c8b53fee4d1d134425c86c8eb78d582c7ea1077a9e49aa836e5"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/correctness.md"
+methods = [
+    "trace",
+    "sweep",
+]
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/view/usable.rs"
+symbol = "planned_lines"
+reason = "the `N more` command also lists the task itself, its chain and deferred rows; plan.md promises only their titles, and a test pins the text"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/view/usable.rs"
+symbol = "owner_entry"
+reason = "a qualified symbol prints as `src/io.rs::io::read_all`; a plan_view test pins that form"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/view/usable.rs"
+symbol = "closeness"
+reason = "the float sum is rounded to millionths, so order of adding cannot change a tie; users is never 0 for a shared word"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/holders.rs"
+symbol = "unfinished_beside"
+reason = "same milestone, closure, status and id order as the code it was taken from, so holder answers as before"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/view/usable.rs"
+symbol = "owner_lines"
+reason = "a malformed owner record is silent here on purpose: the row's Owners list names the problem"
+
+[[cells]]
+id = "C17"
+run = "U3"
+wave = 1
+slice = [
+    "tomlctl/src/plan/schema_request.rs",
+    "tomlctl/src/plan/request.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/cli/types/plan.rs",
+]
+concerns = ["correctness"]
+agent = "review-finder"
+reason = "the proposal put 30 source files in one cell; split by subsystem: requests, granted corrections and the worker's own check"
+facets = ["rust"]
+status = "covered"
+sealed = true
+note = "Read the slice's whole diff and the non-test code of all 6 files. Traced 5 changed contracts (accept-entry corrections, deferral to the gate, unapplied grants, schema stamps, latest attempt) to their callers, the gate list, the drain steps and the reference pages. Ran 1 help command and 2 tree searches, no tests or builds. In-file unit tests were read for the changed behaviour only. 1 cleanup raised, 4 sites ruled out."
+
+[[cells.bound]]
+concern = "correctness"
+hash = "7f806130477f6c8b53fee4d1d134425c86c8eb78d582c7ea1077a9e49aa836e5"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/correctness.md"
+methods = [
+    "trace",
+    "sweep",
+]
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/task_check.rs"
+symbol = "apply_corrections"
+reason = "grants on a request still open count too: granted_paths does the same and plan-task-check.md documents it as not yet applied"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/task_check.rs"
+symbol = "run"
+reason = "outcome pass when every check is deferred is documented and tested; credits() ignores deferred checks, so the gate still runs them"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/request.rs"
+symbol = "accept_entry_refusal"
+reason = "rule does not re-check the position: the drain applies grants before any re-spec re-issues the accept list, so it cannot shift"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/schema.rs"
+symbol = "write_version"
+reason = "the tiers test the newest shape first, so a store holding several shapes gets the highest stamp any of them needs"
+
+[[cells]]
+id = "C18"
+run = "U3"
+wave = 1
+slice = [
+    "tomlctl/src/plan/change_size.rs",
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/cli/types/mod.rs",
+]
+concerns = ["correctness"]
+agent = "review-finder"
+reason = "the proposal put 30 source files in one cell; split by subsystem: duplicate figures, change size, plan checks and the shared git reader"
+facets = ["rust"]
+status = "thin"
+sealed = true
+note = "5 of 13 files read in full (change_size, git_stdin, duplicates, run_duplicates, schema_duplicates); the other 8 (store, emit, check, mod, runs, schedule, stats, cli/types/mod) read only at their hunks since flow base 2f735fb0 and the functions around them. 3 git output probes, 1 live `plan duplicates` run, 7 feature names swept; 5 sites ruled out. Not examined: code in those 8 files that the change left untouched. No tests run."
+
+[[cells.bound]]
+concern = "correctness"
+hash = "7f806130477f6c8b53fee4d1d134425c86c8eb78d582c7ea1077a9e49aa836e5"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/correctness.md"
+methods = [
+    "trace",
+    "sweep",
+]
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/change_size.rs"
+symbol = "is_test"
+reason = "Substring match on test/spec also hits names like latest.rs, but the task spec and plan-duplicates.md state exactly this rule"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/change_size.rs"
+symbol = "shown"
+reason = "A clean merge gives lines but no new files (scratch repo run); no flow step found that stamps a merge commit on a row"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/git_stdin.rs"
+symbol = "numstat_files"
+reason = "A rename's empty path takes the second following field, the new path; the trailing empty field ends the iterator cleanly"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/check.rs"
+symbol = "rows_being_authored"
+reason = "Warning on pending, agentless rows added after approval is the documented minted_precedent behaviour"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/review/stats.rs"
+symbol = "first_approval"
+reason = "Dropping the is_file guard is safe: load refuses a missing store and load_readable maps that to None"
+
+[[cells]]
+id = "C19"
+run = "U3"
+wave = 1
+slice = [
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-investigator.md",
+    "claude/agents/plan-challenger.md",
+    "claude/skills/implement-engine/references/questions.md",
+    "claude/skills/implement-engine/references/requests.md",
+    "claude/skills/implement-engine/references/shared-code.md",
+]
+concerns = ["correctness"]
+question = "These pages are instructions agents follow literally. Where would an agent following the changed text do the wrong thing, be told two different things, or run a command or name a key that tomlctl does not take?"
+agent = "review-finder"
+reason = "grouped by reader: what a running worker and the agents that plan are told, with the pages that rule on their requests"
+facets = ["rust"]
+status = "covered"
+sealed = true
+note = "7 files read in full with their diff; 4 of the commands the pages name run read-only; the request, task-check, holder, run-note and view source read for each key, label and ruling the pages state; 1 tree-wide sweep, 4 patterns; 4 sites ruled out."
+
+[[cells.bound]]
+concern = "correctness"
+hash = "7f806130477f6c8b53fee4d1d134425c86c8eb78d582c7ea1077a9e49aa836e5"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/correctness.md"
+methods = [
+    "trace",
+    "sweep",
+]
+
+[[cells.ruled_out]]
+file = "claude/skills/implement-engine/references/requests.md"
+line = 43
+reason = "the item shape omits the optional accept and check keys, but the accept row of the table just below names both and how to rule them"
+
+[[cells.ruled_out]]
+file = "claude/agents/plan-worker-deep.md"
+line = 91
+reason = "--list leaves out look and reproduce-status entries, so their position is not printed; add refuses a bad position and posts nothing, so the worker can post again"
+
+[[cells.ruled_out]]
+file = "claude/agents/plan-challenger.md"
+line = 20
+reason = "owners lines beside 'intent, future state and code are all you work from': they are given as a computed signal, as open-and-challenge.md says, and carry no plan reasoning"
+
+[[cells.ruled_out]]
+file = "claude/skills/implement-engine/references/questions.md"
+line = 75
+reason = "binding to rows of later and deferred milestones is deliberate; the listing command runs as written and the view matches binds by task id"
+
+[[cells]]
+id = "C20"
+run = "U3"
+wave = 1
+slice = [
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/implement-engine/references/area-cleanup.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/implement-engine/references/report.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/apply-engine/SKILL.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/review-lenses/lenses/test-gaps.md",
+]
+concerns = ["correctness"]
+question = "These pages are instructions agents follow literally. Where would an agent following the changed text do the wrong thing, be told two different things, or run a command or name a key that tomlctl does not take?"
+agent = "review-finder"
+reason = "grouped by reader: what an orchestrator is told while planning, running and applying"
+facets = ["rust"]
+status = "covered"
+sealed = true
+note = "Every changed hunk of the 12 files read with the section around it; 4 files read in full or nearly so (apply-engine, duplicate-check, area-cleanup, elaborate). Unchanged sections of the other 8 were read only where a changed line points. 14 page commands run read-only on the live flow, 9 in a scratch repo, 2 capability rows checked, 6 link targets checked, 5 sweeps. 5 findings, 6 sites ruled out."
+
+[[cells.bound]]
+concern = "correctness"
+hash = "7f806130477f6c8b53fee4d1d134425c86c8eb78d582c7ea1077a9e49aa836e5"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/correctness.md"
+methods = [
+    "trace",
+    "sweep",
+]
+
+[[cells.ruled_out]]
+file = "claude/skills/apply-engine/SKILL.md"
+symbol = "6. Schedule"
+reason = "Precedent commands run as written on a draft flow: the check lists the row, tasks update takes reason and spec.precedent and keeps the other spec fields"
+
+[[cells.ruled_out]]
+file = "claude/skills/plan-engine/references/elaborate.md"
+symbol = "1. Preconditions"
+reason = "All five run-record reads run against a live flow and every selected key exists in the attempt, decision and request rows"
+
+[[cells.ruled_out]]
+file = "claude/skills/implement-engine/references/area-cleanup.md"
+symbol = "2. Survey"
+reason = "The passage it copies word for word now asks for own, and the added sentence answers it as false, which plan run duplicates accepts"
+
+[[cells.ruled_out]]
+file = "claude/skills/implement-engine/references/report.md"
+symbol = "The debrief"
+reason = "plan duplicates prints the size line as quoted, and its own-copies count only when every duplicate carries own, so an absent figure is simply not said"
+
+[[cells.ruled_out]]
+file = "claude/skills/plan-engine/references/write-and-prove.md"
+line = 195
+reason = "The example's extend entry names the test file with no ::test; the symbol is optional and these are new tests in an existing file"
+
+[[cells.ruled_out]]
+file = "claude/skills/flow-preflight/SKILL.md"
+symbol = "Rows"
+reason = "Every plan and implement capability name passes capabilities --require on the installed binary; a name in both rows is the table's existing practice"
+
+[[cells]]
+id = "C21"
+run = "U3"
+wave = 1
+slice = [
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/owners.md",
+    "claude/skills/tomlctl/references/plan-check.md",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/tomlctl/references/plan-request.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/README.md",
+]
+concerns = [
+    "correctness",
+    "doc-drift",
+]
+agent = "review-finder"
+reason = "doc-drift missed the ceiling on its own; it reads the same pages against the same code, so it is bundled here"
+facets = [
+    "claude-harness",
+    "rust",
+]
+status = "thin"
+sealed = true
+note = "Every hunk changed since the flow base, in all 10 files, checked against the code. 4 pages read in full (owners, plan-duplicates, plan-request, plan-task-check). Feature lists compared with FEATURES by script, 2 verbs run on the flow, 7 `owners add` calls in a scratch repo. 3 cleanups, 4 sites ruled out. Not examined: text this flow left unchanged in README.md, capabilities.md, plan.md, plan-run.md (gate, report, visual, look), plan-check.md and plan-store.md was read in part and not checked against code."
+
+[[cells.bound]]
+concern = "correctness"
+hash = "7f806130477f6c8b53fee4d1d134425c86c8eb78d582c7ea1077a9e49aa836e5"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/correctness.md"
+methods = [
+    "trace",
+    "sweep",
+]
+
+[[cells.bound]]
+concern = "doc-drift"
+hash = "d134a3654eeb234698f31997bc27bdffe342c55cfe934222bbface7154c8d384"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/doc-drift.md"
+
+[[cells.ruled_out]]
+file = "claude/skills/tomlctl/references/plan-duplicates.md"
+symbol = "The block"
+reason = "The example block omits `own` because the key is optional; the table gives its absence as unknown"
+
+[[cells.ruled_out]]
+file = "claude/skills/tomlctl/references/plan-check.md"
+symbol = "plan/spec-no-precedent"
+reason = "An ownerless fix row minted after approval draws the warning on purpose: a_settle_row_names_its_precedent_and_draws_no_warning asserts it"
+
+[[cells.ruled_out]]
+file = "claude/skills/tomlctl/references/owners.md"
+symbol = "owners list"
+reason = "A symbol on a folder is never stale by design: Owner::stale skips folders, and a scratch run printed stale=false"
+
+[[cells.ruled_out]]
+file = "tomlctl/README.md"
+symbol = "plan duplicates"
+reason = "The command synopsis leaves out the change size, but the `milestone_size` row of the same page and plan-duplicates.md document it"
+
+[[cells]]
+id = "C22"
+run = "U3"
+wave = 1
+slice = [
+    "tomlctl/src/anchor.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/cli/types/owners.rs",
+    "tomlctl/src/review/anchor.rs",
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/convert.rs",
+]
+concerns = ["correctness"]
+question = "context-free variant: diff only, no pack, no prior findings"
+agent = "review-finder-cf"
+reason = "context-free correctness pass over the diff, independent of the pack, split to match the subsystem cells"
+facets = ["rust"]
+status = "covered"
+sealed = true
+note = "Context-free: diff base..head of all 13 slice files read in full, with the surrounding code each hunk needed; no file read end to end. 1 tree-wide sweep for removed names and siblings of the new `owns` and `symbol` keys, 2 scratch-repo probes of owners add and list, 1 count of stored provides symbols against the search rule, 2 printed commands run. 7 sites ruled out. No cargo test run."
+
+[[cells.bound]]
+concern = "correctness"
+hash = "7f806130477f6c8b53fee4d1d134425c86c8eb78d582c7ea1077a9e49aa836e5"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/correctness.md"
+methods = [
+    "trace",
+    "sweep",
+]
+
+[[cells.ruled_out]]
+file = "tomlctl/src/tasks/update.rs"
+symbol = "record_owners"
+reason = "An unreadable plan store giving no symbol is deliberate: the stamp has landed, and tests/owners.rs pins the empty symbol for a malformed, newer or missing store."
+
+[[cells.ruled_out]]
+file = "tomlctl/src/concern_owners.rs"
+symbol = "set_ownership"
+reason = "Keeping the held symbol when the row gives none and the owner is unchanged is documented on NewOwner and in the add help, and a test pins it."
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/view/usable.rs"
+symbol = "planned_lines"
+reason = "The printed list command also returns the shown rows and those in the needs closure; it is a superset holding every row counted as more, so nothing is hidden."
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/view/usable.rs"
+symbol = "share_a_kind"
+reason = "An extensionless path matching any kind is deliberate: the doc comment says it may be a folder."
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/view/usable.rs"
+symbol = "Telling::closeness"
+reason = "The viewed row is itself counted in users, so users is between 1 and tasks: no division by zero and no negative sum before the cast."
+
+[[cells.ruled_out]]
+file = "tomlctl/src/review/anchor.rs"
+symbol = "symbol_occurs"
+reason = "The whitespace-label pass and the file-stem match behave as before the move to crate::anchor; an unreadable file is still reported first."
+
+[[cells.ruled_out]]
+file = "tomlctl/src/tasks/remove.rs"
+symbol = "plan_records_naming"
+reason = "load_readable carries the same lenient flags the removed literal did, and unapplied_for the same filter."
+
+[[cells]]
+id = "C23"
+run = "U3"
+wave = 1
+slice = [
+    "tomlctl/src/plan/schema_request.rs",
+    "tomlctl/src/plan/request.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/change_size.rs",
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/cli/types/mod.rs",
+]
+concerns = ["correctness"]
+question = "context-free variant: diff only, no pack, no prior findings"
+agent = "review-finder-cf"
+reason = "context-free correctness pass over the diff, independent of the pack, split to match the subsystem cells"
+facets = ["rust"]
+status = "covered"
+sealed = true
+note = "Context-free: the full diff of all 19 slice files read, plus the surrounding code the hunks need; change_size.rs read in full, the other 18 files not. 2 git output probes in a scratch repository and 6 tree searches run; 4 sites ruled out. No build or test was run."
+
+[[cells.bound]]
+concern = "correctness"
+hash = "7f806130477f6c8b53fee4d1d134425c86c8eb78d582c7ea1077a9e49aa836e5"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/correctness.md"
+methods = [
+    "trace",
+    "sweep",
+]
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/change_size.rs"
+symbol = "is_test"
+reason = "substring match on test/spec also hits names like latest or inspector, but plan-duplicates.md documents exactly this rule"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/change_size.rs"
+symbol = "shown"
+reason = "a merge commit gets numstat lines but no name-status files; no commit stamped in this repo's flow stores is a merge"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/task_check.rs"
+symbol = "apply_corrections"
+reason = "a later grant without a command overrides an earlier one with a command: documented as a later request winning"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/git_stdin.rs"
+symbol = "numstat_files"
+reason = "rename and binary records parse correctly; git show -z with an empty format prints no leading NUL (probed)"
+
+[[cells]]
+id = "C24"
+run = "U3"
+wave = 1
+slice = [
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-investigator.md",
+    "claude/agents/plan-challenger.md",
+    "claude/skills/implement-engine/references/questions.md",
+    "claude/skills/implement-engine/references/requests.md",
+    "claude/skills/implement-engine/references/shared-code.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/implement-engine/references/area-cleanup.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/implement-engine/references/report.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/apply-engine/SKILL.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/review-lenses/lenses/test-gaps.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/owners.md",
+    "claude/skills/tomlctl/references/plan-check.md",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/tomlctl/references/plan-request.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/README.md",
+    "tomlctl/src/anchor.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/cli/types/owners.rs",
+    "tomlctl/src/review/anchor.rs",
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/plan/schema_request.rs",
+    "tomlctl/src/plan/request.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/change_size.rs",
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/owners.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "tomlctl/tests/plan_request.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/plan_task_check.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/review_schedule.rs",
+]
+concerns = [
+    "intent-fidelity",
+    "architecture",
+]
+agent = "review-finder"
+reason = "intent-fidelity apart from duplication so each gets one reading; architecture added because the flow's brief asks every checkpoint review to carry it (S8)"
+status = "covered"
+sealed = true
+note = "Read: brief, direction, contracts; the diff of the slice's 70 files; few files in full. User decisions: 10 read, 4 bind built work (D4, D11, D16, D17), all honoured; 6 bind milestones C and D or the process. Criteria: S1, S2, S4 to S7, S13 and the four built backlog items checked; S3, S8 to S12, S14 belong to C and D or need observing. Non-goals: 4 checked. Architecture: new imports and moved functions traced, 0 findings. Sites ruled out: 7. Not examined: unchanged code around the hunks."
+
+[[cells.bound]]
+concern = "intent-fidelity"
+hash = "b2f108bb7986bfa33b9e27fa475213d0178d2a3dedf7de1c1746ac98c850bfaa"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/intent-fidelity.md"
+methods = ["trace"]
+
+[[cells.bound]]
+concern = "architecture"
+hash = "c3f1c3c0719c47fbe78bcb58775ff5fbbc29a98995b82da1909e775640280f1d"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/architecture.md"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/view/usable.rs"
+symbol = "RARE_SHARED"
+reason = "D11 says `share telling words`; the threshold of two rare words is the approved task's own constraint and accept check, so it is a refinement and no departure"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/view/usable.rs"
+symbol = "MOST_NEEDS"
+reason = "D11's `needs whole` means unfiltered by words; the cap of eight predates the flow, and a last line points at the rest under Needs"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/view/usable.rs"
+symbol = "planned_lines"
+reason = "The printed command also lists the shown and the needed rows; D11 asks only for a command that prints the rest's titles, and it does"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/change_size.rs"
+symbol = "is_test"
+reason = "A substring match on `test` or `spec` also hits names like `latest`, but it is D16's own wording, user-confirmed"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/tasks/update.rs"
+symbol = "record_owners"
+reason = "The tasks module reading the plan store is an edge the tree already had (tasks/remove.rs, tasks/snapshot.rs), and it goes through plan::store"
+
+[[cells.ruled_out]]
+file = "claude/skills/implement-engine/references/shared-code.md"
+symbol = "How far to fold in old copies"
+reason = "Leaving a copy in an unfinished neighbour's file fits S6 and D14: they bind the planner's rows, and `plan request` always denies such a file"
+
+[[cells.ruled_out]]
+file = "claude/skills/implement-engine/references/replan.md"
+symbol = "New tasks"
+reason = "gate-fix.md and cleanup.md name no precedent themselves but take their row shape from here, which now requires one, so S6 holds for them"
+
+[[cells]]
+id = "C25"
+run = "U3"
+wave = 1
+slice = [
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-investigator.md",
+    "claude/agents/plan-challenger.md",
+    "claude/skills/implement-engine/references/questions.md",
+    "claude/skills/implement-engine/references/requests.md",
+    "claude/skills/implement-engine/references/shared-code.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/implement-engine/references/area-cleanup.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/implement-engine/references/report.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/apply-engine/SKILL.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/review-lenses/lenses/test-gaps.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/owners.md",
+    "claude/skills/tomlctl/references/plan-check.md",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/tomlctl/references/plan-request.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/README.md",
+    "tomlctl/src/anchor.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/cli/types/owners.rs",
+    "tomlctl/src/review/anchor.rs",
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/plan/schema_request.rs",
+    "tomlctl/src/plan/request.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/change_size.rs",
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/owners.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "tomlctl/tests/plan_request.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/plan_task_check.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/review_schedule.rs",
+]
+concerns = [
+    "duplication",
+    "doc-consolidation",
+]
+agent = "review-finder"
+reason = "split from intent-fidelity; each milestone's own duplicate check compared its tasks, and nothing has compared the two milestones"
+status = "covered"
+sealed = true
+note = "The diff since flow_base read for the 70 slice files (long Markdown lines by changed words), not each file in full; about 18 guidance pages also read around their changes. Owner record held against the diff; 1 five-pattern tree sweep and about 35 narrow searches for copies of the new helpers, rules and wording; the flow's 2 duplicate-check notes compared. 3 rows written, 11 sites ruled out."
+
+[[cells.bound]]
+concern = "duplication"
+hash = "d4146fae023f68b55e6fc748fb69360e75e7791fa28c66bda0de79c2d317c818"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/duplication.md"
+
+[[cells.bound]]
+concern = "doc-consolidation"
+hash = "936ae9c8fa1da52e9ae9c7fe0577db09012102251d0935b14cc297a30b654171"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/doc-consolidation.md"
+methods = ["sweep"]
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/view/usable.rs"
+symbol = "names_by_file"
+reason = "Same find-or-push loop as owner_entry; the flow's duplicate check dropped it since a helper would be as long as the two seven-line loops"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/schema.rs"
+symbol = "PlanStore::latest_attempt"
+reason = "run_look::attempts_building keeps its own rfind because it also requires the attempt's milestone to match"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/schema_request.rs"
+symbol = "unapplied_for"
+reason = "next.rs filters unapplied requests of every task, a different question, so it is no missed caller"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/request.rs"
+symbol = "accept_entry_refusal"
+reason = "run_visual::check_looks looks up an accept entry too, but demands a look entry where this refuses one"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/change_size.rs"
+symbol = "ChangeSize::of"
+reason = "survey.rs also reads --name-status, but needs type changes and old paths of a range; this counts only adds and deletes of one commit"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/git_stdin.rs"
+symbol = "numstat_files"
+reason = "statusline has its own numstat reader because that crate does not link tomlctl"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/concern_owners.rs"
+symbol = "top_folder"
+reason = "slicing::subsystem also splits off a top folder, but only as a fallback after stack roots and with `.` for the root; one shared line"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/review/anchor.rs"
+symbol = "symbol_occurs"
+reason = "It passes a label holding a space where crate::anchor searches a heading whole; the two rules answer different questions"
+
+[[cells.ruled_out]]
+file = "claude/skills/tomlctl/references/capabilities.md"
+line = 97
+reason = "The seven new features are also rows of the README table a test pins; this page is the copy a skill can reach outside the repository"
+
+[[cells.ruled_out]]
+file = "claude/skills/implement-engine/references/replan.md"
+line = 131
+reason = "Restates the precedent rule in one line and links to its home in write-and-prove.md; the two agree"
+
+[[cells.ruled_out]]
+file = "claude/skills/apply-engine/SKILL.md"
+line = 214
+reason = "How a precedent warning is settled is left to prove.md section 4a by link; only the apply step's own commands are here"
+
+[[cells]]
+id = "C26"
+run = "U3"
+wave = 1
+slice = [
+    "tomlctl/src/plan/request.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/schema_request.rs",
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/plan/change_size.rs",
+    "tomlctl/src/plan/lane.rs",
+]
+concerns = ["security"]
+agent = "review-finder"
+reason = "widened from the proposal to task_check.rs and the rest of the path a granted command takes to the shell"
+status = "covered"
+sealed = true
+note = "6 slice files read, their non-test code in full; the unit tests of lane.rs and task_check.rs were listed or read in part. Supporting reads: holders.rs, claims.rs, the run directory check, the write guard and 3 contract pages. 2 probes run: the filler on a hostile file name, and git's listing of that name. 5 sites ruled out."
+
+[[cells.bound]]
+concern = "security"
+hash = "a8d888987f83ceed88c9eb405abb8a2e15faf4419ddc15913224b91f207b7fb9"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/security.md"
+methods = ["trace"]
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/task_check.rs"
+symbol = "apply_corrections"
+reason = "runs a worker-written command only once an orchestrator grants it; requests.md says the grant approves the command and list prints it"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/task_check.rs"
+symbol = "run"
+reason = "remove_dir_all precedes the containment check, but the slug is validated and only a directory named task-<n> behind a planted link could go"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/request.rs"
+symbol = "write_refusal"
+reason = "path and from are canonicalised, refused on `..` or absolute, from is resolved under the run dir, and guard_write_path confines the target"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/change_size.rs"
+symbol = "ChangeSize::of"
+reason = "a stamp reaches git show only as the sha commit_of resolved behind --end-of-options, so it cannot be read as an option"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/git_stdin.rs"
+symbol = "is_ancestor"
+reason = "revs are passed without --end-of-options, but merge-base has no option that runs or writes anything"
+
+[[cells.escalations]]
+n = 1
+wave = 1
+text = """Doc drift outside the slice: claude/skills/tomlctl/references/gates-config.md, section "The `files` and `fix` forms", says a file whose name holds `'` is never substituted and its check is reported unrun, but `quote` in tomlctl/src/plan/task_check.rs escapes and substitutes it. Needs a doc-drift cell; it is not a mechanical cleanup."""
+status = "open"
+
+[[cells]]
+id = "C27"
+run = "U3"
+wave = 1
+slice = [
+    "tomlctl/src/anchor.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/cli/types/owners.rs",
+    "tomlctl/src/review/anchor.rs",
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/plan/schema_request.rs",
+    "tomlctl/src/plan/request.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/change_size.rs",
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/owners.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "tomlctl/tests/plan_request.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/plan_task_check.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/review_schedule.rs",
+]
+concerns = [
+    "test-gaps",
+    "test-pruning",
+]
+agent = "review-finder"
+reason = "the one-file test-pruning cell on capabilities.rs and the wide test-gaps slice merged over the changed code and its tests"
+status = "thin"
+sealed = true
+note = "The full diff of all 41 files and 2 test files (plan_duplicates, plan_task_check) read; 9 searches and 1 scratch-flow probe run; 5 sites ruled out. test-gaps: every changed behaviour examined. test-pruning partial. Not read for pruning: plan_run_records.rs from line 470, plan_check.rs outside the precedent tests, plan_view.rs before line 1540, plan_request.rs from line 600, the unchanged tests of review_schedule.rs and owners.rs, and most unit tests under src."
+
+[[cells.bound]]
+concern = "test-gaps"
+hash = "5fcfee3e4cefa2be0600942d95b97571c117de9682df3be283c0141c624089dd"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/test-gaps.md"
+
+[[cells.bound]]
+concern = "test-pruning"
+hash = "66a660c0e5a0f5b2967d5ea9ddf80f4146a3b47f0cfc90251d0f46bea31b8928"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/test-pruning.md"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/task_check.rs"
+symbol = "apply_corrections"
+reason = "`a later request winning` is untested, but needs two unapplied requests of one task, and the drain settles the first before a relaunch"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/change_size.rs"
+symbol = "is_test"
+reason = "no negative case for a path like `inspect.rs`, but plan-duplicates.md documents any path holding `test` or `spec` as a test"
+
+[[cells.ruled_out]]
+file = "tomlctl/src/plan/change_size.rs"
+symbol = "shown"
+reason = "`--no-show-signature` is untested; a test needs a signed commit and a key, out of proportion to a figure in a report"
+
+[[cells.ruled_out]]
+file = "tomlctl/tests/capabilities.rs"
+symbol = "capabilities_emits_commands_key"
+reason = "implied by the per-flag tests, but its comment keeps it for a clear failure message, and the saving is one process start"
+
+[[cells.ruled_out]]
+file = "tomlctl/tests/capabilities.rs"
+symbol = "capabilities_version_matches_cargo_toml"
+reason = "the literal version is deliberate: the comment says it makes a bump a two-sided edit"
+
+[[cells]]
+id = "C28"
+run = "U3"
+wave = 1
+slice = [
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-investigator.md",
+    "claude/agents/plan-challenger.md",
+    "claude/skills/implement-engine/references/questions.md",
+    "claude/skills/implement-engine/references/requests.md",
+    "claude/skills/implement-engine/references/shared-code.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/implement-engine/references/area-cleanup.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/implement-engine/references/report.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/apply-engine/SKILL.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/review-lenses/lenses/test-gaps.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/owners.md",
+    "claude/skills/tomlctl/references/plan-check.md",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+    "claude/skills/tomlctl/references/plan-request.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/README.md",
+]
+concerns = [
+    "ripple",
+    "hygiene",
+]
+agent = "review-sweeper"
+reason = "the pooled sweeper cell was past 40 files; split into prose and code, with hygiene bundled"
+facets = [
+    "claude-harness",
+    "rust",
+]
+status = "thin"
+sealed = true
+note = "Ripple and hygiene sweep of C28 slice (diff 2f735fb0..160a31cd). Removed-token list from slice '-' lines: about 150 tokens, mostly prose. Grepped tree-wide with tomlctl sweep: 40 names, incl. tasks add-many, tasks update --ndjson, launch-args, owners list --touching, plan_spec_no_precedent, plan_view_usable, precedent_use, precedent-no-use, [[reuse]], [[provides]], needs_files, copied, and the 9 new capability names. Counted hits; read at line only the new capability names, the copied and add-many sites. Link anchors in added lines resolved against files. Lite/deep worker pair diffed: d…(+136)"
+
+[[cells.bound]]
+concern = "ripple"
+hash = "855c99978f4d87f2aa5c921f30a672737ddb5fe6529807b22e21af96e6d8896a"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/ripple.md"
+methods = ["sweep"]
+
+[[cells.bound]]
+concern = "hygiene"
+hash = "a3eb120d3cde6f3ff9eae8fd72260f2c1e6541a5f043ee76386c993ae1ff25d7"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/hygiene.md"
+methods = [
+    "sweep",
+    "trace",
+]
+
+[[cells.escalations]]
+n = 1
+wave = 1
+text = "claude/skills/tomlctl/references/plan-check.md:10 — coverage thin: about 110 removed prose tokens from the slice diff were not grepped tree-wide — needs a judgement pass on which of them are renamed rather than reworded"
+status = "open"
+
+[[cells]]
+id = "C29"
+run = "U3"
+wave = 1
+slice = [
+    "tomlctl/src/anchor.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/cli/types/owners.rs",
+    "tomlctl/src/review/anchor.rs",
+    "tomlctl/src/review/reconcile.rs",
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/plan/run_note.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/src/plan/holders.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/convert.rs",
+    "tomlctl/src/plan/schema_request.rs",
+    "tomlctl/src/plan/request.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/cli/types/plan.rs",
+    "tomlctl/src/plan/change_size.rs",
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/run_duplicates.rs",
+    "tomlctl/src/plan/schema_duplicates.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/tests/owners.rs",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/tests/plan_duplicates.rs",
+    "tomlctl/tests/plan_request.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/plan_task_check.rs",
+    "tomlctl/tests/plan_view.rs",
+    "tomlctl/tests/review_schedule.rs",
+]
+concerns = [
+    "ripple",
+    "hygiene",
+]
+agent = "review-sweeper"
+reason = "the pooled sweeper cell was past 40 files; split into prose and code, with hygiene bundled"
+facets = ["rust"]
+status = "thin"
+sealed = true
+note = "Sweep of the 41-file diff 2f735fb0..160a31cd (slice plus plan, review and tests). Removed or renamed names grepped tree-wide with tomlctl sweep and git grep: 16 declarations (helpers, consts, test names), 9 removed user-visible literals (help text, status labels, messages), SCHEMA_VERSION and concerns uses. Read hits: all live helper names still resolve, docs for owners, plan-request, review-apply and plan.md match the new keys, ordering and cap of five. Hits not read: COMMON and near_owners sweep hits in concern_owners.rs tests and docs/design/review-system.md:1156. 46 added fns refere…(+132)"
+
+[[cells.bound]]
+concern = "ripple"
+hash = "855c99978f4d87f2aa5c921f30a672737ddb5fe6529807b22e21af96e6d8896a"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/ripple.md"
+methods = ["sweep"]
+
+[[cells.bound]]
+concern = "hygiene"
+hash = "a3eb120d3cde6f3ff9eae8fd72260f2c1e6541a5f043ee76386c993ae1ff25d7"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/hygiene.md"
+methods = [
+    "sweep",
+    "trace",
+]
 
 [[findings]]
 id = "F1"
@@ -4930,6 +6600,939 @@ addressed = [
     "task:use-the-shorter-rechecks-and-require-the-new-keys.files",
 ]
 
+[[findings]]
+id = "F77"
+run = "U3"
+cell = "C18"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "correctness"
+route = "verifier"
+file = "tomlctl/src/plan/duplicates.rs"
+line = 8
+symbol = "Figures"
+summary = "The null-when-missing rule in the module header and `Figures::own`'s comment misstate when `own` is absent"
+effort = "trivial"
+counter = "If `as_json` wrote `own: null` or `as_lines` named a missing `own`, the header would be right; `as_json` inserts the key only on `Some`, and `as_lines` falls back to an empty string."
+edit = "In the module header, replace `The size alone has no line then.` with a sentence saying that a missing size has no line, and a missing `own` count is left out of both the lines and the digest. In the doc comment of `Figures::own`, replace `None when no check is recorded or a duplicate of it lacks own` with `None when no check is recorded, or it found no duplicate, or one of its duplicates lacks own`, which is what `DuplicateCheck::own_shipped` returns. Keep both in the file's backtick style; no code changes."
+direction = "change"
+old = """
+//! A figure whose source is missing is `None` here, `null` in the digest and
+//! said to be missing in the lines, never 0. The size alone has no line then."""
+anchor = "code|tomlctl/src/plan/duplicates.rs|Figures"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward the-null-when-missing-rule-in-the-module-header-and-figuresowns-comment-misstate-when-own-is-absent 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "the-null-when-missing-rule-in-the-module-header-and-figuresowns-comment-misstate-when-own-is-absent"
+apply_task_id = 40
+
+[[findings]]
+id = "F78"
+run = "U3"
+cell = "C23"
+seen_in = ["U3"]
+family = "code"
+kind = "defect"
+lens = "correctness"
+route = "verifier"
+file = "tomlctl/src/plan/change_size.rs"
+line = 45
+symbol = "ChangeSize::of"
+summary = "A file one stamped commit adds, a second renames and a third deletes counts as both a new and a deleted file"
+severity = "minor"
+failure_scenario = "A milestone's stamped commits add draft.rs, rename it to final.rs, then delete final.rs. The rename is dropped by --diff-filter=AD, so the map holds draft.rs = +1 and final.rs = -1. `plan duplicates` prints `1 new file, 1 deleted` and the digest gives new_files 1, deleted_files 1, though the milestone adds and removes no file."
+fix = "In ChangeSize::of list renames too (--diff-filter=ADR; with -z an R record is status, old path, new path) and treat the two paths of a rename as one file: collect the rename pairs of all commits, map each path to the group its pairs join, and sum the A/D net per group. Commits are walked in sha order, not history order, so the grouping must not depend on order. A rename alone must still count as neither new nor deleted. Extend size_of_a_milestones_change_is_read_from_its_commits with an add, rename, delete chain."
+effort = "small"
+counter = "If the three steps land in one stamped commit, or the rename falls below git's similarity threshold and shows as D plus A, the net is right; only a detected rename in its own commit between the add and the delete miscounts."
+grade = "high"
+evidence = [
+    "tomlctl/src/plan/change_size.rs:37 comment: a file one commit adds and another deletes is neither new nor deleted",
+    "tomlctl/src/plan/change_size.rs:42 `--name-status --diff-filter=AD` keys the net by path and never sees a rename",
+    "scratch repo, same git show flags over three commits: `A draft.rs`, then no output, then `D final.rs`",
+]
+fix_files = ["tomlctl/tests/plan_duplicates.rs"]
+anchor = "code|tomlctl/src/plan/change_size.rs|ChangeSize::of"
+status = "dismissed"
+first_seen = 2026-12-28
+dismiss_reason = "The fix adds more code than such a rare miscount deserves: it needs one file added, renamed and deleted in three separate commits of one milestone, and only the new and deleted file counts are off by one each."
+
+[[findings]]
+id = "F79"
+run = "U3"
+cell = "C23"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "correctness"
+route = "verifier"
+file = "tomlctl/src/plan/duplicates.rs"
+line = 8
+summary = "Module header says every missing figure but the size is null and named in the lines, but `own` is omitted from both"
+effort = "trivial"
+counter = "The behaviour is documented as intended in claude/skills/tomlctl/references/plan-duplicates.md (`neither is given`), so only the comment is wrong."
+edit = "Replace the two header lines with: `//! A figure whose source is missing is `None` here, `null` in the digest and` / `//! said to be missing in the lines, never 0. The size has no line then, and the` / `//! own-copies count is left out of both the digest and the lines.`"
+direction = "change"
+old = "//! said to be missing in the lines, never 0. The size alone has no line then."
+same_as = "F77"
+related = ["F77"]
+anchor = "code|tomlctl/src/plan/duplicates.rs|@8"
+outcome = "repeat"
+status = "merged"
+first_seen = 2026-12-28
+merged_into = "F77"
+
+[[findings]]
+id = "F80"
+run = "U3"
+cell = "C16"
+seen_in = ["U3"]
+family = "code"
+kind = "defect"
+lens = "correctness"
+route = "verifier"
+file = "tomlctl/src/plan/view/usable.rs"
+line = 257
+symbol = "share_a_kind"
+summary = "A task holding a whole top-level folder never sees the finished tasks whose files lie in that folder"
+severity = "minor"
+failure_scenario = 'Task 4 holds `src/` (or `src`), and done task 3 of the same milestone holds `src/dates.rs` and provides parse_iso. path_key gives `src`, so top_folder is None, while `src/dates.rs` gives Some("src"). share_a_kind answers false and the worker view leaves out `Finished beside this task`, so the worker is not told parse_iso exists and may write a second one. The same row holding `src/forms/` does list it. The same happens the other way round, when the done row holds the top-level folder.'
+fix = "In share_a_kind, count two paths as sharing a kind when one owns the other, by calling `claims::overlaps_folded(a, b)`, or when the present top-folder and extension test holds. Leave `concern_owners::top_folder` as it is: its other caller, `near`, has already set aside owners that overlap a file. Add a case to `usable_finished_beside_reaches_a_task_that_holds_a_folder` in tomlctl/tests/plan_view.rs with the row holding `src/`."
+effort = "trivial"
+counter = "If no task could claim a top-level folder this could not occur; plan-check.md's files-entry-too-wide refuses only empty, `./`, `.claude/` and the flow's docs folder, and one stored task claims `lumina`."
+grade = "high"
+evidence = [
+    "tomlctl/src/concern_owners.rs:170 top_folder: `key.split_once('/').map(..)`, so None for `src`",
+    "tomlctl/src/plan/view/usable.rs:250 doc: a path with no extension `may be a folder, which can hold any kind`",
+    "Scratch repo, `tomlctl plan view --slug pv --for worker --task 4`: files `src/forms/` prints `- 3: Row 3; src/dates.rs: parse_iso`; files `src/` and `src` print no `What you can use` section",
+    ".claude/flows/harness-consolidation/tasks.toml task 36 has the files entry `lumina`, a top-level folder claim",
+    "tomlctl/tests/plan_view.rs usable_finished_beside_reaches_a_task_that_holds_a_folder covers `src/forms/` only",
+]
+fix_files = ["tomlctl/tests/plan_view.rs"]
+owner = "tomlctl/src/plan/claims.rs"
+owner_concern = "whether one file claim covers another"
+anchor = "code|tomlctl/src/plan/view/usable.rs|share_a_kind"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+apply_task_id = 41
+
+[[findings]]
+id = "F81"
+run = "U3"
+cell = "C17"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "correctness"
+route = "verifier"
+file = "tomlctl/src/cli/types/plan.rs"
+line = 399
+symbol = "PlanRequestAddArgs"
+summary = "`plan request add --json` help spells the payload without its `writes` key, which the parser accepts"
+effort = "trivial"
+counter = "A test or a documented choice that keeps `writes` out of the help on purpose; none was found by searching tomlctl/, claude/skills and claude/agents for the help text."
+grade = "high"
+evidence = [
+    'tomlctl/src/plan/request.rs:44 PAYLOAD_KEYS = ["paths", "changes", "writes"]; :47 WRITE_KEYS = ["path", "from"]',
+    "`tomlctl plan request add --help` prints only `paths` and `changes` for --json",
+    "claude/skills/tomlctl/references/plan-request.md documents `writes` as the payload's third key",
+]
+edit = '''In the `json` arg of `PlanRequestAddArgs`, end the payload literal with the third key: after the `changes` array's closing `]` add `,\"writes\":[{\"path\",\"from\"}]` before the final `}`. In the same file, change the doc comment of `PlanRequestOp::Add` from "files it needs and corrections to its spec" to "files it needs, corrections to its spec and files under `.claude/` for tomlctl to write", rewrapped.'''
+direction = "change"
+old = 'help = json_payload!("{\"paths\":[{\"path\",\"why\"}],\"changes\":[{\"field\",\"what\",\"evidence\"[,\"accept\"[,\"check\"]]}]}")'
+anchor = "code|tomlctl/src/cli/types/plan.rs|PlanRequestAddArgs"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward plan-request-add-json-help-spells-the-payload-without-its-writes-key-which-the-parser-accepts 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "plan-request-add-json-help-spells-the-payload-without-its-writes-key-which-the-parser-accepts"
+apply_task_id = 42
+
+[[findings]]
+id = "F82"
+run = "U3"
+cell = "C15"
+seen_in = ["U3"]
+family = "code"
+kind = "defect"
+lens = "correctness"
+route = "verifier"
+file = "tomlctl/src/tasks/update.rs"
+line = 161
+symbol = "record_owners"
+summary = "A commit stamp records a provides symbol without checking the owner's file holds it, so an entry can be stale from its first write"
+severity = "minor"
+failure_scenario = "A worker's [[provides]] on its (owns: ...) file gives a list or label as symbol, e.g. `plan::worktree::git_status, parse_status` (task 145 of flow reuse-before-copy). It holds whitespace, so searched_text looks it up whole and never finds it. Stamping the commit still stores it, over any resolvable symbol held for that file. `owners list` then prints `stale: true` though nothing is gone, and the worker view prints the path alone, losing the function name."
+fix = """In record_owners pass the symbol on only when the owner's file under `root` holds it, else `""`, which makes set_ownership keep the symbol already held for the same file. Improve concern_owners.rs and call it: turn the read-and-search in Owner::holds_symbol into a crate-visible function of (root, owner path, symbol) that holds_symbol also calls. In tests/owners.rs have stamped_symbol write src/dates.rs with the names its cases expect, and add a case for a symbol the file does not hold. Say in owners.md, Writers and readers, that a symbol the file does not hold is left out."""
+effort = "small"
+counter = "If workers only ever gave one bare name or an exact heading, the lookup would always succeed; the recorded notes show otherwise. owners.md states where the symbol comes from but not that an unfindable one is meant to be stored."
+grade = "high"
+evidence = [
+    "tomlctl/src/tasks/update.rs:161 returns `one_line(&entry.symbol)` with no look at the file; update.rs:191 passes it to NewOwner",
+    "tomlctl/src/anchor.rs:17 searched_text returns a symbol holding whitespace whole",
+    "Scratch repo, src/layout.rs defining both functions: `owners add` with symbol `layout::flows_dir, layout::flow_dir`, then `owners list` prints stale=true",
+    "The stale help says it `marks one whose file or symbol is gone` (cli/types/owners.rs:44)",
+    ".claude/flows/reuse-before-copy/plan.toml:5388 stores exactly that symbol; several other stored attempts hold comma-separated names",
+]
+fix_files = [
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/tests/owners.rs",
+    "claude/skills/tomlctl/references/owners.md",
+]
+owner = "tomlctl/src/concern_owners.rs"
+owner_concern = "whether an owner's file holds its symbol"
+anchor = "code|tomlctl/src/tasks/update.rs|record_owners"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+apply_task_id = 41
+
+[[findings]]
+id = "F83"
+run = "U3"
+cell = "C26"
+seen_in = ["U3"]
+family = "code"
+kind = "defect"
+lens = "security"
+route = "verifier"
+file = "tomlctl/src/plan/task_check.rs"
+line = 745
+symbol = "fill"
+summary = "fill searches substituted file names for `{file}`, so a name holding it breaks out of its quotes and runs as shell"
+severity = "minor"
+failure_scenario = """A repo carries `src/a{file};echo INJECTED;b.ts`, a task holds `src/`, and a gate declares `files = "bunx oxfmt --check {files}"`. `expand` lists the name, `{files}` is filled with it single-quoted, then the `{file}` inside the name is seen as a placeholder and replaced by a second single-quoted copy, which closes the first quote. The script becomes `... 'src/a'src/a{file};echo INJECTED;b';...'` and `plan task-check` runs `echo INJECTED`, or whatever command the name holds."""
+fix = 'In `fill`, search only the template. Split `form` on `{files}`, replace `{file}` in each piece with the quoted file, and join the pieces with the quoted list: `form.split("{files}").map(|part| part.replace("{file}", file)).collect::<Vec<_>>().join(&joined)`. Test `form.contains("{file}")` on the original form, not the filled one, and return the single fill when it is absent. Add a case to the unit test `fill_quotes_and_repeats_per_file` with a name holding `{file}` and one holding `{files}`, for a `{files}` form, a `{file}` form and a form with both.'
+effort = "trivial"
+counter = "A repo whose file names are all trusted never triggers it, and task-check already runs that repo's tests; a gate whose form uses only `{file}`, as this repo's own gates.toml does, fills once and is safe."
+grade = "high"
+evidence = [
+    'tomlctl/src/plan/task_check.rs:745 `let form = form.replace("{files}", &joined);` then :746 `if !form.contains("{file}")` tests the filled text',
+    "fill and quote compiled verbatim: `echo {files}` over that name gives `echo 'src/a'src/a{file};echo INJECTED;b';echo INJECTED;b'`, and `sh` on it prints INJECTED",
+    "`git ls-files -z --cached --others --exclude-standard -- src`, the call in listed_under, lists such a name unchanged",
+    "claude/skills/tomlctl/references/gates-config.md:21 shows a `{files}` form as the documented example",
+    "CWE-78",
+]
+anchor = "code|tomlctl/src/plan/task_check.rs|fill"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward fill-searches-substituted-file-names-for-file-so-a-name-holding-it-breaks-out-of-its-quotes-and-runs-as-shell 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "fill-searches-substituted-file-names-for-file-so-a-name-holding-it-breaks-out-of-its-quotes-and-runs-as-shell"
+apply_task_id = 43
+
+[[findings]]
+id = "F84"
+run = "U3"
+cell = "C26"
+seen_in = ["U3"]
+family = "code"
+kind = "advisory"
+lens = "security"
+route = "none"
+file = "tomlctl/src/plan/request.rs"
+line = 645
+symbol = "stage_write"
+summary = "A granted writes item copies whatever the staged file holds at ruling time, not the content the orchestrator read"
+angle = "risk"
+rationale = "The orchestrator reads the staged copy and denies one that adds a hook, a permission or an unnamed command, but `rule` re-reads `from` when it copies and compares it with nothing. The worker that staged it is still running and may write that directory, so content changed between the read and the ruling lands under `.claude/`, for example in `.claude/gates.toml`, whose commands the gate then runs. It matters only if a worker is misled or injected, which the drain's audit of self-written rulings already allows for; that audit looks for request verbs, not for a rewrite of a staged file. CWE-367."
+alternative = "Print a sha256 of the staged bytes in `plan request list` and take it back as an optional key on the rule row, which pins the content the orchestrator read without a store change."
+adoption_cost = "A digest key on each `[[request.writes]]` item, taken by `add` and checked by `rule`, with a schema version step, plan-store.md and plan-request.md rows and a test. A worker that fixes its staged file after posting would then be refused."
+anchor = "code|tomlctl/src/plan/request.rs|stage_write"
+status = "parked"
+first_seen = 2026-12-28
+park_reason = "Park it: it only matters if a worker is misled, and closing it needs a change to the store format. It stays in the review store and shows up in later reviews."
+
+[[findings]]
+id = "F85"
+run = "U3"
+cell = "C22"
+seen_in = ["U3"]
+family = "code"
+kind = "defect"
+lens = "correctness"
+route = "verifier"
+file = "tomlctl/src/tasks/update.rs"
+line = 161
+symbol = "Owned::symbol"
+summary = "A commit stamp records a provides label as the owner's symbol without checking the file holds it, so a live owner is listed stale at once"
+severity = "minor"
+failure_scenario = "A done task whose file note says src/layout.rs `(owns: ...)` has one `[[provides]]` entry there with symbol `layout::flows_dir, layout::flow_dir`. `tasks update --commit` stores that text as the owner's symbol. searched_text keeps any text with whitespace whole, so the search finds nothing: `owners list` prints `stale: true` though both functions exist and nothing is gone, and the worker view prints the bare path."
+fix = """In `Owned::symbol`, pass the root and return the folded symbol only when the owner's file under it holds it: read `root.join(&self.file)` and call `crate::anchor::symbol_occurs(&bytes, &self.file, &symbol)`; otherwise return `""`, which records the owner with no symbol. Say so in its doc comment. In tests/owners.rs, have `stamped_symbol` write a src/dates.rs holding the names its cases expect, and add a case whose only entry is `dates::parse_iso, dates::format_iso` and expects no symbol."""
+effort = "small"
+counter = "If every provides entry on an owned file named exactly one identifier or a verbatim heading, this could not happen; the attempts stored in this repo hold many comma-separated and free-label symbols."
+grade = "high"
+evidence = [
+    "tomlctl/src/tasks/update.rs:161 returns `one_line(&entry.symbol)` with no look at the file; update.rs:191 passes it to NewOwner",
+    "tomlctl/src/anchor.rs:17 searched_text returns a symbol holding whitespace whole",
+    "Scratch repo, src/layout.rs defining both functions: `owners add` with symbol `layout::flows_dir, layout::flow_dir`, then `owners list` prints stale=true",
+    "The stale help says it `marks one whose file or symbol is gone` (cli/types/owners.rs:44)",
+    ".claude/flows/reuse-before-copy/plan.toml:5388 stores exactly that symbol; several other stored attempts hold comma-separated names",
+]
+fix_files = ["tomlctl/tests/owners.rs"]
+owner = "tomlctl/src/anchor.rs"
+owner_concern = "whether a file still holds a symbol"
+same_as = "F82"
+anchor = "code|tomlctl/src/tasks/update.rs|Owned::symbol"
+outcome = "repeat"
+status = "merged"
+first_seen = 2026-12-28
+merged_into = "F82"
+
+[[findings]]
+id = "F86"
+run = "U3"
+cell = "C19"
+seen_in = ["U3"]
+family = "code"
+kind = "defect"
+lens = "correctness"
+route = "verifier"
+file = "claude/skills/implement-engine/references/shared-code.md"
+line = 44
+symbol = "How far to fold in old copies"
+summary = "The old-copies table says a request for another unfinished task's file is always denied, but one held by a task that waits on the asker can be granted"
+severity = "minor"
+failure_scenario = "Task 3 improves a helper; task 5 of the same milestone has `needs = [3]`, is pending, and holds the file with an old copy. Row 2 of the table matches, so task 3's worker names the copy in its note and does not ask. `plan request add` would not have denied the path: `holder` skips every row in the asker's needs closure, up or down, so the item stays open and requests.md grants it for reuse. The copy the page wants folded in is left behind on a false reason."
+fix = """In the table's second row, name only the holders that do cause a denial: "In a file held by another unfinished task of the same milestone that could run beside this one, neither waiting on the other", keeping the rest of the row. A file held only by a task that waits on this one then falls to the last row and is asked for. Both worker bodies ask by this table, so they need no edit."""
+effort = "trivial"
+counter = "If the planner meant a dependent task to fold the copy itself, leaving it would be deliberate; the row and its task's constraint give only the denial as the reason."
+grade = "high"
+evidence = [
+    "shared-code.md:44 `In a file another unfinished task of the same milestone holds | ... left alone, since a request for it is always denied`",
+    "tomlctl/src/plan/holders.rs `unfinished_beside`: `.filter(|row| !related.contains(&row.id))`, where `related` is `closure(tasks, own.id)`, walked both ways over `needs`; `holder` reads only those rows",
+    "tomlctl/src/plan/holders.rs:364 test `a_dependent_or_a_dependency_of_the_requester_never_holds`",
+    "claude/skills/tomlctl/references/plan-request.md, `plan request add` rule 3 denies only a row that `could edit the path alongside it`; rule 5 leaves the rest open",
+    "claude/skills/implement-engine/references/requests.md:41 grants a `why` that names an old copy in the file and the kept version that will replace it",
+]
+owner = "claude/skills/implement-engine/references/shared-code.md"
+owner_concern = "the rules on copies and shared code"
+anchor = "code|claude/skills/implement-engine/references/shared-code.md|How far to fold in old copies"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+apply_task_id = 41
+
+[[findings]]
+id = "F87"
+run = "U3"
+cell = "C21"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "doc-drift"
+route = "checker"
+file = "claude/skills/tomlctl/references/plan-store.md"
+line = 14
+symbol = "plan.toml store shape"
+summary = "The example plan.toml is stamped 7 while it holds keys the page says are stamped 14, 13 and 16"
+effort = "trivial"
+counter = "A line on the page saying the example's stamp is illustrative only; none was found."
+grade = "high"
+evidence = [
+    """plan-store.md: the example's `[[duplicates.found]]` holds `own = false` and its `[[attempt.provides]]` holds `owns`; the paragraph after it reads "The stamp is `16` while the store holds a `[[duplicates.found]]` with `own`"""",
+    "tomlctl/src/plan/schema.rs `write_version` returns OWN_COPY_SCHEMA_VERSION = 16 when any duplicate has `own`",
+]
+edit = "In the example store, change `schema_version = 7` to `schema_version = 16`. The example holds a `[[duplicates.found]]` with `own = false`, which `PlanStore::write_version` stamps `OWN_COPY_SCHEMA_VERSION` (16), as the stamp paragraph below it on this page says."
+direction = "change"
+old = """
+schema_version = 7
+last_updated = 2026-11-05"""
+anchor = "code|claude/skills/tomlctl/references/plan-store.md|plan.toml store shape"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward the-example-plantoml-is-stamped-7-while-it-holds-keys-the-page-says-are-stamped-14-13-and-16 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "the-example-plantoml-is-stamped-7-while-it-holds-keys-the-page-says-are-stamped-14-13-and-16"
+apply_task_id = 44
+
+[[findings]]
+id = "F88"
+run = "U3"
+cell = "C21"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "doc-drift"
+route = "checker"
+file = "claude/skills/tomlctl/references/plan-run.md"
+line = 47
+symbol = "plan run notes"
+summary = "The mapping of task-check outcomes to an attempt's checks leaves out `deferred_to_gate`, which reads as `not-run`"
+effort = "trivial"
+counter = "`read_task_result` dropping deferred checks before the mapping; it parses `deferred_to_gate` into CheckOutcome::Deferred and keeps them."
+grade = "high"
+evidence = [
+    "tomlctl/src/plan/run_notes.rs `recorded_checks`: passed -> Pass, Fail or Timeout -> Fail, `_ => CheckResult::NotRun`",
+    "plan-task-check.md, The list: a check is recorded `deferred_to_gate` for a long `expected_s` and now also for a granted correction without a `check`",
+]
+edit = 'Replace "and `noise` or `not_run` as `not-run`" with "and `noise`, `not_run` or `deferred_to_gate` as `not-run`", rewrapping the paragraph. Checked against `recorded_checks` in tomlctl/src/plan/run_notes.rs, whose last match arm maps every other outcome, `CheckOutcome::Deferred` included, to `CheckResult::NotRun`.'
+direction = "change"
+old = "`timeout` as `fail`, and `noise` or `not_run` as `not-run`; a `no_checks` record gives the attempt"
+anchor = "code|claude/skills/tomlctl/references/plan-run.md|plan run notes"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward the-mapping-of-task-check-outcomes-to-an-attempts-checks-leaves-out-deferred_to_gate-which-reads-as-not-run 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "the-mapping-of-task-check-outcomes-to-an-attempts-checks-leaves-out-deferred_to_gate-which-reads-as-not-run"
+apply_task_id = 45
+
+[[findings]]
+id = "F89"
+run = "U3"
+cell = "C21"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "doc-drift"
+route = "checker"
+file = "claude/skills/tomlctl/references/plan-task-check.md"
+line = 61
+symbol = "The list"
+summary = "The ordered list of what a task check runs leaves out the `dotnet test` run over the task's own test classes"
+effort = "trivial"
+counter = "Another reference page that owns this rule and is linked from the list; the search over the tomlctl references and the README found none."
+grade = "high"
+evidence = [
+    "tomlctl/src/plan/task_check.rs `build`: `files_forms` is followed by `checks.extend(class_checks(..))` before the accept checks",
+    'task_check.rs `class_checks`: kind "narrow", build_lock from `recognise(..).is_none_or(|rec| !rec.parallel_safe)`',
+    "rg -i 'test class|dotnet' over references/ and README.md: no page describes this run",
+]
+edit = """After item 1's last sentence, still inside item 1 so that "items 2 and 3 below" stays right, add: "After these forms, when one of the milestone's gates is a `dotnet test`, comes the first such gate run over the test classes the task's own test files declare, one check per test project, without the gate's own selection or `--no-build`: kind `narrow`, taking the build lock unless its runner is `parallel_safe`." Checked against `build` and `class_checks` in tomlctl/src/plan/task_check.rs and `Recognised::dotnet_class_checks`."""
+direction = "add"
+old = """
+   takes the build lock when the entry sets `build_lock = true` or the runner module gives the form's
+   own command `parallel_safe = false`."""
+anchor = "code|claude/skills/tomlctl/references/plan-task-check.md|The list"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward the-ordered-list-of-what-a-task-check-runs-leaves-out-the-dotnet-test-run-over-the-tasks-own-test-classes 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "the-ordered-list-of-what-a-task-check-runs-leaves-out-the-dotnet-test-run-over-the-tasks-own-test-classes"
+apply_task_id = 46
+
+[[findings]]
+id = "F90"
+run = "U3"
+cell = "C20"
+seen_in = ["U3"]
+family = "code"
+kind = "defect"
+lens = "correctness"
+route = "verifier"
+file = "claude/skills/implement-engine/references/finish-reentry.md"
+line = 124
+symbol = "Parked rows at the next invocation"
+summary = "An answer to a parked row with no worker question is sent to a procedure that starts by answering a question id"
+severity = "minor"
+failure_scenario = """A row parked by its note, not by a posted question, is answered and the answer settles other rows. The page sends the agent to questions.md step 3, whose first act is `tomlctl inputs answer <qid> --pick <option>`, and whose record needs `why = "the user answered question <qid> while task <n> ran"` and `evidence = "inputs <qid>: ...; answered by <answer-id>"`. No question exists here, so the call is refused (`no input record`) or the agent invents an id, and the decision's evidence names a record that is not there. The step also binds the asker always, doubling the constraint just written."""
+fix = """Replace the sentence with: "When the answer settles other unfinished rows too, also bind it to those rows as a decision, by questions.md, step 3, from 'Then bind the answer' on. No question was posted, so make no `inputs answer` call; `why` and `evidence` name the parked task and its note in place of the question's ids, and `binds` holds the other rows only, since this row's constraint already carries the answer." Keep the existing link. questions.md stays the one home of how to find the rows and record the decision."""
+effort = "trivial"
+counter = "The preceding paragraph would have to limit line 124 to rows parked on a posted question; it says the opposite, that those rows are settled wholly by questions.md and this is for each other row."
+grade = "high"
+evidence = [
+    "finish-reentry.md:105 settles a row parked on a posted question by questions.md alone; line 107 on is for 'each other row', whose source is its note",
+    "questions.md section 3 opens 'Relay the pick:' with `tomlctl inputs answer <qid> --pick <option>`, and its record's why and evidence both hold <qid>",
+    "`tomlctl inputs answer Q9 --pick x` in a scratch repo: `tomlctl: no input record Q9`",
+]
+anchor = "code|claude/skills/implement-engine/references/finish-reentry.md|Parked rows at the next invocation"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward an-answer-to-a-parked-row-with-no-worker-question-is-sent-to-a-procedure-that-starts-by-answering-a-question-id 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "an-answer-to-a-parked-row-with-no-worker-question-is-sent-to-a-procedure-that-starts-by-answering-a-question-id"
+apply_task_id = 47
+
+[[findings]]
+id = "F91"
+run = "U3"
+cell = "C20"
+seen_in = ["U3"]
+family = "code"
+kind = "defect"
+lens = "correctness"
+route = "verifier"
+file = "claude/skills/plan-engine/references/write-and-prove.md"
+line = 14
+symbol = "1. Design"
+summary = "The owner-record read prints an entry whose file is gone as if it were live, hiding the `stale` mark"
+severity = "minor"
+failure_scenario = "An owner's file is renamed or removed outside a stamped task, so its entry is stale. The planner runs the page's `owners list --template '{concern}: {owner}'`, sees `dates: src/a.rs` with no sign the file is gone, and by the precedent rule writes `call src/a.rs` on every task of that concern. No plan check class reports a precedent path that does not exist, so it stands until a reader opens the file. The same lines go to the blind challenger as facts about the code."
+fix = "Print the mark in each whole-record read: `tomlctl owners list --template '{concern}: {owner} (stale: {stale})'`. In write-and-prove.md section 1 add one sentence: an entry marked `stale: true` names a file or symbol that is gone, so find where it went before a precedent names it. Make the same template change in open-and-challenge.md section 4, telling it to leave stale entries out of the challenger's prompt, in shared-code.md 'Choosing the home', and in agents/plan-investigator.md."
+effort = "small"
+counter = "A plan check class or a cold-read rule that always reports a precedent naming a missing path would catch the bad entry before a worker; none was found in plan/check.rs. No entry of this repo's own record is stale today."
+grade = "high"
+evidence = [
+    "owners.md: `stale` is true when nothing exists at `owner`, or when a recorded `symbol` is not in the file",
+    "Scratch repo after `git mv src/a.rs src/b.rs`: the page's command prints `dates: src/a.rs`, while `--select owner,stale` prints `stale: true`",
+    'Scratch repo: `plan check` on a row with `precedent = ["call src/gone.rs"]` raises no finding on that entry',
+    "`rg 'owners list'` over claude/**/*.md: the unmarked template is the whole-record read in write-and-prove.md, open-and-challenge.md, shared-code.md and plan-investigator.md; no page mentions stale owners",
+]
+fix_files = [
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/implement-engine/references/shared-code.md",
+    "claude/agents/plan-investigator.md",
+]
+anchor = "code|claude/skills/plan-engine/references/write-and-prove.md|1. Design"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+apply_task_id = 41
+
+[[findings]]
+id = "F92"
+run = "U3"
+cell = "C20"
+seen_in = ["U3"]
+family = "code"
+kind = "defect"
+lens = "correctness"
+route = "verifier"
+file = "claude/skills/plan-engine/references/write-and-prove.md"
+line = 268
+symbol = "3. Write"
+summary = "Putting a behaviour's case in an existing test leaves an accept check that already passes, against the rule that a check must fail first"
+severity = "minor"
+failure_scenario = """A behaviour's subject already has a table test. The planner follows the rule, adds `extend tests/x.rs::parses_dates` and writes the narrow check `cargo nextest run -E 'test(parses_dates)'` with `kind = "forward"`, as every example does. That test exists and passes before the work, so it still passes when the worker adds no case, and the task is accepted with the behaviour untested. The `vacuous` probe verdict never catches it, since a test check builds and is not probed."""
+fix = """Add to this bullet: "The existing test passes before the work, so its narrow command alone proves nothing: beside it, give the entry a read-only `forward` check, `writes_build = false`, that finds the new case by its name or input in the test's file, and mark the test's own entry `falsifier`.""""
+effort = "trivial"
+counter = "The `kind` rule five lines up already lets a planner mark such a check `falsifier`, and a worker that changes the behaviour may break the old cases; if that is held to be enough, only the missing pointer is left."
+grade = "medium"
+evidence = [
+    "write-and-prove.md:263: `check` must exit non-zero when the behaviour does not hold; `forward` fails now and passes after the work",
+    "write-and-prove.md:268 sends the case into the test that already covers the subject and says nothing of the check's kind",
+    "prove.md 4d: probes cover only entries marked `writes_build = false`; `vacuous` is the verdict for a forward check that passes already",
+]
+anchor = "code|claude/skills/plan-engine/references/write-and-prove.md|3. Write"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+apply_task_id = 41
+
+[[findings]]
+id = "F93"
+run = "U3"
+cell = "C20"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "correctness"
+route = "checker"
+file = "claude/skills/apply-engine/SKILL.md"
+line = 206
+symbol = "6. Schedule"
+summary = '"No second write or script follows the call" is contradicted by the Precedent paragraph right after it, which orders a second write'
+effort = "trivial"
+counter = "The sentence sits in the constraints paragraph, so a careful reader limits it to constraints; the words themselves do not."
+edit = "Replace the sentence `No second write or script follows the call.` with `No second write or script adds a constraint after the call.`, so it no longer forbids the `tasks update` the Precedent paragraph below asks for."
+direction = "change"
+old = "No second write or script follows the call."
+anchor = "code|claude/skills/apply-engine/SKILL.md|6. Schedule"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward no-second-write-or-script-follows-the-call-is-contradicted-by-the-precedent-paragraph-right-after-it-which-orders-a-second-write 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "no-second-write-or-script-follows-the-call-is-contradicted-by-the-precedent-paragraph-right-after-it-which-orders-a-second-write"
+apply_task_id = 48
+
+[[findings]]
+id = "F94"
+run = "U3"
+cell = "C20"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "correctness"
+route = "checker"
+file = "claude/skills/plan-engine/references/elaborate.md"
+line = 83
+symbol = "Follow-up milestone"
+summary = "The follow-up milestone's example row is `lite` with no precedent and no test file, against the spec rules it is written by"
+effort = "trivial"
+counter = "Section 4a settles the missing precedent before the flip, so the cost is a second pass, not a wrong plan."
+edit = 'In the example record, change `files = ["src/import/manifest.rs"]` to `files = ["src/import/manifest.rs", "tests/import.rs"]`, and between `outcome` and `executor` add `precedent = ["extend src/import/manifest.rs", "extend tests/import.rs"]`. As written, a row copied from it raises `plan/spec-no-precedent` at section 4a, and its worker cannot add the test its check runs.'
+direction = "change"
+old = """
+outcome = "The import path parses its manifest once per run."
+executor = "lite""""
+anchor = "code|claude/skills/plan-engine/references/elaborate.md|Follow-up milestone"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward the-follow-up-milestones-example-row-is-lite-with-no-precedent-and-no-test-file-against-the-spec-rules-it-is-written-by-and-1-more 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "the-follow-up-milestones-example-row-is-lite-with-no-precedent-and-no-test-file-against-the-spec-rules-it-is-written-by-and-1-more"
+apply_task_id = 49
+
+[[findings]]
+id = "F95"
+run = "U3"
+cell = "C24"
+seen_in = ["U3"]
+family = "code"
+kind = "defect"
+lens = "intent-fidelity"
+route = "verifier"
+file = "claude/skills/plan-engine/references/write-and-prove.md"
+line = 14
+symbol = "Owner record"
+summary = "The owner list every planning agent is given prints concern and file only, so the function S5 records never reaches a planner"
+severity = "minor"
+failure_scenario = "An owner entry records `PlanStore::latest_attempt` as its symbol. At Design, before an elaboration names a precedent, in the challenger's prompt and in an investigator's lens, the command run is `owners list --template '{concern}: {owner}'`, which prints only `tomlctl/src/plan/schema.rs`. The planner writes `extend tomlctl/src/plan/schema.rs`, and the task goes out with the file and not the function, the miss the brief records from apply-5 and S5 was written to end."
+fix = """Print the symbol in the short form: `tomlctl owners list --template '{concern}: {owner} {symbol}'`, which ends at the path when an entry has none. Change it here, in open-and-challenge.md section 4 (the challenger's `owners:` signal), plan-investigator.md, shared-code.md "Choosing the home", the example in tomlctl's owners.md, and the command `owner_lines` in usable.rs prints after the five closest owners, with the assertions in tests/plan_view.rs that spell it. The `plan` and `implement` pre-flight rows already require `owner_symbol`, so every binary that runs these pages has the key."""
+effort = "small"
+counter = "Wrong if leaving the symbol out was the user's choice. Looked for one: no user decision says so; notes/owner-record.md proposes the short list and only prices symbols at about 6 KB more; task 10's detail gives the size of the bare JSON as its reason, not the symbol."
+grade = "high"
+evidence = [
+    'docs/flows/v2-carry-forward/brief.md S5: "The owner record says which function, or which section of a page, answers a concern, and not only which file holds it"; S7: the investigating and challenging agents "are shown the owner record"',
+    "Scratch repo, entry with symbol `gone_fn`: `owners list --template '{concern}: {owner}'` printed `dates: src/a.rs`; adding `{symbol}` printed the name",
+    "`rg -i symbol claude/skills/plan-engine` finds no page that reads an owner's symbol, though flow-preflight/SKILL.md's `plan` row now requires `owner_symbol`",
+    "Same template at open-and-challenge.md:233, plan-investigator.md:24, shared-code.md:68 and usable.rs:306",
+]
+fix_files = [
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/agents/plan-investigator.md",
+    "claude/skills/implement-engine/references/shared-code.md",
+    "claude/skills/tomlctl/references/owners.md",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/tests/plan_view.rs",
+]
+anchor = "code|claude/skills/plan-engine/references/write-and-prove.md|Owner record"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+apply_task_id = 41
+
+[[findings]]
+id = "F96"
+run = "U3"
+cell = "C24"
+seen_in = ["U3"]
+family = "code"
+kind = "defect"
+lens = "intent-fidelity"
+route = "verifier"
+file = "claude/skills/plan-engine/references/elaborate.md"
+line = 163
+symbol = "2. Surface and decide"
+summary = "Backlog picks share elaboration's four-question budget, and one that does not fit is dropped with no word to the user"
+severity = "minor"
+failure_scenario = """Elaborating a milestone finds three assumptions that need the user and three open backlog items on its files. Six questions meet a budget of four, and the page keeps "the four whose `if_false` changes the most". A backlog item has no `if_false`, so nothing ranks it, and the page does not say what becomes of an item left out. Two items can go unasked and unmentioned while the milestone's tasks edit their files, which S1 was written to stop."""
+fix = 'In section 2, after the sentence on asking the four whose `if_false` changes the most, add: "A backlog item the budget leaves out is named in the text before the question, by its id and what it asks for, so the user can take it up in their answer." This keeps the budget and adds no question.'
+effort = "trivial"
+counter = "Wrong if another step shows the user the items left out. Looked: section 1 names only this round, the approve and checkpoint pages are not reached by an elaboration, and tasks 22 and 26, still pending, do not mention it in their actions."
+grade = "medium"
+evidence = [
+    'docs/flows/v2-carry-forward/brief.md S1: "the open backlog items that bear on it are put to the user, and one picked for fixing becomes a task"',
+    """elaborate.md:163: "The budget is four questions in the first round, section 1's backlog picks included ... when more survive, ask the four whose `if_false` changes the most for the user"""",
+    'open-and-challenge.md:88, the rule it borrows, asks "one question per item and up to four a call" with no cap on the number of items',
+]
+anchor = "code|claude/skills/plan-engine/references/elaborate.md|2. Surface and decide"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward the-follow-up-milestones-example-row-is-lite-with-no-precedent-and-no-test-file-against-the-spec-rules-it-is-written-by-and-1-more 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "the-follow-up-milestones-example-row-is-lite-with-no-precedent-and-no-test-file-against-the-spec-rules-it-is-written-by-and-1-more"
+apply_task_id = 49
+
+[[findings]]
+id = "F97"
+run = "U3"
+cell = "C27"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "test-gaps"
+route = "checker"
+file = "tomlctl/tests/plan_view.rs"
+line = 1880
+symbol = "usable_finished_beside_keeps_full_lines_only_for_two_rare_shared_words"
+summary = "No test reaches the tenth-of-the-tasks half of the rare-word threshold: every fixture flow is small enough for the floor of two"
+effort = "small"
+counter = "A test elsewhere seeding a worker view over 30 or more tasks would already cover it; a search for `rare` and `telling_words` in tomlctl/tests found only the 11-task test."
+grade = "high"
+evidence = [
+    "tomlctl/src/plan/view/usable.rs:81 `.filter(|users| *users <= (self.tasks / 10).max(2))`: the first operand decides only from 30 tasks up",
+    "tomlctl/tests/plan_view.rs:1832 the one test of rare words seeds 9 rows beside the 2 of TASKS; no unit test in usable.rs",
+    "Scratch flows run through tomlctl 0.35.0: 29 tasks print the one-line form, 30 the full lines, so the proposed assertions hold today",
+    "claude/skills/tomlctl/references/plan.md documents `at most a tenth of the flow's tasks`",
+]
+edit = '''Add a test before this one, on flows of 29 and of 30 tasks in all, the 2 of `TASKS` counted: row 3, milestone C, done, `Parse calendar stamps`, with `providing_note("made_3")`; row 4, milestone A, done, `Common calendar stamps`; row 5, milestone C, pending, `Show calendar stamps`; plain done rows of milestone A for the rest. Three tasks then use `calendar` and `stamps`. Assert that row 5's section holds `- 3: Parse calendar stamps; src/dates.rs: made_3\n` at 29 and `- 3: Parse calendar stamps\n  - made_3 in src/dates.rs: parse an ISO date\n` at 30. The present rare-words test cannot hold it: its flow has 11 tasks.'''
+direction = "add"
+old = "fn usable_finished_beside_reaches_a_task_that_holds_a_folder() {"
+anchor = "code|tomlctl/tests/plan_view.rs|usable_finished_beside_keeps_full_lines_only_for_two_rare_shared_words"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+apply_task_id = 41
+
+[[findings]]
+id = "F98"
+run = "U3"
+cell = "C27"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "test-gaps"
+route = "checker"
+file = "tomlctl/tests/plan_check.rs"
+line = 1204
+symbol = "precedent_use_is_checked_on_an_approved_plan_only_while_it_is_elaborated"
+summary = "Two precedent tests are named for a rule the change ended: an approved plan's minted rows are now checked with no elaboration open"
+effort = "trivial"
+counter = "If the names were read as covering only rows approved with the plan they would still hold, but neither name nor a comment says so."
+grade = "high"
+evidence = [
+    "tomlctl/src/plan/check.rs:887 `rows_being_authored` now also yields pending, unstarted rows added after approval",
+    "tomlctl/tests/plan_check.rs:1053 `a_minted_row_with_no_precedent_is_warned_until_it_starts` asserts both classes on an approved plan with no elaborate run",
+]
+edit = "Rename to `precedent_use_of_a_row_approved_with_the_plan_is_checked_only_while_it_is_elaborated`. At line 1122 rename `spec_no_precedent_is_not_raised_for_a_deferred_milestone_or_an_approved_plan` to `spec_no_precedent_is_not_raised_for_a_deferred_milestone_or_a_row_approved_with_the_plan`. The bodies stay: both seed only a row that was in the plan at approval."
+direction = "change"
+old = "fn precedent_use_is_checked_on_an_approved_plan_only_while_it_is_elaborated() {"
+instances = ["tomlctl/tests/plan_check.rs:1122"]
+anchor = "code|tomlctl/tests/plan_check.rs|precedent_use_is_checked_on_an_approved_plan_only_while_it_is_elaborated"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward two-precedent-tests-are-named-for-a-rule-the-change-ended-an-approved-plans-minted-rows-are-now-checked-with-no-elaboration-open 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "two-precedent-tests-are-named-for-a-rule-the-change-ended-an-approved-plans-minted-rows-are-now-checked-with-no-elaboration-open"
+apply_task_id = 50
+
+[[findings]]
+id = "F99"
+run = "U3"
+cell = "C27"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "test-pruning"
+route = "verifier"
+file = "tomlctl/tests/capabilities.rs"
+line = 1579
+symbol = "require_lists_every_new_feature"
+summary = "require_lists_every_new_feature hand-copies 21 feature names that the preflight-table and README parity tests already pin"
+effort = "trivial"
+counter = "A carrier outside the flow-preflight table requiring one of the four names would need this pin; a search of claude/ and scripts/ finds them only in the capabilities reference page."
+grade = "high"
+evidence = [
+    "tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs:117 checks every name of the flow-preflight table against FEATURES",
+    "Each of the 21 names searched in the flow-preflight table: 17 present; tasks_show_auto_with, header_fallback, tasks_update_echo and tasks_update_dry_run absent",
+    "tomlctl/tests/capabilities.rs:2064 compares the advertised set with both README lists, in both directions",
+    "Commit 74f3e661 added its 7 new names by hand to this list as well as to FEATURES, the README and the table",
+]
+edit = "Delete the test with its doc comment and `#[test]`. It covered that the names are advertised and that `--require` takes them. Still covered: `preflight_table_names_are_reported` fails when a name an engine requires leaves `FEATURES`, 17 of the 21 with all 7 added by this change; `readme_feature_transcriptions_match_capabilities_features` fails when any of the 21 leaves `FEATURES` but not the README; `require_of_present_names_prints_ok` pins `--require` on present names. Given up: `tasks_show_auto_with`, `header_fallback`, `tasks_update_echo` and `tasks_update_dry_run` leaving both `FEATURES` and the README at once, acceptable since no carrier requires them."
+direction = "remove"
+old = "fn require_lists_every_new_feature() {"
+anchor = "code|tomlctl/tests/capabilities.rs|require_lists_every_new_feature"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward require_lists_every_new_feature-hand-copies-21-feature-names-that-the-preflight-table-and-readme-parity-tests-already-pin 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "require_lists_every_new_feature-hand-copies-21-feature-names-that-the-preflight-table-and-readme-parity-tests-already-pin"
+apply_task_id = 51
+
+[[findings]]
+id = "F100"
+run = "U3"
+cell = "C27"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "test-pruning"
+route = "checker"
+file = "tomlctl/tests/plan_task_check.rs"
+line = 723
+symbol = "empty_a_task_with_no_check_exits_zero_with_an_empty_list"
+summary = "Two task-check tests run the same task with no checks and assert the same exit code and empty list"
+effort = "trivial"
+counter = "Different fixtures or tasks would make them two cases; both use NO_ACCEPT and task 3."
+grade = "high"
+evidence = [
+    'tomlctl/tests/plan_task_check.rs:320-331 `repo(NO_ACCEPT)`, `check(3, &[])`, code 0, `result["checks"] == []`',
+    "tomlctl/tests/plan_task_check.rs:723-733 the same fixture, task, call and two assertions, plus the `--list` form",
+]
+edit = "Merge into `no_checks_outcome_an_empty_list_records_no_checks_and_exits_zero` (line 320): put this test's `--list` call and its two assertions (exit code 0, `checks` equal to `[]`) at the top of that test, then delete this one. The rest of it, `repo.check(3, &[])` exiting 0 with `checks` `[]` in the result, is asserted there word for word beside the `no_checks` outcome, so no coverage is given up."
+direction = "change"
+old = "fn empty_a_task_with_no_check_exits_zero_with_an_empty_list() {"
+anchor = "code|tomlctl/tests/plan_task_check.rs|empty_a_task_with_no_check_exits_zero_with_an_empty_list"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward two-task-check-tests-run-the-same-task-with-no-checks-and-assert-the-same-exit-code-and-empty-list 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "two-task-check-tests-run-the-same-task-with-no-checks-and-assert-the-same-exit-code-and-empty-list"
+apply_task_id = 52
+
+[[findings]]
+id = "F101"
+run = "U3"
+cell = "C25"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "duplication"
+route = "verifier"
+file = "tomlctl/src/plan/request.rs"
+line = 384
+symbol = "parse_payload"
+summary = "The `accept` position is read by a new inline u32 reader, a second copy of `run_visual::index_of`, past the recorded owner of payload field readers"
+effort = "trivial"
+counter = "Wrong if the position needed its own wording; both messages say a non-negative whole number, and run_visual reads the same accept position with index_of."
+edit = """Move `index_of` from `tomlctl/src/plan/run_visual.rs` to `tomlctl/src/plan/run_look.rs` beside `text` and `text_or_empty`, as `pub(super)`, using that file's `refuse` alias. Import it in `run_visual.rs` with the other readers. In `request.rs::parse_payload`, import it too and replace the inline chain with `let accept = entry.contains_key("accept").then(|| index_of(entry, "accept", &at)).transpose()?;`. The refusal still opens "`accept` must be", which `tests/plan_request.rs` matches."""
+direction = "change"
+old = """
+        let accept = entry
+            .get("accept")
+            .map(|value| {
+                value
+                    .as_u64()
+                    .and_then(|n| u32::try_from(n).ok())"""
+instances = ["tomlctl/src/plan/run_visual.rs"]
+fix_files = ["tomlctl/src/plan/run_look.rs"]
+owner = "tomlctl/src/plan/run_look.rs"
+owner_concern = "reading the fields of a plan verb's JSON payload"
+anchor = "code|tomlctl/src/plan/request.rs|parse_payload"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward the-accept-position-is-read-by-a-new-inline-u32-reader-a-second-copy-of-run_visualindex_of-past-the-recorded-owner-of-payload-field-readers 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "the-accept-position-is-read-by-a-new-inline-u32-reader-a-second-copy-of-run_visualindex_of-past-the-recorded-owner-of-payload-field-readers"
+apply_task_id = 53
+
+[[findings]]
+id = "F102"
+run = "U3"
+cell = "C25"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "doc-consolidation"
+route = "checker"
+file = "tomlctl/README.md"
+line = 611
+symbol = "plan_view_usable"
+summary = "README and both worker bodies still say the listed owners are those near the task's files; plan.md and the code now pick them by shared telling words"
+effort = "trivial"
+counter = "Wrong if folder distance still ranked owners; `concern_owners::near` lost its shared-folder sort in this flow and `usable::owner_lines` sorts by `closeness`. Sweep: near its files, near your files, owners nearby."
+edit = "In the README row, replace `and the recorded owners near its files` with `and the recorded owners closest to it in words`. In step 2 of both `plan-worker-lite.md` and `plan-worker-deep.md` (the shared block `plan-worker-procedure`, so the same words in each), replace `the modules that own a concern near your files` with `the modules that own a concern your files touch or your task's words come close to`. The rule itself stays in `plan.md`, `plan view`."
+direction = "change"
+old = "and the recorded owners near its files"
+instances = [
+    "claude/agents/plan-worker-lite.md",
+    "claude/agents/plan-worker-deep.md",
+]
+owner = "claude/skills/tomlctl/references/plan.md"
+owner_concern = "which owners the worker view lists"
+anchor = "code|tomlctl/README.md|plan_view_usable"
+status = "resolved"
+first_seen = 2026-12-28
+resolution = "v2-carry-forward readme-and-both-worker-bodies-still-say-the-listed-owners-are-those-near-the-tasks-files-planmd-and-the-code-now-pick-them-by-shared-telling-words 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "readme-and-both-worker-bodies-still-say-the-listed-owners-are-those-near-the-tasks-files-planmd-and-the-code-now-pick-them-by-shared-telling-words"
+apply_task_id = 54
+
+[[findings]]
+id = "F103"
+run = "U3"
+cell = "C25"
+seen_in = ["U3"]
+family = "code"
+kind = "advisory"
+lens = "duplication"
+route = "none"
+file = "tomlctl/src/plan/change_size.rs"
+line = 12
+symbol = "TEST_MARKS"
+summary = "`plan duplicates` calls any path holding `test` or `spec` a test, a second definition that disagrees with the review catalogue's test globs"
+grade = "high"
+evidence = [
+    'tomlctl/src/plan/change_size.rs:12 `const TEST_MARKS: [&str; 2] = ["test", "spec"];`',
+    "claude/skills/review-lenses/vocabulary.toml:158 `[signals.tests-touched]`, with globs such as `**/tests/**` and `**/*_test.rs`",
+    "`git show --numstat 160a31cd | rg -i 'test|spec'` prints one line: `1 1 claude/skills/review-lenses/lenses/test-gaps.md`",
+    "`tomlctl plan duplicates --slug v2-carry-forward --milestone B` prints `+67 lines net, no new files, 1% of the added lines are tests`",
+]
+angle = "challenge"
+rationale = """What a test file is already has a home: the `files` globs of the `tests-touched` signal, which `review/survey.rs::test_files` reads for its test-line counts. The substring rule gives another answer on this flow's own data. Milestone B is reported as "1% of the added lines are tests", and the only path that matched is the prose page `claude/skills/review-lenses/lenses/test-gaps.md`; it added no test. `glimpse/src/view/task_spec.rs` or any `latest*` file would count as well. `report.md` tells the orchestrator to give the user this line for every milestone, and `plan-duplicates.md` warns only of tests that are missed, not of files wrongly counted."""
+alternative = "Keep the substring rule and add to the `size` row of plan-duplicates.md that a path such as `test-gaps.md` is counted though it is no test."
+adoption_cost = "Amend D16, load the catalogue in `plan duplicates` and share `survey::test_files` with `change_size`, then update the key's row in plan-duplicates.md and the size test, whose fixture `DateSpec.cs` matches no glob."
+challenges = ".claude/flows/v2-carry-forward/plan.toml decision D16 (user-confirmed): the share of added lines in files whose path holds `test` or `spec`"
+anchor = "code|tomlctl/src/plan/change_size.rs|TEST_MARKS"
+status = "converted"
+first_seen = 2026-12-28
+converted_to = "F104"
+
+[[findings]]
+id = "F104"
+run = "U3"
+cell = "C25"
+seen_in = ["U3"]
+family = "code"
+kind = "cleanup"
+lens = "duplication"
+route = "verifier"
+file = "tomlctl/src/plan/change_size.rs"
+line = 136
+symbol = "is_test"
+summary = "`plan duplicates` calls any path holding `test` or `spec` a test, a second definition that disagrees with the review catalogue's test globs"
+effort = "trivial"
+counter = "If a project keeps its tests in Markdown files, such as doc tests, their lines would no longer count as tests."
+evidence = ["`tomlctl plan duplicates --slug v2-carry-forward` prints 1% tests for milestone B, whose only path holding `test` is claude/skills/review-lenses/lenses/test-gaps.md"]
+edit = "In `is_test`, answer false for a path whose lowercased form ends in `.md`, before the `TEST_MARKS` search, so a prose page such as `lenses/test-gaps.md` is not counted as a test; keep the marks and their any-case match as they are. In `size_of_a_milestones_change_is_read_from_its_commits`, commit a Markdown file whose name holds `test` among the first commit's files and correct the expected totals, so that its lines count as added and not as tests. In the `size` row of plan-duplicates.md, after `in any letter case`, say that a Markdown file is never counted."
+direction = "change"
+old = """
+    let path = path.to_lowercase();
+    TEST_MARKS.iter().any(|mark| path.contains(mark))"""
+fix_files = [
+    "tomlctl/tests/plan_duplicates.rs",
+    "claude/skills/tomlctl/references/plan-duplicates.md",
+]
+related = ["F103"]
+anchor = "code|tomlctl/src/plan/change_size.rs|is_test"
+status = "resolved"
+first_seen = 2026-12-28
+converted_from = "F103"
+resolution = "v2-carry-forward plan-duplicates-calls-any-path-holding-test-or-spec-a-test-a-second-definition-that-disagrees-with-the-review-catalogues-test-globs 22bb871dfb161940848fc4fba3ef3f59bc6ba064"
+resolved = 2026-12-28
+apply_flow = "v2-carry-forward"
+apply_task = "plan-duplicates-calls-any-path-holding-test-or-spec-a-test-a-second-definition-that-disagrees-with-the-review-catalogues-test-globs"
+apply_task_id = 55
+
 [[verdicts]]
 finding = "F1"
 run = "U1"
@@ -5570,3 +8173,605 @@ by = "audit"
 verdict = "confirmed"
 citation = "tomlctl/src/plan/next.rs:251-272"
 rationale = "Upheld: next.rs returns reproduce and settle with no finding kind read, and plan-next.md:53 and :55 state the same rules for any finding, so changing the code without that page leaves it wrong."
+
+[[verdicts]]
+finding = "F77"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "tomlctl/src/plan/duplicates.rs:366"
+rationale = "The counter fails: `as_json` inserts `own` only on `Some`, and `as_lines` falls back to an empty string, so a missing `own` is neither `null` nor said to be missing, and size is not alone in that. `own_shipped` also returns `None` when the check found no duplicate, which the field comment omits. `plan-duplicates.md` documents the behaviour, so the code is right and the comments are wrong. `old` is at lines 7-8, and the edit is accurate and touches comments only."
+
+[[verdicts]]
+finding = "F79"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "tomlctl/src/plan/duplicates.rs:366"
+rationale = """The `old` text is at line 8. `as_json` inserts `own` only when it is `Some`, so the digest omits the key rather than giving null, and `as_lines` falls back to an empty string, so the lines say nothing. The header's "size alone" is therefore wrong. The counter holds and does not refute: plan-duplicates.md:104 ("neither is given") and the test at plan_duplicates.rs:457 pin the behaviour, so only the comment is at fault. The edit changes two comment lines in one file and matches both renderers."""
+
+[[verdicts]]
+finding = "F78"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "tomlctl/src/plan/change_size.rs:42"
+rationale = "Reproduced the git input in a scratch repo: per-commit `git show --name-status --diff-filter=AD` gives `A draft.rs`, nothing, `D final.rs`, while the range diff is empty. Lines 45-49 net by path, so draft.rs is +1 and final.rs -1: 1 new, 1 deleted. The contract in plan-duplicates.md:116 says neither a renamed file nor one added then deleted counts. No comment or test pins this case. The counter only narrows the trigger to a detected rename in its own commit, so minor stands."
+
+[[verdicts]]
+finding = "F81"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "tomlctl/src/plan/request.rs:44"
+rationale = "`old` is at plan.rs:399 and its help names only `paths` and `changes`, while request.rs:44 accepts `writes` with keys `path` and `from` (:47), and plan-request.md documents it. The gap dates from dbc1207d, which added the key and says nothing of hiding it. No test pins the text: the help test in shared.rs checks only the source suffix, which the macro keeps. The edit changes help output and one doc comment in the anchor file, no behaviour."
+
+[[verdicts]]
+finding = "F83"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "tomlctl/src/plan/task_check.rs:745"
+rationale = "Counter checked: it only narrows the trigger. This repo's forms use {file} or no placeholder and are safe, but gates-config.md:21 documents a {files} form. Reproduced with fill and quote copied verbatim: git ls-files listed the name `src/a{file};echo INJECTED;b.ts` unchanged, `echo {files}` filled to `echo 'src/a'src/a{file};echo INJECTED;b.ts'...`, and sh printed INJECTED; an `echo {file}` form stayed quoted. No comment or test marks the second pass as intended. Minor stands: it needs a hostile or odd file name."
+
+[[verdicts]]
+finding = "F86"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "tomlctl/src/plan/holders.rs:364"
+rationale = "Counter fails: the table row and its task's constraint give only the denial as reason, and that is false for related tasks. `unfinished_beside` drops the asker's `needs` closure both ways, and the cited test pins that a pending dependent or dependency never holds, so `plan request add` leaves the path open and requests.md section 2 grants a `why` naming an old copy. Worker bodies ask by this table, so the worker never asks. Impact is a copy left but named in the note: minor stands."
+
+[[verdicts]]
+finding = "F80"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "tomlctl/src/plan/view/usable.rs:257"
+rationale = 'Reproduced in a scratch repo. With done row 3 on `src/dates.rs`, row 4 on `src/forms/` lists parse_iso; on `src/` or `src` it lists nothing, nor when row 3 holds `src`. top_folder("src") is None (concern_owners.rs:170). The counter fails: such a claim passes the check. The pair always overlaps, but dag/unreachable-claim is only a warning. A direct `needs` edge shows row 3 under the needs list; an indirect one still drops it. No comment or test pins this, so minor stands.'
+
+[[verdicts]]
+finding = "F82"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = 'tomlctl/src/tasks/update.rs:191; probe `tasks update 1 --slug f --status done --commit <sha>`, then `owners list`: symbol "plan::worktree::git_status, parse_status", stale true'
+rationale = "Reproduced through the stamp in a scratch repo, 0.35.0: `w::git_status` (stale false) was replaced by the list and listed stale true, though the file defines both functions. Counter fails: task 145 of reuse-before-copy recorded that symbol as its only entry on a file noted (owns:). The plan and owners.md say where the symbol comes from, not that an unfindable one is kept. Existing stamp tests in tests/owners.rs never create src/dates.rs, so a lookup at the stamp needs them to. Minor stands."
+
+[[verdicts]]
+finding = "F85"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "scratch repo: `tomlctl tasks update 1 --status done --commit <sha>`, then `owners list` -> `flow dirs stale=true [layout::flows_dir, layout::flow_dir]`; tomlctl/src/tasks/update.rs:161"
+rationale = "Reproduced end to end with both functions in the file; one name alone lists stale=false. run_note.rs:351 checks only that symbol is present. The counter fails: 36 of 177 stored provides entries alone on their file hold a symbol absent from it now. C15's rule-out covers which entry is picked, not whether its text is in the file, and the fault also shows when `owns` matches. owners.md documents whole-text lookup, not storing an unfindable label. No live owner is stale yet, so minor stands."
+
+[[verdicts]]
+finding = "F99"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs:117"
+rationale = "Old text is at capabilities.rs:1579. Grep of the flow-preflight table: 17 of 21 names present, so carrier_capabilities.rs:117 fails if one leaves FEATURES. The other 4 appear only in FEATURES, the README and capabilities.md; no carrier requires them, so the counter fails. README parity (capabilities.rs:2064) catches any one-sided drop. --require reads the same FEATURES const and keeps its present and missing tests. Lost: only a drop of one of the 4 from FEATURES and README together, a deliberate edit."
+
+[[verdicts]]
+finding = "F95"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "`tomlctl owners list --template '{concern}: {owner}'` prints `a task's latest recorded attempt: tomlctl/src/plan/schema.rs`; with `{symbol}` added the same row ends `PlanStore::latest_attempt`"
+rationale = "Counter fails: D9, D10 and task 10 pick the short form over 153 KB of JSON and never reject the symbol; owner-record.md expects a planner to carry the name into a row. Adding it costs 421 bytes here today. Part of the scenario is overstated: a worker's own view prints path::symbol (view.rs:941, usable.rs:317), so only planners, investigators and the challenger miss it. Minor stands. A plain {symbol} also prints a stale name, which D9 says to drop. The template is also at review-lenses/lenses/duplication.md:34, a file the finding does not name."
+
+[[verdicts]]
+finding = "F96"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "claude/skills/plan-engine/references/elaborate.md:163"
+rationale = "The shared budget is deliberate (task 9's detail); the silent overflow is not, and task 9's outcome is that the items are put to the user. Line 163 ranks by `if_false`, which a backlog item lacks, and says nothing of the rest. Section 5 of open-and-challenge.md records unasked assumptions, not items, and the close (line 404) lists only agent-assumed decisions. The counter is wrong on task 22: its accept puts the backlog items in the account, but it is pending in milestone D, so elaborations until then have the gap."
+
+[[verdicts]]
+finding = "F101"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "tomlctl/src/plan/run_visual.rs:224"
+rationale = """`old` is at the anchor. Both chains are get, as_u64, u32::try_from, refusal, so absent is None and null, -1 or "0" stay refused. Owner record O121 names run_look.rs. Counter tested: the wording differs, since the new text drops "the entry's position ... counted from 0". No test or decision pins that: plan_request.rs:513-514 match only "`accept` must be", and request.rs:174 and plan-request.md:101 still say it. That message tail is the only observable change. The edit stays in the three named files."""
+
+[[verdicts]]
+finding = "F90"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "claude/skills/implement-engine/references/finish-reentry.md:124"
+rationale = "Counter fails: the page settles question-parked rows by questions.md alone, then turns to 'each other row', and line 124 belongs to those. Step 3 there opens with `inputs answer <qid>`; a scratch repo gives `no input record Q9`. Its record's `why` and `evidence` need a qid and `binds` always takes the asker. Where only the binding half applies, questions.md says so ('by step 3's decision binding alone'); this line does not. An agent can adapt it, so minor stands."
+
+[[verdicts]]
+finding = "F91"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "scratch repo after git mv src/a.rs src/b.rs: `owners list --template '{concern}: {owner}'` prints `dates: src/a.rs`; `owners list --where stale=true` returns that row"
+rationale = "Reproduced. The counter holds in part, which the finder missed: plan-cold-reader.md opens the code of each `call` precedent, so a cold read would likely report the dead path. It does not always: the cold read is skipped on quick depth or a plan of few deep tasks, and covers `call` only. It also runs after Design and after the challenger was handed the line as a fact. No page reads `stale`, and finish.md lists no stale owners. Minor stands."
+
+[[verdicts]]
+finding = "F92"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "claude/skills/plan-engine/references/write-and-prove.md:268"
+rationale = "Counter fails for an added case: `falsifier` needs a check binding what the task changes, and the old test by name passes with no case added. Line 263 wants a check that fails without the behaviour; 268 does not say how to get one inside an existing test. Probes skip building checks, and gate-fix.md assumes a forward check fails at base. A cold reader or /review-plan's falsifiability check may catch it, but both can be skipped. Read, not run through a gate. Minor stands."
+
+[[verdicts]]
+finding = "F87"
+run = "U3"
+by = "checker"
+verdict = "confirmed"
+citation = "claude/skills/tomlctl/references/plan-store.md:14"
+rationale = "P1 target exists. P2 old 'schema_version = 7' + 'last_updated = 2026-11-05' at lines 14-15. P4 edit names only the file. Stamp paragraph at line 266 says 16 for a [[duplicates.found]] with own; tomlctl/src/plan/schema.rs:64 OWN_COPY_SCHEMA_VERSION = 16."
+
+[[verdicts]]
+finding = "F88"
+run = "U3"
+by = "checker"
+verdict = "confirmed"
+citation = "claude/skills/tomlctl/references/plan-run.md:47"
+rationale = "P1 target exists. P2 old text 'and `noise` or `not_run` as `not-run`' is a substring of line 47. P4 edit names only the file. tomlctl/src/plan/run_notes.rs:173-175: explicit arms for Pass and Fail/Timeout, then '_ => CheckResult::NotRun', so Deferred falls to not-run."
+
+[[verdicts]]
+finding = "F89"
+run = "U3"
+by = "checker"
+verdict = "confirmed"
+citation = "claude/skills/tomlctl/references/plan-task-check.md:61"
+rationale = "P1 target exists. P2 add: anchor 'takes the build lock when the entry sets' starts line 61 and ends line 62 'own command parallel_safe = false.' P4 edit names only the file. tomlctl/src/plan/task_check.rs:711-723 holds the dotnet class-check path (dotnet_class_checks)."
+
+[[verdicts]]
+finding = "F93"
+run = "U3"
+by = "checker"
+verdict = "confirmed"
+citation = "claude/skills/apply-engine/SKILL.md:206"
+rationale = "P1 target exists. P2 old 'No second write or script follows the call.' occurs at line 206 (end of the Project constraints paragraph). P4 edit names only the file. The Precedent paragraph at line 208 orders a further call after the real one, so the sentence's absolute wording is contradicted by the text the grep shows."
+
+[[verdicts]]
+finding = "F94"
+run = "U3"
+by = "checker"
+verdict = "confirmed"
+citation = "claude/skills/plan-engine/references/elaborate.md:83"
+rationale = """P1 target exists. P2 two-line old: 'outcome = ...' at line 83 and 'executor = "lite"' at line 84. P4 edit names only the file. tomlctl/src/plan/check.rs:916 defines the plan/spec-no-precedent class the edit cites."""
+
+[[verdicts]]
+finding = "F97"
+run = "U3"
+by = "checker"
+verdict = "confirmed"
+citation = "tomlctl/tests/plan_view.rs:1880"
+rationale = "P1 target exists. P2 add: anchor 'fn usable_finished_beside_reaches_a_task_that_holds_a_folder() {' at line 1880. P4 edit names only the file. The rare-words test at line 1832 is the neighbouring test the edit says cannot reach the threshold."
+
+[[verdicts]]
+finding = "F98"
+run = "U3"
+by = "checker"
+verdict = "confirmed"
+citation = "tomlctl/tests/plan_check.rs:1204"
+rationale = "P1 target exists. P2 old 'fn precedent_use_is_checked_on_an_approved_plan_only_while_it_is_elaborated() {' at line 1204. Instance tomlctl/tests/plan_check.rs:1122 holds the spec_no_precedent test name the edit renames. P4 edit names only instances in the same file."
+
+[[verdicts]]
+finding = "F100"
+run = "U3"
+by = "checker"
+verdict = "confirmed"
+citation = "tomlctl/tests/plan_task_check.rs:723"
+rationale = "P1 target exists. P2 old 'fn empty_a_task_with_no_check_exits_zero_with_an_empty_list() {' at line 723. The merge target fn no_checks_outcome_an_empty_list_records_no_checks_and_exits_zero is at line 320, same file. P4 edit stays in the file."
+
+[[verdicts]]
+finding = "F102"
+run = "U3"
+by = "checker"
+verdict = "confirmed"
+citation = "tomlctl/README.md:611"
+rationale = "P1 target exists. P2 old 'and the recorded owners near its files' at line 611. Instances claude/agents/plan-worker-lite.md:34 and plan-worker-deep.md:34 each contain 'the modules that own a concern near your files'; both carry the plan-worker-procedure shared block (lines 19 and 19). P4 all named paths are file or instances. Rule wording in claude/skills/tomlctl/references/plan.md:371 ('telling words') matches the edit's claim."
+
+[[verdicts]]
+finding = "F82"
+run = "U3"
+by = "audit"
+verdict = "confirmed"
+citation = "tomlctl/src/tasks/update.rs:191"
+rationale = "Upheld: the stamp passes owned.symbol(provides) straight to NewOwner with no look at the file, and the probe through the stamp listed stale true with both functions present."
+
+[[verdicts]]
+finding = "F83"
+run = "U3"
+by = "audit"
+verdict = "confirmed"
+citation = "tomlctl/src/plan/task_check.rs:745"
+rationale = "Upheld: line 745 fills {files} and line 746 then searches the filled text for {file}, so a file name holding it is substituted inside its own quotes."
+
+[[verdicts]]
+finding = "F91"
+run = "U3"
+by = "audit"
+verdict = "confirmed"
+citation = "claude/skills/plan-engine/references/write-and-prove.md:14"
+rationale = "Upheld: the page's template prints concern and owner only, and the probe shows a renamed file printed with nothing to say it is gone."
+
+[[verdicts]]
+finding = "F92"
+run = "U3"
+by = "audit"
+verdict = "confirmed"
+citation = "claude/skills/plan-engine/references/write-and-prove.md:268"
+rationale = "Upheld: line 263 asks for a check that fails without the behaviour, and line 268 sends the case into an existing test whose name already passes, with no word on the check."
+
+[[verdicts]]
+finding = "F89"
+run = "U3"
+by = "audit"
+verdict = "confirmed"
+citation = "claude/skills/tomlctl/references/plan-task-check.md:61"
+rationale = "Upheld: the old text is at the anchor, and task_check.rs holds a class check run the numbered list does not name."
+
+[[verdicts]]
+finding = "F98"
+run = "U3"
+by = "audit"
+verdict = "confirmed"
+citation = "tomlctl/tests/plan_check.rs:1204"
+rationale = "Upheld: both test names are at the cited lines, and the edit stays inside the one file."
+
+[[verdicts]]
+finding = "F95"
+run = "U3"
+by = "audit"
+verdict = "confirmed"
+citation = "claude/skills/plan-engine/references/write-and-prove.md:14"
+rationale = "Upheld: the page prints concern and owner only; the same row printed with {symbol} added ends in PlanStore::latest_attempt, which the page never shows."
+
+[[verdicts]]
+finding = "F104"
+run = "U3"
+by = "orchestrator"
+verdict = "confirmed"
+citation = "tomlctl/src/plan/change_size.rs:136"
+rationale = "converted from advisory F103 at triage"
+
+[[verdicts]]
+finding = "F104"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "git show --numstat 160a31cd: the only path holding test or spec is claude/skills/review-lenses/lenses/test-gaps.md (1 of 120 added lines); tomlctl/src/plan/change_size.rs:136"
+rationale = """Old text is at change_size.rs:137. Milestone B added 120 lines, its only test/spec path being test-gaps.md (1 line), hence 1%; the edit gives 0%, and A keeps 41%. is_test has one caller (:58), so only the share changes. Counter bites narrowly: six .md fixtures under xtask/tests/ would stop counting, as the row's rule says; no .md holds test code. Rule-outs cite the documented rule, which the user chose to change (F103). The doc must say "never counted as a test": the lines stay in `added`."""
+
+[[reproductions]]
+finding = "F77"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "the-null-when-missing-rule-in-the-module-header-and-figuresowns-comment-misstate-when-own-is-absent"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/duplicates.rs:8-9 now says a missing size has no line and a missing `own` is left out of lines and digest, matching :368 and :410-413; :51-52 names all three None cases, matching own_shipped at tomlctl/src/plan/schema_duplicates.rs:87-96"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F83"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "fill-searches-substituted-file-names-for-file-so-a-name-holding-it-breaks-out-of-its-quotes-and-runs-as-shell"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/task_check.rs:747 splits the template on {files}, replaces {file} only in those pieces and joins the quoted list last; :752 tests the original form. So src/a{file};echo INJECTED;b.ts stays inside one pair of quotes. Cases at :902-911 pin it (read, not run)."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F104"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "plan-duplicates-calls-any-path-holding-test-or-spec-a-test-a-second-definition-that-disagrees-with-the-review-catalogues-test-globs"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/change_size.rs:138 is_test answers false for a lowercased path ending in .md before the TEST_MARKS search; tomlctl/tests/plan_duplicates.rs:672 commits test-gaps.md (100 lines) and expects 38% (533/1400; 45% if it counted), read not run; plan-duplicates.md:116 says never a Markdown file"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F90"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "an-answer-to-a-parked-row-with-no-worker-question-is-sent-to-a-procedure-that-starts-by-answering-a-question-id"
+verdict = "gone"
+by = "verifier"
+citation = "claude/skills/implement-engine/references/finish-reentry.md:124 enters questions.md step 3 at 'Then bind the answer' (questions.md:75, past the `inputs answer` call at :70), says to make no `inputs answer` call, has why/evidence name the parked task and its note, and limits binds to the other rows"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F81"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "plan-request-add-json-help-spells-the-payload-without-its-writes-key-which-the-parser-accepts"
+verdict = "gone"
+by = "verifier"
+citation = 'tomlctl/src/cli/types/plan.rs:400 - the `--json` help literal now ends with "writes":[{"path","from"}], matching PAYLOAD_KEYS at tomlctl/src/plan/request.rs:44; the `Add` doc comment at plan.rs:183 names files under `.claude/` for tomlctl to write'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F87"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "the-example-plantoml-is-stamped-7-while-it-holds-keys-the-page-says-are-stamped-14-13-and-16"
+verdict = "gone"
+by = "checker"
+citation = "grep -nF 'schema_version = 7' claude/skills/tomlctl/references/plan-store.md: no match (the example now reads schema_version = 16 at line 14)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F88"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "the-mapping-of-task-check-outcomes-to-an-attempts-checks-leaves-out-deferred_to_gate-which-reads-as-not-run"
+verdict = "gone"
+by = "checker"
+citation = "grep -nF '`timeout` as `fail`, and `noise` or `not_run` as `not-run`; a `no_checks` record gives the attempt' claude/skills/tomlctl/references/plan-run.md: no match"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F93"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "no-second-write-or-script-follows-the-call-is-contradicted-by-the-precedent-paragraph-right-after-it-which-orders-a-second-write"
+verdict = "gone"
+by = "checker"
+citation = "grep -nF 'No second write or script follows the call.' claude/skills/apply-engine/SKILL.md: no match"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F100"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "two-task-check-tests-run-the-same-task-with-no-checks-and-assert-the-same-exit-code-and-empty-list"
+verdict = "gone"
+by = "checker"
+citation = "grep -nF 'fn empty_a_task_with_no_check_exits_zero_with_an_empty_list() {' tomlctl/tests/plan_task_check.rs: no match"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F98"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "two-precedent-tests-are-named-for-a-rule-the-change-ended-an-approved-plans-minted-rows-are-now-checked-with-no-elaboration-open"
+verdict = "gone"
+by = "verifier"
+citation = 'tomlctl/tests/plan_check.rs:1204 and :1122 carry the new names, limited to a row approved with the plan, which is all their unchanged bodies seed; tomlctl sweep for both old names: "hits": []'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F101"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "the-accept-position-is-read-by-a-new-inline-u32-reader-a-second-copy-of-run_visualindex_of-past-the-recorded-owner-of-payload-field-readers"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/request.rs:384-387 calls the imported `index_of`; its one definition is tomlctl/src/plan/run_look.rs:362, and run_visual.rs:14 imports it with its own copy removed"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F94"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "the-follow-up-milestones-example-row-is-lite-with-no-precedent-and-no-test-file-against-the-spec-rules-it-is-written-by-and-1-more"
+verdict = "gone"
+by = "verifier"
+citation = "claude/skills/plan-engine/references/elaborate.md:78 lists tests/import.rs in files, and :84 has precedent with two `extend` entries, both paths in files, so plan-check.md:40-42's no-precedent, no-use and extend-outside-files conditions do not hold"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F96"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "the-follow-up-milestones-example-row-is-lite-with-no-precedent-and-no-test-file-against-the-spec-rules-it-is-written-by-and-1-more"
+verdict = "gone"
+by = "verifier"
+citation = "claude/skills/plan-engine/references/elaborate.md:164 now says a backlog item the budget leaves out is named in the text before the question, by its id and what it asks for, so none is dropped unmentioned"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F89"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "the-ordered-list-of-what-a-task-check-runs-leaves-out-the-dotnet-test-run-over-the-tasks-own-test-classes"
+verdict = "gone"
+by = "verifier"
+citation = "claude/skills/tomlctl/references/plan-task-check.md:62-65 now lists the dotnet test class run at the end of item 1, matching the order at tomlctl/src/plan/task_check.rs:561-562, the kind and build lock in class_checks (task_check.rs:714) and the dropped selection and --no-build in tomlctl/src/gate/runner/dotnet.rs:954"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F99"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "require_lists_every_new_feature-hand-copies-21-feature-names-that-the-preflight-table-and-readme-parity-tests-already-pin"
+verdict = "gone"
+by = "verifier"
+citation = "`git grep -n require_lists_every_new_feature -- ':!.claude/flows' ':!docs/flows'` finds nothing (rc=1); the test, its doc comment and #[test] are deleted, and tomlctl/tests/capabilities.rs:1576-1579 now runs straight on to require_of_present_names_prints_ok. The covering tests remain: tomlctl/src/cli/dispatch/tests/carrier_capabilities.rs:58 and tomlctl/tests/capabilities.rs:2009."
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F102"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "readme-and-both-worker-bodies-still-say-the-listed-owners-are-those-near-the-tasks-files-planmd-and-the-code-now-pick-them-by-shared-telling-words"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/README.md:611 now reads `the recorded owners closest to it in words`; claude/agents/plan-worker-lite.md:34 and claude/agents/plan-worker-deep.md:34 read `a concern your files touch or your task's words come close to`, matching tomlctl/src/plan/view/usable.rs:293; `rg 'concern near|near its files'` finds no old wording; verify-shared-blocks.sh: parity OK"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F80"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/view/usable.rs:258 - share_a_kind now answers true on overlaps_folded(&a, b) first, and claims.rs:200-201 pins `src` against `src/a.rs` as overlapping both ways; plan_view.rs usable_finished_beside_reaches_a_task_that_holds_a_folder covers `src/` on either side (test read, not run)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F82"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = 'tomlctl/src/tasks/update.rs:163 - Owned::symbol returns "" unless concern_owners::file_holds_symbol(root, file, symbol), the same search `stale` uses (concern_owners.rs:81), so a list or label the file lacks is not stored; tests/owners.rs:194 covers a list and an absent name (test read, not run)'
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F86"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = "claude/skills/implement-engine/references/shared-code.md:44 - the row now covers only a holder `that could run beside this one, neither waiting on the other`, matching unfinished_beside (tomlctl/src/plan/holders.rs:191), so a file held by a task waiting on the asker falls to the last row and is asked for"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F91"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = "claude/skills/plan-engine/references/write-and-prove.md:14 prints `(stale: {stale})` and line 17 says to find where a stale entry went; shared-code.md:68 and plan-investigator.md:24 print it too, and open-and-challenge.md:233 filters with `--where stale=false`. Both commands ran and printed entries as described"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F92"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = "claude/skills/plan-engine/references/write-and-prove.md:270 - the bullet now says the existing test's command alone proves nothing, and requires a read-only `forward` check (`writes_build = false`, so probed) that finds the new case, with the test's own entry marked `falsifier`, as the kinds at line 265 define them"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F95"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = "`tomlctl owners list --template '{concern}: {owner} {symbol} (stale: {stale})'` (write-and-prove.md:14) prints `tomlctl/src/plan/schema.rs PlanStore::latest_attempt (stale: false)`; {symbol} is also in open-and-challenge.md:233, plan-investigator.md:24, shared-code.md:68, owners.md:90 and usable.rs:309"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F97"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 1
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/tests/plan_view.rs:1880 - the new test uses flows of 29 and 30 tasks with three users of `calendar` and `stamps`; the limit in usable.rs `rare`, (tasks / 10).max(2), is 2 then 3, so its short and full line assertions reach the tenth half (test read, not run)"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F80"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 2
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/src/plan/view/usable.rs:258 - share_a_kind answers true when overlaps_folded(&a, b); the built `it` binary (no source newer) ran plan_view::usable_finished_beside_reaches_a_task_that_holds_a_folder, whose cases hold `src/` on either side: ok"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F82"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 2
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = """tomlctl/src/tasks/update.rs:163 - Owned::symbol gives "" unless file_holds_symbol finds it in the owner's file; the built `it` binary (no source newer) ran owners::a_stamp_records_the_function_the_note_says_owns_the_concern, with a listed pair and an absent name stored as no symbol: ok"""
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F86"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 2
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = "claude/skills/implement-engine/references/shared-code.md:44 - the row names only a holder `that could run beside this one, neither waiting on the other`, which is the set unfinished_beside in tomlctl/src/plan/holders.rs gives `holder`; a file held by a task waiting on the asker falls to the last row and is asked for"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F91"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 2
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = "Scratch repo, owner src/a.rs renamed: the command at claude/skills/plan-engine/references/write-and-prove.md:14 prints `dates: src/a.rs  (stale: true)`, and open-and-challenge.md:233's, with `--where stale=false`, prints nothing; write-and-prove.md:17 says to find where it went; shared-code.md:68 and plan-investigator.md:24 print the mark"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F92"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 2
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = "claude/skills/plan-engine/references/write-and-prove.md:270 - the bullet says the existing test's narrow command alone proves nothing and requires beside it a read-only `forward` check, `writes_build = false` and so probed, that finds the new case; the test's own entry is `falsifier`, which line 265 defines as passing now"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F95"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 2
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = "The command at claude/skills/plan-engine/references/write-and-prove.md:14 prints `a task's latest recorded attempt: tomlctl/src/plan/schema.rs PlanStore::latest_attempt (stale: false)`; {symbol} is also at open-and-challenge.md:233, plan-investigator.md:24, shared-code.md:68, owners.md:90 and usable.rs:309, and no page under claude/ keeps the old template"
+at = 2026-12-28
+
+[[reproductions]]
+finding = "F97"
+flow = "v2-carry-forward"
+milestone = "apply-1"
+round = 2
+task = "a-task-holding-a-whole-top-level-folder-never-sees-the-finished-tasks-whose-files-lie-in-that-folder-and-6-more"
+verdict = "gone"
+by = "verifier"
+citation = "tomlctl/tests/plan_view.rs:1880 - usable_finished_beside_counts_a_word_as_rare_up_to_a_tenth_of_the_tasks asserts the short line at 29 tasks and the full one at 30, where `(self.tasks / 10).max(2)` in usable.rs goes from 2 to 3; run from the built `it` binary (no source newer): ok"
+at = 2026-12-28
