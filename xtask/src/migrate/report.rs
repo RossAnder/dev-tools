@@ -3,10 +3,10 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use tomlctl::layout::{INPUTS_STORE, REGISTRY_STORE};
+use tomlctl::layout::{INPUTS_STORE, REGISTRY_STORE, SETTINGS_FILE};
 
+use super::Options;
 use super::classify::{Blocker, Discard, RepoPlan};
-use super::{Options, SETTINGS};
 
 pub(crate) fn render(
     folder: &Path,
@@ -137,7 +137,7 @@ fn discard_line(discard: &Discard) -> String {
         Discard::RegistryEntry { slug } => {
             format!("{REGISTRY_STORE} entry `{slug}` (names no v2 flow)")
         }
-        Discard::Setting { key } => format!("{SETTINGS} `{key}` (v1 plan directory)"),
+        Discard::Setting { key } => format!("{SETTINGS_FILE} `{key}` (v1 plan directory)"),
         Discard::InputRecord { id, ledger } => {
             format!("{INPUTS_STORE} record {id} (targets the v1 `{ledger}` ledger)")
         }

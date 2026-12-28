@@ -69,6 +69,8 @@ pub const INPUTS_STORE: &str = ".claude/inputs.toml";
 pub(crate) const OWNERS_STORE: &str = ".claude/owners.toml";
 /// The registry of flows, relative to the repository root.
 pub const REGISTRY_STORE: &str = ".claude/active-flow.toml";
+/// The project's Claude Code settings file, relative to the repository root.
+pub const SETTINGS_FILE: &str = ".claude/settings.json";
 /// Every store that is a single file directly under `.claude/`.
 pub const REPO_STORES: [&str; 4] = [BACKLOG_STORE, INPUTS_STORE, OWNERS_STORE, REGISTRY_STORE];
 

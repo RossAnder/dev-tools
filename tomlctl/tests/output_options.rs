@@ -2828,6 +2828,7 @@ fn a_compact_read_fails_a_bad_get() {
 #[test]
 fn a_bad_select_leaves_the_written_file_alone() {
     let fx = fixture();
+    open_plan(&fx.root, PLAN_SLUG);
     let report = fx.root.join(REVIEW_REPORT);
     let feed = implement_runs_dir(&fx.root, PLAN_SLUG).join("progress.json");
     let out = report.to_str().unwrap();
@@ -2850,6 +2851,7 @@ fn a_bad_select_leaves_the_written_file_alone() {
         let stderr = String::from_utf8_lossy(&out.stderr);
         assert!(!out.status.success(), "`{what}`: stderr {stderr}");
         assert!(out.stdout.is_empty(), "`{what}` printed to stdout");
+        assert!(stderr.contains("nope"), "`{what}`: stderr {stderr}");
         let kept = fs::read_to_string(written).unwrap();
         assert_eq!(kept, "before\n", "`{what}`");
     }

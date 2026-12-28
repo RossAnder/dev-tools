@@ -835,6 +835,7 @@ pub(in crate::plan) fn files_digest(root: &Path, files: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::gate::runner::parse_log;
 
     #[test]
     fn fill_quotes_and_repeats_per_file() {
@@ -867,13 +868,11 @@ mod tests {
         assert!(among("src/a.rs", &["src//a.rs".to_string()]));
     }
 
-    #[test]
-    fn a_file_entry_with_a_doubled_slash_is_the_tasks_own() {
-        let root = tempfile::tempdir().unwrap();
-        let failed = CommandResult {
+    fn failed_naming(command: &str, paths: Vec<String>) -> CommandResult {
+        CommandResult {
             id: "c1".to_string(),
             source: String::new(),
-            command: "make lint".to_string(),
+            command: command.to_string(),
             tier: String::new(),
             outcome: Outcome::Fail,
             reason: None,
@@ -882,14 +881,75 @@ mod tests {
             total_s: 0,
             summary: String::new(),
             failed_ids: Vec::new(),
-            paths: vec!["src/a.rs".to_string()],
+            paths,
             tail: String::new(),
             retried: None,
             rerun: None,
             log: None,
             tree: None,
             credited_from: None,
+        }
+    }
+
+    #[test]
+    fn a_compile_failure_is_noise_only_when_every_error_lies_elsewhere() {
+        const ERROR_IN_SIBLING: &str = "\
+error[E0425]: cannot find function `helpr` in this scope
+ --> src/sibling.rs:2:14
+  |
+2 | pub fn s() { helpr(); }
+  |              ^^^^^ not found in this scope
+  |
+note: similarly named function `helper` defined here
+ --> src/own.rs:1:1
+  |
+1 | pub fn helper() {}
+  | ^^^^^^^^^^^^^^^
+
+";
+        const ERROR_IN_OWN: &str = "\
+error[E0308]: mismatched types
+ --> src/own.rs:9:29
+  |
+9 | pub fn t() { takes(\"x\"); }
+  |              ----- ^^^ expected `u8`, found `&str`
+  |
+note: function defined here
+ --> src/sibling.rs:4:8
+
+";
+        const WARNING_IN_OWN: &str = "\
+warning: unused variable: `a`
+ --> src/own.rs:5:18
+  |
+5 | pub fn w() { let a = 1; }
+  |                  ^ help: prefix it with an underscore: `_a`
+
+";
+        const LAST: &str = "error: could not compile `x` (lib) due to 1 previous error\n";
+
+        let root = tempfile::tempdir().unwrap();
+        let noise = |parts: &[&str]| {
+            let log = parts.concat() + LAST;
+            let paths = parse_log(log.as_bytes(), None).paths;
+            is_noise(
+                &failed_naming("cargo clippy", paths),
+                &["src/own.rs".to_string()],
+                &GatesConfig::default(),
+                root.path(),
+            )
         };
+        assert!(noise(&[ERROR_IN_SIBLING]));
+        assert!(noise(&[WARNING_IN_OWN, ERROR_IN_SIBLING]));
+        assert!(!noise(&[ERROR_IN_OWN]));
+        assert!(!noise(&[ERROR_IN_SIBLING, ERROR_IN_OWN]));
+        assert!(!noise(&[WARNING_IN_OWN]));
+    }
+
+    #[test]
+    fn a_file_entry_with_a_doubled_slash_is_the_tasks_own() {
+        let root = tempfile::tempdir().unwrap();
+        let failed = failed_naming("make lint", vec!["src/a.rs".to_string()]);
         let noise = |entry: &str| {
             is_noise(
                 &failed,

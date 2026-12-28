@@ -434,7 +434,7 @@ fn config_value(root: &Path) -> Option<String> {
 /// `true`. A missing or unreadable file, a missing key or any other value is
 /// `false`.
 fn legacy_tracked(root: &Path) -> bool {
-    let Ok(text) = fs::read_to_string(root.join(".claude").join("settings.json")) else {
+    let Ok(text) = fs::read_to_string(root.join(crate::layout::SETTINGS_FILE)) else {
         return false;
     };
     let Ok(doc) = serde_json::from_str::<JsonValue>(&text) else {

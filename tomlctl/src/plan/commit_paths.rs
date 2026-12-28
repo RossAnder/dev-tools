@@ -5,10 +5,11 @@
 //! pathspec each accept; `--for flow` takes the flow's stores, its
 //! run notes, the backlog, inputs and owner stores, the review stores the milestone's
 //! finding links name and, once the flow is closed, the flow registry, less the
-//! work list. Both list the paths the ignore rules hide, which a plain status
-//! read never shows, so they are not silently left out of a commit. A clone in
-//! local tracking mode has no flow-store commit, so `--for flow` there lists
-//! nothing and says so.
+//! work list. Neither list splits a store from its sidecar when both changed.
+//! Both list the paths the ignore rules hide, which a plain status read never
+//! shows, so they are not silently left out of a commit. A clone in local
+//! tracking mode has no flow-store commit, so `--for flow` there lists nothing
+//! and says so.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -24,7 +25,7 @@ use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::schema::{STATUS_COMPLETE, status_of};
 use crate::flow::tracking::{self, Mode};
 use crate::generated::canonical_path;
-use crate::integrity::sidecar_name;
+use crate::integrity::{SIDECAR_SUFFIX, sidecar_name};
 use crate::io::repo_or_cwd_root;
 use crate::layout::{CONTEXT_FILE, REGISTRY_STORE};
 use crate::output::print_json_line;
@@ -85,9 +86,14 @@ pub(super) fn run(args: PlanEmitCommitPathsArgs) -> Result<()> {
         json!({ "paths": [], "ignored": [], "mode": Mode::Local.as_str() })
     } else {
         let scope = flow_scope(&tasks, &root, &FlowPaths::new(slug), &milestone)?;
+        // Once the milestone is committed the work commit has landed, so a pair
+        // that still reads changed was written after it.
+        let landed = tasks.milestone_committed(&milestone);
+        let rewritten = |path: &str| landed && changed.contains_key(&other_half(path));
         let paths: Vec<&String> = changed
             .keys()
-            .filter(|path| scope.claims.holds(path) && !work.paths.contains(path))
+            .filter(|path| scope.claims.holds(path))
+            .filter(|path| !work.paths.contains(path) || rewritten(path))
             .collect();
         let hidden = flow_ignored(&root, &scope)?;
         json!({ "paths": paths, "ignored": ignored_json(&hidden) })
@@ -131,10 +137,16 @@ fn flow_ignored(root: &Path, scope: &FlowCommit) -> Result<Vec<(String, String)>
     ignore_rules(root, &hidden_paths)
 }
 
+/// The store a sidecar belongs to, or the sidecar of any other path.
+fn other_half(path: &str) -> String {
+    path.strip_suffix(SIDECAR_SUFFIX)
+        .map_or_else(|| sidecar_name(path), str::to_string)
+}
+
 /// The changed paths, in git's spelling, that a row of the milestone owns
-/// through its `files`; the row files, normalised, that own none of them; and
-/// the untracked paths among the first that only a folder entry owns, which
-/// the caller looks at before staging.
+/// through its `files`, each with its changed other half; the row files,
+/// normalised, that own none of them; and the untracked paths that only a
+/// folder entry owns, which the caller looks at before staging.
 struct Work {
     paths: Vec<String>,
     unmatched: Vec<String>,
@@ -156,24 +168,30 @@ impl Work {
             .collect();
         let files: BTreeSet<String> = entries.iter().map(|(_, file)| file.clone()).collect();
         let claims = Claims::new(entries, Vec::<String>::new());
-        let paths: Vec<String> = changed
+        let owned: BTreeSet<String> = changed
             .keys()
             .filter(|path| claims.holds(path))
             .cloned()
             .collect();
-        let hit = claims.hit_entries(&paths);
+        let hit = claims.hit_entries(&owned);
         let unmatched = files
             .into_iter()
             .filter(|file| !hit.contains(file))
             .collect();
-        let untracked_by_folder = paths
+        let untracked_by_folder = owned
             .iter()
             .filter(|path| changed.get(*path) == Some(&UNTRACKED_CODE))
             .filter(|path| !exact.contains(&canonical_path(path)))
             .cloned()
             .collect();
+        let halves: Vec<String> = owned
+            .iter()
+            .map(|path| other_half(path))
+            .filter(|half| changed.contains_key(half))
+            .collect();
+        let paths: BTreeSet<String> = owned.into_iter().chain(halves).collect();
         Self {
-            paths,
+            paths: paths.into_iter().collect(),
             unmatched,
             untracked_by_folder,
         }

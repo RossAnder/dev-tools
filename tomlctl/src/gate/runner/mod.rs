@@ -411,7 +411,8 @@ pub(crate) struct LogFacts {
     pub(crate) flaky_markers: usize,
     /// Whether the summary counts at least one passed test.
     pub(crate) passed_any: bool,
-    /// The repo-relative file paths the log names at a line, sorted.
+    /// The repo-relative file paths the log names at a line, sorted; of rustc's
+    /// own locations, only its errors' when it located one.
     pub(crate) paths: Vec<String>,
     /// For each id the log names under a binary id, those binary ids.
     pub(crate) binaries: BTreeMap<String, BTreeSet<String>>,
@@ -573,21 +574,61 @@ fn passed_any(summary: &str) -> bool {
 }
 
 /// Each relative file path a line names as `<path>:<line>`, less any `..`
-/// component; absolute paths are outside the repository.
+/// component; absolute paths are outside the repository. Once a rustc error is
+/// located at such a path, the locations rustc gives its notes, help, labels
+/// and warnings are left out: they are not where the failure is.
 fn log_paths(lines: &[&str]) -> Vec<String> {
     static AT: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r#"(?:^|[\s'"(\[`])((?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.[A-Za-z0-9]+):[0-9]+"#)
             .expect("valid regex")
     });
+    static DIAGNOSTIC: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^(error|warning)(?:\[E[0-9]+\])?: ").expect("valid regex"));
+    static CHILD: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^(?:note|help): ").expect("valid regex"));
+    static LOCATION: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^ *(-->|:::) ").expect("valid regex"));
+
+    #[derive(Clone, Copy)]
+    enum Part {
+        Error,
+        Aside,
+    }
+
     let mut paths = BTreeSet::new();
+    let mut errors = BTreeSet::new();
+    let mut asides = BTreeSet::new();
+    // The part of a rustc diagnostic the line is under; a blank line ends one.
+    let mut part: Option<Part> = None;
     for line in lines {
+        if line.is_empty() {
+            part = None;
+        } else if let Some(opened) = DIAGNOSTIC.captures(line) {
+            part = Some(if &opened[1] == "error" {
+                Part::Error
+            } else {
+                Part::Aside
+            });
+        } else if part.is_some() && CHILD.is_match(line) {
+            part = Some(Part::Aside);
+        }
+        let arrow = LOCATION.captures(line).map(|found| found.extract::<1>().1);
+        let named = match (part, arrow) {
+            (Some(Part::Error), Some(["-->"])) => &mut errors,
+            (Some(_), Some(_)) => &mut asides,
+            _ => &mut paths,
+        };
         for capture in AT.captures_iter(line) {
             let path = &capture[1];
             if !path.split('/').any(|part| part == "..") {
-                paths.insert(path.to_string());
+                named.insert(path.to_string());
             }
         }
     }
+    if errors.is_empty() {
+        paths.append(&mut asides);
+    }
+    paths.append(&mut errors);
     paths.into_iter().collect()
 }
 
@@ -2036,6 +2077,98 @@ Error: expect(received).toBe(expected)\n\n  2 failed\n    \
             "at C:/work/src/a.rs:7:8",
         ];
         assert_eq!(log_paths(&lines), ["src/main.rs"]);
+    }
+
+    fn paths_of(log: &str) -> Vec<String> {
+        parse_log(log.as_bytes(), None).paths
+    }
+
+    #[test]
+    fn a_rustc_error_names_its_own_location_and_not_its_notes() {
+        let log = "\
+error[E0425]: cannot find function `helpr` in this scope
+ --> src/caller.rs:2:14
+  |
+2 | pub fn s() { helpr(); }
+  |              ^^^^^ not found in this scope
+  |
+note: similarly named function `helper` defined here
+ --> src/helper.rs:1:1
+  |
+1 | pub fn helper() {}
+  | ^^^^^^^^^^^^^^^
+help: this trait has no implementations, consider adding one
+ --> src/traits.rs:3:1
+
+error[E0308]: mismatched types
+  --> src/macros.rs:20:85
+   |
+20 |     let _y: u32 = \"a\";
+   |                   ^^^ expected `u32`, found `&str`
+   |
+  ::: src/user.rs:12:14
+   |
+12 | pub fn q() { crate::mm!(2); }
+   |              ------------- in this macro invocation
+
+warning: unused variable: `a`
+ --> src/warned.rs:5:18
+  |
+  = note: `#[warn(unused_variables)]` on by default
+
+error: could not compile `x` (lib) due to 2 previous errors; 1 warning emitted
+";
+        assert_eq!(paths_of(log), ["src/caller.rs", "src/macros.rs"]);
+        assert_eq!(
+            paths_of(&log.replace('\n', "\r\n")),
+            ["src/caller.rs", "src/macros.rs"]
+        );
+    }
+
+    #[test]
+    fn a_log_with_no_located_rustc_error_keeps_every_path() {
+        let warned = "\
+warning: unused variable: `a`
+ --> src/warned.rs:5:18
+note: the lint level is defined here
+ --> src/lib.rs:1:9
+
+error: linking with `cc` failed: exit status: 1
+";
+        assert_eq!(paths_of(warned), ["src/lib.rs", "src/warned.rs"]);
+
+        let outside = "\
+error[E0080]: evaluation panicked
+ --> /rustc/abc/library/core/src/panic.rs:1:1
+note: the above error was encountered while instantiating `fn f`
+ --> src/user.rs:4:5
+";
+        assert_eq!(paths_of(outside), ["src/user.rs"]);
+    }
+
+    #[test]
+    fn a_line_that_is_no_rustc_location_counts_beside_an_error() {
+        let log = "\
+F401 `os` imported but unused
+ --> tools/gen.py:1:8
+
+error: mismatched types
+ --> src/caller.rs:2:14
+
+  --> docs/page.md:3:1
+thread 'x' panicked at tests/it.rs:7:9:
+web/app.ts:4:2 - error TS2322
+";
+        assert_eq!(
+            paths_of(log),
+            [
+                "docs/page.md",
+                "src/caller.rs",
+                "tests/it.rs",
+                "tools/gen.py",
+                "web/app.ts"
+            ]
+        );
     }
 
     #[test]

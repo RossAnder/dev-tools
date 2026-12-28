@@ -18,7 +18,7 @@ use tomlctl::migrate_support::{self, ReviewStoreAt, sidecar_name};
 
 use super::classify::{Blocker, Discard, RepoPlan};
 use super::{
-    EXCLUDE_BLOCK_END, OLD_REVIEW_SCOPE_DIR, OLD_REVIEW_STORE_FILE, RUN_DIR_RENAMES, SETTINGS,
+    EXCLUDE_BLOCK_END, OLD_REVIEW_SCOPE_DIR, OLD_REVIEW_STORE_FILE, RUN_DIR_RENAMES,
     block_patterns, discard, rewrite,
 };
 
@@ -389,7 +389,10 @@ fn back_up(plan: &RepoPlan, stamp: &str) -> Result<PathBuf, String> {
         layout::review_scope_rel(),
         EXCLUDE.to_string(),
     ];
-    for file in layout::REPO_STORES.into_iter().chain([SETTINGS]) {
+    for file in layout::REPO_STORES
+        .into_iter()
+        .chain([layout::SETTINGS_FILE])
+    {
         rels.push(file.to_string());
         rels.push(sidecar_name(file));
     }

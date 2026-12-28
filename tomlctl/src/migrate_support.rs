@@ -20,7 +20,8 @@ use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::IntegrityOpts;
 pub use crate::integrity::sidecar_name;
 use crate::layout::{
-    LAYOUT_STAMP, LAYOUT_STAMP_CONTENT, PLAN_FILE, REVIEW_STORE_FILE, TASKS_FILE, review_scope_dir,
+    LAYOUT_STAMP, LAYOUT_STAMP_CONTENT, PLAN_FILE, REVIEW_STORE_FILE, SETTINGS_FILE, TASKS_FILE,
+    review_scope_dir,
 };
 use crate::plan::schema::{self as plan_schema, PlanStore, RunOutcome};
 use crate::plan::worktree::{git_status, parse_status};
@@ -256,7 +257,7 @@ pub fn remove_input_records(root: &Path, ids: &[String]) -> Result<Vec<String>> 
 /// `.claude/settings.json` under `root`, parsed, with its path; `None` when
 /// the file is missing.
 fn read_settings(root: &Path) -> Result<Option<(PathBuf, serde_json::Value)>> {
-    let path = root.join(".claude").join("settings.json");
+    let path = root.join(SETTINGS_FILE);
     let text = match fs::read_to_string(&path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),

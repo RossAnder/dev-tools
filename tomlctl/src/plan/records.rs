@@ -29,7 +29,12 @@ type Row = Map<String, JsonValue>;
 /// The `plan run finish --outcome` vocabulary, shared by validation and the
 /// capabilities report: every run outcome but `abandoned`, which only
 /// `plan run abandon` writes.
-pub(crate) const FINISH_OUTCOMES: &[&str] = &["ok", "errors", "stopped", "failed"];
+pub(crate) const FINISH_OUTCOMES: &[&str] = &[
+    RunOutcome::Ok.as_str(),
+    RunOutcome::Errors.as_str(),
+    RunOutcome::Stopped.as_str(),
+    RunOutcome::Failed.as_str(),
+];
 
 const DECISION_KEYS: &[&str] = &[
     "id",

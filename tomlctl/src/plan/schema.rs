@@ -129,7 +129,7 @@ macro_rules! vocabulary {
         impl $name {
             pub(crate) const VOCABULARY: &'static [&'static str] = &[$($text),+];
 
-            pub(crate) fn as_str(self) -> &'static str {
+            pub(crate) const fn as_str(self) -> &'static str {
                 match self {
                     $(Self::$variant => $text),+
                 }

@@ -216,6 +216,69 @@ fn owner_note_stamp_puts_the_owner_store_in_the_flow_commit() {
 }
 
 #[test]
+fn a_store_a_row_holds_is_listed_with_its_sidecar_in_both_commits() {
+    const OWNERS: &str = ".claude/owners.toml";
+    const SIDECAR: &str = ".claude/owners.toml.sha256";
+    let (_dir, root) = sandbox();
+    if !git_available() {
+        eprintln!("skipping: no git found");
+        return;
+    }
+    let doc = json!({
+        "schema_version": common::TASKS_SCHEMA_VERSION,
+        "milestones": [{ "id": MILESTONE, "rationale": "this one" }],
+        "items": [
+            { "id": 1, "ref": "row-1", "title": "Row 1", "effort": "S", "status": "done",
+              "milestone": MILESTONE, "files": [OWNERS, flow_extra()] },
+            { "id": 2, "ref": "row-2", "title": "Row 2", "effort": "S", "status": "done",
+              "milestone": MILESTONE, "files": ["src/a.rs"] },
+        ],
+        "specs": [
+            { "ref": "row-1", "outcome": "it holds", "executor": "lite" },
+            { "ref": "row-2", "outcome": "it holds", "executor": "lite" },
+        ],
+    });
+    seed_tasks(&root, &toml::to_string(&doc).unwrap());
+    git(&root, &["add", "-A"]);
+    git(&root, &["commit", "-q", "-m", "fixture"]);
+    let work = json!([flow_extra(), OWNERS, SIDECAR]);
+    let write_all = |text: &str| {
+        for path in [OWNERS, SIDECAR, &flow_extra()] {
+            write(&root, path, text);
+        }
+    };
+    let flow_lists = |path: &str| {
+        let out = emit(&root, "flow");
+        out["paths"].as_array().unwrap().contains(&json!(path))
+    };
+    let stamp = |id: &str, sha: &str| {
+        cli(&root)
+            .args(["tasks", "update", id, "--slug", TASKS_SLUG])
+            .args(["--commit", sha])
+            .assert()
+            .success();
+    };
+
+    write_all("first\n");
+    let out = emit(&root, "work");
+    assert_eq!(out["paths"], work, "{out}");
+    assert_eq!(out["stage"], work, "{out}");
+    assert_eq!(out["untracked_by_folder"], json!([]), "{out}");
+    assert!(!flow_lists(OWNERS) && !flow_lists(SIDECAR), "unstamped");
+
+    git(&root, &["add", "-A"]);
+    let sha = common::empty_commit(&root, "work");
+    stamp("1", &sha);
+    write_all("again\n");
+    assert!(!flow_lists(OWNERS) && !flow_lists(SIDECAR), "half stamped");
+
+    stamp("2", &sha);
+    write_all("last\n");
+    assert!(flow_lists(OWNERS) && flow_lists(SIDECAR), "stamped");
+    assert!(!flow_lists(&flow_extra()), "neither store nor sidecar");
+}
+
+#[test]
 fn a_closed_flow_lists_the_registry_and_an_open_one_leaves_it_out() {
     let (_dir, root) = sandbox();
     let Some(()) = fixture(&root) else {

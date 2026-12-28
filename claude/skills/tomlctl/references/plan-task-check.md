@@ -77,7 +77,10 @@ Each check's outcome is the list runner's (`pass`, `fixed`, `flaky`, `fail`, `ti
 or `deferred_to_gate` for a check left to the gate as [The list](#the-list) says, save that a `fail`
 is `noise` when its log names repo paths, none of them among the task's files once
 each is resolved against the check's scope (its `cd` or `--cwd` directory, or the workspace root of
-its `--manifest-path`), and it shows no failed test id.
+its `--manifest-path`), and it shows no failed test id. When a rustc or clippy error in the log is
+located in a repo path, the only rustc locations that count are the errors' own `-->` lines: a
+`note:`, a `help:`, a `:::` line or a `warning:` pointing into the task's files does not make the
+failure the task's. With no such error, every path the log names counts.
 
 Standard output is one compact object: `task`, `counts` with one key per outcome, `noise` and
 `deferred_to_gate`,

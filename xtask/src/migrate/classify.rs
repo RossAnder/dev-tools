@@ -18,7 +18,7 @@ use tomlctl::migrate_support::{self, sidecar_name};
 
 use super::{
     COMMAND_RENAMES, EXCLUDE_BLOCK_START, EXPORT_FIELDS, OLD_CHECKPOINTS, OLD_REVIEW_SCOPE_DIR,
-    OLD_REVIEW_STORE_FILE, OLD_ROW_CHECKPOINT, PLANS_DIRECTORY_KEYS, RUN_DIR_RENAMES, SETTINGS,
+    OLD_REVIEW_STORE_FILE, OLD_ROW_CHECKPOINT, PLANS_DIRECTORY_KEYS, RUN_DIR_RENAMES,
     STRIPPED_ROW_FIELDS, STRIPPED_TASKS_KEYS, V1_FLOW_FILES, V1_INPUT_LEDGERS, V1_LEDGER_DIRS,
     V1_LEDGER_FILES, block_patterns,
 };
@@ -346,14 +346,14 @@ fn discard_repo_level(root: &Path, plan: &mut RepoPlan, touched: &mut Vec<String
     match migrate_support::settings_keys_present(root, &PLANS_DIRECTORY_KEYS) {
         Ok(keys) => {
             if !keys.is_empty() {
-                touched.push(SETTINGS.to_string());
+                touched.push(layout::SETTINGS_FILE.to_string());
             }
             for key in keys {
                 plan.discard.push(Discard::Setting { key });
             }
         }
         Err(error) => plan.blockers.push(Blocker::Unreadable {
-            path: SETTINGS.to_string(),
+            path: layout::SETTINGS_FILE.to_string(),
             error: format!("{error:#}"),
         }),
     }

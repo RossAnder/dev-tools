@@ -80,7 +80,7 @@ const DECLARED_CONFIGS: &[&str] = &[
     ".claude/gates.toml",
 ];
 
-const SETTINGS_FILES: &[&str] = &[".claude/settings.json", ".claude/settings.local.json"];
+const SETTINGS_FILES: &[&str] = &[layout::SETTINGS_FILE, ".claude/settings.local.json"];
 
 /// Why tomlctl may never copy a `writes` item to `path`, or `None` when it
 /// may: `path` must sit beneath `.claude/` and be neither a store tomlctl
