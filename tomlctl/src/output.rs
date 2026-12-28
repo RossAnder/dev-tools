@@ -2393,10 +2393,6 @@ mod tests {
     #[test]
     fn build_dry_run_plan_envelope_shape() {
         let plan = MutationPlan {
-            // The envelope builder reads only `added`/`updated`/`removed`/
-            // `skipped`/`union_ids()`; `new_doc` content is irrelevant to
-            // this shape test, so any cheap `toml::Value` constructs it.
-            new_doc: toml::Value::Integer(0),
             added: vec!["A1".to_string()],
             updated: vec!["U1".to_string(), "U2".to_string()],
             removed: vec!["R1".to_string()],
@@ -2416,7 +2412,6 @@ mod tests {
     #[test]
     fn dry_run_plan_envelope_counts_id_less_rows_without_listing_them() {
         let plan = MutationPlan {
-            new_doc: toml::Value::Integer(0),
             added: vec![String::new(), String::new()],
             updated: vec![],
             removed: vec![],

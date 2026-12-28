@@ -115,8 +115,8 @@ fn is_part_name(name: &str) -> bool {
 }
 
 /// An all-digit key is an id, left for [`show`] to find; any other key is a
-/// ref, taken in the `task:<ref>` and `task:<ref>.acceptance` target forms
-/// too, so a review target's text can be passed as it stands.
+/// ref, taken as `task:<ref>` or any target below it too, so a review
+/// target's text can be passed as it stands.
 fn resolve_keys(store: &Store, keys: &[String]) -> Result<Vec<u32>> {
     keys.iter()
         .map(|key| {
@@ -671,10 +671,15 @@ mod tests {
 
     #[test]
     fn keys_resolve_ids_refs_and_task_targets() {
-        let keys: Vec<String> = ["12", "task-13", "task:task-14", "task:task-10.acceptance"]
-            .iter()
-            .map(|key| key.to_string())
-            .collect();
+        let keys: Vec<String> = [
+            "12",
+            "task-13",
+            "task:task-14",
+            "task:task-10.spec.accept[0]",
+        ]
+        .iter()
+        .map(|key| key.to_string())
+        .collect();
         let ids = resolve_keys(&fixture(), &keys).expect("every key resolves");
         assert_eq!(ids, vec![12, 13, 14, 10]);
 

@@ -931,7 +931,7 @@ pub(crate) fn schema_seed() -> Result<TomlValue> {
     // skeleton must render `schema_version` before `last_updated`.
     table.insert("schema_version".to_string(), TomlValue::Integer(1));
     let today = crate::time::today_toml_date()?;
-    table.insert("last_updated".to_string(), TomlValue::Datetime(today));
+    table.insert(LAST_UPDATED.to_string(), TomlValue::Datetime(today));
     Ok(TomlValue::Table(table))
 }
 

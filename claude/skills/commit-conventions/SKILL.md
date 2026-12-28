@@ -51,7 +51,7 @@ Walk top to bottom; first match wins. **Check layer 1 first: if `.claude/commit-
 2. **Release / changelog / versioning tool config (polyglot)** — first-found wins; ecosystem order TS/Vue/React → Rust → .NET/C# → universal. Two flavours: *vocab sources* (commitlint, commitizen, release-please, git-cliff `[git.commit_parsers]`) export concrete type/scope vocabularies; *CC-presence signals* (semantic-release, changesets, cargo-release, GitVersion, Nerdbank.GitVersioning) pin the dialect to Conventional Commits without vocab, falling through for scope while keeping the dialect pinned. `git config commit.template` is also consulted.
 3. **Repo-root or `.claude/`-rooted `scopes.txt`** — newline-delimited scopes.
 4. **`CONTRIBUTING.md` / `CLAUDE.md`** — heuristic prose scan for "Conventional Commits", "gitmoji", or pinned-regex blocks.
-5. **`git log` inference** — classify the last 50 commits into `{conventional-commits, gitmoji, plain, custom}`. Threshold: ≥50% match. Skip on empty log.
+5. **`git log` inference** — classify the last 50 commits into `{conventional-commits, gitmoji, plain}`. Threshold: ≥50% match. Skip on empty log.
 6. **Default** — Conventional Commits, no scope restriction, type list per the table below.
 
 If 1-5 yield nothing and the change is trivial, omit the scope rather than invent one.
@@ -100,7 +100,7 @@ Imperative test: prefix the subject with "If applied, this commit will…". If i
 
 ### Body
 
-Include a body when the change is non-obvious, a reviewer would ask "why?", a trade-off was made, or relevant context lives outside the tracker. Blank line between subject and body; wrap at 72; explain **why**, not what. Skip the body for mechanical changes — typo fixes, dep bumps, formatting passes.
+Include a body when the change is non-obvious, a reviewer would ask "why?", a trade-off was made, or relevant context lives outside the tracker. Blank line between subject and body; wrap at the project's `body_wrap_at` (default 72); explain **why**, not what. Skip the body for mechanical changes — typo fixes, dep bumps, formatting passes.
 
 ### Footers (RFC-2822 trailers)
 
@@ -116,8 +116,8 @@ One per line, `Token: value`, in a trailing block separated by a blank line:
 ### Per-dialect branches
 
 - **Conventional Commits** — rules above apply.
-- **Gitmoji** — emoji or `:emoji_code:` prefix (`:sparkles: add OAuth flow`). 50/72, body, footers still apply. Map type→emoji per project config or the public Gitmoji table.
-- **Plain** — no prefix; subject + body discipline only. Imperative mood and 50/72 still bind.
+- **Gitmoji** — emoji or `:emoji_code:` prefix (`:sparkles: add OAuth flow`). The subject's length limits, `body_wrap_at`, body and footers still apply. Map type→emoji per project config or the public Gitmoji table.
+- **Plain** — no prefix; subject + body discipline only. Imperative mood, the subject's length limits and `body_wrap_at` still bind.
 - **Custom regex** — must match the pinned regex (`.claude/commit-conventions.toml [custom] header_regex`). On failure, emit the regex back with a note on which group failed and ask for guidance — never silently coerce.
 
 See `references/examples.md` for worked examples across every dialect and a cookbook for tricky cases (multi-file refactors, partial reverts, revert-of-revert, mixed-language repos).
@@ -130,7 +130,7 @@ Run through this checklist on the drafted message. Fix any failure before commit
 - [ ] Scope is in the project's scope list when `require_scope = true`; otherwise the list is advisory, and a new scope that names a real area passes, as does no scope.
 - [ ] Subject is imperative, lowercase-leading, no period, ≤ 72 chars (≤ 50 preferred).
 - [ ] "If applied, this commit will [subject]" parses as English.
-- [ ] Body (if present) explains *why*, blank line after subject, wrapped at 72.
+- [ ] Body (if present) explains *why*, blank line after subject, wrapped at `body_wrap_at`.
 - [ ] Footers (if present) are RFC-2822 trailers, one per line.
 - [ ] No manually written `Co-Authored-By:` or generation banners.
 - [ ] If `!` is in the header, a `BREAKING CHANGE:` footer is present.
@@ -143,7 +143,13 @@ If `commitlint` is installed, pipe the draft through it as a final check: `echo 
 
 ## Step 5: Execute the commit
 
-Pass the message with one `-m` per paragraph, each value in **single quotes**: `git commit -m '<subject>' -m '<body para 1>' -m '<body para 2>' …`. Git joins the `-m` values with blank lines, so each `-m` becomes its own paragraph. Keep each `-m` value a single line with **no embedded newlines** — this is what makes the invocation portable across bash and PowerShell, since there is no heredoc terminator or CRLF-sensitive sentinel for a shell to mangle. Do not use heredocs, here-strings (`@'…'@`), or temp-file `-F` plumbing.
+Pass the message with one `-m` per paragraph, each value in **single quotes**: `git commit -m '<subject>' -m '<body para 1>' -m '<body para 2>' …`. Git joins the `-m` values with blank lines, so each `-m` becomes its own paragraph. A single-quoted value may hold newlines, which bash and PowerShell both pass through: wrap a body paragraph at `body_wrap_at` inside its own `-m`, and put all footers together in the last `-m`, one per line, since git reads trailers only from the last paragraph. Do not use heredocs, here-strings (`@'…'@`), or temp-file `-F` plumbing.
+
+```
+git commit -m 'fix(cache): evict stale keys' -m 'Entries outlived their TTL when the clock stepped back, so reads
+returned values the writer had already replaced.' -m 'Refs: #12
+Closes: #13'
+```
 
 Never double-quote a value: inside double quotes bash runs what stands between backticks and expands `$` and, in an interactive shell, `!`, and PowerShell expands `$` and reads a backtick as an escape, so a name like `getUser` in backticks drops out of the message or arrives changed. Single quotes pass all of these through as written. Only an apostrophe needs care, by the shell of the tool you are calling:
 

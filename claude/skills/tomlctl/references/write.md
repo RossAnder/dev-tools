@@ -65,7 +65,7 @@ tomlctl set .claude/flows/<slug>/context.toml status review --no-create
 
 > **`--allow-outside` interaction (double opt-out).** `--allow-outside` turns the `.claude/` containment guard into a no-op, and auto-create is on by default — so `--allow-outside` + a path typo can silently create a stray file ANYWHERE on disk, not just inside `.claude/`. This is a deliberate explicit double opt-out; `--no-create` is the escape hatch. Treat `--allow-outside` write paths as auto-create-capable and pair them with `--no-create` whenever the target is expected to already exist.
 
-Not every write pipeline auto-creates: `tomlctl flow active` (the active-flow registry) already bootstraps on missing and gains no `created` field. `tomlctl json set` creates a missing file, starting from `{}`, with no `created` field in its envelope; `json unset` on a missing file succeeds and creates nothing. Under `--no-create` both, and their dry runs, refuse a missing file with `kind=not_found`.
+Not every write pipeline auto-creates: `tomlctl flow active` (the active-flow registry) already bootstraps on missing and gains no `created` field. `tomlctl json set` creates a missing file, starting from `{}`, with no `created` field in its envelope; `json unset` on a missing file succeeds and creates nothing. Under `--no-create` `flow active add`, `remove` and `touch`, `json set` and `json unset`, and their dry runs, refuse a missing file with `kind=not_found`.
 
 ### `last_updated` stamping
 
@@ -184,7 +184,7 @@ tomlctl set .claude/flows/<slug>/tasks.toml last_updated 2026-04-18 --raw-store
 
 ## Dry-run
 
-`set` and `set-json` take `--dry-run`; another write verb takes it only where its own flag table lists it. It reports the computed mutation and touches no file or sidecar. The dry-run path runs the same compute stage as the real path — mutation logic cannot drift between preview and apply. A target outside `.claude/` still needs `--allow-outside`.
+`set`, `set-json`, `json set`, `json unset` and `flow active add`, `remove` and `touch` take `--dry-run`; another write verb takes it only where its own flag table lists it. It reports the computed mutation and touches no file or sidecar. The dry-run path runs the same compute stage as the real path — mutation logic cannot drift between preview and apply. A target outside `.claude/` still needs `--allow-outside`.
 
 The envelope reports `kind: "scalar"` with the old and new value at the path; a `set` with more than one pair reports a `pairs` array of those objects in place of `would_change`.
 

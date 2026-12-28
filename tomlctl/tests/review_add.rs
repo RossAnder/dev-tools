@@ -697,6 +697,28 @@ fn cleanup_fix_files_with_executable_code_route_to_verifier() {
 }
 
 #[test]
+fn a_position_on_a_fix_file_or_owner_is_refused() {
+    let repo = Repo::new();
+    let mut placed = defect("correctness", "lib::limit", "minor");
+    placed["fix_files"] = json!(["src/other.rs:12"]);
+    placed["owner"] = json!("src/lib.rs:2");
+    let mut bare = defect("correctness", "lib::limit", "minor");
+    bare["fix_files"] = json!(["src/other.rs"]);
+    bare["owner"] = json!("src/lib.rs");
+    let out = repo.added("U1", "C1", &[placed, bare]);
+
+    assert_eq!(ids(&out).len(), 1, "{out}");
+    let reasons = reasons(&out, 0);
+    for site in ["src/other.rs:12", "src/lib.rs:2"] {
+        assert!(reasons.contains(site), "{reasons}");
+    }
+    assert!(
+        reasons.contains("names a position; give the path alone"),
+        "{reasons}"
+    );
+}
+
+#[test]
 fn critical_defect_at_deep_routes_to_panel() {
     let repo = Repo::new();
     let deep = repo.added(

@@ -299,12 +299,14 @@ pub(crate) enum BacklogOp {
         #[arg(
             long,
             requires = "promote",
+            conflicts_with_all = ["ndjson", "dismiss", "resolve", "reopen", "take", "park"],
             help = "Store --to as `external:<REF>` without resolving it"
         )]
         external: bool,
         #[arg(
             long = "allow-closed",
             requires = "promote",
+            conflicts_with_all = ["ndjson", "dismiss", "resolve", "reopen", "take", "park"],
             help = "Accept a --to flow at `complete`"
         )]
         allow_closed: bool,
@@ -376,6 +378,7 @@ pub(crate) enum BacklogOp {
         #[arg(
             long = "dry-run",
             requires = "ndjson",
+            conflicts_with_all = ["ids", "id"],
             help = "Preview the --ndjson batch without writing. Emits the envelope with dry_run: true; no file or sidecar touch."
         )]
         dry_run: bool,

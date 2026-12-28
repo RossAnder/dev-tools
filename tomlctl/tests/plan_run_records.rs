@@ -1747,6 +1747,25 @@ fn an_acceptance_of_an_unrecorded_or_timed_out_round_is_refused() {
 }
 
 #[test]
+fn an_acceptance_payload_beside_gate_rows_is_refused() {
+    let (_dir, root) = base_flow();
+    let before = plan_text(&root);
+    for source in ["--ndjson", "--blocks"] {
+        let assert = cli(&root)
+            .args(["plan", "run", "gate", "--slug", TASKS_SLUG])
+            .args(["--milestone", MILESTONE, "--round", "0"])
+            .args([source, "-", "--json", "{}"])
+            .write_stdin(command_row("cargo test", "pass", "").to_string())
+            .assert()
+            .failure();
+        let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+        assert!(stderr.contains("cannot be used with"), "{stderr}");
+        assert!(stderr.contains("--json"), "{stderr}");
+    }
+    assert_eq!(plan_text(&root), before);
+}
+
+#[test]
 fn a_second_record_for_the_round_replaces_the_first_and_a_base_record_sits_beside() {
     let (_dir, root) = base_flow();
     red_round(&root);

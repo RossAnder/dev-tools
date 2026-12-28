@@ -18,7 +18,7 @@ use crate::io::strip_bom;
 use crate::layout::{BRIEF_FILE, flow_docs_dir};
 
 /// Where a flow's design files sit, relative to its directory.
-pub(super) const DESIGN_DIR: &str = "design/";
+pub(crate) const DESIGN_DIR: &str = "design/";
 
 /// What a listed path is, by where it sits and how it is named.
 #[derive(Debug, Clone, PartialEq, Eq)]

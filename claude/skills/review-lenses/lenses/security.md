@@ -64,7 +64,7 @@ Name the weakness with its most specific CWE id in the finding's evidence.
 - Advisory lookups and whole-lockfile sweeps; `external-validity` owns advisories, and the project's audit command owns the full tree.
 - Anything outside the slice's boundaries, and anything the `LINT BASELINE` already reports.
 - A fix whose cost and risk outweigh a narrow, unlikely vector; record it as `advisory` with `angle = risk` if it matters at all.
-- More than five defects in one cell: keep the five with the most direct vector and fold the rest into the coverage note.
+- More than five defects in one cell: keep the five with the most direct vector, and give the number left out in the coverage note.
 
 ## Edit forms
 

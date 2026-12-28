@@ -7,8 +7,10 @@ use std::fs;
 use std::io;
 use std::path::{Component, Path};
 
+use tomlctl::layout::INPUTS_STORE;
 use tomlctl::migrate_support;
 
+use super::SETTINGS;
 use super::classify::Discard;
 
 /// Applies `discard` under `root`, returning one line per thing removed. A
@@ -41,7 +43,7 @@ pub(crate) fn apply(root: &Path, discard: &[Discard]) -> Result<Vec<String>, Str
     }
     if !keys.is_empty() {
         let removed = migrate_support::remove_settings_keys(root, &keys)
-            .map_err(|e| format!("pruning .claude/settings.json: {e:#}"))?;
+            .map_err(|e| format!("pruning {SETTINGS}: {e:#}"))?;
         done.extend(
             removed
                 .into_iter()
@@ -50,7 +52,7 @@ pub(crate) fn apply(root: &Path, discard: &[Discard]) -> Result<Vec<String>, Str
     }
     if !ids.is_empty() {
         let removed = migrate_support::remove_input_records(root, &ids)
-            .map_err(|e| format!("pruning .claude/inputs.toml: {e:#}"))?;
+            .map_err(|e| format!("pruning {INPUTS_STORE}: {e:#}"))?;
         done.extend(
             removed
                 .into_iter()

@@ -11,7 +11,7 @@ Use it for the wave when any of these holds:
 - the Workflow tool is disabled or absent from this session;
 - `Workflow({name: "review-pipeline", …})` reports the name unknown;
 - the launch reports `error`;
-- the run notification arrives with no result, or with an index whose `errors` show that no cell launched (`args missing …`).
+- the run notification arrives with no result, or with an index whose `errors` end `no agent launched`.
 
 A Workflow that completed with some cells `no-return` or `error` is not a fallback case: the store already holds whatever those cells wrote, so go to stage 5 and let the digest's unverified ids and unsealed cells drive a mop-up wave, which this reference runs.
 

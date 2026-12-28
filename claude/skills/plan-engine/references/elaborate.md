@@ -280,7 +280,7 @@ One `plan-cold-reader` reads this milestone's rows as a worker would, through `p
 tomlctl tasks list --slug <slug> --where milestone=<id> --where status=pending --select id --lines
 ```
 
-**The excludes.** A live `/implement` run in another session edits code, writes run notes and commits while the cold read runs, and the fan-out check would report each of those as a change. Exclude what that session may write: every file in the `files` of every row of each milestone whose schedule `state` is neither `done`, `empty`, `deferred` nor `elaborating`, not only the one running now, since the run may move on to its next milestone during the read; `docs/flows/<slug>/notes/run`; and, when the task store has `[[finding_links]]`, each review store they name and its `.sha256`. Run the schedule again for the states, then read the files and stores:
+**The excludes.** A live `/implement` run in another session edits code, writes run notes and commits while the cold read runs, and the fan-out check would report each of those as a change. Exclude what that session may write: every file in the `files` of every row of each milestone whose schedule `state` is neither `done`, `empty`, `deferred` nor `elaborating`, not only the one running now, since the run may move on to its next milestone during the read; `docs/flows/<slug>/notes/run`; `.claude/owners.toml` and `.claude/inputs.toml`, each with its `.sha256`, which that run's flow-store commit can take; and, when the task store has `[[finding_links]]`, each review store they name and its `.sha256`. Run the schedule again for the states, then read the files and stores:
 
 ```bash
 tomlctl plan emit schedule --slug <slug>
@@ -293,7 +293,7 @@ Keep the list in `<scratch>/elaborate-excludes.txt`, one path per line with repe
 **Snapshot, launch, record.** `<skill-dir>` is this skill's base directory, as in [open-and-challenge.md, section 3](open-and-challenge.md#3-the-fan-out-check). Take a fresh snapshot immediately before the launch, every `--exclude` ahead of the note path:
 
 ```bash
-bash <skill-dir>/scripts/fanout-check.sh snapshot <scratch>/fanout-cold-read-<id> <slug> --exclude <path> --exclude docs/flows/<slug>/notes/run docs/flows/<slug>/notes/cold-read-<id>.md
+bash <skill-dir>/scripts/fanout-check.sh snapshot <scratch>/fanout-cold-read-<id> <slug> --exclude <path> --exclude docs/flows/<slug>/notes/run --exclude .claude/owners.toml --exclude .claude/owners.toml.sha256 --exclude .claude/inputs.toml --exclude .claude/inputs.toml.sha256 docs/flows/<slug>/notes/cold-read-<id>.md
 ```
 
 ```
@@ -313,7 +313,7 @@ tomlctl plan run start --slug <slug> --step cold-read:<id> --workflow plan-prove
 
 ```bash
 tomlctl plan run finish --slug <slug> --step cold-read:<id> --outcome <outcome>
-bash <skill-dir>/scripts/fanout-check.sh check <scratch>/fanout-cold-read-<id> <slug> --exclude <path> --exclude docs/flows/<slug>/notes/run docs/flows/<slug>/notes/cold-read-<id>.md
+bash <skill-dir>/scripts/fanout-check.sh check <scratch>/fanout-cold-read-<id> <slug> --exclude <path> --exclude docs/flows/<slug>/notes/run --exclude .claude/owners.toml --exclude .claude/owners.toml.sha256 --exclude .claude/inputs.toml --exclude .claude/inputs.toml.sha256 docs/flows/<slug>/notes/cold-read-<id>.md
 ```
 
 Exit 1 or 2 stops the elaboration, as open-and-challenge.md section 3 says: show the user the output, change nothing yourself, and leave the milestone deferred. Read the index entry by cold-read.md's status table; an entry that fails its one relaunch is recorded as the "without a cold read" decision of the same section, and the milestone may then be flipped only on the user's say-so, since no approval gate will show that decision.

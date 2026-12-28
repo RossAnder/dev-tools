@@ -1436,6 +1436,20 @@ fn nothing_unreviewed_is_refused() {
 }
 
 #[test]
+fn unreviewed_beside_a_given_range_is_refused() {
+    let Some(repo) = repo() else { return };
+    for extra in [
+        &["--unreviewed"][..],
+        &["--unreviewed", "--head", "HEAD"][..],
+    ] {
+        let stderr = repo.start_fails("HEAD", extra);
+        assert!(stderr.contains("cannot be used with"), "{stderr}");
+        assert!(stderr.contains("--unreviewed"), "{stderr}");
+    }
+    assert!(!repo.store().exists(), "no run was minted");
+}
+
+#[test]
 fn a_scoped_run_covers_only_commits_within_its_scope() {
     let Some(repo) = repo() else { return };
     repo.open_flow();

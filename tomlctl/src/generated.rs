@@ -70,10 +70,20 @@ impl PathGlobs {
     /// Whether a glob matches `entry` or, when `entry` is a folder, could
     /// match a path it owns.
     pub(crate) fn touches(&self, entry: &str) -> bool {
+        self.touches_when(entry, |kind| kind != PathKind::File)
+    }
+
+    /// `touches`, with a guessed folder read as a file: a leading `**` could
+    /// match inside any folder, so a new `Makefile` would touch `**/*.vue`.
+    pub(crate) fn touches_unguessed(&self, entry: &str) -> bool {
+        self.touches_when(entry, |kind| kind == PathKind::Folder)
+    }
+
+    fn touches_when(&self, entry: &str, opens: impl Fn(PathKind) -> bool) -> bool {
         let path = canonical_path(entry);
         // The canonical form drops the trailing slash that marks a folder.
         self.set.is_match(&path)
-            || (is_folder(&self.root, &normal_path(entry))
+            || (opens(path_kind(&self.root, &normal_path(entry)))
                 && self.globs.iter().any(|glob| folder_holds(&path, glob)))
     }
 }

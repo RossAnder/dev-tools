@@ -18,7 +18,7 @@ use tomlctl::migrate_support::{self, sidecar_name};
 
 use super::{
     COMMAND_RENAMES, EXCLUDE_BLOCK_START, EXPORT_FIELDS, OLD_CHECKPOINTS, OLD_REVIEW_SCOPE_DIR,
-    OLD_REVIEW_STORE_FILE, OLD_ROW_CHECKPOINT, PLANS_DIRECTORY_KEYS, RUN_DIR_RENAMES,
+    OLD_REVIEW_STORE_FILE, OLD_ROW_CHECKPOINT, PLANS_DIRECTORY_KEYS, RUN_DIR_RENAMES, SETTINGS,
     STRIPPED_ROW_FIELDS, STRIPPED_TASKS_KEYS, V1_FLOW_FILES, V1_INPUT_LEDGERS, V1_LEDGER_DIRS,
     V1_LEDGER_FILES, block_patterns,
 };
@@ -319,7 +319,7 @@ fn discard_repo_level(root: &Path, plan: &mut RepoPlan, touched: &mut Vec<String
         }
     }
 
-    let registry = ".claude/active-flow.toml";
+    let registry = layout::REGISTRY_STORE;
     match read_toml(root, registry) {
         Ok(Some(doc)) => {
             let v2: BTreeSet<&str> = plan.v2_flows.iter().map(String::as_str).collect();
@@ -343,23 +343,22 @@ fn discard_repo_level(root: &Path, plan: &mut RepoPlan, touched: &mut Vec<String
         }),
     }
 
-    let settings = ".claude/settings.json";
     match migrate_support::settings_keys_present(root, &PLANS_DIRECTORY_KEYS) {
         Ok(keys) => {
             if !keys.is_empty() {
-                touched.push(settings.to_string());
+                touched.push(SETTINGS.to_string());
             }
             for key in keys {
                 plan.discard.push(Discard::Setting { key });
             }
         }
         Err(error) => plan.blockers.push(Blocker::Unreadable {
-            path: settings.to_string(),
+            path: SETTINGS.to_string(),
             error: format!("{error:#}"),
         }),
     }
 
-    let inputs = ".claude/inputs.toml";
+    let inputs = layout::INPUTS_STORE;
     match read_toml(root, inputs) {
         Ok(Some(doc)) => {
             let mut any = false;
@@ -632,7 +631,7 @@ fn scope_stores(root: &Path, plan: &mut RepoPlan, touched: &mut Vec<String>) {
         return;
     }
     touched.push(old.clone());
-    let new = format!(".claude/{}", layout::REVIEW_SCOPE_DIR);
+    let new = layout::review_scope_rel();
     directory_rename(root, &old, &new, plan);
     let mut stores = Vec::new();
     walk_files(root, &old, &mut stores);

@@ -1655,6 +1655,90 @@ fn triage_ndjson_dry_run_writes_nothing() {
     assert_eq!(snapshot(&root), before, "a dry run writes nothing");
 }
 
+/// Run a `backlog triage <args…>` the parser refuses as a conflict, and prove
+/// the store and sidecar were left alone.
+fn assert_triage_conflict(root: &Path, args: &[&str]) {
+    let before = snapshot(root);
+    let out = cli(root)
+        .args(["backlog", "triage"])
+        .args(args)
+        .write_stdin("")
+        .assert()
+        .failure()
+        .code(2);
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+    assert!(
+        stderr.contains("cannot be used with"),
+        "{args:?} must conflict; got: {stderr:?}"
+    );
+    assert_eq!(snapshot(root), before, "{args:?} writes nothing");
+}
+
+#[test]
+fn triage_flag_form_refuses_dry_run() {
+    let (_tmp, root) = sandbox();
+    let [a, _, _] = three_items(&root);
+    assert_triage_conflict(&root, &[&a, "--take", "--dry-run"]);
+    assert_triage_conflict(&root, &["--id", &a, "--take", "--dry-run"]);
+}
+
+#[test]
+fn triage_refuses_the_promote_flags_without_promote() {
+    let (_tmp, root) = sandbox();
+    let [a, _, _] = three_items(&root);
+    let src = stage_batch(
+        &root,
+        "batch.ndjson",
+        &ndjson(&[json!({"id": a, "promote": "external:GH-12"})]),
+    );
+    for flag in ["--external", "--allow-closed"] {
+        assert_triage_conflict(&root, &["--ndjson", &src, flag]);
+        for mode in [
+            &["--dismiss", "--reason", "x"][..],
+            &["--resolve", "--resolution", "x"],
+            &["--reopen", "--rationale", "x"],
+            &["--take"],
+            &["--park", "--reason", "x"],
+        ] {
+            let mut args = vec![a.as_str(), flag];
+            args.extend(mode);
+            assert_triage_conflict(&root, &args);
+        }
+    }
+}
+
+/// Each refusal names a remedy that works from a batch, and the test takes it.
+#[test]
+fn triage_ndjson_promote_refusals_name_a_remedy_a_batch_can_take() {
+    let (_tmp, root) = sandbox();
+    seed_flow_at(&root, "complete");
+    let [a, b, _] = three_items(&root);
+
+    let err = refused_triage_batch(&root, &ndjson(&[json!({"id": a, "promote": "nosuch"})]));
+    assert_eq!(err["kind"], json!("not_found"), "{err}");
+    let message = err["message"].as_str().unwrap();
+    assert!(message.contains("`external:nosuch`"), "{message}");
+    assert!(!message.contains("--external"), "{message}");
+    let src = stage_batch(
+        &root,
+        "batch.ndjson",
+        &ndjson(&[json!({"id": a, "promote": "external:nosuch"})]),
+    );
+    backlog(&root, &["triage", "--ndjson", &src]);
+    assert_eq!(promoted_to(&root, &a).as_deref(), Some("external:nosuch"));
+
+    let err = refused_triage_batch(&root, &ndjson(&[json!({"id": b, "promote": TASKS_SLUG})]));
+    assert_eq!(err["kind"], json!("validation"), "{err}");
+    let message = err["message"].as_str().unwrap();
+    let remedy = format!("--promote --to {TASKS_SLUG} --allow-closed");
+    assert!(message.contains("in a call of its own"), "{message}");
+    assert!(message.contains(&remedy), "{message}");
+    let mut args = vec!["triage", b.as_str()];
+    args.extend(remedy.split(' '));
+    backlog(&root, &args);
+    assert_eq!(promoted_to(&root, &b).as_deref(), Some(TASKS_SLUG));
+}
+
 /// Relaxing the mode group for `--ndjson` must not let the flag form through
 /// without a mode.
 #[test]
@@ -2014,20 +2098,10 @@ fn triage_ndjson_takes_parks_and_dismisses_in_one_call() {
 #[test]
 fn triage_ndjson_conflicts_with_ids_and_mode_flags() {
     let (_tmp, root) = sandbox();
+    add_drift(&root);
     let src = stage_batch(&root, "batch.ndjson", "");
     for extra in [&["B-a1b2c3d4"][..], &["--resolve", "--resolution", "x"][..]] {
-        let out = cli(&root)
-            .args(["backlog", "triage", "--ndjson", &src])
-            .args(extra)
-            .write_stdin("")
-            .assert()
-            .failure()
-            .code(2);
-        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
-        assert!(
-            stderr.contains("cannot be used with"),
-            "{extra:?} with --ndjson must conflict; got: {stderr:?}"
-        );
+        assert_triage_conflict(&root, &[&["--ndjson", src.as_str()], extra].concat());
     }
 }
 

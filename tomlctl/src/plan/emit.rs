@@ -967,7 +967,7 @@ fn flow_review_suffix() -> String {
 }
 
 fn scope_review_prefix() -> String {
-    format!(".claude/{}/", crate::layout::REVIEW_SCOPE_DIR)
+    format!("{}/", crate::layout::review_scope_rel())
 }
 const ROUTE_CHECKER: &str = "checker";
 const ROUTE_VERIFIER: &str = "verifier";

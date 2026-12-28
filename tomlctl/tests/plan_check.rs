@@ -1889,6 +1889,14 @@ fn ui_accept_structural_skips_a_row_off_the_capture_paths() {
     write_capture_config(&flow, "paths = [\"ui/**\"]\n");
     assert_clean(&flow);
 
+    let flow = Flow::with_tasks(&swap(
+        &ui_tasks(UI_LISTS, false),
+        r#"files = ["src/a.rs"]"#,
+        r#"files = ["src/a.rs", "Makefile"]"#,
+    ));
+    write_capture_config(&flow, "paths = [\"**/*.vue\"]\n");
+    assert_clean(&flow);
+
     let flow = Flow::with_tasks(&ui_tasks(UI_LISTS, false));
     write_capture_config(&flow, "paths = [\"src/**\"]\n");
     assert_reports_warning(&flow, "plan/ui-accept-structural");
@@ -1923,6 +1931,16 @@ fn check_ui_a_milestone_editing_capture_paths_with_no_states_warns() {
             vec![1],
             "`{entry}` under `{glob}`"
         );
+    }
+
+    for entry in ["Makefile", ".gitignore", "bin/tool"] {
+        let flow = Flow::with_tasks(&swap(
+            TASKS,
+            r#"files = ["src/a.rs"]"#,
+            &format!(r#"files = ["src/a.rs", "{entry}"]"#),
+        ));
+        write_capture_config(&flow, "paths = [\"**/*.vue\"]\n");
+        assert_clean(&flow);
     }
 
     let flow = Flow::with_tasks(&ui_tasks(UI_LISTS, true));

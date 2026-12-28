@@ -21,18 +21,20 @@ use super::emit::load_milestone_store;
 use super::worktree::{Presence, git_status, ignore_rules, presence, status_entries};
 use crate::cli::PlanEmitCommitPathsArgs;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::flow::active::active_flow_path;
 use crate::flow::schema::{STATUS_COMPLETE, status_of};
 use crate::flow::tracking::{self, Mode};
 use crate::generated::canonical_path;
-use crate::integrity::{sidecar_name, sidecar_path};
+use crate::integrity::sidecar_name;
 use crate::io::repo_or_cwd_root;
-use crate::layout::CONTEXT_FILE;
+use crate::layout::{CONTEXT_FILE, REGISTRY_STORE};
 use crate::output::print_json_line;
 use crate::tasks::schema::{Store, normal_path};
 
 const IGNORED_CODE: &str = "!!";
 const UNTRACKED_CODE: &str = "??";
+
+/// The `--for` vocabulary, shared by validation and the capabilities report.
+pub(crate) const COMMIT_KINDS: &[&str] = &["work", "flow"];
 
 pub(super) fn run(args: PlanEmitCommitPathsArgs) -> Result<()> {
     let PlanEmitCommitPathsArgs {
@@ -42,11 +44,14 @@ pub(super) fn run(args: PlanEmitCommitPathsArgs) -> Result<()> {
         integrity,
     } = args;
     let slug = target.slug.as_str();
-    if !matches!(for_commit.as_str(), "work" | "flow") {
+    if !COMMIT_KINDS.contains(&for_commit.as_str()) {
         return Err(tagged_err(
             ErrorKind::Validation,
             None,
-            format!("`--for {for_commit}` is not one of work, flow"),
+            format!(
+                "`--for {for_commit}` is not one of {}",
+                COMMIT_KINDS.join(", ")
+            ),
         ));
     }
     let tasks = load_milestone_store(slug, &milestone, integrity.verify_integrity)?;
@@ -230,9 +235,7 @@ fn flow_closed(root: &Path, flow: &FlowPaths) -> Result<bool> {
 /// change to it belongs to this one only once closing has deregistered it.
 fn flow_scope(tasks: &Store, root: &Path, flow: &FlowPaths, milestone: &str) -> Result<FlowCommit> {
     let closed = flow_closed(root, flow)?;
-    let registry = active_flow_path(Path::new(""));
-    let registry_paths =
-        [sidecar_path(&registry), registry].map(|path| canonical_path(&path.to_string_lossy()));
+    let registry_paths = [sidecar_name(REGISTRY_STORE), REGISTRY_STORE.to_string()];
     let dirs = [flow.store_dir.as_str(), flow.run_notes_dir.as_str()];
     let refs = tasks.milestone_refs(milestone);
     let review_stores = tasks

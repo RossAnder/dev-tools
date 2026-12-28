@@ -29,7 +29,7 @@ Representative entries:
 | `count_distinct` | `--count-distinct <FIELD>` on `items list` |
 | `raw` / `lines` | `--raw` / `--lines` output shapes |
 | `error_format_json` | `--error-format json` + `ErrorKind` taxonomy |
-| `strict_read` / `dry_run` | `--strict-read` on reads / `--dry-run` on the write verbs whose flag table lists it, `set` and `set-json` among them |
+| `strict_read` / `dry_run` | `--strict-read` on reads / `--dry-run` on the write verbs whose flag table lists it, and on the verbs [Dry-run](write.md#dry-run) names |
 | `sweep` | `tomlctl sweep -e <regex>` — sorted `file:line` hits over `git ls-files` with `skipped` counts and `coverage_complete` |
 | `output_options` | the global `--select` / `--limit` / `--lines` / `--get` / `--template` / `-q` on every command ([Output options](output-options.md#output-options)) |
 | `auto_last_updated` | CLI writes stamp an existing `last_updated` field |

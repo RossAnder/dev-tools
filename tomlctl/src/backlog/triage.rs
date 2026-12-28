@@ -349,25 +349,36 @@ fn apply_rows(
     restamp(doc, LAST_UPDATED, today)
 }
 
-/// The `promoted_to` value for a `--to` argument. A value already spelled
-/// `external:<text>` passes without `external`, and is not prefixed twice
-/// with it.
-fn promotion_target(
-    resolver: &Resolver,
-    raw: &str,
-    external: bool,
-    allow_closed: bool,
-) -> Result<String> {
+/// Where a promotion target was given. `--external` and `--allow-closed` are
+/// refused beside `--ndjson`, so a batch row's refusal names another remedy.
+#[derive(Clone, Copy)]
+enum PromotedBy {
+    Flags { external: bool, allow_closed: bool },
+    BatchRow,
+}
+
+/// The `promoted_to` value for a `--to` argument or a batch row's `promote`.
+/// A value already spelled `external:<text>` passes without `external`, and is
+/// not prefixed twice with it.
+fn promotion_target(resolver: &Resolver, raw: &str, by: PromotedBy) -> Result<String> {
     let target = match resolver.resolve(raw) {
         t @ Target::External(_) => t,
-        _ if external => Target::External(raw.to_string()),
+        _ if matches!(by, PromotedBy::Flags { external: true, .. }) => {
+            Target::External(raw.to_string())
+        }
         Target::Unknown(v) => {
+            let remedy = match by {
+                PromotedBy::Flags { .. } => "pass --external".to_string(),
+                PromotedBy::BatchRow => {
+                    format!("spell the row's `promote` value `external:{v}`")
+                }
+            };
             return Err(tagged_arg_err(
                 ErrorKind::NotFound,
                 "to",
                 format!(
                     "no flow `{v}` — leave the item open and plan it with \
-                     `/plan --from <ids>`, or pass --external"
+                     `/plan --from <ids>`, or {remedy}"
                 ),
             ));
         }
@@ -375,12 +386,21 @@ fn promotion_target(
     };
     if let Target::Flow { slug, status, .. } = &target
         && target.is_closed()
-        && !allow_closed
     {
+        let remedy = match by {
+            PromotedBy::Flags {
+                allow_closed: true, ..
+            } => return Ok(target.stored_value()),
+            PromotedBy::Flags { .. } => "pass --allow-closed to promote into it".to_string(),
+            PromotedBy::BatchRow => format!(
+                "promote the item in a call of its own, with \
+                 `--promote --to {slug} --allow-closed`"
+            ),
+        };
         return Err(tagged_arg_err(
             ErrorKind::Validation,
             "to",
-            format!("flow `{slug}` is at `{status}`; pass --allow-closed to promote into it"),
+            format!("flow `{slug}` is at `{status}`; {remedy}"),
         ));
     }
     Ok(target.stored_value())
@@ -589,7 +609,11 @@ pub(crate) fn dispatch(
             // after the line saying why.
             let resolver = Resolver::new(&root)?;
             resolver.advise_skipped();
-            Transition::Promote(promotion_target(&resolver, &raw, external, allow_closed)?)
+            let by = PromotedBy::Flags {
+                external,
+                allow_closed,
+            };
+            Transition::Promote(promotion_target(&resolver, &raw, by)?)
         }
         other => other,
     };
@@ -854,7 +878,7 @@ pub(crate) fn dispatch_batch(
         resolver.advise_skipped();
         for row in &mut rows {
             if let Transition::Promote(raw) = &row.transition {
-                let to = promotion_target(&resolver, raw, false, false)
+                let to = promotion_target(&resolver, raw, PromotedBy::BatchRow)
                     .with_context(|| format!("--ndjson row for {}", row.id))?;
                 row.transition = Transition::Promote(to);
             }

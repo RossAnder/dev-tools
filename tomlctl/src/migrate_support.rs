@@ -19,7 +19,9 @@ use toml::Value as TomlValue;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::IntegrityOpts;
 pub use crate::integrity::sidecar_name;
-use crate::layout::{LAYOUT_STAMP, LAYOUT_STAMP_CONTENT, REVIEW_SCOPE_DIR, REVIEW_STORE_FILE};
+use crate::layout::{
+    LAYOUT_STAMP, LAYOUT_STAMP_CONTENT, PLAN_FILE, REVIEW_STORE_FILE, TASKS_FILE, review_scope_dir,
+};
 use crate::plan::schema::{self as plan_schema, PlanStore, RunOutcome};
 use crate::plan::worktree::{git_status, parse_status};
 
@@ -55,7 +57,7 @@ pub fn uncommitted_paths(root: &Path, paths: &[String]) -> Result<Vec<String>> {
 
 /// The path of the tasks store of flow `slug` under `root`.
 pub fn tasks_store_path(root: &Path, slug: &str) -> Result<PathBuf> {
-    Ok(flow_dir(root, slug)?.join(crate::SNAPSHOT_INPUTS[0]))
+    Ok(flow_dir(root, slug)?.join(TASKS_FILE))
 }
 
 /// The path of the review store `at` names under `root`.
@@ -64,17 +66,14 @@ pub fn review_store_path(root: &Path, at: &ReviewStoreAt) -> Result<PathBuf> {
         ReviewStoreAt::Flow(slug) => Ok(flow_dir(root, slug)?.join(REVIEW_STORE_FILE)),
         ReviewStoreAt::Scope(scope) => {
             validate_scope(scope)?;
-            Ok(root
-                .join(".claude")
-                .join(REVIEW_SCOPE_DIR)
-                .join(format!("{scope}.toml")))
+            Ok(review_scope_dir(root).join(format!("{scope}.toml")))
         }
     }
 }
 
 /// The path of the plan store of flow `slug` under `root`.
 pub fn plan_store_path(root: &Path, slug: &str) -> Result<PathBuf> {
-    Ok(flow_dir(root, slug)?.join(crate::SNAPSHOT_INPUTS[2]))
+    Ok(flow_dir(root, slug)?.join(PLAN_FILE))
 }
 
 /// The path of the agents store of flow `slug` under `root`.

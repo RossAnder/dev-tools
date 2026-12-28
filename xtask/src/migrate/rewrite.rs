@@ -130,7 +130,7 @@ pub(crate) fn review_store_path(store: &str) -> Option<String> {
     let rel = &normal[lead.len()..];
     let old_scope = format!(".claude/{OLD_REVIEW_SCOPE_DIR}/");
     if let Some(rest) = rel.strip_prefix(&old_scope) {
-        return Some(format!("{lead}.claude/{}/{rest}", layout::REVIEW_SCOPE_DIR));
+        return Some(format!("{lead}{}/{rest}", layout::review_scope_rel()));
     }
     let (dir, file) = rel.rsplit_once('/')?;
     (file == OLD_REVIEW_STORE_FILE && dir.starts_with(&format!("{}/", layout::FLOWS_DIR)))
@@ -265,7 +265,7 @@ heading_depth = 3
             stores,
             [
                 format!(".claude/flows/f/{}", layout::REVIEW_STORE_FILE),
-                format!(".claude/{}/whole.toml", layout::REVIEW_SCOPE_DIR),
+                format!("{}/whole.toml", layout::review_scope_rel()),
             ]
         );
     }

@@ -1,13 +1,13 @@
 //! The worker view's `## What you can use` section: what the tasks this one
 //! waited on built, what finished rows beside it own and provide, and the
-//! project's recorded owners, those nearest its files first.
+//! project's recorded owners, one entry per owner file.
 //!
 //! A task's run note is read from disk first, since `plan run notes` records
 //! an attempt only after the launch that wrote the note has ended. A note that
 //! cannot be read is one line in the section, never a failed view.
 
 use super::{Plan, bullets, code};
-use crate::concern_owners;
+use crate::concern_owners::{self, NearOwner};
 use crate::convert::one_line;
 use crate::io::repo_or_cwd_root;
 use crate::output::truncate_text;
@@ -130,13 +130,37 @@ fn owner_lines(row: &TaskRow) -> Vec<String> {
     let mut lines: Vec<String> = near
         .iter()
         .take(MOST_OWNERS)
-        .map(|owner| entry(&format!("{}: {}", owner.concern, owner.owner)))
+        .flat_map(owner_entry)
         .collect();
-    let left = near.len() - lines.len();
+    let left = near.len().saturating_sub(MOST_OWNERS);
     if left > 0 {
-        lines.push(format!("{left} more, listed by `tomlctl owners list`"));
+        lines.push(format!(
+            "{left} more files, listed by `tomlctl owners list`"
+        ));
     }
     lines
+}
+
+/// The owner's concerns joined on as many lines as keep each within
+/// `ENTRY_CHARS`, every line naming the owner. A concern too long for a line
+/// has one to itself, uncut.
+fn owner_entry(near: &NearOwner<'_>) -> Vec<String> {
+    let owner = one_line(near.owner);
+    let room = ENTRY_CHARS.saturating_sub(owner.chars().count() + ": ".len());
+    let mut joined: Vec<String> = Vec::new();
+    for concern in near.concerns.iter().map(|concern| one_line(concern)) {
+        match joined.last_mut() {
+            Some(line) if line.chars().count() + "; ".len() + concern.chars().count() <= room => {
+                line.push_str("; ");
+                line.push_str(&concern);
+            }
+            _ => joined.push(concern),
+        }
+    }
+    joined
+        .iter()
+        .map(|concerns| format!("{concerns}: {owner}"))
+        .collect()
 }
 
 fn built(view: &Plan<'_>, task: u32) -> Built {

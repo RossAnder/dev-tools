@@ -114,10 +114,10 @@ Closed taxonomy (the table lists representative sites per kind, not every call s
 | `not_found` | `io.rs` — target file missing at the path the caller passed; `get` and `json get` — a dotted path that holds nothing, with `file` set; `backlog triage` — no item with the given id |
 | `integrity` | `integrity.rs` — sidecar hash mismatch or missing under `--verify-integrity` |
 | `parse` | `io.rs` — malformed TOML at the document root |
-| `validation` | `query.rs` / `items.rs` — flag-mutex violations; `backlog check --ndjson` — a per-line validation error; `backlog check --summary '@<file>'` — a summary payload the validation refuses |
+| `validation` | `query.rs` — flag-mutex violations; `items/mod.rs` — a malformed id prefix or a row that brings its own `id`; `backlog check --ndjson` — a per-line validation error; `backlog check --summary '@<file>'` — a summary payload the validation refuses |
 | `other` | any untagged error — the downcast returned `None` |
 
-Prefer `--error-format json` + `.error.kind` switching over regex-matching stderr text when branching on error class. `not_found` alone does not say a file is missing: `get` and `json get` give it, with `file` set, for a dotted path that holds nothing, and the `tasks`, `backlog` and `review` verbs for an unknown id. To create a ledger only when it is absent, test for the file.
+Prefer `--error-format json` + `.error.kind` switching over regex-matching stderr text when branching on error class. `not_found` alone does not say a file is missing: `get` and `json get` give it, with `file` set, for a dotted path that holds nothing, and the `tasks` and `backlog` verbs, and the review reads `show`, `anchor` and `reproduce-status`, for an unknown id; the writing review verbs refuse one as `validation`. To create a ledger only when it is absent, test for the file.
 
 ## Flow verbs
 

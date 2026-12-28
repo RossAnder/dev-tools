@@ -4,8 +4,8 @@
 //! (`mutate_doc`, `read_doc`, containment guards) stays in `io.rs`.
 //!
 //! This module holds the plumbing other command groups import: get, the
-//! guarded op pipeline and `MutationPlan`, id minting and the high-water
-//! mark. NDJSON parsing lives in `ndjson`, re-exported here so every
+//! guarded row edits, `MutationPlan`, id minting and the high-water mark.
+//! NDJSON parsing lives in `ndjson`, re-exported here so every
 //! `crate::items::` path resolves unchanged.
 
 use anyhow::{Context, Result, anyhow, bail};
@@ -13,9 +13,9 @@ use serde_json::Value as JsonValue;
 use std::collections::HashMap;
 use toml::Value as TomlValue;
 
-use crate::convert::{json_type_name, maybe_date_coerce, toml_to_json};
+use crate::convert::{maybe_date_coerce, toml_to_json};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::io::{capture_row_id, item_id, item_id_json, items_array, items_array_mut};
+use crate::io::{capture_row_id, item_id, items_array, items_array_mut};
 
 mod ndjson;
 
@@ -25,19 +25,25 @@ pub(crate) use ndjson::{
 };
 
 /// The array index of the first row holding each `id`, the row a scan would
-/// find, kept in step with the ops of a batch.
+/// find, kept in step with the edits of a batch.
 type IdIndex = HashMap<String, usize>;
 
-/// Minimum number of `update` ops in a batch before we pay to build an
-/// [`IdIndex`]. Below this, the per-op linear scan is cheaper than the
-/// up-front map build.
-///
-/// Tuned for the 1-3 update ops a typical `items apply` batch carries. The
-/// dispatch comparison is `update_count > ID_INDEX_BUILD_THRESHOLD`, so 2
-/// activates the indexed path from 3 update ops upward; 1 would buy nothing
-/// because a single update never amortises the map build, and 0 always
-/// builds.
+/// A batch of more edits than this builds an [`IdIndex`]; for fewer, a linear
+/// scan per edit is cheaper than building the map.
 const ID_INDEX_BUILD_THRESHOLD: usize = 2;
+
+/// The refusal of an id no row of `array_name` holds, with the command that
+/// lists the ids that array does hold.
+fn no_row_err(array_name: &str, id: &str) -> anyhow::Error {
+    let array_flag = if array_name == "items" {
+        String::new()
+    } else {
+        format!(" --array {array_name}")
+    };
+    anyhow!(
+        "no item with id = {id} (run `tomlctl items list <file>{array_flag} --pluck id` to enumerate available ids)"
+    )
+}
 
 #[cfg(test)]
 pub(crate) fn items_get(doc: &TomlValue, id: &str) -> Result<JsonValue> {
@@ -51,10 +57,7 @@ pub(crate) fn items_get_from(doc: &TomlValue, array_name: &str, id: &str) -> Res
             return Ok(toml_to_json(item));
         }
     }
-    bail!(
-        "no item with id = {} (run `tomlctl items list <file> --pluck id` to enumerate available ids)",
-        id
-    )
+    Err(no_row_err(array_name, id))
 }
 
 /// JSON-side sibling of `items_get_from`. Walks a `JsonValue` doc's
@@ -80,10 +83,7 @@ pub(crate) fn items_get_from_json(
             return Ok(item.clone());
         }
     }
-    bail!(
-        "no item with id = {} (run `tomlctl items list <file> --pluck id` to enumerate available ids)",
-        id
-    )
+    Err(no_row_err(array_name, id))
 }
 
 /// Takes `patch` by value so we can destructure a `JsonValue::Object`
@@ -132,7 +132,7 @@ pub(crate) fn items_add_value_to(
 }
 
 /// "Empty" predicate shared by `items_add_value_to` /
-/// `update_at_index`. Returns `true` for `Null`, `""`, and `[]`.
+/// `apply_row_edit`. Returns `true` for `Null`, `""`, and `[]`.
 /// Non-empty arrays, numbers, booleans, and nested objects all pass through.
 fn is_empty_json(v: &JsonValue) -> bool {
     match v {
@@ -143,52 +143,28 @@ fn is_empty_json(v: &JsonValue) -> bool {
     }
 }
 
-#[cfg(test)]
-pub(crate) fn items_apply(doc: &mut TomlValue, ops_json: &str) -> Result<()> {
-    items_apply_to(doc, ops_json, "items")
+/// One row's guarded edit: `set` merges, `unset` then removes, and the whole
+/// edit is skipped when any `expect` field no longer holds its value, `null`
+/// standing for an absent field. An empty `set` value is skipped, as in
+/// `items_add_value_to`, so only `unset` clears a field.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct RowEdit {
+    pub(crate) id: String,
+    pub(crate) set: serde_json::Map<String, JsonValue>,
+    pub(crate) unset: Vec<String>,
+    pub(crate) expect: serde_json::Map<String, JsonValue>,
 }
 
-#[cfg(test)]
-pub(crate) fn items_apply_to(doc: &mut TomlValue, ops_json: &str, array_name: &str) -> Result<()> {
-    items_apply_to_opts(doc, ops_json, array_name, false)
+/// What [`apply_row_edits`] made of a document: the ids whose edit landed and
+/// the edits their `expect` skipped, each in input order.
+#[derive(Debug, Clone)]
+pub(crate) struct EditedRows {
+    pub(crate) new_doc: TomlValue,
+    pub(crate) updated: Vec<String>,
+    pub(crate) stale: Vec<StaleOp>,
 }
 
-/// Extended variant of `items_apply_to` honouring the `--no-remove` flag.
-/// When `no_remove` is true, the batch is scanned up-front for any `remove` op;
-/// if present, the whole apply is refused — no partial mutation occurs because
-/// the check runs before the mutation loop.
-///
-/// Consumes the parsed `ops` array by value (`.into_iter()`) so each op flows
-/// by ownership into `apply_op`, eliminating per-op patch clones.
-///
-/// String-parsing wrapper for tests that exercise the live mutator from a
-/// JSON literal. Production dispatch goes through `compute_apply_mutation_with`
-/// → `items_apply_parsed_to_opts`; this wrapper is the internal test surface only.
-#[cfg(test)]
-pub(crate) fn items_apply_to_opts(
-    doc: &mut TomlValue,
-    ops_json: &str,
-    array_name: &str,
-    no_remove: bool,
-) -> Result<()> {
-    let ops: JsonValue = serde_json::from_str(ops_json).context(
-        "parsing --ops (expected JSON array of op objects, e.g. `[{\"op\":\"update\",\"id\":\"R1\",\"json\":{\"status\":\"resolved\"}}]`)"
-    )?;
-    items_apply_parsed_to_opts(doc, ops, array_name, no_remove, StalePolicy::Abort).map(|_| ())
-}
-
-/// What `items apply` does with an `update` / `remove` op whose `expect`
-/// precondition no longer matches its row.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum StalePolicy {
-    /// Fail the whole batch, naming every stale op.
-    #[default]
-    Abort,
-    /// Drop the stale ops and apply the rest.
-    Skip,
-}
-
-/// One op dropped by its `expect` precondition: the first expected field
+/// One edit dropped by its `expect` precondition: the first expected field
 /// whose current value differed. `Null` stands for an absent field on
 /// either side.
 #[derive(Debug, Clone, PartialEq)]
@@ -210,34 +186,11 @@ impl StaleOp {
     }
 }
 
-/// Parse an op's optional `expect` object; `null` means no precondition.
-fn take_expect(expect: Option<JsonValue>) -> Result<Option<serde_json::Map<String, JsonValue>>> {
-    match expect {
-        None | Some(JsonValue::Null) => Ok(None),
-        Some(JsonValue::Object(m)) => Ok(Some(m)),
-        Some(other) => bail!(
-            "op `expect` must be a JSON object of field to expected value (e.g. `{{\"status\":\"open\"}}`, `null` for an absent field), got JSON {}",
-            json_type_name(&other)
-        ),
-    }
-}
-
-/// Check `expect` against the row `id`, looked up at `idx` when that slot
-/// still holds it and by linear scan otherwise. A missing row passes, so
-/// the op itself reports the unknown id.
 fn stale_against(
-    doc: &TomlValue,
-    array_name: &str,
+    row: &toml::Table,
     id: &str,
-    idx: Option<usize>,
     expect: &serde_json::Map<String, JsonValue>,
 ) -> Option<StaleOp> {
-    let arr = items_array(doc, array_name);
-    let row = idx
-        .and_then(|i| arr.get(i))
-        .filter(|r| item_id(r) == Some(id))
-        .or_else(|| arr.iter().find(|r| item_id(r) == Some(id)))?
-        .as_table()?;
     expect.iter().find_map(|(field, expected)| {
         let found = row.get(field).map(toml_to_json).unwrap_or(JsonValue::Null);
         (&found != expected).then(|| StaleOp {
@@ -249,108 +202,33 @@ fn stale_against(
     })
 }
 
-fn reject_add_expect(obj: &serde_json::Map<String, JsonValue>) -> Result<()> {
-    if obj.contains_key("expect") {
-        bail!(
-            "add op does not take `expect`; a precondition applies only to update and remove ops"
-        );
-    }
-    Ok(())
-}
-
-/// The "missing `json`" error for an `add`/`update` op. When row fields were written beside
-/// `op` rather than under `json` — the usual slip in a `[[record]]` ops file — it names them.
-fn missing_json_err(
-    op_name: &str,
-    shape: &str,
-    obj: &serde_json::Map<String, JsonValue>,
-) -> anyhow::Error {
-    let stray: Vec<String> = obj
-        .keys()
-        .filter(|k| !matches!(k.as_str(), "op" | "id" | "expect" | "unset"))
-        .map(|k| format!("`{k}`"))
-        .collect();
-    if stray.is_empty() {
-        anyhow!("{op_name} op missing `json` field; required shape is {shape}")
-    } else {
-        anyhow!(
-            "{op_name} op missing `json` field; required shape is {shape}. {} sit beside `op`: nest them under `json` (in a TOML ops file, a `[record.json]` table after `op`)",
-            stray.join(", ")
-        )
-    }
-}
-
-/// Post-parse sibling of `items_apply_to_opts`. Takes already-parsed
-/// `ops` (consumed by-value to feed the existing `.into_iter()` loop) so
-/// callers that have already validated the JSON shape — `compute_apply_mutation_with`
-/// (after walking the array for per-op id capture) — can avoid a second parse.
-/// All validation gates (`--no-remove`, op-shape errors, missing ids) and
-/// error surfaces are byte-identical to the string-parsing path.
-///
-/// Returns the ops `policy` skipped as stale, keyed by op index. Under
-/// `Abort` the batch runs to the end so the error names every stale op.
-pub(crate) fn items_apply_parsed_to_opts(
-    doc: &mut TomlValue,
-    ops: JsonValue,
+/// Applies `edits` in order to a copy of `doc`, each seeing the ones before
+/// it and landing on the first row that holds its id. An id no row holds
+/// fails the whole batch.
+pub(crate) fn apply_row_edits(
+    doc: &TomlValue,
     array_name: &str,
-    no_remove: bool,
-    policy: StalePolicy,
-) -> Result<Vec<(usize, StaleOp)>> {
-    let got_type = crate::convert::json_type_name(&ops);
-    let JsonValue::Array(arr) = ops else {
-        bail!(
-            "--ops must be a JSON array (e.g. [{{\"op\":\"update\",\"id\":\"R1\",\"json\":{{...}}}}]); got JSON {}",
-            got_type
-        );
-    };
-    // Fail-before-mutate for `no_remove` is a required property: a guarded
-    // write must never partially erase rows before bailing. The scan must
-    // therefore stay a separate pre-pass — folded into the mutation loop it
-    // would leak writes before the first remove op is discovered.
-    if no_remove
-        && let Some(i) = arr
-            .iter()
-            .position(|op| op.get("op").and_then(|v| v.as_str()) == Some("remove"))
-    {
-        bail!(
-            "op[{}] is a remove op, but --no-remove was set; a remove op is refused here so a generated payload cannot erase rows",
-            i
-        );
-    }
-    // `ID_INDEX_BUILD_THRESHOLD` is compared against the `update` op count,
-    // so we still do one walk over the array regardless of the no-remove flag.
-    let update_count: usize = arr
-        .iter()
-        .filter(|op| op.get("op").and_then(|v| v.as_str()) == Some("update"))
-        .count();
-
-    let mut stale: Vec<(usize, StaleOp)> = Vec::new();
+    edits: Vec<RowEdit>,
+) -> Result<EditedRows> {
+    let mut new_doc = doc.clone();
+    let mut updated: Vec<String> = Vec::with_capacity(edits.len());
+    let mut stale: Vec<StaleOp> = Vec::new();
     let mut index =
-        (update_count > ID_INDEX_BUILD_THRESHOLD).then(|| build_id_index(doc, array_name));
-    for (i, op) in arr.into_iter().enumerate() {
-        if let Some(s) = apply_op(doc, op, array_name, index.as_mut())
-            .with_context(|| format!("op[{}] failed", i))?
-        {
-            stale.push((i, s));
+        (edits.len() > ID_INDEX_BUILD_THRESHOLD).then(|| build_id_index(doc, array_name));
+    for edit in edits {
+        let id = edit.id.clone();
+        let skipped = apply_row_edit(&mut new_doc, array_name, edit, index.as_mut())
+            .with_context(|| format!("updating {id}"))?;
+        match skipped {
+            Some(s) => stale.push(s),
+            None => updated.push(id),
         }
     }
-    if policy == StalePolicy::Abort && !stale.is_empty() {
-        let listed: Vec<String> = stale
-            .iter()
-            .map(|(i, s)| {
-                format!(
-                    "op[{}] id = {}: `{}` expected {} but found {}",
-                    i, s.id, s.field, s.expected, s.found
-                )
-            })
-            .collect();
-        bail!(
-            "{} op(s) failed their `expect` precondition, nothing was written (pass `--on-stale skip` to apply the rest): {}",
-            stale.len(),
-            listed.join("; ")
-        );
-    }
-    Ok(stale)
+    Ok(EditedRows {
+        new_doc,
+        updated,
+        stale,
+    })
 }
 
 /// Empty when the array is missing or empty, as `items_array` is.
@@ -365,236 +243,53 @@ fn build_id_index(doc: &TomlValue, array_name: &str) -> IdIndex {
     map
 }
 
-/// Applies one op, finding the row it names through `index` when given one,
-/// which it keeps in step, and by scanning the array otherwise. Takes `op` by
-/// value so its `json` payload needs no clone. Returns `Some` for an op
-/// skipped by its `expect`.
-fn apply_op(
+/// Applies one edit, finding its row through `index` when given one, which it
+/// keeps in step, and by scanning the array otherwise. Returns `Some` for an
+/// edit skipped by its `expect`. An indexed row that no longer holds the id
+/// means the index fell out of step, and is an error.
+fn apply_row_edit(
     doc: &mut TomlValue,
-    op: JsonValue,
     array_name: &str,
+    edit: RowEdit,
     index: Option<&mut IdIndex>,
 ) -> Result<Option<StaleOp>> {
-    let got_type = crate::convert::json_type_name(&op);
-    let JsonValue::Object(mut obj) = op else {
-        bail!(
-            "op must be a JSON object (e.g. {{\"op\":\"update\",\"id\":\"R1\",\"json\":{{...}}}}); got JSON {}",
-            got_type
-        );
+    let RowEdit {
+        id,
+        set,
+        unset,
+        expect,
+    } = edit;
+    let found = match &index {
+        Some(map) => map.get(&id).copied(),
+        None => items_array(doc, array_name)
+            .iter()
+            .position(|item| item_id(item) == Some(&id)),
     };
-    let op_name = obj
-        .get("op")
-        .and_then(|v| v.as_str())
-        .ok_or_else(|| {
-            anyhow!(
-                "op missing `op` field; required shape is {{\"op\":\"add|update|remove\",\"id\":\"<id>\",\"json\":{{...}}}}"
-            )
-        })?
-        .to_string();
-    match op_name.as_str() {
-        "add" => {
-            let json = obj.remove("json").ok_or_else(|| {
-                missing_json_err("add", r#"{"op":"add","json":{<row fields>}}"#, &obj)
-            })?;
-            reject_add_expect(&obj)?;
-            // Capture the new entry's id (if present + a string) before the
-            // value is consumed; on success append it to the index so a
-            // later update/remove in the same batch can find it. Route
-            // through `item_id_json` so the index-insert path shares the
-            // same id-extraction predicate as the `MutationPlan` capture
-            // sites (which use `capture_row_id` for their `String` form);
-            // divergence here would silently miss the index-insert for ids
-            // that those sites would still report in the plan.
-            let new_id: Option<String> = item_id_json(&json).map(str::to_string);
-            // Capture the array length before the append so the inserted
-            // index stays correct even if a future hook (dedupe-skip,
-            // batched append) makes `items_add_value_to` grow the array
-            // by something other than exactly one element.
-            let len_before = items_array(doc, array_name).len();
-            items_add_value_to(doc, json, array_name)?;
-            if let (Some(id), Some(map)) = (new_id, index) {
-                map.entry(id).or_insert(len_before);
-            }
-            Ok(None)
-        }
-        "update" => {
-            let id = obj
-                .get("id")
-                .and_then(|v| v.as_str())
-                .ok_or_else(|| {
-                    anyhow!(
-                        "update op missing `id` field; required shape is {{\"op\":\"update\",\"id\":\"<id>\",\"json\":{{<patch>}}}}"
-                    )
-                })?
-                .to_string();
-            let json = obj.remove("json").ok_or_else(|| {
-                missing_json_err(
-                    "update",
-                    r#"{"op":"update","id":"<id>","json":{<patch>}}"#,
-                    &obj,
-                )
-            })?;
-            let unset = take_unset(obj.remove("unset"))?;
-            let expect = take_expect(obj.remove("expect"))?;
-            let changes_id = json.get("id").is_some_and(|new| new.as_str() != Some(&id))
-                || unset.iter().any(|key| key == "id");
-            let found = match &index {
-                Some(map) => map.get(&id).copied(),
-                None => items_array_mut(doc, array_name)?
-                    .iter()
-                    .position(|item| item_id(item) == Some(&id)),
-            };
-            let Some(idx) = found else {
-                bail!(
-                    "no item with id = {} (run `tomlctl items list <file> --pluck id` to enumerate available ids)",
-                    id
-                );
-            };
-            if let Some(expect) = expect
-                && let Some(stale) = stale_against(doc, array_name, &id, Some(idx), &expect)
-            {
-                return Ok(Some(stale));
-            }
-            update_at_index(doc, array_name, idx, &id, json, &unset)?;
-            if changes_id && let Some(map) = index {
-                *map = build_id_index(doc, array_name);
-            }
-            Ok(None)
-        }
-        "remove" => {
-            let id = obj
-                .get("id")
-                .and_then(|v| v.as_str())
-                .ok_or_else(|| {
-                    anyhow!(
-                        "remove op missing `id` field; required shape is {{\"op\":\"remove\",\"id\":\"<id>\"}}"
-                    )
-                })?;
-            let removed_idx = index.as_ref().and_then(|m| m.get(id).copied());
-            if let Some(expect) = take_expect(obj.get("expect").cloned())?
-                && let Some(stale) = stale_against(doc, array_name, id, removed_idx, &expect)
-            {
-                return Ok(Some(stale));
-            }
-            let len_before = items_array(doc, array_name).len();
-            items_remove_from(doc, array_name, id)?;
-            let took_one = len_before - items_array(doc, array_name).len() == 1;
-            // Shifting the later indexes in place spares the remove of a
-            // single row the array walk and per-id allocation of a rebuild.
-            match (index, removed_idx) {
-                (Some(map), Some(idx)) if took_one => {
-                    map.remove(id);
-                    for v in map.values_mut() {
-                        if *v > idx {
-                            *v -= 1;
-                        }
-                    }
-                }
-                (Some(map), _) => *map = build_id_index(doc, array_name),
-                (None, _) => {}
-            }
-            Ok(None)
-        }
-        other => bail!(
-            "unknown op `{}`; expected one of: add, update, remove",
-            other
-        ),
+    let idx = found.ok_or_else(|| no_row_err(array_name, &id))?;
+    let row = items_array_mut(doc, array_name)?
+        .get_mut(idx)
+        .filter(|item| item_id(item) == Some(&id))
+        .and_then(TomlValue::as_table_mut)
+        .ok_or_else(|| no_row_err(array_name, &id).context("id-index drift"))?;
+    if let Some(stale) = stale_against(row, &id, &expect) {
+        return Ok(Some(stale));
     }
-}
-
-/// Parse the optional `unset` field of an `update` op into a `Vec<String>`.
-fn take_unset(unset: Option<JsonValue>) -> Result<Vec<String>> {
-    match unset {
-        None | Some(JsonValue::Null) => Ok(Vec::new()),
-        Some(JsonValue::Array(a)) => {
-            let mut out = Vec::with_capacity(a.len());
-            for (idx, entry) in a.into_iter().enumerate() {
-                match entry {
-                    JsonValue::String(s) => out.push(s),
-                    other => bail!(
-                        "update op `unset` must be an array of strings (e.g. `[\"status\",\"resolution\"]`), got JSON {} at index {}",
-                        json_type_name(&other),
-                        idx
-                    ),
-                }
-            }
-            Ok(out)
-        }
-        Some(other) => bail!(
-            "update op `unset` must be a JSON array of strings (e.g. `[\"status\",\"resolution\"]`), got JSON {}",
-            json_type_name(&other)
-        ),
-    }
-}
-
-/// Merges `patch` into the row at `idx`, then removes the `unset` fields. As
-/// in `items_add_value_to`, an empty patch value is skipped, so only `unset`
-/// clears a field. A row at `idx` that is not `expected_id` means a stale
-/// index and is a hard error.
-fn update_at_index(
-    doc: &mut TomlValue,
-    array_name: &str,
-    idx: usize,
-    expected_id: &str,
-    patch: JsonValue,
-    unset: &[String],
-) -> Result<()> {
-    let got_type = crate::convert::json_type_name(&patch);
-    let JsonValue::Object(patch_obj) = patch else {
-        bail!(
-            "--json must be a JSON object (e.g. {{\"status\":\"resolved\"}}); got JSON {}",
-            got_type
-        );
-    };
-    let arr = items_array_mut(doc, array_name)?;
-    let item = arr.get_mut(idx).ok_or_else(|| {
-        anyhow!(
-            "no item with id = {} (stale id-index; run `tomlctl items list <file> --pluck id` to enumerate available ids)",
-            expected_id
-        )
-    })?;
-    let tbl = item.as_table_mut().ok_or_else(|| {
-        anyhow!(
-            "no item with id = {} (run `tomlctl items list <file> --pluck id` to enumerate available ids)",
-            expected_id
-        )
-    })?;
-    if tbl.get("id").and_then(|v| v.as_str()) != Some(expected_id) {
-        bail!(
-            "no item with id = {} (id-index drift; run `tomlctl items list <file> --pluck id` to enumerate available ids)",
-            expected_id
-        );
-    }
-    for (k, v) in patch_obj {
+    let changes_id = set.get("id").is_some_and(|new| new.as_str() != Some(&id))
+        || unset.iter().any(|key| key == "id");
+    for (k, v) in set {
         if is_empty_json(&v) {
             continue;
         }
         let coerced = maybe_date_coerce(&k, &v)?;
-        tbl.insert(k, coerced);
+        row.insert(k, coerced);
     }
-    for key in unset {
-        tbl.remove(key);
+    for key in &unset {
+        row.remove(key);
     }
-    Ok(())
-}
-
-#[cfg(test)]
-pub(crate) fn items_remove(doc: &mut TomlValue, id: &str) -> Result<()> {
-    items_remove_from(doc, "items", id)
-}
-
-/// Removes the row `id` from `doc[array_name]`, failing when it is absent.
-pub(crate) fn items_remove_from(doc: &mut TomlValue, array_name: &str, id: &str) -> Result<()> {
-    let arr = items_array_mut(doc, array_name)?;
-    let before = arr.len();
-    arr.retain(|item| item_id(item) != Some(id));
-    if arr.len() == before {
-        bail!(
-            "no item with id = {} (run `tomlctl items list <file> --pluck id` to enumerate available ids)",
-            id
-        );
+    if changes_id && let Some(map) = index {
+        *map = build_id_index(doc, array_name);
     }
-    Ok(())
+    Ok(None)
 }
 
 /// The next `{prefix}{n}` id: one past the highest in `doc[array_name]`, or
@@ -746,23 +441,12 @@ fn refuse_supplied_id(obj: &serde_json::Map<String, JsonValue>) -> Result<()> {
     Ok(())
 }
 
-/// Structural summary of what a mutation WOULD change, together with
-/// the mutated `new_doc` ready for persistence. Produced by
-/// `compute_apply_mutation` / `compute_apply_mutation_with` (pure: no I/O, no
-/// lock, no sidecar); the caller stores the plan's `new_doc`.
-///
-/// `added`, `updated`, `removed` are the ids of items touched by the
-/// operation in **input order** — a batch that sequentially adds one row,
-/// updates a second and removes a third lands one id in each vector, at the
-/// position its op occupied. This is the structural guarantee that underpins
-/// `--dry-run`'s `would_change` output — the CLI layer serialises these
-/// vectors verbatim.
-///
-/// `skipped` holds the id of the stored row each capture a deduplicating add
-/// left out had matched; the op pipeline leaves it empty.
+/// What a mutation would change. `added`, `updated` and `removed` hold the
+/// touched ids in input order, which `--dry-run` prints as they are; `skipped`
+/// holds the id of the stored row each capture a deduplicating add left out had
+/// matched.
 #[derive(Debug, Clone)]
 pub(crate) struct MutationPlan {
-    pub(crate) new_doc: TomlValue,
     pub(crate) added: Vec<String>,
     pub(crate) updated: Vec<String>,
     pub(crate) removed: Vec<String>,
@@ -784,126 +468,6 @@ impl MutationPlan {
             .cloned()
             .collect()
     }
-}
-
-/// Pure sibling of `items_apply_to_opts`. Clones `doc` into
-/// `plan.new_doc`, runs the existing apply pipeline on the clone, and
-/// records touched ids per op in input order. No lock, no sidecar, no
-/// tempfile — the result is a `MutationPlan` whose `new_doc` the caller stores
-/// (live path), or which it serialises for `--dry-run`.
-///
-/// Errors are byte-identical to the live path: `--no-remove` violation,
-/// bad op shapes, missing ids — every error message surfaces at the same
-/// point in the computation it would on a real run, just without touching
-/// the filesystem.
-///
-/// The add/update/remove id capture walks the parsed ops list once BEFORE
-/// handing it off to `items_apply_parsed_to_opts` (which consumes the list by
-/// value via `.into_iter()`). This keeps the capture cost O(ops) with no
-/// structural change to the existing dispatch loop.
-#[cfg(test)]
-pub(crate) fn compute_apply_mutation(
-    doc: &TomlValue,
-    array_name: &str,
-    ops: &JsonValue,
-    no_remove: bool,
-) -> Result<MutationPlan> {
-    compute_apply_mutation_with(doc, array_name, ops, no_remove, StalePolicy::Abort)
-        .map(|guarded| guarded.plan)
-}
-
-/// A `MutationPlan` together with the ops its `StalePolicy::Skip` dropped;
-/// a skipped op's id appears in none of the plan's id vectors.
-#[derive(Debug, Clone)]
-pub(crate) struct GuardedPlan {
-    pub(crate) plan: MutationPlan,
-    pub(crate) skipped_stale: Vec<StaleOp>,
-}
-
-/// `compute_apply_mutation` with each op's `expect` precondition resolved
-/// by `policy`.
-pub(crate) fn compute_apply_mutation_with(
-    doc: &TomlValue,
-    array_name: &str,
-    ops: &JsonValue,
-    no_remove: bool,
-    policy: StalePolicy,
-) -> Result<GuardedPlan> {
-    // `ops` arrives parsed and is passed on to `items_apply_parsed_to_opts`
-    // so it is not parsed again.
-    let JsonValue::Array(arr) = ops else {
-        bail!(
-            "--ops must be a JSON array (e.g. [{{\"op\":\"update\",\"id\":\"R1\",\"json\":{{...}}}}]); got JSON {}",
-            crate::convert::json_type_name(ops)
-        );
-    };
-    // Walk the ops once to capture per-op ids BEFORE mutation. Update
-    // and remove ops carry `id`; add ops carry `json.id`. An op that
-    // doesn't declare an id still counts as "touched" (represented by
-    // an empty string) so counts stay faithful to the live behaviour.
-    let mut added: Vec<(usize, String)> = Vec::new();
-    let mut updated: Vec<(usize, String)> = Vec::new();
-    let mut removed: Vec<(usize, String)> = Vec::new();
-    for (i, op) in arr.iter().enumerate() {
-        let Some(obj) = op.as_object() else { continue };
-        let op_name = obj.get("op").and_then(|v| v.as_str()).unwrap_or("");
-        match op_name {
-            "add" => {
-                let id = obj
-                    .get("json")
-                    .and_then(|j| j.as_object())
-                    .and_then(|o| o.get("id"))
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
-                added.push((i, id));
-            }
-            "update" => {
-                let id = obj
-                    .get("id")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
-                updated.push((i, id));
-            }
-            "remove" => {
-                let id = obj
-                    .get("id")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
-                removed.push((i, id));
-            }
-            _ => {}
-        }
-    }
-    // Run the existing apply pipeline on a cloned doc so validation gates
-    // (--no-remove, unknown ops, missing ids, etc.) all fire with
-    // byte-identical error surfaces. On error, `added/updated/removed`
-    // above are discarded — the live path likewise would not have persisted.
-    // Clone `ops` here (rather than at the call site) so the by-ref
-    // signature stays ergonomic for the dispatch layer; the clone is over
-    // the parsed JSON tree, not a re-parse of the source bytes.
-    let mut new_doc = doc.clone();
-    let stale =
-        items_apply_parsed_to_opts(&mut new_doc, ops.clone(), array_name, no_remove, policy)?;
-    let landed = |ids: Vec<(usize, String)>| -> Vec<String> {
-        ids.into_iter()
-            .filter(|(i, _)| !stale.iter().any(|(s, _)| s == i))
-            .map(|(_, id)| id)
-            .collect()
-    };
-    let plan = MutationPlan {
-        new_doc,
-        added: landed(added),
-        updated: landed(updated),
-        removed: landed(removed),
-        skipped: Vec::new(),
-    };
-    Ok(GuardedPlan {
-        plan,
-        skipped_stale: stale.into_iter().map(|(_, s)| s).collect(),
-    })
 }
 
 /// What [`items_append_minted`] appended.
@@ -953,7 +517,7 @@ mod tests {
     use super::*;
     use crate::convert::{DATE_KEYS, ScalarType, infer_type, json_to_toml, navigate, set_at_path};
     use crate::query::{self, Predicate, Query};
-    use crate::test_support::env_lock;
+    use serde_json::json;
 
     const LEDGER: &str = r#"schema_version = 1
 last_updated = 2026-04-16
@@ -1122,15 +686,6 @@ tasks = ".claude/flows/x/tasks.toml"
     }
 
     #[test]
-    fn items_remove_drops_matching_item() {
-        let mut doc = led();
-        items_remove(&mut doc, "R1").unwrap();
-        assert!(items_get(&doc, "R1").is_err());
-        assert!(items_get(&doc, "R4").is_ok());
-        assert!(items_remove(&mut doc, "R999").is_err());
-    }
-
-    #[test]
     fn roundtrip_preserves_datetime_and_key_order() {
         let doc = ctx();
         let s = toml::to_string_pretty(&doc).unwrap();
@@ -1165,7 +720,7 @@ tasks = ".claude/flows/x/tasks.toml"
         }
     }
 
-    // ----- items apply `expect` --------------------------------------------
+    // ----- row edits: `expect` and `unset` ---------------------------------
 
     const EXPECT_LEDGER: &str = r#"schema_version = 1
 
@@ -1198,133 +753,85 @@ status = "open"
             .to_string()
     }
 
-    #[test]
-    fn an_expect_mismatch_aborts_the_batch() {
-        let doc = expect_doc();
-        let ops: JsonValue = serde_json::from_str(
-            r#"[
-                {"op":"update","id":"R1","expect":{"status":"open","first_flagged":"2026-04-17"},"json":{"status":"wontfix"}},
-                {"op":"update","id":"R2","expect":{"status":"open"},"json":{"status":"deferred"}},
-                {"op":"remove","id":"R3","expect":{"status":"deferred"}}
-            ]"#,
-        )
-        .unwrap();
-        let err = compute_apply_mutation(&doc, "items", &ops, false).unwrap_err();
-        let msg = format!("{err:#}");
-        assert!(msg.contains("2 op(s) failed"), "{msg}");
-        assert!(
-            msg.contains(r#"op[1] id = R2: `status` expected "open" but found "fixed""#),
-            "{msg}"
-        );
-        assert!(
-            msg.contains(r#"op[2] id = R3: `status` expected "deferred" but found "open""#),
-            "{msg}"
-        );
+    /// `fields` holds any of `set`, `unset` and `expect`.
+    fn edit(id: &str, fields: JsonValue) -> RowEdit {
+        let map = |key: &str| fields[key].as_object().cloned().unwrap_or_default();
+        let unset = fields["unset"].as_array().into_iter().flatten();
+        RowEdit {
+            id: id.into(),
+            set: map("set"),
+            unset: unset.map(|key| key.as_str().unwrap().into()).collect(),
+            expect: map("expect"),
+        }
     }
 
     #[test]
-    fn an_expect_mismatch_is_skipped_under_skip() {
-        let doc = expect_doc();
-        let ops: JsonValue = serde_json::from_str(
-            r#"[
-                {"op":"update","id":"R1","expect":{"status":"open"},"json":{"status":"wontfix"}},
-                {"op":"update","id":"R2","expect":{"status":"open"},"json":{"status":"deferred"}},
-                {"op":"remove","id":"R3","expect":{"status":"deferred"}},
-                {"op":"remove","id":"R4","expect":{"status":"open"}}
-            ]"#,
-        )
-        .unwrap();
-        let guarded =
-            compute_apply_mutation_with(&doc, "items", &ops, false, StalePolicy::Skip).unwrap();
-        assert_eq!(guarded.plan.updated, vec!["R1".to_string()]);
-        assert_eq!(guarded.plan.removed, vec!["R4".to_string()]);
-        let stale: Vec<JsonValue> = guarded.skipped_stale.iter().map(StaleOp::to_json).collect();
+    fn an_expect_mismatch_skips_that_edit_and_lands_the_rest() {
+        let edits = vec![
+            edit(
+                "R1",
+                json!({"expect": {"status": "open", "first_flagged": "2026-04-17"}, "set": {"status": "wontfix"}}),
+            ),
+            edit(
+                "R2",
+                json!({"expect": {"status": "open"}, "set": {"status": "deferred"}}),
+            ),
+        ];
+        let edited = apply_row_edits(&expect_doc(), "items", edits).unwrap();
+        assert_eq!(edited.updated, ["R1"]);
+        let stale: Vec<JsonValue> = edited.stale.iter().map(StaleOp::to_json).collect();
         assert_eq!(
             stale,
-            vec![
-                serde_json::json!({"id":"R2","field":"status","expected":"open","found":"fixed"}),
-                serde_json::json!({"id":"R3","field":"status","expected":"deferred","found":"open"}),
-            ]
+            [json!({"id": "R2", "field": "status", "expected": "open", "found": "fixed"})]
         );
-        let new_doc = &guarded.plan.new_doc;
-        assert_eq!(status_of(new_doc, "R1"), "wontfix");
-        assert_eq!(status_of(new_doc, "R2"), "fixed");
-        assert_eq!(status_of(new_doc, "R3"), "open");
-        assert!(items_get(new_doc, "R4").is_err());
+        assert_eq!(status_of(&edited.new_doc, "R1"), "wontfix");
+        assert_eq!(status_of(&edited.new_doc, "R2"), "fixed");
     }
 
     #[test]
     fn a_null_expect_requires_the_field_absent() {
-        let doc = expect_doc();
-        let ops: JsonValue = serde_json::from_str(
-            r#"[
-                {"op":"update","id":"R1","expect":{"resolution":null},"json":{"resolution":"done"}},
-                {"op":"update","id":"R2","expect":{"status":null},"json":{"status":"open"}}
-            ]"#,
-        )
-        .unwrap();
-        let guarded =
-            compute_apply_mutation_with(&doc, "items", &ops, false, StalePolicy::Skip).unwrap();
-        assert_eq!(guarded.plan.updated, vec!["R1".to_string()]);
-        assert_eq!(guarded.skipped_stale.len(), 1);
-        assert_eq!(guarded.skipped_stale[0].id, "R2");
-        assert_eq!(
-            guarded.skipped_stale[0].found,
-            JsonValue::String("fixed".into())
-        );
+        let edits = vec![
+            edit(
+                "R1",
+                json!({"expect": {"resolution": null}, "set": {"resolution": "done"}}),
+            ),
+            edit(
+                "R2",
+                json!({"expect": {"status": null}, "set": {"status": "open"}}),
+            ),
+        ];
+        let edited = apply_row_edits(&expect_doc(), "items", edits).unwrap();
+        assert_eq!(edited.updated, ["R1"]);
+        assert_eq!(edited.stale.len(), 1);
+        assert_eq!(edited.stale[0].id, "R2");
+        assert_eq!(edited.stale[0].found, json!("fixed"));
     }
 
     #[test]
     fn the_indexed_path_honours_expect() {
-        let doc = expect_doc();
-        // Three updates clear `ID_INDEX_BUILD_THRESHOLD`, so every op finds
-        // its row through the index.
-        let ops: JsonValue = serde_json::from_str(
-            r#"[
-                {"op":"update","id":"R1","expect":{"status":"open"},"json":{"status":"wontfix"}},
-                {"op":"update","id":"R2","expect":{"status":"open"},"json":{"status":"deferred"}},
-                {"op":"update","id":"R3","expect":{"status":"open"},"json":{"status":"wontfix"}},
-                {"op":"remove","id":"R4","expect":{"status":"fixed"}}
-            ]"#,
-        )
-        .unwrap();
-        let guarded =
-            compute_apply_mutation_with(&doc, "items", &ops, false, StalePolicy::Skip).unwrap();
-        assert_eq!(
-            guarded.plan.updated,
-            vec!["R1".to_string(), "R3".to_string()]
-        );
-        assert!(guarded.plan.removed.is_empty());
-        let ids: Vec<&str> = guarded
-            .skipped_stale
-            .iter()
-            .map(|s| s.id.as_str())
-            .collect();
+        let guarded = |id: &str, status: &str| {
+            edit(
+                id,
+                json!({"expect": {"status": status}, "set": {"status": "wontfix"}}),
+            )
+        };
+        let edits = vec![
+            guarded("R1", "open"),
+            guarded("R2", "open"),
+            guarded("R3", "open"),
+            guarded("R4", "fixed"),
+        ];
+        assert!(edits.len() > ID_INDEX_BUILD_THRESHOLD);
+        let edited = apply_row_edits(&expect_doc(), "items", edits).unwrap();
+        assert_eq!(edited.updated, ["R1", "R3"]);
+        let ids: Vec<&str> = edited.stale.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(ids, ["R2", "R4"]);
-        assert_eq!(status_of(&guarded.plan.new_doc, "R2"), "fixed");
-        assert!(items_get(&guarded.plan.new_doc, "R4").is_ok());
-        assert!(compute_apply_mutation(&doc, "items", &ops, false).is_err());
+        assert_eq!(status_of(&edited.new_doc, "R2"), "fixed");
+        assert_eq!(status_of(&edited.new_doc, "R4"), "open");
     }
 
     #[test]
-    fn an_expect_on_an_add_op_is_rejected() {
-        let doc = expect_doc();
-        let ops: JsonValue = serde_json::from_str(
-            r#"[{"op":"add","expect":{"status":null},"json":{"id":"R9","status":"open"}}]"#,
-        )
-        .unwrap();
-        let err =
-            compute_apply_mutation_with(&doc, "items", &ops, false, StalePolicy::Skip).unwrap_err();
-        assert!(
-            format!("{err:#}").contains("add op does not take `expect`"),
-            "{err:#}"
-        );
-    }
-
-    // ----- items apply --unset --------------------------------------------
-
-    #[test]
-    fn items_apply_unset_respected_in_batch() {
+    fn a_row_edit_removes_its_unset_fields() {
         let src = r#"schema_version = 1
 
 [[items]]
@@ -1334,23 +841,16 @@ defer_reason = "blocked"
 defer_trigger = "when x lands"
 summary = "foo"
 "#;
-        let mut doc: TomlValue = toml::from_str(src).unwrap();
-        items_apply(
-            &mut doc,
-            r#"[{"op":"update","id":"R1","json":{"status":"open"},"unset":["defer_reason","defer_trigger"]}]"#,
-        )
-        .unwrap();
-        let item = items_get(&doc, "R1").unwrap();
-        assert_eq!(item["status"], "open");
-        assert!(item.get("defer_reason").is_none());
-        assert!(item.get("defer_trigger").is_none());
-
-        // Missing `unset` in a batch op stays back-compat (no-op, no error).
-        items_apply(
-            &mut doc,
-            r#"[{"op":"update","id":"R1","json":{"rounds":2}}]"#,
-        )
-        .unwrap();
+        let doc: TomlValue = toml::from_str(src).unwrap();
+        let reopen = edit(
+            "R1",
+            json!({"set": {"status": "open"}, "unset": ["defer_reason", "defer_trigger"]}),
+        );
+        let edited = apply_row_edits(&doc, "items", vec![reopen]).unwrap();
+        assert_eq!(
+            items_get(&edited.new_doc, "R1").unwrap(),
+            json!({"id": "R1", "status": "open", "summary": "foo"})
+        );
     }
 
     // ----- items list filters ---------------------------------------------
@@ -1472,130 +972,21 @@ summary = "c"
         assert_eq!(fixed.len(), 1);
     }
 
-    // ----- items apply --array --------------------------------------------
+    // ----- row edits: the id index ----------------------------------------
 
-    #[test]
-    fn items_apply_to_custom_array_appends_without_touching_items() {
-        let src = r#"schema_version = 1
-
-[[items]]
-id = "R1"
-summary = "existing"
-"#;
-        let mut doc: TomlValue = toml::from_str(src).unwrap();
-        let ops = r#"[{"op":"add","json":{"timestamp":"2026-04-18T00:00:00Z","command":"apply","cause":"test","items":["R1"],"stash_ref":"stash@{0}"}}]"#;
-        items_apply_to(&mut doc, ops, "rollback_events").unwrap();
-
-        // `rollback_events` now has one entry.
-        let events = doc
-            .get("rollback_events")
-            .and_then(|v| v.as_array())
-            .expect("rollback_events array");
-        assert_eq!(events.len(), 1);
-        let evt = events[0].as_table().unwrap();
-        assert_eq!(evt.get("command").unwrap().as_str(), Some("apply"));
-        assert_eq!(evt.get("cause").unwrap().as_str(), Some("test"));
-
-        // [[items]] is untouched — still exactly the single pre-existing entry.
-        let items = doc.get("items").and_then(|v| v.as_array()).unwrap();
-        assert_eq!(items.len(), 1);
-        assert_eq!(
-            items[0].as_table().unwrap().get("id").unwrap().as_str(),
-            Some("R1")
-        );
-    }
-
-    // ----- items apply --no-remove ------------------------------------------
-
-    #[test]
-    fn items_apply_no_remove_rejects_remove_op() {
-        let mut doc = led();
-        // Without the flag, a remove op succeeds.
-        items_apply(&mut doc, r#"[{"op":"remove","id":"R1"}]"#).unwrap();
-        // Target reset.
-        let mut doc2 = led();
-        // With --no-remove, the same op errors before any mutation.
-        let err = items_apply_to_opts(
-            &mut doc2,
-            r#"[
-                {"op":"update","id":"R1","json":{"status":"fixed"}},
-                {"op":"remove","id":"R4"}
-            ]"#,
-            "items",
-            true,
-        )
-        .unwrap_err();
-        let msg = format!("{err:#}");
-        assert!(
-            msg.contains("remove op"),
-            "expected remove-op rejection, got: {msg}"
-        );
-        assert!(msg.contains("op[1]"), "expected index in error, got: {msg}");
-        // Confirm no partial mutation: the update target is still `open` and
-        // the remove target is still present.
-        assert_eq!(items_get(&doc2, "R1").unwrap()["status"], "open");
-        assert!(items_get(&doc2, "R4").is_ok());
-    }
-
-    // ----- indexed apply fast-path ----------------------------------------
-
-    /// An `update` op for an unknown id under the indexed path must
-    /// surface the same `no item with id = X` error as the linear-scan
-    /// path does, so callers that rely on the error message keep working.
-    #[test]
-    fn items_apply_indexed_path_rejects_unknown_update_id() {
-        let src = r#"schema_version = 1
-
-[[items]]
-id = "R1"
-status = "open"
-
-[[items]]
-id = "R2"
-status = "open"
-"#;
-        // The updates push us over the threshold. Last update targets a
-        // missing id; expect the same error message the linear path emits.
-        let ops = r#"[
-            {"op":"update","id":"R1","json":{"status":"fixed"}},
-            {"op":"update","id":"R1","json":{"status":"fixed"}},
-            {"op":"update","id":"R1","json":{"status":"fixed"}},
-            {"op":"update","id":"R1","json":{"status":"fixed"}},
-            {"op":"update","id":"R1","json":{"status":"fixed"}},
-            {"op":"update","id":"DOES_NOT_EXIST","json":{"status":"fixed"}}
-        ]"#;
-        let mut doc: TomlValue = toml::from_str(src).unwrap();
-        let err = items_apply(&mut doc, ops).unwrap_err();
-        let msg = format!("{err:#}");
-        assert!(
-            msg.contains("no item with id = DOES_NOT_EXIST"),
-            "expected unknown-id error, got: {msg}"
-        );
-    }
-
-    /// Applies `ops` as one batch, which must hold enough updates to build the
+    /// Applies `edits` as one batch, which must be large enough to build the
     /// index, and as batches of one, which never do, and returns the document
     /// both leave.
-    fn apply_with_and_without_the_index(doc: &TomlValue, ops: &str) -> TomlValue {
-        let apply = |doc: &mut TomlValue, ops: Vec<JsonValue>| {
-            items_apply_parsed_to_opts(
-                doc,
-                JsonValue::Array(ops),
-                "items",
-                false,
-                StalePolicy::Abort,
-            )
-            .unwrap();
+    fn apply_with_and_without_the_index(doc: &TomlValue, edits: Vec<RowEdit>) -> TomlValue {
+        let apply = |doc: &TomlValue, edits: Vec<RowEdit>| {
+            apply_row_edits(doc, "items", edits).unwrap().new_doc
         };
-        let ops: Vec<JsonValue> = serde_json::from_str(ops).unwrap();
-        let updates = ops.iter().filter(|op| op["op"] == "update").count();
-        assert!(updates > ID_INDEX_BUILD_THRESHOLD);
+        assert!(edits.len() > ID_INDEX_BUILD_THRESHOLD);
         let mut scanned = doc.clone();
-        for op in &ops {
-            apply(&mut scanned, vec![op.clone()]);
+        for edit in &edits {
+            scanned = apply(&scanned, vec![edit.clone()]);
         }
-        let mut indexed = doc.clone();
-        apply(&mut indexed, ops);
+        let indexed = apply(doc, edits);
         assert_eq!(indexed, scanned);
         indexed
     }
@@ -1604,16 +995,20 @@ status = "open"
     fn a_batch_applies_alike_with_and_without_the_index() {
         let doc = apply_with_and_without_the_index(
             &expect_doc(),
-            r#"[
-                {"op":"remove","id":"R1"},
-                {"op":"add","json":{"id":"R9","status":"open"}},
-                {"op":"update","id":"R3","json":{"status":"wontfix","summary":""}},
-                {"op":"remove","id":"R2"},
-                {"op":"update","id":"R9","json":{"status":"fixed"}},
-                {"op":"update","id":"R4","json":{"note":"last"},"unset":["status"]}
-            ]"#,
+            vec![
+                edit("R3", json!({"set": {"status": "wontfix", "summary": ""}})),
+                edit("R1", json!({"set": {"status": "fixed"}})),
+                edit("R4", json!({"set": {"note": "last"}, "unset": ["status"]})),
+            ],
         );
-        assert_eq!(status_of(&doc, "R9"), "fixed");
+        assert_eq!(
+            items_get(&doc, "R3").unwrap(),
+            json!({"id": "R3", "status": "wontfix"})
+        );
+        assert_eq!(
+            items_get(&doc, "R4").unwrap(),
+            json!({"id": "R4", "note": "last"})
+        );
     }
 
     /// Each row's `id` and `status`, in array order.
@@ -1641,11 +1036,11 @@ status = "open"
     fn a_batch_updates_the_first_row_holding_a_repeated_id() {
         let doc = apply_with_and_without_the_index(
             &doc_with_a_repeated_id(),
-            r#"[
-                {"op":"update","id":"R2","json":{"status":"fixed"}},
-                {"op":"update","id":"R4","json":{"status":"wontfix"}},
-                {"op":"update","id":"R2","json":{"status":"deferred"}}
-            ]"#,
+            vec![
+                edit("R2", json!({"set": {"status": "fixed"}})),
+                edit("R4", json!({"set": {"status": "wontfix"}})),
+                edit("R2", json!({"set": {"status": "deferred"}})),
+            ],
         );
         assert_eq!(
             ids_and_statuses(&doc),
@@ -1660,143 +1055,84 @@ status = "open"
     }
 
     #[test]
-    fn a_batch_updates_the_first_row_after_adding_a_held_id() {
-        let doc = apply_with_and_without_the_index(
-            &expect_doc(),
-            r#"[
-                {"op":"add","json":{"id":"R1","status":"new"}},
-                {"op":"update","id":"R1","json":{"status":"fixed"}},
-                {"op":"update","id":"R3","json":{"status":"wontfix"}},
-                {"op":"update","id":"R4","json":{"status":"deferred"}}
-            ]"#,
-        );
-        assert_eq!(
-            ids_and_statuses(&doc),
-            [
-                ("R1", "fixed"),
-                ("R2", "fixed"),
-                ("R3", "wontfix"),
-                ("R4", "deferred"),
-                ("R1", "new"),
-            ]
-        );
-    }
-
-    #[test]
     fn a_batch_reaches_the_rows_after_an_update_that_changed_an_id() {
         let doc = apply_with_and_without_the_index(
             &expect_doc(),
-            r#"[
-                {"op":"update","id":"R1","json":{"id":"R9"}},
-                {"op":"add","json":{"id":"R1","status":"new"}},
-                {"op":"update","id":"R1","json":{"status":"fixed"}},
-                {"op":"update","id":"R9","json":{"status":"wontfix"}}
-            ]"#,
+            vec![
+                edit("R1", json!({"set": {"id": "R9"}})),
+                edit("R2", json!({"set": {"id": "R1"}})),
+                edit("R1", json!({"set": {"status": "deferred"}})),
+                edit("R9", json!({"set": {"status": "wontfix"}})),
+            ],
         );
         assert_eq!(
             ids_and_statuses(&doc),
             [
                 ("R9", "wontfix"),
-                ("R2", "fixed"),
+                ("R1", "deferred"),
                 ("R3", "open"),
                 ("R4", "open"),
-                ("R1", "fixed"),
             ]
         );
     }
 
     #[test]
-    fn a_batch_reaches_the_rows_after_a_remove_that_took_two() {
+    fn a_batch_reaches_the_rows_after_an_update_that_unset_an_id() {
         let doc = apply_with_and_without_the_index(
             &doc_with_a_repeated_id(),
-            r#"[
-                {"op":"remove","id":"R2"},
-                {"op":"update","id":"R1","json":{"status":"fixed"}},
-                {"op":"update","id":"R3","json":{"status":"wontfix"}},
-                {"op":"update","id":"R4","json":{"status":"deferred"}}
-            ]"#,
+            vec![
+                edit("R2", json!({"set": {"status": "fixed"}, "unset": ["id"]})),
+                edit("R2", json!({"set": {"status": "wontfix"}})),
+                edit("R4", json!({"set": {"status": "deferred"}})),
+            ],
         );
+        let rows: Vec<(Option<&str>, &str)> = items_array(&doc, "items")
+            .iter()
+            .map(|row| (item_id(row), row["status"].as_str().unwrap()))
+            .collect();
         assert_eq!(
-            ids_and_statuses(&doc),
-            [("R1", "fixed"), ("R3", "wontfix"), ("R4", "deferred")]
+            rows,
+            [
+                (Some("R1"), "open"),
+                (None, "fixed"),
+                (Some("R3"), "open"),
+                (Some("R2"), "wontfix"),
+                (Some("R4"), "deferred"),
+            ]
         );
     }
 
-    // ----- error-message shape: enum-rejection and state-precondition ------
+    // ----- the refusal of an id no row holds ------------------------------
 
-    /// An unknown op token must enumerate the valid set in the message so an
-    /// agent's malformed apply payload gets a directed remediation instead of
-    /// an opaque "unknown op" line.
     #[test]
-    fn error_message_enum_rejection_lists_valid_ops() {
-        let src = r#"schema_version = 1
-[[items]]
-id = "R1"
-status = "open"
-"#;
-        let mut doc: TomlValue = toml::from_str(src).unwrap();
-        let ops = r#"[{"op":"frobnicate","id":"R1","json":{"status":"fixed"}}]"#;
-        let err = items_apply(&mut doc, ops).unwrap_err();
-        let msg = format!("{err:#}");
-        assert!(
-            msg.contains("unknown op `frobnicate`"),
-            "expected unknown-op echo of the bad token, got: {msg}"
-        );
-        assert!(
-            msg.contains("expected one of: add, update, remove"),
-            "expected enumeration of the valid op set, got: {msg}"
-        );
-    }
-
-    /// Row fields written beside `op` (a flat `[[record]]` ops file) must be named in the
-    /// error with the `json` nesting fix; a bare missing `json` keeps the plain message.
-    #[test]
-    fn error_message_missing_json_names_stray_row_fields() {
-        let mut doc: TomlValue = toml::from_str("schema_version = 1\n").unwrap();
-        let err =
-            items_apply(&mut doc, r#"[{"op":"add","file":"a.ts","summary":"s"}]"#).unwrap_err();
-        let msg = format!("{err:#}");
-        assert!(msg.contains("add op missing `json` field"), "got: {msg}");
-        assert!(
-            msg.contains("`file`, `summary` sit beside `op`"),
-            "got: {msg}"
-        );
-        assert!(msg.contains("[record.json]"), "got: {msg}");
-
-        let err = items_apply(&mut doc, r#"[{"op":"update","id":"R1"}]"#).unwrap_err();
-        let msg = format!("{err:#}");
-        assert!(msg.contains("update op missing `json` field"), "got: {msg}");
-        assert!(!msg.contains("sit beside"), "got: {msg}");
-    }
-
-    /// Every "no item with id" site must include the
-    /// `tomlctl items list ... --pluck id` discovery hint so the caller can
-    /// enumerate the available ids without digging into the source file.
-    #[test]
-    fn error_message_state_precondition_suggests_discovery_command() {
-        let src = r#"schema_version = 1
-[[items]]
-id = "R1"
-status = "open"
-"#;
-        let mut doc: TomlValue = toml::from_str(src).unwrap();
-        // `items_remove_from` (and every other "no item with id" site)
-        // routes through the same prose. Pick the simplest funnel that
-        // exercises the rewrite.
-        let err = items_remove_from(&mut doc, "items", "R999").unwrap_err();
-        let msg = format!("{err:#}");
-        assert!(
-            msg.contains("no item with id = R999"),
-            "expected missing-id echo, got: {msg}"
-        );
-        assert!(
-            msg.contains("tomlctl items list"),
-            "expected discovery-command suggestion, got: {msg}"
-        );
-        assert!(
-            msg.contains("--pluck id"),
-            "expected `--pluck id` hint for enumeration, got: {msg}"
-        );
+    fn every_refusal_of_an_unknown_id_names_the_command_that_lists_its_array() {
+        let doc: TomlValue =
+            toml::from_str("items = [{ id = \"R1\" }]\nbacklog = [{ id = \"B1\" }]\n").unwrap();
+        let as_json = toml_to_json(&doc);
+        for (array, held, command) in [
+            ("items", "R1", "`tomlctl items list <file> --pluck id`"),
+            (
+                "backlog",
+                "B1",
+                "`tomlctl items list <file> --array backlog --pluck id`",
+            ),
+        ] {
+            let batch = |held_edits: usize| {
+                let mut edits = vec![edit(held, json!({})); held_edits];
+                edits.push(edit("X9", json!({})));
+                apply_row_edits(&doc, array, edits).map(|_| JsonValue::Null)
+            };
+            for refused in [
+                items_get_from(&doc, array, "X9"),
+                items_get_from_json(&as_json, array, "X9"),
+                batch(0),
+                batch(ID_INDEX_BUILD_THRESHOLD),
+            ] {
+                let msg = format!("{:#}", refused.unwrap_err());
+                assert!(msg.contains("no item with id = X9"), "{msg}");
+                assert!(msg.contains(command), "{msg}");
+            }
+        }
     }
 
     // ----- items_add_value_to ---------------------------------------------
@@ -1842,96 +1178,6 @@ status = "open"
         assert!(
             format!("{err:#}").contains("already carries an `id`"),
             "{err:#}"
-        );
-    }
-
-    // ----- compute/apply split invariance ---------------------------------
-
-    /// INVARIANCE (unit-level): `compute_apply_mutation`'s
-    /// `plan.new_doc`, when serialised through the same
-    /// `toml::to_string_pretty` emit path that `write_toml_with_sidecar`
-    /// uses, must be byte-identical to the in-place mutated doc produced
-    /// by `items_apply_to_opts` (the live path's mutator) serialised the
-    /// same way. This is the structural guarantee that underpins
-    /// `--dry-run`: if these two bytes ever diverged, the dry-run preview
-    /// would lie about what a real run would write.
-    ///
-    /// Covered op set: mixed add + update + remove, hitting every branch in
-    /// `apply_op`. The single `update` op keeps the batch below
-    /// `ID_INDEX_BUILD_THRESHOLD`, so this is the linear-scan path.
-    #[test]
-    fn compute_apply_mutation_new_doc_matches_live_apply_bytes() {
-        let _guard = env_lock();
-        let fixture = r#"schema_version = 1
-
-[[items]]
-id = "R1"
-file = "src/a.rs"
-summary = "first"
-severity = "warning"
-category = "quality"
-status = "open"
-
-[[items]]
-id = "R2"
-file = "src/b.rs"
-summary = "second"
-severity = "warning"
-category = "quality"
-status = "open"
-"#;
-        let ops = r#"[
-            {"op":"add","json":{"id":"R3","file":"src/c.rs","summary":"third","severity":"warning","category":"quality","status":"open"}},
-            {"op":"update","id":"R1","json":{"status":"fixed","resolution":"fix in xyz","resolved":"2026-04-18"}},
-            {"op":"remove","id":"R2"}
-        ]"#;
-
-        // Live path: clone + mutate in place.
-        let mut live_doc: TomlValue = toml::from_str(fixture).unwrap();
-        items_apply_to_opts(&mut live_doc, ops, "items", false).unwrap();
-        let live_bytes = toml::to_string_pretty(&live_doc).unwrap();
-
-        // Compute path: pure, returns MutationPlan.
-        let plan_doc: TomlValue = toml::from_str(fixture).unwrap();
-        let parsed_ops: JsonValue = serde_json::from_str(ops).unwrap();
-        let plan = compute_apply_mutation(&plan_doc, "items", &parsed_ops, false).unwrap();
-        let plan_bytes = toml::to_string_pretty(&plan.new_doc).unwrap();
-
-        assert_eq!(
-            live_bytes, plan_bytes,
-            "compute_apply_mutation new_doc must serialise byte-identically to live apply"
-        );
-
-        // ids tracking must match the intended semantics.
-        assert_eq!(plan.added, vec!["R3".to_string()]);
-        assert_eq!(plan.updated, vec!["R1".to_string()]);
-        assert_eq!(plan.removed, vec!["R2".to_string()]);
-        assert_eq!(
-            plan.union_ids(),
-            vec!["R3".to_string(), "R1".to_string(), "R2".to_string()],
-            "union_ids concats added, updated, removed in that order"
-        );
-    }
-
-    /// `compute_apply_mutation` with `--no-remove` AND a remove op
-    /// errors with the canonical `--no-remove` message — the gate lives
-    /// inside the compute phase, so dry-run and live apply surface it
-    /// identically.
-    #[test]
-    fn compute_apply_mutation_no_remove_errors_identically() {
-        let fixture = r#"schema_version = 1
-
-[[items]]
-id = "R1"
-summary = "first"
-"#;
-        let doc: TomlValue = toml::from_str(fixture).unwrap();
-        let ops: JsonValue = serde_json::from_str(r#"[{"op":"remove","id":"R1"}]"#).unwrap();
-        let err = compute_apply_mutation(&doc, "items", &ops, true).unwrap_err();
-        assert!(
-            err.to_string()
-                .contains("is a remove op, but --no-remove was set"),
-            "expected --no-remove gate message; got: {err}"
         );
     }
 }

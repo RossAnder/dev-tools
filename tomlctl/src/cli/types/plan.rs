@@ -622,6 +622,7 @@ pub(crate) struct PlanRunGateArgs {
         long = "json",
         value_name = "SRC",
         requires = "accept",
+        conflicts_with_all = ["ndjson", "blocks"],
         help = json_payload!("The acceptance payload as a JSON object")
     )]
     pub(crate) json: Option<String>,
@@ -648,7 +649,7 @@ pub(crate) struct PlanRunReportArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = ndjson_source!("One row per entry (kind, task, text, ref, path, needs_person), an audit row naming `ref` or `text`; absent, the report has no entries")
+        help = ndjson_source!("Entries besides those `--include` builds, one row per entry (kind, task, text, ref, path, needs_person), an audit row naming `ref` or `text`")
     )]
     pub(crate) ndjson: Option<String>,
     #[arg(
@@ -754,7 +755,7 @@ pub(crate) struct PlanRunDuplicatesArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = ndjson_source!("One {n, outcome, tasks, item, why} row per duplicate, `n` its place in the note, from 1, and outcome fixed|deferred|dropped|left; not needed when the block is empty")
+        help = ndjson_source!("One {n, outcome, tasks, item, why} row per duplicate in the note, none when its block is empty, `n` its place in the note, from 1, and outcome fixed|deferred|dropped|left")
     )]
     pub(crate) ndjson: Option<String>,
     #[command(flatten)]

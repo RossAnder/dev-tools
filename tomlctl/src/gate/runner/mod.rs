@@ -1355,15 +1355,30 @@ enum Inside {
     Double,
     /// `${…}`.
     Braces,
-    /// `((…))` or `$((…))`, where a `#` opens no comment.
+    /// `((…))` or `$((…))`, where a `#` opens no comment and a `<<` is a shift
+    /// that starts no heredoc.
     Arithmetic,
     Parens,
     Backquotes,
 }
 
+impl Inside {
+    /// Whether a line break here ends no command.
+    fn quotes(self) -> bool {
+        use Inside::{Braces, Double, Escaped, Single};
+        matches!(self, Single | Escaped | Double | Braces)
+    }
+}
+
+/// Whether `at` lies in one of `ranges`, which are in order and apart.
+fn within(ranges: &[Range<usize>], at: usize) -> bool {
+    let next = ranges.partition_point(|range| range.end <= at);
+    ranges.get(next).is_some_and(|range| range.contains(&at))
+}
+
 /// The quotes and brackets open at a point of a shell text, carried from one
-/// read to the next. [`lex`] takes a double-quoted string as one piece, so it
-/// cannot see that `"$(a "b # c")"` holds no comment and `"$(cat <<E` starts a
+/// read to the next. It tells [`lex`] where a double-quoted string ends, which
+/// in `"$(a "b # c")"` is the last quote, and that a `"$(cat <<E` starts a
 /// heredoc.
 #[derive(Default)]
 pub(crate) struct Nesting {
@@ -1383,6 +1398,12 @@ pub(crate) struct Nesting {
 pub(crate) struct Marks {
     comments: Vec<Range<usize>>,
     escaped: Vec<usize>,
+    /// What each double-quoted string holds, one inside another and one never
+    /// closed left out.
+    strings: Vec<Range<usize>>,
+    /// What each `$( )`, `${ }` or pair of backquotes right inside such a
+    /// string holds, that of a string never closed included.
+    held: Vec<Range<usize>>,
     pub(crate) heredocs: Vec<usize>,
     pub(crate) substitutions: Vec<Range<usize>>,
 }
@@ -1391,12 +1412,13 @@ impl Nesting {
     /// Whether the line read last, its line break included, goes on with the
     /// next: the break is escaped, or stands inside a quote.
     pub(crate) fn line_goes_on(&self) -> bool {
-        use Inside::{Braces, Double, Escaped, Single};
-        self.continued
-            || matches!(
-                self.open.last(),
-                Some((Single | Escaped | Double | Braces, _))
-            )
+        self.continued || self.open.last().is_some_and(|open| open.0.quotes())
+    }
+
+    /// Whether a quote is still open, at any depth, so that text read next
+    /// would be taken into it.
+    pub(crate) fn in_quote(&self) -> bool {
+        self.open.iter().any(|open| open.0.quotes())
     }
 
     pub(crate) fn read(&mut self, text: &str) -> Marks {
@@ -1409,6 +1431,9 @@ impl Nesting {
         // The substitution being read: how deep it stands and where its text
         // starts.
         let mut substitution: Option<(usize, usize)> = None;
+        // The same of the double-quoted string, and of what it holds.
+        let mut string: Option<(usize, usize)> = None;
+        let mut held: Option<(usize, usize)> = None;
         while let Some(&c) = bytes.get(at) {
             let here = at;
             at += 1;
@@ -1463,7 +1488,7 @@ impl Nesting {
                     at = self.comment_end(text, here);
                     marks.comments.push(here..at);
                 }
-                (_, b'<') if next == Some(b'<') => {
+                (inside, b'<') if next == Some(b'<') && inside != Some(Arithmetic) => {
                     self.in_word = false;
                     at += 1;
                     if bytes.get(at) == Some(&b'<') {
@@ -1487,9 +1512,31 @@ impl Nesting {
                 }
                 _ => {}
             }
+            let now = self.open.len();
+            match held {
+                Some((outer, start)) if now <= outer => {
+                    marks.held.push(start..here);
+                    held = None;
+                }
+                None if now > depth && string.is_some() => held = Some((depth, at)),
+                _ => {}
+            }
+            match string {
+                Some((outer, start)) if now <= outer => {
+                    marks.strings.push(start..here);
+                    string = None;
+                }
+                None if now > depth && self.open.last().is_some_and(|open| open.0 == Double) => {
+                    string = Some((depth, at));
+                }
+                _ => {}
+            }
         }
         if let Some((_, start)) = substitution {
             marks.substitutions.push(start..text.len());
+        }
+        if let Some((_, start)) = held {
+            marks.held.push(start..text.len());
         }
         marks
     }
@@ -1549,7 +1596,9 @@ pub(crate) fn heredoc_delimiter(text: &str) -> Option<(String, bool)> {
 /// a backquote, an unquoted glob character, `{` or a leading `~` marks the
 /// word as one the shell would expand. An unclosed quote reads as an
 /// expansion, so the command is never taken as plain. A `$'…'` keeps its `$`
-/// and every escape but `\'`, `\"` and `\\`, which lose their backslash.
+/// and every escape but `\'`, `\"` and `\\`, which lose their backslash. What
+/// a `$( )`, a `${ }` or backquotes in double quotes hold is kept as written,
+/// its own quotes included.
 ///
 /// A `#` that starts a word is an operator of no width, and a comment is read
 /// on as words, the first holding the `#`, with its quotes and backslashes
@@ -1557,9 +1606,12 @@ pub(crate) fn heredoc_delimiter(text: &str) -> Option<(String, bool)> {
 /// part of its operator.
 pub(crate) fn lex(text: &str) -> Vec<Token> {
     let Marks {
-        comments, escaped, ..
+        comments,
+        escaped,
+        strings,
+        held,
+        ..
     } = Nesting::default().read(text);
-    let commented = |at: usize| comments.iter().any(|comment| comment.contains(&at));
     let mut tokens = Vec::new();
     let mut chars = text.char_indices().peekable();
     let mut word = String::new();
@@ -1595,7 +1647,7 @@ pub(crate) fn lex(text: &str) -> Vec<Token> {
                     tokens.push(Token::Break { start: at });
                 }
             }
-            '\'' | '"' | '\\' if commented(at) => {
+            '\'' | '"' | '\\' if within(&comments, at) => {
                 start.get_or_insert(at);
                 word.push(c);
             }
@@ -1629,13 +1681,14 @@ pub(crate) fn lex(text: &str) -> Vec<Token> {
             }
             '"' => {
                 start.get_or_insert(at);
-                let mut closed = false;
-                while let Some((_, q)) = chars.next() {
+                let string = strings
+                    .binary_search_by_key(&(at + 1), |string| string.start)
+                    .ok()
+                    .map(|found| strings[found].end);
+                let end = string.unwrap_or(text.len());
+                while let Some((here, q)) = chars.next_if(|&(here, _)| here < end) {
                     match q {
-                        '"' => {
-                            closed = true;
-                            break;
-                        }
+                        _ if within(&held, here) => word.push(q),
                         '\\' => quoted_backslash(&mut chars, &mut word),
                         '$' | '`' => {
                             expands = true;
@@ -1644,7 +1697,11 @@ pub(crate) fn lex(text: &str) -> Vec<Token> {
                         _ => word.push(q),
                     }
                 }
-                if !closed {
+                if string.is_some() {
+                    // A string cut off by the backquote closing what it stands
+                    // in has no quote of its own at its end.
+                    chars.next_if(|&(_, q)| q == '"');
+                } else {
                     expands = true;
                     last_end = None;
                 }

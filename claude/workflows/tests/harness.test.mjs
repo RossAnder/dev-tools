@@ -246,6 +246,24 @@ test('review-pipeline: a scope store reaches the prompts of both modes', async (
   }
 })
 
+test('review-pipeline reproduce: a slug store opens every prompt with its ledger line', async () => {
+  const rt = runtime(reproduceResponder({ F2: 'gone' }))
+  await rt.run('review-pipeline', reproduceArgs([
+    { task: 'fix-a', files: ['a.rs'], findings: ['F1'] },
+    { task: 'fix-b', files: ['b.rs'], findings: ['F2'], route: 'checker' },
+  ]))
+  assert.equal(rt.calls.length, 2)
+  for (const { prompt } of rt.calls) assert.equal(prompt.split('\n')[0], LEDGER)
+})
+
+test('review-pipeline reproduce: a milestone id with an underscore is refused before any agent starts', async () => {
+  const rt = runtime(() => { throw new Error('no agent should start') })
+  const units = [{ task: 'fix-a', files: ['a.rs'], findings: ['F1'] }]
+  const out = await rt.run('review-pipeline', { ...reproduceArgs(units), milestone: 'fix_1' })
+  assert.deepEqual(rt.calls, [])
+  assert.ok(out.errors.some((e) => e.startsWith('milestone "fix_1" does not match ')), JSON.stringify(out.errors))
+})
+
 test('review-pipeline: a verifier prompt names who records the verdict and what to return', async () => {
   const findings = [finding('F1'), finding('F2', { route: 'panel' }), finding('F3', { severity: 'minor' }), finding('F4', { severity: 'minor' })]
   const rt = runtime(reviewResponder({ C1: { status: 'covered', findings } }))
@@ -456,6 +474,8 @@ test('plan-review: a reverify_single id gets its own dispatch while the rest sha
   const batch = again.find((c) => c.opts.label === 'reverify x2')
   assert.deepEqual(idsOf(batch.prompt), ['F3', 'F4'])
   assert.match(batch.prompt, /^batch: reverify-1$/m)
+  assert.match(batch.prompt, /Return one verdict-return object per finding under `verdicts`\.$/m)
+  assert.match(single.prompt, /Return the verdict-return object\.$/m)
   assert.deepEqual(out.unverified, [])
   assert.deepEqual(out.errors, [])
 })

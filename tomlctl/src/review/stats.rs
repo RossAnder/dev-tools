@@ -253,8 +253,7 @@ fn all_store_paths(root: &Path) -> Result<Vec<Candidate>> {
             out.push((path, slug));
         }
     }
-    let scopes = root.join(".claude").join(crate::layout::REVIEW_SCOPE_DIR);
-    for path in sorted_entries(&scopes)? {
+    for path in sorted_entries(&crate::layout::review_scope_dir(root))? {
         let is_toml = path.extension().is_some_and(|e| e == "toml");
         let scope = path.file_stem().map(|n| n.to_string_lossy().into_owned());
         if is_toml && path.is_file() && scope.as_deref().is_some_and(valid_name) {

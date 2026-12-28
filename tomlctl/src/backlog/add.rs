@@ -218,7 +218,7 @@ pub(crate) fn dispatch(
         // caller using `--dry-run` as its review step would otherwise see
         // strictly less than one that skipped the review. The live envelope's
         // `action`/`id` keys ride along too, so one `--template` reads both.
-        let mut envelope = build_dry_run_plan_envelope(&preview_plan(doc, [&outcome]));
+        let mut envelope = build_dry_run_plan_envelope(&preview_plan([&outcome]));
         if let Some(map) = envelope.as_object_mut() {
             outcome.extend_envelope(map);
             map.insert("advisories".to_string(), serde_json::json!(advisories));
@@ -780,12 +780,8 @@ pub(super) fn preview_doc(file: &Path, integrity: &WriteIntegrityArgs) -> Result
 /// `outcomes` holds each capture's outcome in input order. A row minted
 /// earlier in the same batch and bumped later is still one new row, so it
 /// counts under `added` only.
-pub(super) fn preview_plan<'a>(
-    new_doc: TomlValue,
-    outcomes: impl IntoIterator<Item = &'a AddOutcome>,
-) -> MutationPlan {
+pub(super) fn preview_plan<'a>(outcomes: impl IntoIterator<Item = &'a AddOutcome>) -> MutationPlan {
     let mut plan = MutationPlan {
-        new_doc,
         added: Vec::new(),
         updated: Vec::new(),
         removed: Vec::new(),

@@ -12,6 +12,7 @@ use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
+use super::authored::DESIGN_DIR;
 use super::check::{self, CLASS_BRIEF_CHANGED};
 use super::claims::FlowPaths;
 use super::gate::list::{gate_sets_with, milestone_config};
@@ -38,7 +39,7 @@ use crate::tasks::{load_store, mutate_store, resolve_store_path};
 /// What `HEAD` must hold for a stamp to name a commit carrying the plan: these in
 /// the flow directory, and `COMMITTED_AUTHORED` in the authored directory.
 const COMMITTED_STORES: [&str; 2] = [TASKS_FILE, PLAN_FILE];
-const COMMITTED_AUTHORED: [&str; 2] = [BRIEF_FILE, "design/"];
+const COMMITTED_AUTHORED: [&str; 2] = [BRIEF_FILE, DESIGN_DIR];
 
 const APPROVED_BY: &str = "user";
 

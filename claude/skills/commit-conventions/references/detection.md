@@ -63,7 +63,7 @@ commit-conventions: vocab source = <tool>; <N> additional config files ignored (
 
 Walked in this order:
 
-#### `commitlint.config.{js,cjs,mjs,ts,cts,mts}` — vocab
+#### `commitlint.config.{js,cjs,mjs,ts,cts,mts}` / `.commitlintrc.{js,cjs,mjs,ts,cts,mts}` — vocab
 
 Static read first: read the file as text and locate the `type-enum` and `scope-enum` array literals. This works for the common idiomatic shape:
 
@@ -86,9 +86,9 @@ node -e "console.log(JSON.stringify(require('./commitlint.config.js').rules))"
 
 Dialect pin: `conventional-commits`.
 
-#### `.commitlintrc.{json,yml,yaml}` — vocab
+#### `.commitlintrc` / `.commitlintrc.{json,yml,yaml}` — vocab
 
-Static read + standard JSON/YAML parse. Same `type-enum` / `scope-enum` path inside the parsed object. No dynamic-eval fallback is needed for these flavours.
+The file with no extension is JSON or YAML. Static read + standard JSON/YAML parse. Same `type-enum` / `scope-enum` path inside the parsed object. No dynamic-eval fallback is needed for these flavours.
 
 Dialect pin: `conventional-commits`.
 
@@ -261,7 +261,7 @@ git log -n 50 --pretty=format:%s
 
 If the output is empty (a fresh repo with no commits), skip this layer.
 
-Otherwise, classify each subject line into exactly one of four dialects via the regexes below. Each subject is classified independently.
+Otherwise, classify each subject line into exactly one of three dialects via the regexes below. Each subject is classified independently.
 
 ### Classifier regexes
 

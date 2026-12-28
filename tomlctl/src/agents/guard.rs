@@ -179,6 +179,24 @@ mod tests {
             r#"MSG="it's" cp -r . /tmp/copy"#,
             "bash -c 'cp -r . /tmp/copy'",
             r#"echo "$(cp -r . /tmp/copy)""#,
+            r#"git commit -m "$(printf "don't")" && cp -r . /tmp/x"#,
+            "bash a.sh && cat > n.md <<EOF\ndon't\nEOF\ncp -r . /tmp/x",
+            "(cd captures && ls); cp -r . /tmp/x",
+            "d=$(cd captures && pwd); cp -r . /tmp/x",
+            "timeout -s KILL 60 cp -r . /tmp/x",
+            "sudo -u ci cp -r . /tmp/x",
+            "env -u CI cp -r . /tmp/x",
+            "timeout -s KILL 60 bash -c 'cp -r . /tmp/x'",
+            "{ cp -r . /tmp/x; }",
+            "if true; then cp -r . /tmp/x; fi",
+            "for a in b; do cp -r . /tmp/x; done",
+            "! cp -r . /tmp/x",
+            "ls | xargs cp -r . /tmp/x",
+            "{ bash -c 'cp -r . /tmp/x'; }",
+            "if true; then bash -c 'cp -r . /tmp/x'; fi",
+            "for a in b; do bash -c 'cp -r . /tmp/x'; done",
+            "! bash -c 'cp -r . /tmp/x'",
+            "ls | xargs bash -c 'cp -r . /tmp/x'",
         ] {
             let reason = decide(&call(root, "Bash", json!({"command": command})), &[], &[]);
             assert!(
@@ -220,6 +238,22 @@ mod tests {
                 "Bash",
                 json!({"command": r#"echo "$(grep -r plant .claude)""#}),
             ),
+            (
+                "Bash",
+                json!({"command": r#"x="$(rg "it's" captures)"; rg key"#}),
+            ),
+            (
+                "Bash",
+                json!({"command": "timeout -s KILL 60 rg x .claude"}),
+            ),
+            ("Bash", json!({"command": "{ rg x .claude; }"})),
+            ("Bash", json!({"command": "if true; then rg x .claude; fi"})),
+            (
+                "Bash",
+                json!({"command": "for a in b; do rg x .claude; done"}),
+            ),
+            ("Bash", json!({"command": "! rg x .claude"})),
+            ("Bash", json!({"command": "ls | xargs rg x .claude"})),
             ("Bash", json!({"command": "find . -name '*.toml'"})),
             ("Bash", json!({"command": "cat .claude/flows/f/tasks.toml"})),
         ] {
@@ -252,6 +286,16 @@ mod tests {
                 "Bash",
                 json!({"command": r#"echo "$(rg -c x tomlctl/src)""#}),
             ),
+            (
+                "Bash",
+                json!({"command": r#"git commit -m "$(printf "%s" "a (b; cp -r . /tmp/x)")""#}),
+            ),
+            (
+                "Bash",
+                json!({"command": "n=$((1 << 4))\ncat > n.md <<EOF\ncp -r . /tmp/x\nEOF"}),
+            ),
+            ("Bash", json!({"command": "echo then cp -r . /tmp/x"})),
+            ("Bash", json!({"command": "echo do rg x .claude"})),
             ("Bash", json!({"command": "cargo clippy --workspace"})),
             ("Bash", json!({"command": "cp tomlctl/Cargo.toml /tmp/x"})),
             ("Write", json!({"file_path": ".claude/flows/f/note.md"})),
@@ -262,6 +306,13 @@ mod tests {
                 "{tool} {input}"
             );
         }
+        // A `cd` inside a substitution leaves the search after it in place.
+        let inside = json!({
+            "tool_name": "Bash",
+            "cwd": root.join("tomlctl").to_string_lossy(),
+            "tool_input": {"command": "r=$(cd .. && pwd); rg x"},
+        });
+        assert_eq!(judged(&inside), None);
         // With no barred path, only the tree copy is judged.
         let read = call(
             root,

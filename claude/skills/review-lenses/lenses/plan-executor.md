@@ -73,4 +73,4 @@ A decision the plan has not made and that needs its author is a defect with `blo
 
 - `critical` — the task cannot be executed as written: an accept check no correct implementation can pass, a step that fails on a false premise, or a load-bearing decision with no basis in the plan or the code. So is an accept check that cannot fail when no other entry on the task discriminates, by the Vacuous entry rule of [`falsifiability`](../checks/falsifiability.md#fence-or-finding-mapping).
 - `major` — the task executes but lands wrong or unsafely: a file missing from the task's `files`, an accept check that cannot fail beside one that discriminates, a decision two executors would resolve differently in a way another task depends on.
-- `minor` — friction that a careful executor works around: a sizing overrun inside one session, a stale flag spelling with an obvious correction, a decision with one sensible answer the text forgot to state.
+- `minor` — friction that a careful executor works around: a sizing overrun inside one session, a stale flag spelling in the action or detail with an obvious correction, a decision with one sensible answer the text forgot to state.

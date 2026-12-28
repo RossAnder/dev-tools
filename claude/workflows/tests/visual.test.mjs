@@ -397,6 +397,8 @@ test('implement-visual: bad args refuse the whole launch and start no agent', as
     [{ capture_dir: '  ' }, 'capture_dir '],
     [{ describe: { wide: 'a', narrow: ' ', planted: 'c' } }, 'describe.narrow '],
     [{ design: undefined }, 'design '],
+    [{ design: '  ' }, 'design '],
+    [{ looks: [{ task: ' ', accept: 0, behaviour: 'x', states: ['wide'] }] }, 'looks[0].task '],
     [{ states: [] }, 'states '],
     [{ states: ['../up'] }, 'states: '],
     [{ states: ['Wide'] }, 'states: '],

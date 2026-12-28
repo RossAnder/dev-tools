@@ -26,6 +26,11 @@ use crate::tasks::{ReviewEditOutcome, unwritten_outcome, written_only};
 
 type Row = Map<String, JsonValue>;
 
+/// The `plan run finish --outcome` vocabulary, shared by validation and the
+/// capabilities report: every run outcome but `abandoned`, which only
+/// `plan run abandon` writes.
+pub(crate) const FINISH_OUTCOMES: &[&str] = &["ok", "errors", "stopped", "failed"];
+
 const DECISION_KEYS: &[&str] = &[
     "id",
     "decision",
@@ -834,19 +839,12 @@ fn is_open_run_of(run: &Run, step: &str) -> bool {
 }
 
 fn finish_outcome(raw: &str) -> Result<RunOutcome> {
-    let vocabulary = [
-        RunOutcome::Ok,
-        RunOutcome::Errors,
-        RunOutcome::Stopped,
-        RunOutcome::Failed,
-    ];
     RunOutcome::parse(raw)
-        .filter(|outcome| vocabulary.contains(outcome))
+        .filter(|outcome| FINISH_OUTCOMES.contains(&outcome.as_str()))
         .ok_or_else(|| {
-            let expected: Vec<&str> = vocabulary.iter().map(|o| o.as_str()).collect();
             refusal(format!(
                 "unknown `--outcome` value `{raw}`: expected one of {}",
-                expected.join(", ")
+                FINISH_OUTCOMES.join(", ")
             ))
         })
 }

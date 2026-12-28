@@ -137,8 +137,13 @@ fn property(spec: &FieldSpec) -> JsonValue {
         }
     };
     let mut notes = Vec::new();
-    if spec.path == PathForm::Path {
-        notes.push("repo-relative, `/`-separated, no `..`".to_string());
+    let position = match spec.path {
+        PathForm::Path => Some("no line position"),
+        PathForm::Site => Some("may end in a line position"),
+        PathForm::No | PathForm::Citation => None,
+    };
+    if let Some(position) = position {
+        notes.push(format!("repo-relative, `/`-separated, no `..`, {position}"));
     }
     if let Some(family) = spec.family {
         let need = match spec.need {

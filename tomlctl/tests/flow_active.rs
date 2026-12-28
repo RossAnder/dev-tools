@@ -387,21 +387,6 @@ fn a_linked_worktree_stores_relative_to_the_main_worktree() {
 // remove
 // ---------------------------------------------------------------------------
 
-/// `remove --slug <s>` followed by `list` shows zero entries.
-#[test]
-fn remove_then_list_shows_zero_entries() {
-    let (dir, _) = fresh_root();
-    run_active(&dir, &["add", "--slug", "x"]).success();
-    run_active(&dir, &["add", "--slug", "y"]).success();
-
-    run_active(&dir, &["remove", "--slug", "x"]).success();
-
-    let v = json_stdout(&run_active(&dir, &["list"]).success());
-    let arr = v["active"].as_array().unwrap();
-    assert_eq!(arr.len(), 1);
-    assert_eq!(arr[0]["slug"], serde_json::json!("y"));
-}
-
 /// Removing a slug the registry does not hold rewrites neither the registry
 /// nor its sidecar, so file watchers are not woken by the no-op.
 #[test]
@@ -600,6 +585,50 @@ fn touch_unknown_slug_errors_not_found() {
     let v: serde_json::Value = serde_json::from_str(stderr.trim())
         .unwrap_or_else(|e| panic!("stderr must be JSON: {e}; stderr:\n{stderr}"));
     assert_eq!(v["error"]["kind"], serde_json::json!("not_found"));
+}
+
+// ---------------------------------------------------------------------------
+// --no-create
+// ---------------------------------------------------------------------------
+
+#[test]
+fn no_create_refuses_a_missing_registry_and_writes_nothing() {
+    for verb in ["add", "remove", "touch"] {
+        for extra in [[].as_slice(), &["--dry-run"]] {
+            let (_dir, root) = common::unstamped_sandbox();
+
+            let out = common::cli(&root)
+                .args(["--error-format", "json", "flow", "active", verb])
+                .args(["--slug", "x", "--no-create"])
+                .args(extra)
+                .assert()
+                .failure();
+
+            let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+            let err = common::parse_json_error_envelope(&stderr);
+            assert_eq!(err["kind"], "not_found", "{verb} {extra:?}");
+            let file = err["file"].as_str().unwrap();
+            assert!(
+                file.ends_with("active-flow.toml"),
+                "{verb} {extra:?}: {file}"
+            );
+            let left = fs::read_dir(root.join(".claude")).unwrap().count();
+            assert_eq!(left, 0, "{verb} {extra:?} left a file in .claude");
+        }
+    }
+}
+
+#[test]
+fn no_create_writes_a_registry_that_exists() {
+    let (dir, _) = fresh_root();
+    run_active(&dir, &["add", "--slug", "x"]).success();
+
+    for verb in ["add", "touch", "remove"] {
+        run_active(&dir, &[verb, "--slug", "x", "--no-create"]).success();
+    }
+
+    let left = json_stdout(&run_active(&dir, &["list"]).success());
+    assert_eq!(left["active"], serde_json::json!([]));
 }
 
 // ---------------------------------------------------------------------------

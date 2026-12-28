@@ -357,13 +357,13 @@ tomlctl plan view --slug <slug> --for worker --task <id>
   accept owner's table. `human` prints the same accept lines. A last `## Handovers the plan holds` section lists
   every undone handover, the task's own first, and is left out when there is none.
   After the row and its spec, a `lite` or `deep` task gets a `## What you can use` section, each part
-  left out when it has nothing and each entry cut at 200 characters:
+  left out when it has nothing and each entry but an owner's cut at 200 characters:
   - its first eight `needs`: status, the summary of the run note, the concerns its `(owns: ...)` file
     notes declare, each `[[provides]]` entry, or up to six files when there is none, and the note's
     path. The note file is read first, then the latest stored attempt, then the row alone;
   - the other `done` rows of its milestone that own a concern or provide something;
-  - up to forty [recorded owners](owners.md#writers-and-readers) that **Owners** does not name, those
-    sharing the most leading folders with one of its files first, and the newest first among equals.
+  - the recorded owners' concerns that **Owners** does not name, joined by owner file, for up to forty
+    files, those directly in a `src` folder first ([the order and what is left out](owners.md#writers-and-readers)).
 
   A note that cannot be read gives one line naming the problem.
   A row whose spec names a `surface` also gets a `## Surface` section, before the cited design sections,

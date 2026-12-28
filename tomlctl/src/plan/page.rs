@@ -37,10 +37,10 @@ use crate::time::now_toml_datetime;
 use crate::ui_capture::{self, CaptureCommand};
 
 const TEMPLATE: &str = include_str!("page.html");
-const KINDS: [(&str, Kind); 2] = [
-    ("directions", Kind::Directions),
-    ("finished", Kind::Finished),
-];
+const DIRECTIONS: &str = "directions";
+const FINISHED: &str = "finished";
+/// The `--kind` vocabulary, shared by validation and the capabilities report.
+pub(crate) const PAGE_KINDS: &[&str] = &[DIRECTIONS, FINISHED];
 /// More looks than this are folded away.
 const LOOKS_SHOWN: usize = 12;
 /// Rows of the document's table named when none has the very job.
@@ -59,15 +59,16 @@ pub(super) fn run(args: PlanPageArgs) -> Result<()> {
         kind: kind_name,
         integrity,
     } = args;
-    let kind = KINDS
-        .into_iter()
-        .find_map(|(name, kind)| (name == kind_name).then_some(kind))
-        .ok_or_else(|| {
-            refuse(format!(
-                "`--kind {kind_name}` is no page: expected {}",
-                KINDS.map(|(name, _)| name).join(" or ")
-            ))
-        })?;
+    let kind = match kind_name.as_str() {
+        DIRECTIONS => Kind::Directions,
+        FINISHED => Kind::Finished,
+        other => {
+            return Err(refuse(format!(
+                "`--kind {other}` is no page: expected {}",
+                PAGE_KINDS.join(" or ")
+            )));
+        }
+    };
     let root = repo_or_cwd_root()?;
     let tasks = load_milestone_store(&slug, &milestone, integrity.verify_integrity)?;
     let surfaces: Vec<&Surface> = tasks

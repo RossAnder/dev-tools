@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-28
-last_id = 254
+last_id = 255
 
 [[owners]]
 id = "O1"
@@ -1968,7 +1968,7 @@ added = 2026-12-28
 [[owners]]
 id = "O94"
 concern = "reading a store row's string field"
-owner = "tomlctl/src/io.rs"
+owner = "tomlctl/src/convert.rs"
 paths = [
     "tomlctl/src/backlog/reconcile.rs",
     "tomlctl/src/backlog/cluster.rs",
@@ -1981,7 +1981,7 @@ paths = [
     "tomlctl/src/tasks/backlog_refs.rs",
     "tomlctl/src/plan/open.rs",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F297"
+source = ".claude/flows/reuse-before-copy/review.toml F608"
 added = 2026-12-28
 
 [[owners]]
@@ -2448,26 +2448,6 @@ paths = [
     "tomlctl/src/plan/page.rs",
 ]
 source = ".claude/flows/reuse-before-copy/review.toml F401"
-added = 2026-12-28
-
-[[owners]]
-id = "O126"
-concern = "the name and closed status of a flow's context file"
-owner = "tomlctl/src/layout.rs"
-paths = [
-    "tomlctl/src/plan/commit_paths.rs",
-    "tomlctl/src/plan/close.rs",
-    "tomlctl/src/plan/approve.rs",
-    "tomlctl/src/plan/open.rs",
-    "tomlctl/src/io.rs",
-    "tomlctl/src/flow/resolve.rs",
-    "tomlctl/src/flow/list.rs",
-    "tomlctl/src/flow/doctor.rs",
-    "tomlctl/src/flow/init.rs",
-    "tomlctl/src/backlog/target.rs",
-    "tomlctl/src/agents/record.rs",
-]
-source = ".claude/flows/reuse-before-copy/review.toml F410"
 added = 2026-12-28
 
 [[owners]]
@@ -3857,4 +3837,24 @@ paths = [
     "tomlctl/src/review/apply.rs",
 ]
 source = "reuse-before-copy task one-rule-for-which-design-file-may-be-read"
+added = 2026-12-28
+
+[[owners]]
+id = "O255"
+concern = "the file name of a flow's context file"
+owner = "tomlctl/src/layout.rs"
+paths = [
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/src/plan/close.rs",
+    "tomlctl/src/plan/approve.rs",
+    "tomlctl/src/plan/open.rs",
+    "tomlctl/src/io.rs",
+    "tomlctl/src/flow/resolve.rs",
+    "tomlctl/src/flow/list.rs",
+    "tomlctl/src/flow/doctor.rs",
+    "tomlctl/src/flow/init.rs",
+    "tomlctl/src/backlog/target.rs",
+    "tomlctl/src/agents/record.rs",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F608"
 added = 2026-12-28

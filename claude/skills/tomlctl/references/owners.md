@@ -117,7 +117,10 @@ Only tomlctl writes the store; `set` and `set-json` refuse it.
   and `source`, keep every path it has, even when the owner changes, and add the paths it lacks.
   Only `owners add` takes a path away.
 - **Readers:** the worker view (`plan view --for worker`), which prints the entries touching the
-  task's files under `Owners` and, for a `lite` or `deep` task, up to forty of the others under
-  [`What you can use`](plan.md#plan-view): nearest first, by how many leading folders the
-  owner shares with one of its files, and among equals the later in the record first. A last line
-  counts those left out. The planner reads the store too, when it writes task rows.
+  task's files under `Owners` and, for a `lite` or `deep` task, the others under
+  [`What you can use`](plan.md#plan-view), gathered by owner file for up to forty files. Owners lying
+  directly in a `src` folder come first, then the rest; within each, those sharing the most leading
+  folders with one of the task's files, and among equals the later in the record. A Markdown page
+  is left out unless the task holds a file under the same top-level folder. No concern is cut: those
+  that pass 200 characters carry on in a further entry for the same file. A last line counts the
+  files past the forty. The planner reads the store too, when it writes task rows.

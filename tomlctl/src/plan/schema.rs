@@ -48,6 +48,7 @@ use super::schema_duplicates::{
 use super::schema_look::{Look, look_from_toml, look_to_toml};
 use super::schema_request::{Request, request_from_toml, request_to_toml};
 use crate::convert::str_field;
+use crate::io::LAST_UPDATED;
 use crate::tasks::schema::{id_array, lf, normal_path, str_arr_value, str_array};
 use crate::time::as_date as as_datetime;
 
@@ -671,7 +672,8 @@ pub(crate) struct GateCommand {
     pub(crate) failed_ids: Vec<String>,
     /// `""` when no log was kept.
     pub(crate) log: String,
-    /// The failed tests were rerun at the milestone's base. Written only when true.
+    /// A rerun at the milestone's base has settled the command. Written only
+    /// when true.
     pub(crate) base_checked: bool,
     /// The subset of `failed_ids` that also failed at base; omitted while empty.
     pub(crate) base_failed_ids: Vec<String>,
@@ -681,8 +683,9 @@ pub(crate) struct GateCommand {
     pub(crate) source: String,
     /// The gate list's tier for the command; omitted while empty.
     pub(crate) tier: String,
-    /// `skip` when the failure names only paths absent at `HEAD`, so it gets
-    /// no base rerun; omitted while empty.
+    /// `skip` when the command names only target paths new in the working
+    /// tree, or its log names only repo paths new there, so it gets no base
+    /// rerun; omitted while empty.
     pub(crate) base: String,
     /// [`HELD_JUDGEMENT`] on the `not_run` row of a command held out of a
     /// full run by judgement; omitted while empty.
@@ -926,7 +929,7 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<PlanStore> {
 
     Ok(PlanStore {
         schema_version,
-        last_updated: root.get("last_updated").and_then(as_datetime),
+        last_updated: root.get(LAST_UPDATED).and_then(as_datetime),
         binding: match root.get("binding") {
             Some(value) => binding_from_toml(value)?,
             None => Binding::default(),
@@ -975,7 +978,7 @@ pub(crate) fn to_toml(store: &PlanStore) -> TomlValue {
         TomlValue::Integer(store.write_version()),
     );
     if let Some(date) = last_updated {
-        root.insert("last_updated".to_string(), TomlValue::Datetime(*date));
+        root.insert(LAST_UPDATED.to_string(), TomlValue::Datetime(*date));
     }
     if !binding.is_empty() {
         root.insert("binding".to_string(), binding_to_toml(binding));

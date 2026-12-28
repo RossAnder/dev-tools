@@ -25,6 +25,7 @@ use toml::map::Map;
 use toml::value::Datetime;
 
 use crate::convert::distinct;
+use crate::io::LAST_UPDATED;
 use crate::plan::schema::Vocabulary;
 use crate::tasks::schema::{lf, str_or};
 use crate::time::as_date;
@@ -376,7 +377,7 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<AgentsStore> {
 
     Ok(AgentsStore {
         schema_version,
-        last_updated: root.get("last_updated").and_then(as_date),
+        last_updated: root.get(LAST_UPDATED).and_then(as_date),
         agents,
     })
 }
@@ -394,7 +395,7 @@ pub(crate) fn to_toml(store: &AgentsStore) -> TomlValue {
         TomlValue::Integer(*schema_version),
     );
     if let Some(date) = last_updated {
-        root.insert("last_updated".to_string(), TomlValue::Datetime(*date));
+        root.insert(LAST_UPDATED.to_string(), TomlValue::Datetime(*date));
     }
     root.insert(
         "agents".to_string(),

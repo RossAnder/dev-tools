@@ -37,8 +37,8 @@ use crate::cli::{
 use crate::convert::{decode_json_text, distinct, put_text, str_field, toml_to_json};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{
-    OnMissing, guard_write_path, mutate_doc, read_doc, relativise_under, repo_or_cwd_root,
-    schema_seed, slashed_display, warn_if_created,
+    LAST_UPDATED, OnMissing, guard_write_path, mutate_doc, read_doc, relativise_under,
+    repo_or_cwd_root, schema_seed, slashed_display, warn_if_created,
 };
 use crate::time::as_date;
 
@@ -49,7 +49,7 @@ pub(crate) const SCHEMA_VERSION: i64 = 3;
 // Run artifacts sit outside `.claude/` because agents write them with the Write
 // tool, and writes under `.claude/` are protected paths no allow rule can pre-approve.
 use crate::layout::{
-    REVIEW_RUNS_DIR as RUNS_DIR, REVIEW_SCOPE_DIR as SCOPE_DIR, REVIEW_STORE_FILE as STORE_FILE,
+    REVIEW_RUNS_DIR as RUNS_DIR, REVIEW_STORE_FILE as STORE_FILE, review_scope_dir,
 };
 
 type Table = Map<String, TomlValue>;
@@ -433,7 +433,7 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<Store> {
     };
     Ok(Store {
         schema_version,
-        last_updated: root.get("last_updated").and_then(as_date),
+        last_updated: root.get(LAST_UPDATED).and_then(as_date),
         id_high_water,
         runs: rows(root, "runs", run_from_toml)?,
         cells: rows(root, "cells", cell_from_toml)?,
@@ -451,7 +451,7 @@ pub(crate) fn to_toml(store: &Store) -> TomlValue {
         TomlValue::Integer(SCHEMA_VERSION),
     );
     if let Some(date) = store.last_updated {
-        root.insert("last_updated".to_string(), TomlValue::Datetime(date));
+        root.insert(LAST_UPDATED.to_string(), TomlValue::Datetime(date));
     }
     if !store.id_high_water.is_empty() {
         let marks = store
@@ -1211,10 +1211,7 @@ pub(crate) fn resolve(slug: Option<&str>, scope: Option<&str>) -> Result<Target>
         (None, Some(scope)) => {
             crate::flow::validate_slug(scope)?;
             Ok(Target {
-                path: root
-                    .join(".claude")
-                    .join(SCOPE_DIR)
-                    .join(format!("{scope}.toml")),
+                path: review_scope_dir(&root).join(format!("{scope}.toml")),
                 key: format!("scope-{scope}"),
                 root,
             })
@@ -1875,9 +1872,7 @@ rationale = "reproduced"
             .expect("the write lands");
             assert_eq!(ids, vec!["F1".to_string()]);
             assert!(
-                target
-                    .path
-                    .starts_with(root.join(".claude").join(SCOPE_DIR)),
+                target.path.starts_with(review_scope_dir(&root)),
                 "{}",
                 target.path.display()
             );
@@ -2002,10 +1997,7 @@ rationale = "reproduced"
             assert_eq!(flow.run_dir("U3").unwrap(), runs.join("my-flow").join("U3"));
 
             let scoped = resolve(None, Some("sweep")).expect("scope resolves");
-            assert_eq!(
-                scoped.path,
-                root.join(".claude").join(SCOPE_DIR).join("sweep.toml")
-            );
+            assert_eq!(scoped.path, review_scope_dir(&root).join("sweep.toml"));
             assert_eq!(
                 scoped.run_dir("U1").unwrap(),
                 runs.join("scope-sweep").join("U1")

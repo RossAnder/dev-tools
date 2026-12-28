@@ -18,7 +18,7 @@ use tomlctl::migrate_support::{self, ReviewStoreAt, sidecar_name};
 
 use super::classify::{Blocker, Discard, RepoPlan};
 use super::{
-    EXCLUDE_BLOCK_END, OLD_REVIEW_SCOPE_DIR, OLD_REVIEW_STORE_FILE, RUN_DIR_RENAMES,
+    EXCLUDE_BLOCK_END, OLD_REVIEW_SCOPE_DIR, OLD_REVIEW_STORE_FILE, RUN_DIR_RENAMES, SETTINGS,
     block_patterns, discard, rewrite,
 };
 
@@ -27,7 +27,6 @@ use super::{
 pub(crate) const BACKUP_DIR: &str = "migrate-backup";
 /// The reason an abandoned plan run records.
 pub(crate) const ABANDON_REASON: &str = "abandoned by cargo xtask migrate --abandon-open-runs";
-const SETTINGS: &str = ".claude/settings.json";
 const EXCLUDE: &str = ".git/info/exclude";
 
 #[derive(Debug)]
@@ -104,11 +103,7 @@ pub(crate) fn apply(plan: &RepoPlan, abandon_open_runs: bool, stamp: &str) -> Ou
 /// [`copy_tree`] backs none of it up.
 fn created_files(root: &Path, backup: &Path) -> io::Result<Vec<String>> {
     let mut pending = Vec::new();
-    for dir in [
-        layout::store_name(layout::FLOWS_DIR),
-        layout::REVIEW_SCOPE_DIR,
-    ] {
-        let rel = format!(".claude/{dir}");
+    for rel in [layout::FLOWS_DIR.to_string(), layout::review_scope_rel()] {
         match fs::symlink_metadata(root.join(&rel)) {
             Ok(meta) if meta.is_dir() => pending.push(rel),
             Ok(_) => {}
@@ -252,7 +247,7 @@ fn scope_stores(root: &Path, done: &mut Vec<String>) -> Result<(), String> {
     if !old.is_dir() {
         return Ok(());
     }
-    let new_rel = format!(".claude/{}", layout::REVIEW_SCOPE_DIR);
+    let new_rel = layout::review_scope_rel();
     for name in entry_names(&old)? {
         let Some(scope) = name.strip_suffix(".toml") else {
             continue;
@@ -360,7 +355,7 @@ fn verify(root: &Path, flows: &[String]) -> Result<(), String> {
             }
         }
     }
-    let scope_dir = root.join(".claude").join(layout::REVIEW_SCOPE_DIR);
+    let scope_dir = layout::review_scope_dir(root);
     if scope_dir.is_dir() {
         for name in entry_names(&scope_dir)? {
             if let Some(scope) = name.strip_suffix(".toml")
@@ -370,7 +365,7 @@ fn verify(root: &Path, flows: &[String]) -> Result<(), String> {
                     root,
                     &ReviewStoreAt::Scope(scope.to_string()),
                 )
-                .map_err(|e| fail(&format!(".claude/{}/{name}", layout::REVIEW_SCOPE_DIR), e))?;
+                .map_err(|e| fail(&format!("{}/{name}", layout::review_scope_rel()), e))?;
             }
         }
     }
@@ -391,7 +386,7 @@ fn back_up(plan: &RepoPlan, stamp: &str) -> Result<PathBuf, String> {
     let mut rels: Vec<String> = vec![
         layout::FLOWS_DIR.to_string(),
         format!(".claude/{OLD_REVIEW_SCOPE_DIR}"),
-        format!(".claude/{}", layout::REVIEW_SCOPE_DIR),
+        layout::review_scope_rel(),
         EXCLUDE.to_string(),
     ];
     for file in layout::REPO_STORES.into_iter().chain([SETTINGS]) {
@@ -714,10 +709,7 @@ exported = true
         assert!(text.contains("command = \"review\""), "{text}");
         assert!(!text.contains("exported"), "{text}");
         assert!(!root.join(".claude/review-v2").exists());
-        assert!(
-            root.join(format!(".claude/{}/whole.toml", layout::REVIEW_SCOPE_DIR))
-                .is_file()
-        );
+        assert!(layout::review_scope_dir(&root).join("whole.toml").is_file());
         assert!(
             root.join(format!("{}/U1/a.md", layout::REVIEW_RUNS_DIR))
                 .is_file()
@@ -919,6 +911,18 @@ exported = true
     }
 
     #[test]
+    fn a_repository_holding_only_a_repo_level_store_is_stamped() {
+        let (_tmp, root) = repo(|root| {
+            fs::remove_dir(root.join(".claude/flows")).unwrap();
+            put(root, ".claude/backlog.toml", "schema_version = 1\n");
+        });
+        assert!(layout::require_migrated(&root).is_err());
+        let outcome = apply(&classify(&root), false, "20260101T000000Z");
+        assert!(matches!(outcome, Outcome::Migrated { .. }), "{outcome:?}");
+        layout::require_migrated(&root).unwrap();
+    }
+
+    #[test]
     fn a_run_failing_on_a_second_scope_store_can_be_repaired_and_rerun() {
         for with_flow in [false, true] {
             let (_tmp, root) = refused_second_store(with_flow);
@@ -930,7 +934,7 @@ exported = true
             put(&root, ".claude/review-v2/b.toml", REVIEW);
             let outcome = apply(&classify(&root), false, "20260101T000001Z");
             assert!(matches!(outcome, Outcome::Migrated { .. }), "{outcome:?}");
-            let scope_dir = root.join(".claude").join(layout::REVIEW_SCOPE_DIR);
+            let scope_dir = layout::review_scope_dir(&root);
             assert!(scope_dir.join("a.toml").is_file());
             assert!(scope_dir.join("b.toml").is_file());
         }

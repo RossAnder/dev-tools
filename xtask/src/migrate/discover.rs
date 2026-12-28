@@ -1,12 +1,13 @@
 //! Finding the flow-using repositories under a folder.
 //!
 //! A repository is flow-using when it is a git work tree whose `.git` is a
-//! directory and which holds `.claude/flows/`, or only the flow-less review
-//! stores under their old directory, which tomlctl never names and so cannot
-//! itself detect. A linked worktree, whose `.git`
-//! is a file, shares its stores' history with its main work tree and is
-//! reported, never migrated. The walk never enters a work tree it found, a
-//! symbolic link, a hidden directory or a build or dependency directory.
+//! directory and which holds flow data as tomlctl's own refusal judges it, a
+//! `.claude/flows/` directory even when empty, or the flow-less review stores
+//! under their old directory, which tomlctl never names and so cannot itself
+//! detect. A linked worktree, whose `.git` is a file, shares its stores'
+//! history with its main work tree and is reported, never migrated. The walk
+//! never enters a work tree it found, a symbolic link, a hidden directory or a
+//! build or dependency directory.
 
 use std::fs;
 use std::io;
@@ -20,7 +21,7 @@ const SKIPPED_DIRS: [&str; 2] = ["node_modules", "target"];
 pub(crate) struct Found {
     /// Flow-using work trees, sorted.
     pub repos: Vec<PathBuf>,
-    /// Linked worktrees holding `.claude/flows/`, sorted.
+    /// Flow-using linked worktrees, sorted.
     pub linked_worktrees: Vec<PathBuf>,
 }
 
@@ -65,10 +66,12 @@ pub(crate) fn repos(folder: &Path) -> io::Result<Found> {
     Ok(found)
 }
 
-/// Whether `dir` holds `.claude/flows/` or the old flow-less review store
-/// directory.
+/// Whether `dir` holds flow data, so that every repository
+/// [`layout::require_migrated`] can refuse is found, or `.claude/flows/` or
+/// the old flow-less review store directory, either of them even when empty.
 fn flow_using(dir: &Path) -> bool {
-    layout::flows_dir(dir).is_dir()
+    layout::holds_flow_data(dir)
+        || layout::flows_dir(dir).is_dir()
         || dir
             .join(".claude")
             .join(super::OLD_REVIEW_SCOPE_DIR)
@@ -96,6 +99,23 @@ mod tests {
         mkdir(root, "b/.claude/review");
         let found = repos(root).unwrap();
         assert_eq!(found.repos, vec![root.join("a")]);
+    }
+
+    #[test]
+    fn a_work_tree_holding_only_a_repo_level_or_scope_store_is_found() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        for (repo, store) in [
+            ("a", ".claude/backlog.toml"),
+            ("b", ".claude/review/scope.toml"),
+        ] {
+            mkdir(root, &format!("{repo}/.git"));
+            mkdir(root, &format!("{repo}/.claude/review"));
+            fs::write(root.join(repo).join(store), "").unwrap();
+            assert!(layout::require_migrated(&root.join(repo)).is_err());
+        }
+        let found = repos(root).unwrap();
+        assert_eq!(found.repos, vec![root.join("a"), root.join("b")]);
     }
 
     #[test]

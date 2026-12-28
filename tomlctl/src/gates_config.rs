@@ -349,10 +349,7 @@ fn parse_gate(root: &Path, table: &Table, index: usize) -> Result<Gate, String> 
     let needs = strings(table, "needs", &who)?;
     let files = optional_text(table, "files", &who)?;
     let fix = optional_text(table, "fix", &who)?;
-    let path_globs: Vec<String> = strings(table, "paths", &who)?
-        .iter()
-        .map(|glob| glob.trim_start_matches("./").to_string())
-        .collect();
+    let path_globs = strings(table, "paths", &who)?;
     if path_globs.is_empty() && table.contains_key("paths") {
         return Err(format!("{who}: `paths` must name at least one glob"));
     }
@@ -532,7 +529,7 @@ paths = ["tomlctl/**/*.rs"]
         );
         assert_eq!(gate.files.as_deref(), Some("bunx oxfmt --check {files}"));
         assert_eq!(gate.fix.as_deref(), Some("bunx oxfmt {files}"));
-        assert_eq!(gate.path_globs, ["web/**/*.ts", "web/*.vue"]);
+        assert_eq!(gate.path_globs, ["web/**/*.ts", "./web/*.vue"]);
         assert_eq!(gate.build_lock, Some(true));
         assert_eq!(gate.transient_patterns, [r"ECONNREFUSED 127\.0\.0\.1"]);
         assert_eq!(gate.retry, 1);

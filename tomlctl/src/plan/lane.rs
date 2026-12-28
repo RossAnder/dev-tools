@@ -33,7 +33,7 @@ use super::worktree;
 use crate::cli::{PlanEmitLaneCheckArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::{hex_lower, sidecar_name};
-use crate::io::repo_or_cwd_root;
+use crate::io::{LAST_UPDATED, repo_or_cwd_root};
 use crate::layout::{DOCS_FLOWS_DIR, FLOWS_DIR, REVIEW_STORE_FILE};
 use crate::output::print_json_line;
 use crate::tasks::schema::{
@@ -55,7 +55,6 @@ const SECTIONS: [(&str, &[&str]); 4] = [
     ("changes", &["changes"]),
 ];
 const REST: &str = "rest";
-const UNSTAMPED_KEY: &str = "last_updated";
 const MILESTONE_FIELD: &str = "milestone";
 
 /// The store's digest by section, for a run of `step` dispatching `tasks` that
@@ -210,7 +209,7 @@ pub(crate) fn store_digest(
     };
     let mut grouped: BTreeMap<&str, Vec<(&str, &TomlValue)>> = BTreeMap::new();
     for (key, value) in &root {
-        if key == UNSTAMPED_KEY {
+        if key == LAST_UPDATED {
             continue;
         }
         let section = SECTIONS

@@ -64,11 +64,11 @@ pub const RUN_MIGRATION: &str = "run `cargo xtask migrate <folder>` over a folde
 /// The backlog, relative to the repository root.
 pub(crate) const BACKLOG_STORE: &str = ".claude/backlog.toml";
 /// The user-input store, relative to the repository root.
-pub(crate) const INPUTS_STORE: &str = ".claude/inputs.toml";
+pub const INPUTS_STORE: &str = ".claude/inputs.toml";
 /// The owner record, relative to the repository root.
 pub(crate) const OWNERS_STORE: &str = ".claude/owners.toml";
 /// The registry of flows, relative to the repository root.
-pub(crate) const REGISTRY_STORE: &str = ".claude/active-flow.toml";
+pub const REGISTRY_STORE: &str = ".claude/active-flow.toml";
 /// Every store that is a single file directly under `.claude/`.
 pub const REPO_STORES: [&str; 4] = [BACKLOG_STORE, INPUTS_STORE, OWNERS_STORE, REGISTRY_STORE];
 
@@ -92,6 +92,17 @@ pub fn flow_dir(root: &Path, slug: &str) -> PathBuf {
 /// slash. Holds `slug` unchecked, as [`flow_dir`] does.
 pub fn flow_rel(slug: &str) -> String {
     format!("{FLOWS_DIR}/{slug}")
+}
+
+/// The directory of the flow-less review stores, repo-relative with no
+/// trailing slash.
+pub fn review_scope_rel() -> String {
+    format!(".claude/{REVIEW_SCOPE_DIR}")
+}
+
+/// [`review_scope_rel`] under `root`.
+pub fn review_scope_dir(root: &Path) -> PathBuf {
+    root.join(review_scope_rel())
 }
 
 /// [`DOCS_FLOWS_DIR`] under `root`.
@@ -134,11 +145,11 @@ pub(crate) fn flow_data_root(path: &Path) -> Option<PathBuf> {
 /// or the scope review directory, or one of [`REPO_STORES`]. An empty
 /// directory is not flow data, so a verb that makes a flow directory before
 /// its first store still lands in a repository that gets stamped.
-fn holds_flow_data(root: &Path) -> bool {
+pub fn holds_flow_data(root: &Path) -> bool {
     if REPO_STORES.iter().any(|store| root.join(store).is_file()) {
         return true;
     }
-    if dir_holds_file(&root.join(".claude").join(REVIEW_SCOPE_DIR)) {
+    if dir_holds_file(&review_scope_dir(root)) {
         return true;
     }
     let Ok(flows) = fs::read_dir(flows_dir(root)) else {

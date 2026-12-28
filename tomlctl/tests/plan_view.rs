@@ -1797,7 +1797,7 @@ fn owners_store(owners: &[(String, String)]) -> String {
 }
 
 #[test]
-fn usable_owners_reach_a_task_that_only_creates_a_file_and_stop_at_forty() {
+fn usable_owners_reach_a_task_that_only_creates_a_file_and_stop_at_forty_files() {
     let flow = usable_flow(
         &[
             worker_row(3, "B", "pending", &["src/new.rs"], &[]),
@@ -1808,34 +1808,53 @@ fn usable_owners_reach_a_task_that_only_creates_a_file_and_stop_at_forty() {
     );
     let mut owners = vec![("held".to_string(), "src/new.rs".to_string())];
     owners.extend((1..=41).map(|n| (format!("concern {n}"), format!("src/o{n}.rs"))));
-    owners.push(("w".repeat(250), "src/long.rs".to_string()));
+    owners.push(("also 41".to_string(), "src/o41.rs".to_string()));
     owners.push(("far away".to_string(), "lib/far.rs".to_string()));
+    owners.push(("page rule".to_string(), "elsewhere/rules.md".to_string()));
     fs::write(flow.root.join(".claude/owners.toml"), owners_store(&owners)).expect("owners.toml");
 
     let section = usable_of(&flow, "3");
     assert!(
-        section.contains("- concern 41: src/o41.rs\n- concern 40: src/o40.rs\n"),
+        section.contains("- also 41; concern 41: src/o41.rs\n- concern 40: src/o40.rs\n"),
         "{section}"
     );
-    assert!(section.contains("- concern 3: src/o3.rs\n"), "{section}");
+    assert!(section.contains("- concern 2: src/o2.rs\n"), "{section}");
     assert!(
-        section.contains("- 3 more, listed by `tomlctl owners list`\n"),
+        section.contains("- 2 more files, listed by `tomlctl owners list`\n"),
         "{section}"
     );
-    assert!(
-        section.contains(&format!("- {}…(+", "w".repeat(200))),
-        "{section}"
-    );
-    for absent in ["concern 2:", "held", "far away"] {
+    for absent in ["concern 1:", "held", "far away", "page rule"] {
         assert!(!section.contains(absent), "{absent}\n{section}");
     }
 
     let section = usable_of(&flow, "4");
-    assert!(section.contains("- far away: lib/far.rs\n"), "{section}");
     assert!(
-        section.contains("- 4 more, listed by `tomlctl owners list`\n"),
+        section.contains("- 4 more files, listed by `tomlctl owners list`\n"),
         "{section}"
     );
+}
+
+#[test]
+fn usable_owner_with_many_concerns_carries_them_on_uncut() {
+    let flow = usable_flow(&[worker_row(3, "B", "pending", &["src/new.rs"], &[])], PLAN);
+    let concern = |letter: &str, long: usize| (letter.repeat(long), "src/io.rs".to_string());
+    let owners = [
+        concern("d", 250),
+        concern("c", 95),
+        concern("b", 94),
+        concern("a", 93),
+    ];
+    fs::write(flow.root.join(".claude/owners.toml"), owners_store(&owners)).expect("owners.toml");
+
+    let section = usable_of(&flow, "3");
+    let carried = format!(
+        "- {}; {}: src/io.rs\n- {}: src/io.rs\n- {}: src/io.rs\n",
+        "a".repeat(93),
+        "b".repeat(94),
+        "c".repeat(95),
+        "d".repeat(250)
+    );
+    assert!(section.contains(&carried), "{section}");
 }
 
 #[test]

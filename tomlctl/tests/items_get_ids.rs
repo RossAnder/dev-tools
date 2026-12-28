@@ -81,6 +81,32 @@ fn an_unknown_id_fails_the_whole_call_naming_it() {
         .stderr(predicates::str::contains("no item with id = R9"));
 }
 
+/// The first command quoted in the refusal of `R9`, run on `file`, with the
+/// ids it prints.
+fn suggested_ids(root: &Path, file: &str, get_args: &[&str]) -> String {
+    let assert = get(root, get_args).failure().stdout("");
+    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).into_owned();
+    assert!(stderr.contains("no item with id = R9"), "{stderr}");
+    let command = stderr.split('`').nth(1).expect("a quoted command");
+    let args = command
+        .strip_prefix("tomlctl ")
+        .expect("a tomlctl command")
+        .split(' ')
+        .map(|arg| if arg == "<file>" { file } else { arg });
+    let out = cli(root).args(args).assert().success();
+    String::from_utf8_lossy(&out.get_output().stdout).into_owned()
+}
+
+#[test]
+fn the_refusal_of_an_unknown_id_suggests_a_command_that_lists_the_arrays_ids() {
+    let (_dir, root) = sandbox();
+    let file = seed_ledger_in(&root, "ledger.toml", LEDGER);
+    let f = file.to_str().unwrap();
+    let named = [f, "R9", "--array", "rollback_events"];
+    assert!(suggested_ids(&root, f, &[f, "R9"]).contains("R1"));
+    assert!(suggested_ids(&root, f, &named).contains("E1"));
+}
+
 #[test]
 fn array_is_still_honoured() {
     let (_dir, root) = sandbox();

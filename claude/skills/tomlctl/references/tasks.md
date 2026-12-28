@@ -59,7 +59,7 @@ tomlctl tasks show 3,7 --slug <slug> --with absent --select id,absent --lines
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| *(positional)* | ids or refs, comma- or space-separated | Tasks to print. At least one. An all-digit value is an id; any other is a ref, also taken as `task:<ref>` or `task:<ref>.acceptance`. | — |
+| *(positional)* | ids or refs, comma- or space-separated | Tasks to print. At least one. An all-digit value is an id; any other is a ref, also taken as `task:<ref>` or as a target below it, such as `task:<ref>.spec.accept[0]`. | — |
 | `--with` | comma-separated, repeatable | `summary`, `body`, `files`, `spec`, `deps`, `dependents`, `absent`. A clap `value_enum`: an unknown part exits `2` with usage prose naming it and listing the valid set, **outside** the `--error-format json` envelope — not the exit-`1` `kind=validation` error `--effort` and `--status` raise. | `summary` |
 
 One id prints that row's object. Several print an array of those objects in the order given,

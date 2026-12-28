@@ -391,7 +391,10 @@ pub(crate) enum Origin {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PathForm {
     No,
+    /// A path alone; one with a position after it is refused.
     Path,
+    /// A path, with or without a position.
+    Site,
     /// A path checked only when the citation is a `path`, with or without a
     /// position, or a `path#id`; one holding whitespace is command output.
     Citation,
@@ -685,7 +688,7 @@ pub(crate) const FIELDS: &[FieldSpec] = &[
     field(Finding, "instances", Ty::StrList, EDIT_DETAIL)
         .kinds(KindSet::CLEANUP)
         .items(50)
-        .path(PathForm::Path),
+        .path(PathForm::Site),
     // The files a fix edits or creates beyond its anchor, which `edited_paths`
     // lists after the edit target and the `instances`.
     field(Finding, "fix_files", Ty::StrList, FIX_FILES)
@@ -1172,13 +1175,17 @@ fn check_text(spec: &FieldSpec, text: &str) -> std::result::Result<(), String> {
     let path = match spec.path {
         PathForm::No => return Ok(()),
         PathForm::Path => text,
+        PathForm::Site => site_path(text),
         PathForm::Citation if text.chars().any(char::is_whitespace) => return Ok(()),
         PathForm::Citation => citation_path(text),
     };
-    match path_problem(path, "paths") {
-        Some(problem) => Err(format!("{text:?} {problem}")),
-        None => Ok(()),
+    if let Some(problem) = path_problem(path, "paths") {
+        return Err(format!("{text:?} {problem}"));
     }
+    if spec.path == PathForm::Path && site_path(text) != text.trim() {
+        return Err(format!("{text:?} names a position; give the path alone"));
+    }
+    Ok(())
 }
 
 /// The path part of a citation: a [`site_path`] site, or a `path#id`. A
@@ -2146,6 +2153,23 @@ mod tests {
         assert_eq!(defect(Severity::Critical, Depth::Standard), Route::Verifier);
         assert_eq!(defect(Severity::Major, Depth::Deep), Route::Verifier);
         assert_eq!(defect(Severity::Minor, Depth::Quick), Route::Verifier);
+    }
+
+    #[test]
+    fn only_an_instance_may_name_a_position() {
+        let refused = |field: &str, value: JsonValue| {
+            let mut change = cleanup("change");
+            change.insert("old".into(), json!("--fast"));
+            change.insert(field.into(), value);
+            refused_fields(validate_row(Record::Finding, &change, &ctx(Family::Code)))
+        };
+        for site in ["src/b.rs:12", "src/b.rs:3-9", "src/b.rs:12:7"] {
+            for field in ["file", "target_file", "owner"] {
+                assert_eq!(refused(field, json!(site)), [field], "{site}");
+            }
+            assert_eq!(refused("fix_files", json!([site])), ["fix_files"], "{site}");
+            assert!(refused("instances", json!([site])).is_empty(), "{site}");
+        }
     }
 
     #[test]

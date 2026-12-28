@@ -146,6 +146,8 @@ pub(crate) struct PathGlob {
     /// As written in the file.
     pub(crate) text: String,
     matcher: GlobMatcher,
+    /// Characters in the glob as matched, not as written.
+    length: usize,
 }
 
 impl PathGlob {
@@ -153,16 +155,13 @@ impl PathGlob {
         let glob = path_glob(text).map_err(|e| e.to_string())?;
         Ok(Self {
             text: text.to_string(),
+            length: glob.glob().chars().count(),
             matcher: glob.compile_matcher(),
         })
     }
 
     pub(crate) fn matches(&self, path: &str) -> bool {
         self.matcher.is_match(path)
-    }
-
-    fn length(&self) -> usize {
-        self.text.trim_start_matches("./").chars().count()
     }
 }
 
@@ -188,7 +187,7 @@ impl DesignHome {
                 .paths
                 .iter()
                 .filter(|glob| spellings.iter().any(|path| glob.matches(path)))
-                .map(PathGlob::length)
+                .map(|glob| glob.length)
                 .max();
             if let Some(length) = longest
                 && held.is_none_or(|(best, _)| length > best)

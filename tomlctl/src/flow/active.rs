@@ -48,7 +48,9 @@ use crate::flow::schema::{ActiveDoc, ActiveEntry as SchemaEntry};
 use crate::git_stdin::git_quiet;
 use crate::integrity::IntegrityOpts;
 use crate::io::advise;
-use crate::io::{OnMissing, absolute_anywhere, mutate_doc, read_doc_owned, repo_or_cwd_root};
+use crate::io::{
+    OnMissing, absolute_anywhere, mutate_doc, read_doc_owned, repo_or_cwd_root, strict_read_check,
+};
 use crate::layout::{REGISTRY_STORE, check_store_path};
 use crate::output::{print_json_compact, print_json_line};
 use crate::time::now_rfc3339;
@@ -400,6 +402,15 @@ where
     Ok(())
 }
 
+/// What each write verb here checks before its dry-run branch, the
+/// `--no-create` refusal included. `mutate_active` ignores that flag: its plan
+/// callers have already written `context.toml`, so a refusal would stop them
+/// half way.
+fn check_registry(file: &Path, integrity: &WriteIntegrityArgs) -> Result<()> {
+    check_store_path(file)?;
+    strict_read_check(file, integrity.no_create)
+}
+
 /// Puts `entry` in place of `slug`'s `[[active]]` rows, in the registry at its
 /// usual path.
 pub(crate) fn upsert_entry(
@@ -495,10 +506,10 @@ fn add(
     validate_slug(&slug)?;
     let now = now_rfc3339();
     let root = repo_or_cwd_root()?;
+    check_registry(&active_flow_path(&root), &integrity)?;
     let stored = worktree.as_deref().map(|w| stored_worktree(&root, w));
     let new_entry = build_entry(&slug, &now, branch.as_deref(), stored.as_deref(), &scope);
     if dry_run {
-        check_store_path(&active_flow_path(&root))?;
         let envelope = json!({
             "ok": true,
             "dry_run": true,
@@ -523,8 +534,8 @@ fn add(
 fn remove(slug: String, dry_run: bool, integrity: WriteIntegrityArgs) -> Result<()> {
     validate_slug(&slug)?;
     let file = active_flow_path(&repo_or_cwd_root()?);
+    check_registry(&file, &integrity)?;
     if dry_run {
-        check_store_path(&file)?;
         // A missing registry previews as an empty one, as the live path seeds it.
         let read_opts = IntegrityOpts {
             write_sidecar: false,
@@ -568,10 +579,10 @@ fn touch(slug: String, dry_run: bool, integrity: WriteIntegrityArgs) -> Result<(
     validate_slug(&slug)?;
     let root = repo_or_cwd_root()?;
     let file = active_flow_path(&root);
+    check_registry(&file, &integrity)?;
     let anchor = registry_anchor(&root);
     let now = now_rfc3339();
     if dry_run {
-        check_store_path(&file)?;
         let read_opts = IntegrityOpts {
             write_sidecar: false,
             verify_on_read: integrity.verify_integrity,

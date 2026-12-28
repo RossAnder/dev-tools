@@ -185,14 +185,13 @@ fn apply_to_row(row: &mut TomlValue, edit: &Edit) -> Result<()> {
     }
     for (name, amend) in &edit.amend {
         let held = string_array(table, name)?;
+        let mut entries = distinct(held.iter().cloned().chain(amend.add.iter().cloned()));
+        entries.retain(|entry| !amend.remove.iter().any(|gone| gone.trim() == entry.trim()));
         // Writing back an unamended list would drop the empty one a capture
         // stores, and report a change.
-        if *amend == Amend::default() {
-            continue;
+        if entries != held {
+            set_string_array(table, name, entries);
         }
-        let mut entries = distinct(held.into_iter().chain(amend.add.iter().cloned()));
-        entries.retain(|entry| !amend.remove.iter().any(|gone| gone.trim() == entry.trim()));
-        set_string_array(table, name, entries);
     }
     if edit.content.get(FIELD_NEED).is_some()
         && edit.content.get(FIELD_WAITS_ON).is_none()
@@ -605,6 +604,21 @@ status = "resolved"
             &mut d,
             json!({"id": "B-00000001", "add_tags": ["a"], "summary": "first"})
         ));
+    }
+
+    #[test]
+    fn removing_an_absent_tag_keeps_an_empty_list_and_reports_no_change() {
+        let mut d = doc();
+        items_array_mut(&mut d, ARRAY_BACKLOG).unwrap()[1]
+            .as_table_mut()
+            .unwrap()
+            .insert(FIELD_TAGS.to_string(), TomlValue::Array(Vec::new()));
+        let before = d.clone();
+        assert!(!apply(
+            &mut d,
+            json!({"id": "B-00000002", "remove_tags": ["nope"]})
+        ));
+        assert_eq!(d, before);
     }
 
     #[test]

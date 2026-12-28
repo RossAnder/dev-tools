@@ -16,7 +16,7 @@ Read `docs/flows/<slug>/brief.md` and every `docs/flows/<slug>/design/*.md` in f
 
 `plan view` leaves out stored accept fields, so copy an `expect` from `tasks show`, never from `plan view`.
 
-Never read `docs/flows/<slug>/notes/`. They are the planner's investigation, and a finding has to stand on the plan as written.
+Never read `docs/flows/<slug>/notes/`. They are the planner's investigation, and a finding has to stand on the plan as written. The one exception is a `plan-executor` cell, which may read a note its task's detail names, as step 1 of the `dry-run` method says.
 
 ## Where each part of the plan lives
 

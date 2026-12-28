@@ -264,6 +264,20 @@ fn format_json_for_disk(v: &JsonValue) -> Result<Vec<u8>> {
     Ok(s.into_bytes())
 }
 
+/// Runs `read` under the shared lock when it checks the sidecar, so a writer
+/// cannot land between the check and the read and fake a mismatch.
+fn read_consistently<R>(
+    file: &Path,
+    verify_integrity: bool,
+    read: impl FnOnce() -> Result<R>,
+) -> Result<R> {
+    if verify_integrity {
+        with_shared_lock(file, read)
+    } else {
+        read()
+    }
+}
+
 fn handle_get(
     file: &Path,
     path: &str,
@@ -274,18 +288,10 @@ fn handle_get(
     refuse_toml_extension(file)?;
     strict_read_check(file, integrity.strict_read)?;
 
-    // Mirror `read_doc`'s shared-lock policy when `--verify-integrity` is
-    // set so a concurrent writer can't slip a (NEW sidecar / OLD file) pair
-    // into our read window. Plain reads skip the lock for parity with the
-    // TOML side.
-    let doc = if integrity.verify_integrity {
-        with_shared_lock(file, || {
-            maybe_verify_integrity(file, read_integrity_opts(&integrity))?;
-            read_json_file(file)
-        })?
-    } else {
-        read_json_file(file)?
-    };
+    let doc = read_consistently(file, integrity.verify_integrity, || {
+        maybe_verify_integrity(file, read_integrity_opts(&integrity))?;
+        read_json_file(file)
+    })?;
 
     let leaf = navigate_json(&doc, path).ok_or_else(|| path_not_found(file, path, true))?;
 
@@ -441,14 +447,18 @@ fn dry_run_set(
     integrity: WriteIntegrityArgs,
 ) -> Result<()> {
     // No containment guard: a dry run writes nothing.
-    let mut doc = verify_and_read_json_or_empty(file, &integrity)?;
+    let mut doc = read_consistently(file, integrity.verify_integrity, || {
+        verify_and_read_json_or_empty(file, &integrity)
+    })?;
     let old_value = navigate_json(&doc, path).cloned();
     set_at_path_json(&mut doc, path, new_value.clone())?;
     emit_dry_run_envelope(file, path, "set", old_value, Some(new_value))
 }
 
 fn dry_run_unset(file: &Path, path: &str, integrity: WriteIntegrityArgs) -> Result<()> {
-    let doc = verify_and_read_json_or_empty(file, &integrity)?;
+    let doc = read_consistently(file, integrity.verify_integrity, || {
+        verify_and_read_json_or_empty(file, &integrity)
+    })?;
     let old_value = navigate_json(&doc, path).cloned();
     emit_dry_run_envelope(file, path, "unset", old_value, None)
 }

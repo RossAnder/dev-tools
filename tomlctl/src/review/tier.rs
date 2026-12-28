@@ -29,6 +29,7 @@ use super::verdict::settle;
 use crate::cli::ReadIntegrityArgs;
 use crate::convert::{json_from_text, toml_to_json};
 use crate::io::repo_or_cwd_root;
+use crate::plan::authored::DESIGN_DIR;
 use crate::plan::check::REQUIRED_SECTIONS;
 use crate::plan::claims::FlowPaths;
 use crate::tasks::finding::ERROR;
@@ -604,7 +605,7 @@ fn named_paths(target: &RecordTarget, new: &JsonValue, slug: &str) -> BTreeSet<S
         match value {
             JsonValue::String(raw) => {
                 let path = match raw.split_once('#') {
-                    Some((file, _)) if file.starts_with("design/") => {
+                    Some((file, _)) if file.starts_with(DESIGN_DIR) => {
                         format!("{}{file}", FlowPaths::new(slug).docs_dir)
                     }
                     _ => raw,

@@ -98,6 +98,7 @@ pub(crate) struct ReviewRunStartArgs {
     #[arg(
         long = "unreviewed",
         requires = "flow_bounds",
+        conflicts_with_all = ["base", "head"],
         help = "With --flow-bounds, leave out the stamps a finished run of the same family covers"
     )]
     pub(crate) unreviewed: bool,

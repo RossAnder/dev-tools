@@ -169,4 +169,4 @@ When an `AskUserQuestion` comes back empty — an `acceptEdits`, skill-hosted, h
 tomlctl inputs add --json '{"kind":"question","author":"implement","ledger":"plan","flow":"<slug>","prompt":"Which layout should the milestone use?","choice":"single","options":["a","b"]}'
 ```
 
-When a later run no longer needs an open question, the orchestrator may retire it with `handle` and a note saying why — that is the one case where a carrier handles a `question`. Answering, re-asking and withdrawing remain the user's.
+When a later run no longer needs an open question, the orchestrator may retire it with `handle` and a note saying why. The `/implement` orchestrator also releases a `plan` question it stops asking, in the same run (the `implement-engine` skill's `references/questions.md`, "Releasing a question"). A carrier handles a `question` in no other case. Answering, re-asking and withdrawing remain the user's.

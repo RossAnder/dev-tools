@@ -22,7 +22,7 @@ use crate::convert::{distinct, toml_to_json};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::{IntegrityOpts, hex_lower};
 use crate::io::{ensure_process_root, item_id, items_array, parse_toml_bytes, relativise_under};
-use crate::items::{StaleOp, StalePolicy, compute_apply_mutation_with};
+use crate::items::{RowEdit, StaleOp, apply_row_edits};
 use crate::layout::BACKLOG_STORE;
 
 /// One ledger file a library consumer reads and writes.
@@ -177,15 +177,6 @@ fn is_empty(value: &JsonValue) -> bool {
     }
 }
 
-/// One row's guarded edit: `set` merges, `unset` removes, and the whole edit
-/// is skipped when any `expect` field no longer holds its value.
-struct RowEdit {
-    id: String,
-    set: Map<String, JsonValue>,
-    unset: Vec<String>,
-    expect: Map<String, JsonValue>,
-}
-
 /// Applies `edits` in one locked read-modify-write, validating every row it
 /// changes with `validate`. Returns `{"applied", "skipped_stale"}`; a row
 /// that is gone is stale on `id`, found `null`. Nothing is written when no
@@ -206,49 +197,32 @@ fn write_guarded(
     let mut stale: Vec<StaleOp> = Vec::new();
     ledger.mutate(&path, |doc| {
         let present: BTreeSet<&str> = items_array(doc, array).iter().filter_map(item_id).collect();
-        let mut ops = Vec::new();
-        for edit in edits {
-            if !present.contains(edit.id.as_str()) {
-                stale.push(StaleOp {
-                    field: "id".into(),
-                    expected: JsonValue::String(edit.id.clone()),
-                    found: JsonValue::Null,
-                    id: edit.id,
-                });
-                continue;
-            }
-            ops.push(json!({
-                "op": "update",
-                "id": edit.id,
-                "json": edit.set,
-                "unset": edit.unset,
-                "expect": edit.expect,
-            }));
-        }
-        if ops.is_empty() {
+        let (edits, gone): (Vec<RowEdit>, Vec<RowEdit>) = edits
+            .into_iter()
+            .partition(|edit| present.contains(edit.id.as_str()));
+        stale.extend(gone.into_iter().map(|edit| StaleOp {
+            field: "id".into(),
+            expected: JsonValue::String(edit.id.clone()),
+            found: JsonValue::Null,
+            id: edit.id,
+        }));
+        if edits.is_empty() {
             return Ok(false);
         }
-        let guarded = compute_apply_mutation_with(
-            doc,
-            array,
-            &JsonValue::Array(ops),
-            true,
-            StalePolicy::Skip,
-        )?;
-        stale.extend(guarded.skipped_stale);
-        let plan = guarded.plan;
-        for id in &plan.updated {
-            let row = items_array(&plan.new_doc, array)
+        let edited = apply_row_edits(doc, array, edits)?;
+        stale.extend(edited.stale);
+        for id in &edited.updated {
+            let row = items_array(&edited.new_doc, array)
                 .iter()
                 .find(|row| item_id(row) == Some(id.as_str()))
                 .expect("an updated row is present");
             validate(&toml_to_json(row)).with_context(|| format!("{id} would be invalid"))?;
         }
-        if plan.updated.is_empty() {
+        if edited.updated.is_empty() {
             return Ok(false);
         }
-        applied = plan.updated;
-        *doc = plan.new_doc;
+        applied = edited.updated;
+        *doc = edited.new_doc;
         Ok(true)
     })?;
     let skipped: Vec<JsonValue> = stale.iter().map(StaleOp::to_json).collect();

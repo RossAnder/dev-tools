@@ -84,7 +84,9 @@ pub(crate) fn block_patterns(text: &str) -> impl Iterator<Item = &str> {
         .skip(1)
         .take_while(|line| *line != EXCLUDE_BLOCK_END)
 }
-/// The `settings.json` key paths naming v1 plan directories, each matched as
+/// The project's settings file, relative to the repository root.
+pub(crate) const SETTINGS: &str = ".claude/settings.json";
+/// The [`SETTINGS`] key paths naming v1 plan directories, each matched as
 /// one literal dotted key or nested.
 pub(crate) const PLANS_DIRECTORY_KEYS: [&str; 2] = ["plansDirectory", "tomlctl.plansDirectories"];
 

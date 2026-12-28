@@ -51,7 +51,11 @@ pub(crate) mod schema_look;
 pub(crate) mod schema_request;
 pub(crate) mod store;
 
+pub(crate) use commit_paths::COMMIT_KINDS;
+pub(crate) use duplicates::DUPLICATES_ROLES;
 pub(crate) use gate::verdict::gate_passed;
+pub(crate) use page::PAGE_KINDS;
+pub(crate) use records::FINISH_OUTCOMES;
 pub(crate) use view::VIEW_ROLES;
 
 // `review apply` writes a finding's edit to a decision, contract or milestone

@@ -41,7 +41,7 @@ pub(crate) struct Look {
     pub(crate) milestone: String,
     pub(crate) at: Datetime,
     pub(crate) answer: LookAnswer,
-    /// The user's own words.
+    /// The user's own words, or the picked option's label when they wrote none.
     pub(crate) why: String,
     /// The item that follows up a blocker landed standing, `""` with none.
     pub(crate) backlog: String,

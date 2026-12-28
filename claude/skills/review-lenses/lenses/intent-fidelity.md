@@ -41,7 +41,7 @@ This lens runs only on a review bound to a flow with `plan.toml`: the flow is th
   ```
 
   Read the bound files inside the scope, and the task's commit with `git show` when the scope is a range that holds it. Trace, with the `trace` method, the behaviour the decision governs to the code that produces it, and judge whether that code does what the decision says, in every place the decision binds. A bound file outside the scope is read for context only, never anchored on.
-- **Hold each criterion against the code.** For each Success criterion that names behaviour this scope builds, find the code that delivers it and ask whether it does, for the inputs and states the criterion names. A criterion that rests on an attended step, an observation or a later milestone is out of reach: name it in the coverage note.
+- **Hold each criterion against the code.** For each Success criterion that names behaviour this scope builds, find the code that delivers it and ask whether it does, for the inputs and states the criterion names. A criterion that rests on an attended step, an observation or a later milestone is out of reach: count it as out of reach in the coverage note.
 - **Check the Non-goals.** For each Non-goal, search the scope for work it rules out: a file, setting, dependency or behaviour the brief said this flow would leave alone.
 - **Tell a divergence from a stale decision.** When the code departs from a user decision, read the commits, notes and code around it for a reason. Code that drifted from a decision still sound is a defect against the code. Code that departed because the decision met something it did not foresee, such as a constraint the build hit or a premise the code shows false, is the sign that the decision itself is now wrong: that is an advisory question for the user, never an edit to the decision or the brief.
 
@@ -55,7 +55,7 @@ Every finding cites both sides: the brief line or decision id it holds the code 
 - How the UI looks or behaves in a state, which is the ui-visual and interaction lenses' to judge from the captures; this lens asks only whether it is the layout or interaction the user chose.
 - Correctness, security or test gaps in code that does what the user asked; those belong to their own lenses.
 - Work the brief schedules for a later milestone that this scope does not reach, and a criterion the flow records as deferred.
-- A divergence the user approved after the decision: a later user-stated decision, a recorded veto, or a handover the user accepted. Cite it in the coverage note.
+- A divergence the user approved after the decision: a later user-stated decision, a recorded veto, or a handover the user accepted. It goes in the rule-out file, with the approval as its reason.
 - Wording and naming in code that the brief and the decisions leave open.
 
 ## Edit forms

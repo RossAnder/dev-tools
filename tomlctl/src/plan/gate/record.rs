@@ -70,7 +70,6 @@ const SKIP_KEY: &str = "skip";
 pub(super) const DELETED: &str = "deleted";
 
 const GATES_DIR: &str = "gates";
-/// The repo-root directory implement gives each gate run's `run_dir` under.
 const TAIL_LINES: usize = 200;
 const TAIL_BYTES: usize = 64 * 1024;
 

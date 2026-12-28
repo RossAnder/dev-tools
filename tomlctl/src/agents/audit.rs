@@ -3,6 +3,7 @@
 //! transcripts in one directory. Read-only: nothing is written and no
 //! subdirectory is entered.
 
+use std::borrow::Cow;
 use std::collections::{HashSet, VecDeque};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -540,9 +541,9 @@ const GREP_VALUED: &[&str] = &[
 ];
 
 /// The recursive searches of a Bash command: an `rg`, a `grep -r` (`-R`,
-/// `--recursive`) or a `find`, after nothing but the wrappers a copy may
-/// follow, one per root it names, or one of `.` when it names none. Each
-/// is read where [`commands_run`] says it runs.
+/// `--recursive`) or a `find`, found by [`command_at`], one per root it
+/// names, or one of `.` when it names none. Each is read where
+/// [`commands_run`] says it runs.
 fn bash_searches(command: &str, base: &Path) -> Vec<Search> {
     let mut out = Vec::new();
     for Ran {
@@ -554,7 +555,7 @@ fn bash_searches(command: &str, base: &Path) -> Vec<Search> {
             .filter(|word| word.redirect.is_none())
             .map(|word| word.text)
             .collect();
-        let Some(start) = words.iter().position(|word| !is_lead(word)) else {
+        let Some(start) = command_at(words.iter().map(String::as_str)) else {
             continue;
         };
         let args = &words[start + 1..];
@@ -588,16 +589,79 @@ fn bash_searches(command: &str, base: &Path) -> Vec<Search> {
     out
 }
 
-/// A word that may come before the command it runs: a wrapper, an option of
-/// one, an assignment or a duration.
-fn is_lead(word: &str) -> bool {
-    COPY_WRAPPERS.contains(&runner::tool_name(word))
-        || word.starts_with('-')
-        || runner::is_assignment(word)
-        || word
+/// The words that run the words after them, wrappers and shell keywords, each
+/// with its options whose value is the next word.
+const LEADS: &[(&str, &[&str])] = &[
+    (
+        "sudo",
+        &[
+            "-u", "--user", "-g", "--group", "-h", "--host", "-p", "--prompt", "-D", "--chdir",
+            "-R", "--chroot",
+        ],
+    ),
+    ("doas", &["-u"]),
+    ("time", &[]),
+    ("nice", &["-n", "--adjustment"]),
+    ("nohup", &[]),
+    ("env", &["-u", "--unset", "-C", "--chdir"]),
+    ("command", &[]),
+    ("exec", &["-a"]),
+    ("timeout", &["-k", "--kill-after", "-s", "--signal"]),
+    (
+        "xargs",
+        &[
+            "-I",
+            "-d",
+            "--delimiter",
+            "-a",
+            "--arg-file",
+            "-E",
+            "--process-slot-var",
+        ],
+    ),
+    ("!", &[]),
+    ("{", &[]),
+    ("if", &[]),
+    ("then", &[]),
+    ("elif", &[]),
+    ("else", &[]),
+    ("while", &[]),
+    ("until", &[]),
+    ("do", &[]),
+];
+
+/// The valued options of the [`LEADS`] entry `word` names, if it names one.
+fn lead_options(word: &str) -> Option<&'static [&'static str]> {
+    let name = runner::tool_name(word);
+    LEADS
+        .iter()
+        .find(|(lead, _)| *lead == name)
+        .map(|(_, valued)| *valued)
+}
+
+/// The place of the word a simple command runs, after any [`LEADS`], their
+/// options and the values of those, assignments and durations; `None` when it
+/// runs none.
+fn command_at<'a>(words: impl Iterator<Item = &'a str>) -> Option<usize> {
+    let mut valued: &[&str] = &[];
+    let mut value = false;
+    for (at, word) in words.enumerate() {
+        if std::mem::take(&mut value) || runner::is_assignment(word) {
+            continue;
+        }
+        if let Some(options) = lead_options(word) {
+            valued = options;
+        } else if word.starts_with('-') {
+            value = valued.contains(&word);
+        } else if word
             .trim_end_matches(['s', 'm', 'h'])
             .parse::<f64>()
-            .is_ok()
+            .is_err()
+        {
+            return Some(at);
+        }
+    }
+    None
 }
 
 /// A search's roots and its globs, each `(glob, by path, without case)`.
@@ -791,12 +855,20 @@ struct Word {
     redirect: Option<Redirect>,
 }
 
-/// The simple commands of `text`, each as its words: split at an unquoted
-/// newline, `;`, `&`, `|`, `(` or `)`. The word an unquoted `<` or `>` names
-/// is kept, marked with its [`Redirect`].
-fn simple_commands(text: &str) -> Vec<Vec<Word>> {
+#[derive(Default)]
+struct Simple {
+    /// The unquoted `(` and `)` passed since the simple command before, in
+    /// order, `true` for a `(`.
+    brackets: Vec<bool>,
+    words: Vec<Word>,
+}
+
+/// The simple commands of `text`: split at an unquoted newline, `;`, `&`, `|`,
+/// `(` or `)`. The word an unquoted `<` or `>` names is kept, marked with its
+/// [`Redirect`].
+fn simple_commands(text: &str) -> Vec<Simple> {
     let mut out = Vec::new();
-    let mut words: Vec<Word> = Vec::new();
+    let mut simple = Simple::default();
     let mut redirect: Option<Redirect> = None;
     for token in runner::lex(text) {
         match token {
@@ -807,7 +879,7 @@ fn simple_commands(text: &str) -> Vec<Vec<Word>> {
                 ..
             } => {
                 let end = end.unwrap_or(text.len());
-                match words.last_mut() {
+                match simple.words.last_mut() {
                     // Only the `1` of a `2>&1` can have a word right after it,
                     // and the shell reads the two as one target.
                     Some(last) if last.end == start => {
@@ -816,7 +888,7 @@ fn simple_commands(text: &str) -> Vec<Vec<Word>> {
                     }
                     // A lone backslash ending the text escapes nothing.
                     _ if &text[start..end] == "\\" => {}
-                    _ => words.push(Word {
+                    _ => simple.words.push(Word {
                         text: word,
                         start,
                         end,
@@ -829,7 +901,7 @@ fn simple_commands(text: &str) -> Vec<Vec<Word>> {
                 redirect = match op.as_str() {
                     "<" | "<>" => Some(Redirect::Read),
                     "2>&1" => {
-                        words.push(Word {
+                        simple.words.push(Word {
                             text: "1".to_owned(),
                             start: end - 1,
                             end,
@@ -842,12 +914,20 @@ fn simple_commands(text: &str) -> Vec<Vec<Word>> {
             }
             Token::Op { .. } | Token::Break { .. } => {
                 redirect = None;
-                out.push(std::mem::take(&mut words));
+                if !simple.words.is_empty() {
+                    out.push(std::mem::take(&mut simple));
+                }
+                if let Token::Op { text: op, .. } = token
+                    && matches!(op.as_str(), "(" | ")")
+                {
+                    simple.brackets.push(op == "(");
+                }
             }
         }
     }
-    out.push(words);
-    out.retain(|words| !words.is_empty());
+    if !simple.words.is_empty() {
+        out.push(simple);
+    }
     out
 }
 
@@ -870,7 +950,8 @@ const SCRIPT_DEPTH: usize = 8;
 /// before the command that holds it. A script is what a shell is given with
 /// `-c`, or a command substitution in double quotes or backquotes. Each runs
 /// where the `cd <dir>` commands before it left it, starting at `start`; one
-/// inside a script moves only the rest of that script.
+/// inside a script moves only the rest of that script, and one inside `( )`,
+/// `$( )` or `<( )` only what is left before the `)`.
 fn commands_run(command: &str, start: &Path) -> Vec<Ran> {
     let mut out = Vec::new();
     read_script(
@@ -897,7 +978,17 @@ fn read_script(
         .peekable();
     // The place in `out` of the command before, and where it ends.
     let mut before: Option<(usize, usize)> = None;
-    for words in simple_commands(script) {
+    // Where the shell stood at each `(` still open.
+    let mut outside: Vec<Option<PathBuf>> = Vec::new();
+    for Simple { brackets, words } in simple_commands(script) {
+        for opens in brackets {
+            if opens {
+                outside.push(base.clone());
+            } else if let Some(left) = outside.pop() {
+                // A `)` with nothing open ends a `case` pattern.
+                base = left;
+            }
+        }
         let (Some(first), Some(last)) = (words.first(), words.last()) else {
             continue;
         };
@@ -940,11 +1031,10 @@ fn read_script(
 }
 
 /// The script the simple command `words` gives a shell with `-c`, the shell
-/// after nothing but the wrappers a copy may follow. PowerShell also takes
-/// `-Command`, cut short or in any case, and every word after it is the
-/// script.
+/// found by [`command_at`]. PowerShell also takes `-Command`, cut short or in
+/// any case, and every word after it is the script.
 fn shell_script(words: &[&str]) -> Option<String> {
-    let at = words.iter().position(|word| !is_lead(word))?;
+    let at = command_at(words.iter().copied())?;
     let shell = runner::tool_name(words[at]);
     if !SHELLS.contains(&shell) {
         return None;
@@ -987,12 +1077,6 @@ fn shell_script(words: &[&str]) -> Option<String> {
     None
 }
 
-/// Words besides the wrappers [`is_lead`] knows that a command may follow in
-/// the same simple command.
-const RUNS_NEXT: &[&str] = &[
-    "!", "{", "if", "then", "elif", "else", "while", "until", "do", "xargs",
-];
-
 /// Whether `command` runs what a [`Licence::Never`] pattern names: a simple
 /// command of it, a script's own included, that such a pattern matches from
 /// the command's name on. One that only quotes such a command, or takes its
@@ -1025,11 +1109,11 @@ pub(crate) fn runs_unlicensed(command: &str) -> bool {
 /// that name; `None` when it runs none. The blanks and separators inside a
 /// word are masked, so a pattern takes no quoted text for words of its own.
 fn from_name(words: &[Word]) -> Option<(String, usize)> {
-    let mut words = words
+    let words = words
         .iter()
         .filter(|word| word.redirect.is_none())
-        .map(|word| word.text.as_str())
-        .skip_while(|word| is_lead(word) || RUNS_NEXT.contains(&runner::tool_name(word)));
+        .map(|word| word.text.as_str());
+    let mut words = words.clone().skip(command_at(words)?);
     let name = runner::tool_name(words.next()?);
     let mut text = name.to_owned();
     for word in words {
@@ -1041,12 +1125,6 @@ fn from_name(words: &[Word]) -> Option<(String, usize)> {
     }
     Some((text, name.len()))
 }
-
-/// Words that run the words after them, so a `cp` or `rsync` after them is
-/// still the command.
-const COPY_WRAPPERS: &[&str] = &[
-    "sudo", "doas", "time", "nice", "nohup", "env", "command", "exec", "timeout",
-];
 
 /// Valued `rsync` options, whose value is no source.
 const RSYNC_VALUED: &[&str] = &[
@@ -1111,16 +1189,14 @@ fn copies_tree(words: &[Word], base: Option<&Path>, root: &Path) -> bool {
     let Some(base) = base else {
         return false;
     };
-    let Some(at) = words
-        .iter()
-        .position(|word| matches!(runner::tool_name(&word.text), "cp" | "rsync"))
-    else {
+    let Some(at) = command_at(words.iter().map(|word| word.text.as_str())) else {
         return false;
     };
-    if !words[..at].iter().all(|word| is_lead(&word.text)) {
-        return false;
-    }
-    let rsync = runner::tool_name(&words[at].text) == "rsync";
+    let rsync = match runner::tool_name(&words[at].text) {
+        "cp" => false,
+        "rsync" => true,
+        _ => return false,
+    };
     let mut recursive = rsync;
     let mut target = None;
     let mut operands = Vec::new();
@@ -1337,18 +1413,15 @@ pub(crate) fn without_wrappers(command: &str) -> String {
             };
             continue;
         }
-        rest = match runner::tool_name(word) {
-            "time" => skip_options(after, &[]),
-            "timeout" => match split_word(skip_options(
-                after,
-                &["-k", "-s", "--kill-after", "--signal"],
-            )) {
-                Some((_, after)) => after,
-                None => break,
-            },
-            "nice" => skip_options(after, &["-n", "--adjustment"]),
-            "env" => skip_options(after, &["-u", "--unset", "-C", "--chdir"]),
-            _ => break,
+        let name = runner::tool_name(word);
+        if !matches!(name, "time" | "timeout" | "nice" | "env") {
+            break;
+        }
+        let after = skip_options(after, lead_options(name).unwrap_or_default());
+        rest = match split_word(after) {
+            _ if name != "timeout" => after,
+            Some((_, after)) => after,
+            None => break,
         };
     }
     if cd.is_empty() {
@@ -1481,15 +1554,22 @@ fn unwrapped(command: &str, config: &GatesConfig) -> Option<Recognised> {
 /// shell, whose body is commands rather than file content. The shell is looked
 /// for over the whole logical command the heredoc's opening line ends: the
 /// lines [`Nesting::line_goes_on`] joins to it, and, when it closes a `{ }`
-/// or `( )` group, every line from the one that opened the group. A command that
-/// loses no body is returned as it was written. Not to be applied to its own
-/// output, where an opening line left without its body could take a later
-/// heredoc's end for its own.
+/// or `( )` group, every line from the one that opened the group. A body kept
+/// loses the file content of its own heredocs, and one that ends inside a quote
+/// is no whole script, so it is removed too. A command that loses nothing is
+/// returned as it was written. Not to be applied to its own output, where an
+/// opening line left without its body could take a later heredoc's end for its
+/// own.
 pub(crate) fn without_heredoc_bodies(command: &str) -> String {
     let mut removed = false;
-    let mut out = Vec::new();
-    let mut pending = VecDeque::new();
-    let mut dropped = Vec::new();
+    let mut out: Vec<Cow<str>> = Vec::new();
+    // Each heredoc whose body is still to come: its delimiter, whether that
+    // may be indented by tabs, and whether the body may feed a shell.
+    let mut pending: VecDeque<(String, bool, bool)> = VecDeque::new();
+    // The body being read, and the removed ones since the last command, which
+    // are put back when a heredoc after them never ends.
+    let mut body: Vec<&str> = Vec::new();
+    let mut dropped: Vec<&str> = Vec::new();
     // The lines outside heredoc bodies, the index among them where the
     // logical command being read starts, and the index each open group
     // started at.
@@ -1499,9 +1579,9 @@ pub(crate) fn without_heredoc_bodies(command: &str) -> String {
     let mut nesting = Nesting::default();
     // The lines read since the last one that did not go on with the next, and
     // the offset among them of each heredoc they open, whose body starts below
-    // them all, with whether it may feed a shell.
+    // them all.
     let mut joined = String::new();
-    let mut opened: Vec<(usize, bool)> = Vec::new();
+    let mut opened: Vec<usize> = Vec::new();
     for line in command.lines() {
         if let Some((delimiter, dash, keep)) = pending.front() {
             let end = if *dash {
@@ -1510,19 +1590,28 @@ pub(crate) fn without_heredoc_bodies(command: &str) -> String {
                 line
             };
             if end.trim_end_matches('\r') == delimiter {
+                let script = keep.then(|| kept_body(&body)).flatten();
                 pending.pop_front();
+                match script {
+                    Some(script) => {
+                        removed |= script != body.join("\n");
+                        if !body.is_empty() {
+                            out.push(script.into());
+                        }
+                        body.clear();
+                    }
+                    None => dropped.append(&mut body),
+                }
                 if pending.is_empty() {
                     removed |= !dropped.is_empty();
                     dropped.clear();
                 }
-            } else if *keep {
-                out.push(line);
             } else {
-                dropped.push(line);
+                body.push(line);
             }
             continue;
         }
-        out.push(line);
+        out.push(line.into());
         let at = logical.len();
         logical.push(line);
         for opens in group_marks(line) {
@@ -1532,17 +1621,16 @@ pub(crate) fn without_heredoc_bodies(command: &str) -> String {
                 start = start.min(opened);
             }
         }
-        let keep = names_shell(&logical[start..].join("\n"));
         let from = joined.len();
         joined.push_str(line);
         joined.push('\n');
         let heredocs = nesting.read(&joined[from..]).heredocs;
-        opened.extend(heredocs.into_iter().map(|at| (from + at, false)));
-        for (_, kept) in &mut opened {
-            *kept |= keep;
-        }
+        opened.extend(heredocs.into_iter().map(|at| from + at));
         if !nesting.line_goes_on() {
-            pending.extend(opened.drain(..).filter_map(|(at, keep)| {
+            // Read once over the whole command, not per line, which would take
+            // quadratic time over a long quoted argument.
+            let keep = !opened.is_empty() && names_shell(&logical[start..].join("\n"));
+            pending.extend(opened.drain(..).filter_map(|at| {
                 let (delimiter, dash) = runner::heredoc_delimiter(&joined[at..])?;
                 Some((delimiter, dash, keep))
             }));
@@ -1554,9 +1642,19 @@ pub(crate) fn without_heredoc_bodies(command: &str) -> String {
         return command.to_string();
     }
     if !pending.is_empty() {
-        out.extend(dropped);
+        out.extend(dropped.into_iter().chain(body).map(Cow::from));
     }
     out.join("\n")
+}
+
+/// What is left of a heredoc body that may be a script once its own heredocs
+/// lose their file content; `None` when the rest ends inside a quote, which
+/// would hide every command after the heredoc.
+fn kept_body(body: &[&str]) -> Option<String> {
+    let script = without_heredoc_bodies(&body.join("\n"));
+    let mut nesting = Nesting::default();
+    nesting.read(&script);
+    (!nesting.in_quote()).then_some(script)
 }
 
 /// Each `{ }` and `( )` group mark on `line`, in order, `true` for an opener:
@@ -1582,7 +1680,7 @@ const SHELLS: &[&str] = &["bash", "sh", "zsh", "dash", "ksh", "pwsh", "powershel
 /// words inside quotes and substitutions included. The word's position is not
 /// checked, since any command before it, such as `sudo -u x` or `docker exec
 /// -i c`, may be what starts the shell; a mention that starts none keeps the
-/// body, which costs a false lead and hides nothing.
+/// body, which costs a false lead.
 fn names_shell(line: &str) -> bool {
     let shell = |word: &str| {
         word.replace("\\\n", "")
@@ -1617,7 +1715,7 @@ fn names_shell(line: &str) -> bool {
 fn untargeted(text: &str) -> impl Iterator<Item = &str> {
     simple_commands(text)
         .into_iter()
-        .flatten()
+        .flat_map(|simple| simple.words)
         .filter(|word| word.redirect.is_none())
         .map(|word| &text[word.start..word.end])
 }
@@ -2463,7 +2561,7 @@ mod tests {
         };
         simple_commands(text)
             .iter()
-            .map(|words| words.iter().map(word).collect::<Vec<_>>().join(" "))
+            .map(|simple| simple.words.iter().map(word).collect::<Vec<_>>().join(" "))
             .collect::<Vec<_>>()
             .join(" / ")
     }
@@ -2542,8 +2640,23 @@ mod tests {
             ("a $(b)#; 'c d'", "a@0-1 $@2-3 / b@4-5 / #@6-7 / c d@9-14"),
             (
                 "a \"$(b \"c # d\")\"; 'e f'",
-                "a@0-1 $(b c@2-9 #@10-11 d)@12-16 / e f@18-23",
+                "a@0-1 $(b \"c # d\")@2-16 / e f@18-23",
             ),
+            // A double-quoted string ends at its own quote, past those of what
+            // it runs or expands.
+            (
+                "a \"$(b \"don't\")\" c",
+                "a@0-1 $(b \"don't\")@2-16 c@17-18",
+            ),
+            (
+                "a \"${b:-\"c d\"}\";e",
+                "a@0-1 ${b:-\"c d\"}@2-15 / e@16-17",
+            ),
+            (
+                "a \"`b \\\"c;d\\\"`\" e",
+                "a@0-1 `b \\\"c;d\\\"`@2-15 e@16-17",
+            ),
+            ("a `b \"c` d", "a@0-1 `b@2-4 c`@5-8 d@9-10"),
             ("a `b # c`; 'd e'", "a@0-1 `b@2-4 #@5-6 c`@7-9 / d e@11-16"),
             ("a $'b\\'c # d'", "a@0-1 $b'c # d@2-13"),
             // What the shell would expand is kept as written.
@@ -2583,6 +2696,120 @@ mod tests {
         ] {
             let read = without_heredoc_bodies(command);
             assert!(read.contains("\ncargo build"), "{command}");
+        }
+    }
+
+    #[test]
+    fn a_shift_in_arithmetic_starts_no_heredoc() {
+        for line in ["n=$((1 << 4))", "((n = 1<<4))", "echo \"$((1 << 4))\""] {
+            let command = format!("{line}\ncat > n.md <<EOF\ncp -r . /tmp/x\nEOF\nls");
+            assert_eq!(
+                without_heredoc_bodies(&command),
+                format!("{line}\ncat > n.md <<EOF\nls"),
+                "{line}"
+            );
+        }
+        let command = "echo \"$(( $(cat <<E\n1'\nE\n) << 4 ))\"\nls";
+        assert_eq!(
+            without_heredoc_bodies(command),
+            "echo \"$(( $(cat <<E\n) << 4 ))\"\nls"
+        );
+    }
+
+    #[test]
+    fn a_kept_body_that_ends_inside_a_quote_hides_no_later_command() {
+        let root = tempfile::tempdir().unwrap();
+        for (command, read) in [
+            (
+                "bash a.sh && cat > n.md <<EOF\ndon't\nEOF\ncp -r . /tmp/x",
+                "bash a.sh && cat > n.md <<EOF\ncp -r . /tmp/x",
+            ),
+            (
+                "bash a.sh && cat > n.md <<EOF\nsay \"$(\nEOF\ncp -r . /tmp/x",
+                "bash a.sh && cat > n.md <<EOF\ncp -r . /tmp/x",
+            ),
+            (
+                "bash <<'EOF'\ncat <<X\ndon't\nX\nEOF\ncp -r . /tmp/x",
+                "bash <<'EOF'\ncat <<X\ncp -r . /tmp/x",
+            ),
+        ] {
+            assert_eq!(without_heredoc_bodies(command), read, "{command}");
+            assert!(tree_copy(read, root.path()).is_some(), "{command}");
+        }
+        for command in [
+            "bash <<'EOF'\necho 'a\nb'\ncp -r . /tmp/x \\\nEOF",
+            // A body that never ends is read as written.
+            "cat > n.md <<EOF\ndon't",
+            "bash <<A; cat <<B\ndon't\nA\nls",
+        ] {
+            assert_eq!(without_heredoc_bodies(command), command);
+        }
+    }
+
+    #[test]
+    fn a_long_quoted_argument_is_read_in_linear_time() {
+        let script = "print(\"a\")  # b\n".repeat(20_000);
+        let command = format!("python3 -c '{script}'");
+        let started = std::time::Instant::now();
+        assert_eq!(without_heredoc_bodies(&command), command);
+        assert!(started.elapsed().as_secs() < 20);
+
+        for command in [
+            "cat <<E 'a\nb' 'c\nd' | bash\ncargo build\nE",
+            "cat <<E \\\n 'a' \\\n | bash\ncargo build\nE",
+        ] {
+            assert_eq!(without_heredoc_bodies(command), command);
+        }
+    }
+
+    #[test]
+    fn a_cd_ends_with_the_bracket_it_stands_in() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path();
+        fs::create_dir_all(root.join("docs")).unwrap();
+        for command in [
+            "(cd docs && ls); cp -r . /tmp/x",
+            "d=$(cd docs && pwd); cp -r . /tmp/x",
+            "d=\"$(cd docs && pwd)\"; cp -r . /tmp/x",
+            "diff <(cd docs && ls) a; cp -r . /tmp/x",
+            "(cd docs; (cd ..; ls); ls); cp -r . /tmp/x",
+            "cd docs; (cd ..; cp -r . /tmp/x)",
+            "(ls); cd docs; cd ..; cp -r . /tmp/x",
+        ] {
+            assert!(tree_copy(command, root).is_some(), "{command}");
+        }
+        for command in [
+            "(ls); cd docs; cp -r . /tmp/x",
+            "(cd docs; cp -r . /tmp/x)",
+            "(cd docs; (cd ..; ls); cp -r . /tmp/x)",
+            "case a in a) cd docs;; esac; cp -r . /tmp/x",
+        ] {
+            assert_eq!(tree_copy(command, root), None, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_command_is_found_past_its_leads_and_their_values() {
+        for (command, runs) in [
+            ("timeout -s KILL 60 cp a", Some("cp")),
+            ("timeout --signal=KILL 60 cp a", Some("cp")),
+            ("sudo -u ci cp a", Some("cp")),
+            ("sudo -g cp -- rg a", Some("rg")),
+            ("env -u CI A=b cp a", Some("cp")),
+            ("nice -n 5 env -C docs cp a", Some("cp")),
+            ("exec -a cp bash a", Some("bash")),
+            ("xargs -I {} cp {} a", Some("cp")),
+            ("if ! time cp a", Some("cp")),
+            ("A=/usr/bin/env cp a", Some("cp")),
+            ("echo then cp a", Some("echo")),
+            // The option belongs to no wrapper that gives it a value.
+            ("nohup -u cp a", Some("cp")),
+            ("env -u CI", None),
+            ("", None),
+        ] {
+            let words: Vec<&str> = command.split_whitespace().collect();
+            let at = command_at(words.iter().copied());
+            assert_eq!(at.map(|at| words[at]), runs, "{command}");
         }
     }
 

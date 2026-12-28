@@ -38,6 +38,9 @@ const CHECK_COPIES_IN_FOLDER: usize = 4;
 /// that trip a larger cleanup.
 const REVIEW_FINDINGS_IN_FOLDER: usize = 4;
 
+/// The `--for` vocabulary, shared by validation and the capabilities report.
+pub(crate) const DUPLICATES_ROLES: &[&str] = &["human", "digest"];
+
 struct Figures<'a> {
     milestone: &'a str,
     counts: Option<Counts>,
@@ -70,15 +73,13 @@ pub(super) fn run(args: PlanDuplicatesArgs) -> Result<()> {
         for_role,
         integrity,
     } = args;
-    let digest = match for_role.as_str() {
-        "human" => false,
-        "digest" => true,
-        other => {
-            return Err(refuse(format!(
-                "unknown `--for` value `{other}`: expected one of human, digest"
-            )));
-        }
-    };
+    if !DUPLICATES_ROLES.contains(&for_role.as_str()) {
+        return Err(refuse(format!(
+            "unknown `--for` value `{for_role}`: expected one of {}",
+            DUPLICATES_ROLES.join(", ")
+        )));
+    }
+    let digest = for_role == "digest";
     let slug = target.slug.as_str();
     let lenient = ReadIntegrityArgs {
         verify_integrity: integrity.verify_integrity,

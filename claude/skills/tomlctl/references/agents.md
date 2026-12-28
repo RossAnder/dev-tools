@@ -135,7 +135,8 @@ when it closes a `{ }` or `( )` group, every line from the one that opened the g
 `bash`, `sh`, `zsh`, `dash`, `ksh`, `pwsh` and `powershell`, whatever stands before them:
 `(bash <<EOF`, `then bash <<EOF`, `sudo -u ci bash <<EOF`, and `bash -s \` followed by a line
 `<<EOF`, all keep theirs. A line that only mentions a shell keeps its body too, which
-at worst prints a false lead. Given `--pattern`s turn this off and match the whole command.
+at worst prints a false lead. A kept body loses the file content of its own heredocs, and one that
+then ends inside an open quote is no whole script, so it is left out as file content is. Given `--pattern`s turn this off and match the whole command.
 
 With the default patterns, a match is not reported when the command from the match onwards is a
 worker's own run, judged once its leading `time [-p]`, `timeout [options] <duration>`,
@@ -170,13 +171,14 @@ backslash-newline joining its lines, and each redirection's target left out; a w
 to `<` or `>` is the descriptor it redirects and is left out too, while any other word glued to one
 (`f` in `cat f>out`) is kept, and the row's `command` is windowed around the simple command that matched.
 A script a command holds is split and judged the same way, up to eight deep: the one a shell is given
-with `-c` (`bash -lc '…'`, after the same wrappers as a copy below), and what a `$( )` in double quotes
+with `-c` (`bash -lc '…'`, after the same words as a copy below), and what a `$( )` in double quotes
 or a pair of backquotes runs. It starts in the directory of the simple command that holds it, its own
 `cd` ends with it, and a row for it is windowed around that simple command:
 
 - **A copy of the tree.** A recursive `cp` (`-r`, `-R`, `-a`, `--recursive` or `--archive`), or any
   `rsync`, after nothing but `sudo`, `doas`, `time`, `nice`, `nohup`, `env`, `command`, `exec`,
-  `timeout`, their options and `NAME=value` words, with a source that is the repository root, a
+  `timeout`, `xargs`, `!`, `{`, `if`, `then`, `elif`, `else`, `while`, `until`, `do`, their options
+  with the values those take, and `NAME=value` words (what `eval` runs is not read), with a source that is the repository root, a
   directory under it holding a `Cargo.toml`, or a `src` directory under it. A trailing `/`, `/.` or
   `/*` on a source is dropped, the last operand is the destination unless `-t` or
   `--target-directory` names one, and a source under a `tests/fixtures` directory is not reported.
@@ -187,7 +189,7 @@ or a pair of backquotes runs. It starts in the directory of the simple command t
   value naming any other variable is reported, since its value cannot be known.
 
 Relative paths are read against the repository root, moved by each `cd <dir>` simple command
-before them. On Windows paths compare without case and with a `\\?\` marker ignored. Given
+before them; a `cd` inside `( )`, `$( )` or `<( )` ends at the `)`. On Windows paths compare without case and with a `\\?\` marker ignored. Given
 `--pattern`s turn both checks off.
 
 With `--read-path`, a `Read` tool use's `file_path`, a `Grep`'s `path`, `pattern` or `glob`, and a
@@ -209,7 +211,7 @@ other value bars each entry of its parent whose name starts with its last compon
 against the repository root. The searches judged are a `Grep` (its `path`, or the working
 directory), a `Glob` (its `path` joined to the leading directories of its `pattern` that hold no
 glob character), and a Bash `rg`, `grep -r` (`-R`, `--recursive`) or `find`, after the same
-wrappers a copy may follow, with one search per root it names or `.` when it names none; Bash
+words a copy may follow, with one search per root it names or `.` when it names none; Bash
 roots are read where the `cd <dir>` commands before them left it, starting at the repository root,
 and so is a tool's relative root. A search is reported, with `path` the root as written, when the
 root lies inside a barred entry or is the barred directory, or when it is an ancestor of the barred

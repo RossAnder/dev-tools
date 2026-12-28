@@ -1561,7 +1561,8 @@ fn ui_findings(tasks: &Store, capture_paths: Option<&PathGlobs>) -> Vec<Finding>
             && row.status == Status::Pending
             && !looked
             && structural
-            && capture_paths.is_none_or(|globs| row.files.iter().any(|file| globs.touches(file)))
+            && capture_paths
+                .is_none_or(|globs| row.files.iter().any(|file| globs.touches_unguessed(file)))
         {
             findings.push(Finding {
                 class: "plan/ui-accept-structural",
@@ -1611,7 +1612,7 @@ fn ui_scope_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
         let mut files: BTreeSet<String> = BTreeSet::new();
         for row in tasks.items.iter().filter(|row| row.milestone == id) {
             for file in &row.files {
-                if globs.touches(file) {
+                if globs.touches_unguessed(file) {
                     rows.insert(row.id);
                     files.insert(normal_path(file));
                 }

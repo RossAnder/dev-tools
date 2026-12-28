@@ -3,8 +3,10 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use super::Options;
+use tomlctl::layout::{INPUTS_STORE, REGISTRY_STORE};
+
 use super::classify::{Blocker, Discard, RepoPlan};
+use super::{Options, SETTINGS};
 
 pub(crate) fn render(
     folder: &Path,
@@ -133,11 +135,11 @@ fn discard_line(discard: &Discard) -> String {
     match discard {
         Discard::Path { path, why } => format!("{path} ({why})"),
         Discard::RegistryEntry { slug } => {
-            format!(".claude/active-flow.toml entry `{slug}` (names no v2 flow)")
+            format!("{REGISTRY_STORE} entry `{slug}` (names no v2 flow)")
         }
-        Discard::Setting { key } => format!(".claude/settings.json `{key}` (v1 plan directory)"),
+        Discard::Setting { key } => format!("{SETTINGS} `{key}` (v1 plan directory)"),
         Discard::InputRecord { id, ledger } => {
-            format!(".claude/inputs.toml record {id} (targets the v1 `{ledger}` ledger)")
+            format!("{INPUTS_STORE} record {id} (targets the v1 `{ledger}` ledger)")
         }
     }
 }

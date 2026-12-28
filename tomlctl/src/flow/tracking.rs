@@ -42,14 +42,14 @@ const BLOCK_END: &str = "# <<< tomlctl flow stores (local)";
 pub(crate) fn patterns() -> Vec<String> {
     use crate::layout::{
         DOCS_FLOWS_DIR, FLOWS_DIR, IMPLEMENT_RUNS_DIR, REPO_STORES, REVIEW_RUNS_DIR,
-        REVIEW_SCOPE_DIR,
+        review_scope_rel,
     };
     let mut patterns = vec![format!("/{FLOWS_DIR}/"), format!("/{DOCS_FLOWS_DIR}/")];
     patterns.extend(REPO_STORES.map(|store| format!("/{store}*")));
     patterns.extend([
         "/.claude/backlog-evidence/".to_string(),
         "/.claude/layout.toml".to_string(),
-        format!("/.claude/{REVIEW_SCOPE_DIR}/"),
+        format!("/{}/", review_scope_rel()),
         "/.claude/.locks/".to_string(),
         format!("/{IMPLEMENT_RUNS_DIR}/"),
         format!("/{REVIEW_RUNS_DIR}/"),

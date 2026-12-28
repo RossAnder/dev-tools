@@ -374,8 +374,8 @@ const DUPLICATES_NOTE: &str = "docs/flows/plan-fixture/notes/run/duplicates-A.md
 const PROBE_CAPTURE: &str = "probe-capture.tsv";
 const PLAN_FILE: &str = "src/plan.rs";
 
-/// A launch's transcript directory: one agent ran a whole-crate test and a
-/// recursive grep, both of which `agents audit` reports by default.
+/// A launch's transcript directory: one agent ran a whole-crate test, which
+/// `agents audit` reports by default, and a recursive grep, which it does not.
 const TRANSCRIPTS: &str = "transcripts";
 const TRANSCRIPT: &str = concat!(
     r#"{"message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"cargo test --all"}}]}}"#,
@@ -2853,6 +2853,24 @@ fn a_bad_select_leaves_the_written_file_alone() {
         let kept = fs::read_to_string(written).unwrap();
         assert_eq!(kept, "before\n", "`{what}`");
     }
+}
+
+/// A report is printed only once its file is written, so a failed write
+/// leaves stdout empty.
+#[test]
+fn a_failed_write_prints_no_report() {
+    let fx = fixture();
+    open_plan(&fx.root, PLAN_SLUG);
+    let feed = implement_runs_dir(&fx.root, PLAN_SLUG).join("progress.json");
+    fs::create_dir_all(&feed).unwrap();
+    let out = cli(&fx.root)
+        .args(["plan", "progress", "--slug", PLAN_SLUG])
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "stderr {stderr}");
+    assert!(out.stdout.is_empty(), "stderr {stderr}");
+    assert!(stderr.contains("progress.json"), "{stderr}");
 }
 
 /// `--text-view` prints blocks of `key: value` lines for each report shape,

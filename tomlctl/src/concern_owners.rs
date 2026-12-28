@@ -100,25 +100,52 @@ pub(crate) fn touched<'a>(entries: &'a [Owner], files: &[String]) -> Vec<&'a Own
         .collect()
 }
 
-/// Every entry [`touched`] leaves out, nearest first: by the most leading
-/// folders its owner shares with one of `files`, letter case folded, and among
-/// equals the later in the record first.
-pub(crate) fn near<'a>(entries: &'a [Owner], files: &[String]) -> Vec<&'a Owner> {
+/// One owner path and the concerns recorded for it, the latest first.
+pub(crate) struct NearOwner<'a> {
+    pub(crate) owner: &'a str,
+    pub(crate) concerns: Vec<&'a str>,
+}
+
+/// The entries [`touched`] leaves out, gathered by owner: those lying directly
+/// in a `src` folder first, then by the most leading folders shared with one of
+/// `files`, then the latest recorded. A Markdown page is left out unless one of
+/// `files` shares its top-level folder. Letter case is folded throughout.
+pub(crate) fn near<'a>(entries: &'a [Owner], files: &[String]) -> Vec<NearOwner<'a>> {
     let touched: BTreeSet<&str> = touched(entries, files)
         .into_iter()
         .map(|e| e.id.as_str())
         .collect();
     let files: Vec<String> = files.iter().map(|f| path_key(f)).collect();
-    let mut near: Vec<&Owner> = entries
-        .iter()
-        .rev()
-        .filter(|e| !touched.contains(e.id.as_str()))
-        .collect();
-    near.sort_by_cached_key(|e| {
-        let owner = path_key(&e.owner);
-        Reverse(files.iter().map(|f| shared_folders(&owner, f)).max())
+    let mut near: Vec<(String, NearOwner<'a>)> = Vec::new();
+    for entry in entries.iter().rev() {
+        if touched.contains(entry.id.as_str()) {
+            continue;
+        }
+        let key = path_key(&entry.owner);
+        if let Some((_, held)) = near.iter_mut().find(|(k, _)| *k == key) {
+            held.concerns.push(&entry.concern);
+        } else if !key.ends_with(".md") || files.iter().any(|f| top_folder(f) == top_folder(&key)) {
+            let owner = NearOwner {
+                owner: &entry.owner,
+                concerns: vec![&entry.concern],
+            };
+            near.push((key, owner));
+        }
+    }
+    near.sort_by_cached_key(|(key, _)| {
+        let shared = files.iter().map(|f| shared_folders(key, f)).max();
+        (!directly_in_src(key), Reverse(shared))
     });
-    near
+    near.into_iter().map(|(_, owner)| owner).collect()
+}
+
+/// The first folder of a path key, `None` for a path at the root.
+fn top_folder(key: &str) -> Option<&str> {
+    key.split_once('/').map(|(top, _)| top)
+}
+
+fn directly_in_src(key: &str) -> bool {
+    key.rsplit('/').nth(1) == Some("src")
 }
 
 /// How many leading segments two path keys share. All of them are folders when
@@ -600,6 +627,17 @@ added = 2026-02-01
             .collect()
     }
 
+    /// The owner of the first row of `GOOD`.
+    const DATES: &str = "src/dates.rs";
+
+    fn near_owners(text: &str, files: &[&str]) -> Vec<String> {
+        let files: Vec<String> = files.iter().map(|f| f.to_string()).collect();
+        near(&parse(text).unwrap(), &files)
+            .iter()
+            .map(|e| e.owner.to_string())
+            .collect()
+    }
+
     #[test]
     fn a_missing_store_has_no_entries() {
         let dir = tempfile::tempdir().unwrap();
@@ -655,24 +693,53 @@ added = 2026-02-01
 
     #[test]
     fn near_puts_the_most_shared_folders_first_and_leaves_out_what_is_touched() {
-        let near_ids = |text: &str, files: &[&str]| -> Vec<String> {
-            let files: Vec<String> = files.iter().map(|f| f.to_string()).collect();
-            near(&parse(text).unwrap(), &files)
-                .iter()
-                .map(|e| e.id.clone())
-                .collect()
-        };
-        assert_eq!(near_ids(GOOD, &["src/new.rs"]), ["O2", "O1"]);
-        assert_eq!(near_ids(GOOD, &["src/net/http.rs"]), ["O1"]);
-        assert_eq!(near_ids(GOOD, &["lib/new.rs"]), ["O2", "O1"]);
-        let deeper = GOOD.replace("src/dates.rs", "src/time/dates.rs");
-        assert_eq!(near_ids(&deeper, &["Src/Time/new.rs"]), ["O1", "O2"]);
+        assert_eq!(near_owners(GOOD, &["src/new.rs"]), ["src/net", DATES]);
+        assert_eq!(near_owners(GOOD, &["src/net/http.rs"]), [DATES]);
+        assert_eq!(near_owners(GOOD, &["lib/new.rs"]), ["src/net", DATES]);
+        let deeper = GOOD
+            .replace(DATES, "app/time/dates.rs")
+            .replace("src/net", "app/net");
+        for files in [&["App/Time/new.rs"][..], &["app/time/new.rs", "lib/new.rs"]] {
+            assert_eq!(
+                near_owners(&deeper, files),
+                ["app/time/dates.rs", "app/net"]
+            );
+        }
+        let elsewhere = GOOD.replace("src/net", "lib/src/net");
         assert_eq!(
-            near_ids(&deeper, &["src/time/new.rs", "lib/new.rs"]),
-            ["O1", "O2"]
+            near_owners(&elsewhere, &["src/new.rs"]),
+            [DATES, "lib/src/net"]
         );
-        let elsewhere = GOOD.replace("src/net", "lib/net");
-        assert_eq!(near_ids(&elsewhere, &["src/new.rs"]), ["O1", "O2"]);
+    }
+
+    #[test]
+    fn near_puts_owners_directly_in_a_src_folder_before_nearer_ones() {
+        let text = GOOD.replace("src/net", "src/plan/view.rs");
+        assert_eq!(
+            near_owners(&text, &["src/plan/new.rs"]),
+            [DATES, "src/plan/view.rs"]
+        );
+    }
+
+    #[test]
+    fn near_gathers_the_concerns_of_one_owner() {
+        let owners = parse(&GOOD.replace("src/net", "./SRC/dates.rs")).unwrap();
+        let near = near(&owners, &["lib/new.rs".to_string()]);
+        assert_eq!(near.len(), 1);
+        assert_eq!(near[0].concerns, ["retries", "ISO date parsing"]);
+    }
+
+    #[test]
+    fn near_shows_a_markdown_page_only_beside_a_file_of_its_top_level_folder() {
+        let text = GOOD.replace("src/net", "docs/a/rules.MD");
+        assert_eq!(near_owners(&text, &["lib/new.rs"]), [DATES]);
+        assert_eq!(
+            near_owners(&text, &["lib/new.rs", "Docs/b/new.rs"]),
+            [DATES, "docs/a/rules.MD"]
+        );
+        let at_root = GOOD.replace("src/net", "RULES.md");
+        assert_eq!(near_owners(&at_root, &["lib/new.rs"]), [DATES]);
+        assert_eq!(near_owners(&at_root, &["Makefile"]), [DATES, "RULES.md"]);
     }
 
     #[test]

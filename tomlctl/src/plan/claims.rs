@@ -5,9 +5,7 @@
 //! `/` boundary, with or without a trailing slash, so a folder entry needs no
 //! marker. The module is pure: no git and no file system.
 
-#![allow(dead_code)]
-
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use crate::generated::canonical_path;
 use crate::integrity::sidecar_name;
@@ -113,16 +111,6 @@ impl Claims {
             .filter(|(_, entry)| paths.iter().any(|path| owns(entry, path)))
             .map(|(_, entry)| entry.clone())
             .collect()
-    }
-
-    /// Row entries grouped by the row that holds them.
-    #[allow(dead_code)]
-    pub(crate) fn by_row(&self) -> BTreeMap<u32, Vec<String>> {
-        let mut map: BTreeMap<u32, Vec<String>> = BTreeMap::new();
-        for (id, entry) in &self.entries {
-            map.entry(*id).or_default().push(entry.clone());
-        }
-        map
     }
 }
 

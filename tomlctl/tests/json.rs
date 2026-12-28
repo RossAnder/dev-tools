@@ -360,6 +360,46 @@ fn json_dry_runs_refuse_a_sidecar_mismatch_as_the_live_write_does() {
     }
 }
 
+#[test]
+fn json_dry_runs_under_verify_integrity_wait_for_a_writers_lock() {
+    let (_dir, root) = fresh_tempdir();
+    let target = root.join(".claude").join("x.json");
+    let run = |call: &[&str]| {
+        Command::cargo_bin("tomlctl")
+            .unwrap()
+            .env("TOMLCTL_ROOT", &root)
+            .env("TOMLCTL_LOCK_TIMEOUT", "1")
+            .args(["json", call[0]])
+            .arg(&target)
+            .args(&call[1..])
+            .write_stdin("")
+            .assert()
+    };
+    // A live write leaves the lock file that the test then holds.
+    run(&["set", "a", "--json", "1"]).success();
+    let locks: Vec<fs::File> = fs::read_dir(root.join(".claude").join(".locks"))
+        .unwrap()
+        .map(|entry| {
+            let lock = fs::File::options()
+                .write(true)
+                .open(entry.unwrap().path())
+                .unwrap();
+            lock.lock().unwrap();
+            lock
+        })
+        .collect();
+    assert!(!locks.is_empty());
+
+    let calls: [&[&str]; 2] = [&["set", "a", "--json", "2"], &["unset", "a"]];
+    for call in calls {
+        let dry = [call, &["--dry-run"]].concat();
+        run(&dry).success();
+        let out = run(&[&dry[..], &["--verify-integrity"]].concat()).failure();
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+        assert!(stderr.contains("shared lock blocked"), "{call:?}: {stderr}");
+    }
+}
+
 /// (5) `unset` of a non-existent key is a successful no-op — file
 /// unchanged, exit 0, envelope `ok:true`.
 #[test]

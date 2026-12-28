@@ -88,7 +88,6 @@ pub(crate) const FEATURES: &[&str] = &[
     "agents_list",
     // Repo-scoped input store: the `inputs` subcommand cluster.
     "inputs",
-    // Per-op `expect` precondition and `--on-stale` on `items apply`.
     // Regex sweep over tracked files and the ledger verbs built on it.
     "sweep",
     "output_options", // the root's global output flags

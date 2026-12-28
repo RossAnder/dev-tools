@@ -498,10 +498,13 @@ pub(crate) fn set_at_path(root: &mut TomlValue, path: &str, value: TomlValue) ->
             let idx: usize = p.parse().with_context(|| {
                 format!("path segment `{}` is not a valid array index (must be a non-negative integer; e.g. `items.0.id`)", p)
             })?;
-            cur = cur
+            let arr = cur
                 .as_array_mut()
-                .and_then(|arr| arr.get_mut(idx))
-                .ok_or_else(|| anyhow!("array index `{}` out of bounds (use `tomlctl get <file> --path <parent>` to inspect array length first)", idx))?;
+                .ok_or_else(|| anyhow!("array lost during traversal"))?;
+            let len = arr.len();
+            cur = arr
+                .get_mut(idx)
+                .ok_or_else(|| anyhow!("array index `{}` out of bounds (len {}; use `tomlctl get <file> <parent>` to inspect the array)", idx, len))?;
             continue;
         }
         let tbl = cur
@@ -894,8 +897,8 @@ pub(crate) fn split_type_hint(s: &str) -> Option<(TypeHint, &str)> {
 /// Parse a query-engine RHS string into a JSON scalar using the `@type:`
 /// prefix convention documented in the plan:
 ///
-/// * `@date:YYYY-MM-DD` / `@datetime:…` → JSON string (normalised ISO form —
-///   the query engine compares this against TOML `Datetime::to_string()`).
+/// * `@date:YYYY-MM-DD` / `@datetime:…` → JSON string, as written once it
+///   parses; the query engine compares it by `cmp_datetime`.
 /// * `@int:N`                            → JSON integer.
 /// * `@float:X`                          → JSON number (float).
 /// * `@bool:true|false`                  → JSON bool.
@@ -1446,7 +1449,7 @@ id = "R1"
 
     /// A partial-enum error extends the original message with actionable
     /// context: `set_at_path` on an out-of-bounds array index suggests the
-    /// discovery command (`tomlctl get <file> --path <parent>`).
+    /// discovery command (`tomlctl get <file> <parent>`).
     #[test]
     fn error_message_partial_enum_array_oob_suggests_discovery_command() {
         // Build a doc with a small array under `items`, then attempt to set
@@ -1465,7 +1468,7 @@ id = "R1"
             .unwrap_err()
             .to_string();
         assert!(
-            err.contains("out of bounds") && err.contains("tomlctl get"),
+            err.contains("out of bounds") && err.contains("tomlctl get") && !err.contains("--path"),
             "partial-enum error must extend with discovery suggestion; got: {err}"
         );
     }

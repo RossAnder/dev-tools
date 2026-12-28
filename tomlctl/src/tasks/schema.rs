@@ -27,6 +27,7 @@ use toml::value::Datetime;
 
 use super::surfaces::{Surface, surfaces_from_toml, surfaces_to_toml};
 use crate::errors::{ErrorKind, tagged_err};
+use crate::io::LAST_UPDATED;
 use crate::time::as_date;
 
 /// The one version this binary reads and writes. A store at any other version
@@ -888,7 +889,7 @@ pub(crate) fn from_toml(doc: &TomlValue) -> Result<Store> {
 
     Ok(Store {
         schema_version: SCHEMA_VERSION,
-        last_updated: root.get("last_updated").and_then(as_date),
+        last_updated: root.get(LAST_UPDATED).and_then(as_date),
         file_notes,
         backlog_links,
         finding_links,
@@ -943,7 +944,7 @@ pub(crate) fn to_toml(store: &Store) -> TomlValue {
         TomlValue::Integer(SCHEMA_VERSION),
     );
     if let Some(date) = last_updated {
-        root.insert("last_updated".to_string(), TomlValue::Datetime(*date));
+        root.insert(LAST_UPDATED.to_string(), TomlValue::Datetime(*date));
     }
     if *audit {
         root.insert("audit".to_string(), TomlValue::Boolean(true));

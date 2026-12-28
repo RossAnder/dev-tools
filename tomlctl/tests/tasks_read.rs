@@ -434,8 +434,8 @@ fn one_unknown_id_among_several_fails_the_whole_fetch() {
     assert_eq!(err["message"], json!("no task 99 in the store"), "{err}");
 }
 
-/// A review target names a task by ref, so a ref, bare or in the
-/// `task:<ref>.acceptance` target form, fetches the same object as its id.
+/// A review target names a task by ref, so a ref, bare or in a target form
+/// such as `task:<ref>.spec.accept[0]`, fetches the same object as its id.
 #[test]
 fn a_ref_prints_the_same_object_as_its_id() {
     let (_tmp, root) = sandbox();
@@ -445,7 +445,7 @@ fn a_ref_prints_the_same_object_as_its_id() {
     for key in [
         "write-the-read-verbs",
         "task:write-the-read-verbs",
-        "task:write-the-read-verbs.acceptance",
+        "task:write-the-read-verbs.spec.accept[0]",
     ] {
         let by_ref = tasks(&root, &["show", key, "--with", "body,deps"]);
         assert_eq!(by_ref, by_id, "{key}");
