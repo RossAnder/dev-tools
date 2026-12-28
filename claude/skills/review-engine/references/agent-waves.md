@@ -66,19 +66,19 @@ Fetch your assignment with `tomlctl review show <cell id> --for finder <store fl
 
 ### Verifier prompt
 
-One finding, a minor or cleanup batch from one cell, or a panel seat. The finding line, the `batch:` line and the instruction are the Workflow's; the verifier names its payload `payloads/<batch>.ndjson`.
+One finding, a batch (the minor, cleanup or plan-family critical and major defects of one cell, or a plan reverify) or a panel seat. The finding line, the `batch:` line and the instruction are the Workflow's; the verifier names its payload `payloads/<batch>.ndjson`.
 
 ```text
 findings: <id>[, <id>…]
-batch: verify-<cell id>-<minor|cleanup>
+batch: <verify-<cell id>-<minor|cleanup|defect> or reverify-<wave>>
 panel seat: <seat> of 3
 
-Fetch each finding with `tomlctl review show <ids, comma-separated> --for verifier <store flag>`, verify it refute-first, and record each verdict with `tomlctl review verdict` using `--by verifier`. A finding with `blocked_on` claims its fix cannot be written; refute that claim too by trying to write the fix. When you can, record a confirmed or plausible verdict that unblocks it: `--unblocks --fix-sketch-file <run dir>/payloads/<finding>.sketch.md` on a single verdict, or `"unblocks": true` with a `"fix_sketch"` on its batch line. Edit no code to do it. Return the verdict-return object.
+Fetch the finding with `tomlctl review show <ids, comma-separated> --for verifier <store flag>`, verify it as your procedure says, and record the verdict with `tomlctl review verdict` using `--by verifier`. Return the verdict-return object.
 ```
 
-- Single finding: omit `batch:` and `panel seat:`; the instruction ends `Return the verdict-return object.`
-- Minor or cleanup batch: keep `batch:`, omit `panel seat:`; the instruction ends `Return one verdict-return object per finding under \`verdicts\`.`
-- Panel seat: omit `batch:`; keep `panel seat:` and replace `--by verifier` with `--by panel --seat <seat>`, and replace the unblock sentence with `A panel seat cannot unblock: when you could write the fix, say so in the rationale.`
+- Single finding: omit `batch:` and `panel seat:`; the instruction is as above.
+- Batch: keep `batch:`, omit `panel seat:`; the instruction reads `Fetch each finding`, `verify each` and `record each verdict`, and ends `Return one verdict-return object per finding under \`verdicts\`.`
+- Panel seat: omit `batch:`; keep `panel seat:` and replace `--by verifier` with `--by panel --seat <seat>`.
 
 ### Checker prompt
 
@@ -132,18 +132,18 @@ Route each cell-return's `findings` by its `route`, which `review add` computed;
 
 **Starting early.** Verification may start for a cell as soon as that cell returns, while other cells still run, provided the running count allows; that is what the Workflow's pipeline does. When the count is tight, finish dispatching the cell wave first.
 
-**Returns.** A cell agent returns the cell-return object, whose shape `tomlctl review schema cell-return` prints. A verifier returns one verdict-return object (`tomlctl review schema verdict-return`) for a single finding, and a batch — a checker batch included — returns them under `verdicts`. Collect every `escalate` entry from the cell-returns into the index's `escalations` for stage 5, which decides whether an escalated candidate gets a follow-up cell.
+**Returns.** A cell agent returns the cell-return object, whose shape `tomlctl review schema cell-return` prints. A verifier returns one verdict-return object (`tomlctl review schema verdict-return`) for a single finding, and a batch — a checker batch included — returns them under `verdicts`. Collect every `escalate` entry from the cell-returns into the index's `escalations` (as under The wave index) for stage 5, which decides whether an escalated candidate gets a follow-up cell.
 
 ### The wave index
 
 Keep the same index the Workflow returns, so stage 5 reads one shape whichever substrate ran:
 
 - `run`, `wave`;
-- `cells`: one entry per dispatched cell, `{id, status, findings, escalated}`, where `status` is the sealed status from the return, or `skipped`, `no-return` or `error`, `findings` the count of returned ids and `escalated` the count of `escalate` entries;
+- `cells`: one entry per dispatched cell, `{id, status, findings, escalated}`, where `status` is the sealed status from the return, or `skipped`, `no-return` or `error`, `findings` the count of returned ids and `escalated` the count of that cell's entries in `escalations`;
 - `verified`: the number of distinct finding ids that received a verdict other than `unsettled` in this wave;
 - `agents`: the number of agents this wave dispatched — cells, verifiers, panel seats, checker batches and the verifiers unsettled checker rows were rerouted to;
 - `errors`: one line per skipped cell, lost return, missing verdict or unknown route;
-- `escalations`: last, one `{cell, text}` per `escalate` entry, `text` being the entry as returned (an object serialised to JSON) cut to 2000 characters.
+- `escalations`: last, one `{cell, text}` per non-blank `escalate` entry (`escalate` is one text or a list of them; blank ones are dropped and not counted). `text` is the entry (an object serialised to JSON), trimmed; one over 2000 characters is cut so that the 2000 end in ` [cut]`.
 
 The Workflow's index also carries `script_version`; a fallback wave has none to report.
 
@@ -165,7 +165,7 @@ Stage 5 runs `review resolve` and then `review digest --since-wave <wave>`. Any 
 3. Pool `checker` rows into batches of up to 20 as above, marking as sweeper rows those whose `cell` the composed map assigned to `review-sweeper`.
 4. Number the mop-up batches after the wave's own (`check-<wave>-<n+1>`), and end the turn as for any wave.
 
-An id the mop-up also fails to verify stays `unverified`, and `review run finish` refuses until it is verified or the run finishes with `--incomplete-file` naming it.
+An id that fails a second mop-up stays `unverified`, and `review run finish` refuses until it is verified or the run finishes with `--incomplete-file` naming it.
 
 ## One-row verify
 

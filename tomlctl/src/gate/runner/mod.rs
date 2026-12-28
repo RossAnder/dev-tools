@@ -1370,27 +1370,33 @@ pub(crate) struct Nesting {
     /// Each with whether the text after its end goes on with the same word.
     open: Vec<(Inside, bool)>,
     in_word: bool,
+    /// Whether what was read last is a line break after a backslash.
+    continued: bool,
 }
 
 /// What a [`Nesting`] found in the text it read: the byte range of each
-/// comment, the offset of each `<<` that starts a heredoc, and the byte range
-/// of what each command substitution holds that [`lex`] leaves inside a word:
-/// a `$( )` in double quotes, or backquotes. One inside another is not listed.
+/// comment, the offset of the first apostrophe of each `$'…'`, the offset of
+/// each `<<` that starts a heredoc, and the byte range of what each command
+/// substitution holds that [`lex`] leaves inside a word: a `$( )` in double
+/// quotes, or backquotes. One inside another is not listed.
 #[derive(Default)]
 pub(crate) struct Marks {
     comments: Vec<Range<usize>>,
+    escaped: Vec<usize>,
     pub(crate) heredocs: Vec<usize>,
     pub(crate) substitutions: Vec<Range<usize>>,
 }
 
 impl Nesting {
-    /// Whether a line break here is part of a word, so ends no command.
-    pub(crate) fn quoted(&self) -> bool {
+    /// Whether the line read last, its line break included, goes on with the
+    /// next: the break is escaped, or stands inside a quote.
+    pub(crate) fn line_goes_on(&self) -> bool {
         use Inside::{Braces, Double, Escaped, Single};
-        matches!(
-            self.open.last(),
-            Some((Single | Escaped | Double | Braces, _))
-        )
+        self.continued
+            || matches!(
+                self.open.last(),
+                Some((Single | Escaped | Double | Braces, _))
+            )
     }
 
     pub(crate) fn read(&mut self, text: &str) -> Marks {
@@ -1408,6 +1414,11 @@ impl Nesting {
             at += 1;
             let depth = self.open.len();
             let before = std::mem::replace(&mut last, c);
+            // `$$` is the shell's own id, so its second `$` opens nothing.
+            if (before, c) == (b'$', b'$') {
+                last = b' ';
+            }
+            self.continued = false;
             let next = bytes.get(at).copied();
             match (self.open.last().map(|open| open.0), c) {
                 (Some(Single | Escaped), b'\'')
@@ -1418,7 +1429,8 @@ impl Nesting {
                 (_, b'\\') => {
                     at += 1;
                     last = b' ';
-                    self.in_word |= next != Some(b'\n');
+                    self.continued = next == Some(b'\n');
+                    self.in_word |= !self.continued;
                 }
                 (Some(Escaped), _) => {}
                 (_, b'`') => {
@@ -1439,7 +1451,12 @@ impl Nesting {
                     self.enter(if sums { Arithmetic } else { Parens }, goes_on);
                 }
                 (_, b'\'') if !self.in_double() => {
-                    self.enter(if before == b'$' { Escaped } else { Single }, true);
+                    if before == b'$' {
+                        marks.escaped.push(here);
+                        self.enter(Escaped, true);
+                    } else {
+                        self.enter(Single, true);
+                    }
                 }
                 (Some(Double | Braces), _) => {}
                 (inside, b'#') if !self.in_word && inside != Some(Arithmetic) => {
@@ -1531,14 +1548,17 @@ pub(crate) fn heredoc_delimiter(text: &str) -> Option<(String, bool)> {
 /// Splits `text` into shell words and operators. Quotes are removed; a `$`,
 /// a backquote, an unquoted glob character, `{` or a leading `~` marks the
 /// word as one the shell would expand. An unclosed quote reads as an
-/// expansion, so the command is never taken as plain.
+/// expansion, so the command is never taken as plain. A `$'…'` keeps its `$`
+/// and every escape but `\'`, `\"` and `\\`, which lose their backslash.
 ///
 /// A `#` that starts a word is an operator of no width, and a comment is read
 /// on as words, the first holding the `#`, with its quotes and backslashes
 /// as plain characters. Digits glued to a redirection are its descriptor and
 /// part of its operator.
 pub(crate) fn lex(text: &str) -> Vec<Token> {
-    let comments = Nesting::default().read(text).comments;
+    let Marks {
+        comments, escaped, ..
+    } = Nesting::default().read(text);
     let commented = |at: usize| comments.iter().any(|comment| comment.contains(&at));
     let mut tokens = Vec::new();
     let mut chars = text.char_indices().peekable();
@@ -1581,13 +1601,26 @@ pub(crate) fn lex(text: &str) -> Vec<Token> {
             }
             '\'' => {
                 start.get_or_insert(at);
+                let escapes = escaped.contains(&at);
                 let mut closed = false;
-                for (_, q) in chars.by_ref() {
-                    if q == '\'' {
-                        closed = true;
-                        break;
+                while let Some((_, q)) = chars.next() {
+                    match q {
+                        '\'' => {
+                            closed = true;
+                            break;
+                        }
+                        '\\' if escapes => {
+                            let Some((_, next)) = chars.next() else {
+                                word.push(q);
+                                break;
+                            };
+                            if !matches!(next, '\'' | '"' | '\\') {
+                                word.push(q);
+                            }
+                            word.push(next);
+                        }
+                        _ => word.push(q),
                     }
-                    word.push(q);
                 }
                 if !closed {
                     expands = true;
@@ -2049,6 +2082,49 @@ Error: expect(received).toBe(expected)\n\n  2 failed\n    \
                 .map(|at| &text[at])
                 .collect();
             assert_eq!(found, held, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_quote_escaped_after_a_dollar_apostrophe_ends_no_word() {
+        for (text, read) in [
+            (r"echo $'it\'s' b", vec!["echo", "$it's", "b"]),
+            (r"echo $'a\\' b", vec!["echo", r"$a\", "b"]),
+            (r#"echo $'a\n\"b' c"#, vec!["echo", r#"$a\n"b"#, "c"]),
+            (r"echo x$'a\'b'c d", vec!["echo", "x$a'bc", "d"]),
+            // The first `$` of each pair takes the second.
+            (r"echo $$'a\' b", vec!["echo", r"$$a\", "b"]),
+            (r"echo $$$'a\'b' c", vec!["echo", "$$$a'b", "c"]),
+            // No `$` that opens a quote.
+            (r"echo \$'a\' b", vec!["echo", r"$a\", "b"]),
+            (r#"echo "$"'a\' b"#, vec!["echo", r"$a\", "b"]),
+            (r"echo 'a\' b", vec!["echo", r"a\", "b"]),
+            // Never closed.
+            (r"echo $'a\' b", vec!["echo", "$a' b"]),
+            (r"echo $'a\", vec!["echo", r"$a\"]),
+        ] {
+            assert_eq!(words(text), read, "{text}");
+        }
+        assert!(!parse_command(r"echo $'a'").plain);
+        assert_eq!(after_first_word(r"$'a\'b' c"), Some(" c"));
+        assert_eq!(after_first_word(r"$'a\' c"), None);
+    }
+
+    #[test]
+    fn a_line_goes_on_after_an_escaped_break_or_inside_a_quote() {
+        for (line, goes_on) in [
+            ("a \\\n", true),
+            ("a 'b\n", true),
+            ("a \"$(b \\\n", true),
+            ("a\n", false),
+            ("a \\\\\n", false),
+            ("a 'b\\'\n", false),
+            ("a # b \\\n", false),
+            ("a \\\nb\n", false),
+        ] {
+            let mut nesting = Nesting::default();
+            nesting.read(line);
+            assert_eq!(nesting.line_goes_on(), goes_on, "{line:?}");
         }
     }
 

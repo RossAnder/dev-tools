@@ -143,15 +143,17 @@ test('review-pipeline: a wave with a cell, a panel, a minor batch and a checker 
   assert.deepEqual(out.cells, [{ id: 'C1', status: 'covered', findings: 4, escalated: 0 }])
 })
 
-test('review-pipeline: an escalation is capped at 2000 characters', async () => {
-  const long = 'x'.repeat(2500)
-  const rt = runtime(reviewResponder({ C1: { status: 'covered', findings: [], escalate: [long, 'short', { lens: 'auth' }] } }))
+// An escalation of one repeated character, as a script returns it once it is over the limit.
+const cutText = (char) => `${char.repeat(1994)} [cut]`
+
+test('review-pipeline: an escalation that is cut ends in a mark, and a blank one in a list is dropped', async () => {
+  const escalate = ['x'.repeat(2500), ' short ', '  ', null, { lens: 'auth' }, 'w'.repeat(2000)]
+  const rt = runtime(reviewResponder({ C1: { status: 'covered', findings: [], escalate } }))
   const out = await rt.run('review-pipeline', reviewArgs())
-  assert.equal(out.escalations.length, 3)
-  assert.equal(out.escalations[0].text, 'x'.repeat(2000))
-  assert.equal(out.escalations[1].text, 'short')
-  assert.equal(out.escalations[2].text, '{"lens":"auth"}')
+  assert.equal(cutText('x').length, 2000)
+  assert.deepEqual(out.escalations.map((e) => e.text), [cutText('x'), 'short', '{"lens":"auth"}', 'w'.repeat(2000)])
   assert.ok(out.escalations.every((e) => e.cell === 'C1'))
+  assert.equal(out.cells[0].escalated, 4)
 })
 
 test('review-pipeline: batch_defects batches two singles and keeps a same_as row single', async () => {
@@ -208,6 +210,50 @@ test('review-pipeline reproduce: a checker unit goes to the checker; an unsettle
   assert.deepEqual(out.units[1].reproductions, [{ finding: 'F3', verdict: 'gone' }])
   assert.deepEqual(out.errors, [])
   assert.ok(rt.logs.some((l) => l.includes('fix-a: F2 not settled gone by the checker')))
+})
+
+test('review-pipeline: a wave given both a slug and a scope is refused, as is any store but one slug or scope, in both modes', async () => {
+  const units = [{ task: 'fix-a', files: ['a.rs'], findings: ['F1'] }]
+  const cases = [
+    [{ slug: 'demo', scope: 'sweep' }, 'store must hold exactly one of slug or scope'],
+    [{}, 'store must hold exactly one of slug or scope'],
+    [undefined, 'store must hold exactly one of slug or scope'],
+    [{ scope: 'sweep; rm x' }, 'store.scope does not match '],
+    [{ slug: 'Demo' }, 'store.slug does not match '],
+  ]
+  for (const [store, problem] of cases) {
+    for (const args of [reviewArgs({ store }), { ...reproduceArgs(units), store }]) {
+      const rt = runtime(() => { throw new Error('no agent should start') })
+      const out = await rt.run('review-pipeline', args)
+      const what = `${args.mode || 'wave'} ${JSON.stringify(store)}`
+      assert.deepEqual(rt.calls, [], what)
+      assert.ok(out.errors.some((e) => e.startsWith(problem)), `${what}: ${JSON.stringify(out.errors)}`)
+      assert.ok(out.errors.at(-1).endsWith('no agent launched'), what)
+    }
+  }
+})
+
+test('review-pipeline: a scope store reaches the prompts of both modes', async () => {
+  const store = { scope: 'sweep' }
+  const wave = runtime(reviewResponder({}))
+  assert.deepEqual((await wave.run('review-pipeline', reviewArgs({ store }))).errors, [])
+  const repro = runtime(reproduceResponder({}))
+  const units = [{ task: 'fix-a', files: ['a.rs'], findings: ['F1'] }]
+  assert.deepEqual((await repro.run('review-pipeline', { ...reproduceArgs(units), store })).errors, [])
+  for (const { calls } of [wave, repro]) {
+    assert.equal(lineOf(calls[0].prompt, 'store'), '--scope sweep')
+    assert.equal(lineOf(calls[0].prompt, 'ledger') || null, null)
+  }
+})
+
+test('review-pipeline: a verifier prompt names who records the verdict and what to return', async () => {
+  const findings = [finding('F1'), finding('F2', { route: 'panel' }), finding('F3', { severity: 'minor' }), finding('F4', { severity: 'minor' })]
+  const rt = runtime(reviewResponder({ C1: { status: 'covered', findings } }))
+  await rt.run('review-pipeline', reviewArgs())
+  const askOf = (label) => rt.calls.find((c) => c.opts.label === label).prompt.split('\n').at(-1)
+  assert.match(askOf('verify F1'), /review show F1 --for verifier --slug demo`.*`--by verifier`\. Return the verdict-return object\.$/)
+  assert.match(askOf('panel F2 seat 2'), /`--by panel --seat 2`\. Return the verdict-return object\.$/)
+  assert.match(askOf('verify C1 minor x2'), /review show F3,F4 .*`--by verifier`\. Return one verdict-return object per finding under `verdicts`\.$/)
 })
 
 test('review-pipeline: a dead cell agent fills a no-return row and a thrown one an error row', async () => {
@@ -347,7 +393,7 @@ test('plan-review: escalations is empty by default and collects a lead escalate,
 
   const rt = runtime(planResponder({ settle: { next: null, unverified: [], escalate: `  ${'y'.repeat(2500)}  ` } }))
   const out = await rt.run('plan-review', recheckArgs())
-  assert.deepEqual(out.escalations, [{ from: 'lead settle wave 1', text: 'y'.repeat(2000) }])
+  assert.deepEqual(out.escalations, [{ from: 'lead settle wave 1', text: cutText('y') }])
   assert.deepEqual(out.errors, [])
 })
 
@@ -368,7 +414,7 @@ test('plan-investigate: an escalate is trimmed and capped, a blank one dropped, 
   })
   const lens = (id) => ({ id, question: `what does ${id} need?` })
   const out = await rt.run('plan-investigate', { slug: 'demo', lenses: [lens('a'), lens('b'), lens('c')] })
-  assert.deepEqual(out.escalations, [{ lens: 'a', text: 'q'.repeat(2000) }])
+  assert.deepEqual(out.escalations, [{ lens: 'a', text: cutText('q') }])
   assert.equal(Object.keys(out).at(-1), 'escalations')
   assert.deepEqual(out.notes.map((n) => n.status), ['ok', 'ok', 'ok'])
   assert.deepEqual(out.errors, [])
@@ -383,7 +429,7 @@ test('plan-prove: an escalate is trimmed and capped, a blank one dropped, and es
   })
   const milestones = [{ id: 'A', tasks: [1] }, { id: 'B', tasks: [2] }, { id: 'C', tasks: [3] }]
   const out = await rt.run('plan-prove', { slug: 'demo', milestones })
-  assert.deepEqual(out.escalations, [{ milestone: 'A', text: 'q'.repeat(2000) }])
+  assert.deepEqual(out.escalations, [{ milestone: 'A', text: cutText('q') }])
   assert.equal(Object.keys(out).at(-1), 'escalations')
   assert.deepEqual(out.reads.map((r) => r.status), ['ok', 'ok', 'ok'])
   assert.deepEqual(out.errors, [])
@@ -811,7 +857,7 @@ test('implement-milestone: an escalate string surfaces capped at 2000 characters
     return workerReturn(id, 'done', { escalate: '   ' })
   })
   const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs']), task(3, ['c.rs'])]))
-  assert.deepEqual(out.escalations, [{ task: 1, text: 'z'.repeat(2000) }, { task: 2, text: 'short' }])
+  assert.deepEqual(out.escalations, [{ task: 1, text: cutText('z') }, { task: 2, text: 'short' }])
   assert.deepEqual(out.tasks.map((t) => t.status), ['done', 'parked', 'done'])
   assert.deepEqual(out.errors, [])
 })
@@ -860,6 +906,42 @@ test('implement-milestone: a malformed max_compile_parallel refuses the launch',
     assert.deepEqual(out.tasks, [])
     assert.ok(out.errors.some((e) => e.startsWith('max_compile_parallel ')), `max_compile_parallel ${JSON.stringify(bad)}`)
     assert.equal(out.errors.at(-1), 'no agent launched')
+  }
+})
+
+test('a note path with spaces around it is taken, and a blank one counts as no note', async () => {
+  const lenses = ['a', 'b'].map((id) => ({ id, question: 'who owns it?' }))
+  const noted = (id, note) => (id === 'a' || id === 1 ? `  ${note}\n` : '  ')
+  const investigate = await runtime((prompt) => {
+    const id = lineOf(prompt, 'lens')
+    return { id, verdict: 'answered', note: noted(id, lineOf(prompt, 'note')) }
+  }).run('plan-investigate', { slug: 'demo', lenses })
+  assert.deepEqual(investigate.notes.map((n) => [n.status, n.note]), [['ok', 'docs/flows/demo/notes/a.md'], ['no-note', null]])
+
+  const prove = await runtime((prompt) => ({ unactionable: 0, false_premises: 0, note: ` ${lineOf(prompt, 'note')} ` }))
+    .run('plan-prove', { slug: 'demo', milestones: [{ id: 'A', tasks: [1] }] })
+  assert.deepEqual(prove.reads.map((r) => [r.status, r.note]), [['ok', 'docs/flows/demo/notes/cold-read-A.md']])
+
+  const milestone = await runtime((prompt, opts) => {
+    const id = taskOf({ opts })
+    return workerReturn(id, 'done', { note: noted(id, lineOf(prompt, 'note')) })
+  }).run('implement-milestone', milestoneArgs([task(1, ['a.rs']), task(2, ['b.rs'])]))
+  assert.deepEqual(milestone.tasks.map((t) => [t.note, t.error]), [['docs/flows/demo/notes/run/task-1.md', null], [null, 'wrote no note']])
+})
+
+test('a path of spaces alone is refused', async () => {
+  const cases = [
+    ['implement-milestone', milestoneArgs([task(1, ['a.rs'])], { root: '  ' }), 'root '],
+    ['implement-milestone', milestoneArgs([task(1, ['  '])]), 'task 1: file '],
+    ['plan-review', planArgs({ run_dir: '  ' }), 'run_dir '],
+    ['review-pipeline', reproduceArgs([{ task: 'fix-a', files: ['  '], findings: ['F1'] }]), 'units[0].files '],
+  ]
+  for (const [name, args, prefix] of cases) {
+    const rt = runtime(() => { throw new Error('no agent should start') })
+    const out = await rt.run(name, args)
+    assert.deepEqual(rt.calls, [], prefix)
+    assert.ok(out.errors.some((e) => e.startsWith(prefix)), `${prefix}: ${JSON.stringify(out.errors)}`)
+    assert.equal(out.errors.at(-1), 'no agent launched', prefix)
   }
 })
 

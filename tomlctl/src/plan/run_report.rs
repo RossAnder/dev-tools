@@ -383,10 +383,7 @@ impl Allowed {
                 .filter(|segs| !segs.is_empty())
                 .collect(),
             gates: gates.iter().flat_map(|gate| segments(gate)).collect(),
-            patterns: audit::DEFAULT_PATTERNS
-                .iter()
-                .map(|p| Regex::new(p).expect("default audit pattern compiles"))
-                .collect(),
+            patterns: audit::DEFAULT_REGEXES.clone(),
             config,
             root: None,
         }
@@ -399,10 +396,11 @@ impl Allowed {
 
     /// An excerpt of `text`, a command already read by
     /// [`audit::without_heredoc_bodies`], around its first judged segment that is not
-    /// allowed; `None` when every judged one is. A segment that runs no build,
-    /// test suite or gate command is not judged. A command that copies the tree
-    /// or builds outside it is a breach first, shown as [`audit::tree_copy`]
-    /// windows it, since no check allows either.
+    /// allowed; `None` when every judged one is. A segment that matches no
+    /// default pattern and holds no gate command is not judged. A command that
+    /// copies the tree or builds outside it is a breach first, shown as
+    /// [`audit::tree_copy`] windows it, since no check allows either; nor does
+    /// any check allow what [`audit::runs_unlicensed`] finds.
     fn breach(&self, text: &str) -> Option<String> {
         if let Some(shown) = self
             .root
@@ -411,9 +409,9 @@ impl Allowed {
         {
             return Some(shown);
         }
-        let (range, _) = split_segments(text)
-            .into_iter()
-            .find(|(_, seg)| self.judged(seg) && !self.segment(seg))?;
+        let (range, _) = split_segments(text).into_iter().find(|(range, seg)| {
+            audit::runs_unlicensed(&text[range.clone()]) || (self.judged(seg) && !self.segment(seg))
+        })?;
         Some(self.excerpt(text, range))
     }
 
@@ -750,6 +748,28 @@ mod tests {
                 "cargo build -p ab",
             ],
         );
+    }
+
+    #[test]
+    fn a_check_licenses_no_index_change_or_kill_by_name() {
+        let breaches = [
+            "git add -A",
+            "git restore --staged a.rs",
+            "pkill -f vite",
+            "taskkill //F //IM node.exe",
+            "Get-Process node | Stop-Process",
+            "bun -e \"await import('./scripts/x.ts')\"",
+            "bash -c 'git stash'",
+            "cargo clippy | xargs git add",
+        ];
+        judge(&breaches, &[], &[], &breaches);
+        let quotes = [
+            "git grep -n 'git commit' docs",
+            "! rg -n pkill src",
+            "cargo build -p a",
+        ];
+        judge(&quotes, &[], &quotes, &["cargo build -p a; git commit"]);
+        judge(&[], &[], &[], &quotes);
     }
 
     #[test]

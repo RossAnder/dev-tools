@@ -38,7 +38,7 @@ Each removal row states, in `edit`, the coverage given up: the behaviour the tes
 
 ## Does not flag
 
-- Confirmations: a test that earns its place is a coverage-note line, never a row.
+- Confirmations: a test that earns its place is counted in the coverage note, never a row.
 - A regression test written for a specific fixed defect, even when another test overlaps it, unless the overlapping test fails on the same pre-fix code.
 - Tests the project's conventions require, such as one contract test per public verb or a snapshot the project uses as its golden output, and tests a comment or decision record marks as deliberate; challenge them as advisory instead.
 - Overlap between a fast unit test and a slow end-to-end test that protects a different failure mode, such as wiring, serialisation or process boundaries.

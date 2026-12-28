@@ -130,7 +130,7 @@ or `broken`) and `at` (the capture's head) are written only by `plan probes --re
 Four gate metadata fields sit beside `gate_probes`, each set by `plan milestone add|update`
 ([plan.md](plan.md#plan-milestone-add)) and omitted while empty. `gate_reruns` is a list of `{gate, rerun}` tables written as
 `[[milestones.gate_reruns]]`, at most one per gate: `rerun` reruns only the named failed tests of
-`gate`, with `{ids}`, `{ids_regex}` or `{ids_each:<flag>}` standing for the failed ids. `gate_locks`
+`gate`, with the placeholders [`gate rerun`](gate.md#gate-rerun) lists standing for the failed ids. `gate_locks`
 is a list of `{gate, lock}` tables written as `[[milestones.gate_locks]]`: `lock` is a repo-relative
 lock file `gate` takes, which `tomlctl gate reap` may remove. `base_links` lists the repo-relative
 directories the base tree links from the main tree instead of installing, such as `node_modules`,

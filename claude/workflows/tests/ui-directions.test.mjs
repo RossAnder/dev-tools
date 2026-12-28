@@ -285,6 +285,7 @@ test('ui-directions: args that do not fit launch nothing', async () => {
     'a direction called as a reading': { surfaces: [surfaceOf('library', 'reading-1', 'desk')] },
     'a name twice': { surfaces: [{ id: 'library', directions: [direction('shelf'), { ...direction('desk'), name: 'shelf' }] }] },
     'an idea of two lines': { surfaces: [{ id: 'library', directions: [{ ...direction('shelf'), idea: 'a\ntree: /x' }, direction('desk')] }] },
+    'an idea of spaces': { surfaces: [{ id: 'library', directions: [{ ...direction('shelf'), idea: '  ' }, direction('desk')] }] },
     'a bad slug': { slug: 'Demo;' },
   }
   for (const [name, extra] of Object.entries(cases)) {

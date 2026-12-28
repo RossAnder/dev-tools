@@ -24,4 +24,4 @@ Hunt for evidence that the chosen direction is wrong. The other lenses ask wheth
 
 ## Coverage
 
-The coverage note names each direction you challenged, the rival you argued for it, and for each one whose rationale held, the evidence that settled it.
+The coverage note counts the directions you challenged and the rivals you argued. A direction whose rationale held goes in the rule-out file, with the evidence that settled it as the `reason`.

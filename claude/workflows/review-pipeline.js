@@ -17,7 +17,7 @@ export const meta = {
 // same-args relaunch can miss the journal from the first reshuffled batch. Store
 // writes are idempotent either way. The review-engine skill's
 // references/agent-waves.md states what recovery costs.
-const SCRIPT_VERSION = '5'
+const SCRIPT_VERSION = '6'
 const CELL_AGENTS = ['review-finder', 'review-finder-cf', 'review-sweeper', 'plan-executor']
 // The context-free correctness cell runs without the pack, so its prompt omits the `pack:` line.
 const CONTEXT_FREE_AGENT = 'review-finder-cf'
@@ -34,51 +34,87 @@ const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
 const matches = (re, value) => typeof value === 'string' && re.test(value)
+const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
+// Cut by code point, so no surrogate pair splits.
+const foldTo = (text, max) => {
+  const chars = [...String(text).replace(/\s+/g, ' ').trim()]
+  return chars.length > max ? [...chars.slice(0, max - 1), '…'].join('') : chars.join('')
+}
 const SUBJECT_CHARS = 60
-// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+// `id` alone when there is no subject.
 const agentLabel = (id, subject) => {
-  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
-  if (!chars.length) return id
-  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
-  return [id, cut.join('')].join(' · ')
+  const text = typeof subject === 'string' ? foldTo(subject, SUBJECT_CHARS) : ''
+  return text ? [id, text].join(' · ') : id
 }
 /*
 <!-- SHARED-BLOCK:workflow-base END -->
 */
 /*
+<!-- SHARED-BLOCK:workflow-escalation START -->
+*/
+const ESCALATION_CUT = ' [cut]'
+// `key` is the entry's field naming what the agent ran for, as `{ lens: id }`.
+// `escalate` is one text or a list of them; blank ones are dropped.
+const collectEscalation = (name, key, ret) => {
+  const list = ret ? [ret.escalate].flat().filter(Boolean) : []
+  for (const e of list) {
+    const text = (typeof e === 'string' ? e : JSON.stringify(e)).trim()
+    if (!text) continue
+    log(`${name} escalated: ${text}`)
+    const cut = text.length > ESCALATION_CHARS
+    escalations.push({ ...key, text: cut ? text.slice(0, ESCALATION_CHARS - ESCALATION_CUT.length) + ESCALATION_CUT : text })
+  }
+}
+/*
+<!-- SHARED-BLOCK:workflow-escalation END -->
+*/
+/*
 <!-- SHARED-BLOCK:workflow-review-args START -->
 */
 const FINDING = /^F[1-9][0-9]*$/
-const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
+// Only what the verifier's own procedure leaves to a dispatch: the ids, the store, who records and what returns.
+const verifierAsk = (ids, storeFlag, { batch, seat } = {}) => `Fetch ${batch ? 'each finding' : 'the finding'} with \`tomlctl review show ${ids.join(',')} --for verifier ${storeFlag}\`, verify ${batch ? 'each' : 'it'} as your procedure says, and record ${batch ? 'each verdict' : 'the verdict'} with \`tomlctl review verdict\` using \`${seat ? `--by panel --seat ${seat}` : '--by verifier'}\`. Return ${batch ? 'one verdict-return object per finding under `verdicts`' : 'the verdict-return object'}.`
 /*
 <!-- SHARED-BLOCK:workflow-review-args END -->
+*/
+/*
+<!-- SHARED-BLOCK:workflow-milestone-id START -->
+*/
+const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
+/*
+<!-- SHARED-BLOCK:workflow-milestone-id END -->
 */
 // Incremented beside every dispatch, so the count matches the launches the run paid for.
 let agents = 0
 
 const a = args || {}
 
+// `flag` goes into the shell commands the prompts carry, so it is null unless the value is a slug.
+const readStore = (store) => {
+  const { slug, scope } = store || {}
+  if ((slug === undefined) === (scope === undefined)) return { flag: null, problem: 'store must hold exactly one of slug or scope' }
+  const key = slug !== undefined ? 'slug' : 'scope'
+  if (!matches(SLUG, store[key])) return { flag: null, problem: `store.${key} does not match ${SLUG.source}` }
+  return { flag: `--${key} ${store[key]}`, problem: null }
+}
+
 // Reproduce mode runs no cells, takes no pack and no schemas, and returns its own
 // index; the store's reproductions, not this return, are what the engine acts on.
 if (a.mode === 'reproduce') {
   const TASK_REF = /^[a-z0-9_-]+$/
-  const MILESTONE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/
   const REPRODUCE_VERDICTS = ['gone', 'reproduces', 'unsettled']
   const CHECKER_VERDICTS = ['gone', 'unsettled']
   const UNIT_ROUTES = ['verifier', 'checker']
 
-  const rStore = a.store || {}
+  const { flag: rStoreFlag, problem: storeProblem } = readStore(a.store)
   const units = Array.isArray(a.units) ? a.units : []
   const reproduceIndex = (unitRows) => ({ mode: 'reproduce', units: unitRows, agents, errors, script_version: SCRIPT_VERSION })
 
   const problems = []
   if (!oneLine(a.run_dir)) problems.push('run_dir must be one non-empty line')
-  const hasSlug = rStore.slug !== undefined
-  const hasScope = rStore.scope !== undefined
-  if (hasSlug === hasScope) problems.push('store must hold exactly one of slug or scope')
-  else if (!matches(SLUG, hasSlug ? rStore.slug : rStore.scope)) problems.push(`store.${hasSlug ? 'slug' : 'scope'} does not match ${SLUG.source}`)
+  if (storeProblem) problems.push(storeProblem)
   if (!matches(SLUG, a.flow)) problems.push(`flow ${JSON.stringify(a.flow)} does not match ${SLUG.source}`)
-  if (!matches(MILESTONE, a.milestone)) problems.push(`milestone ${JSON.stringify(a.milestone)} does not match ${MILESTONE.source}`)
+  if (!matches(MILESTONE_ID, a.milestone)) problems.push(`milestone ${JSON.stringify(a.milestone)} does not match ${MILESTONE_ID.source}`)
   if (!Number.isInteger(a.round) || a.round < 1) problems.push(`round ${JSON.stringify(a.round)} is not a positive integer`)
   if (!Array.isArray(a.units) || !units.length) problems.push('units must be a non-empty array')
   const seenTasks = new Set()
@@ -99,8 +135,9 @@ if (a.mode === 'reproduce') {
     return reproduceIndex([])
   }
 
-  const rStoreFlag = hasSlug ? `--slug ${rStore.slug}` : `--scope ${rStore.scope}`
   const rRunDir = a.run_dir.replace(/[\\/]+$/, '')
+  // A flow-bound store carries the `ledger:` line, which agent correlation reads at column 0.
+  const rLedger = a.store.slug !== undefined ? `ledger: .claude/flows/${a.store.slug}/review.toml\n` : ''
   const unitSchema = {
     type: 'object',
     properties: {
@@ -119,10 +156,9 @@ if (a.mode === 'reproduce') {
     additionalProperties: false,
   }
 
-  // A flow-bound store carries the `ledger:` line, which agent correlation reads at column 0.
   const reproducePrompt = (u) => {
     const payload = `${rRunDir}/payloads/reproduce-${u.task}.ndjson`
-    return `${hasSlug ? `ledger: .claude/flows/${rStore.slug}/review.toml\n` : ''}mode: reproduce
+    return `${rLedger}mode: reproduce
 store: ${rStoreFlag}
 flow: ${a.flow}
 milestone: ${a.milestone}
@@ -157,7 +193,7 @@ The apply task \`${u.task}\` has landed a fix for each finding above. Read them 
 
   const checkerReproducePrompt = (ids, batch) => {
     const payload = `${rRunDir}/payloads/reproduce-checker-${batch}.ndjson`
-    return `${hasSlug ? `ledger: .claude/flows/${rStore.slug}/review.toml\n` : ''}mode: reproduce
+    return `${rLedger}mode: reproduce
 store: ${rStoreFlag}
 flow: ${a.flow}
 milestone: ${a.milestone}
@@ -260,18 +296,16 @@ const index = (cells, verified) => ({
   escalations,
 })
 
-const store = a.store || {}
-const storeFlag = store.slug ? `--slug ${store.slug}` : store.scope ? `--scope ${store.scope}` : null
+const { flag: storeFlag, problem: storeProblem } = readStore(a.store)
 const schemas = a.schemas || {}
 const batchDefects = a.batch_defects === true
 const mechanicalLenses =Array.isArray(a.mechanical_lenses) ? a.mechanical_lenses.filter((l) => typeof l === 'string' && l) : []
 const missing = ['run', 'wave', 'depth', 'pack_path'].filter((k) => a[k] === undefined || a[k] === null || a[k] === '')
 if (!Array.isArray(a.cells)) missing.push('cells')
-if (!storeFlag) missing.push('store.slug|store.scope')
 if (!schemas.cell_return) missing.push('schemas.cell_return')
 if (!schemas.verdict_return) missing.push('schemas.verdict_return')
-if (missing.length) {
-  fail(`args missing ${missing.join(', ')}; no agent launched`)
+if (missing.length || storeProblem) {
+  fail([missing.length ? `args missing ${missing.join(', ')}` : null, storeProblem, 'no agent launched'].filter(Boolean).join('; '))
   return index([], 0)
 }
 
@@ -303,7 +337,7 @@ Fetch your assignment with \`tomlctl review show ${cell.id} --for finder ${store
 const verifierPrompt = (ids, seat, batch) => `${preamble}
 findings: ${ids.join(', ')}
 ${batch ? `batch: ${batch}\n` : ''}${seat ? `panel seat: ${seat} of ${PANEL_SEATS}\n` : ''}
-Fetch each finding with \`tomlctl review show ${ids.join(',')} --for verifier ${storeFlag}\`, verify it refute-first, and record each verdict with \`tomlctl review verdict\` using ${seat ? `\`--by panel --seat ${seat}\`` : '`--by verifier`'}. A finding with \`blocked_on\` claims its fix cannot be written; refute that claim too by trying to write the fix. ${seat ? 'A panel seat cannot unblock: when you could write the fix, say so in the rationale.' : `When you can, record a confirmed or plausible verdict that unblocks it: \`--unblocks --fix-sketch-file ${runDir}/payloads/<finding>.sketch.md\` on a single verdict, or \`"unblocks": true\` with a \`"fix_sketch"\` on its batch line. Edit no code to do it.`} Return ${!batch ? 'the verdict-return object' : 'one verdict-return object per finding under `verdicts`'}.`
+${verifierAsk(ids, storeFlag, { batch, seat })}`
 
 // The checker may refute only a sweeper cell's row or a cleanup row in a mechanical
 // lens, and its projection carries neither the cell nor the lens's mode.
@@ -421,12 +455,9 @@ const routeCell = async (ret, cell) => {
   if (!ret) return { id, status: 'no-return', findings: 0 }
   if (ret.thrown !== undefined) return { id, status: 'error', findings: 0 }
   const findings = Array.isArray(ret.findings) ? ret.findings : []
-  const escalate = Array.isArray(ret.escalate) ? ret.escalate : ret.escalate ? [ret.escalate] : []
-  for (const e of escalate) {
-    const text = typeof e === 'string' ? e : JSON.stringify(e)
-    log(`cell ${cell.id} escalated: ${text}`)
-    escalations.push({ cell: cell.id, text: text.length > ESCALATION_CHARS ? text.slice(0, ESCALATION_CHARS) : text })
-  }
+  const before = escalations.length
+  collectEscalation(`cell ${cell.id}`, { cell: cell.id }, ret)
+  const escalated = escalations.length - before
   if (ret.status && ret.status !== 'covered') log(`cell ${cell.id} sealed ${ret.status}`)
 
   const singles = []
@@ -460,7 +491,7 @@ const routeCell = async (ret, cell) => {
     ...(cleanups.length ? [() => verifyBatch(cell.id, cleanups, 'cleanup')] : []),
   ]
   if (work.length) await parallel(work)
-  return { id: cell.id, status: ret.status || null, findings: findings.length, escalated: escalate.length }
+  return { id: cell.id, status: ret.status || null, findings: findings.length, escalated }
 }
 
 phase(`review wave ${a.wave}`)

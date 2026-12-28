@@ -107,7 +107,7 @@ Only the common fields. The body is free-form, conventionally `## Procedure`, an
 | `activation` | no | as for a lens |
 | `discover` | no | for `verification` checks: the command-discovery ladder, an array of strings tried in order |
 
-Body: `## Runs`, `## Interpreting the result`, `## Fence or finding mapping`. Every section is hashed. A `surveyor` check is run by review-surveyor, which writes its fence into `pack.md`. A `verification` check's resolved command runs in its own `verification` dispatch, and its log path is recorded in the run's `baselines`. A `cell` check runs inside a `check:<id>` cell.
+Body: `## Runs`, `## Interpreting the result`, `## Fence or finding mapping`. Every section is hashed. A `surveyor` check is run by review-surveyor, which writes its fence into `pack.md`. A `verification` check's resolved command runs in the run's one `verification` dispatch, and its log path is recorded in the run's `baselines`. A `cell` check runs inside a `check:<id>` cell.
 
 ## Activation tiers
 

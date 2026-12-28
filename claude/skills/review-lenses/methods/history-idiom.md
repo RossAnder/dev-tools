@@ -23,4 +23,4 @@ Any finding that says code should look like other code: naming, error-handling s
 - **Converged idiom, outlier drifted** — a cleanup with `direction = "change"` that moves the outlier to the idiom. Name the commits or the count in the `edit`. A defect only when the drift itself produces wrong behaviour.
 - **History shows a deliberate move away from a pattern** — the newer form is the idiom, and nothing gets flagged for following it. A finding that argues for the old form is an advisory with `angle = "challenge"`, and its `challenges` names the commit or decision that made the move.
 - **Mid-migration, both forms live** — not a per-site cleanup. If the migration has stalled, raise it once as an advisory with `angle = "direction"`.
-- **History inconclusive** — no finding. Put a line in the coverage note naming the pattern and the searches.
+- **History inconclusive** — no finding. The coverage note counts the patterns left inconclusive and the searches run.

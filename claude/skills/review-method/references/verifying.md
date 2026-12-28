@@ -2,7 +2,7 @@
 
 Illustrative verdicts, one per outcome plus a severity reassessment, a struck identity and the checker's rows. Paths are invented. In an NDJSON batch each verdict is one line of `payloads/<batch>.ndjson`; a single verdict takes the same values as flags, with the rationale staged as a file and passed with `--rationale-file`.
 
-Every verdict carries a `citation` — a `file:line`, or the command and its decisive output — and a `rationale` that aims for 450 characters and is refused over 600.
+Every verdict carries a `citation` — a `file:line`, a `path#id`, or the command and its decisive output — and a `rationale` that aims for 450 characters and is refused over 600.
 
 ## confirmed — verifier, reproduced
 
@@ -115,9 +115,9 @@ Grep could not decide it, so the checker records `unsettled` with the line it ch
 {"finding": "F33", "verdict": "unsettled", "by": "checker", "citation": "src/report/table.rs:3", "rationale": "Old text present at table.rs:3. Claimed unused: search `fmt::Write` finds only the import, but table.rs uses `write!(` at line 41, which needs the trait in scope. Whether the import is dead turns on that, which grep cannot settle."}
 ```
 
-## checker — refuted, sweeper row only
+## checker — refuted
 
-Allowed only on a row a sweeper cell wrote, when a predicate is false and a grep shows it.
+Allowed only on a row a sweeper cell wrote, or on a `cleanup` row whose lens the catalogue marks mechanical, when a predicate is false and a grep shows it.
 
 ```json
 {"finding": "F35", "verdict": "refuted", "by": "checker", "citation": "src/report/footer.rs:12", "rationale": "Claimed dead: `render_total`. Search `render_total` finds a call at footer.rs:12 outside the row's listed sites, so the symbol is referenced."}

@@ -326,8 +326,8 @@ tomlctl plan check --slug <slug> [--milestone <id>]
 
 A row report with `ok` as its header and one [finding](tasks.md#finding-shape) per row:
 `{"ok":false,"findings":[{"class","severity","ids","detail"}]}`. A `files` entry and a `binds` path
-compare after folding backslashes and dropping a leading `./`. Read `ok` with `--header --get ok`:
-a bare `--get ok` names a row field and is refused.
+compare after folding backslashes and dropping a leading `./`. Read `ok` with `--get ok`, a header
+field read as [output options](output-options.md#output-options) says.
 
 ## `plan view`
 

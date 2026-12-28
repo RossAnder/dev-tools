@@ -18,7 +18,7 @@ export const meta = {
 // `escalations` holds what this script's own agents returned under `escalate`, not
 // the waves' cell escalations, which the lead's settle phase disposes of; it sits
 // last so a cut result loses those texts first.
-const SCRIPT_VERSION = '4'
+const SCRIPT_VERSION = '5'
 const RUN = /^U[1-9][0-9]*$/
 const CELL = /^C[1-9][0-9]*$/
 const BASELINE_KEY = /^[a-z0-9][a-z0-9-]*$/
@@ -38,13 +38,17 @@ const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
 const matches = (re, value) => typeof value === 'string' && re.test(value)
+const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
+// Cut by code point, so no surrogate pair splits.
+const foldTo = (text, max) => {
+  const chars = [...String(text).replace(/\s+/g, ' ').trim()]
+  return chars.length > max ? [...chars.slice(0, max - 1), '…'].join('') : chars.join('')
+}
 const SUBJECT_CHARS = 60
-// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+// `id` alone when there is no subject.
 const agentLabel = (id, subject) => {
-  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
-  if (!chars.length) return id
-  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
-  return [id, cut.join('')].join(' · ')
+  const text = typeof subject === 'string' ? foldTo(subject, SUBJECT_CHARS) : ''
+  return text ? [id, text].join(' · ') : id
 }
 /*
 <!-- SHARED-BLOCK:workflow-base END -->
@@ -52,12 +56,18 @@ const agentLabel = (id, subject) => {
 /*
 <!-- SHARED-BLOCK:workflow-escalation START -->
 */
+const ESCALATION_CUT = ' [cut]'
 // `key` is the entry's field naming what the agent ran for, as `{ lens: id }`.
+// `escalate` is one text or a list of them; blank ones are dropped.
 const collectEscalation = (name, key, ret) => {
-  if (!ret || typeof ret.escalate !== 'string' || !ret.escalate.trim()) return
-  const text = ret.escalate.trim()
-  log(`${name} escalated: ${text}`)
-  escalations.push({ ...key, text: text.slice(0, ESCALATION_CHARS) })
+  const list = ret ? [ret.escalate].flat().filter(Boolean) : []
+  for (const e of list) {
+    const text = (typeof e === 'string' ? e : JSON.stringify(e)).trim()
+    if (!text) continue
+    log(`${name} escalated: ${text}`)
+    const cut = text.length > ESCALATION_CHARS
+    escalations.push({ ...key, text: cut ? text.slice(0, ESCALATION_CHARS - ESCALATION_CUT.length) + ESCALATION_CUT : text })
+  }
 }
 /*
 <!-- SHARED-BLOCK:workflow-escalation END -->
@@ -67,7 +77,8 @@ const collect = (from, ret) => collectEscalation(from, { from }, ret)
 <!-- SHARED-BLOCK:workflow-review-args START -->
 */
 const FINDING = /^F[1-9][0-9]*$/
-const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
+// Only what the verifier's own procedure leaves to a dispatch: the ids, the store, who records and what returns.
+const verifierAsk = (ids, storeFlag, { batch, seat } = {}) => `Fetch ${batch ? 'each finding' : 'the finding'} with \`tomlctl review show ${ids.join(',')} --for verifier ${storeFlag}\`, verify ${batch ? 'each' : 'it'} as your procedure says, and record ${batch ? 'each verdict' : 'the verdict'} with \`tomlctl review verdict\` using \`${seat ? `--by panel --seat ${seat}` : '--by verifier'}\`. Return ${batch ? 'one verdict-return object per finding under `verdicts`' : 'the verdict-return object'}.`
 /*
 <!-- SHARED-BLOCK:workflow-review-args END -->
 */
@@ -267,7 +278,7 @@ const reverifyPrompt = (ids, wave, batch) => [
   `findings: ${ids.join(', ')}`,
   ...(batch ? [`batch: ${batch}`] : []),
   '',
-  `Fetch ${batch ? 'each finding' : 'the finding'} with \`tomlctl review show ${ids.join(',')} --for verifier ${storeFlag}\`, verify it refute-first, weighing each rule-out its row carries, and record ${batch ? 'each verdict' : 'the verdict'} with \`tomlctl review verdict\` using \`--by verifier\`. Return ${batch ? 'one verdict-return object per finding under `verdicts`' : 'the verdict-return object'}.`,
+  verifierAsk(ids, storeFlag, { batch }),
 ].join('\n')
 
 const reverify = (id, wave) => caught(() => {

@@ -71,7 +71,7 @@ Watch items, not yet thresholds; read each at the five-run review and record wha
 - **In-run planted negatives.** No run seeds a known-false finding among its real ones, so a verifier's leniency is measured only offline, by the seeded precision check. Reconsider in-run seeding when that check fails, or when a lens's pooled refute rate is low while its pooled audit overturn on CONFIRMED defects sits inside the 10% band. Read with `review stats --all --by lens` and `review stats --all --by model`.
 - **Self-anchored confirms.** The share of `verifier` confirms whose `citation` names only the finding's own `file:line`, with no second path, test or command output. Run U1 had 11 of 22 (measured 2026-11-10 with `tomlctl review list --slug jiggly-exploring-robin --run U1 --for audit`). A confirm that re-reads the anchor it was handed has not tried to break the finding; a rising share is leniency the refute rate cannot show. Read per run with `tomlctl review list --slug <slug> --run <run> --for audit`.
 
-A **better** result on a measure is evidence to keep a lens's current text and activation; a **worse** one names the lens, facet or activation to rework, which ships as a new `experimental` id opted into beside the old one rather than as an edit in place.
+A **better** result on a measure is evidence to keep a lens's current text and activation; a **worse** one names the lens, facet or activation to rework. The `review-lenses` skill's Lifecycle and promotion section says how a rework ships.
 
 ## Seeded recall check
 

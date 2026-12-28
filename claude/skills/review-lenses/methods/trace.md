@@ -34,4 +34,4 @@ Never call a symbol unused, dead, unreachable, misused or wrong until you have r
 - The `evidence` entries cite what the trace found — the contract as `path:line`, and the call sites that decide the claim.
 - The `counter` field names the strongest reason the claim could still be wrong: the call site you did not read, the dynamic path you could not search, the test that would show the code is fine. A finding with nothing to put there was not traced.
 - A dead-code cleanup states the searches that came back empty, so the checker can re-run them.
-- A trace that cleared the code becomes a line in the coverage note, never a finding.
+- A trace that cleared the code is counted in the coverage note, never raised as a finding. The candidate it cleared goes in the rule-out file with the reason.

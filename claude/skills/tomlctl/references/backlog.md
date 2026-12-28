@@ -400,7 +400,7 @@ Eleven finding classes, seven of them strict:
 | `no-marker` | A drop-box holding files but no `.evidence` file, so it will not survive a fresh clone. | yes |
 | `oversize` | A file past `--max-bytes`. | yes |
 | `disallowed-extension` | An extension outside `png`, `jpg`, `jpeg`, `gif`, `webp`, `svg`, `txt`, `log`, `json`, `har`, `csv`, `md`, `patch`, `diff`, compared lowercased. An extensionless file lands here too. | yes |
-| `referenced-missing` | A filename named in the item's `problem` prose or `evidence` list is not in the populated directory. | yes |
+| `referenced-missing` | A filename named in any of the item's prose fields (`problem`, `proposal`, `value`, `settled_by`) or its `evidence` list is not in the populated directory. | yes |
 | `stray` | A file sitting at the evidence root rather than in an item's drop-box, where no per-item ignore rule covers it. | yes |
 | `sensitive-published` | A published file whose format routinely carries an `Authorization` header, a cookie or a token — `har`, `json`, `log`, `patch`, `diff`. | yes |
 | `tracked` | A published file — committed or staged rather than ignored. A sensitive extension promotes it to `sensitive-published`, which is emitted instead of this class rather than alongside it. | no |
@@ -488,7 +488,7 @@ overwrites the content-derived `fingerprints`.
 
 An item's id is `B-` plus the leading hex of its first fingerprint, and never changes. A
 fingerprint is `sha256(area | normalise(summary))`, 16 hex — `area` hashed verbatim, `summary`
-through the normaliser; `kind` is not part of it. Widths widen 8 → 10 → 12 hex on collision,
+through the normaliser; `kind` is not part of it. Widths widen 8 → 10 → 12 → 14 → 16 hex on collision,
 and which row widens is decided by a **total order on the birth fingerprints**: of those
 sharing a prefix the lexicographically smallest keeps the shorter id and the rest widen.
 Ordering by fingerprint rather than by insertion order is what makes two worktrees resolve the
@@ -557,10 +557,11 @@ this clone" (`files: []`).
 
 Name a file for what it shows — a manual `cp` carries no caption, so the filename is the only
 one it will ever have. Where a filename clarifies a sentence, reference it by that bare name in
-the item's `problem` prose: `audit` follows those references and reports `referenced-missing`
-when the file is gone. A token is read as a filename only when it has a 2-to-8-character
-extension containing a letter and no path separator, so `spawn.rs:214` reads as a source
-pointer and `e.g` as prose rather than as missing files.
+any of the item's prose fields (`problem`, `proposal`, `value`, `settled_by`): `audit` follows
+those references and reports `referenced-missing` when the file is gone. A token is read as a
+filename only when it has a 2-to-8-character extension containing a letter and no path
+separator, so `spawn.rs:214` reads as a source pointer and `e.g` as prose rather than as
+missing files.
 
 ## Frozen contracts
 

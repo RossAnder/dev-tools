@@ -35,7 +35,7 @@ Name the workload before reading for cost, as the measure method's first step re
 - **Derived state.** Where a value is derived from others and re-derived on each read or each update, check whether the derivation is cheaper than tracking its sources, and whether a change to one source re-derives everything.
 - **Memoisation.** For a repeated expensive computation, check whether a memo exists, whether its key captures every input, and whether it ever hits. Flag the missing or never-hitting memo by its cost. Repeated reads of unchanged stored data are the data-access lens's caching concern, and a key that misses an input, so a stale result is returned, is a correctness defect.
 
-When one pattern recurs across sites, the sweep method enumerates them, and the finding carries every site under `instances`. A finding names the input, its sourced size, the complexity or repeat count, and the cost at that size.
+When one pattern recurs across sites, the sweep method enumerates them, and the finding carries every site the way that method records them. A finding names the input, its sourced size, the complexity or repeat count, and the cost at that size.
 
 ## Does not flag
 

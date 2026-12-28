@@ -21,7 +21,7 @@ This is the orchestrator's half of applying triaged review findings. The `/apply
 ## Rules
 
 1. **Invoke the `tomlctl` skill before the first `tomlctl` call.** Its guidance canon holds throughout: payloads are files staged with the Write tool in the session's scratchpad directory, never heredocs, never piped, and `tomlctl` output is never piped into a text tool or redirected with `2>/dev/null`: `--select`, `--get`, `--limit` and `--max-chars` trim it at the source, where `head` or `cut` would also hide the notice that says rows were dropped.
-2. **Nothing is opened, added or scheduled before the preview passes.** A milestone once added cannot be removed, and a new flow once opened keeps its directories.
+2. **Nothing is opened, added or scheduled before the preview passes.** A milestone once added keeps its id and its record even when it is dropped, and a new flow once opened keeps its directories.
 3. **A home whose plan is approved takes every plan write with a `--reason`**, since its task store is audited. The reason is `apply <store>: <finding ids>`, the form `review schedule` writes on each row it mints.
 4. **Writes under `docs/flows/**` prompt in attended `default` mode and are denied under `dontAsk`.** The allow rule that pre-approves them is in the `plan-engine` skill's [open-and-challenge.md](../plan-engine/references/open-and-challenge.md), section "Writing under `docs/flows/`". Name it when a prompt or a denial interrupts the brief; add it to no settings file yourself.
 5. **Commits stage each path by name**, drafted through the `commit-conventions` skill. For every commit, state the line `ENGINE-AUTOCOMMIT: apply` in the context you hand the skill, never in the commit message. Never `git add -A`, `git add .`, `git add -f` or `commit -a`, and never `--no-verify`. Never stage an edit this skill did not make.
@@ -157,7 +157,7 @@ tomlctl plan open --slug <flow>
 
 `plan open` writes `docs/flows/<flow>/brief.md` with six empty sections. Fill the four `plan check` requires with the Edit tool, from the review run; read each run the selected findings came from with `tomlctl review run show <run> --scope <scope>`:
 
-- **Intent**: apply the selected findings of `<store>`, one line per finding, `<id>: <summary>`. Take the lines and any count from the stores, never by eye or from memory: the lines are the output of `tomlctl review show <passing ids> --scope <scope> --template '{id}: {summary}'`, pasted as printed, and a count is the number of lines it printed. A brief is frozen at approval, so a miscount in it is corrected only by a new approval.
+- **Intent**: apply the selected findings of `<store>`, one line per finding, `<id>: <summary>`. Take the lines and any count from the stores, never by eye or from memory: the lines are the output of `tomlctl review show <passing ids> --scope <scope> --for orchestrator --template '{id}: {summary}'`, pasted as printed, and a count is the number of lines it printed. A brief is frozen at approval, so a miscount in it is corrected only by a new approval.
 - **Non-goals**: apply only; no change the selected findings do not name, and no finding outside the selection.
 - **Scope budget**: one fix milestone over the edited paths from step 2, and the run's bounds (its base and head, its scope).
 - **Success criteria**: each selected finding is `resolved` by the commit of the task that fixes it, after the milestone's gates pass.
@@ -224,7 +224,7 @@ Covered by step 7's pointer: the plan check, the stamp and the second commit. Sk
 
 ### 9. Run
 
-Called [from a checkpoint](#called-from-a-checkpoint), run only this call's milestones, as that section says. Otherwise invoke the `implement-engine` skill and follow it from its Arguments section with `<flow>` as the slug, and no `--milestone`. The engine runs milestones in its schedule's order and continues while nothing is parked. A milestone of the plan still unfinished runs before the fix milestone only when step 2's answer added `--after` for it; otherwise the fix milestone runs as soon as its own edges allow.
+Called [from a checkpoint](#called-from-a-checkpoint), run only this call's milestones, as that section says. Otherwise invoke the `implement-engine` skill and follow it from its Arguments section with `<flow>` as the slug, and no `--milestone`. The engine picks each milestone by its schedule and says itself when it goes on and when it ends, in the implement-engine skill's [finish.md](../implement-engine/references/finish.md), "Next". A milestone of the plan still unfinished runs before the fix milestone only when step 2's answer added `--after` for it; otherwise the fix milestone runs as soon as its own edges allow.
 
 The engine's report is the run's outcome; this skill adds nothing to it but the close.
 

@@ -37,7 +37,7 @@ Start from the `STORE CHECK` fence in `pack.md`. Its `plan check:` and `tasks ch
 
 ## Does not flag
 
-- Confirmations: an edge or milestone that holds is a coverage-note line, never a row.
+- Confirmations: an edge or milestone that holds is counted in the coverage note, never a row.
 - Anything the fence reports, restated as a judgement of your own; cite the fence entry once and add only what it cannot know.
 - Transient breakage inside one milestone; the tree is not required to build between the tasks of a milestone, only at its commit.
 - How the work is split into milestones, which is a design decision, and a milestone's `goal` and `gates` as fields. Whether a risky task such as a migration or a public-API change ends its milestone is plan-risk's.

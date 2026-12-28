@@ -37,7 +37,7 @@ Read each surface from the reader's side: who sees it, at what moment, and what 
 
 ## Does not flag
 
-- Confirmations: a message, log line or help entry that reads well is a coverage-note line, never a row.
+- Confirmations: a message, log line or help entry that reads well is counted in the coverage note, never a row.
 - Debug-log gaps on paths the project does not already log, and log verbosity preferences with no operator consequence.
 - DX polish on internal-only surfaces: messages only a developer of the module itself sees, panics on states the types make unreachable, test-helper output.
 - Wording and tone preferences that leave the message's meaning and its remedy intact.

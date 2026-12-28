@@ -118,7 +118,7 @@ One per line, `Token: value`, in a trailing block separated by a blank line:
 - **Conventional Commits** — rules above apply.
 - **Gitmoji** — emoji or `:emoji_code:` prefix (`:sparkles: add OAuth flow`). 50/72, body, footers still apply. Map type→emoji per project config or the public Gitmoji table.
 - **Plain** — no prefix; subject + body discipline only. Imperative mood and 50/72 still bind.
-- **Custom regex** — must match the pinned regex (`.claude/commit-conventions.toml [custom] pattern`). On failure, emit the regex back with a note on which group failed and ask for guidance — never silently coerce.
+- **Custom regex** — must match the pinned regex (`.claude/commit-conventions.toml [custom] header_regex`). On failure, emit the regex back with a note on which group failed and ask for guidance — never silently coerce.
 
 See `references/examples.md` for worked examples across every dialect and a cookbook for tricky cases (multi-file refactors, partial reverts, revert-of-revert, mixed-language repos).
 
@@ -127,7 +127,7 @@ See `references/examples.md` for worked examples across every dialect and a cook
 Run through this checklist on the drafted message. Fix any failure before committing.
 
 - [ ] Type is in the project's allowed set (or the dialect's default set).
-- [ ] Scope is in the project's scope list, or correctly omitted.
+- [ ] Scope is in the project's scope list when `require_scope = true`; otherwise the list is advisory, and a new scope that names a real area passes, as does no scope.
 - [ ] Subject is imperative, lowercase-leading, no period, ≤ 72 chars (≤ 50 preferred).
 - [ ] "If applied, this commit will [subject]" parses as English.
 - [ ] Body (if present) explains *why*, blank line after subject, wrapped at 72.
@@ -139,11 +139,16 @@ Run through this checklist on the drafted message. Fix any failure before commit
 - [ ] If `.claude/commit-conventions.toml` defines `ban_subjects`, the subject is not in that list.
 - [ ] If `core.hooksPath` is set (e.g. `.githooks/`), be aware that the commit will run that directory's `pre-commit` — its failure aborts the commit and may emit diagnostics unrelated to the message.
 
-If `commitlint` is installed, pipe the draft through it as a final check: `echo "<msg>" | npx --no-install commitlint`.
+If `commitlint` is installed, pipe the draft through it as a final check: `echo '<msg>' | npx --no-install commitlint`, quoted as Step 5 says.
 
 ## Step 5: Execute the commit
 
-Pass the message with one `-m` per paragraph: `git commit -m "<subject>" -m "<body para 1>" -m "<body para 2>" …`. Git joins the `-m` values with blank lines, so each `-m` becomes its own paragraph. Keep each `-m` value a single line with **no embedded newlines** — this is what makes the invocation portable across cmd / PowerShell / bash, since there is no heredoc terminator, CRLF-sensitive sentinel, or nested quoting for a shell to mangle. Do not use heredocs, here-strings (`@'…'@`), or temp-file `-F` plumbing, and match the shell syntax to the tool you are calling.
+Pass the message with one `-m` per paragraph, each value in **single quotes**: `git commit -m '<subject>' -m '<body para 1>' -m '<body para 2>' …`. Git joins the `-m` values with blank lines, so each `-m` becomes its own paragraph. Keep each `-m` value a single line with **no embedded newlines** — this is what makes the invocation portable across bash and PowerShell, since there is no heredoc terminator or CRLF-sensitive sentinel for a shell to mangle. Do not use heredocs, here-strings (`@'…'@`), or temp-file `-F` plumbing.
+
+Never double-quote a value: inside double quotes bash runs what stands between backticks and expands `$` and, in an interactive shell, `!`, and PowerShell expands `$` and reads a backtick as an escape, so a name like `getUser` in backticks drops out of the message or arrives changed. Single quotes pass all of these through as written. Only an apostrophe needs care, by the shell of the tool you are calling:
+
+- **bash**: `'\''`, as in `-m 'keep the cache'\''s key'`.
+- **PowerShell**: doubled, as in `-m 'keep the cache''s key'`. A curly apostrophe also ends the string there, so write a straight one.
 
 ## Anti-patterns
 

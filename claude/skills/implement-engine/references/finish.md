@@ -22,7 +22,7 @@ tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where milest
 
 ## 10. Commit
 
-Run this when the gate has passed, when the user accepted its last round (a `[[gate_accept]]` row of kind `accept` for the milestone and that round, by [gate-fix.md](gate-fix.md), "Past the last round"; a `base` row alone never counts), or when the milestone has no gate, and, for a milestone with `ui_states`, once its visual pass has passed or the user accepted the failure of its last pass, pass 3, by [visual.md](visual.md), section "Accepting a failed last round". An accepted round is a `[[visual_accept]]` row of the plan store for the milestone and that round; the commit proceeds on the record, and the report records it as a `gate` entry ([report.md](report.md)). A visual round that failed without an acceptance reaches the report with no commit.
+Run this only when the gate's record prints `gate_passed` `true`, or `tomlctl plan next --slug <slug>` names a step past the gate, as it does for a milestone with no gate; an acceptance alone is not enough, by [gate-fix.md](gate-fix.md), "Past the last round". A milestone with `ui_states` also waits until its visual pass has passed or the user accepted the failure of its last pass, pass 3, by [visual.md](visual.md), section "Accepting a failed last round". An accepted round is a `[[visual_accept]]` row of the plan store for the milestone and that round; the commit proceeds on the record, and the report records it as a `gate` entry ([report.md](report.md)). A visual round that failed without an acceptance reaches the report with no commit.
 
 A milestone with surfaces commits when `tomlctl plan next --slug <slug>` names `commit` for it, which it does once the user's finished look has landed, a blocker they landed with included. Before you stage anything, write the patterns they accepted into the design document, by [finished-look.md](finished-look.md), "New patterns, before the commit".
 
@@ -46,7 +46,7 @@ Then write the two lists to path files, one unquoted path per line, stage exactl
 tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work --get stage > <scratch>/implement-<id>-work-stage.txt
 tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for work --get paths > <scratch>/implement-<id>-work-paths.txt
 git --literal-pathspecs add --pathspec-from-file=- < <scratch>/implement-<id>-work-stage.txt
-git --literal-pathspecs commit -m "<message>" --pathspec-from-file=- < <scratch>/implement-<id>-work-paths.txt
+git --literal-pathspecs commit -m '<message>' --pathspec-from-file=- < <scratch>/implement-<id>-work-paths.txt
 ```
 
 Remove an `untracked_by_folder` path you leave out from both files with the Edit tool before the `git add`. When an accepted pattern was written, add to both files, one line each, the paths the `design-language` skill said it changed, the design document among them: no row owns them, so the verb never lists them, and the pattern belongs in the same commit as the screen that brought it. Leave out one the repository ignores, and say so in the report. Never `git add -A`, `git add .` or `commit -a`. A deleted file in the stage list is staged as a deletion by the same `git add`, and `--literal-pathspecs` keeps a path holding `[`, `*` or `?` from matching as a glob.
@@ -118,7 +118,7 @@ tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for flow
 ```bash
 tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for flow --get paths > <scratch>/implement-<id>-flow-paths.txt
 git --literal-pathspecs add --pathspec-from-file=- < <scratch>/implement-<id>-flow-paths.txt
-git --literal-pathspecs commit -m "<message>" --pathspec-from-file=- < <scratch>/implement-<id>-flow-paths.txt
+git --literal-pathspecs commit -m '<message>' --pathspec-from-file=- < <scratch>/implement-<id>-flow-paths.txt
 ```
 
 The verb never prints `docs/references/`, so add each reference file step 8 promoted into to the path file, one line each, with the Edit tool before the `git add`. The list holds every changed path under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/`, the backlog store, the inputs store the question loop writes, the owner record `.claude/owners.toml`, each review store a `[[finding_links]]` entry of the milestone names outside the flow's directory, and, once the flow is closed, the registry, each with its `.sha256` sidecar, which the pre-commit hook compares with its store; a path the milestone commit took is never in it. The call without `--get` above printed `ignored` too: `{path, rule}` for each such path the ignore rules hide, such as a gate log under a `*.log` rule or the backlog under a `.claude/*` rule. Stage none of them and never `git add -f`; the report's record call builds one `reconcile` line per path, quoting `rule`, unless `tomlctl flow tracking` reads `tracked`, so the user can add an exception or accept that the record stays local. When the report is recorded here, take `paths` from a call made after it, since the report wrote the plan store. This commit may stage another session's elaboration writes, which stay non-runnable because that milestone stays deferred until its elaboration's last write.

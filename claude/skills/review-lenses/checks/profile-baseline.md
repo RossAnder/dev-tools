@@ -22,9 +22,9 @@ A benchmark or profiling command that already exists in the project, run once ag
 
 The sources are the ones a maintainer declares: the project CLAUDE.md, whose declared stack is authoritative over anything inferred and whose `## Optimization Focus` section may name the benchmark the maintainer trusts. Only then does the surveyor look for a harness in the tree. It never proposes one that does not exist: a project with no benchmark resolves to `none — <reason>`, and nobody adds a bench target, timing harness or instrumentation to get a number.
 
-Each harness rung yields one command per stack root that meets the scope. The digest lists each on its own `verification:` line, keyed `profile-baseline` for the first and `profile-baseline-2` and so on for the rest, in ladder order, and the orchestrator dispatches the `verification` agent once per line, one at a time, recording each log path under its key in the run's `baselines`.
+Each harness rung yields one command per stack root that meets the scope. The digest lists each on its own `verification:` line, keyed `profile-baseline` for the first and `profile-baseline-2` and so on for the rest, in ladder order. The orchestrator dispatches and records them as the `review-engine` skill's `references/survey.md`, section 6, says.
 
-Narrow every harness command to the scope's subsystem where the harness allows it. A full benchmark suite can run for many minutes; when the narrowing leaves nothing that names the scope, resolve `none — no benchmark covers <subsystem>` rather than running the whole suite. The orchestrator gives a bench dispatch a larger `timeout` than a lint.
+Narrow every harness command to the scope's subsystem where the harness allows it. A full benchmark suite can run for many minutes; when the narrowing leaves nothing that names the scope, resolve `none — no benchmark covers <subsystem>` rather than running the whole suite.
 
 Stack pitfalls the surveyor applies while resolving:
 

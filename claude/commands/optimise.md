@@ -18,7 +18,7 @@ The pipeline belongs to the engine. **Invoke the `review-engine` skill** and run
 | family | `perf` |
 | `review run start --command` (stage 1) | `optimise` |
 | baseline check (stage 2) | `profile-baseline`, fence `PROFILE BASELINE`, plus every project check whose `families` include `perf` |
-| apply hand-off (stage 8) | `/apply <slug> <finding ids>` when a flow is bound, else `/apply --scope <scope> <finding ids>` |
+| apply hand-off (stage 8) | `/apply`, in the form the engine's triage-and-close reference gives |
 
 At stage 0, resolve the flow with the engine's stage 0 `flow resolve` call, passing `--path <p>` once per path token of the scope and `--flow <slug>` for `--flow`. Bind the store flag from its output, or derive `<scope>` by the engine's flow-less rule when no flow resolved.
 
@@ -47,13 +47,13 @@ Text after the range (`/optimise main..feature queries`) is a focus, not scope: 
 
 The surveyor resolves the `profile-baseline` check's discovery ladder without running it: a benchmark or profiling command the project's CLAUDE.md declares (its AGENTS.md when the project has no CLAUDE.md), then an existing bench harness per stack root that meets the scope, narrowed to the scope's subsystem. Its digest lists one `verification:` line per resolved command, keyed `profile-baseline`, then `profile-baseline-2` and onward, in ladder order, or a single `none — <reason>` line.
 
-Dispatch every line in one `verification` dispatch with `keep_going`, as the engine's survey reference, section 6, describes, and record each returned log path under its own key:
+Dispatch the baselines as the engine's survey reference, section 6, says, and record each returned log path under its own key:
 
 ```bash
 tomlctl review run update <run> --slug <slug> --set-json 'baselines={"profile-baseline-2":"<log-path>"}'
 ```
 
-- A benchmark builds the crate or project in release mode and can run for minutes, so give each bench dispatch a larger `timeout` than a lint would get.
+- A benchmark builds the crate or project in release mode and can run for minutes, so give each bench command a larger `timeout` than a lint would get.
 - A failing or timed-out benchmark is partial evidence, not a halt: record its log path and note the outcome in the close summary.
 - No benchmark is a normal result. Record `none — <reason>` exactly as the surveyor gave it, and never ask an agent, or the user, to add a bench target or timing harness to get a number.
 - Every `verification:` line, project checks included, needs its entry before stage 4 starts.
@@ -92,6 +92,6 @@ At audit, a CONFIRMED perf defect whose citation shows no sourced input size is 
 
 ## Stage 8 — hand-off
 
-Name the apply hand-off from the bindings table with the finding ids the user picked under `apply`, `/apply --scope <scope> F2,F5`, or with `--all` for `apply all`, as the engine's triage-and-close reference says, and stop; the user runs it. `--all` is not limited to perf: on a store a `/review` run shares, it schedules that run's open code findings too, so offer this run's perf ids explicitly when the user meant only those.
+Name `/apply` as stage 8, step 4, of the engine's triage-and-close reference says, which decides between a bare call, explicit ids and `--all`, and stop; the user runs it.
 
 For each advisory item the user picks for the backlog at triage, invoke the `backlog-capture` skill at this stage, as the engine's close step describes, and run its check-then-add gate before any backlog write.

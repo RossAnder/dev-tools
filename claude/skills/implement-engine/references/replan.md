@@ -72,7 +72,11 @@ tomlctl tasks list --slug <slug> --where-contains files=<path> --select id,statu
 A holder is another row that is `pending`, or started: a set `agent` and an empty `commit`. A committed row is not one.
 
 - **No holder.** Add the paths to the row's `files` and reset it to `pending`, in one audited row whose `reason` quotes the note's line for each path. `files` is re-issued whole, the stored paths first.
-- **A holder.** Order the two rows, then widen as above in the same audited row. When a dependency path already runs between them in either direction, keep it: the holder is in `tomlctl tasks closure --slug <slug> --task <n> --up` or `--down` for the widened row `<n>`. Otherwise the widened row needs the holder, through `set.needs`, re-issued whole like `files`; the other direction can close a cycle, and it is the way "`needs` follows the files" points. A holder in a later milestone would hold this milestone behind it, so that path goes to the user as an unjustified one does.
+- **A holder.** Order the two rows, then widen as above in the same audited row. The first of these that fits orders them:
+  - A started holder in a later milestone has edits in the file that this milestone's commit would sweep in: do not widen, park the widened row yourself (above), and name both rows.
+  - A dependency path already runs between them in either direction: keep it. The holder is then in `tomlctl tasks closure --slug <slug> --task <n> --up` or `--down` for the widened row `<n>`.
+  - A `pending` holder in a later milestone needs the widened row, through its own `set.needs`, re-issued whole on the holder's own row in the same batch. The other direction would hold this milestone behind it.
+  - Any other holder is needed by the widened row, through `set.needs`, re-issued whole like `files`.
 
 ```toml
 [[record]]
@@ -123,7 +127,7 @@ A `means` entry is a table with `text`, a `binding` of `required` or `suggested`
 tomlctl tasks add-many --slug <slug> --ndjson <scratch>/implement-<id>-<round>-add.toml
 ```
 
-Every minted row carries a `spec` with an `outcome`, at least one `accept` entry with a `check` and a `kind`, and an `executor` of `lite` or `deep`. A row without a spec is a `plan/task-no-spec` error and gives the Workflow no executor. `milestone` names this milestone, so its rows are part of this gate and this commit. The worker's `plan task-check` call runs each accept entry its task owns as worker and, under the build lock, each test check the gate list turns into a proof or keeps as a command, and the gate runs or proves every gate-owned check again. An entry with `run_by = "worker"` is a fix row's reproducer ([gate-fix.md](gate-fix.md)), run by the fix worker's `plan task-check` calls even when it builds, and `plan emit launch-args` marks its task `builds`, which the pool runs one at a time.
+Every minted row carries a `spec` with an `outcome`, at least one `accept` entry with a `check` and a `kind`, and an `executor` of `lite` or `deep`. A row without a spec is a `plan/task-no-spec` error and gives the Workflow no executor. `milestone` names this milestone, so its rows are part of this gate and this commit. The worker's `plan task-check` call runs each accept entry its task owns as worker and, under the build lock, each test check the gate list turns into a proof or keeps as a command, and the gate runs or proves every gate-owned check again. An entry with `run_by = "worker"` is a fix row's reproducer ([gate-fix.md](gate-fix.md)), run by the fix worker's `plan task-check` calls even when it builds, and `plan emit launch-args` marks its task `builds`, whose cap is in [run-milestone.md](run-milestone.md), "Write the args file".
 
 **`needs` follows the files.** A minted row needs the latest row already holding each of its files, counting only holders in this milestone or already `done`: needing a row of a later milestone would hold this milestone behind it. List the holders of each path and put the highest such id in `needs`:
 
@@ -131,7 +135,7 @@ Every minted row carries a `spec` with an `outcome`, at least one `accept` entry
 tomlctl tasks list --slug <slug> --where-contains files=<path> --select id,status,milestone --lines
 ```
 
-After the mint, give each unfinished later-milestone holder the new row in its own `needs`, re-issued whole through "The audited update", above, unless a dependency path already runs between them.
+After the mint, order the new row against each unfinished later-milestone holder by the list under "A holder" in "Widening a row from `needs_files`", above, reading the new row for the widened row; each update goes through "The audited update", above.
 
 Two rows that claim one file with no dependency path between them are a `dag/unreachable-claim` warning from `plan check`, and a fix task minted in a later gate round on the same file needs the earlier fix task for the same reason.
 

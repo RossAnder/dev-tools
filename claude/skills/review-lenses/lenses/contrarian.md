@@ -54,14 +54,14 @@ This is the disconfirmation lens: its value is the findings that confirmatory le
 
 ## Does not flag
 
-- Confirmations: a direction whose rationale holds against the strongest rival goes in the coverage note, with the evidence that settled it, never in a row.
+- Confirmations: a direction whose rationale holds against the strongest rival is recorded as the `steelman` method's Coverage section says, never in a row.
 - "Consider alternatives", "this may not scale", "another approach could be simpler" or any challenge without a cited competing approach, counter-example or documented failure.
 - A challenge to a decision the user made in this run's plan or session, recorded as a User Decision, unless new evidence the decision did not have bears on it; cite the evidence.
 - Defects, cleanup and correctness problems in the chosen approach as built: those belong to the other lenses in the run. This lens writes advisory only.
 - Speculative futures no code, plan or issue names, and rivals that differ only in style or taste.
 - Directions outside the scope that the change did not touch or rely on.
 - A rival whose gain is small against the cost of switching now, unless it beats the chosen direction clearly on a named axis.
-- More than three advisories in one cell: keep the strongest three and name the rest in the coverage note.
+- More than three advisories in one cell: keep the strongest three, and give the number left out in the coverage note.
 
 ## Edit forms
 

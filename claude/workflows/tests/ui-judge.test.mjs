@@ -99,6 +99,11 @@ test('ui-judge: a critic that dies is named with its reading, and the others go 
   assert.ok(out.errors.some((e) => /^pair 07, reading 2: .*boom/.test(e)))
 })
 
+test('ui-judge: a long reason is folded and cut without splitting a character', async () => {
+  const out = await rig(() => new Error(`two\n  lines ${'𝛼'.repeat(300)}`)).run(argsWith({ pairs: [ALL[0]] }))
+  assert.equal(out.died[0].error, `its critic failed: two lines ${'𝛼'.repeat(189)}…`)
+})
+
 test('ui-judge: a note reported by its full path is taken, and listed as it was asked for', async () => {
   const out = await rig((name, reading) => ({ note: `/work/app/${NOTE(name, reading)}` })).run(argsWith({ pairs: [ALL[0]] }))
   assert.deepEqual(out.notes, [NOTE('01', 1), NOTE('01', 2)])

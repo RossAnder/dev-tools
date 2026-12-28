@@ -24,22 +24,11 @@ the Quick Reference table of [../SKILL.md](../SKILL.md).
 
 ## `--verify-integrity` support matrix
 
-`--verify-integrity` is a **per-subcommand flag**, not a global. A read verb that takes it verifies the target before reading. Every write verb carries it in the write bundle: when the target exists, the verb verifies it inside the write lock, before the read that precedes its write, and a mismatch or a missing sidecar is `kind=integrity` with nothing written. A target not created yet has nothing to verify. The table lists the read verbs and the `plan` writers, whose notes name the stores they check, since a `plan` verb takes a slug rather than a file. Any verb neither listed nor in the write bundle rejects the flag at the clap layer. See [Sidecar files](#sidecar-files) for what it checks.
+`--verify-integrity` is a **per-subcommand flag**, not a global. A read verb that takes it verifies the target before reading. Every write verb carries it in the write bundle: when the target exists, the verb verifies it inside the write lock, before the read that precedes its write, and a mismatch or a missing sidecar is `kind=integrity` with nothing written. A target not created yet has nothing to verify. The table lists only the verbs with something to add: their notes name the stores they check, since a `plan` verb takes a slug rather than a file. Every other read verb over a store takes it too, in the read bundle its own page names; `tomlctl capabilities` lists each verb's flags under `.commands`. These reject it: `sweep`, `blocks verify`, `capabilities`, `flow tracking`, `agents audit` and `guard`, `plan drain`, `plan critique score`, and the `gate`, `capture` and `design` groups. See [Sidecar files](#sidecar-files) for what it checks.
 
 | Subcommand | `--verify-integrity` |
 |---|---|
-| `tomlctl get` | yes |
-| `tomlctl parse` | yes |
-| `tomlctl validate` | yes |
-| `tomlctl items list` | yes |
-| `tomlctl items get` | yes |
 | `tomlctl sweep` | n/a |
-| `tomlctl tasks show` | yes |
-| `tomlctl tasks list` | yes |
-| `tomlctl tasks edges` | yes |
-| `tomlctl tasks ready` | yes |
-| `tomlctl tasks closure` | yes |
-| `tomlctl tasks check` | yes |
 | `tomlctl tasks snapshot` | yes — checks `tasks.toml` and each of `agents.toml` and `plan.toml` that is present |
 | `tomlctl plan check` | yes — checks `plan.toml` and `tasks.toml` |
 | `tomlctl plan view` | yes — checks `plan.toml` and `tasks.toml` when present |
@@ -59,26 +48,7 @@ the Quick Reference table of [../SKILL.md](../SKILL.md).
 | `tomlctl plan milestone update` | yes — checks `tasks.toml` |
 | `tomlctl plan probes` | yes — checks `tasks.toml`, under `--emit` and `--record` alike |
 | `tomlctl plan approve` | yes — checks `plan.toml` and `tasks.toml` first, then each store it writes |
-| `tomlctl agents list` | yes |
-| `tomlctl backlog check` | yes |
-| `tomlctl backlog list` | yes |
-| `tomlctl backlog show` | yes |
-| `tomlctl backlog get` | yes |
-| `tomlctl backlog next` | yes |
-| `tomlctl backlog cluster` | yes |
-| `tomlctl backlog evidence dir` | yes |
-| `tomlctl backlog evidence audit` | yes |
-| `tomlctl inputs list` | yes |
-| `tomlctl owners list` | yes |
-| `tomlctl review list` | yes |
-| `tomlctl review show` | yes |
-| `tomlctl review digest` | yes |
-| `tomlctl review report` | yes |
-| `tomlctl review stats` | yes |
-| `tomlctl review catalogue` | yes |
-| `tomlctl review schema` | yes |
 | `tomlctl flow doctor` | accepted without `--fix`, where its sidecar checks run regardless; refused with `--fix`, which repairs what the flag refuses |
-| `tomlctl flow list` | yes |
 
 `tomlctl blocks verify` intentionally does NOT accept `--verify-integrity` (it operates on markdown with no sidecar pair), and neither does the standalone `tomlctl sweep` — it searches tracked files and reads no TOML at all.
 

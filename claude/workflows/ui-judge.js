@@ -14,7 +14,7 @@ export const meta = {
 // wrote, and `died` each reading that gave no such note, with the reason.
 // `tomlctl plan critique score` is what says whether a note can be read.
 // Nothing is retried: a second go at a reading is the launcher's to decide.
-const SCRIPT_VERSION = '1'
+const SCRIPT_VERSION = '2'
 const READINGS = [1, 2]
 const REASON_CHARS = 200
 // The flags are run in a shell, so a path holds nothing a shell would read.
@@ -32,13 +32,17 @@ const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
 const matches = (re, value) => typeof value === 'string' && re.test(value)
+const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
+// Cut by code point, so no surrogate pair splits.
+const foldTo = (text, max) => {
+  const chars = [...String(text).replace(/\s+/g, ' ').trim()]
+  return chars.length > max ? [...chars.slice(0, max - 1), '…'].join('') : chars.join('')
+}
 const SUBJECT_CHARS = 60
-// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+// `id` alone when there is no subject.
 const agentLabel = (id, subject) => {
-  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
-  if (!chars.length) return id
-  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
-  return [id, cut.join('')].join(' · ')
+  const text = typeof subject === 'string' ? foldTo(subject, SUBJECT_CHARS) : ''
+  return text ? [id, text].join(' · ') : id
 }
 /*
 <!-- SHARED-BLOCK:workflow-base END -->
@@ -46,12 +50,18 @@ const agentLabel = (id, subject) => {
 /*
 <!-- SHARED-BLOCK:workflow-escalation START -->
 */
+const ESCALATION_CUT = ' [cut]'
 // `key` is the entry's field naming what the agent ran for, as `{ lens: id }`.
+// `escalate` is one text or a list of them; blank ones are dropped.
 const collectEscalation = (name, key, ret) => {
-  if (!ret || typeof ret.escalate !== 'string' || !ret.escalate.trim()) return
-  const text = ret.escalate.trim()
-  log(`${name} escalated: ${text}`)
-  escalations.push({ ...key, text: text.slice(0, ESCALATION_CHARS) })
+  const list = ret ? [ret.escalate].flat().filter(Boolean) : []
+  for (const e of list) {
+    const text = (typeof e === 'string' ? e : JSON.stringify(e)).trim()
+    if (!text) continue
+    log(`${name} escalated: ${text}`)
+    const cut = text.length > ESCALATION_CHARS
+    escalations.push({ ...key, text: cut ? text.slice(0, ESCALATION_CHARS - ESCALATION_CUT.length) + ESCALATION_CUT : text })
+  }
 }
 /*
 <!-- SHARED-BLOCK:workflow-escalation END -->
@@ -115,9 +125,10 @@ const CRITIC_ASK = 'Judge this one reading as your procedure says. The line abov
 <!-- SHARED-BLOCK:workflow-names-note START -->
 */
 // `note` is compared by suffix because an agent may report the path it resolved.
-const namesNote = (returned, expected) => {
-  const path = returned.replace(/\\/g, '/')
-  return path === expected || path.endsWith(`/${expected}`)
+const noteFault = (note, expected) => {
+  if (typeof note !== 'string' || !note.trim()) return 'no-note'
+  const path = note.trim().replace(/\\/g, '/')
+  return path === expected || path.endsWith(`/${expected}`) ? null : 'mismatch'
 }
 /*
 <!-- SHARED-BLOCK:workflow-names-note END -->
@@ -136,17 +147,6 @@ const caught = async (run) => {
 /*
 <!-- SHARED-BLOCK:workflow-caught END -->
 */
-/*
-<!-- SHARED-BLOCK:workflow-short START -->
-*/
-// Each script sets its own REASON_CHARS.
-const short = (text) => {
-  const line = String(text).replace(/\s+/g, ' ').trim()
-  return line.length > REASON_CHARS ? `${line.slice(0, REASON_CHARS - 1)}…` : line
-}
-/*
-<!-- SHARED-BLOCK:workflow-short END -->
-*/
 
 const criticPrompt = (dir, reading) => `--pair ${trimmed(dir)} --reading ${reading} --out ${runDir}
 
@@ -154,9 +154,10 @@ ${CRITIC_ASK}`
 
 const problemWith = (ret, expected) => {
   if (!ret) return 'its critic returned nothing'
-  if (ret.thrown !== undefined) return `its critic failed: ${short(ret.thrown)}`
-  if (typeof ret.note !== 'string' || !ret.note.trim()) return 'its critic named no note'
-  if (!namesNote(ret.note.trim(), expected)) return `its critic returned ${JSON.stringify(short(ret.note))} and not its note's path`
+  if (ret.thrown !== undefined) return `its critic failed: ${foldTo(ret.thrown, REASON_CHARS)}`
+  const fault = noteFault(ret.note, expected)
+  if (fault === 'no-note') return 'its critic named no note'
+  if (fault) return `its critic returned ${JSON.stringify(foldTo(ret.note, REASON_CHARS))} and not its note's path`
   return null
 }
 

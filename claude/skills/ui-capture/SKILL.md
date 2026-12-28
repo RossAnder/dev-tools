@@ -65,10 +65,10 @@ The command also writes **`geometry.json`** under `--out`: one object keyed by s
 
 ```json
 {
-  "settings-narrow": [
+  "settings-03": [
     {"kind": "overflow", "locator": "form > .row:nth-child(3) label", "detail": "text spills 132px past the right edge of form > .row:nth-child(3)"}
   ],
-  "settings-empty": []
+  "settings-01": []
 }
 ```
 

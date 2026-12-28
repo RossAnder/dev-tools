@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { load } from './load.mjs'
 
-const CUT_MARK = ' [cut; see note]'
+const ESCALATION_CUT = ' [cut]'
 
 const { source: SOURCE, script: VISUAL } = load('implement-visual.js')
 
@@ -96,7 +96,7 @@ test('implement-visual: ten states and two controls make three groups of at most
   assert.ok(out.states.every((s) => s.status === 'ok' && s.error === null))
   assert.deepEqual(out.states.filter((s) => s.verdict === 'fail').map((s) => s.state), ['c0', 'c1'])
   assert.deepEqual(out.errors, [])
-  assert.equal(out.script_version, '2')
+  assert.equal(out.script_version, '3')
   assert.deepEqual(out.escalations, [])
   assert.equal(Object.keys(out).at(-1), 'escalations')
   assert.deepEqual(rt.phases, ['implement visual B', 'Inspect'])
@@ -155,7 +155,7 @@ test('implement-visual: twelve states with several long defects each return unde
   assert.equal(out.escalations.length, 3)
   const bare = JSON.stringify({ ...out, escalations: [] }).length
   assert.ok(bare < 7000, `${bare} characters`)
-  assert.ok(out.escalations.every((e) => e.text.endsWith(CUT_MARK)))
+  assert.ok(out.escalations.every((e) => e.text.endsWith(ESCALATION_CUT)))
 })
 
 test('implement-visual: a blank escalate is dropped and a padded one trimmed', async () => {
@@ -177,7 +177,7 @@ test('implement-visual: an inspector escalation comes back capped and last, nami
   const [e] = out.escalations
   assert.equal(e.note, 'docs/flows/demo/notes/run/visual-B-1-2.md')
   assert.ok(e.text.startsWith('the capture is blank '))
-  assert.ok(e.text.length <= 2000 && e.text.endsWith(' [cut; see note]'), e.text)
+  assert.ok(e.text.length <= 2000 && e.text.endsWith(ESCALATION_CUT), e.text)
   assert.equal(Object.keys(out).at(-1), 'escalations')
   assert.ok(rt.logs.some((l) => l.startsWith('group 2 ') && l.includes('escalated: the capture is blank')))
   assert.deepEqual(out.errors, [])
@@ -394,9 +394,13 @@ test('implement-visual: bad args refuse the whole launch and start no agent', as
     [{ round: 0 }, 'round '],
     [{ round: '1' }, 'round '],
     [{ capture_dir: 'two\nlines' }, 'capture_dir '],
+    [{ capture_dir: '  ' }, 'capture_dir '],
+    [{ describe: { wide: 'a', narrow: ' ', planted: 'c' } }, 'describe.narrow '],
     [{ design: undefined }, 'design '],
     [{ states: [] }, 'states '],
     [{ states: ['../up'] }, 'states: '],
+    [{ states: ['Wide'] }, 'states: '],
+    [{ controls: ['planted_1'] }, 'controls: '],
     [{ controls: 'planted' }, 'controls '],
     [{ controls: ['wide'] }, 'state wide '],
     [{ looks: null }, 'looks '],

@@ -39,8 +39,8 @@ Rationale: this file is Claude-native — it is the only source written explicit
 
 Edge cases:
 - File present but `dialect` missing → treat as malformed; emit `commit-conventions: .claude/commit-conventions.toml is missing the dialect key — falling through to layer 2`.
-- `dialect` set to a value outside `{conventional-commits, gitmoji, plain, custom}` → halt and emit the same notice. The skill does not invent dialects.
-- The sub-table for the active dialect is missing → use that dialect's default vocab (see §6 and the schema below).
+- `dialect` set to a value outside `{conventional-commits, gitmoji, plain, custom}` → halt and emit `commit-conventions: unknown dialect "<value>" in .claude/commit-conventions.toml`. The skill does not invent dialects.
+- The sub-table for the active dialect is missing → use that dialect's default vocab (see §6 and the [TOML schema](#toml-schema)).
 
 ## 2. Release/changelog/versioning tool config (polyglot)
 
@@ -104,7 +104,7 @@ Same as `package.json:commitlint` but the source is YAML (used by some pnpm-mono
 
 Dialect pin: `conventional-commits`.
 
-#### `.cz.toml` / `.cz.json` / `cz.config.{js,ts,cjs}` (commitizen) — vocab
+#### `.czrc` / `.cz.toml` / `.cz.json` / `cz.config.{js,ts,cjs}` (commitizen) — vocab
 
 Parse `types` (array of objects, each with at least a `type` field — sometimes `name`, `description`) and `scopes` (array of strings) when present.
 
@@ -314,44 +314,7 @@ These defaults match the table in `SKILL.md` Step 3 — the two must stay in syn
 
 ## TOML schema
 
-The `.claude/commit-conventions.toml` schema. Copy `templates/commit-conventions.toml.example` to start. Only the sub-table matching the active `dialect` is read.
-
-```toml
-# Per-project commit-conventions config. Read by the commit-conventions skill at layer 1
-# of the detection precedence — overrides commitlint, git-cliff, scopes.txt, CLAUDE.md
-# heuristics, and git-log inference.
-
-dialect = "conventional-commits"  # one of: conventional-commits, gitmoji, plain, custom
-
-[conventional-commits]
-allowed_types = ["feat", "fix", "perf", "refactor", "docs", "test", "build", "ci", "chore", "revert", "style"]
-allowed_scopes = ["api", "auth", "db", "ui", "cli", "docs", "ci", "deps"]
-require_scope = false
-require_body_for = ["feat", "perf"]   # types that always require a body
-subject_max_length = 72
-subject_preferred_length = 50
-body_wrap_at = 72
-ban_subjects = ["wip", "fix", "update", "changes", "stuff", "misc", "address review comments"]
-
-[gitmoji]
-# Only used when dialect = "gitmoji".
-allowed_emoji = [":sparkles:", ":bug:", ":zap:", ":recycle:", ":memo:", ":white_check_mark:"]
-subject_max_length = 72
-subject_preferred_length = 50
-
-[plain]
-# Only used when dialect = "plain". No type/scope prefix; subject discipline still applies.
-subject_max_length = 72
-subject_preferred_length = 50
-body_wrap_at = 72
-ban_subjects = ["wip", "update", "changes", "stuff", "misc"]
-
-[custom]
-# Only used when dialect = "custom".
-header_regex = '^\[[A-Z]+-[0-9]+\]\s.+'   # e.g. "[PROJ-123] subject line"
-subject_max_length = 72
-body_wrap_at = 72
-```
+The schema of `.claude/commit-conventions.toml` is [commit-conventions.toml.example](../templates/commit-conventions.toml.example), which has a table for every dialect with all its keys. Copy it to start. Only the sub-table matching the active `dialect` is read.
 
 ### Worked examples per dialect
 

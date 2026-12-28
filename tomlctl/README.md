@@ -66,7 +66,7 @@ tomlctl tasks snapshot --slug <s>                      # one consistent read of 
 tomlctl tasks show <N> --slug <s> --with absent        # the row's files that do not exist yet
 tomlctl agents record --harness claude-code|codex|manual [-]   # one hook payload from stdin into the dispatching flow's agents.toml; the manual form of what the harness hooks do by running `glimpse hook`, which writes the same file in-process
 tomlctl agents list --slug <s>                         # a flow's agent lifecycle records as a JSON array
-tomlctl agents audit --transcripts <dir> [--pattern <re>]...   # {agent, command} rows for the Bash commands in a launch's agent-*.jsonl transcripts that match, by default cargo build/test/nextest and recursive grep
+tomlctl agents audit --transcripts <dir> [--pattern <re>]...   # {agent, command} rows for the Bash commands in a launch's agent-*.jsonl transcripts that match; the defaults are in claude/skills/tomlctl/references/agents.md
 tomlctl inputs list [--pending] [--kind K]... [--ledger L] [--flow <s>] [--scope <s>] [--item <id>]   # .claude/inputs.toml as {path, revision, inputs}
 tomlctl inputs add --json '{"kind":"note",...}'        # append one record as `new`; prints its {id}
 tomlctl inputs ack <id>... --by <command>              # new → acknowledged
@@ -175,10 +175,9 @@ gives the same digest; `area` is hashed verbatim and `kind` is left out, so
 re-sorting a row never changes what it is known by. `backlog seen` indexes a
 further wording a row was met under.
 
-- The row's `B-<hex>` id is the first 8 digits of the digest it was first
-  captured under, widened two digits at a time, up to all 16, while a smaller
-  first digest shares the prefix or another row already holds that id. A stored
-  row keeps the id it was written with.
+- The row's `B-<hex>` id is derived from its first digest and widens on
+  collision, as [Id derivation](../claude/skills/tomlctl/references/backlog.md#id-derivation)
+  says. A stored row keeps the id it was written with.
 - A capture whose digest is already stored follows `--on-duplicate`: `bump` (the
   default), `skip` or `fail`.
 - `backlog edit` changes any content field, `area` and `summary` among them. The row keeps its id and its earlier fingerprints, so it is still found by each earlier wording, and a wording another row holds is refused.
@@ -428,7 +427,7 @@ Feature meanings:
 | `regex_unicode` | the `regex` crate's `unicode-perl` and `unicode-case` features: `\w`, `\d` and `\s` match Unicode, and case-insensitive matching folds Unicode case, in `--where-regex`, `--grep` and `sweep` |
 | `template_escapes` | `--template` text honours `\n`, `\t` and `\\`; `{{` and `}}` still escape braces |
 | `text_view` | global `--text-view` prints each object as `key: value` lines (multi-line strings indented, scalar arrays comma-joined, nested objects as dotted keys); a row report prints its header block, then one block per row; not combinable with `--get`, `--template`, `--lines` or `-q` |
-| `relaxed_refusals` | `--rows` naming the row field of a row report is a no-op, `--header` on a single object returns it, and `--template` with `--select` is allowed when the select covers every template path |
+| `relaxed_refusals` | `--rows` naming the row field of a row report is a no-op, `--header` on a single object returns it, and `--template` with `--select` is allowed, the selection extended with each template path it does not cover |
 | `items_get_multi` | `items get <FILE> <ID>[,<ID>...]` — several ids print an array of rows in the order given; one id prints the bare row |
 | `list_grep` | `--grep <REGEX>` on `items list`, `backlog list` and `tasks list` — case-insensitive match over the verb's default text fields, or over the fields named by repeated `--grep-field` |
 | `reconcile_counts` | `backlog reconcile` emits a `counts` map carrying all seven bucket keys, zero included |
@@ -456,7 +455,7 @@ Feature meanings:
 | `review_catalogue` | `review catalogue` — the merged lens catalogue's index; `--vocabulary`, `--owners`, and `--check` exiting 1 on a validation error |
 | `review_schema` | `review schema finding\|cell-return\|verdict-return` — JSON Schemas built from the field catalogue |
 | `review_apply` | `review apply <ID>... --slug <SLUG> [--user-accepted] [--dry-run]` — write the edits of open plan defect and cleanup findings through each target's own store, compare-and-set on `expect`; refuses advisory and untiered rows, and user-tier rows or an approved plan without `--user-accepted`; prints `{ok, applied, already, skipped_stale}` and stamps each applied finding `resolved` with an `applied` table |
-| `review_targets` | plan findings name a record in `target` (`task:<ref>.<field>`, `task:<ref>.spec.<field>`, `decision:D<n>.<key>`, `contract:C<n>.<key>`, `milestone:<id>.<field>`, `handover:H<n>.<field>`, `brief#<Section>`, `design/<file>.md#<anchor>`) with JSON-text `expect` and `new` and an optional `proof`; `review add` checks each against the current record, and a computed `tier` (`user`, `mechanical`, `cited` or `advisory`) is frozen when the finding settles open |
+| `review_targets` | plan findings name a record in `target` (`task:<ref>.<field>`, `task:<ref>.spec.<field>`, `decision:D<n>.<key>`, `contract:C<n>.<key>`, `milestone:<id>.<field>`, `handover:H<n>.<field>`, `brief#<Section>`, `design/<file>.md#<anchor>`) with JSON-text `expect` and `new` and an optional `proof`; `review add` checks each against the current record, and a computed `tier` (`question`, `user`, `mechanical`, `cited` or `advisory`) is frozen when the finding settles open |
 | `review_plan_outcomes` | `review stats --plan-outcomes` with `--slug` or `--all` — per plan-family run and in total, tier by disposition, user-veto rate, growth from applied edits, re-check yield and cost; `review stats --by model` groups audit overturns by the verifying role's model; writes nothing |
 | `review_run_list` | `review run list --slug <SLUG>\|--scope <SCOPE> [--open\|--finished]` — the store's runs ordered by id, as `{ok, runs}` rows the output options act on; writes nothing |
 | `plan_store` | the `plan` group over a flow's `.claude/flows/<SLUG>/plan.toml`, `docs/flows/<SLUG>/brief.md` and task store, each verb taking `--slug` |
@@ -488,7 +487,7 @@ Feature meanings:
 | `reproduce_status_milestone` | `review reproduce-status --flow <SLUG> --milestone <ID> --expect <VERDICT>` selects the findings that the milestone's fix rows link, in place of positional ids; `review schedule` gives each fix row that is not a `remove` cleanup one gate-owned milestone check of that form |
 | `gate_probes` | a milestone may carry `gate_probes`, set with `plan milestone add\|update --gate-probe '<GATE> :: <PROBE>'`; `plan probes --emit --gates` prints one line per probe and `plan probes --record <CAPTURE> --gates` stores `holds`, `fails` or `broken`; `plan check` reports `plan/gate-probe-unknown` for a probe whose gate is gone |
 | `plan_emit` | `plan emit launch-args\|gate-list\|reproduce-units --slug <SLUG> --milestone <ID>` print the milestone Workflow's args with their hash, the gate's command list, and the reproduce check's launches, built from the stores and writing nothing; `plan run start --tasks <N1,N2>` stores the ids a launch dispatched |
-| `agents_audit` | `agents audit --transcripts <DIR> [--pattern <REGEX>]...` prints `{agent, command}` rows for the Bash commands in a launch's `agent-*.jsonl` transcripts that match a pattern, by default a cargo build, test or nextest run and a recursive grep; writes nothing |
+| `agents_audit` | `agents audit --transcripts <DIR> [--pattern <REGEX>]...` prints `{agent, command}` rows for the Bash commands in a launch's `agent-*.jsonl` transcripts that match a pattern, by default those [agents.md](../claude/skills/tomlctl/references/agents.md#agents-audit) lists; writes nothing |
 | `plan_emit_lane_check` | `plan emit lane-check --slug <SLUG> --milestone <ID>` reports the uncommitted paths outside the latest `implement:<ID>` run's lanes and every task-store write beyond a worker's `status` and `agent`, from the `[[changes]]` trail and the `store_digest` `plan run start` records on the run; `plan emit launch-args` also takes `--max-compile-parallel <N>` |
 | `plan_emit_commit_paths` | `plan emit commit-paths --slug <SLUG> --milestone <ID>` prints the changed files a milestone's rows name, for its commit |
 | `effect_mark` | a gate command or accept check can carry an external-effect mark, and `plan emit gate-list` reports the marked commands under `held` |
@@ -542,7 +541,7 @@ Feature meanings:
 | `gate_base` | `gate base add` provisions the base tree without installing anything, and `gate base remove` unlinks it and removes the worktree |
 | `review_apply_digest_refresh` | `review apply` refreshes the plan digest after the edits it writes |
 | `review_converted_from` | a finding converted from an advisory records the advisory it came from in `converted_from` |
-| `review_apply_picks` | `review apply` takes the user's picked findings from the last triage |
+| `review_apply_picks` | `review triage --picks` recording the user's apply picks on the run as `apply_picks`, which `review run list` and `run show` print |
 | `plan_request_writes` | `plan request` records the writes a granted request allowed |
 | `report_tracked_stores` | a run report records whether the project tracks its flow stores in git |
 | `plan_emit_commit_notes` | `plan emit` prints the run-note lines a commit body may claim |

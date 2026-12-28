@@ -184,7 +184,7 @@ tomlctl set .claude/flows/<slug>/tasks.toml last_updated 2026-04-18 --raw-store
 
 ## Dry-run
 
-`--dry-run` is accepted on every write subcommand — `set` and `set-json`. It reports the computed mutation and touches no file or sidecar. The dry-run path runs the same compute stage as the real path — mutation logic cannot drift between preview and apply. A target outside `.claude/` still needs `--allow-outside`.
+`set` and `set-json` take `--dry-run`; another write verb takes it only where its own flag table lists it. It reports the computed mutation and touches no file or sidecar. The dry-run path runs the same compute stage as the real path — mutation logic cannot drift between preview and apply. A target outside `.claude/` still needs `--allow-outside`.
 
 The envelope reports `kind: "scalar"` with the old and new value at the path; a `set` with more than one pair reports a `pairs` array of those objects in place of `would_change`.
 

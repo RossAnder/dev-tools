@@ -100,7 +100,7 @@ results in staging. Reverting until #1023 lands.
 ### "wip"
 ❌ `wip`
 
-If the work is genuinely in progress and you want to checkpoint, use `git stash` or a feature branch with `--no-verify`. Don't push WIP to a shared branch.
+If the work is genuinely in progress, leave it uncommitted, or commit one finished part of it with a real subject. Don't push WIP to a shared branch.
 
 ### "address review comments"
 ❌ `address review comments`

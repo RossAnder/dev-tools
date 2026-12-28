@@ -12,7 +12,9 @@ tomlctl tasks show <id-or-ref> --slug <slug> --with summary,body,spec
 
 `tasks show` takes a task's id or its ref, and a `task:<ref>` target as it is written.
 
-Read `docs/flows/<slug>/brief.md` and every `docs/flows/<slug>/design/*.md` in full. `plan view` leaves out stored accept fields, so copy an `expect` from `tasks show`, never from `plan view`.
+Read `docs/flows/<slug>/brief.md` and every `docs/flows/<slug>/design/*.md` in full. A `plan-executor` cell reads neither, nor the human view: step 1 of the [`dry-run` method](../../review-lenses/methods/dry-run.md#procedure) says what it may hold.
+
+`plan view` leaves out stored accept fields, so copy an `expect` from `tasks show`, never from `plan view`.
 
 Never read `docs/flows/<slug>/notes/`. They are the planner's investigation, and a finding has to stand on the plan as written.
 
@@ -120,13 +122,13 @@ Paths and refs are invented. One JSON object per line, as `review add` takes it.
 A mechanical `files` fix:
 
 ```json
-{"kind": "cleanup", "lens": "plan-executor", "file": ".claude/flows/export/tasks.toml", "symbol": "add-the-export-verb", "summary": "Files claims tests/export_cli.rs, which is absent and not a (new) file", "edit": "Replace tests/export_cli.rs with tests/export.rs, the test the acceptance runs.", "direction": "change", "effort": "trivial", "target": "task:add-the-export-verb.files", "expect": ["src/export.rs", "tests/export_cli.rs"], "new": ["src/export.rs", "tests/export.rs"], "proof": {"kind": "path-missing", "path": "tests/export_cli.rs"}}
+{"kind": "cleanup", "lens": "plan-executor", "file": ".claude/flows/export/tasks.toml", "symbol": "add-the-export-verb", "summary": "Files lists tests/export_cli.rs, which is absent and which the work never touches", "edit": "Drop tests/export_cli.rs from the list.", "direction": "change", "effort": "trivial", "target": "task:add-the-export-verb.files", "expect": ["src/export.rs", "tests/export_cli.rs"], "new": ["src/export.rs"], "proof": {"kind": "path-missing", "path": "tests/export_cli.rs"}}
 ```
 
 A defect on an accept entry whose probe failed:
 
 ```json
-{"kind": "defect", "lens": "plan-executor", "file": ".claude/flows/export/tasks.toml", "symbol": "add-the-export-verb", "summary": "The acceptance runs a test binary no task creates", "severity": "major", "failure_scenario": "At acceptance the implementer runs `cargo test --test export_cli`; no task creates tests/export_cli.rs, so it fails with `no test target named export_cli`, as the recorded probe did.", "fix": "Run the existing tests/export.rs instead.", "effort": "trivial", "counter": "A later task could create the file; no task's files names it.", "grade": "high", "evidence": ["tasks show add-the-export-verb: accept entry 0 probe verdict broken"], "target": "task:add-the-export-verb.spec.accept[0]", "expect": {"behaviour": "exports rows", "check": "cargo test --test export_cli", "kind": "forward", "positive": "", "writes_build": false}, "new": {"behaviour": "exports rows", "check": "cargo test --test export", "kind": "forward", "positive": "", "writes_build": false}, "proof": {"kind": "probe"}}
+{"kind": "defect", "lens": "plan-executor", "file": ".claude/flows/export/tasks.toml", "symbol": "add-the-export-verb", "summary": "The acceptance runs a test binary no task creates", "severity": "critical", "failure_scenario": "At acceptance the implementer runs `cargo test --test export_cli`; no task creates tests/export_cli.rs, so it fails with `no test target named export_cli`, as the recorded probe did.", "fix": "Run the existing tests/export.rs instead.", "effort": "trivial", "counter": "A later task could create the file; no task's files names it.", "grade": "high", "evidence": ["tasks show add-the-export-verb: accept entry 0 probe verdict broken"], "target": "task:add-the-export-verb.spec.accept[0]", "expect": {"behaviour": "exports rows", "check": "cargo test --test export_cli", "kind": "forward", "positive": "", "writes_build": false}, "new": {"behaviour": "exports rows", "check": "cargo test --test export", "kind": "forward", "positive": "", "writes_build": false}, "proof": {"kind": "probe"}}
 ```
 
 A prose fix in the brief, applied only on a cited verdict:

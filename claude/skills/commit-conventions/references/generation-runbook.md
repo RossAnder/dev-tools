@@ -22,24 +22,21 @@ should have this file. It pays for itself in a session or two.
 
 ## Step 1 — Detect the dialect
 
-First check for authoritative tooling (these pin the dialect without guessing):
+First check for authoritative tooling, which pins the dialect without guessing and may export a
+type vocabulary: walk the config files that [detection.md section 2](detection.md#2-releasechangelogversioning-tool-config-polyglot)
+lists, `git config --get commit.template` included.
+
+If none pins it, classify the history by [detection.md section 5](detection.md#5-git-log-dialect-inference),
+which holds the regexes, the 50-commit sample, the threshold and the tie rule. Count the
+`conventional-commits` matches, then the `gitmoji` ones, with that section's regex in place of the
+placeholder and each `\|` of its table written as `|`:
 
 ```bash
-# Vocab/dialect sources — presence pins conventional-commits (and may export a type vocab):
-ls .commitlintrc* commitlint.config.* .czrc .cz.toml 2>/dev/null      # commitlint / commitizen
-rg -l 'commit_parsers|conventional' cliff.toml .git-cliff.toml 2>/dev/null   # git-cliff
-git config --get commit.template                                       # a pinned template
+git log -n 50 --format=%s | rg -cP --include-zero '<regex from section 5>'
 ```
 
-If none, classify the history. The dialect is whichever pattern ≥50% of recent subjects match:
-
-```bash
-# conventional-commits: `type(scope)!: subject`
-git log --format='%s' -100 | grep -cE '^[a-z]+(\([a-z0-9/_-]+\))?!?: '
-# gitmoji: leading emoji or :code:
-git log --format='%s' -100 | grep -cE '^(:[a-z_]+:|\p{Emoji})'
-# else → plain (no prefix) or custom (a ticket-id regex like `[PROJ-123]`)
-```
+Subjects that match neither count as `plain`. Section 5 never infers `custom`: choose it yourself
+when the subjects carry a ticket id such as `[PROJ-123]`.
 
 `conventional-commits` is the safe default when signals are weak or the log is empty.
 
@@ -91,8 +88,9 @@ body_wrap_at = 72
 ban_subjects = ["wip", "fix", "update", "changes", "stuff", "misc", "address review comments"]
 ```
 
-For `gitmoji` / `plain` / `custom` dialects, see the schema in `references/detection.md`
-(§ TOML schema) for the per-dialect field set — only the active sub-table matters.
+For the `gitmoji`, `plain` and `custom` dialects, copy the matching sub-table from
+[commit-conventions.toml.example](../templates/commit-conventions.toml.example), which holds the
+full schema.
 
 Do **not** write a `.sha256` sidecar; this is a hand-authored config, not a tomlctl flow file.
 
@@ -105,8 +103,9 @@ tomlctl get .claude/commit-conventions.toml conventional-commits    # → the su
 
 Then draft one commit through the skill and confirm it (a) reads the TOML, (b) does **not**
 open `references/detection.md`, and (c) does **not** run `git log` inference. If it still walks
-detection, the file is missing the `dialect` key or `dialect` holds an unrecognised value —
-the skill emits a `commit-conventions: … falling through to layer 2` notice in that case.
+detection, the file is missing the `dialect` key, and the skill emits a
+`commit-conventions: … falling through to layer 2` notice. An unrecognised `dialect` value halts
+instead, with `commit-conventions: unknown dialect "<value>" in .claude/commit-conventions.toml`.
 
 ## Field-tuning notes
 

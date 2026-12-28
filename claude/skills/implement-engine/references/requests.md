@@ -2,7 +2,7 @@
 
 How you answer a worker that asks you, not the user, while its milestone's Workflow runs: the `REQUEST <request-id>` message, ruling each item of the request, applying the grants at the drain's Granted requests step, and the grants an ended session left behind. The launch is [run-milestone.md](run-milestone.md); the drain is [drain.md](drain.md); a question for the user is [questions.md](questions.md).
 
-`<slug>`, `<id>`, `<round>` and `<scratch>` mean what they mean there. The `[[request]]` record, its items and the four `plan request` verbs are [plan-request.md](../../tomlctl/references/plan-request.md)'s; the audited task update is [tasks-write.md](../../tomlctl/references/tasks-write.md)'s.
+`<slug>`, `<id>`, `<round>`, `<runs>` and `<scratch>` mean what they mean there. The `[[request]]` record, its items and the four `plan request` verbs are [plan-request.md](../../tomlctl/references/plan-request.md)'s; the audited task update is [tasks-write.md](../../tomlctl/references/tasks-write.md)'s.
 
 ## What a worker sends
 
@@ -92,7 +92,7 @@ The drain runs this step after step 5 and before any other step-6 row ([drain.md
 
 ### Audit the rulings first
 
-A ruling is yours only when you made it. A worker that ran `plan request rule` or `plan request applied` itself has written a grant no one gave. Before applying anything, audit the run's transcripts, from the directory drain step 3 names, kept in `<runs>/transcripts-<run_id>.txt`, the file run-milestone.md's launch step wrote for the run:
+A ruling is yours only when you made it. A worker that ran `plan request rule` or `plan request applied` itself has written a grant no one gave. Before applying anything, audit the run's transcripts, from the directory drain step 3 names, kept in `<runs>/transcripts-<run_id>.txt`, the file the launch step wrote for the run ([run-milestone.md](run-milestone.md), "Launch and record"):
 
 ```bash
 tomlctl agents audit --transcripts <dir> --pattern 'plan\s+request\s+(rule|applied)'
@@ -100,7 +100,7 @@ tomlctl agents audit --transcripts <dir> --pattern 'plan\s+request\s+(rule|appli
 
 Every request id a printed command names is a **breached** request. Treat it as denied: apply none of its items, and list each command under `audit:` in the report as a breach, with its agent id. Mark it applied (below) with the others, so it does not come back, and report each path its items granted, and each target its writes items copied, as an out-of-lane edit under `needs_human`, by drain step 3's rule for an edit nobody owns: it is not widened into a row, and the milestone does not gate while it stands.
 
-A run with no kept transcript directory, such as one another session launched, cannot be audited. Apply only the items whose `by` reads `tomlctl`, and say in the report that the orchestrator's rulings of that run were not applied for want of an audit. Each `granted` path the orchestrator ruled goes to the replan as a `needs_files` entry of its row instead, by [replan.md](replan.md), section "Widening a row from `needs_files`", judged on the worker's note, with a `done` row's status left as it is; each `granted` change goes to step 6 as a re-spec input, judged against the code it cites; and each `granted` writes item, whose target `rule` has already copied, goes under `needs_human` with its target, for the user to keep or revert.
+A run with no kept transcript file, or whose directory is gone, cannot be audited. Apply only the items whose `by` reads `tomlctl`, and say in the report that the orchestrator's rulings of that run were not applied for want of an audit. Each `granted` path the orchestrator ruled goes to the replan as a `needs_files` entry of its row instead, by [replan.md](replan.md), section "Widening a row from `needs_files`", judged on the worker's note, with a `done` row's status left as it is; each `granted` change goes to step 6 as a re-spec input, judged against the code it cites; and each `granted` writes item, whose target `rule` has already copied, goes under `needs_human` with its target, for the user to keep or revert.
 
 ### Rule what was left open
 
@@ -138,8 +138,8 @@ accept = [{behaviour = "The new verb prints its row", check = "cargo nextest run
 tomlctl tasks list --slug <slug> --where-contains files=<path> --select id,status,agent,commit,milestone --lines
 ```
 
-- A `pending` holder in a later milestone gains the granted row in its `needs`, re-issued whole on that holder's own row in the same batch, so it runs after the work it builds on.
-- A `done` holder of this milestone is needed by the granted row, unless a dependency path already runs between them in either direction (`tomlctl tasks closure --slug <slug> --task <n> --up` or `--down`).
+Order the granted row and each holder as [replan.md](replan.md), section "Widening a row from `needs_files`", orders a widened row and its holder, in this same batch. One case is stricter here:
+
 - A started holder with no commit in another milestone, which `add` and `rule` do not check since they compare only the rows of the requester's milestone, and which the schedule should never let run beside this one: grant nothing for that path, park the granted row yourself by [replan.md](replan.md), "Parking a row yourself", and name both rows.
 
 ```bash
@@ -168,4 +168,4 @@ A session can end between a run's notification and this step, leaving ruled requ
 tomlctl plan request list --slug <slug> --where applied=false --select id,run_id,milestone,task --lines
 ```
 
-An ended session's transcript file sits in that session's scratchpad. When it is gone, the run takes the no-transcript rule above, and its rows' replan follows at the milestone's next drain or replan as usual.
+The launch step keeps the run's transcript file in `<runs>`, which outlives the session, so audit the run from it as above. Only when that file, or the directory it names, is missing does the run take the no-transcript rule above, and its rows' replan then follows at the milestone's next drain or replan as usual.

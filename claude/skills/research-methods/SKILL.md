@@ -7,6 +7,8 @@ description: "The method every investigative lens runs — codebase review, libr
 
 ## The bar
 
+An agent that also holds the `review-method` skill takes the kinds, the severities and the rules on documented choices, prior findings and the coverage note from there, wherever this bar or steps 6 and 7 below differ.
+
 A finding is a claim a maintainer would act on in this round, anchored to `file:line` and a symbol or to a URL and the version it describes, graded, and paired with the observation that would refute it. Everything else is coverage, and goes in the coverage line instead.
 
 Drop these before writing them, because each is a class the vet pass drops or the user marks wontfix:

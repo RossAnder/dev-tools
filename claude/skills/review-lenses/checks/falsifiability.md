@@ -29,7 +29,7 @@ Read each task's `spec.accept` entries with `tomlctl tasks show <id> --slug <slu
    - the construct produces a diagnostic at all: `dead_code` does not fire on a `pub` item of a library crate; a doc-comment reference is not a use; adding an optional key requires nothing of any call site; `cargo clippy` without `--all-targets` never sees test code;
    - the milestone's gates run the tool over what the prediction names, with the flags the prediction presumes.
 
-   No baseline run backs this step; say in the coverage note that each prediction was judged statically.
+   No baseline run backs this step, so the coverage note counts these predictions as judged statically.
 
 ## Interpreting the result
 
@@ -49,4 +49,4 @@ This check writes findings, no fence. Every row has `lens = "check:falsifiabilit
 - **Vacuous entry** — a defect. `critical` when no other entry on the same task, or criterion on the same goal, discriminates, so the task can land a no-op green; `major` when a discriminating companion exists and the vacuous entry only adds false confidence. `failure_scenario` names the wrong implementation that passes; `fix` and `new` give an entry that fails on it.
 - **Missing perturbation** — a "test X passes" entry whose test does bind the change, on a task with no `falsifier` entry naming the perturbation that turns X red, is a `cleanup` appending that entry at `task:<ref>.spec.accept[+]`.
 
-A defect whose replacement entry is known carries no `blocked_on`; one where no existing test or command can bind the change and one must be designed carries `blocked_on = "design"`, naming the unbound change in `blocked_missing` and the test or command the plan must gain in `blocked_contract`. The coverage note lists every entry swept, each break prediction with the gate it was judged against, and the shapes ruled out.
+A defect whose replacement entry is known carries no `blocked_on`; one where no existing test or command can bind the change and one must be designed carries `blocked_on = "design"`, naming the unbound change in `blocked_missing` and the test or command the plan must gain in `blocked_contract`. The coverage note counts the entries swept and the break predictions judged. A shape or prediction you suspected and cleared goes in the rule-out file with its reason.

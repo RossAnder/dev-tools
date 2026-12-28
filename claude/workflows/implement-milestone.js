@@ -26,7 +26,7 @@ export const meta = {
 // one line for it. The first return carrying `drain: true` stops new starts the
 // same way: the tasks in flight finish, the rest are reported `held`, and the
 // index gains `drained: true`. `escalations` sits last so a cut result loses those texts first.
-const SCRIPT_VERSION = '11'
+const SCRIPT_VERSION = '12'
 const DEFAULT_BUILD_PARALLEL = 2
 const MAX_NEEDS_FILES = 16
 const MISSING_AGENT = /agent type\b.*\bnot found/i
@@ -36,13 +36,6 @@ const MISSING_AGENT = /agent type\b.*\bnot found/i
 const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
 /*
 <!-- SHARED-BLOCK:workflow-milestone-id END -->
-*/
-/*
-<!-- SHARED-BLOCK:workflow-one-line START -->
-*/
-const ONE_LINE = /^[^\r\n]+$/
-/*
-<!-- SHARED-BLOCK:workflow-one-line END -->
 */
 
 const WORKERS = {
@@ -81,13 +74,17 @@ const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
 const matches = (re, value) => typeof value === 'string' && re.test(value)
+const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
+// Cut by code point, so no surrogate pair splits.
+const foldTo = (text, max) => {
+  const chars = [...String(text).replace(/\s+/g, ' ').trim()]
+  return chars.length > max ? [...chars.slice(0, max - 1), '…'].join('') : chars.join('')
+}
 const SUBJECT_CHARS = 60
-// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+// `id` alone when there is no subject.
 const agentLabel = (id, subject) => {
-  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
-  if (!chars.length) return id
-  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
-  return [id, cut.join('')].join(' · ')
+  const text = typeof subject === 'string' ? foldTo(subject, SUBJECT_CHARS) : ''
+  return text ? [id, text].join(' · ') : id
 }
 /*
 <!-- SHARED-BLOCK:workflow-base END -->
@@ -95,12 +92,18 @@ const agentLabel = (id, subject) => {
 /*
 <!-- SHARED-BLOCK:workflow-escalation START -->
 */
+const ESCALATION_CUT = ' [cut]'
 // `key` is the entry's field naming what the agent ran for, as `{ lens: id }`.
+// `escalate` is one text or a list of them; blank ones are dropped.
 const collectEscalation = (name, key, ret) => {
-  if (!ret || typeof ret.escalate !== 'string' || !ret.escalate.trim()) return
-  const text = ret.escalate.trim()
-  log(`${name} escalated: ${text}`)
-  escalations.push({ ...key, text: text.slice(0, ESCALATION_CHARS) })
+  const list = ret ? [ret.escalate].flat().filter(Boolean) : []
+  for (const e of list) {
+    const text = (typeof e === 'string' ? e : JSON.stringify(e)).trim()
+    if (!text) continue
+    log(`${name} escalated: ${text}`)
+    const cut = text.length > ESCALATION_CHARS
+    escalations.push({ ...key, text: cut ? text.slice(0, ESCALATION_CHARS - ESCALATION_CUT.length) + ESCALATION_CUT : text })
+  }
 }
 /*
 <!-- SHARED-BLOCK:workflow-escalation END -->
@@ -141,7 +144,7 @@ const argProblems = () => {
   const problems = []
   if (!matches(SLUG, a.slug)) problems.push(`slug ${JSON.stringify(a.slug)} does not match ${SLUG.source}`)
   if (!matches(MILESTONE_ID, a.milestone)) problems.push(`milestone ${JSON.stringify(a.milestone)} does not match ${MILESTONE_ID.source}`)
-  if (!matches(ONE_LINE, a.root)) problems.push(`root ${JSON.stringify(a.root)} must be a one-line path`)
+  if (!oneLine(a.root)) problems.push(`root ${JSON.stringify(a.root)} must be a one-line path`)
   const compileCap = a.max_compile_parallel
   if (compileCap !== undefined && (!Number.isInteger(compileCap) || compileCap < 1)) {
     problems.push(`max_compile_parallel ${JSON.stringify(compileCap)} must be a positive integer when present`)
@@ -200,7 +203,7 @@ const argProblems = () => {
     else conflicts.forEach((n) => { if (!ids.has(n)) problems.push(`${name}: conflicts names ${JSON.stringify(n)}, which is not in tasks`) })
     const files = t && t.files
     if (!Array.isArray(files) || !files.length) problems.push(`${name}: files must be a non-empty array`)
-    else files.forEach((f) => { if (!matches(ONE_LINE, f)) problems.push(`${name}: file ${JSON.stringify(f)} is not a one-line path`) })
+    else files.forEach((f) => { if (!oneLine(f)) problems.push(`${name}: file ${JSON.stringify(f)} is not a one-line path`) })
   })
   if (unmarked.length) {
     problems.push(`no conflicts key on ${unmarked.join(', ')}: the installed tomlctl is too old to say which tasks share files; run \`cargo xtask install tomlctl\` in the dev-tools checkout, emit the args again and relaunch`)
@@ -238,9 +241,10 @@ Carry out this one task as your procedure says, write your note at that path, an
 <!-- SHARED-BLOCK:workflow-names-note START -->
 */
 // `note` is compared by suffix because an agent may report the path it resolved.
-const namesNote = (returned, expected) => {
-  const path = returned.replace(/\\/g, '/')
-  return path === expected || path.endsWith(`/${expected}`)
+const noteFault = (note, expected) => {
+  if (typeof note !== 'string' || !note.trim()) return 'no-note'
+  const path = note.trim().replace(/\\/g, '/')
+  return path === expected || path.endsWith(`/${expected}`) ? null : 'mismatch'
 }
 /*
 <!-- SHARED-BLOCK:workflow-names-note END -->
@@ -248,7 +252,7 @@ const namesNote = (returned, expected) => {
 
 // The drain widens a row's `files` with these paths unedited, so each must be
 // one repo-relative path that cannot climb out of the repository.
-const repoRelative = (f) => matches(ONE_LINE, f) && f.trim() === f
+const repoRelative = (f) => oneLine(f) && f.trim() === f
   && !/^([\\/]|[A-Za-z]:)/.test(f) && !f.split(/[\\/]/).some((s) => s === '..' || s === '')
 const needsFilesProblem = (ret) => {
   const needs = ret.needs_files
@@ -301,12 +305,13 @@ const toEntry = (t, ret) => {
     needs_files: needsProblem ? [] : ret.needs_files || [],
     error: needsProblem,
   }
-  if (!ret.note) {
+  const fault = noteFault(ret.note, expected)
+  if (fault === 'no-note') {
     const error = 'wrote no note'
     fail(`task ${t.id}: worker ${error}`)
     return entry(t.id, ret.status, { ...fields, error })
   }
-  if (!namesNote(ret.note, expected)) {
+  if (fault) {
     const error = `returned note ${ret.note}; expected ${expected}`
     fail(`task ${t.id}: worker ${error}`)
     return entry(t.id, ret.status, { ...fields, note: ret.note, error })

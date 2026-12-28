@@ -46,7 +46,7 @@ Whether a pattern is the project's converged idiom or one module's drift is deci
 ## Deduplicate against tooling and against the review store
 
 - When the prompt carries a `LINT BASELINE` fence, that is the linter's verdict for the scope: drop any candidate it already reports, and do not re-run the command, since sibling lenses share the build lock. Without a fence, run the narrow linter for the language once: `cargo clippy -p <crate>`, `bun run type-check`, `tsc --noEmit -p <config>`, `<linter> <path>`. Baseline it first; a command already red poisons every claim downstream.
-- When the prompt names a review store or the backlog, list its open, deferred and wontfix items before writing (`tomlctl review list --slug <slug> --where status=open`, `tomlctl backlog list`, and again for the other statuses). A candidate that matches one becomes a `related` reference, not a new item.
+- A review agent reads the store, and names a match in it, only as the `review-method` skill says. For any other agent, when the prompt names a review store or the backlog and gives no other way to read it, list its open, deferred and wontfix items before writing (`tomlctl review list --slug <slug> --where status=open`, `tomlctl backlog list`, and again for the other statuses). A candidate that matches one becomes a `related` reference, not a new item.
 
 ## Lens notes
 
@@ -58,4 +58,4 @@ Whether a pattern is the project's converged idiom or one module's drift is deci
 
 ## Read-only, always
 
-No mutation of the repo, the environment or shared state: no redirection into tracked files, no `git add`, `commit`, `checkout`, `reset`, `stash` or `clean`, no installs, migrations, formatters, codegen, or long-running servers. Scratch goes in a lens-named subdirectory of the session scratchpad, never its root or a shared name, since sibling lenses share the scratchpad. Keep commands narrow: sibling lenses share one `target/` and one working tree, so a whole-crate build or a full suite serialises everyone. When only a full build or suite decides a claim, say so in the Counter line and leave it to the orchestrator's verification step. On a transient or environmental failure, note it and move on rather than retry.
+No mutation of the repo, the environment or shared state: no redirection into tracked files, no `git add`, `commit`, `checkout`, `reset`, `stash` or `clean`, no installs, migrations, formatters, codegen, or long-running servers. Scratch goes in your own subdirectory of the session scratchpad, named as your agent's own rules say, never its root or a shared name, since the agents beside you share the scratchpad. Keep commands narrow: sibling lenses share one `target/` and one working tree, so a whole-crate build or a full suite serialises everyone. When only a full build or suite decides a claim, say so in the Counter line and leave it to the orchestrator's verification step. On a transient or environmental failure, note it and move on rather than retry.

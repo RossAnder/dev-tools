@@ -97,8 +97,9 @@ tomlctl gate run-list --run-dir <dir> [--shell <path>] [--cwd <dir>] [--lock-wai
 | `--resume` | path | A stopped or timed-out run's directory, whose passes on the same tree are credited rather than run (**Resume** below). A relative path is taken from the repo root. It must hold `list.toml` and a readable `result.json`, and must not be `--run-dir`. | none |
 
 It executes only `<dir>/<id>.sh`, `<dir>/<id>.fix.sh` and the `<dir>/<id>.rerun.sh` it writes itself,
-and reads no flow store. `list.toml` holds an optional `transient` array of regexes and one
-`[[command]]` per command:
+and reads no flow store. `list.toml` holds an optional top-level `transient` array of regexes and
+`transient_defaults` boolean, as [Transients and retries](gates-config.md#transients-and-retries)
+applies them, and one `[[command]]` per command:
 
 | Key | Meaning | Default |
 |---|---|---|
@@ -106,10 +107,13 @@ and reads no flow store. `list.toml` holds an optional `transient` array of rege
 | `command` | The command as the gate list stores it, which is what its block names. The script is what runs. | required |
 | `source` | Where the command came from, such as `gate` or `task:<id>:<check>`. | `""` |
 | `runner` | The runner id its log and report are read as, such as `nextest`. | every format |
-| `tier` | `task`, `cheap`, `suite` or `cleanup`. | `suite` |
+| `tier` | `task`, `cheap`, `suite`, `setup` or `cleanup`. A `setup` entry that does not pass leaves every later command `not_run`, and like a `cleanup` entry it writes no block. | `suite` |
 | `timeout_s` | Seconds before the command is ended. | `900` |
 | `rerun` | The narrow rerun template, with the placeholders `gate rerun` fills. | none |
 | `rerun_max_s` | The longest the narrow rerun may take, in seconds: the budget its failed cases' report time is held to and the cap on its timeout. A positive integer. | `300` |
+| `transient` | Further transient regexes for this command alone, as [Transients and retries](gates-config.md#transients-and-retries) applies them. | `[]` |
+| `retry` | `0` or `1`, the retry of [Transients and retries](gates-config.md#transients-and-retries). | `0` |
+| `runners` | The test runners of a wrapper command, each a `{runner, report, format}` table, as [Wrapper gates](gates-config.md#wrapper-gates) reads them. | none |
 | `locks` | Lock files a timed-out command's tools may leave, each removed when its holder is dead, as `gate reap --lock` does. | `[]` |
 | `build_lock` | Take the repository's build lock for the command's whole run. | `false` |
 | `fix` | The command's fix form; its presence lets `<id>.fix.sh` run. | none |
@@ -133,8 +137,9 @@ past `timeout_s` or exited 124, `flaky` when it exited 0 with a flaky marker in 
 it exited 0, and `fail` otherwise, a script that is missing or could not start included. A failure
 then goes, each step at most once:
 
-1. **Transient retry.** When a `transient` pattern matches its log, the first log moves to
-   `<id>.first.log` and the script runs again; its result stands.
+1. **Retry.** When the failure is transient, or the entry sets `retry = 1`, by the rules of
+   [Transients and retries](gates-config.md#transients-and-retries), the first log moves to
+   `<id>.first.log` and the script runs again; its result stands, a pass by `retry` as `flaky`.
 2. **Narrow rerun.** When the entry has a `rerun` and the run failed 1 to 10 ids, none holding a
    `'`, the filled command is written to `<id>.rerun.sh` and run with its log in `<id>.rerun.log`.
    An exit 0 with a passed test counted makes the outcome `flaky`. When the entry has a non-console

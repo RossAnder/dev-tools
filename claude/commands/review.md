@@ -21,7 +21,7 @@ This carrier skips the user-inputs sweep.
 | `review run start --command` | `review` |
 | Baseline check | `lint-baseline` → `LINT BASELINE` |
 | Floor lenses | `correctness`, `ripple` |
-| Apply hand-off | `/apply <slug> <finding ids>` with a flow bound; `/apply --scope <scope> <finding ids>` without one |
+| Apply hand-off | `/apply`, in the form the engine's triage-and-close reference gives |
 
 `$ARGUMENTS` carries the steering flags (`--copies`, `--depth`, `--flow`, `--probe`, `--lens`) and the scope, parsed as the engine's Steering flags section says. The scope may be a range, a commit list or paths; the engine's stage 1 owns how `--base`, `--head` (the run's upper bound) and the scope list are chosen, and scope lists are staged outside the repository.
 
@@ -53,4 +53,4 @@ At `standard` and `deep`, pass `--context-free` and `--reserve <n>` (the depth's
 ### Stage 8 — backlog and hand-off
 
 - **Backlog**: at stage 8, and only for ids the user named under `backlog`, invoke the `backlog-capture` skill and run its check-then-add gate on the rows `review show --for backlog` emits, as the engine's triage-and-close reference says. It is loaded nowhere earlier in the run.
-- **Hand-off**: name `/apply` from the bindings above with the ids the user picked under `apply`, or `--all` for `apply all`, as the engine's triage-and-close reference says, and let the user run it.
+- **Hand-off**: name `/apply` as stage 8, step 4, of the engine's triage-and-close reference says, which decides between a bare call, explicit ids and `--all`, and let the user run it.

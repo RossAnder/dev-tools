@@ -126,8 +126,8 @@ claim, named by `promoted_to`, until `backlog reconcile` or `backlog triage` res
 or dismissing keeps the claim as history; `reconcile --apply` also records `resolved_flow`,
 `resolved_tasks` and `resolved_commits`. `--reopen` clears the claim. Status is moved only by
 `triage`, `reconcile` and the dismissing forms of `relate`, never by re-minting, and `add` never
-rewrites the `status` or `summary` of a row it lands on. glimpse's dismiss, reopen and resolve
-actions call the same triage logic, guarded on the status they displayed.
+rewrites the `status` or `summary` of a row it lands on. glimpse's triage actions call the same
+logic, guarded on the status they displayed.
 
 **`taken`** — the date the user accepted the item with `triage --take`. It is still `open`.
 
@@ -163,8 +163,8 @@ provenance with `origin` (the command) and `flow` (the flow slug). What the line
 into `problem` or `value`, whichever it states, and what would fix it into `proposal`. Concentrating writes in one place is
 what keeps parallel sub-agents from racing on one TOML file and its integrity sidecar.
 
-**The human writes too, without minting.** They triage rows in glimpse (dismiss, reopen,
-resolve) through the same triage logic, set a row's tier, queue rows and reorder the queue, and leave new candidates as `capture` records in
+**The human writes too, without minting.** They triage rows in glimpse (take, park, dismiss, reopen, resolve)
+through the same triage logic, set a row's tier, queue rows and reorder the queue, and leave new candidates as `capture` records in
 `.claude/inputs.toml`. `/backlog` drains those captures through the same `check` gate before
 any `add`; the [`flow-contract-user-inputs`](../flow-contract-user-inputs/SKILL.md) skill owns
 that store and its writers.

@@ -172,11 +172,21 @@ Read each note verdict and answer first, never whole: the `Verdict:` line, then 
 
 ## 3. The fan-out check
 
-Every agent `/plan` launches holds Write for its one note: investigators, the challenger and cold readers alike. Nothing fences them: Bash can already write anywhere, and no hook limits a Write to the `note:` path. A prompt injection in fetched content could write elsewhere. This check is what compensates, and it runs around every launch: each `plan-investigate` launch, the challenger's dispatch, and each `plan-prove` launch.
+Every agent `/plan` launches holds Write for its one note: investigators, the challenger and cold readers alike. Nothing fences them: Bash can already write anywhere, and no hook limits a Write to the `note:` path. A prompt injection in fetched content could write elsewhere. This check is what compensates, and it runs around every launch: each `plan-investigate` launch, the challenger's dispatch, each `plan-prove` launch and each `ui-directions` launch.
 
 **What it captures.** A snapshot before the launch and a check after it compare five captures of the repo. The config catches a planted `core.fsmonitor`, `core.hooksPath` or diff driver, and is compared first, because `git status` and `git diff` run whatever `core.fsmonitor` or diff driver the config names. HEAD catches a commit, which would hide its own edits from the diff. The status catches a new or deleted path, with `-uall`, because without it a new file inside an untracked directory shows only as that directory. The tracked diff catches an edit to a file already dirty before launch. The untracked digests catch an edit to an untracked file, which until approval includes `brief.md` and every note, so they catch a stray file or an overwritten sibling note under `notes/`.
 
-**What it leaves out.** Only the note paths the launch asks for are excluded, because they are what the run writes; every other note stays in. `.claude/flows/<slug>/` is excluded because `plan run start` and `finish` write `plan.toml` inside the window, so a write there by an agent is a residual this check cannot see. Writes outside the repo, under ignored paths, and inside `.git/` beyond its config and HEAD, such as `.git/hooks/`, stay unchecked.
+**What it leaves out.** The status, the tracked diff and the untracked digests skip these paths and no others:
+
+- the note paths the launch asks for, because they are what the run writes; every other note of this flow stays in;
+- each `--exclude` path;
+- `.claude/flows/<slug>/`, because `plan run start` and `finish` write `plan.toml` inside the window;
+- the backlog store, `.claude/backlog.toml`, and its `.sha256`;
+- `.claude/flows/<other>/` and `docs/flows/<other>/` of every other slug that had an open plan run at the snapshot; the script prints those slugs.
+
+HEAD may not move, unless the snapshot took an `--exclude`. It may then move through commits that touch only the paths of the first four items and `docs/flows/<slug>/notes/run/`. A commit that touches anything else still fails the check, one in another flow's directories included.
+
+A write by an agent to any path left out is a residual this check cannot see. Writes outside the repo, under ignored paths, and inside `.git/` beyond its config and HEAD, such as `.git/hooks/`, stay unchecked.
 
 **Running it.** `<skill-dir>` is this skill's base directory, the one the Skill tool reported when it loaded `plan-engine`. `<dir>` is a directory in `<scratch>` for this step's launch: `<scratch>/fanout-investigate`, `<scratch>/fanout-challenge` or `<scratch>/fanout-cold-read`. The note paths are the ones this launch asks for, repo-relative: `docs/flows/<slug>/notes/<id>.md` per lens, `docs/flows/<slug>/notes/cold-read-<milestone>.md` per milestone, `docs/flows/<slug>/notes/structure-challenge.md` for the challenger. Take a fresh snapshot immediately before every launch, never reusing one from an earlier launch, even one moments before:
 
@@ -316,7 +326,7 @@ tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
 
 Record the relaunch on the open row when it notifies, with `plan run finish --slug <slug> --step investigate --run-id <new runId> --outcome <outcome>`, then recompute the pending lenses from `notes/` as in section 2. An agent the relaunch reran meets its own earlier note and returns `no-note`; its note on disk still counts as done when it opens `Verdict:`.
 
-**Which runs are never abandoned or relaunched here**, because they belong to `/implement`, and which are asked about first, is the open-run rule of [SKILL.md](../SKILL.md).
+**Which runs are never abandoned or relaunched here**, because they belong to `/implement` or to the session elaborating a milestone, is the open-run rule of [SKILL.md](../SKILL.md).
 
 **Otherwise abandon**, which is the only path for a `challenge` run and for any other run from another session:
 

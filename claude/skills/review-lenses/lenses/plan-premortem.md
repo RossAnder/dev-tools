@@ -34,7 +34,7 @@ Read the whole plan, then write the failure before looking for its cause.
 
 ## Does not flag
 
-- Confirmations: a story you traced that the plan already prevents is a coverage-note line.
+- Confirmations: a story you traced that the plan already prevents is counted in the coverage note.
 - Generic failure modes any plan could suffer — scope creep, under-estimation, unclear requirements — with no task or decision in this plan that the story runs through.
 - A failure another floor lens already reports from its own angle: a missing dependency edge, a file missing from a task's `files`, a stale citation, a migration sharing its milestone with unrelated work. Cite the existing finding in `same_as` rather than writing a second row.
 - Decisions the plan records deliberately, unless the story shows a consequence the record did not weigh; then it is advisory with `angle = challenge`.

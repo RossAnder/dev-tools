@@ -199,9 +199,11 @@ files = [
 name = "workflow-escalation"
 files = [
   "claude/workflows/implement-milestone.js",
+  "claude/workflows/implement-visual.js",
   "claude/workflows/plan-investigate.js",
   "claude/workflows/plan-prove.js",
   "claude/workflows/plan-review.js",
+  "claude/workflows/review-pipeline.js",
   "claude/workflows/ui-directions.js",
   "claude/workflows/ui-judge.js",
 ]
@@ -235,26 +237,12 @@ files = [
   "claude/workflows/implement-milestone.js",
   "claude/workflows/implement-visual.js",
   "claude/workflows/plan-prove.js",
-  "claude/workflows/ui-directions.js",
-]
-
-[[block]]
-name = "workflow-one-line"
-files = [
-  "claude/workflows/implement-milestone.js",
-  "claude/workflows/implement-visual.js",
+  "claude/workflows/review-pipeline.js",
   "claude/workflows/ui-directions.js",
 ]
 
 [[block]]
 name = "workflow-critic"
-files = [
-  "claude/workflows/ui-directions.js",
-  "claude/workflows/ui-judge.js",
-]
-
-[[block]]
-name = "workflow-short"
 files = [
   "claude/workflows/ui-directions.js",
   "claude/workflows/ui-judge.js",

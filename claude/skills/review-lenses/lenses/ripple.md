@@ -50,7 +50,7 @@ Run the same `sweep` discipline against the tree the plan will change, reading t
 
 ## Does not flag
 
-- Confirmations: a sweep that came back clean is a coverage-note line, never a row.
+- Confirmations: a sweep that came back clean is counted in the coverage note, never a row.
 - A hit whose surrounding text is itself out of date for other reasons; ripple reports the stale name, and judging whether the passage is otherwise right is doc-drift's call.
 - Historical text that names the old symbol on purpose: changelogs, release notes, migration files already applied, decision records and commit-message examples.
 - Matches that only share a substring with the old name, or a same-named symbol in an unrelated module, proven by reading the hit.

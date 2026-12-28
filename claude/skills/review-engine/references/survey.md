@@ -114,15 +114,15 @@ The digest's `verification:` lines are the actual list: every line that resolved
 ledger: .claude/flows/<slug>/review.toml
 commands:
 - <the first resolved command>
-  timeout: 540
+  timeout: <seconds>
 - <the next resolved command>
-  timeout: 540
+  timeout: <seconds>
 keep_going: true
 transient:
 - rust-lld: failed to write output.*[Pp]ermission denied
 ```
 
-Give every command its own `timeout` line and keep each at or below 540, the agent's default: a larger budget holds only when the agent finds a `timeout` binary to run the command detached, and without one its Bash call's 600-second ceiling cuts the command off whatever the budget says. Split a slow baseline into one command per crate or test binary rather than raising the budget, and give each piece its own key, numbered on from the check's last key as above. Keep your own list of each command's key in `commands:` order; the agent reports its commands in that order. Pass `transient:` patterns only when the project names them, in a plan's Verification Commands or its CLAUDE.md. Dispatch in the background and end your turn; the agent counts as one toward the 16 running. Stage 3 work may proceed while the baselines run.
+Give every command its own `timeout` line, in seconds, with the budget that command needs. The agent runs each one under `tomlctl gate run`, detached when it is long, so the budget is the only limit: give a slow baseline, such as a benchmark, a larger one. You may split a baseline into one command per crate or test binary when separate logs are worth having; give each piece its own key, numbered on from the check's last key as above. Keep your own list of each command's key in `commands:` order; the agent reports its commands in that order. Pass `transient:` patterns only when the project names them, in a plan's Verification Commands or its CLAUDE.md. Dispatch in the background and end your turn; the agent counts as one toward the 16 running. Stage 3 work may proceed while the baselines run.
 
 **Recording.** When the return arrives, record every key from it in one call, each command's log path under its key:
 

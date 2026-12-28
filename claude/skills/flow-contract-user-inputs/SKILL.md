@@ -22,7 +22,7 @@ The flag tables live in the `tomlctl` skill's [references/inputs.md](../tomlctl/
 
 ## The store
 
-- **File.** `.claude/inputs.toml`, repo-scoped, git-ignored together with its sidecar by the `.claude/inputs.toml*` pattern. It is local working state, never committed and never shared between clones. A missing store reads as empty, and the first write seeds it.
+- **File.** `.claude/inputs.toml`, repo-scoped. Whether git tracks it is the clone's choice (`tomlctl flow tracking`): in a `tracked` clone the flow-store commit takes it with its sidecar, so a record never holds a secret or anything not meant to be published; in a `local` clone it stays ignored. A missing store reads as empty, and the first write seeds it.
 - **Shape.** `schema_version`, `last_updated`, an optional `[id_high_water]` table, written when a migration removes a record, and one array of tables named `inputs` — deliberately not `items`, so the `items` writers' `dedup_id` stamping never reaches it. Never point `items`, `set` or `set-json` at this file; only the `inputs` verbs write it, and every write validates the records it touched against the schema below.
 - **Ids.** `I{n}`, minted under the write lock as one past the highest id ever assigned. A withdrawn record keeps its id, and a removed record's number is kept in `[id_high_water]`, so an id is never reused.
 
@@ -96,7 +96,7 @@ new ──ack──▶ acknowledged ──handle──▶ handled
 |---|---|---|
 | The user, through glimpse or the CLI | `add`, `answer`, `withdraw` | captures, requests, notes; answers; withdrawal of their own `new` records |
 | The orchestrator of an owning carrier | `ack`, `handle`; `add` for `question` records only | the records its Step 0 swept in; the questions it posts |
-| The `/implement` orchestrator | `answer`, only to relay the option the user picked in its own AskUserQuestion for a `plan` ledger question | one `answer` per such question |
+| The `/implement` orchestrator | `answer`, only to relay the option the user picked in its own AskUserQuestion for a `plan` ledger question; `handle`, only to release such a question it stops asking | one of the two per such question |
 | A plan worker (`plan-worker-lite`, `plan-worker-deep`) | `add` of one `question` with ledger `plan`, its flow and its own task id in `items`, and nothing else | the question it posts |
 | Other sub-agents (`implement-*`, `research-*`, `verification`, any lens) | none | — |
 

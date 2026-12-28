@@ -22,14 +22,12 @@ export const meta = {
 // the twelve-state test in tests/visual.test.mjs checks; `escalations` come
 // last, each capped at ESCALATION_CHARS, so a result they push over the limit
 // loses those texts first and the engine reads the output file.
-const SCRIPT_VERSION = '2'
+const SCRIPT_VERSION = '3'
 const GROUP_SIZE = 4
 const DEFECTS_PER_STATE = 1
 const LOCATION_CHARS = 80
 const DETAIL_CHARS = 160
 const CUT_MARK = ' [cut; see note]'
-// A state name becomes a capture file name and an `--only` value.
-const STATE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/
 const VERDICTS = ['pass', 'fail', 'unsure']
 /*
 <!-- SHARED-BLOCK:workflow-milestone-id START -->
@@ -37,13 +35,6 @@ const VERDICTS = ['pass', 'fail', 'unsure']
 const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
 /*
 <!-- SHARED-BLOCK:workflow-milestone-id END -->
-*/
-/*
-<!-- SHARED-BLOCK:workflow-one-line START -->
-*/
-const ONE_LINE = /^[^\r\n]+$/
-/*
-<!-- SHARED-BLOCK:workflow-one-line END -->
 */
 
 const DEFECT_SCHEMA = {
@@ -90,16 +81,39 @@ const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
 const matches = (re, value) => typeof value === 'string' && re.test(value)
+const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
+// Cut by code point, so no surrogate pair splits.
+const foldTo = (text, max) => {
+  const chars = [...String(text).replace(/\s+/g, ' ').trim()]
+  return chars.length > max ? [...chars.slice(0, max - 1), '…'].join('') : chars.join('')
+}
 const SUBJECT_CHARS = 60
-// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+// `id` alone when there is no subject.
 const agentLabel = (id, subject) => {
-  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
-  if (!chars.length) return id
-  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
-  return [id, cut.join('')].join(' · ')
+  const text = typeof subject === 'string' ? foldTo(subject, SUBJECT_CHARS) : ''
+  return text ? [id, text].join(' · ') : id
 }
 /*
 <!-- SHARED-BLOCK:workflow-base END -->
+*/
+/*
+<!-- SHARED-BLOCK:workflow-escalation START -->
+*/
+const ESCALATION_CUT = ' [cut]'
+// `key` is the entry's field naming what the agent ran for, as `{ lens: id }`.
+// `escalate` is one text or a list of them; blank ones are dropped.
+const collectEscalation = (name, key, ret) => {
+  const list = ret ? [ret.escalate].flat().filter(Boolean) : []
+  for (const e of list) {
+    const text = (typeof e === 'string' ? e : JSON.stringify(e)).trim()
+    if (!text) continue
+    log(`${name} escalated: ${text}`)
+    const cut = text.length > ESCALATION_CHARS
+    escalations.push({ ...key, text: cut ? text.slice(0, ESCALATION_CHARS - ESCALATION_CUT.length) + ESCALATION_CUT : text })
+  }
+}
+/*
+<!-- SHARED-BLOCK:workflow-escalation END -->
 */
 
 const a = args || {}
@@ -117,8 +131,8 @@ const nameListProblems = (key, list, { nonEmpty }) => {
   if (!Array.isArray(list)) return [`${key} must be an array of state names`]
   if (nonEmpty && !list.length) return [`${key} must be a non-empty array of state names`]
   return list
-    .filter((s) => !matches(STATE, s))
-    .map((s) => `${key}: ${JSON.stringify(s)} does not match ${STATE.source}`)
+    .filter((s) => !matches(SLUG, s))
+    .map((s) => `${key}: ${JSON.stringify(s)} does not match ${SLUG.source}`)
 }
 
 // `describe` is optional, but when given it describes every asked state and
@@ -132,7 +146,7 @@ const describeProblems = (asked) => {
     .forEach((k) => problems.push(`describe names ${JSON.stringify(k)}, which is in neither states nor controls`))
   ;[...asked].filter((s) => !Object.prototype.hasOwnProperty.call(a.describe, s))
     .forEach((s) => problems.push(`describe has no entry for ${s}; it must describe every state and control or be left out`))
-  keys.filter((k) => asked.has(k) && !matches(ONE_LINE, a.describe[k]))
+  keys.filter((k) => asked.has(k) && !oneLine(a.describe[k]))
     .forEach((k) => problems.push(`describe.${k} must be a one-line string`))
   return problems
 }
@@ -142,8 +156,8 @@ const argProblems = () => {
   if (!matches(SLUG, a.slug)) problems.push(`slug ${JSON.stringify(a.slug)} does not match ${SLUG.source}`)
   if (!matches(MILESTONE_ID, a.milestone)) problems.push(`milestone ${JSON.stringify(a.milestone)} does not match ${MILESTONE_ID.source}`)
   if (!Number.isInteger(a.round) || a.round < 1) problems.push(`round ${JSON.stringify(a.round)} is not a positive integer`)
-  if (!matches(ONE_LINE, a.capture_dir)) problems.push(`capture_dir ${JSON.stringify(a.capture_dir)} must be a one-line path`)
-  if (!matches(ONE_LINE, a.design)) problems.push(`design ${JSON.stringify(a.design)} must be a one-line path`)
+  if (!oneLine(a.capture_dir)) problems.push(`capture_dir ${JSON.stringify(a.capture_dir)} must be a one-line path`)
+  if (!oneLine(a.design)) problems.push(`design ${JSON.stringify(a.design)} must be a one-line path`)
   const stateProblems = nameListProblems('states', a.states, { nonEmpty: true })
   const controlProblems = nameListProblems('controls', a.controls, { nonEmpty: false })
   problems.push(...stateProblems, ...controlProblems)
@@ -163,7 +177,7 @@ const argProblems = () => {
   }
   a.looks.forEach((l, i) => {
     if (!isObject(l)) { problems.push(`looks[${i}] is not an object`); return }
-    const taskOk = (Number.isInteger(l.task) && l.task >= 1) || matches(ONE_LINE, l.task)
+    const taskOk = (Number.isInteger(l.task) && l.task >= 1) || oneLine(l.task)
     if (!taskOk) problems.push(`looks[${i}].task ${JSON.stringify(l.task)} is neither a positive integer nor a one-line ref`)
     if (!Number.isInteger(l.accept) || l.accept < 0) problems.push(`looks[${i}].accept ${JSON.stringify(l.accept)} is not a non-negative integer`)
     if (typeof l.behaviour !== 'string' || !l.behaviour.trim()) problems.push(`looks[${i}].behaviour must be a non-empty string`)
@@ -244,9 +258,10 @@ Judge these states as your procedure says, write your note at that path, and ret
 <!-- SHARED-BLOCK:workflow-names-note START -->
 */
 // `note` is compared by suffix because an agent may report the path it resolved.
-const namesNote = (returned, expected) => {
-  const path = returned.replace(/\\/g, '/')
-  return path === expected || path.endsWith(`/${expected}`)
+const noteFault = (note, expected) => {
+  if (typeof note !== 'string' || !note.trim()) return 'no-note'
+  const path = note.trim().replace(/\\/g, '/')
+  return path === expected || path.endsWith(`/${expected}`) ? null : 'mismatch'
 }
 /*
 <!-- SHARED-BLOCK:workflow-names-note END -->
@@ -290,11 +305,7 @@ const toEntries = (group, n, ret) => {
     fail(`${label}: inspector returned nothing`)
     return group.map((u) => entry(u, 'no-return', {}))
   }
-  if (typeof ret.escalate === 'string' && ret.escalate.trim()) {
-    const text = ret.escalate.trim()
-    log(`${label} escalated: ${text}`)
-    escalations.push({ note: expected, text: cap(text, ESCALATION_CHARS) })
-  }
+  collectEscalation(label, { note: expected }, ret)
   if (!Array.isArray(ret.states)) {
     const error = 'returned no states array'
     fail(`${label}: inspector ${error}`)
@@ -325,12 +336,13 @@ const toEntries = (group, n, ret) => {
       defects: s.defects.slice(0, DEFECTS_PER_STATE).map(capDefect),
       defects_cut: Math.max(0, s.defects.length - DEFECTS_PER_STATE),
     }
-    if (typeof s.note !== 'string' || !s.note) {
+    const fault = noteFault(s.note, expected)
+    if (fault === 'no-note') {
       const error = 'wrote no note'
       fail(`state ${u.state}: inspector ${error}`)
       return entry(u, 'ok', { ...fields, error })
     }
-    if (!namesNote(s.note, expected)) {
+    if (fault) {
       const error = `returned note ${s.note}; expected ${expected}`
       fail(`state ${u.state}: inspector ${error}`)
       return entry(u, 'ok', { ...fields, note: s.note, error })

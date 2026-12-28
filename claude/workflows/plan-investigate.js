@@ -13,7 +13,7 @@ export const meta = {
 // lens is reported rather than retried; the engine decides what runs again.
 // Each entry carries `error`: the agent's thrown error, with status `error`,
 // and null otherwise.
-const SCRIPT_VERSION = '2'
+const SCRIPT_VERSION = '3'
 const MAX_LENSES = 6
 const LENS_ID = /^[a-z0-9][a-z0-9-]*$/
 
@@ -40,13 +40,17 @@ const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
 const matches = (re, value) => typeof value === 'string' && re.test(value)
+const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
+// Cut by code point, so no surrogate pair splits.
+const foldTo = (text, max) => {
+  const chars = [...String(text).replace(/\s+/g, ' ').trim()]
+  return chars.length > max ? [...chars.slice(0, max - 1), '…'].join('') : chars.join('')
+}
 const SUBJECT_CHARS = 60
-// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+// `id` alone when there is no subject.
 const agentLabel = (id, subject) => {
-  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
-  if (!chars.length) return id
-  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
-  return [id, cut.join('')].join(' · ')
+  const text = typeof subject === 'string' ? foldTo(subject, SUBJECT_CHARS) : ''
+  return text ? [id, text].join(' · ') : id
 }
 /*
 <!-- SHARED-BLOCK:workflow-base END -->
@@ -54,12 +58,18 @@ const agentLabel = (id, subject) => {
 /*
 <!-- SHARED-BLOCK:workflow-escalation START -->
 */
+const ESCALATION_CUT = ' [cut]'
 // `key` is the entry's field naming what the agent ran for, as `{ lens: id }`.
+// `escalate` is one text or a list of them; blank ones are dropped.
 const collectEscalation = (name, key, ret) => {
-  if (!ret || typeof ret.escalate !== 'string' || !ret.escalate.trim()) return
-  const text = ret.escalate.trim()
-  log(`${name} escalated: ${text}`)
-  escalations.push({ ...key, text: text.slice(0, ESCALATION_CHARS) })
+  const list = ret ? [ret.escalate].flat().filter(Boolean) : []
+  for (const e of list) {
+    const text = (typeof e === 'string' ? e : JSON.stringify(e)).trim()
+    if (!text) continue
+    log(`${name} escalated: ${text}`)
+    const cut = text.length > ESCALATION_CHARS
+    escalations.push({ ...key, text: cut ? text.slice(0, ESCALATION_CHARS - ESCALATION_CUT.length) + ESCALATION_CUT : text })
+  }
 }
 /*
 <!-- SHARED-BLOCK:workflow-escalation END -->
@@ -83,7 +93,7 @@ const argProblems = () => {
     else if (seen.has(id)) problems.push(`lens ${i}: id ${id} repeats, and two agents would share one note`)
     seen.add(id)
     const question = lens && lens.question
-    if (typeof question !== 'string' || !question.trim() || /[\r\n]/.test(question)) {
+    if (!oneLine(question)) {
       problems.push(`lens ${i}: question must be one non-empty line, because a later line could pose as a \`note:\` line`)
     }
   })
@@ -109,9 +119,10 @@ Answer the question and write your note at that path, as your procedure says. If
 <!-- SHARED-BLOCK:workflow-names-note START -->
 */
 // `note` is compared by suffix because an agent may report the path it resolved.
-const namesNote = (returned, expected) => {
-  const path = returned.replace(/\\/g, '/')
-  return path === expected || path.endsWith(`/${expected}`)
+const noteFault = (note, expected) => {
+  if (typeof note !== 'string' || !note.trim()) return 'no-note'
+  const path = note.trim().replace(/\\/g, '/')
+  return path === expected || path.endsWith(`/${expected}`) ? null : 'mismatch'
 }
 /*
 <!-- SHARED-BLOCK:workflow-names-note END -->
@@ -127,11 +138,12 @@ const toEntry = (lens, ret) => {
     fail(`lens ${lens.id}: agent returned nothing; check notes/ for what it wrote`)
     return { id: lens.id, status: 'no-return', verdict: null, note: null, error: null }
   }
-  if (!ret.note) {
+  const fault = noteFault(ret.note, expected)
+  if (fault === 'no-note') {
     fail(`lens ${lens.id}: agent wrote no note: ${ret.verdict}`)
     return { id: lens.id, status: 'no-note', verdict: ret.verdict, note: null, error: null }
   }
-  if (ret.id !== lens.id || !namesNote(ret.note, expected)) {
+  if (ret.id !== lens.id || fault) {
     fail(`lens ${lens.id}: agent returned id ${ret.id} and note ${ret.note}; expected ${expected}`)
     return { id: lens.id, status: 'mismatch', verdict: ret.verdict, note: ret.note, error: null }
   }

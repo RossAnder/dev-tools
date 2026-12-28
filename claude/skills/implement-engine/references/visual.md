@@ -232,9 +232,9 @@ A defect is minted with `tasks add-many` in this milestone, in the row shape of 
 
     ```toml
     [[record.spec.accept]]
-    behaviour = "settings-narrow shows every row's label whole, with no text clipped at the panel's right edge"
+    behaviour = "settings-03 shows every row's label whole, with no text clipped at the panel's right edge"
     run_by = "look"
-    states = ["settings-narrow"]
+    states = ["settings-03"]
     ```
 
   A look entry names only the milestone's `ui_states`, never a control.

@@ -29,7 +29,7 @@ Representative entries:
 | `count_distinct` | `--count-distinct <FIELD>` on `items list` |
 | `raw` / `lines` | `--raw` / `--lines` output shapes |
 | `error_format_json` | `--error-format json` + `ErrorKind` taxonomy |
-| `strict_read` / `dry_run` | `--strict-read` on reads / `--dry-run` on every write subcommand (`set`, `set-json`) |
+| `strict_read` / `dry_run` | `--strict-read` on reads / `--dry-run` on the write verbs whose flag table lists it, `set` and `set-json` among them |
 | `sweep` | `tomlctl sweep -e <regex>` — sorted `file:line` hits over `git ls-files` with `skipped` counts and `coverage_complete` |
 | `output_options` | the global `--select` / `--limit` / `--lines` / `--get` / `--template` / `-q` on every command ([Output options](output-options.md#output-options)) |
 | `auto_last_updated` | CLI writes stamp an existing `last_updated` field |
@@ -85,7 +85,7 @@ Representative entries:
 | `review_same_as_advisory` / `review_schedule_constraint` | an advisory linked by `same_as` settling with its target; `review schedule --constraint <GLOB>=<RULE>` |
 | `capabilities_require` | `capabilities --require <name>[,<name>...]` |
 | `gate_metadata` / `gate_narrow` / `gate_reap` / `gate_base` | a gate run's recorded scope, rerun template and owed commands; narrow fix-round runs; `gate run` and `gate reap` ending everything a gate command started; `gate base add\|remove` provisioning and removing the base tree ([references/gate.md](gate.md)) |
-| `review_apply_digest_refresh` / `review_converted_from` / `review_apply_picks` | `review apply` refreshing the plan digest; `converted_from` on a finding converted from an advisory; `review apply` taking the last triage's picks |
+| `review_apply_digest_refresh` / `review_converted_from` / `review_apply_picks` | `review apply` refreshing the plan digest; `converted_from` on a finding converted from an advisory; `review triage --picks` recording the user's apply picks on the run as `apply_picks`, which `review run list` and `run show` print |
 | `plan_request_writes` / `report_tracked_stores` / `plan_emit_commit_notes` / `plan_next` | the writes a granted `plan request` allowed; whether flow stores are tracked in git, in the run report; the run-note lines a commit body may claim; `plan next` printing the next step |
 | `gates_config` / `gate_runner` / `gate_extract` / `gate_run_list` / `gate_base_overlay` | `.claude/gates.toml`; the one runner module that recognises gate commands and reads their logs and reports; `gate extract` and `gate rerun`; `gate run-list` running a whole run directory in tier order; `gate base add --overlay` with the pre-flight and the reused cache-directory tree ([references/gate.md](gate.md)) |
 | `plan_gate_proofs` / `plan_task_check` / `plan_view_latest_holder` / `plan_request_declared_configs` | accept checks proved from a suite gate's passed ids in `plan emit gate-list`; `plan task-check` ([references/plan-task-check.md](plan-task-check.md)); the worker view's full spec only for a file's latest earlier holder; `plan request` writes to a declared project config beside its sidecar |

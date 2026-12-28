@@ -83,7 +83,7 @@ pub(crate) fn dir_for(item_id: &str) -> Result<PathBuf> {
 }
 
 /// Confirm `id` names a stored item, in either array, and hand back its
-/// stored spelling. Ids widen from 8 to 10 to 12 hex on collision, so a path
+/// stored spelling. Ids widen on collision, so a path
 /// derived from an eyeballed prefix is silently owned by nobody while a
 /// resolved one cannot be. Compacted rows count: folding an item away does
 /// not orphan its directory.

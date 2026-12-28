@@ -31,7 +31,7 @@ A flow left open, or whose schedule still reports a milestone not `done`, `empty
 
 ```bash
 git --literal-pathspecs add -- .claude/flows/<slug>/context.toml .claude/flows/<slug>/context.toml.sha256 .claude/active-flow.toml .claude/active-flow.toml.sha256
-git --literal-pathspecs commit -m "<message>" -- .claude/flows/<slug>/context.toml .claude/flows/<slug>/context.toml.sha256 .claude/active-flow.toml .claude/active-flow.toml.sha256
+git --literal-pathspecs commit -m '<message>' -- .claude/flows/<slug>/context.toml .claude/flows/<slug>/context.toml.sha256 .claude/active-flow.toml .claude/active-flow.toml.sha256
 ```
 
 Leave out a path `git status --porcelain` shows unchanged or that does not exist, and make no commit when `tomlctl flow tracking` reads `local`. Then end with the report, carrying the close result and its warnings, and stop. Any other stage means the plan is not approved: stop and name `/plan <slug>`, which owns everything before approval. `open_runs` naming a `before:<id>`, `implement:<id>`, `reproduce:<id>`, `duplicates:<id>` or `visual:<id>` step is an open run, settled by the skill's Re-entry section before anything here continues. An `open_runs` entry `elaborate:<id>` or `cold-read:<id>` is a plan elaboration in progress in another session: leave it alone and never settle it here. It owns no task rows, so it is not an open run for the stale `in-progress` reset below either. Nor is a `survey:<folder>` entry, which holds up nothing and is settled by [reentry.md](reentry.md), "An open survey". A `blockers` entry other than an open run, such as a brief changed since approval, stops the engine with that entry quoted.
@@ -153,7 +153,7 @@ timeout 540 bash <scratch>/gate-probes-<id>.sh > <scratch>/gate-probes-<id>.out
 tomlctl plan probes --slug <slug> --record <scratch>/gate-probes-<id>.out --gates --milestone <id>
 ```
 
-Read the script before running it, by the rule step 3 gives for a premise script: a `p` line that does anything but read, or that builds, is not a probe, and the gate itself is never one. Stop and replan that probe rather than run it. A `# skipped <id>:<i>: empty probe` line is a probe nothing checks; it is not recorded and stops nothing. The rules for exit 124 and for a refused `--record` are the premise run's, in step 3.
+Read the script before running it, since `bash <file>` puts none of its commands in front of a permission prompt. A `p` line that only reads is a probe, one that reads over the network included, such as an image tag's existence check. A line that writes or builds is not, and the gate itself is never one. Stop and replan that probe rather than run it. A `# skipped <id>:<i>: empty probe` line is a probe nothing checks; it is not recorded and stops nothing. The rules for exit 124 and for a refused `--record` are the premise run's, in step 3.
 
 `--record` prints `{"ok":true,"recorded":[{"milestone","gate_probe","verdict"}]}`, where `gate_probe` is the index into the milestone's `gate_probes`. Every verdict must be `holds`. On a `fails` or `broken` verdict, launch nothing: stop the engine, naming the gate the probe stands for and quoting the probe's row from the capture, its exit code, stdout and stderr. The fix is the environment, such as installing the missing tool, or a replan of the gate, and both are the user's.
 

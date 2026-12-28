@@ -288,7 +288,7 @@ tomlctl tasks list --slug <slug> --where milestone=<milestone> --select files --
 tomlctl items list .claude/flows/<slug>/tasks.toml --array finding_links --select store --lines
 ```
 
-Keep the list in `<scratch>/elaborate-excludes.txt`, one path per line with repeats dropped, because the check must pass exactly the paths the snapshot took; the script refuses a check whose `--exclude` paths differ from the snapshot's. With any `--exclude`, the script also tolerates the backlog store and lets HEAD move through commits that touch only excluded paths, the note, `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/`, which covers the other session's milestone and flow-store commits. A commit touching anything else still fails the check, which is the injection guard the excludes keep.
+Keep the list in `<scratch>/elaborate-excludes.txt`, one path per line with repeats dropped, because the check must pass exactly the paths the snapshot took; the script refuses a check whose `--exclude` paths differ from the snapshot's. With any `--exclude`, the check also lets HEAD move through the other session's milestone and flow-store commits; [open-and-challenge.md, section 3](open-and-challenge.md#3-the-fan-out-check), "What it leaves out", says which commits still fail it, which is the injection guard the excludes keep.
 
 **Snapshot, launch, record.** `<skill-dir>` is this skill's base directory, as in [open-and-challenge.md, section 3](open-and-challenge.md#3-the-fan-out-check). Take a fresh snapshot immediately before the launch, every `--exclude` ahead of the note path:
 
@@ -370,7 +370,7 @@ Commit once, stating the line `ENGINE-AUTOCOMMIT: plan` in the context you hand 
 
 ```bash
 git add -- <each-path>
-git commit -m "<message>" -- <each-path>
+git commit -m '<message>' -- <each-path>
 ```
 
 `tasks.toml` is one file, so the commit also carries whatever the other session's running rows read at that moment; its own flow-store commit records them later. A store write from the other session landing between the two `git add` reads leaves a store and sidecar that differ, and the pre-commit hook refuses the commit: stage both again and commit. Never `--no-verify`.

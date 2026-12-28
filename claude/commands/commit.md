@@ -5,9 +5,10 @@ argument-hint: (no args — operates on the current staged tree)
 
 # /commit — draft + create a commit via the `commit-conventions` skill
 
-> Thin orchestrator. Convention rules, dialect resolution, atomicity test, and message
-> composition all live in the `commit-conventions` skill — this file dispatches the skill's
-> Step 1-4 procedure and handles user confirmation + the actual `git commit` call.
+> Thin orchestrator. Convention rules, dialect resolution, atomicity test, message
+> composition, and how the message is passed to git all live in the `commit-conventions`
+> skill — this file dispatches the skill's Steps 1-5 and handles user confirmation
+> between Step 4 and Step 5.
 >
 > **Portable to other harnesses.** Under Claude Code the skill reference below is a
 > `Skill()` dispatch; elsewhere, read `claude/skills/commit-conventions/SKILL.md`
@@ -22,7 +23,7 @@ If the diff is empty, run `git status` and halt with: _"Nothing staged. Run `git
 
 ## Phase 2: Invoke the `commit-conventions` skill (`claude/skills/commit-conventions/SKILL.md`)
 
-Dispatch the `commit-conventions` skill's Step 1-4 procedure against the staged tree. The skill owns the rules; this command only sequences the user-facing prompts.
+Dispatch the `commit-conventions` skill's Steps 1-4 against the staged tree; Step 5 waits for the user's approval in Phase 3. The skill owns the rules; this command only sequences the user-facing prompts.
 
 1. **Atomicity gate** (skill Step 1). Inspect `git diff --cached`. If the gate reports multi-concern, present an `AskUserQuestion` with three options:
    - **Commit anyway** — bypass the gate and proceed to drafting. Recommend only for trivial multi-concern (doc fix + typo etc.).
@@ -39,21 +40,11 @@ Dispatch the `commit-conventions` skill's Step 1-4 procedure against the staged 
 
 Present the drafted message via `AskUserQuestion` with three options:
 
-- **Approve** — proceed to `git commit -F -`.
+- **Approve** — make the commit.
 - **Revise** — accept user free-text feedback via the `Other` slot; redraft ONCE and re-present. This is a single revision round; do not loop.
 - **Cancel** — halt with no commit.
 
-On **Approve**, invoke `git commit -F -` with the drafted message on stdin. Pin this literal HEREDOC pattern verbatim — neither the `CLAUDE.md` in the Claude config dir (`CLAUDE_CONFIG_DIR`, default `~/.claude`) nor the repo `CLAUDE.md` documents it, so the pattern lives here:
-
-```bash
-git commit -F - <<'COMMIT_MSG'
-<subject>
-
-<body>
-COMMIT_MSG
-```
-
-The closing `COMMIT_MSG` MUST be at column 0 (no leading whitespace) or the heredoc parses incorrectly. The single-quoted opener (`<<'COMMIT_MSG'`) suppresses shell expansion inside the body — required when the message contains backticks, `$`, or `!`.
+On **Approve**, run the commit as Step 5 of the skill says.
 
 ## Phase 4: Hook-failure handling & post-commit
 

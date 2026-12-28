@@ -20,7 +20,7 @@ export const meta = {
 // unreadable; `unread`, when all did; `not-built`, when no direction came through;
 // or `not-opened` and `not-read`, when that verb failed.
 // `escalations` sits last so a cut result loses those texts first.
-const SCRIPT_VERSION = '1'
+const SCRIPT_VERSION = '2'
 const MAX_BUILDERS = 3
 const MIN_DIRECTIONS = 2
 const MAX_DIRECTIONS = 3
@@ -37,13 +37,6 @@ const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/
 /*
 <!-- SHARED-BLOCK:workflow-milestone-id END -->
 */
-/*
-<!-- SHARED-BLOCK:workflow-one-line START -->
-*/
-const ONE_LINE = /^[^\r\n]+$/
-/*
-<!-- SHARED-BLOCK:workflow-one-line END -->
-*/
 
 /*
 <!-- SHARED-BLOCK:workflow-base START -->
@@ -55,13 +48,17 @@ const fail = (msg) => { errors.push(msg); log(msg) }
 const escalations = []
 // RegExp.test coerces its argument, which would pass ['some-slug'] or 123.
 const matches = (re, value) => typeof value === 'string' && re.test(value)
+const oneLine = (value) => typeof value === 'string' && value.trim() !== '' && !/[\r\n]/.test(value)
+// Cut by code point, so no surrogate pair splits.
+const foldTo = (text, max) => {
+  const chars = [...String(text).replace(/\s+/g, ' ').trim()]
+  return chars.length > max ? [...chars.slice(0, max - 1), '…'].join('') : chars.join('')
+}
 const SUBJECT_CHARS = 60
-// `id` alone when there is no subject. Cut by code point, so no surrogate pair splits.
+// `id` alone when there is no subject.
 const agentLabel = (id, subject) => {
-  const chars = [...(typeof subject === 'string' ? subject.replace(/\s+/g, ' ').trim() : '')]
-  if (!chars.length) return id
-  const cut = chars.length > SUBJECT_CHARS ? [...chars.slice(0, SUBJECT_CHARS - 1), '…'] : chars
-  return [id, cut.join('')].join(' · ')
+  const text = typeof subject === 'string' ? foldTo(subject, SUBJECT_CHARS) : ''
+  return text ? [id, text].join(' · ') : id
 }
 /*
 <!-- SHARED-BLOCK:workflow-base END -->
@@ -69,12 +66,18 @@ const agentLabel = (id, subject) => {
 /*
 <!-- SHARED-BLOCK:workflow-escalation START -->
 */
+const ESCALATION_CUT = ' [cut]'
 // `key` is the entry's field naming what the agent ran for, as `{ lens: id }`.
+// `escalate` is one text or a list of them; blank ones are dropped.
 const collectEscalation = (name, key, ret) => {
-  if (!ret || typeof ret.escalate !== 'string' || !ret.escalate.trim()) return
-  const text = ret.escalate.trim()
-  log(`${name} escalated: ${text}`)
-  escalations.push({ ...key, text: text.slice(0, ESCALATION_CHARS) })
+  const list = ret ? [ret.escalate].flat().filter(Boolean) : []
+  for (const e of list) {
+    const text = (typeof e === 'string' ? e : JSON.stringify(e)).trim()
+    if (!text) continue
+    log(`${name} escalated: ${text}`)
+    const cut = text.length > ESCALATION_CHARS
+    escalations.push({ ...key, text: cut ? text.slice(0, ESCALATION_CHARS - ESCALATION_CUT.length) + ESCALATION_CUT : text })
+  }
 }
 /*
 <!-- SHARED-BLOCK:workflow-escalation END -->
@@ -97,7 +100,7 @@ const folded = (path) => path
   .toLowerCase()
 const isWithin = (inner, outer) => inner === outer || inner.startsWith(`${outer}/`)
 const pathProblem = (path) => {
-  if (!matches(ONE_LINE, path) || !ABSOLUTE.test(path)) return 'is not a one-line absolute path'
+  if (!oneLine(path) || !ABSOLUTE.test(path)) return 'is not a one-line absolute path'
   if (path.split(/[\\/]/).some((part) => part === '.' || part === '..')) return 'holds a `.` or `..` segment'
   return null
 }
@@ -134,7 +137,7 @@ const argProblems = () => {
       else if (TAKEN_NAME.test(d.name)) problems.push(`${at}: name ${d.name} is taken by the round's own folders`)
       else if (names.has(d.name)) problems.push(`${at}: name ${d.name} is given twice`)
       names.add(d.name)
-      if (!matches(ONE_LINE, d.idea) || !d.idea.trim()) problems.push(`${at}: idea must be one line saying what the page is built around`)
+      if (!oneLine(d.idea)) problems.push(`${at}: idea must be one line saying what the page is built around`)
       const treeProblem = pathProblem(d.tree)
       if (treeProblem) { problems.push(`${at}: tree ${JSON.stringify(d.tree)} ${treeProblem}`); return }
       const tree = folded(d.tree)
@@ -223,17 +226,6 @@ const caught = async (run) => {
 /*
 <!-- SHARED-BLOCK:workflow-caught END -->
 */
-/*
-<!-- SHARED-BLOCK:workflow-short START -->
-*/
-// Each script sets its own REASON_CHARS.
-const short = (text) => {
-  const line = String(text).replace(/\s+/g, ' ').trim()
-  return line.length > REASON_CHARS ? `${line.slice(0, REASON_CHARS - 1)}…` : line
-}
-/*
-<!-- SHARED-BLOCK:workflow-short END -->
-*/
 
 const builderPrompt = (surface, d) => `slug: ${a.slug}
 milestone: ${a.milestone}
@@ -262,9 +254,9 @@ const build = async (surface, d) => {
     return { name: d.name, status, judged: null, folder, patch: `${folder}/changes.patch`, notes: `${folder}/notes.md`, error }
   }
   if (!ret) return entry('no-return', 'its builder returned nothing')
-  if (ret.thrown !== undefined) return entry('error', `its builder failed: ${short(ret.thrown)}`)
+  if (ret.thrown !== undefined) return entry('error', `its builder failed: ${foldTo(ret.thrown, REASON_CHARS)}`)
   if (ret.status === 'done') return entry('ok', null)
-  if (ret.status === 'failed') return entry('failed', `not built: ${short(ret.reason || 'no reason given')}`)
+  if (ret.status === 'failed') return entry('failed', `not built: ${foldTo(ret.reason || 'no reason given', REASON_CHARS)}`)
   return entry('error', `its builder returned status ${JSON.stringify(ret.status)}`)
 }
 
@@ -289,12 +281,12 @@ const runPerSurface = async (verb, surfaces, commandOf) => {
   collect(`critique ${verb}`, ret)
   const runs = ret && Array.isArray(ret.runs) ? ret.runs.filter(isObject) : []
   const without = !ret ? 'the verification agent returned nothing'
-    : ret.thrown !== undefined ? `the verification agent failed: ${short(ret.thrown)}`
+    : ret.thrown !== undefined ? `the verification agent failed: ${foldTo(ret.thrown, REASON_CHARS)}`
       : 'the verification agent returned no result for it'
   return new Map(surfaces.map((s) => {
     const run = runs.find((r) => r.surface === s.id)
     if (!run || typeof run.output !== 'string') return [s.id, { error: without }]
-    if (run.outcome !== 'pass' && run.outcome !== 'flaky') return [s.id, { error: `${run.outcome}: ${short(run.output)}` }]
+    if (run.outcome !== 'pass' && run.outcome !== 'flaky') return [s.id, { error: `${run.outcome}: ${foldTo(run.output, REASON_CHARS)}` }]
     return [s.id, { output: run.output }]
   }))
 }
@@ -344,7 +336,7 @@ const critique = async (id, reading, isAgain) => {
   }))
   collect(label, ret)
   if (!ret) log(`${label}: returned nothing`)
-  else if (ret.thrown !== undefined) log(`${label}: failed: ${short(ret.thrown)}`)
+  else if (ret.thrown !== undefined) log(`${label}: failed: ${foldTo(ret.thrown, REASON_CHARS)}`)
 }
 
 phase(`ui directions ${a.milestone}`)
@@ -385,7 +377,7 @@ const takeVerdicts = (surfaces, runs) => surfaces.filter((s) => {
   const run = runs.get(s.id)
   const verdict = run.error ? null : verdictIn(run.output, readings.get(s.id))
   if (!verdict) {
-    settle(s.id, 'not-read', `\`plan critique read\` gave no verdict: ${run.error || short(run.output)}`)
+    settle(s.id, 'not-read', `\`plan critique read\` gave no verdict: ${run.error || foldTo(run.output, REASON_CHARS)}`)
     return false
   }
   const result = results.get(s.id)
@@ -407,7 +399,7 @@ if (standing.length) {
     const run = opened.get(s.id)
     const found = run.error ? [] : readingsIn(s.id, run.output)
     if (!found.length) {
-      settle(s.id, 'not-opened', `\`plan critique open\` laid out no reading: ${run.error || short(run.output)}`)
+      settle(s.id, 'not-opened', `\`plan critique open\` laid out no reading: ${run.error || foldTo(run.output, REASON_CHARS)}`)
       return false
     }
     readings.set(s.id, found)

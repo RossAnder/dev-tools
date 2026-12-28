@@ -612,7 +612,7 @@ families = ["plan"]
 
 # feasibility
 [concerns.feasibility]
-meaning = "A change the current architecture or a pinned API cannot support as written."
+meaning = "A change the current architecture cannot support as written."
 families = ["plan"]
 
 [concerns.coherence]
@@ -642,7 +642,7 @@ meaning = "Rollback that the plan's milestone commits cannot deliver."
 families = ["plan"]
 
 [concerns.risky-task-checkpoints]
-meaning = "Migrations and public-API or schema changes not followed by a milestone commit."
+meaning = "A migration, schema change or public-API change that shares its milestone's commit with unrelated work."
 families = ["plan"]
 
 [concerns.back-compat]
@@ -668,7 +668,7 @@ meaning = "The argument against a decision the change or plan rests on."
 families = ["code", "perf", "plan"]
 
 [concerns.scope-conservatism]
-meaning = "Scope that could shrink, or work that need not happen at all."
+meaning = "Work too narrow or cautious for the pain it states, or work that need not happen at all."
 families = ["code", "perf", "plan"]
 
 # synthesis

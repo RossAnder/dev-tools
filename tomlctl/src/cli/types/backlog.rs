@@ -711,9 +711,9 @@ pub(crate) enum EvidenceOp {
     /// Resolve an id against the store and print its evidence directory,
     /// creating the directory and its `.evidence` marker when absent.
     ///
-    /// Resolving rather than deriving is the whole job: ids widen from 8 to
-    /// 10 to 12 hex on collision, so a path built from an eyeballed 8-hex
-    /// prefix is owned by nobody and `audit` later reports it as `unowned`.
+    /// Resolving rather than deriving is the whole job: ids widen on
+    /// collision, so a path built from an eyeballed id prefix is owned by
+    /// nobody and `audit` later reports it as `unowned`.
     Dir {
         id: String,
         #[arg(

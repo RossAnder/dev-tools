@@ -20,7 +20,7 @@ discover = [
 
 The project's lint or type-check, once per run, against the tree as it stands, so no finder re-reports what the linter already says and no cell spends a build lock reproducing it.
 
-The surveyor walks `discover` in order and stops at the first rung that yields a command. It runs nothing. The ecosystem rungs yield one command per stack root that meets the scope, so a repo with a Rust crate and a TypeScript SPA in scope resolves two; a root outside the scope resolves none. The digest lists each command on its own `verification:` line, keyed `lint-baseline` for the first and `lint-baseline-2`, `lint-baseline-3` and so on for the rest, in ladder order. The orchestrator dispatches the `verification` agent once per line, one at a time, and records each returned log path under that key in the run's `baselines`.
+The surveyor walks `discover` in order and stops at the first rung that yields a command. It runs nothing. The ecosystem rungs yield one command per stack root that meets the scope, so a repo with a Rust crate and a TypeScript SPA in scope resolves two; a root outside the scope resolves none. The digest lists each command on its own `verification:` line, keyed `lint-baseline` for the first and `lint-baseline-2`, `lint-baseline-3` and so on for the rest, in ladder order. The orchestrator dispatches and records them as the `review-engine` skill's `references/survey.md`, section 6, says.
 
 The resolved command is never altered to fail harder or to fix:
 

@@ -34,7 +34,7 @@ Do the plan's checks prove the goals its brief states, does the tree the plan wi
 
 ## Probes — plan
 
-Read the brief, the design files and every task with its spec, then the tree. Each probe is an explicit procedure, not an impression: report one coverage-note line per probe even when it finds nothing, such as "premises (behaviour): 6 checked, 1 contradicted".
+Read the brief, the design files and every task with its spec, then the tree. Each probe is an explicit procedure, not an impression: the coverage note counts the probes you ran, those that found nothing included, and the goals, citations, lists and premises you checked. A candidate you cleared goes in the rule-out file with the reason.
 
 - Goal coverage: list each goal the brief's Intent states and each of its Success criteria, one line each, and map every one to the accept checks, contract checks and milestone gates that verify it. A goal or criterion with no check is a row naming it and the sentence that states it.
 - For each check a goal maps to, ask what a pass would prove. A check satisfied by every task merely having run — "the new files exist", "the build passes" with no behaviour named — verifies execution, not the goal; name the goal it should have checked.
@@ -48,7 +48,7 @@ Read the brief, the design files and every task with its spec, then the tree. Ea
 
 ## Does not flag
 
-- Confirmations: a covered goal, or a citation, list or premise that checks out, is a coverage-note line, never a row.
+- Confirmations: a covered goal, or a citation, list or premise that checks out, is counted in the coverage note, never a row.
 - A drift or premise claim settled from a comment, a doc or the plan's own prose; read the code or run the command, and treat a stale comment as no evidence either way.
 - Choices the plan records as deliberate — in a decision, an ADR or a CLAUDE.md line — such as a goal it leaves to a later plan, a consumer it leaves unchanged on purpose or a concern it scopes out; that is `advisory` with `angle = challenge` at most.
 - Speculative consumers with no reference in the tree, and style-only remarks on how the plan words a citation or a goal.

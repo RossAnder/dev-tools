@@ -40,7 +40,7 @@ Read the milestones first: each one is gated and committed as a unit, in the ord
 
 ## Does not flag
 
-- Confirmations: a risky task in a milestone of its own, or a format change with its migration task, is a coverage-note line.
+- Confirmations: a risky task in a milestone of its own, or a format change with its migration task, is counted in the coverage note.
 - The milestone cut itself. Never recommend more milestones, or per-task commits, for their own sake; how the work is cut is the plan's decision.
 - Dependency-edge correctness and milestone-cut validity, which plan-dependencies owns with the `STORE CHECK` fence; this lens judges where risky tasks sit relative to the milestones, not whether the cuts are valid.
 - API currency, deprecations and advisories against pinned dependencies; external-validity owns those.

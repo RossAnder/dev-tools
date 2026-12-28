@@ -44,7 +44,7 @@ Which regression risk does this change carry that no test would catch, and which
 
 ## Does not flag
 
-- Confirmations: a risk that is tested is a coverage-note line, never a row.
+- Confirmations: a risk that is tested is counted in the coverage note, never a row.
 - Coverage for its own sake: trivial accessors, plain data structs, generated code, re-exports, and wiring with no branch.
 - A test the project's conventions put elsewhere and that exists there; search the tree, including integration test directories, before calling a test missing.
 - Speculative risks with no nameable input or state, and style-only preferences about test layout or naming that leave the test's failure meaning intact.

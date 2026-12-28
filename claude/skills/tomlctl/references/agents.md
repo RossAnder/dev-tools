@@ -23,9 +23,9 @@ commit stages them through `plan emit commit-paths --for flow` (implement-engine
 `references/drain.md`, step 10, carried out in `references/finish.md`). Each row's
 `transcript_path` is relative to the harness's transcript directory where every reader finds
 that directory, so such a row holds no machine-local path; a transcript elsewhere, and rows
-written before the relative form, keep an absolute one. Do not ignore `.claude/` wholesale to
-keep it local: `flow doctor` flags that, and `plan approve` refuses a flow whose `plan.toml` or
-`tasks.toml` is ignored.
+written before the relative form, keep an absolute one. To keep the flow stores out of git, set
+the clone's mode with [`flow tracking --set local`](flow.md#flow-tracking) rather than ignoring
+`.claude/` by hand; in that mode there is no flow-store commit.
 
 ## Contents
 
@@ -112,7 +112,7 @@ tomlctl agents audit --transcripts <dir> --read-path '<regex>' --read-prefix <pa
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--transcripts` | directory | The transcript directory the launch reports. | required |
-| `--pattern` | regex, repeatable | A command matching any pattern is reported. Given patterns replace the defaults; an invalid one errors naming it. | a build or whole-suite test run: `cargo build`, `test` or `nextest`; `bun`, `npm`, `pnpm` or `yarn` `test` or `build`, with or without `run`; `vitest`, `jest` or `playwright test` through `npx`, `bunx` or `pnpm exec`; `docker build`, `docker compose build` or `docker buildx build`; `go build` or `test`; `dotnet build` or `test`; `pytest`; and a process kill by name: `taskkill` with `/IM` (or Git Bash's `//IM`), `pkill`, `killall`, `Stop-Process -Name` or `-ProcessName`, or `Get-Process` piped to `Stop-Process`; and a git command that changes the index: `git rm`, `git add`, `git mv`, `git stage`, `git commit`, `git stash` or `git restore --staged` (or `-S`), with any global option before the verb. A kill by PID (`taskkill /PID`, `kill`, `Stop-Process -Id`), compile checks (`cargo clippy`, a `type-check` script) and reading commands such as a recursive `grep` are not reported |
+| `--pattern` | regex, repeatable | A command matching any pattern is reported. Given patterns replace the defaults; an invalid one errors naming it. | a build or whole-suite test run: `cargo build`, `test` or `nextest`; `bun`, `npm`, `pnpm` or `yarn` `test` or `build`, with or without `run`; `vitest`, `jest` or `playwright test` through `npx`, `bunx` or `pnpm exec`; `docker build`, `docker compose build` or `docker buildx build`; `go build` or `test`; `dotnet build` or `test`; `pytest`; a `bun` or `node` command with `-e` or `--eval` that names a file under `scripts/` (a direct `bun run scripts/x.ts` is not matched); and a process kill by name: `taskkill` with `/IM` (or Git Bash's `//IM`), `pkill`, `killall`, `Stop-Process -Name` or `-ProcessName`, or `Get-Process` piped to `Stop-Process`; and a git command that changes the index: `git rm`, `git add`, `git mv`, `git stage`, `git commit`, `git stash` or `git restore --staged` (or `-S`), with any global option before the verb. A kill by PID (`taskkill /PID`, `kill`, `Stop-Process -Id`), compile checks (`cargo clippy`, a `type-check` script) and reading commands such as a recursive `grep` are not reported |
 | `--read-path` | regex, repeatable | A barred path: each read of a path matching any one is reported as an `{agent, tool, path}` row, as below. It adds rows and turns neither the default patterns nor given `--pattern`s off; an invalid one errors naming it. | none |
 | `--read-prefix` | path, repeatable | A barred location as a path, repo-relative or absolute: a recursive search rooted at an ancestor of it, or inside it, is reported as an `{agent, tool, path}` row, as below. It adds rows as `--read-path` does; a path naming a variable other than `$PWD` errors. | none |
 | `--gate` | command, repeatable | A gate command, taken literally: a Bash command containing it, with runs of whitespace collapsed on both sides, is reported as well as one matching a pattern. A blank value is ignored. | none |
@@ -130,7 +130,7 @@ command prints `[]`.
 With the default patterns, the body of a heredoc that is file content is left out before anything is
 matched, `--gate` commands included, and `command` is then the command without it. So a command that
 names a build only in a file it writes prints no row. A body is kept when any word of the logical command the heredoc's opening line ends, other than a
-redirection's target, names a shell: that line, the lines a trailing backslash joins to it, and,
+redirection's target, names a shell: that line, the lines a trailing backslash or an open quote joins to it, and,
 when it closes a `{ }` or `( )` group, every line from the one that opened the group. The shells are
 `bash`, `sh`, `zsh`, `dash`, `ksh`, `pwsh` and `powershell`, whatever stands before them:
 `(bash <<EOF`, `then bash <<EOF`, `sudo -u ci bash <<EOF`, and `bash -s \` followed by a line
@@ -159,10 +159,7 @@ instead. A wrapped command a `[[gate]]` entry of `.claude/gates.toml` declares, 
 repository root, is judged by the words after the entry's `match`, less a leading `--`, as its
 `runner`'s own arguments; with no file nothing is wrapped, and a malformed file is refused with
 `kind=validation`. A command whose every match is such a run prints no row; one that also runs a
-whole suite, a build or a kill is reported. Given `--pattern`s turn this off. The default patterns cover builds and whole-suite test runs, plus a `bun -e`, `bun --eval`,
-`node -e` or `node --eval` command that names a file under `scripts/` (a script run by evaluating
-an import of it; a direct `bun run scripts/x.ts` is not matched), and process kills by name,
-which reach processes the agent did not start. The default patterns and the `--gate` commands
+whole suite, a build or a kill is reported. Given `--pattern`s turn this off. The default patterns and the `--gate` commands
 name what a milestone gate owns or a sub-agent must not run, so a row is a lead to read, not a verdict: a quoted
 `bun test` in a grep's search text also matches.
 

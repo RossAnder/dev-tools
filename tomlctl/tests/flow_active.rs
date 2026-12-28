@@ -475,9 +475,59 @@ fn every_row_of_a_flow_goes_whichever_verb_drops_it() {
     }
 }
 
+/// Writes rows of `x`, `y` and `x` again, each on its own branch, since no verb
+/// makes a flow's second row.
+fn seed_flow_held_twice(registry: &Path) {
+    let rows: String = [("x", "first"), ("y", "other"), ("x", "second")]
+        .iter()
+        .map(|(slug, branch)| {
+            format!(
+                "\n[[active]]\nslug = \"{slug}\"\nlast_used = \"2026-05-08T14:32:00Z\"\n\
+                 [active.binding]\nbranch = \"{branch}\"\n"
+            )
+        })
+        .collect();
+    fs::write(registry, format!("schema_version = 1\n{rows}")).unwrap();
+}
+
+#[test]
+fn add_leaves_one_row_of_a_flow_held_twice() {
+    let (dir, registry) = fresh_root();
+    seed_flow_held_twice(&registry);
+
+    let added =
+        json_stdout(&run_active(&dir, &["add", "--slug", "x", "--branch", "new"]).success());
+
+    let left = json_stdout(&run_active(&dir, &["list"]).success());
+    assert_eq!(
+        left["active"],
+        serde_json::json!([
+            {"slug": "x", "last_used": added["last_used"], "binding": {"branch": "new"}},
+            {"slug": "y", "last_used": "2026-05-08T14:32:00Z", "binding": {"branch": "other"}},
+        ])
+    );
+}
+
 // ---------------------------------------------------------------------------
 // touch
 // ---------------------------------------------------------------------------
+
+#[test]
+fn touch_leaves_one_row_of_a_flow_held_twice() {
+    let (dir, registry) = fresh_root();
+    seed_flow_held_twice(&registry);
+
+    let touched = json_stdout(&run_active(&dir, &["touch", "--slug", "x"]).success());
+
+    let left = json_stdout(&run_active(&dir, &["list"]).success());
+    assert_eq!(
+        left["active"],
+        serde_json::json!([
+            {"slug": "x", "last_used": touched["last_used"], "binding": {"branch": "first"}},
+            {"slug": "y", "last_used": "2026-05-08T14:32:00Z", "binding": {"branch": "other"}},
+        ])
+    );
+}
 
 /// `touch --slug <s>` updates `last_used` only; binding and other fields
 /// stay byte-identical pre/post.

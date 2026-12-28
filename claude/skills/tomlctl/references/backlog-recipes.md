@@ -38,8 +38,6 @@ tomlctl backlog list --count-by status
 tomlctl backlog list --status resolved --where-gte resolved=@date:2026-10-01 --template '{id} {resolution:160}'
 ```
 
-`--select` is accepted beside `--template` when every template path is covered by a select path.
-
 ## Search
 
 `--grep` is one case-insensitive regex over the default fields `summary`, `area`, `tags`, and

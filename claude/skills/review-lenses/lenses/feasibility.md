@@ -35,7 +35,7 @@ Read the whole plan before the code — `tomlctl plan view --slug <slug> --for h
 
 ## Does not flag
 
-- Confirmations: a design move that fits is a coverage-note line, never a row.
+- Confirmations: a design move that fits is counted in the coverage note, never a row.
 - An infeasibility argued from memory of how such systems usually work, rather than from the code it lands in; cite the type, signature or invariant that rules it out.
 - A third-party API used against its pinned version, which belongs to external-validity; a missing dependency edge, which belongs to plan-dependencies; a missing consumer or a wrong behavioural premise, which belongs to plan-grounding; and a decision a single task leaves to its executor, which belongs to plan-executor.
 - A design the plan records as deliberate with its rationale; argue against it as `advisory` with `angle = challenge`, never as a defect.

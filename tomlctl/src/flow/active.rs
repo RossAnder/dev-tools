@@ -337,6 +337,14 @@ pub(crate) fn drop_slug_rows(rows: &mut Vec<TomlValue>, slug: &str) -> bool {
     rows.len() < before
 }
 
+/// Replaces `slug`'s rows with the one `row`, where the first stood, or appends
+/// it. The one writer of a whole row, so every caller leaves the same document.
+fn replace_slug_rows(rows: &mut Vec<TomlValue>, slug: &str, row: TomlValue) {
+    let first = find_slug_index(rows, slug);
+    drop_slug_rows(rows, slug);
+    rows.insert(first.unwrap_or(rows.len()), row);
+}
+
 /// Build a fresh `[[active]]` entry for an `add` op. `last_used` is the
 /// RFC3339 timestamp the caller computed (passed in so dry-run and live
 /// paths agree on the same value). Empty-string optionals are omitted; an
@@ -392,9 +400,8 @@ where
     Ok(())
 }
 
-/// Replaces `slug`'s `[[active]]` row with `entry`, or appends it, in the
-/// registry at its usual path. The one writer of a whole row, so every caller
-/// leaves the same document.
+/// Puts `entry` in place of `slug`'s `[[active]]` rows, in the registry at its
+/// usual path.
 pub(crate) fn upsert_entry(
     slug: &str,
     entry: TomlValue,
@@ -402,11 +409,7 @@ pub(crate) fn upsert_entry(
 ) -> Result<()> {
     let file = active_flow_path(&repo_or_cwd_root()?);
     mutate_active(&file, integrity_args, |doc| {
-        let arr = active_array_mut(doc)?;
-        match find_slug_index(arr, slug) {
-            Some(idx) => arr[idx] = entry,
-            None => arr.push(entry),
-        }
+        replace_slug_rows(active_array_mut(doc)?, slug, entry);
         Ok(())
     })
 }
@@ -606,12 +609,14 @@ fn touch(slug: String, dry_run: bool, integrity: WriteIntegrityArgs) -> Result<(
     let mut touched = false;
     mutate_active(&file, &integrity, |doc| {
         let arr = active_array_mut(doc)?;
-        if let Some(idx) = find_slug_index(arr, &slug)
-            && let Some(tbl) = arr[idx].as_table_mut()
-        {
-            tbl.insert("last_used".to_string(), TomlValue::String(now.clone()));
-            normalise_entry_worktree(&mut arr[idx], &anchor);
-            touched = true;
+        if let Some(idx) = find_slug_index(arr, &slug) {
+            let mut row = arr[idx].clone();
+            if let Some(tbl) = row.as_table_mut() {
+                tbl.insert("last_used".to_string(), TomlValue::String(now.clone()));
+                normalise_entry_worktree(&mut row, &anchor);
+                replace_slug_rows(arr, &slug, row);
+                touched = true;
+            }
         }
         Ok(())
     })?;

@@ -51,8 +51,10 @@ amendment. Split it, and route each part.
 
 ## Declare the convention once
 
-A repo picks **supersede** or **amend-in-place** and states it in `docs/adr/README.md` with
-its reasoning. Both work; mixing them is the defect. Whichever is chosen:
+A repo picks **supersede** or **amend-in-place** and declares it once: in `[adr] convention` of
+`.claude/documentation-conventions.toml` when the repo has that file, otherwise in
+`docs/adr/README.md`. The README holds the reasoning either way. Both work; mixing them is the
+defect. Whichever is chosen:
 
 - An accepted record is **immutable in substance**. Typos and link rot may be fixed;
   conclusions and consequences may not.

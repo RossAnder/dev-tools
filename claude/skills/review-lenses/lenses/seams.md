@@ -34,7 +34,7 @@ Where does the changed code reach for time, randomness, the environment, IO or a
 
 ## Does not flag
 
-- Confirmations: code that already takes its dependencies as arguments is a coverage-note line, never a row.
+- Confirmations: code that already takes its dependencies as arguments is counted in the coverage note, never a row.
 - Composition roots and entry points — `main`, startup wiring, the CLI dispatch layer — where constructing concretes is their job.
 - Trivial accessors and thin adapters whose only content is the IO call itself; there is no logic to isolate.
 - Dependencies the project deliberately leaves concrete, recorded in a comment, ADR or project rule, and coupling confined to one module that its own tests already exercise through the real dependency cheaply (a temp directory, an in-memory database).

@@ -39,7 +39,7 @@ Treat every documented claim as a hypothesis and check it against the code; neve
 
 ## Does not flag
 
-- Confirmations: a comment or doc that matches the code is a coverage-note line, never a row.
+- Confirmations: a comment or doc that matches the code is counted in the coverage note, never a row.
 - A name that no longer exists, where the passage is otherwise right; that stale reference belongs to ripple.
 - The same guidance written in two docs, and docs describing removed features or superseded procedures; those belong to doc-consolidation.
 - Historical text describing past behaviour on purpose: changelogs, release notes, decision records, migration notes and commit-message examples.

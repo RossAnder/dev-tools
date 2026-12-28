@@ -23,6 +23,6 @@ Any finding whose fix would be the same edit at more than one place: a missing g
 ## Recording the result
 
 - **Cleanup** lists every file it edits in `instances` (repo-relative paths, at most 50), and its `edit` names the symbol at each site. `instances` is the apply flow's file budget: a site you leave out is a file the implementer may not touch. A pattern spanning more than 50 files is too wide for one row: split it by subsystem, one row each, or raise it as an advisory when adopting it needs a decision.
-- **Defect** names the other sites in `fix`, and one `evidence` entry carries the sweep.
+- **Defect** names the other sites in `fix` and their files in `fix_files`, and one `evidence` entry carries the sweep.
 - Either kind records the search strings verbatim and the state, so the apply step can re-run exactly what you ran: `sweep -e '<regex>' -e '<regex>': 14 sites, complete`.
-- **Count every sweep in the coverage note, even one that finds nothing**, in the form the `review-method` skill's coverage note sets: clean sweeps as a count, each sweep that found or failed something by name. Otherwise a sweep that came back empty and a sweep never run look the same, and the cell that skipped its sweeps reads as clean.
+- **Count every sweep in the coverage note, even one that finds nothing**, in the form the `review-method` skill's coverage note sets. Otherwise a sweep that came back empty and a sweep never run look the same, and the cell that skipped its sweeps reads as clean.

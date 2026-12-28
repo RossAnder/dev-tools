@@ -1,5 +1,6 @@
 # Per-project commit-conventions config. Copy to .claude/commit-conventions.toml and edit.
-# Read by the commit-conventions skill in priority order; overrides commitlint and git-log inference.
+# The commit-conventions skill reads it first: it overrides commitlint, git-cliff, scopes.txt,
+# CLAUDE.md heuristics and git-log inference.
 
 dialect = "conventional-commits"  # one of: conventional-commits, gitmoji, plain, custom
 
@@ -16,7 +17,18 @@ ban_subjects = ["wip", "fix", "update", "changes", "stuff", "misc", "address rev
 [gitmoji]
 # Only used when dialect = "gitmoji". Set the emoji vocabulary you allow.
 allowed_emoji = [":sparkles:", ":bug:", ":zap:", ":recycle:", ":memo:", ":white_check_mark:"]
+subject_max_length = 72
+subject_preferred_length = 50
+
+[plain]
+# Only used when dialect = "plain". No type/scope prefix; subject discipline still applies.
+subject_max_length = 72
+subject_preferred_length = 50
+body_wrap_at = 72
+ban_subjects = ["wip", "update", "changes", "stuff", "misc"]
 
 [custom]
 # Only used when dialect = "custom".
 header_regex = '^\[[A-Z]+-[0-9]+\]\s.+'  # e.g. "[PROJ-123] subject"
+subject_max_length = 72
+body_wrap_at = 72
