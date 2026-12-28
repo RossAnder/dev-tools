@@ -32,10 +32,13 @@ pub(crate) struct IntegrityOpts {
     pub(crate) verify_on_read: bool,
 }
 
+/// What a store's file name takes on to name its sidecar.
+pub(crate) const SIDECAR_SUFFIX: &str = ".sha256";
+
 /// Return the canonical sidecar path for `file`: `<file>.sha256`.
 pub(crate) fn sidecar_path(file: &Path) -> PathBuf {
     let mut s = file.as_os_str().to_os_string();
-    s.push(".sha256");
+    s.push(SIDECAR_SUFFIX);
     PathBuf::from(s)
 }
 

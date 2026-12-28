@@ -1,34 +1,24 @@
 // The project's UI capture config. `plan check` and the review survey both read
 // its `paths` here, so the two agree on which paths are UI paths.
 
-use std::fs;
 use std::path::Path;
 
-use globset::{Glob, GlobBuilder, GlobMatcher, GlobSet, GlobSetBuilder};
+use globset::{GlobMatcher, GlobSet, GlobSetBuilder};
 
-use crate::errors::{ErrorKind, tagged_err};
-use crate::io::parse_toml_reason;
+use crate::config_fields::{strings, text};
+use crate::errors::refusal;
+use crate::generated::path_glob;
+use crate::io::read_optional_table;
 
 pub(crate) const CONFIG: &str = ".claude/ui-capture.toml";
 
-/// The config's `paths` globs under `root`, with a leading `./` trimmed and `*`
-/// stopping at `/`. Empty with no config or no `paths`; `Err` names the problem
-/// when the config cannot be read or its `paths` is not an array of globs.
+/// The config's `paths` globs under `root`, as [`path_glob`] reads them. Empty
+/// with no config or no `paths`; `Err` names the problem when the config cannot
+/// be read or its `paths` is not an array of globs.
 pub(crate) fn load_paths(root: &Path) -> Result<GlobSet, String> {
-    let table = load_table(root)?;
-    let Some(raw) = table.get("paths") else {
-        return Ok(GlobSet::empty());
-    };
-    let entries = raw
-        .as_array()
-        .ok_or_else(|| "`paths` must be an array of strings".to_string())?;
     let mut builder = GlobSetBuilder::new();
-    for entry in entries {
-        let text = entry
-            .as_str()
-            .ok_or_else(|| "`paths` must be an array of strings".to_string())?;
-        let glob = path_glob(text).map_err(|e| format!("`paths` glob {text:?}: {e}"))?;
-        builder.add(glob);
+    for glob in strings(&load_table(root)?, "paths", "")? {
+        builder.add(path_glob(&glob).map_err(|e| format!("`paths` glob {glob:?}: {e}"))?);
     }
     builder.build().map_err(|e| format!("`paths`: {e}"))
 }
@@ -54,14 +44,16 @@ pub(crate) fn load_shapes(root: &Path) -> Result<Vec<Shape>, String> {
     raw.as_array()
         .ok_or_else(wrong)?
         .iter()
-        .map(|entry| {
-            let text = |key: &str| entry.get(key).and_then(|v| v.as_str()).ok_or_else(wrong);
-            let (fixture, real) = (text("fixture")?, text("real")?);
+        .enumerate()
+        .map(|(index, entry)| {
+            let entry = entry.as_table().ok_or_else(wrong)?;
+            let who = format!("shapes[{index}]");
+            let fixture = text(entry, "fixture", &who)?;
             let glob =
-                path_glob(fixture).map_err(|e| format!("`shapes` fixture {fixture:?}: {e}"))?;
+                path_glob(&fixture).map_err(|e| format!("{who}: `fixture` {fixture:?}: {e}"))?;
             Ok(Shape {
                 fixture: glob.compile_matcher(),
-                real: real.to_string(),
+                real: text(entry, "real", &who)?,
             })
         })
         .collect()
@@ -100,44 +92,44 @@ pub(crate) fn load_command(root: &Path) -> Result<CaptureCommand, String> {
                 .ok_or_else(|| "`command` must be a string".to_string())?,
         ),
     };
-    let wrong = || "`themes` must be an array of strings".to_string();
-    let themes = match table.get("themes") {
-        None => Vec::new(),
-        Some(raw) => raw
-            .as_array()
-            .ok_or_else(wrong)?
-            .iter()
-            .map(|theme| theme.as_str().map(str::to_string).ok_or_else(wrong))
-            .collect::<Result<_, _>>()?,
-    };
     Ok(CaptureCommand {
         command: command
             .filter(|text| !text.trim().is_empty())
             .map(str::to_string),
-        themes,
+        themes: strings(&table, "themes", "")?,
     })
 }
 
 /// [`load_command`] for a verb that cannot go on without it: a config it cannot
 /// read is refused by name.
 pub(crate) fn command_or_refusal(root: &Path) -> anyhow::Result<CaptureCommand> {
-    load_command(root).map_err(|reason| {
-        let message = format!("{CONFIG}: {reason}");
-        tagged_err(ErrorKind::Validation, None, message)
-    })
+    load_command(root).map_err(|reason| refusal(format!("{CONFIG}: {reason}")))
 }
 
 /// The whole config, empty when there is none.
 fn load_table(root: &Path) -> Result<toml::Table, String> {
-    match fs::read_to_string(root.join(CONFIG)) {
-        Ok(text) => parse_toml_reason(&text),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(toml::Table::new()),
-        Err(e) => Err(e.to_string()),
-    }
+    read_optional_table(&root.join(CONFIG))
+        .map(Option::unwrap_or_default)
+        .map_err(|(_, reason)| reason)
 }
 
-fn path_glob(text: &str) -> Result<Glob, globset::Error> {
-    GlobBuilder::new(text.trim_start_matches("./"))
-        .literal_separator(true)
-        .build()
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_ui_path_matches_in_any_case() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join(".claude")).unwrap();
+        std::fs::write(
+            root.join(CONFIG),
+            "paths = [\"web/**\"]\n[[shapes]]\nfixture = \"web/*.json\"\nreal = \"real.json\"\n",
+        )
+        .unwrap();
+        let paths = load_paths(root).unwrap();
+        assert!(paths.is_match("web/App.vue") && paths.is_match("Web/App.vue"));
+        assert!(!paths.is_match("api/App.vue"));
+        assert!(load_shapes(root).unwrap()[0].fixture.is_match("Web/a.json"));
+    }
 }

@@ -5,7 +5,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::process::Command;
 
 use anyhow::Result;
 use jiff::Timestamp;
@@ -17,21 +16,21 @@ use toml::Value as TomlValue;
 use super::claims::FlowPaths;
 use super::gate::verdict::{Standing, run_standing};
 use super::origin::{Origin, add_entries};
-use super::schema::{GateRound, PlanStore, RunState};
-use super::stage::{self, CHECKPOINT_PREFIX};
+use super::schema::{GateRound, PlanStore, Run, RunState};
+use super::stage::{self, CHECKPOINT_PREFIX, IMPLEMENT_PREFIX, REPRODUCE_PREFIX};
 use super::store;
 use super::surface_round::{self, Round};
 use crate::backlog::schema::{self as backlog, ARRAY_BACKLOG};
 use crate::cli::{PlanCheckpointArgs, ReadIntegrityArgs};
 use crate::convert::toml_to_json;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::git_stdin::{git_at, git_output};
 use crate::inputs;
 use crate::io::{items_array, repo_or_cwd_root};
 use crate::output::print_json_line;
 use crate::review::{Family, bounds, load_review_store, resolve_review_store};
 use crate::tasks::milestones::{self, MilestoneState};
 use crate::tasks::schema::{MilestoneSpec, Store};
-use crate::tasks::{load_store, resolve_store_path};
 use crate::time::instant;
 
 const DONE: &str = "done";
@@ -57,13 +56,7 @@ pub(super) fn run(args: PlanCheckpointArgs) -> Result<()> {
         strict_read: false,
     };
     let plan = store::load(&store::resolve(slug)?, &lenient)?;
-    let tasks = load_store(
-        &resolve_store_path(Some(slug), None)?,
-        &ReadIntegrityArgs {
-            verify_integrity: integrity.verify_integrity,
-            strict_read: true,
-        },
-    )?;
+    let tasks = store::load_tasks(slug, integrity.verify_integrity)?;
     let root = repo_or_cwd_root()?;
     let schedule = milestones::schedule(&tasks, &stage::elaborating(&plan))?;
     let direct = milestones::upstream(&tasks)?;
@@ -100,7 +93,7 @@ pub(super) fn run(args: PlanCheckpointArgs) -> Result<()> {
         .collect::<Result<_>>()?;
     let remaining: Vec<JsonValue> = unfinished
         .iter()
-        .filter_map(|m| Some((m, spec_of(&tasks, &m.id)?)))
+        .filter_map(|m| Some((m, tasks.milestone(&m.id)?)))
         .map(|(m, spec)| {
             json!({
                 "id": m.id,
@@ -124,10 +117,6 @@ pub(super) fn run(args: PlanCheckpointArgs) -> Result<()> {
         "raised": raised(slug, &root, &plan, &lenient)?,
         "remaining": remaining,
     }))
-}
-
-fn spec_of<'a>(tasks: &'a Store, id: &str) -> Option<&'a MilestoneSpec> {
-    tasks.milestones.iter().find(|spec| spec.id == id)
 }
 
 /// `direct` followed to its end, so a milestone reached only through another's
@@ -186,7 +175,39 @@ pub(super) fn stamps_of<'a>(tasks: &'a Store, milestone: &str) -> impl Iterator<
 
 /// The run step that launches the milestone's tasks.
 pub(super) fn implement_step(milestone: &str) -> String {
-    format!("implement:{milestone}")
+    format!("{IMPLEMENT_PREFIX}{milestone}")
+}
+
+/// The milestone's latest implement run that was not skipped.
+pub(super) fn latest_implement_run<'a>(plan: &'a PlanStore, milestone: &str) -> Option<&'a Run> {
+    let step = implement_step(milestone);
+    plan.runs
+        .iter()
+        .rfind(|run| run.step == step && run.state() != RunState::Skipped)
+}
+
+/// [`latest_implement_run`], refused when there is none or it records no task
+/// ids, for a caller that reads what the run dispatched.
+pub(super) fn dispatching_run<'a>(plan: &'a PlanStore, milestone: &str) -> Result<&'a Run> {
+    let step = implement_step(milestone);
+    let run = latest_implement_run(plan, milestone).ok_or_else(|| {
+        tagged_err(
+            ErrorKind::NotFound,
+            None,
+            format!("no `{step}` run is recorded in the flow's plan.toml"),
+        )
+    })?;
+    if run.tasks.is_empty() {
+        return Err(tagged_err(
+            ErrorKind::Validation,
+            None,
+            format!(
+                "the latest `{step}` run records no task ids, so nothing says what it \
+                 dispatched: it was started without `plan run start --tasks`"
+            ),
+        ));
+    }
+    Ok(run)
 }
 
 /// When the milestone was first launched. With `task`, only the runs that
@@ -209,7 +230,7 @@ pub(super) fn first_launch(
 /// The latest start of a `reproduce:<milestone>` run that finished, with any
 /// outcome; an abandoned run never checked anything.
 pub(super) fn last_reproduce(plan: &PlanStore, milestone: &str) -> Option<Timestamp> {
-    let step = format!("reproduce:{milestone}");
+    let step = format!("{REPRODUCE_PREFIX}{milestone}");
     plan.runs
         .iter()
         .filter(|run| run.step == step && run.state() == RunState::Finished)
@@ -227,7 +248,8 @@ fn newest_ordinary<'a>(
 ) -> Result<Option<&'a str>> {
     let mut newest: Option<(&'a str, &str)> = None;
     for state in states.iter().filter(|m| m.state == DONE) {
-        let added_by_a_pass = spec_of(tasks, &state.id)
+        let added_by_a_pass = tasks
+            .milestone(&state.id)
             .is_some_and(|spec| PASS_SUPPORT.contains(&spec.support.trim()));
         if added_by_a_pass {
             continue;
@@ -249,18 +271,10 @@ fn newest_ordinary<'a>(
 
 /// A stamp that names no commit, as after a rebase, is no ancestor of any.
 fn is_ancestor(root: &Path, ancestor: &str, descendant: &str) -> Result<bool> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(["merge-base", "--is-ancestor", ancestor, descendant])
-        .output()
-        .map_err(|e| {
-            tagged_err(
-                ErrorKind::Other,
-                Some(root.to_path_buf()),
-                format!("git merge-base: {e}"),
-            )
-        })?;
+    let out = git_output(
+        git_at(root).args(["merge-base", "--is-ancestor", ancestor, descendant]),
+        "git merge-base",
+    )?;
     Ok(out.status.success())
 }
 
@@ -299,7 +313,10 @@ fn rough(
         "parked": attempted(ATTEMPT_PARKED),
         "respecified": respecified(plan, tasks, milestone),
     });
-    if let Some(spec) = spec_of(tasks, milestone).filter(|spec| !spec.surfaces.is_empty()) {
+    if let Some(spec) = tasks
+        .milestone(milestone)
+        .filter(|spec| !spec.surfaces.is_empty())
+    {
         facts["surface_rounds"] = json!(surface_rounds(slug, spec, root)?);
     }
     Ok(facts)

@@ -2,7 +2,8 @@
 
 use clap::Subcommand;
 
-use super::{ReadIntegrityArgs, WriteIntegrityArgs};
+use super::shared::{ids_help, json_payload, ndjson_source};
+use super::{ItemIds, ReadIntegrityArgs, WriteIntegrityArgs};
 
 /// `owners` subcommand cluster. Every op resolves `.claude/owners.toml` under
 /// the repo root and emits JSON; a write never touches any other file.
@@ -17,13 +18,13 @@ pub(crate) enum OwnersOp {
             value_name = "JSON",
             required_unless_present = "ndjson",
             conflicts_with = "ndjson",
-            help = "One row as a JSON object: `concern`, `owner`, and optionally `paths` (globs) and `source` (default `manual`); pass `-` to read from stdin or `@<path>` to read a file (a `.toml` path is a record file)"
+            help = json_payload!("One row as a JSON object: `concern`, `owner`, and optionally `paths` (globs) and `source` (default `manual`)")
         )]
         json: Option<String>,
         #[arg(
             long = "ndjson",
             value_name = "SRC",
-            help = "One row per line, all applied in one write: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+            help = ndjson_source!("One row per line, all applied in one write")
         )]
         ndjson: Option<String>,
         #[command(flatten)]
@@ -31,15 +32,10 @@ pub(crate) enum OwnersOp {
     },
 
     /// Take entries out, all or none, and print `{ok, path, removed}`.
+    #[command(mut_args(ids_help("Entry (O<n>) ids, comma- or space-separated")))]
     Remove {
-        #[arg(
-            value_name = "ID,...",
-            required = true,
-            num_args = 1..,
-            value_delimiter = ',',
-            help = "Entry (O<n>) ids, comma- or space-separated"
-        )]
-        ids: Vec<String>,
+        #[command(flatten)]
+        ids: ItemIds,
         #[command(flatten)]
         integrity: WriteIntegrityArgs,
     },

@@ -12,15 +12,16 @@ use super::schema::{
     Contract, ContractKind, Decision, DecisionClass, Door, Handover, HandoverReason, PlanStore,
     Provenance, RecordKind, Rejected, Run, RunOutcome, Vocabulary,
 };
+use super::stage::IMPLEMENT_PREFIX;
 use super::{schema, store};
 use crate::cli::{
     PlanContractArgs, PlanDecideArgs, PlanHandoverDoneArgs, PlanHandoverReopenArgs,
-    PlanHandoverSetArgs, PlanRunFinishArgs, PlanRunSkipArgs, PlanRunStartArgs, ReadIntegrityArgs,
-    WriteIntegrityArgs,
+    PlanHandoverSetArgs, PlanRunFinishArgs, PlanRunSkipArgs, PlanRunStartArgs, WriteIntegrityArgs,
+    strict_read,
 };
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal;
 use crate::io::read_ndjson_source;
-use crate::items::{parse_ndjson_batch, row_err, row_ids, row_string, row_strings};
+use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_ids, row_string, row_strings};
 use crate::tasks::{ReviewEditOutcome, unwritten_outcome, written_only};
 
 type Row = Map<String, JsonValue>;
@@ -46,16 +47,6 @@ const CONTRACT_KEYS: &[&str] = &[
     "id", "kind", "claim", "check", "tasks", "provides", "consumes",
 ];
 
-const HANDOVER_KEYS: &[&str] = &[
-    "id",
-    "reason",
-    "action",
-    "when",
-    "done_when",
-    "source_task",
-    "done",
-];
-
 /// The keys a `plan handover set` row may carry: `done` is written only by
 /// `plan handover done`, so a set row cannot record a step as performed.
 const HANDOVER_SET_KEYS: &[&str] = &[
@@ -71,33 +62,23 @@ const HANDOVER_SET_KEYS: &[&str] = &[
 ];
 
 /// The keys of a `kind` record a review finding may target: every key but `id`.
-pub(super) fn review_keys(kind: RecordKind) -> &'static [&'static str] {
-    match kind {
-        RecordKind::Decision => &DECISION_KEYS[1..],
-        RecordKind::Contract => &CONTRACT_KEYS[1..],
-        RecordKind::Handover => &HANDOVER_KEYS[1..],
-    }
-}
-
-fn refusal(message: impl Into<String>) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
+/// A handover adds `done`, and leaves out `note`, which records what was
+/// observed after the plan was reviewed.
+pub(super) fn review_keys(kind: RecordKind) -> Vec<&'static str> {
+    let (keys, unset): (&[&str], &[&str]) = match kind {
+        RecordKind::Decision => (DECISION_KEYS, &[]),
+        RecordKind::Contract => (CONTRACT_KEYS, &[]),
+        RecordKind::Handover => (HANDOVER_SET_KEYS, &["done"]),
+    };
+    keys.iter()
+        .filter(|key| **key != "id" && !(kind == RecordKind::Handover && **key == "note"))
+        .chain(unset)
+        .copied()
+        .collect()
 }
 
 fn print_ok(value: JsonValue) -> Result<()> {
     crate::output::print_json_compact(&value)
-}
-
-fn check_keys(line: usize, row: &Row, allowed: &[&str]) -> Result<()> {
-    match row.keys().find(|key| !allowed.contains(&key.as_str())) {
-        Some(key) => Err(row_err(
-            line,
-            format!(
-                "unknown key `{key}` — expected one of {}",
-                allowed.join(", ")
-            ),
-        )),
-        None => Ok(()),
-    }
 }
 
 fn row_bool(line: usize, key: &str, row: &Row) -> Result<Option<bool>> {
@@ -238,7 +219,7 @@ fn refuse_ided_rows(
 }
 
 fn upsert_decision(plan: &mut PlanStore, line: usize, row: &Row) -> Result<String> {
-    check_keys(line, row, DECISION_KEYS)?;
+    check_row_keys(line, row, DECISION_KEYS)?;
     let id = row_id(line, row)?;
     let existing = match &id {
         Some(id) => Some(
@@ -361,7 +342,7 @@ pub(super) fn contract(args: PlanContractArgs) -> Result<()> {
 }
 
 fn upsert_contract(plan: &mut PlanStore, line: usize, row: &Row) -> Result<String> {
-    check_keys(line, row, CONTRACT_KEYS)?;
+    check_row_keys(line, row, CONTRACT_KEYS)?;
     let id = row_id(line, row)?;
     let existing = match &id {
         Some(id) => Some(
@@ -440,6 +421,7 @@ pub(crate) fn apply_review_edit(
     integrity: &WriteIntegrityArgs,
     edit: &RecordEdit<'_>,
 ) -> Result<ReviewEditOutcome> {
+    check_edited_blocks(slug, integrity, edit)?;
     let path = store::resolve(slug)?;
     unwritten_outcome(store::mutate(&path, integrity, |plan| {
         written_only(record_edit(plan, edit)?)
@@ -453,38 +435,58 @@ pub(crate) fn validate_review_edit(
     integrity: &WriteIntegrityArgs,
     edit: &RecordEdit<'_>,
 ) -> Result<ReviewEditOutcome> {
+    check_edited_blocks(slug, integrity, edit)?;
     let path = store::resolve(slug)?;
-    let mut plan = store::load(
-        &path,
-        &ReadIntegrityArgs {
-            verify_integrity: integrity.verify_integrity,
-            strict_read: true,
-        },
-    )?;
+    let mut plan = store::load(&path, &strict_read(integrity))?;
     record_edit(&mut plan, edit)
+}
+
+/// Refuses an edit whose new `blocks` names a task the flow does not hold,
+/// which `record_edit` cannot see: it is given no task store.
+fn check_edited_blocks(
+    slug: &str,
+    integrity: &WriteIntegrityArgs,
+    edit: &RecordEdit<'_>,
+) -> Result<()> {
+    if edit.kind != RecordKind::Handover || edit.key != "blocks" {
+        return Ok(());
+    }
+    row_ids(1, "blocks", Some(edit.new))
+        .and_then(|blocks| {
+            let known = task_ids(slug, integrity)?;
+            check_blocks(1, &blocks.unwrap_or_default(), &known)
+        })
+        .map_err(|err| err.context(format!("`{}` `{}`", edit.id, edit.key)))
+}
+
+fn task_ids(slug: &str, integrity: &WriteIntegrityArgs) -> Result<Vec<u32>> {
+    let tasks = store::load_tasks(slug, integrity.verify_integrity)?;
+    Ok(tasks.items.iter().map(|t| t.id).collect())
+}
+
+fn check_blocks(line: usize, blocks: &[u32], known: &[u32]) -> Result<()> {
+    match blocks.iter().find(|id| !known.contains(id)) {
+        Some(missing) => Err(row_err(
+            line,
+            format!("`blocks` names task {missing}, which is not in the task store"),
+        )),
+        None => Ok(()),
+    }
 }
 
 fn record_edit(plan: &mut PlanStore, edit: &RecordEdit<'_>) -> Result<ReviewEditOutcome> {
     let refuse = |message: &str| refusal(format!("`{}` `{}`: {message}", edit.id, edit.key));
-    let keys = match edit.kind {
-        RecordKind::Decision => DECISION_KEYS,
-        RecordKind::Contract => CONTRACT_KEYS,
-        RecordKind::Handover if edit.key == "done" => {
-            return Err(refuse(
-                "a review edit never marks a step performed — use `plan handover done <id>`",
-            ));
-        }
-        RecordKind::Handover => HANDOVER_KEYS,
-    };
-    if edit.key == "id" || !keys.contains(&edit.key) {
+    if edit.kind == RecordKind::Handover && edit.key == "done" {
+        return Err(refuse(
+            "a review edit never marks a step performed — use `plan handover done <id>`",
+        ));
+    }
+    let mut keys = review_keys(edit.kind);
+    keys.retain(|key| *key != "done");
+    if !keys.contains(&edit.key) {
         return Err(refuse(&format!(
             "a review edit targets one of {}",
-            keys[1..]
-                .iter()
-                .filter(|k| !(edit.kind == RecordKind::Handover && **k == "done"))
-                .copied()
-                .collect::<Vec<_>>()
-                .join(", ")
+            keys.join(", ")
         )));
     }
     let Some(expect) = edit.expect else {
@@ -605,16 +607,8 @@ fn mutate_plan<T>(
 pub(super) fn handover_set(args: PlanHandoverSetArgs) -> Result<()> {
     let rows = load_rows(&args.ndjson)?;
     let path = store::resolve(&args.target.slug)?;
-    let task_ids: Option<Vec<u32>> = if rows.iter().any(|(_, row)| row.contains_key("blocks")) {
-        let tasks_path = crate::tasks::resolve_store_path(Some(&args.target.slug), None)?;
-        let tasks = crate::tasks::load_store(
-            &tasks_path,
-            &ReadIntegrityArgs {
-                verify_integrity: args.integrity.verify_integrity,
-                strict_read: true,
-            },
-        )?;
-        Some(tasks.items.iter().map(|t| t.id).collect())
+    let task_ids = if rows.iter().any(|(_, row)| row.contains_key("blocks")) {
+        Some(task_ids(&args.target.slug, &args.integrity)?)
     } else {
         None
     };
@@ -664,7 +658,7 @@ fn upsert_handover(
             "`done` is not set here — mark a performed step with `plan handover done <id>`",
         ));
     }
-    check_keys(line, row, HANDOVER_SET_KEYS)?;
+    check_row_keys(line, row, HANDOVER_SET_KEYS)?;
     let id = row_id(line, row)?;
     let existing = match &id {
         Some(id) => Some(
@@ -680,13 +674,8 @@ fn upsert_handover(
     let reason = vocab_value::<HandoverReason>(line, "reason", row)?;
     let source_task = row_task(line, "source_task", row)?;
     let blocks = row_ids(line, "blocks", row.get("blocks"))?;
-    if let (Some(blocks), Some(known)) = (&blocks, task_ids)
-        && let Some(missing) = blocks.iter().find(|id| !known.contains(id))
-    {
-        return Err(row_err(
-            line,
-            format!("`blocks` names task {missing}, which is not in the task store"),
-        ));
+    if let (Some(blocks), Some(known)) = (&blocks, task_ids) {
+        check_blocks(line, blocks, known)?;
     }
     let ready_check = text("ready_check")?;
     let note = text("note")?;
@@ -790,7 +779,7 @@ pub(super) fn run_start(args: PlanRunStartArgs) -> Result<()> {
     let started = crate::time::now_toml_datetime()?;
     let (store_digest, digest_at) = match (&args.store_digest, &args.digest_at) {
         (Some(token), Some(at)) => {
-            if !args.step.starts_with("implement:") {
+            if !args.step.starts_with(IMPLEMENT_PREFIX) {
                 return Err(refusal(format!(
                     "`--store-digest` is taken only on an `implement:<id>` step, not `{}`",
                     args.step
@@ -886,7 +875,7 @@ pub(super) fn run_finish(args: PlanRunFinishArgs) -> Result<()> {
 
 /// Rewrites the milestone progress feed after an `implement:` run moved.
 fn refresh_progress(slug: &str, step: &str) {
-    if !step.starts_with("implement:") {
+    if !step.starts_with(IMPLEMENT_PREFIX) {
         return;
     }
     match crate::io::repo_or_cwd_root() {
@@ -1086,6 +1075,29 @@ mod tests {
         let action = edit(RecordKind::Handover, "H1", "action", Some(&old), &blank);
         assert!(record_edit(&mut plan, &action).is_err());
         assert_eq!(plan, before);
+    }
+
+    #[test]
+    fn every_settable_handover_key_is_a_review_target() {
+        let mut plan = PlanStore::default();
+        set(&mut plan, json!({"action": "Restart.", "source_task": 1})).expect("mints");
+        let targeted: Vec<&str> = HANDOVER_SET_KEYS
+            .iter()
+            .copied()
+            .filter(|key| !["id", "note"].contains(key))
+            .chain(["done"])
+            .collect();
+        assert!(targeted.contains(&"blocks") && targeted.contains(&"ready_check"));
+        for key in targeted {
+            let raw = format!("handover:H1.{key}");
+            let target = super::super::target::parse(&raw).expect(&raw);
+            assert_eq!(target.to_string(), raw);
+            assert!(
+                record_value(&plan, RecordKind::Handover, "H1", key).is_some(),
+                "{raw} has no value to compare or digest"
+            );
+        }
+        assert!(super::super::target::parse("handover:H1.note").is_err());
     }
 
     #[test]

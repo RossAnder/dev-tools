@@ -19,17 +19,20 @@ use toml::de::DeValue;
 use toml::value::Datetime;
 
 use crate::backlog::schema as backlog_schema;
-use crate::convert::{devalue_to_json, json_to_toml};
-use crate::errors::{ErrorKind, tagged_err};
+use crate::convert::{devalue_to_json, distinct, json_to_toml, str_field};
+use crate::errors::refusal as invalid;
 use crate::flow::validate_slug;
 use crate::integrity::{IntegrityOpts, hex_lower};
 use crate::io::{
     OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional,
     relativise_under, schema_seed,
 };
+use crate::items::{check_row_keys, items_next_id_in, row_err, row_string};
+use crate::layout::INPUTS_STORE;
 use crate::ledgers::with_borrowed_doc;
 
 pub(crate) const ARRAY: &str = "inputs";
+const ID_PREFIX: &str = "I";
 
 pub(crate) const KIND_CAPTURE: &str = "capture";
 pub(crate) const KIND_REQUEST: &str = "request";
@@ -115,7 +118,7 @@ const TARGET_FIELDS: [&str; 4] = ["ledger", "flow", "scope", "items"];
 const ANSWERED_BY: &str = "answered_by";
 
 pub(crate) fn path(root: &Path) -> PathBuf {
-    root.join(".claude").join("inputs.toml")
+    root.join(INPUTS_STORE)
 }
 
 /// `list`'s selection; every set criterion must hold. `pending` keeps the
@@ -232,8 +235,8 @@ pub(crate) fn add(root: &Path, record: &JsonValue, integrity: IntegrityOpts) -> 
             "record an answer with `answer`, which also closes its question",
         ));
     }
-    let id = write(root, integrity, |rows, now| {
-        let id = next_id(rows);
+    let id = write(root, integrity, |doc, now| {
+        let id = items_next_id_in(doc, ARRAY, ID_PREFIX)?;
         let mut row = toml::Table::new();
         row.insert("id".into(), TomlValue::String(id.clone()));
         row.insert("kind".into(), toml_field(fields, "kind")?);
@@ -252,7 +255,7 @@ pub(crate) fn add(root: &Path, record: &JsonValue, integrity: IntegrityOpts) -> 
                 );
             }
         }
-        rows.push(TomlValue::Table(row));
+        items_array_mut(doc, ARRAY)?.push(TomlValue::Table(row));
         Ok(vec![id])
     })?;
     Ok(json!({"id": id[0]}))
@@ -306,8 +309,8 @@ pub(crate) fn handle(
 }
 
 /// [`handle`] with its own note per record, every pair in one write and
-/// under the same skip and unknown-id rules. An id named twice is refused:
-/// only one of its notes could land.
+/// under the same skip and unknown-id rules. `notes` is what [`handle_rows`]
+/// returns, so its ids are distinct and no note is blank.
 pub(crate) fn handle_each(
     root: &Path,
     notes: &[(String, String)],
@@ -315,16 +318,10 @@ pub(crate) fn handle_each(
     integrity: IntegrityOpts,
 ) -> Result<JsonValue> {
     non_empty("--by", by)?;
-    if notes.is_empty() {
-        return Err(invalid("the batch names no records"));
-    }
-    let mut note_of = BTreeMap::new();
-    for (id, note) in notes {
-        non_empty(&format!("the note for {id}"), note)?;
-        if note_of.insert(id.as_str(), note.as_str()).is_some() {
-            return Err(invalid(format!("{id} is named twice in the batch")));
-        }
-    }
+    let note_of: BTreeMap<&str, &str> = notes
+        .iter()
+        .map(|(id, note)| (id.as_str(), note.as_str()))
+        .collect();
     let ids: Vec<String> = notes.iter().map(|(id, _)| id.clone()).collect();
     lifecycle(
         root,
@@ -337,28 +334,29 @@ pub(crate) fn handle_each(
 }
 
 /// Reads `handle --ndjson` rows, each `{"id", "note"}` and nothing else,
-/// into the pairs [`handle_each`] takes.
-pub(crate) fn handle_rows(rows: &[JsonValue]) -> Result<Vec<(String, String)>> {
+/// into the pairs [`handle_each`] takes. Each row comes with its source line,
+/// which every refusal names. An id named twice is refused: only one of its
+/// notes could land.
+pub(crate) fn handle_rows(
+    rows: &[(usize, Map<String, JsonValue>)],
+) -> Result<Vec<(String, String)>> {
+    let mut seen = BTreeSet::new();
     rows.iter()
-        .enumerate()
-        .map(|(i, row)| {
-            let line = i + 1;
-            let fields = row
-                .as_object()
-                .ok_or_else(|| invalid(format!("batch row {line} must be a JSON object")))?;
-            if let Some(key) = fields.keys().find(|k| *k != "id" && *k != "note") {
-                return Err(invalid(format!(
-                    "batch row {line}: `{key}` is not a handle field; each row is {{\"id\", \"note\"}}"
-                )));
-            }
+        .map(|(line, fields)| {
+            let line = *line;
+            check_row_keys(line, fields, &["id", "note"])?;
             let text = |name: &str| {
-                fields
-                    .get(name)
-                    .and_then(JsonValue::as_str)
-                    .map(str::to_string)
-                    .ok_or_else(|| invalid(format!("batch row {line} needs a string `{name}`")))
+                row_string(line, name, fields.get(name))?
+                    .ok_or_else(|| row_err(line, format!("a row needs a string `{name}`")))
             };
-            Ok((text("id")?, text("note")?))
+            let (id, note) = (text("id")?, text("note")?);
+            if note.trim().is_empty() {
+                return Err(row_err(line, format!("the note for {id} is blank")));
+            }
+            if !seen.insert(id.clone()) {
+                return Err(row_err(line, format!("{id} is named twice in the batch")));
+            }
+            Ok((id, note))
         })
         .collect()
 }
@@ -374,20 +372,21 @@ fn mark_handled(row: &mut toml::Table, now: Datetime, by: &str, note: &str) {
 /// Withdrawing an answer returns the question it closed to `new`. Returns
 /// `{"applied", "reopened"}`.
 pub(crate) fn withdraw(root: &Path, ids: &[String], integrity: IntegrityOpts) -> Result<JsonValue> {
-    let ids = unique(ids);
+    let ids = distinct(ids.iter().cloned());
     let mut reopened: Vec<String> = Vec::new();
-    write(root, integrity, |rows, _| {
+    write(root, integrity, |doc, _| {
+        let rows = items_array_mut(doc, ARRAY)?;
         let mut questions = Vec::new();
         for id in &ids {
             let row = find(rows, id)?;
-            let status = str_of(row, "status");
+            let status = str_field(row, "status");
             if status != STATUS_NEW {
                 return Err(invalid(format!(
                     "{id} is {status}; only a new record can be withdrawn"
                 )));
             }
-            if str_of(row, "kind") == KIND_ANSWER {
-                questions.push((str_of(row, "answers").to_string(), id.clone()));
+            if str_field(row, "kind") == KIND_ANSWER {
+                questions.push((str_field(row, "answers").to_string(), id.clone()));
             }
         }
         for id in &ids {
@@ -401,10 +400,10 @@ pub(crate) fn withdraw(root: &Path, ids: &[String], integrity: IntegrityOpts) ->
             // A question closed before `answered_by` existed carries only the note.
             let names_it = match row.get(ANSWERED_BY) {
                 Some(by) => by.as_str() == Some(answer.as_str()),
-                None => str_of(row, "handled_note") == answered_note(&answer),
+                None => str_field(row, "handled_note") == answered_note(&answer),
             };
-            let closed_by_it = str_of(row, "status") == STATUS_HANDLED
-                && str_of(row, "handled_by") == AUTHOR_USER
+            let closed_by_it = str_field(row, "status") == STATUS_HANDLED
+                && str_field(row, "handled_by") == AUTHOR_USER
                 && names_it;
             if closed_by_it {
                 for field in HANDLED_FIELDS.iter().chain(&[ANSWERED_BY]) {
@@ -435,19 +434,20 @@ pub(crate) fn answer(
     if picked.is_empty() && text.is_none() {
         return Err(invalid("an answer needs a picked option or text"));
     }
-    let id = write(root, integrity, |rows, now| {
+    let id = write(root, integrity, |doc, now| {
+        let id = items_next_id_in(doc, ARRAY, ID_PREFIX)?;
+        let rows = items_array_mut(doc, ARRAY)?;
         let asked = find(rows, question)?;
-        if str_of(asked, "kind") != KIND_QUESTION {
+        if str_field(asked, "kind") != KIND_QUESTION {
             return Err(invalid(format!("{question} is not a question")));
         }
-        let status = str_of(asked, "status");
+        let status = str_field(asked, "status");
         if status != STATUS_NEW {
             return Err(invalid(format!(
                 "{question} is {status}; only a new question can be answered"
             )));
         }
         check_picks(question, asked, picked)?;
-        let id = next_id(rows);
         let mut row = toml::Table::new();
         row.insert("id".into(), TomlValue::String(id.clone()));
         set_str(&mut row, "kind", KIND_ANSWER);
@@ -484,7 +484,7 @@ fn answered_note(answer: &str) -> String {
 }
 
 fn check_picks(id: &str, question: &toml::Table, picked: &[String]) -> Result<()> {
-    let choice = str_of(question, "choice");
+    let choice = str_field(question, "choice");
     if choice == "text" && !picked.is_empty() {
         return Err(invalid(format!(
             "question {id} takes a text answer, not options"
@@ -523,14 +523,15 @@ fn lifecycle(
     exempt: &[&str],
     edit: impl Fn(&str, &mut toml::Table, Datetime),
 ) -> Result<JsonValue> {
-    let ids = unique(ids);
+    let ids = distinct(ids.iter().cloned());
     let mut skipped: Vec<JsonValue> = Vec::new();
-    let applied = write(root, integrity, |rows, now| {
+    let applied = write(root, integrity, |doc, now| {
+        let rows = items_array_mut(doc, ARRAY)?;
         let mut applied = Vec::new();
         for id in &ids {
             let row = find_mut(rows, id)?;
-            let status = str_of(row, "status").to_string();
-            let kind = str_of(row, "kind").to_string();
+            let status = str_field(row, "status").to_string();
+            let kind = str_field(row, "kind").to_string();
             if from.contains(&status.as_str()) && !exempt.contains(&kind.as_str()) {
                 edit(id, row, now);
                 applied.push(id.clone());
@@ -549,7 +550,7 @@ fn lifecycle(
 fn write(
     root: &Path,
     integrity: IntegrityOpts,
-    f: impl FnOnce(&mut Vec<TomlValue>, Datetime) -> Result<Vec<String>>,
+    f: impl FnOnce(&mut TomlValue, Datetime) -> Result<Vec<String>>,
 ) -> Result<Vec<String>> {
     ensure_process_root(root)?;
     let path = path(root);
@@ -558,7 +559,7 @@ fn write(
     let mut touched = Vec::new();
     let on_missing = OnMissing::Create(schema_seed()?);
     mutate_doc_conditional(&path, false, integrity, on_missing, |doc| {
-        touched = f(items_array_mut(doc, ARRAY)?, now)?;
+        touched = f(doc, now)?;
         if touched.is_empty() {
             return Ok(false);
         }
@@ -582,7 +583,7 @@ pub(crate) fn validate(row: &toml::Table) -> Result<()> {
             return Err(invalid(format!("`{key}` is not an input record field")));
         }
     }
-    let id = str_of(row, "id");
+    let id = str_field(row, "id");
     if !is_input_id(id) {
         return Err(invalid(format!("`id` must look like I1, not `{id}`")));
     }
@@ -728,10 +729,6 @@ pub(crate) fn validate(row: &toml::Table) -> Result<()> {
     Ok(())
 }
 
-fn invalid(msg: impl Into<String>) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, msg)
-}
-
 fn one_of(field: &str, value: &str, allowed: &[&str]) -> Result<()> {
     if allowed.contains(&value) {
         return Ok(());
@@ -789,20 +786,8 @@ fn datetime(row: &toml::Table, field: &str, required: bool) -> Result<()> {
 }
 
 fn is_input_id(id: &str) -> bool {
-    id.strip_prefix('I')
+    id.strip_prefix(ID_PREFIX)
         .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-}
-
-/// One past the highest `I{n}` ever assigned; withdrawn records keep theirs,
-/// so an id is never reused.
-fn next_id(rows: &[TomlValue]) -> String {
-    let max = rows
-        .iter()
-        .filter_map(item_id)
-        .filter_map(|id| id.strip_prefix('I')?.parse::<u64>().ok())
-        .max()
-        .unwrap_or(0);
-    format!("I{}", max + 1)
 }
 
 fn toml_field(fields: &Map<String, JsonValue>, key: &str) -> Result<TomlValue> {
@@ -814,10 +799,6 @@ fn toml_field(fields: &Map<String, JsonValue>, key: &str) -> Result<TomlValue> {
 
 fn set_str(row: &mut toml::Table, field: &str, value: &str) {
     row.insert(field.into(), TomlValue::String(value.into()));
-}
-
-fn str_of<'a>(row: &'a toml::Table, field: &str) -> &'a str {
-    row.get(field).and_then(TomlValue::as_str).unwrap_or("")
 }
 
 fn find<'a>(rows: &'a [TomlValue], id: &str) -> Result<&'a toml::Table> {
@@ -832,14 +813,6 @@ fn find_mut<'a>(rows: &'a mut [TomlValue], id: &str) -> Result<&'a mut toml::Tab
         .find(|row| item_id(row) == Some(id))
         .and_then(TomlValue::as_table_mut)
         .ok_or_else(|| invalid(format!("no input record {id}")))
-}
-
-fn unique(ids: &[String]) -> Vec<String> {
-    let mut seen = BTreeSet::new();
-    ids.iter()
-        .filter(|id| seen.insert(id.as_str()))
-        .cloned()
-        .collect()
 }
 
 #[cfg(test)]
@@ -912,6 +885,19 @@ mod tests {
             assert_eq!(stored["author"], "user");
             assert!(stored["created"].as_str().is_some_and(|c| c.contains('T')));
             assert!(path(root).with_extension("toml.sha256").is_file());
+        });
+    }
+
+    #[test]
+    fn a_removed_input_id_is_not_handed_out_again() {
+        with_root(|root| {
+            add_ok(root, json!({"kind": "note", "text": "kept"}));
+            let newest = add_ok(root, json!({"kind": "note", "text": "removed"}));
+            let removed =
+                crate::migrate_support::remove_input_records(root, std::slice::from_ref(&newest));
+            assert_eq!(removed.unwrap(), ["I2"]);
+            let next = add_ok(root, json!({"kind": "note", "text": "added after"}));
+            assert_eq!(next, "I3");
         });
     }
 
@@ -1181,17 +1167,8 @@ text = "because"
     fn handle_each_refuses_the_whole_batch() {
         with_root(|root| {
             let id = add_ok(root, json!({"kind": "capture", "text": "x"}));
-            for batch in [
-                pairs(&[(&id, "a"), ("I99", "b")]),
-                pairs(&[(&id, "a"), (&id, "b")]),
-                pairs(&[(&id, " ")]),
-                Vec::new(),
-            ] {
-                assert!(
-                    handle_each(root, &batch, "backlog", OPTS).is_err(),
-                    "{batch:?} must be refused"
-                );
-            }
+            let batch = pairs(&[(&id, "a"), ("I99", "b")]);
+            assert!(handle_each(root, &batch, "backlog", OPTS).is_err());
             assert_eq!(
                 row(root, &id)["status"],
                 "new",
@@ -1202,18 +1179,25 @@ text = "because"
 
     #[test]
     fn handle_rows_takes_only_id_and_note() {
-        let ok = handle_rows(&[json!({"id": "I1", "note": "done"})]).unwrap();
+        let rows = |entries: &[JsonValue]| -> Vec<(usize, Map<String, JsonValue>)> {
+            entries
+                .iter()
+                .enumerate()
+                .map(|(i, row)| (2 * i + 3, row.as_object().unwrap().clone()))
+                .collect()
+        };
+        let good = json!({"id": "I1", "note": "done"});
+        let ok = handle_rows(&rows(std::slice::from_ref(&good))).unwrap();
         assert_eq!(ok, pairs(&[("I1", "done")]));
         for bad in [
-            json!({"id": "I1"}),
-            json!({"id": "I1", "note": "x", "by": "y"}),
+            json!({"id": "I2"}),
+            json!({"id": "I2", "note": "x", "by": "y"}),
             json!({"id": 1, "note": "x"}),
-            json!(["I1", "x"]),
+            json!({"id": "I2", "note": " "}),
+            json!({"id": "I1", "note": "again"}),
         ] {
-            assert!(
-                handle_rows(std::slice::from_ref(&bad)).is_err(),
-                "{bad} must be refused"
-            );
+            let err = handle_rows(&rows(&[good.clone(), bad.clone()])).unwrap_err();
+            assert!(err.to_string().starts_with("line 5: "), "{bad}: {err}");
         }
     }
 

@@ -299,6 +299,74 @@ fn add_reads_the_title_from_a_file() {
     assert_eq!(snapshot(&store), before, "a refused add writes nothing");
 }
 
+/// `--action-file` and `--detail-file` drop a leading BOM and one trailing
+/// newline, and a file that cannot be read is named with its flag.
+#[test]
+fn a_body_file_is_read_like_a_title_file() {
+    let (_tmp, root) = sandbox();
+    let store = seed_tasks(&root, WRITE_FIXTURE);
+    let add = ["add", "--slug", TASKS_SLUG, "--effort", "S"];
+    let staged = |name: &str, text: &str| {
+        let path = root.join(name);
+        fs::write(&path, text).unwrap();
+        path.to_string_lossy().into_owned()
+    };
+    let action = staged("action.md", "\u{feff}Do the thing\n");
+    let detail = staged("detail.md", "\u{feff}One line\n\nand another\n\n");
+
+    let bodies = ["--action-file", &action, "--detail-file", &detail];
+    tasks(
+        &root,
+        &[&add[..], &["--title", "Staged"], &bodies].concat(),
+        "",
+    );
+    let doc = read_store(&store);
+    let row = &rows(&doc)[2];
+    assert_eq!(row["action"].as_str(), Some("Do the thing"));
+    assert_eq!(row["detail"].as_str(), Some("One line\n\nand another\n"));
+
+    let before = snapshot(&store);
+    for flag in ["--action-file", "--detail-file"] {
+        let args = [&add[..], &["--title", "Unstaged", flag, "nope.md"]].concat();
+        let err = tasks_err(&root, &args, "");
+        let message = err["message"].as_str().unwrap();
+        assert!(message.contains(flag), "{message}");
+        assert!(message.contains("nope.md"), "{message}");
+    }
+    assert_eq!(snapshot(&store), before, "a refused add writes nothing");
+}
+
+/// One kind for one mistake, so a caller can branch on it whichever verb it
+/// ran.
+#[test]
+fn an_unknown_task_is_not_found_from_every_verb() {
+    let (_tmp, root) = sandbox();
+    let store = seed_tasks(&root, WRITE_FIXTURE);
+    let before = snapshot(&store);
+
+    for args in [
+        &["update", "99", "--status", "done"][..],
+        &["remove", "99"],
+        &["show", "99"],
+        &["show", "99", "--with", "dependents"],
+        &["closure", "--task", "99", "--up"],
+        &["closure", "--task", "99", "--down"],
+        &["ready", "--in-flight", "99"],
+    ] {
+        let err = tasks_err(&root, &[args, &["--slug", TASKS_SLUG]].concat(), "");
+        assert_eq!(err["kind"], json!("not_found"), "{args:?}: {err}");
+        assert_eq!(
+            err["message"],
+            json!("no task 99 in the store"),
+            "{args:?}: {err}"
+        );
+    }
+    let ndjson = ["update", "--slug", TASKS_SLUG, "--ndjson", "-"];
+    let err = tasks_err(&root, &ndjson, "{\"id\":99,\"status\":\"done\"}\n");
+    assert_eq!(err["kind"], json!("not_found"), "{err}");
+    assert_eq!(snapshot(&store), before);
+}
+
 /// `add-many` reports one object per line — id, ref and round — not a bare
 /// count, so a caller can bind the ids it just minted without re-reading.
 #[test]
@@ -514,7 +582,7 @@ fn update_refuses_an_id_the_store_does_not_carry() {
         &["update", "99", "--slug", TASKS_SLUG, "--status", "done"],
         "",
     );
-    assert_eq!(err["kind"], json!("validation"));
+    assert_eq!(err["kind"], json!("not_found"));
     assert!(
         err["message"].as_str().unwrap().contains("no task 99"),
         "{}",
@@ -958,7 +1026,7 @@ fn update_with_an_unknown_id_among_valid_ones_writes_nothing() {
         &["update", "2,99,3", "--slug", TASKS_SLUG, "--status", "done"],
         "",
     );
-    assert_eq!(err["kind"], json!("validation"));
+    assert_eq!(err["kind"], json!("not_found"));
     assert!(
         err["message"].as_str().unwrap().contains("no task 99"),
         "{}",

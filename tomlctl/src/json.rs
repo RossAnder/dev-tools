@@ -24,13 +24,16 @@ use serde_json::Value as JsonValue;
 use std::fs;
 use std::path::Path;
 
-use crate::cli::{JsonOp, ReadIntegrityArgs, WriteIntegrityArgs};
-use crate::convert::navigate_json;
+use crate::cli::{
+    JsonOp, ReadIntegrityArgs, WriteIntegrityArgs, read_integrity_opts, write_integrity_opts,
+};
+use crate::convert::{navigate_json, path_not_found};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::{maybe_verify_integrity, refresh_sidecar};
 use crate::io::{
-    atomic_write, guard_write_path, recheck_claude_containment, strict_read_check,
-    with_exclusive_lock, with_shared_lock,
+    atomic_write, guard_write_path, is_not_found, read_json_value_from_arg,
+    recheck_claude_containment, strict_read_check, verify_before_write, with_exclusive_lock,
+    with_shared_lock,
 };
 use crate::output::{print_json, print_json_compact};
 
@@ -239,6 +242,14 @@ fn read_json_file(file: &Path) -> Result<JsonValue> {
     }
 }
 
+/// `read_json_file` with a missing file read as `{}`.
+fn read_json_or_empty(file: &Path) -> Result<JsonValue> {
+    match read_json_file(file) {
+        Err(e) if is_not_found(&e) => Ok(JsonValue::Object(serde_json::Map::new())),
+        read => read,
+    }
+}
+
 /// Format a JSON document for on-disk persistence. Two-space indent +
 /// trailing newline. `serde_json::to_string_pretty` defaults to two-space
 /// indent so a direct call suffices, but we add the trailing `\n` ourselves
@@ -265,24 +276,14 @@ fn handle_get(
     // TOML side.
     let doc = if integrity.verify_integrity {
         with_shared_lock(file, || {
-            // `verify_integrity` is `pub(crate)`; the standard read-side
-            // helper is `maybe_verify_integrity`, which gates on
-            // `IntegrityOpts.verify_on_read`. We synthesise the equivalent
-            // by calling the inner verifier directly when the flag is set.
-            verify_sidecar_if_requested(file, true)?;
+            maybe_verify_integrity(file, read_integrity_opts(&integrity))?;
             read_json_file(file)
         })?
     } else {
         read_json_file(file)?
     };
 
-    let leaf = navigate_json(&doc, path).ok_or_else(|| {
-        tagged_err(
-            ErrorKind::NotFound,
-            Some(file.to_path_buf()),
-            format!("path not found: {}", path),
-        )
-    })?;
+    let leaf = navigate_json(&doc, path).ok_or_else(|| path_not_found(file, path, true))?;
 
     // `--raw` short-circuits scalar leaves to bare values. Strings unquote;
     // numbers and bools render as themselves. Null renders as `null`. For
@@ -310,21 +311,30 @@ fn handle_get(
     print_json(leaf)
 }
 
-/// Sidecar-verify gate parallel to `integrity::maybe_verify_integrity` but
-/// driven by the local `--verify-integrity` boolean rather than the
-/// `IntegrityOpts` bundle. Avoids constructing an `IntegrityOpts` purely
-/// for this dispatch site.
-fn verify_sidecar_if_requested(file: &Path, verify: bool) -> Result<()> {
-    if !verify {
-        return Ok(());
-    }
-    // `integrity::IntegrityOpts` is the canonical shape `maybe_verify_integrity`
-    // takes; build it on the fly.
-    let opts = crate::integrity::IntegrityOpts {
-        write_sidecar: false,
-        verify_on_read: true,
-    };
-    maybe_verify_integrity(file, opts)
+/// The write pipeline of `set` and `unset`, `io::mutate_doc_conditional` for a
+/// JSON document: `f` edits the document, `{}` for a missing file, and returns
+/// whether to write it. When it returns `false` the file and sidecar are left
+/// as they are, so a missing file is not created.
+fn mutate_json(
+    file: &Path,
+    integrity: &WriteIntegrityArgs,
+    f: impl FnOnce(&mut JsonValue) -> Result<bool>,
+) -> Result<()> {
+    with_exclusive_lock(file, || {
+        // Inside the lock, so a swap of the leaf symlink while waiting for it
+        // is caught.
+        guard_write_path(file, integrity.allow_outside)?;
+        verify_before_write(file, write_integrity_opts(integrity))?;
+        let mut doc = read_json_or_empty(file)?;
+        if !f(&mut doc)? {
+            return Ok(());
+        }
+        if !integrity.allow_outside {
+            recheck_claude_containment(file)?;
+        }
+        atomic_write(file, &format_json_for_disk(&doc)?)?;
+        refresh_sidecar_after_write(file, should_skip_sidecar(file), integrity)
+    })
 }
 
 fn handle_set(
@@ -335,55 +345,17 @@ fn handle_set(
     integrity: WriteIntegrityArgs,
 ) -> Result<()> {
     refuse_toml_extension(file)?;
-    let parsed: JsonValue = serde_json::from_str(value_json)
-        .with_context(|| format!("parsing --json value `{}`", value_json))?;
+    let parsed = read_json_value_from_arg(value_json).context("parsing --json")?;
 
     if dry_run {
         return dry_run_set(file, path, parsed, integrity);
     }
 
-    with_exclusive_lock(file, || {
-        // In-lock containment guard so a swap of the leaf symlink between
-        // guard and persist is caught.
-        guard_write_path(file, integrity.allow_outside)?;
-        // Read existing doc; treat missing file as `{}` so first-write to
-        // a brand-new JSON file works without a separate bootstrap step.
-        let mut doc = match fs::read_to_string(file) {
-            Ok(s) => serde_json::from_str::<JsonValue>(&s).map_err(|e| {
-                tagged_err(
-                    ErrorKind::Parse,
-                    Some(file.to_path_buf()),
-                    format!("parsing {}: {}", file.display(), e),
-                )
-            })?,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                JsonValue::Object(serde_json::Map::new())
-            }
-            Err(e) => {
-                return Err(anyhow::Error::new(e))
-                    .with_context(|| format!("reading {}", file.display()));
-            }
-        };
-        // Optional pre-mutation integrity check (parity with TOML
-        // `mutate_doc` callers that pass `--verify-integrity` to a writer).
-        if integrity.verify_integrity {
-            verify_sidecar_if_requested(file, true)?;
-        }
-        set_at_path_json(&mut doc, path, parsed.clone())?;
-        // TOCTOU narrowing: re-check containment immediately before the
-        // atomic persist, mirroring `mutate_doc`.
-        if !integrity.allow_outside {
-            recheck_claude_containment(file)?;
-        }
-        let bytes = format_json_for_disk(&doc)?;
-        atomic_write(file, &bytes)?;
-        // `settings.json` is co-written by Claude Code; suppress the
-        // sidecar refresh to prevent permanent verification drift.
-        let skip = should_skip_sidecar(file);
-        refresh_sidecar_after_write(file, skip, &integrity)?;
-        emit_set_unset_envelope(file, path, "set", skip)?;
-        Ok(())
-    })
+    mutate_json(file, &integrity, |doc| {
+        set_at_path_json(doc, path, parsed)?;
+        Ok(true)
+    })?;
+    emit_set_unset_envelope(file, path, "set", should_skip_sidecar(file))
 }
 
 fn handle_unset(
@@ -398,49 +370,8 @@ fn handle_unset(
         return dry_run_unset(file, path, integrity);
     }
 
-    with_exclusive_lock(file, || {
-        guard_write_path(file, integrity.allow_outside)?;
-        let mut doc = match fs::read_to_string(file) {
-            Ok(s) => serde_json::from_str::<JsonValue>(&s).map_err(|e| {
-                tagged_err(
-                    ErrorKind::Parse,
-                    Some(file.to_path_buf()),
-                    format!("parsing {}: {}", file.display(), e),
-                )
-            })?,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                // Missing file → unset is a successful no-op (nothing to
-                // remove). Don't materialise an empty file.
-                emit_set_unset_envelope(file, path, "unset", should_skip_sidecar(file))?;
-                return Ok(());
-            }
-            Err(e) => {
-                return Err(anyhow::Error::new(e))
-                    .with_context(|| format!("reading {}", file.display()));
-            }
-        };
-        if integrity.verify_integrity {
-            verify_sidecar_if_requested(file, true)?;
-        }
-        let removed = unset_at_path_json(&mut doc, path)?;
-        // No-op semantics: if the leaf was already absent, return success
-        // without rewriting the file. Mirrors `mutate_doc_conditional`'s
-        // skip-write branch — leaving the on-disk bytes (and sidecar)
-        // untouched is the whole point.
-        let skip = should_skip_sidecar(file);
-        if !removed {
-            emit_set_unset_envelope(file, path, "unset", skip)?;
-            return Ok(());
-        }
-        if !integrity.allow_outside {
-            recheck_claude_containment(file)?;
-        }
-        let bytes = format_json_for_disk(&doc)?;
-        atomic_write(file, &bytes)?;
-        refresh_sidecar_after_write(file, skip, &integrity)?;
-        emit_set_unset_envelope(file, path, "unset", skip)?;
-        Ok(())
-    })
+    mutate_json(file, &integrity, |doc| unset_at_path_json(doc, path))?;
+    emit_set_unset_envelope(file, path, "unset", should_skip_sidecar(file))
 }
 
 /// Refresh the sidecar after a successful JSON write, honouring the
@@ -506,44 +437,14 @@ fn dry_run_set(
     integrity: WriteIntegrityArgs,
 ) -> Result<()> {
     let _ = integrity; // dry-run reads skip containment-guard side effects
-    let doc = match fs::read_to_string(file) {
-        Ok(s) => serde_json::from_str::<JsonValue>(&s).map_err(|e| {
-            tagged_err(
-                ErrorKind::Parse,
-                Some(file.to_path_buf()),
-                format!("parsing {}: {}", file.display(), e),
-            )
-        })?,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            JsonValue::Object(serde_json::Map::new())
-        }
-        Err(e) => {
-            return Err(anyhow::Error::new(e))
-                .with_context(|| format!("reading {}", file.display()));
-        }
-    };
+    let doc = read_json_or_empty(file)?;
     let old_value = navigate_json(&doc, path).cloned();
     emit_dry_run_envelope(file, path, "set", old_value, Some(new_value))
 }
 
 fn dry_run_unset(file: &Path, path: &str, integrity: WriteIntegrityArgs) -> Result<()> {
     let _ = integrity;
-    let doc = match fs::read_to_string(file) {
-        Ok(s) => serde_json::from_str::<JsonValue>(&s).map_err(|e| {
-            tagged_err(
-                ErrorKind::Parse,
-                Some(file.to_path_buf()),
-                format!("parsing {}: {}", file.display(), e),
-            )
-        })?,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            JsonValue::Object(serde_json::Map::new())
-        }
-        Err(e) => {
-            return Err(anyhow::Error::new(e))
-                .with_context(|| format!("reading {}", file.display()));
-        }
-    };
+    let doc = read_json_or_empty(file)?;
     let old_value = navigate_json(&doc, path).cloned();
     emit_dry_run_envelope(file, path, "unset", old_value, None)
 }

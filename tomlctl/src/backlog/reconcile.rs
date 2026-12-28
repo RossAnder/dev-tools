@@ -13,10 +13,11 @@ use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
-use super::schema::{self, FIELD_LAST_UPDATED};
+use super::schema;
 use super::target::{Resolver, SkippedFlow, Target};
 use super::triage::resolve_with_link;
 use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs};
+use crate::convert::{distinct, item_str};
 use crate::io::{item_id, items_array, items_array_mut, repo_or_cwd_root};
 use crate::output::{print_json_compact, print_json_line};
 use crate::tasks::{BacklogLink, Status, Store, load_store, mutate_store, resolve_store_path};
@@ -241,13 +242,13 @@ pub(crate) fn flow_claims(
 fn promoted_claims(backlog: &TomlValue, resolver: &Resolver, flow: Option<&str>) -> Vec<Claim> {
     items_array(backlog, schema::ARRAY_BACKLOG)
         .iter()
-        .filter(|row| str_field(row, schema::FIELD_STATUS) == schema::STATUS_PROMOTED)
+        .filter(|row| item_str(row, schema::FIELD_STATUS) == schema::STATUS_PROMOTED)
         .filter_map(|row| {
             let id = item_id(row).filter(|id| !id.is_empty())?;
-            let promoted_to = str_field(row, schema::FIELD_PROMOTED_TO);
+            let promoted_to = item_str(row, schema::FIELD_PROMOTED_TO);
             Some(Claim {
                 id: id.to_string(),
-                summary: str_field(row, schema::FIELD_SUMMARY).to_string(),
+                summary: item_str(row, schema::FIELD_SUMMARY).to_string(),
                 promoted_to: promoted_to.to_string(),
                 target: resolver.resolve(promoted_to),
             })
@@ -449,17 +450,13 @@ fn classify(claim: &Claim, stores: &BTreeMap<String, Store>) -> Entry {
     }
 
     // A `refs` task never gates resolution, so its commit did not deliver the item.
-    entry.commits = closes
-        .iter()
-        .filter_map(|r#ref| store.find_ref(r#ref))
-        .map(|row| row.commit.as_str())
-        .filter(|commit| !commit.is_empty())
-        .fold(Vec::new(), |mut seen: Vec<String>, commit| {
-            if !seen.iter().any(|s| s == commit) {
-                seen.push(commit.to_string());
-            }
-            seen
-        });
+    entry.commits = distinct(
+        closes
+            .iter()
+            .filter_map(|r#ref| store.find_ref(r#ref))
+            .map(|row| row.commit.clone())
+            .filter(|commit| !commit.is_empty()),
+    );
     entry.bucket = bucket;
     entry.reason = std::iter::once(lead)
         .chain(notes)
@@ -519,9 +516,7 @@ fn apply_ready(
         if outcome.applied.is_empty() {
             return Ok(false);
         }
-        if let Some(table) = doc.as_table_mut() {
-            table.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
-        }
+        schema::stamp_root(doc, today)?;
         Ok(true)
     })?;
     outcome.write = Some(write);
@@ -541,11 +536,11 @@ fn resolve_entry(
     else {
         return Err("no longer in the backlog".to_string());
     };
-    let status = str_field(row, schema::FIELD_STATUS);
+    let status = item_str(row, schema::FIELD_STATUS);
     if status != schema::STATUS_PROMOTED {
         return Err(format!("no longer `promoted` (now `{status}`)"));
     }
-    let target = str_field(row, schema::FIELD_PROMOTED_TO);
+    let target = item_str(row, schema::FIELD_PROMOTED_TO);
     if target != entry.promoted_to {
         return Err(format!(
             "`promoted_to` changed from `{}` to `{target}`",
@@ -565,12 +560,6 @@ fn resolve_entry(
     resolve_with_link(&mut staged, &resolution, &link, today).map_err(|e| format!("{e:#}"))?;
     *row = staged;
     Ok(())
-}
-
-fn str_field<'a>(row: &'a TomlValue, field: &str) -> &'a str {
-    row.get(field)
-        .and_then(TomlValue::as_str)
-        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -1048,7 +1037,7 @@ mod tests {
             run(None, true, false);
             let doc: TomlValue = toml::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
             (
-                doc.get(FIELD_LAST_UPDATED).map(ToString::to_string),
+                doc.get(schema::FIELD_LAST_UPDATED).map(ToString::to_string),
                 backlog_row(&path, "B-aaaa0001")
                     .get(schema::FIELD_RESOLVED_COMMITS)
                     .cloned(),

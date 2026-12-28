@@ -10,8 +10,10 @@ use std::path::Path;
 
 use anyhow::Result;
 
+use crate::flow::schema::STATUS_COMPLETE;
 use crate::flow::{FlowProjection, validate_slug};
 use crate::io::{advise, read_dir_sorted, read_toml_reason, relativise};
+use crate::layout;
 
 const EXTERNAL_PREFIX: &str = "external:";
 
@@ -30,7 +32,7 @@ pub(crate) enum Target {
 impl Target {
     /// A flow at `complete`, which no new work will reach.
     pub(crate) fn is_closed(&self) -> bool {
-        matches!(self, Target::Flow { status, .. } if status == "complete")
+        matches!(self, Target::Flow { status, .. } if status == STATUS_COMPLETE)
     }
 
     pub(crate) fn stored_value(&self) -> String {
@@ -73,7 +75,7 @@ impl Resolver {
             flows: BTreeMap::new(),
             skipped: Vec::new(),
         };
-        let flows_dir = root.join(".claude").join("flows");
+        let flows_dir = layout::flows_dir(root);
         if !flows_dir.exists() {
             return Ok(resolver);
         }
@@ -85,7 +87,7 @@ impl Resolver {
             if validate_slug(slug).is_err() {
                 continue;
             }
-            let ctx = path.join("context.toml");
+            let ctx = path.join(layout::CONTEXT_FILE);
             if !ctx.is_file() {
                 continue;
             }

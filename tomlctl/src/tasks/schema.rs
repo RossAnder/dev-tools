@@ -26,6 +26,8 @@ use toml::map::Map;
 use toml::value::Datetime;
 
 use super::surfaces::{Surface, surfaces_from_toml, surfaces_to_toml};
+use crate::errors::{ErrorKind, tagged_err};
+use crate::time::as_date;
 
 /// The one version this binary reads and writes. A store at any other version
 /// predates the layout this binary knows, and the migration brings it across.
@@ -64,8 +66,15 @@ pub(crate) const MEANS_BINDINGS: [&str; 2] = [BINDING_REQUIRED, BINDING_SUGGESTE
 /// The one probe verdict that clears `plan/probe-unhealthy`.
 pub(crate) const VERDICT_HEALTHY: &str = "healthy";
 
+/// The verdicts of a premise's probe.
+pub(crate) const VERDICT_HOLDS: &str = "holds";
+pub(crate) const VERDICT_FAILS: &str = "fails";
+
 /// Opens the `[[changes]]` key of a milestone's rows, which no task's trail shares.
 pub(crate) const MILESTONE_REF_PREFIX: &str = "milestone:";
+
+/// The agents whose name on a row says a worker has started it.
+pub(crate) const WORKER_AGENTS: [&str; 2] = ["plan-worker-lite", "plan-worker-deep"];
 
 /// Who a `[[changes]]` row names when the caller gives no `actor`.
 pub(crate) const DEFAULT_ACTOR: &str = "orchestrator";
@@ -346,6 +355,10 @@ pub(crate) struct Premise {
     pub(crate) probe: Option<Probe>,
 }
 
+/// The `at` of a premise checked before any task runs; the other form,
+/// `after:<id>`, is read by [`premise_target`].
+pub(crate) const PREMISE_AT_BASE: &str = "base";
+
 /// The id in a canonical `after:<id>`. `after:+3` and `after:007` read as
 /// nothing: a reader joining on the stored string would miss the row.
 pub(crate) fn premise_target(at: &str) -> Option<u32> {
@@ -536,6 +549,24 @@ pub(crate) struct TaskRow {
     pub(crate) commit: String,
 }
 
+impl TaskRow {
+    /// Whether the row carries a commit; a blank one is none.
+    pub(crate) fn has_commit(&self) -> bool {
+        !self.commit.trim().is_empty()
+    }
+
+    /// Whether the row is done and stamped with the commit it landed in.
+    pub(crate) fn is_committed(&self) -> bool {
+        self.status == Status::Done && self.has_commit()
+    }
+
+    /// Whether a worker has started the row and no commit holds its edits yet,
+    /// so they are in the working tree.
+    pub(crate) fn is_started(&self) -> bool {
+        WORKER_AGENTS.contains(&self.agent.as_str()) && !self.has_commit()
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) enum Status {
     #[default]
@@ -570,6 +601,15 @@ impl Default for Store {
             items: Vec::new(),
         }
     }
+}
+
+/// The refusal of an id [`Store::find`] finds no row for.
+pub(crate) fn unknown_task(id: u32) -> anyhow::Error {
+    tagged_err(
+        ErrorKind::NotFound,
+        None,
+        format!("no task {id} in the store"),
+    )
 }
 
 impl Store {
@@ -620,9 +660,22 @@ impl Store {
     }
 
     pub(crate) fn in_deferred_milestone(&self, row: &TaskRow) -> bool {
-        self.milestones
+        self.milestone(&row.milestone)
+            .is_some_and(MilestoneSpec::is_deferred)
+    }
+
+    pub(crate) fn milestone(&self, id: &str) -> Option<&MilestoneSpec> {
+        self.milestones.iter().find(|spec| spec.id == id)
+    }
+
+    /// Whether milestone `id` holds rows and every one is committed.
+    pub(crate) fn milestone_committed(&self, id: &str) -> bool {
+        let mut rows = self
+            .items
             .iter()
-            .any(|spec| spec.id == row.milestone && spec.is_deferred())
+            .filter(|row| row.milestone == id)
+            .peekable();
+        rows.peek().is_some() && rows.all(TaskRow::is_committed)
     }
 
     /// Whether `spec` is dropped and still holds no row. A row put in it after
@@ -1744,7 +1797,8 @@ fn row_to_toml(row: &TaskRow) -> TomlValue {
     TomlValue::Table(table)
 }
 
-/// Collapse CRLF and lone CR to LF.
+/// Collapse CRLF and lone CR to LF, so the writer never falls back to the
+/// escaped string form a lone `\r` forces.
 pub(crate) fn lf(body: &str) -> String {
     if body.contains('\r') {
         body.replace("\r\n", "\n").replace('\r', "\n")
@@ -1753,18 +1807,7 @@ pub(crate) fn lf(body: &str) -> String {
     }
 }
 
-/// A bare TOML date or datetime, also accepting the quoted form a hand edit
-/// leaves behind. Anything else reads as absent, for the caller to default or
-/// refuse.
-pub(crate) fn as_date(value: &TomlValue) -> Option<Datetime> {
-    match value {
-        TomlValue::Datetime(date) => Some(*date),
-        TomlValue::String(raw) => raw.parse().ok(),
-        _ => None,
-    }
-}
-
-fn str_or(table: &Table, key: &str, fallback: &str) -> String {
+pub(crate) fn str_or(table: &Table, key: &str, fallback: &str) -> String {
     table
         .get(key)
         .and_then(TomlValue::as_str)
@@ -1862,6 +1905,41 @@ fn id_arr_value(values: &[u32]) -> TomlValue {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_blank_commit_leaves_a_row_and_its_milestone_uncommitted() {
+        let mut store = fixture();
+        let id = store.items[0].milestone.clone();
+        store.items.retain(|row| row.milestone == id);
+        for row in &mut store.items {
+            row.status = Status::Done;
+            row.commit = "abc1234".to_string();
+        }
+        assert!(store.milestone_committed(&id));
+        assert!(!store.milestone_committed("holds-no-row"));
+
+        store.items[0].commit = " ".to_string();
+        assert!(!store.items[0].is_committed());
+        assert!(!store.milestone_committed(&id));
+    }
+
+    #[test]
+    fn a_blank_commit_is_no_commit_and_leaves_a_worked_row_started() {
+        let mut row = fixture().items.remove(0);
+        row.agent = WORKER_AGENTS[0].to_string();
+        for blank in ["", " ", "\t\n"] {
+            row.commit = blank.to_string();
+            assert!(!row.has_commit(), "{blank:?}");
+            assert!(row.is_started(), "{blank:?}");
+        }
+        row.commit = "abc1234".to_string();
+        assert!(row.has_commit());
+        assert!(!row.is_started());
+
+        row.commit = String::new();
+        row.agent = "orchestrator".to_string();
+        assert!(!row.is_started());
+    }
 
     /// Parses `text` as a store at the current version.
     fn parse(text: &str) -> Result<Store> {

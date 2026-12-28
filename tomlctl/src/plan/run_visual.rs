@@ -11,11 +11,11 @@ use anyhow::{Context, Result};
 use serde_json::{Map, Value as JsonValue, json};
 
 use super::emit::load_milestone_store;
-use super::run_look::check_keys;
+use super::run_look::{check_keys, entries, text, text_or_empty};
 use super::schema::{VisualAccept, WaivedDefect, WaivedLook};
 use super::store;
 use crate::cli::PlanRunVisualArgs;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal;
 use crate::io::read_json_value_from_arg;
 use crate::output::print_json_compact;
 use crate::tasks::schema::{RUN_BY_LOOK, Store};
@@ -25,10 +25,6 @@ type Row = Map<String, JsonValue>;
 const PAYLOAD_KEYS: &[&str] = &["why", "states", "looks", "defects", "backlog"];
 const LOOK_KEYS: &[&str] = &["task", "accept"];
 const DEFECT_KEYS: &[&str] = &["state", "class", "location", "detail", "note"];
-
-fn refusal(message: impl Into<String>) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
-}
 
 /// The payload, checked for shape before the stores are read.
 struct Payload {
@@ -142,13 +138,12 @@ fn parse_payload(value: &JsonValue) -> Result<Payload> {
                 states.join(", ")
             )));
         }
-        let class = optional_text(entry, "class", &at)?;
         defects.push(WaivedDefect {
             state,
-            class,
-            location: optional_text(entry, "location", &at)?,
-            detail: optional_text(entry, "detail", &at)?,
-            note: optional_text(entry, "note", &at)?,
+            class: text_or_empty(entry, "class", &at)?,
+            location: text_or_empty(entry, "location", &at)?,
+            detail: text_or_empty(entry, "detail", &at)?,
+            note: text_or_empty(entry, "note", &at)?,
         });
     }
 
@@ -164,7 +159,7 @@ fn parse_payload(value: &JsonValue) -> Result<Payload> {
 /// A control is captured to prove the capture can fail, never judged, so it
 /// cannot be accepted as a state.
 fn check_states(tasks: &Store, milestone: &str, states: &[String]) -> Result<()> {
-    let spec = tasks.milestones.iter().find(|spec| spec.id == milestone);
+    let spec = tasks.milestone(milestone);
     let declared: BTreeSet<&str> = spec
         .into_iter()
         .flat_map(|spec| spec.ui_states.iter().map(String::as_str))
@@ -199,18 +194,15 @@ fn check_states(tasks: &Store, milestone: &str, states: &[String]) -> Result<()>
 fn check_looks(tasks: &Store, milestone: &str, looks: &[WaivedLook]) -> Result<()> {
     for WaivedLook { task, accept } in looks {
         let row = tasks
-            .items
-            .iter()
-            .find(|row| row.id == *task && row.milestone == milestone)
+            .find(*task)
+            .filter(|row| row.milestone == milestone)
             .ok_or_else(|| {
                 refusal(format!(
                     "look task {task} accept {accept}: task {task} is not a row of milestone {milestone}"
                 ))
             })?;
         let entry = tasks
-            .specs
-            .iter()
-            .find(|spec| spec.r#ref == row.r#ref)
+            .spec_for(&row.r#ref)
             .and_then(|spec| spec.accept.get(usize::try_from(*accept).ok()?));
         match entry {
             Some(entry) if entry.owner() == RUN_BY_LOOK => {}
@@ -227,42 +219,6 @@ fn check_looks(tasks: &Store, milestone: &str, looks: &[WaivedLook]) -> Result<(
         }
     }
     Ok(())
-}
-
-fn entries<'a>(object: &'a Row, key: &str) -> Result<Vec<&'a Row>> {
-    let Some(value) = object.get(key) else {
-        return Ok(Vec::new());
-    };
-    let array = value
-        .as_array()
-        .ok_or_else(|| refusal(format!("`{key}` must be an array of objects")))?;
-    array
-        .iter()
-        .enumerate()
-        .map(|(index, entry)| {
-            entry
-                .as_object()
-                .ok_or_else(|| refusal(format!("{key}[{index}] must be an object")))
-        })
-        .collect()
-}
-
-fn text(object: &Row, key: &str, at: &str) -> Result<String> {
-    match object.get(key).and_then(JsonValue::as_str).map(str::trim) {
-        Some(value) if !value.is_empty() => Ok(value.to_string()),
-        _ => Err(refusal(format!("{at}: `{key}` must be a non-empty string"))),
-    }
-}
-
-/// Absent reads as `""`; a present non-string is refused.
-fn optional_text(object: &Row, key: &str, at: &str) -> Result<String> {
-    match object.get(key) {
-        None => Ok(String::new()),
-        Some(value) => value
-            .as_str()
-            .map(str::to_string)
-            .ok_or_else(|| refusal(format!("{at}: `{key}` must be a string"))),
-    }
 }
 
 fn index_of(object: &Row, key: &str, at: &str) -> Result<u32> {

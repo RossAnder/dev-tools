@@ -68,7 +68,7 @@ tomlctl backlog focus B-a1b2c3d4 --up
 | `--down` | — | Swap the one row with its lower neighbour. | off |
 | `--dry-run` | — | Emit the envelope with `dry_run: true`; touch neither file nor sidecar. | off |
 
-At most one of `--at`, `--remove`, `--up`, `--down` per call. Adding an already queued row is refused (move it instead). When the queue holds a duplicate `focus` value it is first renumbered 1..N, and those rows appear in `changed`.
+At most one of `--at`, `--remove`, `--up`, `--down` per call. Adding an already queued row is refused (move it instead). An id no item ever had is refused with `kind=not_found`, and a compacted one with `kind=validation`. When the queue holds a duplicate `focus` value it is first renumbered 1..N, and those rows appear in `changed`.
 
 ```json
 {"ok":true,"applied":["B-a1b2c3d4"],"skipped_stale":[],"changed":[{"id":"B-a1b2c3d4","before":null,"after":3}],"queue":["B-1a2b3c4d","B-a1b2c3d4"]}

@@ -1398,6 +1398,43 @@ fn review_finding_refuses_a_store_outside_claude() {
 }
 
 #[test]
+fn one_line_folds_like_the_cli() {
+    for (text, folded) in [
+        (
+            "Check the cache.\nThen retry.",
+            "Check the cache. Then retry.",
+        ),
+        ("  a \r\n\t b   c\n", "a b c"),
+        ("one line", "one line"),
+        (" \n ", ""),
+    ] {
+        assert_eq!(tomlctl::one_line(text), folded, "{text:?}");
+    }
+}
+
+#[test]
+fn epoch_seconds_and_utc_text_round_trip() {
+    for (seconds, text) in [
+        (0, "1970-01-01T00:00:00Z"),
+        (951_782_400, "2000-02-29T00:00:00Z"),
+        (1_790_000_000, "2026-09-21T14:13:20Z"),
+    ] {
+        assert_eq!(tomlctl::utc_text(seconds), text);
+        assert_eq!(tomlctl::epoch_seconds(text), Some(seconds), "{text}");
+    }
+    for (text, seconds) in [
+        ("2026-09-21T14:13:20.517Z", Some(1_790_000_000)),
+        ("2026-09-21T16:13:20+02:00", Some(1_790_000_000)),
+        ("1969-12-31T23:59:59Z", None),
+        ("1969-12-31T23:59:59.5Z", None),
+        ("2026-09-21", None),
+        ("", None),
+    ] {
+        assert_eq!(tomlctl::epoch_seconds(text), seconds, "{text:?}");
+    }
+}
+
+#[test]
 fn precedent_path_is_the_path_an_entry_names_or_none() {
     for (entry, path) in [
         ("extend src/a.rs::fetch, the retry loop", Some("src/a.rs")),

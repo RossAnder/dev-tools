@@ -16,15 +16,17 @@
 use std::fs;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use anyhow::{Context, Result};
 use serde_json::{Value as JsonValue, json};
 
 use crate::cli::TrackingSet;
-use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
-use crate::git_stdin::output_with_input;
-use crate::io::repo_or_cwd_root;
+use crate::errors::{ErrorKind, tagged_arg_err};
+use crate::git_stdin::{
+    common_git_dir, git_at, git_failed, git_not_started, git_quiet, git_stdout, output_with_input,
+};
+use crate::io::{repo_or_cwd_root, slashed_display};
 use crate::output::{print_json, print_json_compact};
 
 /// The git config key holding a clone's mode.
@@ -38,8 +40,11 @@ const BLOCK_END: &str = "# <<< tomlctl flow stores (local)";
 
 /// The exclude block's patterns, one per line, in the order written.
 pub(crate) fn patterns() -> Vec<String> {
-    use crate::layout::{IMPLEMENT_RUNS_DIR, REPO_STORES, REVIEW_RUNS_DIR, REVIEW_SCOPE_DIR};
-    let mut patterns = vec!["/.claude/flows/".to_string(), "/docs/flows/".to_string()];
+    use crate::layout::{
+        DOCS_FLOWS_DIR, FLOWS_DIR, IMPLEMENT_RUNS_DIR, REPO_STORES, REVIEW_RUNS_DIR,
+        REVIEW_SCOPE_DIR,
+    };
+    let mut patterns = vec![format!("/{FLOWS_DIR}/"), format!("/{DOCS_FLOWS_DIR}/")];
     patterns.extend(REPO_STORES.map(|store| format!("/{store}*")));
     patterns.extend([
         "/.claude/backlog-evidence/".to_string(),
@@ -212,23 +217,13 @@ fn apply(root: &Path, set: TrackingSet, untrack: bool) -> Result<JsonValue> {
 /// `path` relative to `root` with forward slashes when it lies under it,
 /// otherwise as given.
 fn shown(root: &Path, path: &Path) -> String {
-    path.strip_prefix(root)
-        .unwrap_or(path)
-        .to_string_lossy()
-        .replace('\\', "/")
+    slashed_display(path.strip_prefix(root).unwrap_or(path))
 }
 
 /// The exclude file of the repository at `root`: `info/exclude` under the
 /// common git dir, which a linked worktree shares with its main one.
 pub(crate) fn exclude_path(root: &Path) -> Result<PathBuf> {
-    let out = git_ok(root, &["rev-parse", "--git-common-dir"])?;
-    let common = PathBuf::from(out.trim());
-    let common = if common.is_absolute() {
-        common
-    } else {
-        root.join(common)
-    };
-    Ok(common.join("info").join("exclude"))
+    Ok(common_git_dir(root)?.join("info").join("exclude"))
 }
 
 /// Write or remove the marked block in `exclude`, returning what happened:
@@ -404,9 +399,10 @@ fn remove_cached(root: &Path, paths: &[String]) -> Result<()> {
         input.extend_from_slice(path.as_bytes());
         input.push(0);
     }
-    let fail = |e| tagged_err(ErrorKind::Other, None, format!("git rm --cached: {e}"));
+    let what = "git rm --cached";
+    let fail = |e| git_not_started(what, &e);
     let (out, written) = output_with_input(
-        git(root)
+        git_at(root)
             .args([
                 "--literal-pathspecs",
                 "rm",
@@ -422,14 +418,7 @@ fn remove_cached(root: &Path, paths: &[String]) -> Result<()> {
     .map_err(fail)?;
     written.map_err(fail)?;
     if !out.status.success() {
-        return Err(tagged_err(
-            ErrorKind::Other,
-            None,
-            format!(
-                "git rm --cached failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ),
-        ));
+        return Err(git_failed(what, &out));
     }
     Ok(())
 }
@@ -437,14 +426,8 @@ fn remove_cached(root: &Path, paths: &[String]) -> Result<()> {
 /// The value of [`CONFIG_KEY`], or `None` when it is absent or git cannot
 /// be read.
 fn config_value(root: &Path) -> Option<String> {
-    let out = git(root)
-        .args(["config", "--get", CONFIG_KEY])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
+    let out = git_quiet(root, &["config", "--get", CONFIG_KEY])?;
+    Some(String::from_utf8_lossy(&out).trim().to_string())
 }
 
 /// Whether `.claude/settings.json` holds `tomlctl.flowStoresTracked` as
@@ -467,35 +450,8 @@ fn legacy_tracked(root: &Path) -> bool {
 /// stderr.
 fn git_ok(root: &Path, args: &[&str]) -> Result<String> {
     let what = format!("git {}", args.first().copied().unwrap_or_default());
-    let out = git(root)
-        .args(args)
-        .output()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("{what}: {e}")))?;
-    if !out.status.success() {
-        return Err(tagged_err(
-            ErrorKind::Other,
-            None,
-            format!(
-                "{what} failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ),
-        ));
-    }
-    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
-}
-
-/// `git -C root`, cleared of the discovery variables a git hook exports, so
-/// `root` alone decides which repository is read.
-fn git(root: &Path) -> Command {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(root)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_INDEX_FILE")
-        .env_remove("GIT_COMMON_DIR")
-        .env_remove("GIT_OBJECT_DIRECTORY");
-    cmd
+    let out = git_stdout(git_at(root).args(args), &what)?;
+    Ok(String::from_utf8_lossy(&out).into_owned())
 }
 
 #[cfg(test)]

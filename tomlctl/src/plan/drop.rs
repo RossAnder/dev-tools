@@ -8,15 +8,23 @@
 //!
 //! A dropped milestone holds nothing back, so each milestone after it takes
 //! over what it waited on.
+//!
+//! The backlog items its rows had claimed are reopened by a second write. The
+//! drop stands when that one fails, and the output names what stays claimed.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
-use super::milestone::{change, milestone_index, refuse, trimmed};
+use super::milestone::{change, milestone_index, trimmed};
 use super::store;
-use crate::cli::PlanMilestoneDropArgs;
+use crate::backlog::triage::{claimed_by, release_claims};
+use crate::cli::{PlanMilestoneDropArgs, WriteIntegrityArgs};
+use crate::errors::refusal as refuse;
+use crate::io::repo_or_cwd_root;
+use crate::layout;
 use crate::output::print_json_compact;
 use crate::tasks::schema::{DEFAULT_ACTOR, ELABORATION_DROPPED, Store};
 use crate::tasks::{
@@ -39,7 +47,8 @@ pub(super) fn run(args: PlanMilestoneDropArgs) -> Result<()> {
     }
     store::require_plan_store(&store::resolve(&target.slug)?)?;
     let path = resolve_store_path(Some(&target.slug), None)?;
-    let retired = mutate_store(&path, &integrity, |store: &mut Store| {
+    let root = repo_or_cwd_root()?;
+    let (retired, unclaimed) = mutate_store(&path, &integrity, |store: &mut Store| {
         let index = milestone_index(store, id)?;
         if store.milestones[index].is_dropped() {
             return Err(refuse(format!(
@@ -70,8 +79,10 @@ pub(super) fn run(args: PlanMilestoneDropArgs) -> Result<()> {
             }
         }
         hand_on(store, id, &waited_on, reason)?;
-        Ok(retired)
+        let unclaimed = closed_by_no_row(store, &retired.closes);
+        Ok((retired, unclaimed))
     })?;
+    let (reopened, warnings) = hand_back(&root, &unclaimed, &target.slug, reason, &integrity);
 
     let plan_refs: Vec<JsonValue> = plan_records_naming(&path, &retired.ids)
         .into_iter()
@@ -90,8 +101,52 @@ pub(super) fn run(args: PlanMilestoneDropArgs) -> Result<()> {
         "dropped_rows": retired.ids,
         "dropped_files": retired.files,
         "backlog": retired.closes,
+        "reopened": reopened,
         "plan_refs": plan_refs,
+        "warnings": warnings,
     }))
+}
+
+/// Those of `closes` that no row left in the store closes.
+fn closed_by_no_row(store: &Store, closes: &[String]) -> Vec<String> {
+    let kept: BTreeSet<&String> = store
+        .items
+        .iter()
+        .filter_map(|row| store.links_for(&row.r#ref))
+        .flat_map(|link| &link.closes)
+        .collect();
+    closes
+        .iter()
+        .filter(|id| !kept.contains(id))
+        .cloned()
+        .collect()
+}
+
+/// Reopens the backlog items the flow `slug` claims among `ids`, returning the
+/// reopened ids and the warnings. A failure is a warning, never an error: the
+/// milestone is already gone, and an error would invite a retry that is refused.
+fn hand_back(
+    root: &Path,
+    ids: &[String],
+    slug: &str,
+    reason: &str,
+    integrity: &WriteIntegrityArgs,
+) -> (JsonValue, Vec<JsonValue>) {
+    let absent = matches!(root.join(layout::BACKLOG_STORE).try_exists(), Ok(false));
+    if ids.is_empty() || absent {
+        return (json!([]), Vec::new());
+    }
+    match release_claims(root, ids, slug, reason, integrity) {
+        Ok(mut released) => (released["applied"].take(), Vec::new()),
+        Err(e) => {
+            let warning = json!({
+                "kind": "backlog",
+                "ids": claimed_by(root, ids, slug, integrity),
+                "reason": format!("{e:#}"),
+            });
+            (json!([]), vec![warning])
+        }
+    }
 }
 
 /// Adds `waited_on` to the `after` of every milestone that names `dropped`.

@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
@@ -11,14 +11,14 @@ use toml::value::Datetime;
 
 use super::record::whitespace_digest;
 use super::run_dir::{RunEntry, TIER_CLEANUP};
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal as refuse;
 use crate::gate::runner::{
     Recognised, build_gates, default_rerun, fill_rerun, narrows_through_at, recognise,
     recognise_at, rerun_args,
 };
 use crate::gates_config::{self, CONFIG as GATES_CONFIG, Gate, GatesConfig, SETUP_TIER, Tier};
-use crate::git_stdin::output_with_input;
-use crate::plan::emit::spec_of;
+use crate::git_stdin::{git_at, output_with_input};
+use crate::plan::claims;
 use crate::plan::origin::{Origin, add_entries};
 use crate::plan::schema::{CommandOutcome, GateCommand, GateRound, GateScope, PlanStore};
 use crate::plan::schema_request::{Request, Ruling};
@@ -41,8 +41,15 @@ const TIER_CHEAP: &str = "cheap";
 const WHITESPACE_SIGNIFICANT: [&str; 7] = ["py", "yaml", "yml", "md", "sh", "toml", "json"];
 const MAKEFILE: &str = "makefile";
 
-fn refuse(message: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
+/// Every path a row of the milestone names in its `files`, normalised.
+pub(super) fn milestone_files(tasks: &Store, milestone: &str) -> BTreeSet<String> {
+    tasks
+        .items
+        .iter()
+        .filter(|row| row.milestone == milestone)
+        .flat_map(|row| row.files.iter().map(|file| normal_path(file)))
+        .filter(|file| !file.is_empty())
+        .collect()
 }
 
 /// Round `round`'s latest full run of the milestone gate, when every path the
@@ -67,13 +74,7 @@ pub(in crate::plan) fn whitespace_round<'a>(
     if run.tree.is_empty() {
         return None;
     }
-    let files: BTreeSet<String> = tasks
-        .items
-        .iter()
-        .filter(|row| row.milestone == milestone)
-        .flat_map(|row| row.files.iter().map(|file| normal_path(file)))
-        .filter(|file| !file.is_empty())
-        .collect();
+    let files = milestone_files(tasks, milestone);
     if files.iter().any(|path| root.join(path).is_dir()) {
         return None;
     }
@@ -149,11 +150,7 @@ pub(in crate::plan) fn milestone_config(
     milestone: &str,
     root: &Path,
 ) -> Result<MilestoneConfig> {
-    let holds = |path: &str| {
-        let path = normal_path(path);
-        let dir = path.trim_end_matches('/');
-        path == GATES_CONFIG || (!dir.is_empty() && GATES_CONFIG.starts_with(&format!("{dir}/")))
-    };
+    let holds = |entry: &str| claims::owns(entry, GATES_CONFIG);
     let rows: BTreeSet<u32> = tasks
         .items
         .iter()
@@ -320,7 +317,7 @@ pub(in crate::plan) fn gate_sets_with(
     gates: &MilestoneConfig,
 ) -> Result<GateSets> {
     let config = &gates.config;
-    let milestone_spec = tasks.milestones.iter().find(|spec| spec.id == milestone);
+    let milestone_spec = tasks.milestone(milestone);
     let mut listed: BTreeSet<&str> = BTreeSet::new();
     let mut commands: Vec<JsonValue> = Vec::new();
     let mut held: Vec<JsonValue> = Vec::new();
@@ -331,7 +328,7 @@ pub(in crate::plan) fn gate_sets_with(
         .flat_map(|spec| spec.external_gates.iter().map(String::as_str))
         .collect();
     for row in tasks.items.iter().filter(|row| row.milestone == milestone) {
-        if let Some(spec) = spec_of(tasks, row) {
+        if let Some(spec) = tasks.spec_for(&row.r#ref) {
             marked.extend(
                 spec.accept
                     .iter()
@@ -340,12 +337,7 @@ pub(in crate::plan) fn gate_sets_with(
             );
         }
     }
-    for gate in tasks
-        .milestones
-        .iter()
-        .filter(|spec| spec.id == milestone)
-        .flat_map(|spec| &spec.gates)
-    {
+    for gate in milestone_spec.into_iter().flat_map(|spec| &spec.gates) {
         if listed.insert(gate.as_str()) {
             let entry = json!({ "command": gate, "source": "gate" });
             if marked.contains(gate.as_str()) {
@@ -372,7 +364,7 @@ pub(in crate::plan) fn gate_sets_with(
         .collect();
     members.sort_unstable_by_key(|row| row.id);
     for row in members {
-        let Some(spec) = spec_of(tasks, row) else {
+        let Some(spec) = tasks.spec_for(&row.r#ref) else {
             continue;
         };
         for (index, accept) in spec.accept.iter().enumerate() {
@@ -477,16 +469,10 @@ pub(in crate::plan) fn owed_proof_entries(
     root: &Path,
     config: &GatesConfig,
 ) -> Result<Vec<JsonValue>> {
-    let Some(round) = plan
-        .gate_rounds
-        .iter()
-        .filter(|gate| gate.milestone == milestone)
-        .map(|gate| gate.round)
-        .max()
-    else {
+    let Some(latest) = latest_gate(plan, milestone) else {
         return Ok(Vec::new());
     };
-    let proofs = super::verdict::owed(plan, tasks, milestone, round, root)?.proofs;
+    let proofs = super::verdict::owed(plan, tasks, milestone, latest.round, root)?.proofs;
     Ok(proofs
         .into_iter()
         .map(|proof| {
@@ -510,8 +496,8 @@ pub(in crate::plan) fn owed_proof_entries(
 fn accept_of_source<'a>(tasks: &'a Store, source: &str) -> Option<&'a Accept> {
     let (task, index) = source.strip_prefix("accept:")?.split_once(':')?;
     let (task, index) = (task.parse::<u32>().ok()?, index.parse::<usize>().ok()?);
-    let row = tasks.items.iter().find(|row| row.id == task)?;
-    spec_of(tasks, row)?.accept.get(index)
+    let row = tasks.find(task)?;
+    tasks.spec_for(&row.r#ref)?.accept.get(index)
 }
 
 /// Puts tier `task` before `sets.commands`: for each of the milestone's rows
@@ -613,16 +599,30 @@ pub(in crate::plan) fn size_entries(entries: &mut [RunEntry], plan: &PlanStore) 
     }
 }
 
-/// The latest recorded run of a round, of either scope.
+/// The latest recorded run of a round, of either scope, with its index in
+/// `plan.gate_rounds`.
 pub(in crate::plan) fn latest_run<'a>(
     plan: &'a PlanStore,
     milestone: &str,
     round: u32,
+) -> Option<(usize, &'a GateRound)> {
+    plan.gate_rounds
+        .iter()
+        .enumerate()
+        .filter(|(_, gate)| gate.milestone == milestone && gate.round == round)
+        .max_by_key(|(_, gate)| gate.seq)
+}
+
+/// The latest recorded gate run of a milestone, by round then `seq`, of either
+/// scope.
+pub(in crate::plan) fn latest_gate<'a>(
+    plan: &'a PlanStore,
+    milestone: &str,
 ) -> Option<&'a GateRound> {
     plan.gate_rounds
         .iter()
-        .filter(|gate| gate.milestone == milestone && gate.round == round)
-        .max_by_key(|gate| gate.seq)
+        .filter(|gate| gate.milestone == milestone)
+        .max_by_key(|gate| (gate.round, gate.seq))
 }
 
 /// A fix round's narrow list, less what the milestone no longer owns.
@@ -681,14 +681,11 @@ pub(in crate::plan) fn narrow_owned(
         }
         commands.push(entry);
     }
-    let milestone_gates: Vec<String> = tasks
-        .milestones
-        .iter()
-        .filter(|spec| spec.id == milestone)
-        .flat_map(|spec| spec.gates.iter().cloned())
-        .collect();
+    let milestone_gates: &[String] = tasks
+        .milestone(milestone)
+        .map_or(&[], |spec| spec.gates.as_slice());
     let needed: Vec<&str> = commands.iter().flat_map(narrows_of).collect();
-    let builds = needed_builds(&needed, &milestone_gates, &gates.config);
+    let builds = needed_builds(&needed, milestone_gates, &gates.config);
     let known: Vec<&JsonValue> = full.commands.iter().chain(&full.held).collect();
     let mut first: Vec<JsonValue> = Vec::new();
     for build in &builds {
@@ -761,8 +758,8 @@ fn owned_commands(
     for proof in &full.proofs {
         let check = proof["task"]
             .as_u64()
-            .and_then(|task| tasks.items.iter().find(|row| u64::from(row.id) == task))
-            .and_then(|row| spec_of(tasks, row))
+            .and_then(|task| tasks.find(u32::try_from(task).ok()?))
+            .and_then(|row| tasks.spec_for(&row.r#ref))
             .zip(proof["accept"].as_u64())
             .and_then(|(spec, index)| spec.accept.get(usize::try_from(index).ok()?))
             .map(|accept| accept.check.clone());
@@ -836,12 +833,7 @@ fn names_gone<'a>(root: &Path, names: BTreeSet<&'a str>) -> BTreeSet<&'a str> {
 fn words_in_tree(root: &Path, words: &BTreeSet<&str>) -> Option<BTreeSet<String>> {
     let patterns: String = words.iter().map(|word| format!("{word}\n")).collect();
     let (out, written) = output_with_input(
-        Command::new("git")
-            .arg("-C")
-            .arg(root)
-            .env_remove("GIT_DIR")
-            .env_remove("GIT_WORK_TREE")
-            .env_remove("GIT_INDEX_FILE")
+        git_at(root)
             .args(["grep", "--untracked", "--no-recurse-submodules"])
             .args(["--no-color", "--no-line-number", "--no-column"])
             .args(["-I", "-h", "-o", "-w", "-F", "-f", "-", "--", "."])
@@ -877,7 +869,7 @@ fn narrow_unfiltered(
     root: &Path,
     reruns: Reruns,
 ) -> Result<Vec<JsonValue>> {
-    let run = latest_run(plan, milestone, round).ok_or_else(|| {
+    let (_, run) = latest_run(plan, milestone, round).ok_or_else(|| {
         refuse(format!(
             "`--narrow {round}` needs a recorded gate run of milestone {milestone} round \
              {round}, and there is none"
@@ -966,7 +958,7 @@ fn narrow_unfiltered(
         }
     }
     for row in fix_rows(tasks, milestone, round, &run.at) {
-        let Some(spec) = spec_of(tasks, row) else {
+        let Some(spec) = tasks.spec_for(&row.r#ref) else {
             continue;
         };
         for (index, accept) in spec.accept.iter().enumerate() {
@@ -1094,7 +1086,7 @@ pub(in crate::plan) fn base_list(
     let narrow = narrow_list(plan, tasks, milestone, round, root)?;
     let full = gate_sets(tasks, &plan.requests, milestone, root)?;
     let known: Vec<JsonValue> = full.commands.iter().chain(&full.held).cloned().collect();
-    let run = latest_run(plan, milestone, round).ok_or_else(|| {
+    let (_, run) = latest_run(plan, milestone, round).ok_or_else(|| {
         refuse(format!(
             "`--base` needs a recorded gate run of milestone {milestone} round {round}, and \
              there is none"
@@ -1133,12 +1125,8 @@ pub(in crate::plan) fn base_list(
             }),
         }
     }
-    let milestone_gates: Vec<String> = tasks
-        .milestones
-        .iter()
-        .filter(|spec| spec.id == milestone)
-        .flat_map(|spec| spec.gates.iter().cloned())
-        .collect();
+    let milestone_spec = tasks.milestone(milestone);
+    let milestone_gates: &[String] = milestone_spec.map_or(&[], |spec| spec.gates.as_slice());
     let running: Vec<&str> = list
         .iter()
         .filter(|entry| !entry.skip)
@@ -1149,7 +1137,7 @@ pub(in crate::plan) fn base_list(
                 .map_or_else(|| vec![entry.command.as_str()], narrows_of)
         })
         .collect();
-    let setup: Vec<RunEntry> = needed_builds(&running, &milestone_gates, config)
+    let setup: Vec<RunEntry> = needed_builds(&running, milestone_gates, config)
         .into_iter()
         .map(|build| {
             let listed = known
@@ -1168,10 +1156,7 @@ pub(in crate::plan) fn base_list(
         })
         .collect();
     list.splice(0..0, setup);
-    if let Some(cleanup) = tasks
-        .milestones
-        .iter()
-        .find(|spec| spec.id == milestone)
+    if let Some(cleanup) = milestone_spec
         .map(|spec| spec.base_cleanup.as_str())
         .filter(|cleanup| !cleanup.trim().is_empty())
     {
@@ -1198,22 +1183,7 @@ fn unlisted_source(ran: &GateCommand, round: u32) -> String {
 /// Whether `source`, `accept:<task>:<index>`, names a forward accept check,
 /// which fails at the milestone's base by construction.
 fn forward_check(tasks: &Store, source: &str) -> bool {
-    let Some((task, index)) = source
-        .strip_prefix("accept:")
-        .and_then(|rest| rest.split_once(':'))
-    else {
-        return false;
-    };
-    let (Ok(task), Ok(index)) = (task.parse::<u32>(), index.parse::<usize>()) else {
-        return false;
-    };
-    tasks
-        .items
-        .iter()
-        .find(|row| row.id == task)
-        .and_then(|row| spec_of(tasks, row))
-        .and_then(|spec| spec.accept.get(index))
-        .is_some_and(|accept| accept.kind == KIND_FORWARD)
+    accept_of_source(tasks, source).is_some_and(|accept| accept.kind == KIND_FORWARD)
 }
 
 /// The full commands each command of `run` stands for, keyed by the text the

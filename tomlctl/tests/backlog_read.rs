@@ -520,6 +520,28 @@ fn count_emits_the_aggregation_shape() {
 }
 
 #[test]
+fn backlog_list_refuses_two_output_shapes() {
+    let (_tmp, root) = sandbox();
+    seed(&root, FIXTURE);
+    for shapes in [
+        ["--count", "--count-by=kind"],
+        ["--count-by=kind", "--group-by=status"],
+    ] {
+        let out = cli(&root)
+            .args(["backlog", "list"])
+            .args(shapes)
+            .write_stdin("")
+            .assert()
+            .failure();
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+        assert!(
+            stderr.contains("cannot be used with"),
+            "{shapes:?}: {stderr}"
+        );
+    }
+}
+
+#[test]
 fn the_generic_query_surface_is_threaded_through_list() {
     let (_tmp, root) = sandbox();
     seed(&root, FIXTURE);

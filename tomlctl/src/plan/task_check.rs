@@ -10,29 +10,28 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result};
 use serde_json::{Map, Value as JsonValue, json};
 use sha2::{Digest, Sha256};
 
-use super::emit::spec_of;
+use super::claims;
 use super::gate::list::{GateSets, gate_sets_with, milestone_config};
 use super::gate::run_dir::{self, RunEntry};
+use super::holders;
 use super::lane::granted_paths;
 use super::store;
 use crate::cli::{PlanTaskCheckArgs, ReadIntegrityArgs};
-use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::run_dir::{NotRunReason, Outcome};
 use crate::gate::runner::{join_rel, path_scope, recognise};
 use crate::gate::{CommandResult, RunListOpts, run_list};
 use crate::gates_config::{GatesConfig, Tier};
+use crate::git_stdin::git_quiet;
 use crate::integrity::hex_lower;
 use crate::invocation::ExitWith;
-use crate::io::repo_or_cwd_root;
+use crate::io::{repo_or_cwd_root, slashed_display};
 use crate::output::print_json_line;
-use crate::tasks::schema::{RUN_BY_WORKER, Store, TaskRow, normal_path};
-use crate::tasks::{load_store, resolve_store_path};
+use crate::tasks::schema::{RUN_BY_WORKER, Store, TaskRow, normal_path, unknown_task};
 
 /// The record task-check writes, named apart from the runner's `result.json`
 /// in the same directory.
@@ -230,8 +229,7 @@ impl TaskResult {
 
 /// The directory `plan task-check` runs `task`'s checks in.
 fn check_dir(root: &Path, slug: &str, task: u32) -> PathBuf {
-    root.join(crate::flow::tracking::RUNS_DIR)
-        .join(slug)
+    root.join(holders::run_dir(slug))
         .join("checks")
         .join(format!("task-{task}"))
 }
@@ -268,24 +266,8 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
     } = args;
     let slug = target.slug;
     let plan_path = store::resolve(&slug)?;
-    let tasks_path = resolve_store_path(Some(&slug), None)?;
-    if !tasks_path.exists() {
-        store::require_plan_store(&plan_path)?;
-    }
-    let tasks = load_store(
-        &tasks_path,
-        &ReadIntegrityArgs {
-            verify_integrity: integrity.verify_integrity,
-            strict_read: true,
-        },
-    )?;
-    let row = tasks.find(task).ok_or_else(|| {
-        tagged_err(
-            ErrorKind::NotFound,
-            None,
-            format!("no task {task} in the store"),
-        )
-    })?;
+    let tasks = store::load_tasks(&slug, integrity.verify_integrity)?;
+    let row = tasks.find(task).ok_or_else(|| unknown_task(task))?;
     let plan = if plan_path.is_file() {
         Some(store::load(
             &plan_path,
@@ -481,7 +463,7 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
         "counts": counts,
         "stopped_after_tier": stopped_after_tier,
         "commands": printed,
-        "run_dir": dir.to_string_lossy().replace('\\', "/"),
+        "run_dir": slashed_display(&dir),
     });
     if let Some(message) = outcome_message(outcome) {
         line["message"] = json!(message);
@@ -534,7 +516,7 @@ pub(in crate::plan) fn build(
 ) -> Vec<Check> {
     let mut checks = files_forms(tasks, row, config, root);
     checks.extend(class_checks(tasks, row, config, root));
-    let Some(spec) = spec_of(tasks, row) else {
+    let Some(spec) = tasks.spec_for(&row.r#ref) else {
         return checks;
     };
     for (index, accept) in spec.accept.iter().enumerate() {
@@ -620,9 +602,8 @@ fn files_forms(tasks: &Store, row: &TaskRow, config: &GatesConfig, root: &Path) 
         .filter(|path| root.join(path).is_file())
         .collect();
     let gates = tasks
-        .milestones
-        .iter()
-        .filter(|spec| spec.id == row.milestone)
+        .milestone(&row.milestone)
+        .into_iter()
         .flat_map(|spec| &spec.gates);
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut checks = Vec::new();
@@ -692,9 +673,8 @@ fn class_checks(tasks: &Store, row: &TaskRow, config: &GatesConfig, root: &Path)
         .filter(|path| root.join(path).is_file())
         .collect();
     let commands = tasks
-        .milestones
-        .iter()
-        .filter(|spec| spec.id == row.milestone)
+        .milestone(&row.milestone)
+        .into_iter()
         .flat_map(|spec| &spec.gates)
         .find_map(|gate| recognise(gate, config)?.dotnet_class_checks(root, &files))
         .unwrap_or_default();
@@ -763,19 +743,14 @@ fn own_paths(outcome: Outcome, paths: &[String], files: &[String]) -> Vec<String
     }
     paths
         .iter()
-        .filter(|path| among(&normal_path(path), files))
+        .filter(|path| among(path, files))
         .cloned()
         .collect()
 }
 
-/// Whether the repo-relative `path` is one of `files` or lies under one of
-/// its directory entries.
+/// Whether one of `files` owns the repo-relative `path`.
 fn among(path: &str, files: &[String]) -> bool {
-    files.iter().any(|file| {
-        let file = normal_path(file);
-        let file = file.trim_end_matches('/');
-        !file.is_empty() && (path == file || path.starts_with(&format!("{file}/")))
-    })
+    files.iter().any(|entry| claims::owns(entry, path))
 }
 
 /// Each of `files`, repo-relative, with a directory entry replaced by every
@@ -800,10 +775,9 @@ fn expand(root: &Path, files: &[String]) -> BTreeSet<String> {
 /// The files under `dir` that git tracks or leaves unignored; with no git, every
 /// file under it.
 fn listed_under(root: &Path, dir: &str) -> Vec<String> {
-    let listed = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args([
+    let listed = git_quiet(
+        root,
+        &[
             "ls-files",
             "-z",
             "--full-name",
@@ -812,14 +786,10 @@ fn listed_under(root: &Path, dir: &str) -> Vec<String> {
             "--exclude-standard",
             "--",
             dir,
-        ])
-        .stdin(Stdio::null())
-        .output()
-        .ok()
-        .filter(|out| out.status.success());
+        ],
+    );
     match listed {
-        Some(out) => out
-            .stdout
+        Some(paths) => paths
             .split(|b| *b == 0)
             .filter(|path| !path.is_empty())
             .map(|path| String::from_utf8_lossy(path).into_owned())
@@ -841,7 +811,7 @@ fn walk(root: &Path, dir: &Path, found: &mut Vec<String>) {
         if path.is_dir() {
             walk(root, &path, found);
         } else if let Ok(rel) = path.strip_prefix(root) {
-            found.push(rel.to_string_lossy().replace('\\', "/"));
+            found.push(slashed_display(rel));
         }
     }
 }
@@ -894,6 +864,43 @@ mod tests {
         assert!(among("tests/fixtures/x/y.toml", &files));
         assert!(!among("src/a.rs.bak", &files));
         assert!(!among("tests/fixturesx", &files));
+        assert!(among("src/a.rs", &["src//a.rs".to_string()]));
+    }
+
+    #[test]
+    fn a_file_entry_with_a_doubled_slash_is_the_tasks_own() {
+        let root = tempfile::tempdir().unwrap();
+        let failed = CommandResult {
+            id: "c1".to_string(),
+            source: String::new(),
+            command: "make lint".to_string(),
+            tier: String::new(),
+            outcome: Outcome::Fail,
+            reason: None,
+            exit: Some(1),
+            duration_s: 0,
+            total_s: 0,
+            summary: String::new(),
+            failed_ids: Vec::new(),
+            paths: vec!["src/a.rs".to_string()],
+            tail: String::new(),
+            retried: None,
+            rerun: None,
+            log: None,
+            tree: None,
+            credited_from: None,
+        };
+        let noise = |entry: &str| {
+            is_noise(
+                &failed,
+                &[entry.to_string()],
+                &GatesConfig::default(),
+                root.path(),
+            )
+        };
+        assert!(!noise("src//a.rs"));
+        assert!(!noise("src/./a.rs"));
+        assert!(noise("src//b.rs"));
     }
 
     #[test]

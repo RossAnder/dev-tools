@@ -1,12 +1,12 @@
 //! Tracked-file enumeration through `git ls-files`.
 
 use std::path::Path;
-use std::process::Command;
 
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 
 use crate::errors::{ErrorKind, tagged_err};
+use crate::git_stdin::git_at;
 use crate::io::{join_under, path_under_root};
 
 /// The files git knows about under a root: tracked plus untracked-but-not-
@@ -37,9 +37,7 @@ pub(crate) struct Enumeration {
 /// every pattern hit its own record.
 pub(crate) fn tracked_files(root: &Path, exclude: &[String]) -> Result<Enumeration> {
     let excluded = compile_excludes(exclude)?;
-    let output = Command::new("git")
-        .arg("-C")
-        .arg(root)
+    let output = git_at(root)
         .args([
             "ls-files",
             "--full-name",
@@ -127,7 +125,7 @@ fn compile_excludes(exclude: &[String]) -> Result<Option<GlobSet>> {
 mod tests {
     use super::*;
     use crate::errors::TaggedError;
-    use crate::test_support::{git, git_available, with_root};
+    use crate::test_support::{git, git_available, with_git_dir, with_root};
     use std::fs;
 
     /// One committed file, one untracked file, one committed file under a
@@ -171,6 +169,23 @@ mod tests {
             );
             assert_eq!(e.skipped_outside, 0);
             assert!(e.warnings.is_empty(), "{:?}", e.warnings);
+        });
+    }
+
+    /// The force-added file is in this repository's index and ignored by its
+    /// rules, so a listing made from another index leaves it out.
+    #[test]
+    fn tracked_files_ignore_an_exported_git_dir() {
+        if !git_available() {
+            return;
+        }
+        let other = tempfile::tempdir().unwrap();
+        git(other.path(), &["init", "-q"]);
+        with_root(|root| {
+            seed_repo(root);
+            git(root, &["add", "-f", "ignored.txt"]);
+            let e = with_git_dir(&other.path().join(".git"), || tracked_files(root, &[])).unwrap();
+            assert!(e.files.iter().any(|f| f == "ignored.txt"), "{:?}", e.files);
         });
     }
 

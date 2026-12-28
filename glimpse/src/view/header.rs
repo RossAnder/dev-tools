@@ -6,6 +6,7 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
+use super::spans_width;
 use crate::app::App;
 use crate::ledger::{Seen, StatusClass};
 use crate::model::{AgentStatus, TaskStatus};
@@ -61,8 +62,8 @@ fn push_tab(
     surface: Surface,
     tab: Vec<Span<'static>>,
 ) {
-    let start = spans.iter().map(Span::width).sum();
-    let width = tab.iter().map(Span::width).sum();
+    let start = spans_width(spans);
+    let width = spans_width(&tab);
     spans.extend(tab);
     tabs.push((start, width, surface));
 }

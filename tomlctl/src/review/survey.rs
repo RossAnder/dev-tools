@@ -11,9 +11,10 @@
 //! `evidence`, never dropped as false. Re-running replaces both and keeps judged signals.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::fmt;
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, Stdio};
 
 use anyhow::Result;
 use clap::Args;
@@ -26,11 +27,10 @@ use toml::Value as TomlValue;
 
 use super::catalogue::{SignalKind, run_catalogue};
 use super::cells::parent_dir;
-use super::invalid;
 use super::store::{self, Run, Signal, Target};
-use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
-use crate::git_stdin::output_with_input;
-use crate::io::repo_or_cwd_root;
+use crate::cli::{ReviewStore, WriteIntegrityArgs};
+use crate::git_stdin::{git_at, git_failed, git_not_started, git_stdout, output_with_input};
+use crate::io::{repo_or_cwd_root, strip_bom};
 use crate::output::print_json_compact;
 use crate::query::compile_user_bytes_regex;
 use crate::ui_capture;
@@ -63,34 +63,17 @@ const MAX_WINDOW_DAYS: i64 = 36_500;
 pub(crate) fn run(target: &Target, args: ReviewSurveyArgs) -> Result<()> {
     let verb = "review survey";
     let root = repo_or_cwd_root()?;
-    let read = ReadIntegrityArgs {
-        verify_integrity: args.integrity.verify_integrity,
-        strict_read: true,
-    };
-    let stored = store::load(&target.path, &read)?;
-    let run = stored
-        .runs
-        .iter()
-        .find(|r| r.id == args.run)
-        .ok_or_else(|| invalid(format!("{verb}: no run {} in this store", args.run)))?;
-    if !run.finished.is_empty() {
-        return Err(invalid(format!("{verb}: run {} is finished", run.id)));
-    }
+    let stored = store::load(&target.path, &store::read_args(&args.integrity))?;
+    let run = store::find_run(&stored, &args.run, &target.path, verb)?;
+    store::refuse_finished(run, verb)?;
     let catalogue = run_catalogue(&root, run)?;
     let detected = evaluate(&root, run, &catalogue.detectors());
 
     let fresh: Vec<Signal> = detected.iter().filter_map(Detected::signal).collect();
     let names: BTreeSet<&str> = detected.iter().map(|d| d.name.as_str()).collect();
-    let run_id = args.run.clone();
     store::mutate(&target.path, &args.integrity, |store| {
-        let run = store
-            .runs
-            .iter_mut()
-            .find(|r| r.id == run_id)
-            .ok_or_else(|| invalid(format!("{verb}: no run {run_id} in this store")))?;
-        if !run.finished.is_empty() {
-            return Err(invalid(format!("{verb}: run {run_id} is finished")));
-        }
+        let run = store::find_run_mut(store, &args.run, &target.path, verb)?;
+        store::refuse_finished(run, verb)?;
         let kept: Vec<Signal> = run
             .signals
             .drain(..)
@@ -227,7 +210,7 @@ fn evaluate(root: &Path, run: &Run, detectors: &[&super::catalogue::Signal]) -> 
                 .detect
                 .as_ref()
                 .ok_or_else(|| "no `detect` table".to_string())
-                .and_then(Detect::parse)
+                .and_then(|table| Detect::parse(table).map_err(|e| e.to_string()))
             {
                 Err(reason) => Outcome::Unknown(reason),
                 Ok(detect) => match kind {
@@ -262,6 +245,37 @@ fn test_files(detectors: &[&super::catalogue::Signal]) -> Result<GlobSet, String
 }
 
 // ------------------------------------------------------------ detect table
+
+/// What is wrong with one key of a detect table.
+#[derive(Debug)]
+pub(super) struct DetectProblem {
+    /// Dotted when the fault lies inside the key's value.
+    pub(super) key: String,
+    pub(super) problem: String,
+}
+
+impl fmt::Display for DetectProblem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "`{}` {}", self.key, self.problem)
+    }
+}
+
+fn bad(key: &str, problem: impl Into<String>) -> DetectProblem {
+    DetectProblem {
+        key: key.to_string(),
+        problem: problem.into(),
+    }
+}
+
+/// Why the survey would refuse `table` as the detector of a `kind` signal in
+/// every run, whatever the repository holds.
+pub(super) fn detect_problem(kind: SignalKind, table: &Table) -> Option<DetectProblem> {
+    match Detect::parse(table) {
+        Err(problem) => Some(problem),
+        Ok(detect) if kind == SignalKind::Health => detect.measure().err(),
+        Ok(_) => None,
+    }
+}
 
 #[derive(Debug)]
 enum Threshold {
@@ -300,11 +314,22 @@ struct Detect {
     ui_capture_paths: bool,
 }
 
-pub(super) const TEST_LINES_SHAPE: &str = "`{ per_kloc_source = <positive integer> }`";
+/// What a health detector measures.
+enum Measure<'d> {
+    /// Literal occurrences, at HEAD or with a window over its commits.
+    Count {
+        entries: &'d [CountEntry],
+        window: Option<i64>,
+        threshold: &'d Threshold,
+    },
+    CommitsPerFile {
+        days: i64,
+        min: i64,
+    },
+}
 
-/// The threshold a `test_lines` value sets; `None` when it is not
-/// [`TEST_LINES_SHAPE`].
-pub(super) fn per_kloc_source(value: &TomlValue) -> Option<i64> {
+/// The threshold a `test_lines` value sets; `None` when it has another shape.
+fn per_kloc_source(value: &TomlValue) -> Option<i64> {
     let table = value.as_table().filter(|t| t.len() == 1)?;
     table
         .get("per_kloc_source")?
@@ -312,7 +337,7 @@ pub(super) fn per_kloc_source(value: &TomlValue) -> Option<i64> {
         .filter(|n| *n > 0)
 }
 
-fn strings(value: &TomlValue, key: &str) -> Result<Vec<String>, String> {
+fn strings(value: &TomlValue, key: &str) -> Result<Vec<String>, DetectProblem> {
     match value {
         TomlValue::String(s) => Ok(vec![s.clone()]),
         TomlValue::Array(items) => items
@@ -320,23 +345,25 @@ fn strings(value: &TomlValue, key: &str) -> Result<Vec<String>, String> {
             .map(|v| {
                 v.as_str()
                     .map(str::to_string)
-                    .ok_or_else(|| format!("`{key}` must hold strings"))
+                    .ok_or_else(|| bad(key, "must hold strings"))
             })
             .collect(),
-        _ => Err(format!("`{key}` must be a string or an array of strings")),
+        _ => Err(bad(key, "must be a string or an array of strings")),
     }
 }
 
-fn globset(globs: &[String], key: &str) -> Result<GlobSet, String> {
+fn globset(globs: &[String], key: &str) -> Result<GlobSet, DetectProblem> {
     let mut builder = GlobSetBuilder::new();
     for glob in globs {
-        builder.add(Glob::new(glob).map_err(|e| format!("`{key}` glob {glob:?}: {e}"))?);
+        builder.add(Glob::new(glob).map_err(|e| bad(key, format!("glob {glob:?}: {e}")))?);
     }
-    builder.build().map_err(|e| format!("`{key}`: {e}"))
+    builder
+        .build()
+        .map_err(|e| bad(key, format!("globs do not compile together: {e}")))
 }
 
 impl Detect {
-    fn parse(table: &Table) -> Result<Self, String> {
+    fn parse(table: &Table) -> Result<Self, DetectProblem> {
         let files = match table.get("files") {
             Some(v) => Some(globset(&strings(v, "files")?, "files")?),
             None => None,
@@ -345,8 +372,9 @@ impl Detect {
             Some(v) => strings(v, "contains")?
                 .iter()
                 .map(|p| {
-                    compile_user_bytes_regex(p)
-                        .map_err(|e| format!("`contains` pattern {p:?} does not compile: {e}"))
+                    compile_user_bytes_regex(p).map_err(|e| {
+                        bad("contains", format!("pattern {p:?} does not compile: {e}"))
+                    })
                 })
                 .collect::<Result<_, _>>()?,
             None => Vec::new(),
@@ -366,38 +394,45 @@ impl Detect {
                     .map(|(stack, value)| CountEntry::parse(stack, value))
                     .collect::<Result<_, _>>()?,
             ),
-            Some(_) => return Err("`count` must be a table keyed by stack signal".into()),
+            Some(_) => return Err(bad("count", "must be a table keyed by stack signal")),
         };
         let window = match table.get("window") {
             None => None,
             Some(TomlValue::Integer(n)) if *n > MAX_WINDOW_DAYS => {
-                return Err(format!(
-                    "`window` must be at most {MAX_WINDOW_DAYS} days, got {n}"
+                return Err(bad(
+                    "window",
+                    format!("must be at most {MAX_WINDOW_DAYS} days, got {n}"),
                 ));
             }
             Some(TomlValue::Integer(n)) if *n > 0 => Some(*n),
-            Some(_) => return Err("`window` must be a positive number of days".into()),
+            Some(_) => return Err(bad("window", "must be a positive number of days")),
         };
         let threshold = match table.get("threshold") {
             None => None,
             Some(TomlValue::Integer(n)) => Some(Threshold::AtLeast(*n)),
             Some(TomlValue::Table(t)) => match (t.len(), t.get("per_kloc")) {
                 (1, Some(TomlValue::Integer(n))) => Some(Threshold::PerKloc(*n)),
-                _ => return Err("`threshold` table must be `{ per_kloc = <integer> }`".into()),
+                _ => {
+                    return Err(bad("threshold", "table must be `{ per_kloc = <integer> }`"));
+                }
             },
-            Some(_) => return Err("`threshold` must be an integer or `{ per_kloc = N }`".into()),
+            Some(_) => {
+                return Err(bad("threshold", "must be an integer or `{ per_kloc = N }`"));
+            }
         };
         let test_lines = match table.get("test_lines") {
             None => None,
-            Some(value) => Some(
-                per_kloc_source(value)
-                    .ok_or_else(|| format!("`test_lines` must be {TEST_LINES_SHAPE}"))?,
-            ),
+            Some(value) => Some(per_kloc_source(value).ok_or_else(|| {
+                bad(
+                    "test_lines",
+                    "must be `{ per_kloc_source = <positive integer> }`",
+                )
+            })?),
         };
         let ui_capture_paths = match table.get("ui_capture_paths") {
             None => false,
             Some(TomlValue::Boolean(b)) => *b,
-            Some(_) => return Err("`ui_capture_paths` must be a boolean".into()),
+            Some(_) => return Err(bad("ui_capture_paths", "must be a boolean")),
         };
         Ok(Self {
             files,
@@ -411,6 +446,35 @@ impl Detect {
         })
     }
 
+    /// What the table measures on a health signal.
+    fn measure(&self) -> Result<Measure<'_>, DetectProblem> {
+        let threshold = self
+            .threshold
+            .as_ref()
+            .ok_or_else(|| bad("threshold", "is required on a health signal"))?;
+        match (&self.count, self.window) {
+            (Some(entries), window) => Ok(Measure::Count {
+                entries,
+                window,
+                threshold,
+            }),
+            (None, _) if self.test_lines.is_some() => {
+                Err(bad("test_lines", "needs `count` entries"))
+            }
+            (None, Some(days)) if self.files.is_some() => match *threshold {
+                Threshold::AtLeast(min) => Ok(Measure::CommitsPerFile { days, min }),
+                Threshold::PerKloc(_) => Err(bad(
+                    "threshold",
+                    "must be an integer on a signal that counts commits per file",
+                )),
+            },
+            _ => Err(bad(
+                "count",
+                "is required on a health signal without both `files` and `window`",
+            )),
+        }
+    }
+
     fn selects(&self, path: &str) -> bool {
         self.files.as_ref().is_none_or(|g| g.is_match(path))
     }
@@ -421,22 +485,24 @@ impl Detect {
 }
 
 impl CountEntry {
-    fn parse(stack: &str, value: &TomlValue) -> Result<Self, String> {
+    fn parse(stack: &str, value: &TomlValue) -> Result<Self, DetectProblem> {
         let at = format!("count.{stack}");
         let table = value
             .as_table()
-            .ok_or_else(|| format!("`{at}` must be `{{ files = [...], patterns = [...] }}`"))?;
+            .ok_or_else(|| bad(&at, "must be `{ files = [...], patterns = [...] }`"))?;
         if let Some(key) = table.keys().find(|k| *k != "files" && *k != "patterns") {
-            return Err(format!(
-                "`{at}.{key}` is not a count key; expected files, patterns"
+            return Err(bad(
+                &format!("{at}.{key}"),
+                "is not a count key; expected files, patterns",
             ));
         }
-        let files = table
-            .get("files")
-            .ok_or_else(|| format!("`{at}.files` is required"))?;
-        let patterns = table
-            .get("patterns")
-            .ok_or_else(|| format!("`{at}.patterns` is required"))?;
+        let required = |key: &str| {
+            table
+                .get(key)
+                .ok_or_else(|| bad(&format!("{at}.{key}"), "is required"))
+        };
+        let files = required("files")?;
+        let patterns = required("patterns")?;
         let patterns: Vec<Vec<u8>> = strings(patterns, &format!("{at}.patterns"))?
             .into_iter()
             .filter(|p| !p.is_empty())
@@ -467,8 +533,8 @@ impl CountEntry {
 // ------------------------------------------------------------ git inputs
 
 fn git(root: &Path) -> Command {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C").arg(root).args(["-c", "core.quotePath=false"]);
+    let mut cmd = git_at(root);
+    cmd.args(["-c", "core.quotePath=false"]);
     cmd
 }
 
@@ -491,16 +557,7 @@ fn window_filter(days: i64) -> Option<String> {
 }
 
 fn git_output(cmd: &mut Command, what: &str) -> Result<Vec<u8>, String> {
-    let out = cmd.output().map_err(|e| format!("{what}: {e}"))?;
-    successful_stdout(out, what)
-}
-
-fn successful_stdout(out: Output, what: &str) -> Result<Vec<u8>, String> {
-    if !out.status.success() {
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        return Err(format!("{what} failed: {}", stderr.trim()));
-    }
-    Ok(out.stdout)
+    git_stdout(cmd, what).map_err(|e| e.to_string())
 }
 
 fn list_tracked(root: &Path) -> Result<Vec<String>, String> {
@@ -550,10 +607,12 @@ fn read_tree(
             .stderr(Stdio::piped()),
         request.as_bytes(),
     )
-    .map_err(|e| format!("{what}: {e}"))?;
-    let out = successful_stdout(out, what)?;
+    .map_err(|e| git_not_started(what, &e).to_string())?;
+    if !out.status.success() {
+        return Err(git_failed(what, &out).to_string());
+    }
     written.map_err(|e| format!("git cat-file input: {e}"))?;
-    let mut rest = out.as_slice();
+    let mut rest = out.stdout.as_slice();
     let mut files = Vec::with_capacity(paths.len());
     for path in paths {
         let (bytes, after) = split_blob(rest)
@@ -1097,24 +1156,23 @@ impl Repo<'_> {
     // -------------------------------------------------------- health
 
     fn health(&self, detect: &Detect, earlier: &[Detected]) -> Outcome {
-        let Some(threshold) = &detect.threshold else {
-            return Outcome::Unknown("a health detector needs a `threshold`".into());
+        let (entries, window, threshold) = match detect.measure() {
+            Err(e) => return Outcome::Unknown(e.to_string()),
+            Ok(Measure::CommitsPerFile { days, min }) => {
+                return self.commits_per_file(detect, days, min);
+            }
+            Ok(Measure::Count {
+                entries,
+                window,
+                threshold,
+            }) => (entries, window, threshold),
         };
-        let counted = match (&detect.count, detect.window) {
-            (Some(entries), None) => self.count_at_head(entries, threshold, earlier),
-            (Some(entries), Some(days)) => self.count_in_window(entries, days, threshold, earlier),
-            (None, Some(days)) if detect.files.is_some() => {
-                self.commits_per_file(detect, days, threshold)
-            }
-            _ => {
-                Outcome::Unknown("a health detector needs `count`, or `files` with `window`".into())
-            }
+        let counted = match window {
+            None => self.count_at_head(entries, threshold, earlier),
+            Some(days) => self.count_in_window(entries, days, threshold, earlier),
         };
         let Some(per_kloc_source) = detect.test_lines else {
             return counted;
-        };
-        let Some(entries) = &detect.count else {
-            return Outcome::Unknown("`test_lines` needs `count` entries".into());
         };
         let test_files = match &self.test_files {
             Ok(globs) => globs,
@@ -1122,13 +1180,13 @@ impl Repo<'_> {
         };
         // `counted` already carries the reason of an entry whose stack is unknown.
         let (live, _) = Self::live_entries(entries, earlier);
-        let measured = match self.stack_lines(&live, detect.window, test_files) {
+        let measured = match self.stack_lines(&live, window, test_files) {
             Ok(measured) => measured,
             Err(e) => return counted.or(Outcome::Unknown(e)),
         };
         let mut roots = BTreeSet::new();
         for ((_, stack_roots), lines) in live.iter().zip(&measured) {
-            let growing = detect.window.is_none() || lines.production > 0;
+            let growing = window.is_none() || lines.production > 0;
             if !growing || !lines.reach(per_kloc_source) {
                 continue;
             }
@@ -1145,7 +1203,7 @@ impl Repo<'_> {
             evidence.extend(live.iter().zip(&measured).map(|((entry, _), lines)| {
                 let (stack, tests) = (&entry.stack, lines.test_lines());
                 let production = lines.production;
-                match detect.window {
+                match window {
                     None => format!(
                         "{stack}: {tests} test lines, {production} production lines at HEAD"
                     ),
@@ -1366,12 +1424,7 @@ impl Repo<'_> {
     /// that the `files` globs select; `contains` filters the commits by
     /// subject line. The files that reach the threshold are the evidence, most
     /// commits first.
-    fn commits_per_file(&self, detect: &Detect, days: i64, threshold: &Threshold) -> Outcome {
-        let Threshold::AtLeast(min) = *threshold else {
-            return Outcome::Unknown(
-                "a commits-per-file detector takes an integer threshold".into(),
-            );
-        };
+    fn commits_per_file(&self, detect: &Detect, days: i64, min: i64) -> Outcome {
         let tracked: BTreeSet<&str> = match self.tracked() {
             Ok(t) => t.iter().map(String::as_str).collect(),
             Err(e) => return Outcome::Unknown(e),
@@ -1437,7 +1490,7 @@ fn manifest_passes(path: &str, bytes: &[u8], keys: &[Vec<String>]) -> Result<boo
         return Ok(true);
     }
     let text = String::from_utf8_lossy(bytes);
-    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    let text = strip_bom(&text);
     let lower = path.to_ascii_lowercase();
     if lower.ends_with(".toml") {
         let doc: Table =
@@ -1507,7 +1560,10 @@ mod tests {
     #[test]
     fn uncompilable_contains_pattern_is_recorded_unknown_with_its_reason() {
         let table: Table = toml::from_str(r#"contains = ["ok", "(unclosed"]"#).unwrap();
-        let reason = Detect::parse(&table).err().expect("parse must fail");
+        let reason = Detect::parse(&table)
+            .err()
+            .expect("parse must fail")
+            .to_string();
         assert!(
             reason.starts_with(r#"`contains` pattern "(unclosed" does not compile: "#),
             "reason must name the pattern: {reason}"

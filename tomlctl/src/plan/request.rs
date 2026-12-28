@@ -18,30 +18,28 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use serde_json::{Map, Value as JsonValue, json};
+use serde_json::{Value as JsonValue, json};
 
 use super::claims;
 use super::holders::{self, Holder, fold_key};
+use super::run_look::{check_keys, entries, text};
 use super::schema::PlanStore;
 use super::schema_request::{
     ChangeField, ChangeItem, PathItem, Request, RequestStatus, RuledBy, Ruling, WriteItem,
 };
+use super::stage::IMPLEMENT_PREFIX;
 use super::store;
 use crate::cli::{
     PlanRequestAddArgs, PlanRequestAppliedArgs, PlanRequestListArgs, PlanRequestRuleArgs,
-    ReadIntegrityArgs,
 };
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal;
 use crate::generated;
 use crate::io::{
     atomic_write, guard_write_path, read_json_value_from_arg, read_ndjson_source, repo_or_cwd_root,
 };
-use crate::items::{parse_ndjson_batch, row_err, row_string};
+use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_string};
 use crate::output::{Rows, print_json_compact, print_report};
-use crate::tasks::schema::{Store, TaskRow, TaskSpec};
-use crate::tasks::{load_store, resolve_store_path};
-
-type Row = Map<String, JsonValue>;
+use crate::tasks::schema::{Store, TaskRow, TaskSpec, unknown_task};
 
 const PAYLOAD_KEYS: &[&str] = &["paths", "changes", "writes"];
 const PATH_KEYS: &[&str] = &["path", "why"];
@@ -49,11 +47,6 @@ const CHANGE_KEYS: &[&str] = &["field", "what", "evidence"];
 const WRITE_KEYS: &[&str] = &["path", "from"];
 const RULE_KEYS: &[&str] = &["item", "ruling", "reason"];
 const MAX_PATHS: usize = 16;
-const STEP_PREFIX: &str = "implement:";
-
-fn refusal(message: impl Into<String>) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
-}
 
 struct Payload {
     paths: Vec<(String, String)>,
@@ -86,7 +79,7 @@ pub(super) fn add(args: PlanRequestAddArgs) -> Result<()> {
             Vec::new()
         })
     };
-    let tasks = load_tasks(slug, integrity.verify_integrity)?;
+    let tasks = store::load_tasks(slug, integrity.verify_integrity)?;
     let root = repo_or_cwd_root()?;
     let at = crate::time::now_toml_datetime()?;
 
@@ -103,11 +96,7 @@ pub(super) fn add(args: PlanRequestAddArgs) -> Result<()> {
                 earlier.id
             )));
         }
-        let row = tasks
-            .items
-            .iter()
-            .find(|row| row.id == task)
-            .ok_or_else(|| refusal(format!("no task {task} in the task store")))?;
+        let row = tasks.find(task).ok_or_else(|| unknown_task(task))?;
         let held: Vec<String> = row.files.clone();
         let outputs: BTreeSet<String> = generated::outputs_of(&generators, &row.files)
             .iter()
@@ -187,7 +176,7 @@ fn dispatching_run(plan: &PlanStore, task: u32) -> Result<(String, String)> {
         .into_iter()
         .rev()
         .find_map(|run| {
-            let milestone = run.step.strip_prefix(STEP_PREFIX)?;
+            let milestone = run.step.strip_prefix(IMPLEMENT_PREFIX)?;
             run.tasks
                 .contains(&task)
                 .then(|| (run.run_id.clone(), milestone.to_string()))
@@ -418,41 +407,6 @@ fn parse_payload(value: &JsonValue) -> Result<Payload> {
     })
 }
 
-fn check_keys(object: &Row, allowed: &[&str], at: &str) -> Result<()> {
-    match object.keys().find(|key| !allowed.contains(&key.as_str())) {
-        Some(key) => Err(refusal(format!(
-            "{at}: unknown key `{key}` — expected one of {}",
-            allowed.join(", ")
-        ))),
-        None => Ok(()),
-    }
-}
-
-fn entries<'a>(object: &'a Row, key: &str) -> Result<Vec<&'a Row>> {
-    let Some(value) = object.get(key) else {
-        return Ok(Vec::new());
-    };
-    let array = value
-        .as_array()
-        .ok_or_else(|| refusal(format!("`{key}` must be an array of objects")))?;
-    array
-        .iter()
-        .enumerate()
-        .map(|(index, entry)| {
-            entry
-                .as_object()
-                .ok_or_else(|| refusal(format!("{key}[{index}] must be an object")))
-        })
-        .collect()
-}
-
-fn text(object: &Row, key: &str, at: &str) -> Result<String> {
-    match object.get(key).and_then(JsonValue::as_str).map(str::trim) {
-        Some(value) if !value.is_empty() => Ok(value.to_string()),
-        _ => Err(refusal(format!("{at}: `{key}` must be a non-empty string"))),
-    }
-}
-
 /// One `rule` row: the item it names and the ruling to write.
 struct RuleRow {
     line: usize,
@@ -477,7 +431,7 @@ pub(super) fn rule(args: PlanRequestRuleArgs) -> Result<()> {
     } = args;
     let slug = target.slug.as_str();
     let rows = parse_rule_rows(&read_ndjson_source(&ndjson)?)?;
-    let tasks = load_tasks(slug, integrity.verify_integrity)?;
+    let tasks = store::load_tasks(slug, integrity.verify_integrity)?;
     let root = repo_or_cwd_root()?;
     let at = crate::time::now_toml_datetime()?;
 
@@ -542,15 +496,8 @@ pub(super) fn rule(args: PlanRequestRuleArgs) -> Result<()> {
                     ItemRef::Write(i) => {
                         let write = &request.writes[i];
                         let owner = tasks
-                            .items
-                            .iter()
-                            .find(|task| task.id == request.task)
-                            .ok_or_else(|| {
-                                row_err(
-                                    row.line,
-                                    format!("no task {} in the task store", request.task),
-                                )
-                            })?;
+                            .find(request.task)
+                            .ok_or_else(|| row_err(row.line, unknown_task(request.task)))?;
                         let spec = tasks.spec_for(&owner.r#ref);
                         if let Some(reason) =
                             write_refusal(&root, slug, owner, spec, &write.path, &write.from)
@@ -715,15 +662,7 @@ fn parse_rule_rows(text: &str) -> Result<Vec<RuleRow>> {
         .iter()
         .map(|(line, row)| {
             let line = *line;
-            if let Some(key) = row.keys().find(|key| !RULE_KEYS.contains(&key.as_str())) {
-                return Err(row_err(
-                    line,
-                    format!(
-                        "unknown key `{key}` — expected one of {}",
-                        RULE_KEYS.join(", ")
-                    ),
-                ));
-            }
+            check_row_keys(line, row, RULE_KEYS)?;
             let item = row_string(line, "item", row.get("item"))?
                 .filter(|item| !item.trim().is_empty())
                 .ok_or_else(|| row_err(line, "a row needs `item`"))?;
@@ -801,6 +740,7 @@ pub(super) fn applied(args: PlanRequestAppliedArgs) -> Result<()> {
         target,
         integrity,
     } = args;
+    let ids = ids.into_ids();
     let mut unique: Vec<String> = Vec::with_capacity(ids.len());
     for id in ids.into_iter().map(|id| id.trim().to_string()) {
         if !id.is_empty() && !unique.contains(&id) {
@@ -864,22 +804,6 @@ fn summary(request: &Request) -> JsonValue {
         "status": request.status.as_str(),
         "items": paths.chain(changes).chain(writes).collect::<Vec<_>>(),
     })
-}
-
-/// The flow's task store, read once before the plan.toml lock is taken, as
-/// the other `plan` writers that read it do.
-fn load_tasks(slug: &str, verify_integrity: bool) -> Result<Store> {
-    let path = resolve_store_path(Some(slug), None)?;
-    if !path.exists() {
-        store::require_plan_store(&store::resolve(slug)?)?;
-    }
-    load_store(
-        &path,
-        &ReadIntegrityArgs {
-            verify_integrity,
-            strict_read: true,
-        },
-    )
 }
 
 #[cfg(test)]

@@ -21,6 +21,7 @@ use crate::cli::ReadIntegrityArgs;
 use crate::convert::toml_to_json;
 use crate::io::{item_id, items_array};
 use crate::output::{Rows, print_report};
+use crate::time::as_date;
 
 pub(crate) fn dispatch_next(
     tier: Option<&str>,
@@ -32,11 +33,7 @@ pub(crate) fn dispatch_next(
 }
 
 fn created_of(row: &TomlValue) -> Option<Datetime> {
-    match row.get(FIELD_CREATED)? {
-        TomlValue::Datetime(dt) => Some(*dt),
-        TomlValue::String(s) => s.parse().ok(),
-        _ => None,
-    }
+    row.get(FIELD_CREATED).and_then(as_date)
 }
 
 fn is_open(row: &TomlValue) -> bool {

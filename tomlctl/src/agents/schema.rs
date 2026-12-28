@@ -24,7 +24,10 @@ use toml::Value as TomlValue;
 use toml::map::Map;
 use toml::value::Datetime;
 
+use crate::convert::distinct;
 use crate::plan::schema::Vocabulary;
+use crate::tasks::schema::{lf, str_or};
+use crate::time::as_date;
 
 pub(crate) const SCHEMA_VERSION: i64 = 1;
 
@@ -251,13 +254,7 @@ pub(crate) fn id_set(task_ids: &[u32]) -> Vec<u32> {
 /// Deduplicated in first-seen order: a lexical sort would put `R10` before
 /// `R3`.
 pub(crate) fn item_set(item_ids: &[String]) -> Vec<String> {
-    let mut ids: Vec<String> = Vec::with_capacity(item_ids.len());
-    for id in item_ids {
-        if !ids.contains(id) {
-            ids.push(id.clone());
-        }
-    }
-    ids
+    distinct(item_ids.iter().cloned())
 }
 
 macro_rules! impl_vocabulary {
@@ -623,34 +620,6 @@ fn vocab<T: Vocabulary + Default>(table: &Table, key: &str, context: &str) -> Re
             T::VOCABULARY.join(", ")
         )
     })
-}
-
-/// Collapse CRLF and lone CR to LF, so the writer never falls back to the
-/// escaped string form a lone `\r` forces.
-fn lf(body: &str) -> String {
-    if body.contains('\r') {
-        body.replace("\r\n", "\n").replace('\r', "\n")
-    } else {
-        body.to_string()
-    }
-}
-
-/// A bare-date `last_updated`, also accepting the quoted form a hand edit
-/// leaves behind. Anything else reads as absent and the next write restamps.
-fn as_date(value: &TomlValue) -> Option<Datetime> {
-    match value {
-        TomlValue::Datetime(date) => Some(*date),
-        TomlValue::String(raw) => raw.parse().ok(),
-        _ => None,
-    }
-}
-
-fn str_or(table: &Table, key: &str, fallback: &str) -> String {
-    table
-        .get(key)
-        .and_then(TomlValue::as_str)
-        .unwrap_or(fallback)
-        .to_string()
 }
 
 /// The array under `key`, or an empty slice when absent. A present non-array

@@ -11,7 +11,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::iter::Peekable;
 use std::path::{Path, PathBuf};
+use std::str::CharIndices;
 use std::sync::LazyLock;
 
 use globset::{Glob, GlobMatcher};
@@ -1310,6 +1312,31 @@ enum Token {
     },
 }
 
+/// The tool a command word names: its file name, less `.exe` or `.cmd`.
+pub(crate) fn tool_name(word: &str) -> &str {
+    let base = word.rsplit(['/', '\\']).next().unwrap_or(word);
+    base.strip_suffix(".exe")
+        .or_else(|| base.strip_suffix(".cmd"))
+        .unwrap_or(base)
+}
+
+/// Reads on from a backslash inside double quotes, where it escapes only
+/// `"`, `\`, `$` and a backquote, joins two lines before a line break, and
+/// stands for itself before anything else.
+pub(crate) fn quoted_backslash(chars: &mut Peekable<CharIndices<'_>>, word: &mut String) {
+    match chars.next_if(|&(_, next)| matches!(next, '"' | '\\' | '$' | '`' | '\n')) {
+        Some((_, '\n')) => {}
+        Some((_, escaped)) => word.push(escaped),
+        None => word.push('\\'),
+    }
+}
+
+/// Whether the backslash outside quotes just read joins its line to the next;
+/// if so, the line break is taken and no word is begun or ended.
+pub(crate) fn unquoted_continuation(chars: &mut Peekable<CharIndices<'_>>) -> bool {
+    chars.next_if(|&(_, next)| next == '\n').is_some()
+}
+
 /// Splits `text` into shell words and operators. Quotes are removed; a `$`,
 /// a backquote, an unquoted glob character, `{` or a leading `~` marks the
 /// word as one the shell would expand. An unclosed quote reads as an
@@ -1356,13 +1383,7 @@ fn lex(text: &str) -> Vec<Token> {
                             closed = true;
                             break;
                         }
-                        '\\' => match chars.peek() {
-                            Some((_, next @ ('"' | '\\' | '$' | '`'))) => {
-                                word.push(*next);
-                                chars.next();
-                            }
-                            _ => word.push('\\'),
-                        },
+                        '\\' => quoted_backslash(&mut chars, &mut word),
                         '$' | '`' => {
                             expands = true;
                             word.push(q);
@@ -1373,6 +1394,9 @@ fn lex(text: &str) -> Vec<Token> {
                 expands |= !closed;
             }
             '\\' => {
+                if unquoted_continuation(&mut chars) {
+                    continue;
+                }
                 start.get_or_insert(at);
                 if let Some((_, next)) = chars.next() {
                     word.push(next);
@@ -1672,6 +1696,41 @@ Error: expect(received).toBe(expected)\n\n  2 failed\n    \
         assert_eq!(command.words, ["bun", "test", "a b", "c$X"]);
         assert!(!command.plain, "a $ in double quotes expands");
         assert!(parse_command("cargo test 2>&1").plain);
+    }
+
+    #[test]
+    fn a_line_break_after_a_backslash_continues_the_word() {
+        assert_eq!(
+            words("cargo test \"par\\\nse\" x"),
+            ["cargo", "test", "parse", "x"]
+        );
+        assert_eq!(words(r#"echo "a\b\"\\\$""#), ["echo", r#"a\b"\$"#]);
+    }
+
+    #[test]
+    fn an_unquoted_line_continuation_joins_the_lines() {
+        let whole = ["cargo", "test", "--lib", "parse"];
+        for command in [
+            "cargo test --lib parse",
+            "cargo test \\\n  --lib parse",
+            "cargo test\\\n --lib parse",
+            "cargo test --lib par\\\nse",
+            "\\\ncargo test --lib parse \\\n",
+        ] {
+            let parsed = parse_command(command);
+            assert_eq!(parsed.words, whole, "{command:?}");
+            assert!(parsed.plain, "{command:?}");
+        }
+        assert_eq!(words(r"echo a\ b"), ["echo", "a b"]);
+        assert_eq!(words("echo \\"), ["echo", ""]);
+    }
+
+    #[test]
+    fn a_tool_is_named_without_its_directory_or_executable_suffix() {
+        for word in ["npx", "npx.cmd", "npx.exe", "/usr/bin/npx", r"C:\n\npx.cmd"] {
+            assert_eq!(tool_name(word), "npx", "{word}");
+        }
+        assert_eq!(tool_name("run.sh"), "run.sh");
     }
 
     #[test]

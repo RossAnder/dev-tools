@@ -506,6 +506,22 @@ fn every_target_kind_is_accepted_and_stored_as_json_text() {
 }
 
 #[test]
+fn a_brief_heading_in_other_capitals_takes_a_finding() {
+    let flow = Flow::new();
+    let brief = BRIEF.replace("## Success criteria", "## Success Criteria");
+    assert_ne!(brief, BRIEF);
+    write(&flow.root, BRIEF_FILE, &brief);
+    let id = flow.minted(edit(
+        "brief#Success criteria",
+        BRIEF_FILE,
+        "Success criteria",
+        Some(json!("A retry waits.")),
+        Some(json!("A retry waits its turn.")),
+    ));
+    assert_eq!(flow.status(&id), "unverified");
+}
+
+#[test]
 fn an_empty_expect_and_a_removal_survive_the_store_round_trip() {
     let flow = Flow::new();
     let empty = flow.minted(edit(

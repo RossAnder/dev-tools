@@ -16,7 +16,8 @@ use toml::{Table, Value as TomlValue};
 
 use super::run::valid_id;
 use super::runner::ReportFormat;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal;
+use crate::io::{parse_toml_reason, slashed_display};
 
 pub(crate) const LIST: &str = "list.toml";
 pub(crate) const RESULT: &str = "result.json";
@@ -297,8 +298,11 @@ fn transient_regex(pattern: &str) -> Result<Regex> {
         .map_err(|e| refusal(format!("{LIST}: transient pattern `{pattern}`: {e}")))
 }
 
-fn refusal(message: impl Into<String>) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
+/// The document of `<dir>/list.toml`, its keys unchecked.
+fn list_table(dir: &Path) -> Result<Table> {
+    let path = dir.join(LIST);
+    let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
+    parse_toml_reason(&text).map_err(|reason| refusal(format!("{}: {reason}", path.display())))
 }
 
 /// Reads `<dir>/list.toml`, refusing a key of the wrong type, an id that is
@@ -306,11 +310,7 @@ fn refusal(message: impl Into<String>) -> anyhow::Error {
 /// an unknown report format. A relative report path is taken from `dir`.
 /// Keys it does not use are left unread.
 pub(crate) fn read_list(dir: &Path) -> Result<List> {
-    let path = dir.join(LIST);
-    let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-    let table: Table = text
-        .parse()
-        .map_err(|e| refusal(format!("{} does not parse: {e}", path.display())))?;
+    let table = list_table(dir)?;
     let header = list_header(&table)?;
     let transient = strings(&table, "transient", LIST)?;
     for pattern in &transient {
@@ -448,12 +448,7 @@ pub(crate) fn read_list(dir: &Path) -> Result<List> {
 
 /// The header of `<dir>/list.toml` alone, `None` when it has none.
 pub(crate) fn read_header(dir: &Path) -> Result<Option<ListHeader>> {
-    let path = dir.join(LIST);
-    let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-    let table: Table = text
-        .parse()
-        .map_err(|e| refusal(format!("{} does not parse: {e}", path.display())))?;
-    list_header(&table)
+    list_header(&list_table(dir)?)
 }
 
 /// `milestone`, `round` and `scope`, all three or none.
@@ -605,7 +600,7 @@ fn entry_table(entry: &ListEntry) -> Table {
         let mut written = Table::new();
         written.insert(
             "path".into(),
-            TomlValue::String(report.path.to_string_lossy().replace('\\', "/")),
+            TomlValue::String(slashed_display(&report.path)),
         );
         written.insert(
             "format".into(),
@@ -1151,6 +1146,22 @@ mod tests {
         )
         .unwrap();
         assert!(read_list(dir.path()).is_err());
+    }
+
+    #[test]
+    fn a_list_file_that_is_no_toml_is_refused_in_one_line() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(LIST);
+        fs::write(&path, "transient = [\n").unwrap();
+        for error in [
+            read_list(dir.path()).unwrap_err(),
+            read_header(dir.path()).unwrap_err(),
+        ] {
+            let message = error.to_string();
+            let prefix = format!("{}: TOML parse error at line ", path.display());
+            assert!(message.starts_with(&prefix), "{message}");
+            assert!(!message.contains('\n'), "{message}");
+        }
     }
 
     #[test]

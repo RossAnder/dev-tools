@@ -11,11 +11,14 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use serde_json::{Value as JsonValue, json};
 
+use super::holders::run_dir;
 use super::schema::{PlanStore, Run, RunState};
+use super::stage::IMPLEMENT_PREFIX;
 use super::store;
 use crate::cli::{PlanDrainArgs, PlanProgressArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::io::repo_or_cwd_root;
+use crate::io::{repo_or_cwd_root, slashed_display};
+use crate::layout;
 use crate::output::print_json_line;
 use crate::tasks::load_store;
 use crate::tasks::schema::{Status, Store};
@@ -23,7 +26,6 @@ use crate::tasks::schema::{Status, Store};
 pub(crate) const PROGRESS: &str = "progress.json";
 pub(crate) const DRAIN: &str = "drain.json";
 const PLAN_FILE: &str = "plan.toml";
-const IMPLEMENT: &str = "implement:";
 const DEFAULT_BY: &str = "orchestrator";
 
 pub(super) fn progress(args: PlanProgressArgs) -> Result<()> {
@@ -84,21 +86,14 @@ pub(crate) fn refresh_for_store(store_path: &Path) {
     let Some(flow) = store_path.parent() else {
         return;
     };
-    let Some(flows) = flow.parent() else {
+    // The root is three levels above `.claude/flows/<slug>`.
+    let (Some(slug), Some(root)) = (flow.file_name(), flow.ancestors().nth(3)) else {
         return;
     };
-    let Some(claude) = flows.parent() else {
-        return;
-    };
-    let (Some(slug), Some(root)) = (flow.file_name(), claude.parent()) else {
-        return;
-    };
-    if flows.file_name().is_none_or(|name| name != "flows")
-        || claude.file_name().is_none_or(|name| name != ".claude")
-    {
-        return;
+    let slug = slug.to_string_lossy();
+    if flow == layout::flow_dir(root, &slug) {
+        refresh_or_warn(root, &slug);
     }
-    refresh_or_warn(root, &slug.to_string_lossy());
 }
 
 /// Rewrites the feed of `slug`, warning on stderr when it cannot.
@@ -128,10 +123,7 @@ fn write_feed(root: &Path, slug: &str, feed: &JsonValue) -> Result<()> {
 
 /// The drain request, `None` when no readable one is there.
 fn read_drain(root: &Path, slug: &str) -> Option<JsonValue> {
-    let path = root
-        .join(crate::flow::tracking::RUNS_DIR)
-        .join(slug)
-        .join(DRAIN);
+    let path = root.join(run_dir(slug)).join(DRAIN);
     let text = fs::read_to_string(path).ok()?;
     serde_json::from_str::<JsonValue>(&text)
         .ok()
@@ -149,13 +141,13 @@ fn now_seconds() -> String {
 /// `implement:` run, or of the latest one when none is open.
 fn compute(root: &Path, slug: &str, integrity: &ReadIntegrityArgs) -> Result<JsonValue> {
     crate::flow::validate_slug(slug)?;
-    let flow = root.join(".claude").join("flows").join(slug);
+    let flow = layout::flow_dir(root, slug);
     let plan = store::load(&flow.join(PLAN_FILE), integrity)?;
     let tasks = load_store(&flow.join(crate::SNAPSHOT_INPUTS[0]), integrity)?;
     let open = implement_runs(&plan).find(|run| run.is_open());
     let latest = implement_runs(&plan).last();
     let run = open.or(latest);
-    let milestone = run.and_then(|run| run.step.strip_prefix(IMPLEMENT));
+    let milestone = run.and_then(|run| run.step.strip_prefix(IMPLEMENT_PREFIX));
     let drain = read_drain(root, slug);
 
     let rows: Vec<_> = tasks
@@ -220,16 +212,15 @@ fn compute(root: &Path, slug: &str, integrity: &ReadIntegrityArgs) -> Result<Jso
 /// left out, in store order.
 fn implement_runs(plan: &PlanStore) -> impl DoubleEndedIterator<Item = &Run> {
     plan.runs.iter().filter(|run| {
-        run.step.starts_with(IMPLEMENT)
+        run.step.starts_with(IMPLEMENT_PREFIX)
             && matches!(run.state(), RunState::Open | RunState::Finished)
     })
 }
 
 fn executor(tasks: &Store, r#ref: &str) -> JsonValue {
     tasks
-        .specs
-        .iter()
-        .find(|spec| spec.r#ref == r#ref && !spec.executor.is_empty())
+        .spec_for(r#ref)
+        .filter(|spec| !spec.executor.is_empty())
         .map_or(JsonValue::Null, |spec| json!(spec.executor))
 }
 
@@ -239,7 +230,7 @@ fn executor(tasks: &Store, r#ref: &str) -> JsonValue {
 /// run's directory never matches, and a task check's lives under `checks/`,
 /// which is never read.
 fn latest_gate(root: &Path, slug: &str, milestone: &str) -> Option<JsonValue> {
-    let dir = root.join(crate::flow::tracking::RUNS_DIR).join(slug);
+    let dir = root.join(run_dir(slug));
     let prefix = format!("gate-{milestone}-");
     let mut found: Vec<((u32, u32), PathBuf)> = Vec::new();
     for entry in fs::read_dir(&dir).ok()?.flatten() {
@@ -265,7 +256,7 @@ fn latest_gate(root: &Path, slug: &str, milestone: &str) -> Option<JsonValue> {
             json!({
                 "round": header.round,
                 "scope": header.scope,
-                "run_dir": path.to_string_lossy().replace('\\', "/"),
+                "run_dir": slashed_display(&path),
             })
         })
     })

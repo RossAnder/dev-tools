@@ -19,7 +19,7 @@ use ratatui::widgets::{Paragraph, Widget};
 use tui_input::Input;
 
 use super::table::{Column, LEAD, Row, cell, draw_rows, header};
-use super::{Place, place, text_width, truncate};
+use super::{Place, place, spans_width, text_width, truncate};
 use crate::actions::Overlay;
 use crate::app::App;
 use crate::config::ItemColumn;
@@ -568,10 +568,6 @@ fn flash_status(class: StatusClass) -> TaskStatus {
         StatusClass::Done => TaskStatus::Done,
         StatusClass::Parked | StatusClass::Declined => TaskStatus::Pending,
     }
-}
-
-fn spans_width(spans: &[Span]) -> usize {
-    spans.iter().map(Span::width).sum()
 }
 
 #[cfg(test)]

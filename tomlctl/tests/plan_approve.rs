@@ -294,6 +294,41 @@ fn approve_stamps_the_plan_and_activates_the_flow() {
     }
 }
 
+/// A hook exports `GIT_DIR`, and the uncommitted-files check already reads the
+/// repository at the root whatever it names. Packing the branch ref leaves
+/// `.git/HEAD` nothing loose to name, so git itself is asked.
+#[test]
+fn approve_stamps_the_roots_head_under_an_exported_git_dir() {
+    for packed in [false, true] {
+        let flow = Flow::clean();
+        let head = flow.head();
+        if packed {
+            flow.git(&["pack-refs", "--all"]);
+        }
+        let other = tempfile::tempdir().expect("a temp dir");
+        let init = git_command(other.path())
+            .args(["init", "-q", "."])
+            .status()
+            .expect("git runs");
+        assert!(init.success());
+        let elsewhere = common::empty_commit(other.path(), "elsewhere");
+        assert_ne!(elsewhere, head);
+
+        let mut args = vec!["plan", "approve", "--slug", SLUG];
+        args.extend(skip_args());
+        let assert = flow
+            .tomlctl(&args)
+            .env("GIT_DIR", other.path().join(".git"))
+            .assert()
+            .success();
+        assert_eq!(
+            stdout_json(&assert)["commit"],
+            head.as_str(),
+            "packed: {packed}"
+        );
+    }
+}
+
 #[test]
 fn line_endings_alone_do_not_change_the_stamped_digest() {
     let crlf = BRIEF.replace('\n', "\r\n");

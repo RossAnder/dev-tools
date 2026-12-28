@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use super::{error, milestone_committed, milestone_members};
+use super::{error, milestone_members};
 use crate::design::passages::Documents;
 use crate::design::{self, CONFIG};
 use crate::plan::schema::{Bind, DecisionClass, PlanStore, Provenance};
@@ -39,11 +39,8 @@ fn unknown_findings(tasks: &Store) -> Vec<Finding> {
             continue;
         };
         let held = tasks
-            .milestones
-            .iter()
-            .filter(|milestone| milestone.id == row.milestone)
-            .flat_map(|milestone| &milestone.surfaces)
-            .any(|surface| surface.id == named);
+            .milestone(&row.milestone)
+            .is_some_and(|milestone| milestone.surfaces.iter().any(|s| s.id == named));
         if !held {
             findings.push(error(
                 "plan/surface-unknown",
@@ -180,7 +177,7 @@ fn design_home_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
         .milestones
         .iter()
         .filter(|m| !m.surfaces.is_empty() && !tasks.finished_by_drop(m))
-        .filter(|m| !milestone_committed(tasks, &m.id))
+        .filter(|m| !tasks.milestone_committed(&m.id))
         .collect();
     if open.is_empty() {
         return Vec::new();

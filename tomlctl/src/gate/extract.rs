@@ -6,7 +6,7 @@ use std::fs;
 
 use anyhow::{Context, Result, bail};
 
-use super::run_dir::{IdFile, TAIL_LINES, tail, write_ids};
+use super::run_dir::{IdFile, TAIL_LINES, parse_ids, tail, write_ids};
 use super::runner::{fill_rerun, parse_log};
 use crate::cli::{GateExtractArgs, GateRerunArgs};
 use crate::output::print_text;
@@ -62,13 +62,8 @@ fn report(
 
 pub(super) fn rerun(args: GateRerunArgs) -> Result<()> {
     let path = &args.ids_file;
-    let text = fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-    let ids: Vec<String> = text
-        .lines()
-        .map(|line| line.trim_end_matches('\r'))
-        .filter(|line| !line.is_empty())
-        .map(str::to_string)
-        .collect();
+    let bytes = fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+    let ids = parse_ids(&bytes);
     let Some(filled) = fill_rerun(&args.form, &ids) else {
         bail!(
             "the ids in {} cannot fill the template: there are none, or one holds a `'`",

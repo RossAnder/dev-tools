@@ -1,7 +1,135 @@
-//! Running git with input on its stdin.
+//! Running git against one repository: the command that reads the repository
+//! at a given root and no other, running it with or without input on its
+//! stdin, the error a failed run gives, and what git says of a commit and of
+//! the repository's shared directory.
 
 use std::io::{self, Write};
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
+
+use anyhow::Result;
+
+use crate::errors::{ErrorKind, tagged_err};
+
+/// What a git hook exports to name its own repository. Any of them left in
+/// the environment outranks `-C`.
+const REPOSITORY_ENV: [&str; 5] = [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+];
+
+/// `git -C root`, cleared of the variables a git hook exports, so `root`
+/// alone decides which repository is read.
+pub(crate) fn git_at(root: &Path) -> Command {
+    let mut cmd = Command::new("git");
+    cmd.arg("-C").arg(root);
+    for name in REPOSITORY_ENV {
+        cmd.env_remove(name);
+    }
+    cmd
+}
+
+/// The stdout of `cmd`, or an error naming it `what` when git did not start
+/// or exited non-zero.
+pub(crate) fn git_stdout(cmd: &mut Command, what: &str) -> Result<Vec<u8>> {
+    let out = git_output(cmd, what)?;
+    if !out.status.success() {
+        return Err(git_failed(what, &out));
+    }
+    Ok(out.stdout)
+}
+
+/// Run `cmd` for a caller that reads the exit status itself; an error only
+/// when git did not start.
+pub(crate) fn git_output(cmd: &mut Command, what: &str) -> Result<Output> {
+    cmd.output().map_err(|e| git_not_started(what, &e))
+}
+
+/// The stdout of `git -C root <args>`, when it ran and succeeded. What git
+/// wrote to stderr is dropped.
+pub(crate) fn git_quiet(root: &Path, args: &[&str]) -> Option<Vec<u8>> {
+    let out = git_at(root).args(args).output().ok()?;
+    out.status.success().then_some(out.stdout)
+}
+
+/// The full sha of the commit `rev` names in the repository at `root`, or
+/// `None` when it names none, an ambiguous abbreviation included.
+/// `--end-of-options` keeps a rev starting with `-` from reaching git as an
+/// option; `^{commit}` refuses a tree or blob.
+pub(crate) fn commit_of(root: &Path, rev: &str) -> Result<Option<String>> {
+    let out = git_output(
+        git_at(root)
+            .args(["rev-parse", "--verify", "--quiet", "--end-of-options"])
+            .arg(format!("{rev}^{{commit}}")),
+        "git rev-parse",
+    )?;
+    let sha = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    Ok((out.status.success() && !sha.is_empty()).then_some(sha))
+}
+
+/// The full sha of `HEAD`'s commit, or an error when it has none.
+pub(crate) fn head_commit(root: &Path) -> Result<String> {
+    commit_of(root, "HEAD")?.ok_or_else(|| {
+        tagged_err(
+            ErrorKind::Other,
+            None,
+            format!(
+                "`HEAD` names no commit in {}: it is no git repository, or nothing is \
+                 committed yet",
+                root.display()
+            ),
+        )
+    })
+}
+
+/// Whether `ancestor` is `descendant` or in its history. `merge-base
+/// --is-ancestor` exits 1 for "no" and higher for an error.
+pub(crate) fn is_ancestor(root: &Path, ancestor: &str, descendant: &str) -> Result<bool> {
+    let what = format!("git merge-base --is-ancestor {ancestor} {descendant}");
+    let out = git_output(
+        git_at(root).args(["merge-base", "--is-ancestor", ancestor, descendant]),
+        &what,
+    )?;
+    match out.status.code() {
+        Some(0) => Ok(true),
+        Some(1) => Ok(false),
+        _ => Err(git_failed(&what, &out)),
+    }
+}
+
+/// The git directory every worktree of the repository at `root` shares, with
+/// git's relative answer joined onto `root` and its links unresolved.
+pub(crate) fn common_git_dir(root: &Path) -> Result<PathBuf> {
+    let what = "git rev-parse --git-common-dir";
+    let out = git_stdout(git_at(root).args(["rev-parse", "--git-common-dir"]), what)?;
+    let common = std::str::from_utf8(&out).map_err(|_| {
+        tagged_err(
+            ErrorKind::Other,
+            None,
+            format!("{what}: the path is not UTF-8"),
+        )
+    })?;
+    Ok(root.join(common.trim()))
+}
+
+/// The error for a git run named `what` that could not be started.
+pub(crate) fn git_not_started(what: &str, e: &io::Error) -> anyhow::Error {
+    tagged_err(ErrorKind::Other, None, format!("{what}: {e}"))
+}
+
+/// The error for a git run named `what` that exited with a status its caller
+/// does not accept, carrying its stderr.
+pub(crate) fn git_failed(what: &str, out: &Output) -> anyhow::Error {
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    tagged_err(
+        ErrorKind::Other,
+        None,
+        format!("{what} failed: {}", stderr.trim()),
+    )
+}
 
 /// Run `cmd` with `input` on its stdin, written from a thread so a full output
 /// pipe cannot stall git, and its stdout captured. Stderr is inherited unless
@@ -27,7 +155,61 @@ pub(crate) fn output_with_input(
 mod tests {
     use super::*;
     use crate::test_support::{git, git_available, git_command};
-    use std::path::Path;
+
+    #[test]
+    fn a_failed_run_is_an_error_naming_it_and_a_quiet_one_is_none() {
+        if !git_available() {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        git(dir.path(), &["init", "-q"]);
+        let args = ["rev-parse", "--verify", "HEAD"];
+        let err = git_stdout(git_at(dir.path()).args(args), "git rev-parse").unwrap_err();
+        assert!(
+            err.to_string().starts_with("git rev-parse failed: fatal"),
+            "{err}"
+        );
+        assert_eq!(git_quiet(dir.path(), &args), None);
+        assert!(git_quiet(dir.path(), &["rev-parse", "--git-dir"]).is_some());
+    }
+
+    #[test]
+    fn a_rev_with_no_commit_is_none_and_an_ancestor_test_of_one_is_an_error() {
+        if !git_available() {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        git(root, &["init", "-q"]);
+        assert_eq!(commit_of(root, "HEAD").unwrap(), None);
+        assert!(head_commit(root).is_err());
+
+        for message in ["one", "two"] {
+            git(
+                root,
+                &[
+                    "-c",
+                    "user.name=t",
+                    "-c",
+                    "user.email=t@example.invalid",
+                    "-c",
+                    "commit.gpgsign=false",
+                    "commit",
+                    "-q",
+                    "--allow-empty",
+                    "-m",
+                    message,
+                ],
+            );
+        }
+        let head = head_commit(root).unwrap();
+        assert_eq!(commit_of(root, &head[..12]).unwrap(), Some(head.clone()));
+        assert_eq!(commit_of(root, "HEAD^{tree}").unwrap(), None);
+        assert!(is_ancestor(root, "HEAD^", &head).unwrap());
+        assert!(!is_ancestor(root, &head, "HEAD^").unwrap());
+        let err = is_ancestor(root, "absent", &head).unwrap_err().to_string();
+        assert!(err.contains("absent") && err.contains(&head), "{err}");
+    }
 
     #[test]
     fn output_larger_than_a_pipe_does_not_stall_the_write() {

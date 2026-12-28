@@ -14,9 +14,12 @@ use anyhow::Result;
 use regex::Regex;
 use serde_json::{Map, Value as JsonValue, json};
 
+use super::checkpoint::{implement_step, latest_implement_run};
+use super::claims::escapes;
 use super::commit_paths;
 use super::emit::{gate_commands, load_milestone_store};
-use super::schema::{PlanStore, Report, ReportEntry, ReportKind, Run, RunState};
+use super::holders;
+use super::schema::{PlanStore, Report, ReportEntry, ReportKind, RunState};
 use super::schema_request::Request;
 use super::store;
 use super::view::undone_handovers;
@@ -27,7 +30,7 @@ use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::tracking::{self, Mode};
 use crate::gates_config::GatesConfig;
 use crate::io::{read_ndjson_source, repo_or_cwd_root};
-use crate::items::{parse_ndjson_batch, row_err, row_string};
+use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_string};
 use crate::output::print_json_compact;
 use crate::tasks::schema::Store;
 use crate::time::instant;
@@ -39,7 +42,6 @@ const ROW_KEYS: &[&str] = &["kind", "task", "text", "ref", "path", "needs_person
 const INCLUDE_AUDIT: &str = "audit";
 const INCLUDE_HANDOVERS: &str = "handovers";
 const INCLUDE_IGNORED: &str = "ignored";
-const STEP_PREFIX: &str = "implement:";
 const ALLOWED: &str = "allowed";
 const BREACH: &str = "breach";
 const VERDICT_SEPARATOR: &str = " — ";
@@ -91,7 +93,7 @@ pub(super) fn run(args: PlanRunReportArgs) -> Result<()> {
     let with_handovers = wants(INCLUDE_HANDOVERS);
     let plan_path = store::resolve(slug)?;
     let at = crate::time::now_toml_datetime()?;
-    let runs_dir = root.join(tracking::RUNS_DIR).join(slug);
+    let runs_dir = root.join(holders::run_dir(slug));
 
     let (entries, replaced) = store::mutate(&plan_path, &integrity, |plan| {
         let (dirs, unaudited) = if transcripts.is_empty() {
@@ -157,7 +159,7 @@ fn rerecords(plan: &PlanStore, milestone: &str) -> bool {
     if newest.milestone != milestone {
         return false;
     }
-    let step = format!("{STEP_PREFIX}{milestone}");
+    let step = implement_step(milestone);
     let Some(at) = instant(&newest.at) else {
         return false;
     };
@@ -168,18 +170,9 @@ fn rerecords(plan: &PlanStore, milestone: &str) -> bool {
         .any(|run| instant(&run.started).is_none_or(|started| started >= at))
 }
 
-fn latest_run<'a>(plan: &'a PlanStore, milestone: &str) -> Option<&'a Run> {
-    let step = format!("{STEP_PREFIX}{milestone}");
-    plan.runs
-        .iter()
-        .rfind(|run| run.step == step && run.state() != RunState::Skipped)
-}
-
 fn latest_run_id(plan: &PlanStore, milestone: &str) -> String {
-    latest_run(plan, milestone).map_or_else(
-        || format!("{STEP_PREFIX}{milestone}"),
-        |run| run.run_id.clone(),
-    )
+    latest_implement_run(plan, milestone)
+        .map_or_else(|| implement_step(milestone), |run| run.run_id.clone())
 }
 
 /// The kept transcript file of the run `run_id` under the flow's run
@@ -203,7 +196,7 @@ fn kept_transcripts(
     root: &Path,
     runs_dir: &Path,
 ) -> (Vec<PathBuf>, Vec<String>) {
-    let step = format!("{STEP_PREFIX}{milestone}");
+    let step = implement_step(milestone);
     let mut dirs: Vec<PathBuf> = Vec::new();
     let mut unaudited: Vec<String> = Vec::new();
     for run in plan
@@ -519,9 +512,9 @@ static SEPARATOR: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"&&|\|\||[;\n]").expect("segment separator compiles"));
 
 /// `text` split at `&&`, `||`, `;` and line breaks: each segment's byte range
-/// in `text`, and the segment with its whitespace collapsed and its leading
-/// `VAR=value` assignments and `timeout` wrapper dropped. A segment that is
-/// only a `cd <dir>` is dropped whole.
+/// in `text`, and the segment less what [`audit::without_wrappers`] drops,
+/// with its whitespace collapsed. A segment that is only a `cd <dir>` is
+/// dropped whole.
 fn split_segments(text: &str) -> Vec<(Range<usize>, String)> {
     let mut ranges = Vec::new();
     let mut from = 0;
@@ -533,40 +526,12 @@ fn split_segments(text: &str) -> Vec<(Range<usize>, String)> {
     ranges
         .into_iter()
         .filter_map(|range| {
-            let words: Vec<&str> = text[range.clone()].split_whitespace().collect();
-            let start = words
-                .iter()
-                .position(|word| !is_assignment(word))
-                .unwrap_or(words.len());
-            let words = without_timeout(&words[start..]);
+            let command = audit::without_wrappers(&text[range.clone()]);
+            let words: Vec<&str> = command.split_whitespace().collect();
             let is_cd = words.first() == Some(&"cd") && words.len() <= 2;
             (!words.is_empty() && !is_cd).then(|| (range, words.join(" ")))
         })
         .collect()
-}
-
-/// The words after a leading `timeout [options] <duration>`.
-fn without_timeout<'a, 'b>(words: &'b [&'a str]) -> &'b [&'a str] {
-    if words.first() != Some(&"timeout") {
-        return words;
-    }
-    let mut i = 1;
-    while let Some(word) = words.get(i).filter(|word| word.starts_with('-')) {
-        let takes_value = matches!(*word, "-k" | "-s" | "--kill-after" | "--signal");
-        i += if takes_value { 2 } else { 1 };
-    }
-    &words[(i + 1).min(words.len())..]
-}
-
-fn is_assignment(word: &str) -> bool {
-    let Some((name, _)) = word.split_once('=') else {
-        return false;
-    };
-    let mut chars = name.chars();
-    chars
-        .next()
-        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
 fn handover_entries(plan: &PlanStore) -> Vec<ReportEntry> {
@@ -651,15 +616,7 @@ fn parse_rows(text: &str) -> Result<Vec<Parsed>> {
 /// A row names `text`, or for an `audit` row `ref`, or both; a ref row's
 /// text is the entry's replacement text.
 fn parse_row(line: usize, row: &Row) -> Result<ReportEntry> {
-    if let Some(key) = row.keys().find(|key| !ROW_KEYS.contains(&key.as_str())) {
-        return Err(row_err(
-            line,
-            format!(
-                "unknown key `{key}` — expected one of {}",
-                ROW_KEYS.join(", ")
-            ),
-        ));
-    }
+    check_row_keys(line, row, ROW_KEYS)?;
     let raw = row_string(line, "kind", row.get("kind"))?
         .ok_or_else(|| row_err(line, "a row needs `kind`"))?;
     let kind = ReportKind::parse(&raw).ok_or_else(|| {
@@ -697,7 +654,7 @@ fn parse_row(line: usize, row: &Row) -> Result<ReportEntry> {
             .ok_or_else(|| row_err(line, "`task` must be a task id, 0 for none"))?,
     };
     let path = row_string(line, "path", row.get("path"))?.unwrap_or_default();
-    if !is_repo_relative(&path) {
+    if escapes(&path).is_some() {
         return Err(row_err(
             line,
             format!("`path` `{path}` must be repo-relative, with no `..`"),
@@ -719,29 +676,23 @@ fn parse_row(line: usize, row: &Row) -> Result<ReportEntry> {
     })
 }
 
-/// `""`, or a relative path with no `..` segment under either separator, so
-/// the check holds the same on every platform.
-fn is_repo_relative(path: &str) -> bool {
-    if path.is_empty() {
-        return true;
-    }
-    let first = path.split(['/', '\\']).next().unwrap_or_default();
-    !path.starts_with(['/', '\\'])
-        && !first.contains(':')
-        && path.split(['/', '\\']).all(|segment| segment != "..")
-}
-
 #[cfg(test)]
 mod tests {
+    use super::super::schema::Run;
     use super::*;
 
     #[test]
     fn a_path_must_stay_inside_the_repo() {
+        let row = |path: &str| {
+            let row = json!({"kind": "reconcile", "text": "t", "path": path});
+            parse_rows(&row.to_string())
+        };
         for good in ["", "src/a.rs", "docs\\notes\\x.md", "a/..b/c"] {
-            assert!(is_repo_relative(good), "{good}");
+            assert!(row(good).is_ok(), "{good}");
         }
         for bad in ["/etc/x", "\\x", "C:/x", "a/../b", "..", "a\\..\\b"] {
-            assert!(!is_repo_relative(bad), "{bad}");
+            let message = row(bad).err().expect(bad).to_string();
+            assert!(message.contains("must be repo-relative"), "{message}");
         }
     }
 

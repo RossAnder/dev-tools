@@ -27,7 +27,7 @@ use regex::Regex;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
-use super::base::{main_root, resolve_at, shown};
+use super::base::{main_root, resolve_at};
 use super::reap::clear_lock;
 use super::run::{Ended, Launched, launch};
 use super::run_dir::{
@@ -41,9 +41,11 @@ use super::runner::{
     reports_cover_log,
 };
 use crate::cli::GateRunListArgs;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal;
 use crate::gates_config::SETUP_TIER;
+use crate::git_stdin::git_quiet;
 use crate::invocation::ExitWith;
+use crate::io::slashed_display;
 use crate::output::print_json_compact;
 
 const BLOCKS: &str = "blocks.txt";
@@ -268,23 +270,23 @@ fn resume_dir(root: &Path, dir: &Path, resume: &Path) -> Result<Prior> {
     if same {
         return Err(refusal(format!(
             "`--resume {}` is the run directory itself: name the stopped run's directory",
-            shown(&prior)
+            slashed_display(&prior)
         )));
     }
     let entries = read_list(&prior)
-        .with_context(|| format!("`--resume {}`", shown(&prior)))?
+        .with_context(|| format!("`--resume {}`", slashed_display(&prior)))?
         .entries;
     let path = prior.join(RESULT);
     let bytes = fs::read(&path).map_err(|e| {
         refusal(format!(
             "`--resume {}` holds no readable {RESULT}: {e}",
-            shown(&prior)
+            slashed_display(&prior)
         ))
     })?;
     let result = RunListResult::parse(&bytes).ok_or_else(|| {
         refusal(format!(
             "`--resume {}`: {RESULT} is not a run-list result",
-            shown(&prior)
+            slashed_display(&prior)
         ))
     })?;
     Ok(Prior {
@@ -341,8 +343,8 @@ impl Prior {
                     command: entry.command.clone(),
                     tier: entry.tier().to_string(),
                     reason: None,
-                    log: copied.then(|| shown(&log)),
-                    credited_from: Some(shown(&self.dir)),
+                    log: copied.then(|| slashed_display(&log)),
+                    credited_from: Some(slashed_display(&self.dir)),
                     ..row.clone()
                 },
             );
@@ -419,7 +421,7 @@ fn reused(
         source: entry.source.clone(),
         command: entry.command.clone(),
         tier: entry.tier().to_string(),
-        log: copied.then(|| shown(&log_path(dir, &entry.id))),
+        log: copied.then(|| slashed_display(&log_path(dir, &entry.id))),
         ..ended.clone()
     })
 }
@@ -440,7 +442,7 @@ fn copy_if_present(from: &Path, to: &Path) -> Result<bool> {
 /// files between two runs leaves it unchanged. None when git cannot say.
 pub(crate) fn tree_digest(at: &Path, run_dirs: &[PathBuf]) -> Option<String> {
     let (top, files) = dirty_listing(at)?;
-    let head = git_at(at, &["rev-parse", "--verify", "-q", "HEAD"]).unwrap_or_default();
+    let head = git_quiet(at, &["rev-parse", "--verify", "-q", "HEAD"]).unwrap_or_default();
     let run_rels: Vec<String> = run_dirs
         .iter()
         .filter_map(|dir| relative_to(&top, dir))
@@ -479,21 +481,7 @@ fn relative_to(top: &Path, path: &Path) -> Option<String> {
         .strip_prefix(canonical(top)?)
         .ok()?
         .to_path_buf();
-    Some(shown(&rel))
-}
-
-/// The stdout of `git -C <at> <args>`, when it ran and succeeded.
-fn git_at(at: &Path, args: &[&str]) -> Option<Vec<u8>> {
-    Command::new("git")
-        .arg("-C")
-        .arg(at)
-        .args(args)
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()
-        .filter(|out| out.status.success())
-        .map(|out| out.stdout)
+    Some(slashed_display(&rel))
 }
 
 /// Each dirty file's repo-relative path and its content digest, none when
@@ -505,10 +493,10 @@ type DirtyFiles = BTreeMap<String, Option<Vec<u8>>>;
 /// none when git cannot say. A deleted file's digest is none. Before the
 /// first commit every indexed file counts as differing.
 fn dirty_listing(at: &Path) -> Option<(PathBuf, DirtyFiles)> {
-    let top = git_at(at, &["rev-parse", "--show-toplevel"])?;
+    let top = git_quiet(at, &["rev-parse", "--show-toplevel"])?;
     let top = PathBuf::from(String::from_utf8_lossy(&top).trim());
-    let changed = match git_at(at, &["rev-parse", "--verify", "-q", "HEAD"]) {
-        Some(_) => git_at(
+    let changed = match git_quiet(at, &["rev-parse", "--verify", "-q", "HEAD"]) {
+        Some(_) => git_quiet(
             at,
             &[
                 "diff",
@@ -519,9 +507,9 @@ fn dirty_listing(at: &Path) -> Option<(PathBuf, DirtyFiles)> {
                 "-z",
             ],
         )?,
-        None => git_at(at, &["ls-files", "-z", "--full-name", "--cached"])?,
+        None => git_quiet(at, &["ls-files", "-z", "--full-name", "--cached"])?,
     };
-    let untracked = git_at(
+    let untracked = git_quiet(
         at,
         &[
             "ls-files",
@@ -544,10 +532,6 @@ fn dirty_listing(at: &Path) -> Option<(PathBuf, DirtyFiles)> {
         })
         .collect();
     Some((top, files))
-}
-
-fn refusal(message: impl Into<String>) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
 }
 
 /// `bash` from `PATH`. On Windows a `bash.exe` under `System32` or
@@ -947,7 +931,7 @@ impl Runner<'_> {
             tail,
             retried,
             rerun,
-            log: Some(shown(&log)),
+            log: Some(slashed_display(&log)),
             tree: tree_digest(self.at(), self.unhashed),
             credited_from: None,
         })
@@ -1052,7 +1036,7 @@ impl Runner<'_> {
         }
         let mut failed_duration_s = None;
         if let (Some(runner), Some(Report { path, format })) = (&entry.runner, &entry.report) {
-            let root = shown(self.cwd.unwrap_or(self.root));
+            let root = slashed_display(self.cwd.unwrap_or(self.root));
             let read = read_report_facts(runner, path, *format, Some(&root)).unwrap_or_default();
             failed_duration_s = read.failed_duration_s;
             if let Some(ids) = read.ids {
@@ -1098,12 +1082,15 @@ impl Runner<'_> {
         if !script.is_file() {
             append(
                 log,
-                &format!("gate run-list: {} does not exist\n", shown(script)),
+                &format!(
+                    "gate run-list: {} does not exist\n",
+                    slashed_display(script)
+                ),
             )?;
             return Ok(Run::NotStarted);
         }
         let mut cmd = Command::new(self.shell);
-        cmd.arg(shown(script))
+        cmd.arg(slashed_display(script))
             .stdin(Stdio::null())
             .stdout(out)
             .stderr(err);
@@ -1296,7 +1283,7 @@ impl Progress {
     fn new(dir: &Path, entries: &[ListEntry], budget_s: Option<u64>) -> Self {
         Progress {
             path: dir.join(PROGRESS),
-            run_dir: shown(dir),
+            run_dir: slashed_display(dir),
             pid: std::process::id(),
             started_at: crate::time::now_rfc3339(),
             started: Instant::now(),
@@ -1330,7 +1317,7 @@ impl Progress {
             started: Instant::now(),
             timeout_s: entry.timeout_s,
             expected_s: entry.expected_s,
-            log: shown(log),
+            log: slashed_display(log),
         });
         self.write();
     }
@@ -1338,7 +1325,7 @@ impl Progress {
     fn phase(&mut self, phase: Phase, log: &Path) {
         if let Some(current) = &mut self.current {
             current.phase = phase;
-            current.log = shown(log);
+            current.log = slashed_display(log);
         }
         self.write();
     }
@@ -1664,7 +1651,7 @@ const REPORT_CLOCK_SLACK: Duration = Duration::from_millis(100);
 /// cannot be read gives none, so its ids are the log's and it proves nothing.
 fn inner_ids(entry: &ListEntry, base: &Path, since: SystemTime) -> BTreeMap<String, InnerFound> {
     let since = since.checked_sub(REPORT_CLOCK_SLACK).unwrap_or(since);
-    let root = shown(base);
+    let root = slashed_display(base);
     let mut found = BTreeMap::new();
     for inner in &entry.runners {
         let Some(format) = inner.format else {
@@ -1919,6 +1906,7 @@ mod stop {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::{env_lock, git, with_git_dir};
 
     #[test]
     fn changed_names_new_altered_and_cleaned_files() {
@@ -2037,43 +2025,43 @@ mod tests {
         }
     }
 
-    #[test]
-    fn the_tree_digest_sees_staged_content() {
+    /// A repository whose one commit holds `f.txt` with `content`.
+    fn committed_repo(content: &str) -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         let at = dir.path();
-        let git = |args: &[&str]| {
-            let ok = Command::new("git")
-                .arg("-C")
-                .arg(at)
-                .args([
-                    "-c",
-                    "user.name=t",
-                    "-c",
-                    "user.email=t@t",
-                    "-c",
-                    "core.autocrlf=false",
-                ])
-                .args(args)
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status()
-                .unwrap()
-                .success();
-            assert!(ok, "git {args:?}");
-        };
-        git(&["init", "-q"]);
-        fs::write(at.join("f.txt"), "base\n").unwrap();
-        git(&["add", "f.txt"]);
-        git(&["commit", "-q", "-m", "base"]);
+        git(at, &["init", "-q"]);
+        git(at, &["config", "user.name", "t"]);
+        git(at, &["config", "user.email", "t@t"]);
+        git(at, &["config", "core.autocrlf", "false"]);
+        fs::write(at.join("f.txt"), content).unwrap();
+        git(at, &["add", "f.txt"]);
+        git(at, &["commit", "-q", "-m", "base"]);
+        dir
+    }
+
+    #[test]
+    fn the_tree_digest_sees_staged_content() {
+        let dir = committed_repo("base\n");
+        let at = dir.path();
         let clean = tree_digest(at, &[]).expect("a digest");
         fs::write(at.join("f.txt"), "one\n").unwrap();
-        git(&["add", "f.txt"]);
+        git(at, &["add", "f.txt"]);
         let one = tree_digest(at, &[]).expect("a digest");
         fs::write(at.join("f.txt"), "two\n").unwrap();
-        git(&["add", "f.txt"]);
+        git(at, &["add", "f.txt"]);
         let two = tree_digest(at, &[]).expect("a digest");
         assert_ne!(clean, one);
         assert_ne!(one, two);
+    }
+
+    #[test]
+    fn the_tree_digest_ignores_an_exported_git_dir() {
+        let _lock = env_lock();
+        let dir = committed_repo("base\n");
+        let other = committed_repo("other\n");
+        let own = tree_digest(dir.path(), &[]).expect("a digest");
+        let exported = with_git_dir(&other.path().join(".git"), || tree_digest(dir.path(), &[]));
+        assert_eq!(exported, Some(own));
     }
 
     #[test]

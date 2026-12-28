@@ -19,12 +19,14 @@ use crate::flow::active::{
     active_flow_path, build_entry as build_active_entry, find_slug_index, mutate_active,
     stored_worktree, upsert_entry,
 };
+use crate::flow::schema::STATUS_DRAFT;
 use crate::integrity::refresh_sidecar;
 use crate::io::{
     guard_write_path, read_toml, recheck_claude_containment, record_plan_path, relativise,
     repo_or_cwd_root, resolve_plan_arg, sidecar_covers_file, with_exclusive_lock,
     write_toml_with_sidecar,
 };
+use crate::layout::{CONTEXT_FILE, flow_dir};
 use crate::time::{now_rfc3339, today_toml_date};
 
 /// Slug-shape regex: lowercase alphanumeric (digit allowed at start), with
@@ -50,7 +52,7 @@ pub(crate) fn validate_slug(slug: &str) -> Result<()> {
 }
 
 fn flow_file(root: &Path, slug: &str, name: &str) -> PathBuf {
-    root.join(".claude").join("flows").join(slug).join(name)
+    flow_dir(root, slug).join(name)
 }
 
 /// The seed `context.toml`. `branch` is omitted when `None`, never written as
@@ -68,7 +70,10 @@ fn build_seed_doc(
         "plan_path".to_string(),
         TomlValue::String(plan_path.to_string()),
     );
-    root.insert("status".to_string(), TomlValue::String("draft".to_string()));
+    root.insert(
+        "status".to_string(),
+        TomlValue::String(STATUS_DRAFT.to_string()),
+    );
     root.insert("created".to_string(), TomlValue::Datetime(today));
     root.insert("updated".to_string(), TomlValue::Datetime(today));
     if let Some(b) = branch {
@@ -171,7 +176,7 @@ pub(crate) fn init_flow(
     validate_slug(&slug)?;
     let root = repo_or_cwd_root()?;
     let plan_path = recorded_plan_path(&root, &plan)?;
-    let context_path = flow_file(&root, &slug, "context.toml");
+    let context_path = flow_file(&root, &slug, CONTEXT_FILE);
     let tasks_path = flow_file(&root, &slug, "tasks.toml");
     let mut created: Vec<String> = Vec::new();
 

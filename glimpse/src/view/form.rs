@@ -7,6 +7,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, List, ListItem, ListState, Paragraph};
 use tui_input::Input;
 
+use super::text_width;
 use crate::form::{Field, Form};
 use crate::theme::Theme;
 
@@ -16,18 +17,17 @@ const MAX_WIDTH: usize = 72;
 
 fn widest(form: &Form) -> usize {
     let fields = form.fields.iter().map(|field| {
-        let options = match field {
-            Field::Select { options, .. } | Field::Multi { options, .. } => options
-                .iter()
-                .map(|o| o.chars().count() + 4)
-                .max()
-                .unwrap_or(0),
-            Field::Text { .. } => 0,
+        let (options, mark) = match field {
+            Field::Select { options, .. } => (options.as_slice(), "▸ "),
+            Field::Multi { options, .. } => (options.as_slice(), "[x] "),
+            Field::Text { .. } => (&[][..], ""),
         };
-        (field.label().chars().count() + 2).max(options)
+        let lead = usize::from(INDENT) + text_width(mark);
+        let options = options.iter().map(|o| lead + text_width(o)).max();
+        (text_width(field.label()) + 2).max(options.unwrap_or(0))
     });
-    let prompt = form.prompt.iter().map(|p| p.chars().count());
-    let title = std::iter::once(form.title.chars().count() + 2);
+    let prompt = form.prompt.iter().map(|p| text_width(p));
+    let title = std::iter::once(text_width(&form.title) + 2);
     fields.chain(prompt).chain(title).max().unwrap_or(0)
 }
 
@@ -222,14 +222,18 @@ mod tests {
     const H: u16 = 24;
 
     fn draw(form: &Form) -> (Vec<String>, Position) {
-        let mut terminal = Terminal::new(TestBackend::new(W, H)).expect("terminal");
+        draw_in(form, W)
+    }
+
+    fn draw_in(form: &Form, width: u16) -> (Vec<String>, Position) {
+        let mut terminal = Terminal::new(TestBackend::new(width, H)).expect("terminal");
         terminal
             .draw(|frame| render(frame, frame.area(), form, &Theme::default()))
             .expect("draw");
         let buffer = terminal.backend().buffer().clone();
         let rows = (0..H)
             .map(|y| {
-                (0..W)
+                (0..width)
                     .map(|x| buffer[(x, y)].symbol().to_string())
                     .collect()
             })
@@ -251,6 +255,16 @@ mod tests {
         let (rows, _) = draw(&form);
         let text = rows.join("\n");
         assert!(text.contains("[ ] opt19"), "{text}");
+    }
+
+    #[test]
+    fn a_double_width_option_fits_the_form() {
+        let option = "選".repeat(30);
+        let form = Form::new("t", vec![Field::multi("m", options(&[&option]))]);
+        let (rows, _) = draw_in(&form, 100);
+        // The buffer holds a blank cell after each double-width character.
+        let shown = rows.join("\n").replace(' ', "");
+        assert!(shown.contains(&format!("[]{option}")), "{shown}");
     }
 
     #[test]

@@ -29,9 +29,63 @@
 //!   `binding.worktree`, `binding.scope`) are preserved as
 //!   `String::new()` / `None` / `Vec::new()`, which is the shape all three
 //!   downstream consumers expect.
+//!
+//! It also holds the status words of a flow's `context.toml`, their one reader
+//! and their one writer.
+
+use std::path::Path;
 
 use anyhow::{Context, Result};
 use toml::Value as TomlValue;
+
+use crate::cli::{WriteIntegrityArgs, write_integrity_opts};
+use crate::io::{OnMissing, mutate_doc, read_toml};
+use crate::time::today_toml_date;
+
+/// The status of a flow whose plan is still being written.
+pub(crate) const STATUS_DRAFT: &str = "draft";
+/// The status of a flow whose plan is approved.
+pub(crate) const STATUS_IN_PROGRESS: &str = "in-progress";
+/// The status of a closed flow.
+pub(crate) const STATUS_COMPLETE: &str = "complete";
+
+/// The `status` of the `context.toml` at `path`, or empty text when the key is
+/// absent or no string.
+pub(crate) fn status_of(path: &Path) -> Result<String> {
+    Ok(read_toml(path)?
+        .get("status")
+        .and_then(TomlValue::as_str)
+        .unwrap_or_default()
+        .to_string())
+}
+
+/// Sets the `status` of the `context.toml` at `path`, which must exist, and
+/// runs `also` on its root table in the same write. `updated` moves with
+/// `status` because `flow stale` and the flow chooser read it as last activity.
+pub(crate) fn set_status(
+    path: &Path,
+    status: &str,
+    integrity: &WriteIntegrityArgs,
+    also: impl FnOnce(&mut toml::Table),
+) -> Result<()> {
+    let today = today_toml_date()?;
+    mutate_doc(
+        path,
+        integrity.allow_outside,
+        write_integrity_opts(integrity),
+        OnMissing::Error,
+        |doc| {
+            let root = doc
+                .as_table_mut()
+                .context("context.toml root is not a table")?;
+            root.insert("status".to_string(), TomlValue::String(status.to_string()));
+            root.insert("updated".to_string(), TomlValue::Datetime(today));
+            also(root);
+            Ok(())
+        },
+    )?;
+    Ok(())
+}
 
 /// Subset of `context.toml` fields surfaced by `flow list` and
 /// consumed by `flow resolve`'s candidate enumeration. All fields are
@@ -210,6 +264,39 @@ impl Binding {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn setting_a_status_stamps_updated_and_keeps_the_other_keys() {
+        crate::test_support::with_root(|root| {
+            let path = crate::layout::flow_dir(root, "x").join(crate::layout::CONTEXT_FILE);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(
+                root.join(crate::layout::LAYOUT_STAMP),
+                crate::layout::LAYOUT_STAMP_CONTENT,
+            )
+            .unwrap();
+            std::fs::write(&path, "slug = \"x\"\nupdated = 2020-01-01\n").unwrap();
+            assert_eq!(status_of(&path).unwrap(), "");
+
+            let integrity = WriteIntegrityArgs {
+                allow_outside: false,
+                no_write_integrity: false,
+                verify_integrity: false,
+                strict_integrity: false,
+                no_create: false,
+            };
+            set_status(&path, STATUS_COMPLETE, &integrity, |table| {
+                table.insert("branch".to_string(), TomlValue::String("b".to_string()));
+            })
+            .unwrap();
+
+            assert_eq!(status_of(&path).unwrap(), STATUS_COMPLETE);
+            let doc = read_toml(&path).unwrap();
+            assert_eq!(doc["slug"].as_str(), Some("x"));
+            assert_eq!(doc["branch"].as_str(), Some("b"));
+            assert_ne!(doc["updated"].to_string(), "2020-01-01");
+        });
+    }
 
     #[test]
     fn parses_canonical_doc() {

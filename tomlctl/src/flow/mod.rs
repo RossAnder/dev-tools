@@ -7,7 +7,7 @@ mod doctor;
 pub(crate) mod init;
 mod list;
 mod resolve;
-mod schema;
+pub(crate) mod schema;
 pub(crate) mod tracking;
 
 mod dispatch;

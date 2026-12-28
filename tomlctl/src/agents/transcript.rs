@@ -21,6 +21,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use crate::io::absolute_anywhere;
+
 /// The Claude config directory from its inputs: `CLAUDE_CONFIG_DIR` when set
 /// and non-empty, else `USERPROFILE`, then `HOME`, joined with `.claude`.
 /// Pure over its inputs because `std::env::set_var` is `unsafe` in edition
@@ -108,16 +110,6 @@ pub(crate) fn claude_stored_form(
         .and_then(|dir| relative_to(&dir.join("projects"), session_root))
         .is_some_and(|rest| !rest.contains('/'));
     stored_form(under_default.then_some(session_root), path)
-}
-
-/// Whether a stored value is an absolute path from before the relative form:
-/// absolute on this platform, rooted at `/` or `\`, or carrying a drive letter.
-fn is_absolute(stored: &str) -> bool {
-    let bytes = stored.as_bytes();
-    Path::new(stored).is_absolute()
-        || stored.starts_with('/')
-        || stored.starts_with('\\')
-        || (bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':')
 }
 
 /// The `/`-separated parts of a relative stored value, or `None` when any part
@@ -209,7 +201,7 @@ impl TranscriptResolver {
         if stored.is_empty() {
             return None;
         }
-        if is_absolute(stored) {
+        if absolute_anywhere(stored) {
             return Some(PathBuf::from(stored));
         }
         let parts = parts(stored)?;

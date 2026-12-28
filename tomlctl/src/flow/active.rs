@@ -41,7 +41,6 @@
 use anyhow::{Context, Result};
 use serde_json::{Value as JsonValue, json};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use toml::Value as TomlValue;
 
 use crate::cli::{
@@ -49,18 +48,20 @@ use crate::cli::{
 };
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::schema::{ActiveDoc, ActiveEntry as SchemaEntry};
+use crate::git_stdin::git_quiet;
 use crate::integrity::{IntegrityOpts, maybe_verify_integrity};
 use crate::io::advise;
 use crate::io::{
-    guard_write_path, read_doc_owned, read_toml_with_source, recheck_claude_containment,
-    repo_or_cwd_root, with_exclusive_lock, write_doc_unless_unchanged,
+    absolute_anywhere, guard_write_path, read_doc_owned, read_toml_with_source,
+    recheck_claude_containment, repo_or_cwd_root, with_exclusive_lock, write_doc_unless_unchanged,
 };
+use crate::layout::REGISTRY_STORE;
 use crate::output::{print_json_compact, print_json_line};
 use crate::time::now_rfc3339;
 
 /// `<root>/.claude/active-flow.toml`, for a `root` from `io::repo_or_cwd_root`.
 pub(crate) fn active_flow_path(root: &Path) -> PathBuf {
-    root.join(".claude").join("active-flow.toml")
+    root.join(REGISTRY_STORE)
 }
 
 /// What stored worktrees are relative to: the main worktree, the parent of the
@@ -72,18 +73,8 @@ pub(crate) fn registry_anchor(root: &Path) -> PathBuf {
 }
 
 fn main_worktree(root: &Path) -> Option<PathBuf> {
-    let out = Command::new("git")
-        .current_dir(root)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_COMMON_DIR")
-        .args(["rev-parse", "--show-toplevel", "--git-common-dir"])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let text = String::from_utf8(out.stdout).ok()?;
+    let out = git_quiet(root, &["rev-parse", "--show-toplevel", "--git-common-dir"])?;
+    let text = String::from_utf8(out).ok()?;
     let mut lines = text.lines();
     let top = Path::new(lines.next()?).canonicalize().ok()?;
     if top != root.canonicalize().ok()? {
@@ -102,9 +93,7 @@ fn is_foreign_absolute(raw: &str) -> bool {
     if Path::new(raw).is_absolute() {
         return false;
     }
-    let bytes = raw.as_bytes();
-    raw.starts_with(['/', '\\'])
-        || (bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':')
+    absolute_anywhere(raw)
 }
 
 /// `path` with its links resolved, tolerating a tail that does not exist yet;
@@ -174,9 +163,7 @@ pub(crate) fn normalised_worktree(anchor: &Path, stored: &str) -> Option<String>
 /// rooted spelling from either platform, since Windows reads `/home/x` and
 /// POSIX reads `C:\x` as relative.
 pub(crate) fn is_machine_local_worktree(stored: &str) -> bool {
-    Path::new(stored).is_absolute()
-        || stored.starts_with(['/', '\\'])
-        || stored.as_bytes().get(1) == Some(&b':')
+    absolute_anywhere(stored)
 }
 
 /// Rewrites one `[[active]]` row's `binding.worktree` per `normalised_worktree`;

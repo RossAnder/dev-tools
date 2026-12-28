@@ -1733,6 +1733,18 @@ fn gates_head_is_read_for_a_milestone_whose_row_holds_the_config() {
 }
 
 #[test]
+fn a_gates_config_entry_with_a_doubled_slash_is_held() {
+    let (_dir, root) = sandbox();
+    if !gates_head_fixture(&root, &["src/one.rs", ".claude//gates.toml"]) {
+        return;
+    }
+
+    let out = gate_list(&root);
+
+    assert_eq!(out["gates_config"], "head", "{out}");
+}
+
+#[test]
 fn gates_head_is_not_read_for_any_other_milestone() {
     let (_dir, root) = sandbox();
     if !gates_head_fixture(&root, &["src/one.rs"]) {

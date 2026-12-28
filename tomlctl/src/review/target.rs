@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 use serde_json::Value as JsonValue;
 
-use super::add::section_spans;
 use super::invalid;
+use crate::plan::claims::FlowPaths;
 use crate::plan::store::BriefPath;
 pub(super) use crate::plan::target::{RecordTarget, parse};
 use crate::tasks::schema::MILESTONE_REF_PREFIX;
@@ -23,16 +23,17 @@ const PROBE_KEY: &str = "probe";
 impl RecordTarget {
     /// The repo-relative file holding the record.
     pub(super) fn file(&self, slug: &str) -> String {
+        let flow = FlowPaths::new(slug);
         match self {
             Self::TaskField { .. }
             | Self::SpecField { .. }
             | Self::SpecEntry { .. }
-            | Self::Milestone { .. } => format!(".claude/flows/{slug}/tasks.toml"),
+            | Self::Milestone { .. } => format!("{}tasks.toml", flow.store_dir),
             Self::Decision { .. } | Self::Contract { .. } | Self::Handover { .. } => {
-                format!(".claude/flows/{slug}/plan.toml")
+                format!("{}plan.toml", flow.store_dir)
             }
-            Self::Brief { .. } => format!("docs/flows/{slug}/brief.md"),
-            Self::Design { file, .. } => format!("docs/flows/{slug}/{file}"),
+            Self::Brief { .. } => format!("{}brief.md", flow.docs_dir),
+            Self::Design { file, .. } => format!("{}{file}", flow.docs_dir),
         }
     }
 
@@ -99,11 +100,13 @@ pub(super) fn brief_path(authored: &Path, section: &str) -> Result<PathBuf> {
 /// byte offset in `text` at which its body starts.
 pub(super) fn brief_section(text: &str, section: &str) -> Result<(usize, String)> {
     let refuse = |why: String| invalid(format!("target `brief#{section}`: {why}"));
-    let mut spans = section_spans(text, section);
-    match spans.len() {
-        1 => Ok(spans.remove(0)),
-        0 => Err(refuse(format!("brief.md has no `{section}` section"))),
-        n => Err(refuse(format!("brief.md has {n} `{section}` sections"))),
+    match crate::plan::check::sections_titled(text, section).as_slice() {
+        [(at, body)] => Ok((*at, (*body).to_string())),
+        [] => Err(refuse(format!("brief.md has no `{section}` section"))),
+        many => Err(refuse(format!(
+            "brief.md has {} `{section}` sections",
+            many.len()
+        ))),
     }
 }
 
@@ -202,5 +205,15 @@ mod tests {
         let (at, body) = brief_section(text, "Unknowns").unwrap();
         assert_eq!(body, "\nNone.\n");
         assert_eq!(&text[at..], body);
+    }
+
+    #[test]
+    fn a_brief_title_held_twice_is_refused() {
+        let text = "## Unknowns\n\nNone.\n\n## unknowns\n\nOne.\n";
+        let err = brief_section(text, "Unknowns").unwrap_err();
+        assert!(
+            format!("{err:#}").contains("2 `Unknowns` sections"),
+            "{err:#}"
+        );
     }
 }

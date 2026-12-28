@@ -280,8 +280,7 @@ fn record_names_every_fault_of_one_entry_and_of_one_row() {
             "duplicate 1 in the note: its `class` is `minor`",
             "unknown key `duplicate.size`",
             "unknown key `duplicate.owner`",
-            "line 1: unknown key `reason`",
-            "line 1: unknown key `by`",
+            "line 1: unknown keys `reason`, `by`",
             "line 1: the task store has no task 77",
             "line 4: `n` is `9`",
             "line 4: `left` needs `why`",
@@ -773,6 +772,20 @@ fn figures_refuse_an_unknown_milestone_or_role() {
         assert_eq!(err["kind"], json!("validation"), "{err}");
         assert!(err["message"].as_str().unwrap().contains(needle), "{err}");
     }
+}
+
+#[test]
+fn a_shaping_flag_on_the_text_form_names_the_json_form() {
+    let (_dir, root) = flow();
+    let assert = show(&root, &["--select", "x"]).failure();
+    let err = parse_json_error_envelope(&String::from_utf8_lossy(&assert.get_output().stderr));
+    assert_eq!(err["kind"], json!("validation"), "{err}");
+    assert!(
+        err["message"]
+            .as_str()
+            .is_some_and(|m| m.contains("for JSON use `plan duplicates --for digest`")),
+        "{err}"
+    );
 }
 
 #[test]

@@ -79,7 +79,7 @@ fn authored(root: &Path, slug: &str, path: &str) -> Result<Fetched, String> {
         .and_then(|text| text.as_str())
         .ok_or_else(|| format!("{path}: the read carried no text"))?;
     Ok(Fetched {
-        title: format!("docs/flows/{slug}/{path}"),
+        title: format!("{}/{slug}/{path}", tomlctl::layout::DOCS_FLOWS_DIR),
         text: text.to_string(),
         notices: Vec::new(),
         line: None,

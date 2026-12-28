@@ -16,10 +16,6 @@ use super::graph::{Graph, nodes_of, refuse};
 use super::schema::{MilestoneSpec, Status, Store, TaskRow};
 use crate::errors::{ErrorKind, tagged_err};
 
-/// The agents whose name on a row with an empty `commit` marks it started: its
-/// edits are in the working tree and no gate has committed them yet.
-pub(crate) const WORKER_AGENTS: [&str; 2] = ["plan-worker-lite", "plan-worker-deep"];
-
 const ELABORATING: &str = "elaborating";
 const DEFERRED: &str = "deferred";
 const DROPPED: &str = "dropped";
@@ -130,28 +126,18 @@ pub(crate) fn schedule(store: &Store, elaborating: &BTreeSet<String>) -> Result<
         .iter()
         .map(|milestone| milestone.id.as_str())
         .collect();
-    let specs: BTreeMap<&str, &MilestoneSpec> = store
-        .milestones
-        .iter()
-        .map(|spec| (spec.id.as_str(), spec))
-        .collect();
 
     // The states a milestone's own rows and elaboration decide; `None` is
     // `waiting` or `runnable`, which depend on the upstream milestones.
     let own: Vec<Option<&'static str>> = order
         .iter()
         .map(|id| {
-            let spec = specs.get(id);
+            let spec = store.milestone(id);
             if spec.is_some_and(|spec| store.finished_by_drop(spec)) {
                 return Some(DROPPED);
             }
-            let deferred = spec.is_some_and(|spec| spec.is_deferred());
-            let rows: Vec<&TaskRow> = store
-                .items
-                .iter()
-                .filter(|row| row.milestone == *id)
-                .collect();
-            own_state(id, deferred, elaborating, &rows)
+            let deferred = spec.is_some_and(MilestoneSpec::is_deferred);
+            own_state(id, deferred, elaborating, store)
         })
         .collect();
 
@@ -237,7 +223,7 @@ fn own_state(
     id: &str,
     deferred: bool,
     elaborating: &BTreeSet<String>,
-    rows: &[&TaskRow],
+    store: &Store,
 ) -> Option<&'static str> {
     if deferred {
         return Some(if elaborating.contains(id) {
@@ -246,17 +232,21 @@ fn own_state(
             DEFERRED
         });
     }
+    if store.milestone_committed(id) {
+        return Some(DONE);
+    }
+    let rows: Vec<&TaskRow> = store
+        .items
+        .iter()
+        .filter(|row| row.milestone == id)
+        .collect();
     if rows.is_empty() {
         return Some(EMPTY);
     }
     if rows.iter().all(|row| row.status == Status::Done) {
-        return Some(if rows.iter().all(|row| !row.commit.is_empty()) {
-            DONE
-        } else {
-            UNSTAMPED
-        });
+        return Some(UNSTAMPED);
     }
-    if rows.iter().any(|row| is_started(row)) {
+    if rows.iter().any(|row| row.is_started()) {
         return Some(STARTED);
     }
     let parked = rows.iter().any(|row| row.status == Status::Parked)
@@ -265,10 +255,6 @@ fn own_state(
             .filter(|row| row.status != Status::Done)
             .all(|row| row.status == Status::Deferred);
     parked.then_some(PARKED)
-}
-
-fn is_started(row: &TaskRow) -> bool {
-    row.commit.is_empty() && WORKER_AGENTS.contains(&row.agent.as_str())
 }
 
 #[cfg(test)]
@@ -415,6 +401,21 @@ mod tests {
         assert_eq!(state(&schedule, "A"), (HELD, vec!["B"]));
         assert_eq!(state(&schedule, "B"), (STARTED, vec![]));
         assert_eq!(state(&schedule, "C"), (HELD, vec!["B"]));
+    }
+
+    #[test]
+    fn a_blank_commit_is_no_commit_to_the_schedule() {
+        let mut started = row(2, "B", &[]);
+        started.agent = "plan-worker-deep".to_string();
+        started.commit = " ".to_string();
+        let schedule = run(&store(
+            &["A", "B"],
+            Vec::new(),
+            vec![row(1, "A", &[]), started],
+        ));
+
+        assert_eq!(schedule.pick.as_deref(), Some("B"));
+        assert_eq!(state(&schedule, "B"), (STARTED, vec![]));
     }
 
     #[test]

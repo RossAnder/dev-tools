@@ -23,6 +23,7 @@ use super::schema::{
 use super::transcript::{self, TranscriptHomes, TranscriptResolver};
 use crate::cli::{WriteIntegrityArgs, write_integrity_opts};
 use crate::io;
+use crate::layout::{CONTEXT_FILE, flow_dir, flows_dir};
 
 /// Longest summary kept, in chars.
 const SUMMARY_MAX_CHARS: usize = 600;
@@ -422,7 +423,7 @@ fn load_flows(root: &Path, session_id: &str) -> Vec<(String, AgentsStore)> {
     if crate::layout::require_migrated(root).is_err() {
         return Vec::new();
     }
-    let Ok(entries) = std::fs::read_dir(root.join(".claude").join("flows")) else {
+    let Ok(entries) = std::fs::read_dir(flows_dir(root)) else {
         return Vec::new();
     };
     let exact = !session_id.is_empty()
@@ -599,13 +600,7 @@ fn record_in(
         return Ok(not_recorded("no-flow"));
     };
     crate::flow::validate_slug(&slug)?;
-    if !root
-        .join(".claude")
-        .join("flows")
-        .join(&slug)
-        .join("context.toml")
-        .is_file()
-    {
+    if !flow_dir(&root, &slug).join(CONTEXT_FILE).is_file() {
         return Ok(not_recorded("unknown-flow"));
     }
 

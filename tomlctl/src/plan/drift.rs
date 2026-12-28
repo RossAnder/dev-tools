@@ -4,18 +4,21 @@
 
 use std::collections::BTreeSet;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
-use super::claims::{self, Claims};
+use super::claims::{self, Claims, FlowPaths};
 use super::schema::{Bind, PlanStore};
 use super::store;
 use super::worktree;
 use crate::cli::PlanDriftArgs;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::generated::canonical_path;
+use crate::git_stdin::{
+    commit_of, git_at, git_failed, git_not_started, git_output, git_stdout, is_ancestor,
+};
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_line;
 use crate::tasks::schema::{Status, Store};
@@ -71,12 +74,10 @@ pub(super) fn run(args: PlanDriftArgs) -> Result<()> {
 /// `git log`'s usage text would not say that is what happened.
 fn refuse_unresolved(root: &Path, commit: &str) -> Result<()> {
     let object = format!("{commit}^{{commit}}");
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(["cat-file", "-e", "--end-of-options", &object])
-        .output()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git cat-file: {e}")))?;
+    let out = git_output(
+        git_at(root).args(["cat-file", "-e", "--end-of-options", &object]),
+        "git cat-file",
+    )?;
     if out.status.success() {
         return Ok(());
     }
@@ -115,9 +116,8 @@ fn stale_stamps(root: &Path, approved: &str, tasks: &Store) -> Result<Vec<JsonVa
         let full = match seen.iter().find(|(s, _)| s == stamp) {
             Some((_, full)) => full.clone(),
             None => {
-                let full = resolve(root, stamp)?;
-                let full = match full {
-                    Some(sha) if !is_ancestor_of_head(root, &sha)? => Some(sha),
+                let full = match commit_of(root, stamp)? {
+                    Some(sha) if !is_ancestor(root, &sha, "HEAD")? => Some(sha),
                     _ => None,
                 };
                 seen.push((stamp.to_string(), full.clone()));
@@ -167,57 +167,12 @@ fn stale_stamps(root: &Path, approved: &str, tasks: &Store) -> Result<Vec<JsonVa
         .collect())
 }
 
-fn git(root: &Path, args: &[&str]) -> Result<std::process::Output> {
-    Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(args)
-        .output()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git {}: {e}", args[0])))
-}
-
-/// The full sha a stamp names, or `None` when it names no commit, an
-/// ambiguous abbreviation included.
-fn resolve(root: &Path, stamp: &str) -> Result<Option<String>> {
-    let object = format!("{stamp}^{{commit}}");
-    let out = git(
-        root,
-        &[
-            "rev-parse",
-            "--verify",
-            "--quiet",
-            "--end-of-options",
-            &object,
-        ],
-    )?;
-    let sha = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    Ok((out.status.success() && !sha.is_empty()).then_some(sha))
-}
-
-/// `merge-base --is-ancestor` exits 1 for "no" and higher for an error.
-fn is_ancestor_of_head(root: &Path, sha: &str) -> Result<bool> {
-    let out = git(root, &["merge-base", "--is-ancestor", sha, "HEAD"])?;
-    match out.status.code() {
-        Some(0) => Ok(true),
-        Some(1) => Ok(false),
-        _ => Err(tagged_err(
-            ErrorKind::Other,
-            None,
-            format!(
-                "git merge-base --is-ancestor {sha} HEAD failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ),
-        )),
-    }
-}
-
 /// `(sha, patch-id)` for each commit in `git log -p` output piped through
 /// `git patch-id --stable`. A merge or an empty commit has no patch and so no
 /// pair.
 fn patch_ids(root: &Path, log_args: &[&str]) -> Result<Vec<(String, String)>> {
-    let mut log = Command::new("git")
-        .arg("-C")
-        .arg(root)
+    let log_error = |e| git_not_started("git log", &e);
+    let mut log = git_at(root)
         .args([
             "log",
             "-p",
@@ -230,7 +185,7 @@ fn patch_ids(root: &Path, log_args: &[&str]) -> Result<Vec<(String, String)>> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git log: {e}")))?;
+        .map_err(log_error)?;
     let Some(stdout) = log.stdout.take() else {
         return Err(tagged_err(
             ErrorKind::Other,
@@ -238,25 +193,15 @@ fn patch_ids(root: &Path, log_args: &[&str]) -> Result<Vec<(String, String)>> {
             "git log: no stdout".to_string(),
         ));
     };
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(["patch-id", "--stable"])
-        .stdin(Stdio::from(stdout))
-        .output()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git patch-id: {e}")))?;
-    let status = log
-        .wait()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git log: {e}")))?;
+    let out = git_output(
+        git_at(root)
+            .args(["patch-id", "--stable"])
+            .stdin(Stdio::from(stdout)),
+        "git patch-id",
+    )?;
+    let status = log.wait().map_err(log_error)?;
     if !status.success() || !out.status.success() {
-        return Err(tagged_err(
-            ErrorKind::Other,
-            None,
-            format!(
-                "git log -p | git patch-id failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ),
-        ));
+        return Err(git_failed("git log -p | git patch-id", &out));
     }
     Ok(String::from_utf8_lossy(&out.stdout)
         .lines()
@@ -278,7 +223,10 @@ fn replacements(root: &Path, stale: &[&str]) -> Result<Vec<(String, String)>> {
     }
     let mut bases: Vec<String> = Vec::new();
     for (sha, _) in &wanted {
-        let out = git(root, &["merge-base", sha, "HEAD"])?;
+        let out = git_output(
+            git_at(root).args(["merge-base", sha, "HEAD"]),
+            "git merge-base",
+        )?;
         let base = String::from_utf8_lossy(&out.stdout).trim().to_string();
         if out.status.success() && !base.is_empty() && !bases.contains(&base) {
             bases.push(base);
@@ -325,10 +273,8 @@ fn is_owned(owned: &[String], sha: &str) -> bool {
 fn unowned_commits(root: &Path, since: &str, owned: &[String], slug: &str) -> Result<Vec<Commit>> {
     let range = format!("{since}..HEAD");
     let format = format!("--format={COMMIT_MARK}%H");
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args([
+    let out = git_stdout(
+        git_at(root).args([
             "log",
             "--no-renames",
             "--no-show-signature",
@@ -337,24 +283,13 @@ fn unowned_commits(root: &Path, since: &str, owned: &[String], slug: &str) -> Re
             &format,
             "--end-of-options",
             &range,
-        ])
-        .output()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git log: {e}")))?;
-    if !out.status.success() {
-        return Err(tagged_err(
-            ErrorKind::Other,
-            None,
-            format!(
-                "git log {range} failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ),
-        ));
-    }
-    let flow_dir = format!(".claude/flows/{slug}/");
+        ]),
+        &format!("git log {range}"),
+    )?;
     Ok(parse_commits(
-        &String::from_utf8_lossy(&out.stdout),
+        &String::from_utf8_lossy(&out),
         owned,
-        &flow_dir,
+        &FlowPaths::new(slug).store_dir,
     ))
 }
 
@@ -446,11 +381,8 @@ fn parse_commits(log: &str, owned: &[String], flow_dir: &str) -> Vec<Commit> {
 /// Paths under either of the flow's directories are its stores and its run
 /// notes, which are never drift.
 pub(super) fn uncommitted_files(root: &Path, slug: &str) -> Result<BTreeSet<String>> {
-    let skip = [
-        format!(".claude/flows/{slug}/"),
-        format!("docs/flows/{slug}/"),
-    ];
-    worktree::uncommitted(root, &skip)
+    let flow = FlowPaths::new(slug);
+    worktree::uncommitted(root, &[flow.store_dir, flow.docs_dir])
 }
 
 /// Entries of rows the run has worked but not yet committed: an uncommitted
@@ -464,7 +396,7 @@ fn own_work(tasks: &Store) -> Claims {
                 row.status,
                 Status::Done | Status::InProgress | Status::Failed | Status::Parked
             ) || !row.agent.trim().is_empty();
-            started && row.commit.trim().is_empty()
+            started && !row.has_commit()
         })
         .flat_map(|row| row.files.iter().map(|file| (row.id, file.clone())));
     Claims::new(entries, std::iter::empty::<&str>())
@@ -531,9 +463,8 @@ fn affected_tasks(
             either.extend(dirty.iter().copied());
             let hit = matched(&row.files, &either);
             let premises: Vec<JsonValue> = tasks
-                .specs
-                .iter()
-                .filter(|spec| spec.r#ref == row.r#ref)
+                .spec_for(&row.r#ref)
+                .into_iter()
                 .flat_map(|spec| spec.premises.iter())
                 .map(|p| json!({ "claim": p.claim, "check": p.check, "at": p.at }))
                 .collect();

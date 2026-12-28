@@ -7,7 +7,7 @@ use crate::common;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{cli, sandbox};
+use common::{cli, parse_json_error_envelope, sandbox};
 use serde_json::{Value as JsonValue, json};
 
 const SCOPE: &str = "t";
@@ -464,7 +464,16 @@ fn convert_refuses_a_finished_run() {
     refused_with(&repo, &convert, "U1, which is finished");
     let named = |run: &'static str| [&convert[..], &["--run", run]].concat();
     refused_with(&repo, &named("U2"), "--run U2 is finished");
-    refused_with(&repo, &named("U9"), "--run U9 is not in this store");
+    refused_with(&repo, &named("U9"), "no run U9 in this store");
+
+    let out = cli(&repo.root)
+        .args(["--error-format", "json", "review", "triage", "F1"])
+        .args(["--scope", SCOPE])
+        .args(named("U9"))
+        .assert()
+        .failure();
+    let err = parse_json_error_envelope(&String::from_utf8_lossy(&out.get_output().stderr));
+    assert_eq!(err["kind"], "not_found");
 }
 
 #[test]

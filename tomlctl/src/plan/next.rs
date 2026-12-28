@@ -15,24 +15,23 @@ use serde_json::{Value as JsonValue, json};
 use toml::value::Datetime;
 
 use super::checkpoint::{implement_step, last_reproduce};
-use super::gate::list::gate_sets;
+use super::gate::list::{gate_sets, latest_gate};
 use super::gate::verdict::{self, Standing};
 use super::origin::{Origin, added_rows, latest_added};
 use super::schema::{GateOutcome, GateRound, GateScope, PlanStore, RunOutcome, RunState};
 use super::schema_look::{LookAnswer, SurfaceAnswer};
-use super::{stage, store};
+use super::stage::{self, BEFORE_PREFIX, VISUAL_PREFIX};
+use super::store;
 use crate::cli::{PlanNextArgs, ReadIntegrityArgs};
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_line;
 use crate::review::reproduce_state;
-use crate::tasks::schema::{Status, Store, TaskRow};
+use crate::tasks::schema::{PREMISE_AT_BASE, Status, Store, TaskRow};
 use crate::tasks::surfaces::Surface;
-use crate::tasks::{load_store, resolve_store_path};
 use crate::time::instant;
 
 const DONE: &str = "done";
 const UNSTAMPED: &str = "unstamped";
-const PREMISE_AT_BASE: &str = "base";
 const SCHEDULED: &str = "scheduled";
 
 pub(super) fn run(args: PlanNextArgs) -> Result<()> {
@@ -59,13 +58,7 @@ pub(super) fn run(args: PlanNextArgs) -> Result<()> {
     if plan.approvals.is_empty() {
         return print_json_line(&out);
     }
-    let tasks = load_store(
-        &resolve_store_path(Some(slug), None)?,
-        &ReadIntegrityArgs {
-            verify_integrity: integrity.verify_integrity,
-            strict_read: true,
-        },
-    )?;
+    let tasks = store::load_tasks(slug, integrity.verify_integrity)?;
     let root = repo_or_cwd_root()?;
     let schedule = crate::tasks::milestones::schedule(&tasks, &stage::elaborating(&plan))?;
     let reviews = Reviews {
@@ -162,7 +155,7 @@ fn settle(
         let ids: Vec<u32> = tasks
             .items
             .iter()
-            .filter(|row| row.milestone == state.id && row.commit.is_empty())
+            .filter(|row| row.milestone == state.id && !row.has_commit())
             .map(|row| row.id)
             .collect();
         entries.push(json!({ "kind": "unstamped", "milestone": state.id, "ids": ids }));
@@ -212,7 +205,7 @@ fn step(
     let pending = |row: &&&TaskRow| row.status == Status::Pending;
 
     let unprobed_base = rows.iter().filter(pending).any(|row| {
-        super::emit::spec_of(tasks, row).is_some_and(|spec| {
+        tasks.spec_for(&row.r#ref).is_some_and(|spec| {
             spec.premises.iter().any(|premise| {
                 premise.at == PREMISE_AT_BASE
                     && !premise.check.trim().is_empty()
@@ -224,9 +217,7 @@ fn step(
         return Ok(Some(("premises", None)));
     }
     let surfaces: &[Surface] = tasks
-        .milestones
-        .iter()
-        .find(|spec| spec.id == milestone)
+        .milestone(milestone)
         .map_or(&[], |spec| &spec.surfaces);
     if rows.iter().any(|row| pending(&row)) {
         let uncaptured =
@@ -303,11 +294,7 @@ fn step(
 
     let sets = gate_sets(tasks, &plan.requests, milestone, reviews.root)?;
     let gated = sets.holds_a_command();
-    let latest: Option<&GateRound> = plan
-        .gate_rounds
-        .iter()
-        .filter(|run| run.milestone == milestone)
-        .max_by_key(|run| (run.round, run.seq));
+    let latest = latest_gate(plan, milestone);
     let standing = verdict::standing(plan, tasks, milestone, reviews.root)?;
     if gated {
         let no_full = !plan
@@ -343,9 +330,7 @@ fn step(
 
     let passed = !gated || standing.stands();
     let ui = tasks
-        .milestones
-        .iter()
-        .find(|spec| spec.id == milestone)
+        .milestone(milestone)
         .is_some_and(|spec| !spec.ui_states.is_empty());
     // After a visual fix round, the pass that cleared it stands unless a row
     // was added since it started.
@@ -361,7 +346,7 @@ fn step(
     {
         return Ok(Some((step, None)));
     }
-    if rows.iter().any(|row| row.commit.is_empty()) {
+    if rows.iter().any(|row| !row.has_commit()) {
         return Ok(Some(("commit", None)));
     }
     if reviews.unreconciled(tasks, milestone) {
@@ -435,7 +420,7 @@ fn next_round_rows(tasks: &Store, refs: &BTreeSet<&str>, milestone: &str, round:
 /// A pass whose inspectors failed a state finishes its run `failed`, so it is
 /// never one; the fix rows it mints are read by the visual fix round rule.
 fn visual_passed(plan: &PlanStore, milestone: &str, latest: Option<&GateRound>) -> bool {
-    let step = format!("visual:{milestone}");
+    let step = format!("{VISUAL_PREFIX}{milestone}");
     let gated_at = latest.and_then(|run| instant(&run.at));
     plan.runs.iter().any(|run| {
         run.step == step
@@ -447,7 +432,7 @@ fn visual_passed(plan: &PlanStore, milestone: &str, latest: Option<&GateRound>) 
 
 /// A `visual:<milestone>` run that finished `ok` and started after `since`.
 fn visual_ok_since(plan: &PlanStore, milestone: &str, since: Timestamp) -> bool {
-    let step = format!("visual:{milestone}");
+    let step = format!("{VISUAL_PREFIX}{milestone}");
     plan.runs.iter().any(|run| {
         run.step == step
             && run.state() == RunState::Finished
@@ -459,7 +444,7 @@ fn visual_ok_since(plan: &PlanStore, milestone: &str, since: Timestamp) -> bool 
 /// A `before:<milestone>` run that finished `ok` or was skipped. A failed or
 /// abandoned one left the replaced screens uncaptured.
 fn before_settled(plan: &PlanStore, milestone: &str) -> bool {
-    let step = format!("before:{milestone}");
+    let step = format!("{BEFORE_PREFIX}{milestone}");
     plan.runs.iter().any(|run| {
         run.step == step
             && match run.state() {

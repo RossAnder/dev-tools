@@ -8,7 +8,7 @@
 //! arm delegates to `items::` / `blocks::` / `io::` helpers that own the
 //! underlying behaviour.
 
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result};
 
 use super::types::{
     AgentsOp, BlocksOp, Cli, Cmd, ErrorFormat, FEATURES, InputsOp, OwnersOp, ReadIntegrityArgs,
@@ -16,13 +16,13 @@ use super::types::{
 };
 
 use crate::blocks::blocks_verify;
-use crate::convert::{navigate, toml_to_json};
+use crate::convert::{navigate, path_not_found, toml_to_json};
 use crate::integrity::{IntegrityOpts, verify_integrity};
 use crate::io::{
-    read_doc, read_doc_borrowed, read_json_arg, read_json_value_from_arg, read_ndjson_source,
-    repo_or_cwd_root, strict_read_check, warn_if_created, with_shared_lock,
+    read_doc, read_doc_borrowed, read_json_value_from_arg, read_ndjson_source, repo_or_cwd_root,
+    strict_read_check, warn_if_created, with_shared_lock,
 };
-use crate::items::{parse_ndjson, parse_ndjson_batch, row_err};
+use crate::items::{parse_ndjson_batch, row_err};
 use crate::output::{
     OutputOpts, Rows, print_json, print_json_compact, print_json_line, print_raw_value,
     print_report,
@@ -170,12 +170,7 @@ pub(crate) fn run(cli: Cli, args: &[std::ffi::OsString]) -> Result<()> {
         } => {
             strict_read_check(&file, integrity.strict_read)?;
             let opts = read_integrity_opts(&integrity);
-            let not_found = |p: &str| {
-                anyhow!(
-                    "key path `{}` not found (run `tomlctl parse <file>` to inspect the document tree, or `tomlctl get <file>` with no --path to print the whole doc)",
-                    p
-                )
-            };
+            let not_found = |p: &str| path_not_found(&file, p, false);
             let owned = || {
                 read_doc(&file, opts, |doc| {
                     Ok(match path.as_deref() {
@@ -263,34 +258,7 @@ pub(crate) fn run(cli: Cli, args: &[std::ffi::OsString]) -> Result<()> {
             let report = sweep::run(&root, &pattern, &opts)?;
             print_report(sweep::report_json(&report), Rows::Field("hits"))?;
         }
-        Cmd::Json { op } => {
-            // Resolve `--json -` stdin sentinel for `json set` at the CLI
-            // boundary, mirroring TOML `set-json` behaviour. Without this,
-            // `json::handle_set` receives the literal string `"-"` and fails
-            // with `parsing --json value `-`: EOF while parsing a value`.
-            // `read_json_arg` honours the STDIN_CONSUMED + TTY + size guards
-            // already in force across the TOML write paths.
-            let op = match op {
-                crate::cli::types::JsonOp::Set {
-                    file,
-                    path,
-                    json,
-                    dry_run,
-                    integrity,
-                } => {
-                    let json = read_json_arg(&json).context("parsing --json")?;
-                    crate::cli::types::JsonOp::Set {
-                        file,
-                        path,
-                        json,
-                        dry_run,
-                        integrity,
-                    }
-                }
-                other => other,
-            };
-            crate::json::dispatch(op)?
-        }
+        Cmd::Json { op } => crate::json::dispatch(op)?,
         Cmd::Capabilities { require } if !require.is_empty() => {
             let missing: Vec<&str> = require
                 .iter()
@@ -373,9 +341,12 @@ fn inputs_dispatch(op: InputsOp) -> Result<()> {
             let record = read_json_value_from_arg(&json).context("parsing --json")?;
             inputs::add(&root, &record, write_integrity_opts(&integrity))?
         }
-        InputsOp::Ack { ids, by, integrity } => {
-            inputs::ack(&root, &ids, &by, write_integrity_opts(&integrity))?
-        }
+        InputsOp::Ack { ids, by, integrity } => inputs::ack(
+            &root,
+            &ids.into_ids(),
+            &by,
+            write_integrity_opts(&integrity),
+        )?,
         InputsOp::Handle {
             ids,
             by,
@@ -386,15 +357,15 @@ fn inputs_dispatch(op: InputsOp) -> Result<()> {
             let opts = write_integrity_opts(&integrity);
             match (ndjson, note) {
                 (Some(src), _) => {
-                    let rows = parse_ndjson(&read_ndjson_source(&src)?)?;
+                    let rows = parse_ndjson_batch(&read_ndjson_source(&src)?)?;
                     inputs::handle_each(&root, &inputs::handle_rows(&rows)?, &by, opts)?
                 }
-                (None, Some(note)) => inputs::handle(&root, &ids, &by, &note, opts)?,
+                (None, Some(note)) => inputs::handle(&root, &ids.into_ids(), &by, &note, opts)?,
                 (None, None) => unreachable!("clap requires --note without --ndjson"),
             }
         }
         InputsOp::Withdraw { ids, integrity } => {
-            inputs::withdraw(&root, &ids, write_integrity_opts(&integrity))?
+            inputs::withdraw(&root, &ids.into_ids(), write_integrity_opts(&integrity))?
         }
         InputsOp::Answer {
             question,
@@ -452,7 +423,7 @@ fn owners_dispatch(op: OwnersOp) -> Result<()> {
             })
         }
         OwnersOp::Remove { ids, integrity } => {
-            let removed = owners::remove(&root, &ids, write_integrity_opts(&integrity))?;
+            let removed = owners::remove(&root, &ids.into_ids(), write_integrity_opts(&integrity))?;
             serde_json::json!({"ok": true, "path": owners::STORE, "removed": removed})
         }
         OwnersOp::List {

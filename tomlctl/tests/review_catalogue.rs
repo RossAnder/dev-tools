@@ -4,6 +4,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::common::Command;
+use crate::review_harness::{Repo, RunSpec, STORE, lens};
 use serde_json::Value;
 
 const VOCABULARY: &str = r#"
@@ -213,4 +214,68 @@ fn catalogue_check_exits_nonzero_on_invalid() {
     let out = tomlctl(&tmp).arg("--check").assert().failure();
     let stderr = String::from_utf8_lossy(&out.get_output().stderr).into_owned();
     assert!(stderr.contains("logic"), "stderr: {stderr}");
+}
+
+#[test]
+fn a_detect_table_the_survey_refuses_fails_the_catalogue_check() {
+    let tmp = catalogue();
+    let vocabulary = |threshold: &str| {
+        format!(
+            "{VOCABULARY}\n[signals.test-growth]\nkind = \"health\"\nmeaning = \"m\"\n\
+             [signals.test-growth.detect]\nfiles = [\"**/*.rs\"]\nwindow = 90\n\
+             threshold = {threshold}\n"
+        )
+    };
+    let builtin = tmp.path().join("builtin");
+    write(&builtin, "vocabulary.toml", &vocabulary("\"three\""));
+    let out = tomlctl(&tmp).arg("--check").assert().failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).into_owned();
+    assert!(
+        stderr.contains("`signals.test-growth.detect.threshold` must be an integer"),
+        "stderr: {stderr}"
+    );
+
+    write(&builtin, "vocabulary.toml", &vocabulary("3"));
+    tomlctl(&tmp).arg("--check").assert().success();
+}
+
+#[test]
+fn a_deprecated_lens_edit_is_named_as_deprecated() {
+    let Some(repo) = Repo::new(&["src/a.rs"]) else {
+        return;
+    };
+    let idioms = lens(
+        "idioms",
+        "code",
+        "judgement",
+        "candidate",
+        "whole-scope",
+        "pattern",
+        "",
+    );
+    write(
+        &repo.builtin,
+        "lenses/idioms.md",
+        &idioms.replace("status = \"stable\"", "status = \"deprecated\""),
+    );
+    repo.seed(&[RunSpec {
+        id: "U1",
+        family: "code",
+        depth: "standard",
+        changed_lines: Some(10),
+        scope: &["src/**"],
+        signals: "[]",
+    }]);
+    let out = repo
+        .tomlctl()
+        .args(["review", "plan", "--run", "U1", "--propose"])
+        .args(["--lens", "+idioms"])
+        .args(STORE)
+        .assert()
+        .failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).into_owned();
+    assert!(
+        stderr.contains("--lens `+idioms`: `idioms` is deprecated"),
+        "stderr: {stderr}"
+    );
 }

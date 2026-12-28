@@ -21,7 +21,7 @@ use super::fields::{self, BlockedOn, Family, FindingStatus, Record};
 use super::invalid;
 use super::store::{self, Finding, Store, Target};
 use super::verdict;
-use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
+use crate::cli::{ReviewStore, WriteIntegrityArgs};
 use crate::io::{read_prose, relativise_under, repo_or_cwd_root};
 use crate::output::print_json_compact;
 
@@ -155,24 +155,12 @@ pub(crate) fn run(
     if id.is_empty() {
         return Err(invalid(format!("{VERB}: no finding id given")));
     }
-    let read = ReadIntegrityArgs {
-        verify_integrity: integrity.verify_integrity,
-        strict_read: true,
-    };
     let now = crate::time::now_toml_datetime()?;
     let slug = super::add::store_slug(target);
-    let current = store::load(&target.path, &read)?;
-    let mut trial = current.clone();
-    let preview = settle(&mut trial, &id, &outcome, now, slug.as_deref())?;
-    let unchanged = trial == current;
-    let applied = if unchanged {
-        preview
-    } else {
-        store::mutate(&target.path, integrity, |store| {
-            settle(store, &id, &outcome, now, slug.as_deref())
-        })?
-    };
-    let mut out = applied;
+    let current = store::load(&target.path, &store::read_args(integrity))?;
+    let (mut out, unchanged) = store::replay(&target.path, integrity, &current, |store| {
+        settle(store, &id, &outcome, now, slug.as_deref())
+    })?;
     out["ok"] = json!(true);
     out["outcome"] = json!(outcome.name());
     out["unchanged"] = json!(unchanged);
@@ -392,7 +380,11 @@ pub(super) fn deferred(store: &Store, family: Family) -> Vec<Deferred<'_>> {
                 && f.text("proposal").is_some_and(|p| !p.trim().is_empty())
         })
         .map(|finding| {
-            let at = proposal_at(finding);
+            let at = finding
+                .rest
+                .get("proposal_at")
+                .and_then(crate::time::as_date)
+                .and_then(|at| crate::time::instant(&at));
             let age = store
                 .runs
                 .iter()
@@ -405,15 +397,6 @@ pub(super) fn deferred(store: &Store, family: Family) -> Vec<Deferred<'_>> {
             Deferred { finding, age }
         })
         .collect()
-}
-
-fn proposal_at(finding: &Finding) -> Option<Timestamp> {
-    let raw = match finding.rest.get("proposal_at")? {
-        TomlValue::Datetime(at) => at.to_string(),
-        TomlValue::String(at) => at.clone(),
-        _ => return None,
-    };
-    raw.parse().ok()
 }
 
 #[cfg(test)]

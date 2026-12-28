@@ -21,10 +21,10 @@ use toml::value::Datetime;
 
 use super::schema::{
     self, ARRAY_BACKLOG, FIELD_DISMISS_REASON, FIELD_DISMISSED, FIELD_DUPLICATE_OF, FIELD_ID,
-    FIELD_LAST_UPDATED, FIELD_RELATED, FIELD_STATUS, FIELD_SUPERSEDES, STATUS_DISMISSED,
+    FIELD_RELATED, FIELD_STATUS, FIELD_SUPERSEDES, STATUS_DISMISSED,
 };
 use crate::cli::{RelationKind, WriteIntegrityArgs};
-use crate::convert::toml_to_json;
+use crate::convert::{item_str, toml_to_json};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{items_array, items_array_mut, relativise, repo_or_cwd_root};
 use crate::output::print_json_compact;
@@ -73,18 +73,9 @@ fn validation_err(msg: String) -> anyhow::Error {
     tagged_err(ErrorKind::Validation, schema::backlog_path().ok(), msg)
 }
 
-fn not_found(id: &str) -> anyhow::Error {
-    tagged_err(
-        ErrorKind::NotFound,
-        schema::backlog_path().ok(),
-        format!("no `[[backlog]]` item with id \"{id}\"; a compacted item cannot be related"),
-    )
-}
-
-fn index_of(items: &[TomlValue], id: &str) -> Option<usize> {
-    items
-        .iter()
-        .position(|item| item.get(FIELD_ID).and_then(TomlValue::as_str) == Some(id))
+/// The index of the live row an edge joins.
+fn end_index(doc: &TomlValue, id: &str) -> Result<usize> {
+    schema::live_index(doc, id, "a compacted item cannot be related")
 }
 
 /// The ids from `keeper` to `loser`, each dismissed in favour of the next, or
@@ -93,7 +84,8 @@ fn index_of(items: &[TomlValue], id: &str) -> Option<usize> {
 /// An item can have several stand-ins, its own `duplicate_of` and every item
 /// whose `supersedes` names it, so all of them are followed, shortest chain
 /// first. An id with no row ends its branch, and no id is visited twice.
-fn chain_back_to(items: &[TomlValue], keeper: &str, loser: &str) -> Option<Vec<String>> {
+fn chain_back_to(doc: &TomlValue, keeper: &str, loser: &str) -> Option<Vec<String>> {
+    let items = items_array(doc, ARRAY_BACKLOG);
     let names = |row: &TomlValue, field: &str, id: &str| {
         row.get(field).and_then(TomlValue::as_str) == Some(id)
     };
@@ -102,7 +94,7 @@ fn chain_back_to(items: &[TomlValue], keeper: &str, loser: &str) -> Option<Vec<S
     let mut found = None;
     while let Some(chain) = queue.pop_front() {
         let id = *chain.last()?;
-        let Some(idx) = index_of(items, id) else {
+        let Some(idx) = schema::live_position(doc, id) else {
             continue;
         };
         if !names(&items[idx], FIELD_STATUS, STATUS_DISMISSED) {
@@ -132,39 +124,33 @@ fn chain_back_to(items: &[TomlValue], keeper: &str, loser: &str) -> Option<Vec<S
 /// Refuse a directed edge that would leave every item it joins dismissed in
 /// favour of another, or overwrite the one id its field already holds.
 fn refuse_conflict(
-    items: &[TomlValue],
+    doc: &TomlValue,
     (subject, object): (&TomlValue, &TomlValue),
     a: &str,
     b: &str,
     relation: RelationKind,
 ) -> Result<()> {
-    let text = |row: &TomlValue, field: &str| {
-        row.get(field)
-            .and_then(TomlValue::as_str)
-            .unwrap_or_default()
-            .to_string()
-    };
     let (field, (keeper, keeper_id), (loser, loser_id)) = match relation {
         RelationKind::RelatesTo => return Ok(()),
         RelationKind::Duplicates => (FIELD_DUPLICATE_OF, (object, b), (subject, a)),
         RelationKind::Supersedes => (FIELD_SUPERSEDES, (subject, a), (object, b)),
     };
-    if text(keeper, FIELD_STATUS) == STATUS_DISMISSED {
+    if item_str(keeper, FIELD_STATUS) == STATUS_DISMISSED {
         let reopen = format!("`backlog triage {keeper_id} --reopen --rationale <TEXT>`");
-        if text(keeper, FIELD_DUPLICATE_OF) == loser_id {
+        if item_str(keeper, FIELD_DUPLICATE_OF) == loser_id {
             return Err(validation_err(format!(
                 "\"{keeper_id}\" is dismissed as a duplicate of \"{loser_id}\", so this edge would \
                  leave neither item live; run {reopen} first"
             )));
         }
-        if text(loser, FIELD_SUPERSEDES) == keeper_id {
+        if item_str(loser, FIELD_SUPERSEDES) == keeper_id {
             return Err(validation_err(format!(
                 "\"{keeper_id}\" is dismissed because \"{loser_id}\" supersedes it, so this edge \
                  would leave neither item live; run {reopen} first, then `backlog relate \
                  {loser_id} --to {keeper_id} --as supersedes --remove`"
             )));
         }
-        if let Some(chain) = chain_back_to(items, keeper_id, loser_id) {
+        if let Some(chain) = chain_back_to(doc, keeper_id, loser_id) {
             return Err(validation_err(format!(
                 "\"{keeper_id}\" is dismissed, and the items that stand for it lead back to \
                  \"{loser_id}\" ({}), so this edge would leave none of them live; run {reopen} \
@@ -173,7 +159,7 @@ fn refuse_conflict(
             )));
         }
     }
-    let held = text(subject, field);
+    let held = item_str(subject, field);
     if held.is_empty() || held == b {
         return Ok(());
     }
@@ -197,9 +183,8 @@ fn remove_relation(
     relation: RelationKind,
     today: Datetime,
 ) -> Result<bool> {
-    let items = items_array(doc, ARRAY_BACKLOG);
-    let ia = index_of(items, a).ok_or_else(|| not_found(a))?;
-    let ib = index_of(items, b);
+    let ia = end_index(doc, a)?;
+    let ib = schema::live_position(doc, b);
 
     let array = items_array_mut(doc, ARRAY_BACKLOG)?;
     let changed = match relation {
@@ -214,8 +199,8 @@ fn remove_relation(
         RelationKind::Duplicates => clear_edge(&mut array[ia], FIELD_DUPLICATE_OF, b)?,
         RelationKind::Supersedes => clear_edge(&mut array[ia], FIELD_SUPERSEDES, b)?,
     };
-    if changed && let Some(root) = doc.as_table_mut() {
-        root.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
+    if changed {
+        schema::stamp_root(doc, today)?;
     }
     Ok(changed)
 }
@@ -235,10 +220,10 @@ fn apply_relation(
             "backlog id \"{a}\" cannot be related to itself"
         )));
     }
+    let ia = end_index(doc, a)?;
+    let ib = end_index(doc, b)?;
     let items = items_array(doc, ARRAY_BACKLOG);
-    let ia = index_of(items, a).ok_or_else(|| not_found(a))?;
-    let ib = index_of(items, b).ok_or_else(|| not_found(b))?;
-    refuse_conflict(items, (&items[ia], &items[ib]), a, b, relation)?;
+    refuse_conflict(doc, (&items[ia], &items[ib]), a, b, relation)?;
 
     let array = items_array_mut(doc, ARRAY_BACKLOG)?;
     let changed = match relation {
@@ -264,8 +249,8 @@ fn apply_relation(
             .map_err(|e| e.into_tagged(schema::backlog_path().ok()))?;
     }
 
-    if changed && let Some(root) = doc.as_table_mut() {
-        root.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
+    if changed {
+        schema::stamp_root(doc, today)?;
     }
     Ok(changed)
 }
@@ -433,7 +418,10 @@ status = "resolved"
         assert_eq!(related(&d, "B-7f0e2d91"), vec!["B-a1b2c3d4".to_string()]);
         assert_eq!(status(&d, "B-a1b2c3d4"), "open");
         assert_eq!(
-            d.get(FIELD_LAST_UPDATED).unwrap().as_datetime().unwrap(),
+            d.get(schema::FIELD_LAST_UPDATED)
+                .unwrap()
+                .as_datetime()
+                .unwrap(),
             &today()
         );
     }

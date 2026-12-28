@@ -8,7 +8,7 @@
 //! With a selection, every row is marked by its relation to it and unrelated rows
 //! are faded, all but their status mark, which always keeps its colour.
 
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime};
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -16,11 +16,11 @@ use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 
 use super::table::{Row, draw_rows};
-use super::{Place, initials, place, text_width, truncate};
+use super::{Place, initials, place, spans_width, text_width, truncate};
 use crate::app::{App, Dir, ListScroll, Navigator};
 use crate::config::{COLUMN_RANGE, Orientation};
-use crate::hook::parse_utc;
 use crate::model::{AgentStatus, Index, MilestoneGroup, Snapshot, Task};
+use crate::rollup;
 
 /// A task row's on-screen rect, for mouse hits.
 pub(crate) type Target = (Rect, u32);
@@ -466,13 +466,8 @@ impl<'a> Ctx<'a> {
                     .find(|seg| seg.ended_at.is_empty() && seg.task_ids.contains(&id))?;
                 Some((agent, open.started_at.as_str()))
             })?;
-        let elapsed = parse_utc(started)
-            .and_then(|at| {
-                self.wall
-                    .duration_since(UNIX_EPOCH + Duration::from_secs(at))
-                    .ok()
-            })
-            .map(|age| format!(" {}", format_elapsed(age)))
+        let elapsed = rollup::span(started, "", rollup::epoch_seconds(self.wall))
+            .map(|secs| format!(" {}", format_elapsed(secs)))
             .unwrap_or_default();
         let style = if self.app.stale_agents.contains(&agent.id) {
             self.app.theme.agent_chip_stale
@@ -515,7 +510,7 @@ fn natural_width(ctx: &Ctx, task: &Task, id_width: Option<usize>) -> usize {
 }
 
 fn parts_width(left: &[Span], right: &[Span]) -> usize {
-    left.iter().chain(right).map(Span::width).sum::<usize>() + usize::from(!right.is_empty())
+    spans_width(left) + spans_width(right) + usize::from(!right.is_empty())
 }
 
 /// The spans before the title (mark, status, id) and after it (chip, effort).
@@ -573,7 +568,7 @@ fn milestone_line(
         Some(_) => spans.push(Span::styled(" ✗", theme.failed)),
         None => {}
     }
-    let used: usize = spans.iter().map(Span::width).sum();
+    let used = spans_width(&spans);
     if ruled && used + 1 < width {
         spans.push(Span::styled(
             format!(" {}", "╌".repeat(width - used - 1)),
@@ -594,8 +589,8 @@ fn layer_rule(ctx: &Ctx, lead: &str, label: &str, width: usize) -> Line<'static>
     ])
 }
 
-fn format_elapsed(age: Duration) -> String {
-    let secs = age.as_secs();
+/// `42s`, `12m` or `1h02`: shorter than [`super::fmt::duration`], for the narrow chip.
+fn format_elapsed(secs: u64) -> String {
     match secs {
         0..60 => format!("{secs}s"),
         60..3_600 => format!("{}m", secs / 60),
@@ -605,8 +600,11 @@ fn format_elapsed(age: Duration) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::time::{Duration, UNIX_EPOCH};
+
     use super::*;
     use crate::config::Config;
+    use crate::hook::parse_utc;
     use crate::model::{FrontierState, TaskStatus, fixture};
     use crate::view::status_mark;
     use ratatui::Terminal;
@@ -1065,7 +1063,7 @@ mod tests {
 
     #[test]
     fn chip_and_title_helpers_are_compact() {
-        assert_eq!(format_elapsed(Duration::from_secs(3_725)), "1h02");
+        assert_eq!(format_elapsed(3_725), "1h02");
         assert_eq!(initials("implement-deep"), "ID");
         assert_eq!(truncate("Render the rows", 8), "Render …");
     }

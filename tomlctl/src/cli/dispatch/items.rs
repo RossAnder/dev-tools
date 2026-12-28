@@ -5,6 +5,7 @@
 use anyhow::Result;
 
 use crate::cli::types::{ItemsOp, LegacyShortcuts};
+use crate::convert::distinct;
 use crate::io::{read_doc, read_doc_either, strict_read_check};
 use crate::items::{items_get_from, items_get_from_json};
 use crate::output::{print_one_or_rows, print_query_list};
@@ -49,12 +50,7 @@ pub(super) fn items_dispatch(op: ItemsOp) -> Result<()> {
         } => {
             strict_read_check(&file, integrity.strict_read)?;
             let opts = read_integrity_opts(&integrity);
-            let mut seen = std::collections::BTreeSet::new();
-            let ids: Vec<String> = ids
-                .into_ids()
-                .into_iter()
-                .filter(|id| seen.insert(id.clone()))
-                .collect();
+            let ids = distinct(ids.into_ids());
             let rows = read_doc_either(
                 &file,
                 opts,

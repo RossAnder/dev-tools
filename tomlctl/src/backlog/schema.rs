@@ -1,10 +1,11 @@
 //! Field-name constants, the `kind` and `status` vocabularies, the per-status
 //! required-field clusters, and the validator for `.claude/backlog.toml`.
 //!
-//! Owns `backlog_path()`, `read_store()` and `mutate_store()`; every other
-//! leaf resolves, reads and writes the store through them rather than
-//! rebuilding the path, the exists/verify/strict ladder or the conversion of
-//! an old store.
+//! Owns `backlog_path()`, `read_store()`, `mutate_store()` and `stamp_root()`;
+//! every other leaf resolves, reads, writes and stamps the store through them
+//! rather than rebuilding the path, the exists/verify/strict ladder or the
+//! conversion of an old store. Finding a row by id, and the words for one that
+//! is missing, are here too.
 //!
 //! Two validators, because the invariants sit at two scopes. `validate`
 //! takes one item and checks its status cluster; `validate_ids_unique` takes
@@ -19,7 +20,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
@@ -30,9 +31,10 @@ use crate::cli::{
 use crate::convert::json_type_name;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{
-    dry_run_read_opts, items_array, mutate_doc_conditional, on_missing_for, read_doc_owned,
-    relativise, repo_or_cwd_root, strict_read_check, warn_if_created,
+    dry_run_read_opts, item_id, items_array, mutate_doc_conditional, on_missing_for,
+    read_doc_owned, relativise, repo_or_cwd_root, strict_read_check, warn_if_created,
 };
+use crate::layout;
 
 /// The `schema_version` a store is written at.
 pub(crate) const SCHEMA_VERSION: i64 = 2;
@@ -317,7 +319,7 @@ impl ResolutionLink {
 /// real repo resolve by the same precedence. Inside `guard_write_path`'s
 /// `.claude/` containment, so the store needs no `--allow-outside`.
 pub(crate) fn backlog_path() -> Result<PathBuf> {
-    Ok(repo_or_cwd_root()?.join(".claude").join("backlog.toml"))
+    Ok(repo_or_cwd_root()?.join(layout::BACKLOG_STORE))
 }
 
 /// The single read seam over the store. Every read verb goes through it, so
@@ -408,6 +410,67 @@ pub(crate) fn mutate_store(
     )?;
     warn_if_created(file, created);
     Ok(StoreWrite { created, converted })
+}
+
+/// Record `today` as the day the store last changed.
+pub(crate) fn stamp_root(doc: &mut TomlValue, today: toml::value::Datetime) -> Result<()> {
+    let root = doc
+        .as_table_mut()
+        .context("backlog.toml root is not a table")?;
+    root.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
+    Ok(())
+}
+
+/// The row carrying `id`, and whether it sits in the compacted array. A live
+/// row is found first.
+pub(crate) fn find_row<'a>(doc: &'a TomlValue, id: &str) -> Option<(&'a TomlValue, bool)> {
+    [ARRAY_BACKLOG, ARRAY_COMPACTED]
+        .into_iter()
+        .find_map(|array| {
+            items_array(doc, array)
+                .iter()
+                .find(|row| item_id(row) == Some(id))
+                .map(|row| (row, array == ARRAY_COMPACTED))
+        })
+}
+
+/// [`find_row`] for a verb that takes a live or a compacted row, refusing an
+/// id neither array holds.
+pub(crate) fn require_row<'a>(doc: &'a TomlValue, id: &str) -> Result<&'a TomlValue> {
+    find_row(doc, id)
+        .map(|(row, _)| row)
+        .ok_or_else(|| tagged_err(ErrorKind::NotFound, backlog_path().ok(), no_row(id)))
+}
+
+fn no_row(id: &str) -> String {
+    format!("no backlog item with id \"{id}\"")
+}
+
+/// The words for an `id` with no live row. `rule` says why the verb takes no
+/// compacted one, and is shown only when that is where the id is.
+pub(crate) fn missing_live_row(doc: &TomlValue, id: &str, rule: &str) -> String {
+    match find_row(doc, id) {
+        Some(_) => format!("backlog id \"{id}\" has been compacted; {rule}"),
+        None => no_row(id),
+    }
+}
+
+/// The index in `[[backlog]]` of the row `id` names.
+pub(crate) fn live_position(doc: &TomlValue, id: &str) -> Option<usize> {
+    items_array(doc, ARRAY_BACKLOG)
+        .iter()
+        .position(|row| item_id(row) == Some(id))
+}
+
+/// [`live_position`], refusing a miss with [`missing_live_row`]'s words.
+pub(crate) fn live_index(doc: &TomlValue, id: &str, rule: &str) -> Result<usize> {
+    live_position(doc, id).ok_or_else(|| {
+        tagged_err(
+            ErrorKind::NotFound,
+            backlog_path().ok(),
+            missing_live_row(doc, id, rule),
+        )
+    })
 }
 
 /// Rejection reasons from the two validators. Every variant is a caller

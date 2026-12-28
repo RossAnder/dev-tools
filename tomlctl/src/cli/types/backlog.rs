@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use clap::{Args, Subcommand, ValueEnum};
 
-use super::tasks::{ids_help, ids_optional_under};
-use super::{QueryArgs, ReadIntegrityArgs, WriteIntegrityArgs};
+use super::shared::{ids_help, ids_optional_under, json_payload, ndjson_source};
+use super::{ItemIds, QueryArgs, ReadIntegrityArgs, SHAPE_FLAGS, WriteIntegrityArgs};
 
 /// Backlog subcommand cluster. Every op resolves its own store path
 /// (`<repo-root>/.claude/backlog.toml`) rather than taking a file
@@ -80,7 +80,7 @@ pub(crate) enum BacklogOp {
         on_duplicate: OnDuplicate,
         #[arg(
             long,
-            help = "Whole-item JSON payload instead of the field flags; pass `-` to read from stdin or `@<path>` to read a file (a `.toml` path is a record file)"
+            help = json_payload!("Whole-item JSON payload instead of the field flags")
         )]
         json: Option<String>,
         #[arg(
@@ -99,7 +99,7 @@ pub(crate) enum BacklogOp {
         #[arg(
             long = "ndjson",
             value_name = "SRC",
-            help = "NDJSON source: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+            help = ndjson_source!("Items, one `add --json` payload per line")
         )]
         ndjson: String,
         #[arg(
@@ -143,7 +143,7 @@ pub(crate) enum BacklogOp {
         #[arg(
             long = "ndjson",
             value_name = "SRC",
-            help = "Batch of probes, one JSON object per line: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+            help = ndjson_source!("Batch of probes, one JSON object per line")
         )]
         ndjson: Option<String>,
         #[arg(long, conflicts_with = "ndjson")]
@@ -171,7 +171,10 @@ pub(crate) enum BacklogOp {
     },
 
     /// Query the store. The full `--where-*` / projection / aggregation
-    /// surface applies, plus the convenience filters below.
+    /// surface applies, plus the convenience filters below. `--count`,
+    /// `--count-by`, `--group-by`, `--pluck` and `--count-distinct` exclude
+    /// each other.
+    #[command(group(clap::ArgGroup::new("shape").multiple(false).args(SHAPE_FLAGS)))]
     List {
         #[arg(long, help = "Exact match on the item's `status` field")]
         status: Option<String>,
@@ -367,7 +370,7 @@ pub(crate) enum BacklogOp {
                 "park", "to", "reason", "reason_file", "resolution", "resolution_file",
                 "rationale", "rationale_file",
             ],
-            help = "One transition per row: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+            help = ndjson_source!("One transition per row")
         )]
         ndjson: Option<String>,
         #[arg(
@@ -481,7 +484,7 @@ pub(crate) enum BacklogOp {
         #[arg(
             long = "ndjson",
             value_name = "SRC",
-            help = "One edit per row: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+            help = ndjson_source!("One edit per row")
         )]
         ndjson: Option<String>,
         #[arg(
@@ -547,7 +550,7 @@ pub(crate) enum BacklogOp {
         #[arg(
             long = "ndjson",
             value_name = "SRC",
-            help = "One repeat per row: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+            help = ndjson_source!("One repeat per row")
         )]
         ndjson: Option<String>,
         #[command(flatten)]
@@ -740,37 +743,6 @@ pub(crate) enum EvidenceOp {
         #[command(flatten)]
         integrity: ReadIntegrityArgs,
     },
-}
-
-/// Item ids taken positionally or through the hidden `--id` spelling. Read
-/// them only through [`ItemIds::into_ids`]: the positional alone is empty on
-/// an `--id`-only call. Each verb sets the positional's help via `ids_help`.
-#[derive(Args, Clone)]
-pub(crate) struct ItemIds {
-    #[arg(
-        required_unless_present = "id",
-        num_args = 1..,
-        value_delimiter = ',',
-        value_name = "ID,..."
-    )]
-    ids: Vec<String>,
-    /// Recovers the guessed flag spelling; appended to the positional ids.
-    #[arg(
-        long = "id",
-        alias = "ids",
-        hide = true,
-        value_delimiter = ',',
-        value_name = "ID,..."
-    )]
-    id: Vec<String>,
-}
-
-impl ItemIds {
-    pub(crate) fn into_ids(self) -> Vec<String> {
-        let mut ids = self.ids;
-        ids.extend(self.id);
-        ids
-    }
 }
 
 /// The `backlog triage` transitions, as a mutually-exclusive required

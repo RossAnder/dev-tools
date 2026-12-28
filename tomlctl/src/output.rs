@@ -21,7 +21,7 @@ use crate::convert::{
     RowHeader, WILDCARD, is_wildcard_path, json_type_name, navigate_json, navigate_json_all,
     project, validate_paths, validate_row_paths,
 };
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal as invalid;
 use crate::io::ScalarMutationPlan;
 use crate::items::MutationPlan;
 pub(crate) use crate::query::WhereFilters;
@@ -100,6 +100,7 @@ const JSON_FORMS: &[(&str, Option<&str>)] = &[
         "plan view",
         Some("`plan view --for digest`, or `tasks show <id> --with spec` for one task"),
     ),
+    ("plan duplicates", Some("`plan duplicates --for digest`")),
     ("plan check", None),
     ("json get", Some("`json get` without `--raw`")),
     ("get", Some("`get` without `--raw`")),
@@ -167,10 +168,6 @@ static UNCONFIGURED: OutputOpts = OutputOpts {
     filters: WhereFilters::EMPTY,
     command: Vec::new(),
 };
-
-fn invalid(msg: impl Into<String>) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, msg)
-}
 
 impl OutputOpts {
     /// The flags other than `-q` that are set, by their CLI spelling.

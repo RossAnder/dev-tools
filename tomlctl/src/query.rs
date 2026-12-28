@@ -27,7 +27,8 @@ use crate::convert::{
     TypeHint, WILDCARD, cmp_datetime, compare_typed, json_type_name, navigate, parse_typed_value,
     project, split_type_hint, toml_to_json, validate_paths,
 };
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::{ErrorKind, refusal, tagged_err};
+use crate::fields::split_pair;
 
 pub(crate) mod json_rows;
 
@@ -1452,14 +1453,11 @@ fn json_matches_toml(parsed: &JsonValue, field: &TomlValue, hint: TypeHint) -> b
     }
 }
 
-/// Equality of a datetime field against a raw RHS string. A bare-date RHS
-/// matches any field on that day (see `cmp_datetime`); any other RHS must
-/// equal the field's Display form exactly.
+/// Equality of a datetime field against a raw RHS string, by `cmp_datetime`.
+/// An RHS that is no TOML datetime matches nothing.
 fn datetime_eq_str(field: &toml::value::Datetime, rhs: &str) -> bool {
-    match rhs.parse::<toml::value::Datetime>() {
-        Ok(parsed) if parsed.time.is_none() => cmp_datetime(field, &parsed).is_eq(),
-        _ => field.to_string() == rhs,
-    }
+    rhs.parse::<toml::value::Datetime>()
+        .is_ok_and(|parsed| cmp_datetime(field, &parsed).is_eq())
 }
 
 fn stringify_scalar(v: &TomlValue) -> String {
@@ -1935,24 +1933,6 @@ pub(crate) struct QueryInput {
     pub(crate) raw: bool,
 }
 
-/// Split a `KEY=VAL` string on the first `=`. Empty keys are rejected. The
-/// value is returned verbatim (no trimming) so callers that care about
-/// whitespace-significant RHS values (e.g. `--where-prefix name= foo`) keep
-/// their payload intact. Used by `Query::from_query_input` for every
-/// `--where-*` family.
-fn split_kv(s: &str) -> Result<(String, String)> {
-    let Some((k, v)) = s.split_once('=') else {
-        bail!("expected KEY=VAL (e.g. `status=open`), got `{}`", s);
-    };
-    if k.is_empty() {
-        bail!(
-            "KEY=VAL has empty key in `{}` (e.g. `status=open`); the LHS before `=` must be non-empty",
-            s
-        );
-    }
-    Ok((k.to_string(), v.to_string()))
-}
-
 /// The values of the thirteen `--where*` flags, one field per flag. Clap-free,
 /// so the list verbs' `QueryInput` and the global output options carry the
 /// same struct and parse predicates through one method.
@@ -2059,14 +2039,14 @@ impl WhereFilters {
         }
         for s in &self.where_has {
             if s.is_empty() {
-                bail!("--where-has expects a KEY, got empty string");
+                return Err(refusal("--where-has expects a KEY, got empty string"));
             }
             refuse_wildcard_key("--where-has", s, None)?;
             predicates.push(Predicate::WhereHas { key: s.clone() });
         }
         for s in &self.where_missing {
             if s.is_empty() {
-                bail!("--where-missing expects a KEY, got empty string");
+                return Err(refusal("--where-missing expects a KEY, got empty string"));
             }
             refuse_wildcard_key("--where-missing", s, None)?;
             predicates.push(Predicate::WhereMissing { key: s.clone() });
@@ -2107,11 +2087,12 @@ impl WhereFilters {
     }
 }
 
-/// `split_kv` for a `flag` whose key is a field path.
+/// `split_pair` for a `flag` whose key is a field path. The value keeps its
+/// whitespace, which `--where-prefix 'name= foo'` relies on.
 fn predicate_kv(flag: &str, s: &str) -> Result<(String, String)> {
-    let (key, rhs) = split_kv(s)?;
-    refuse_wildcard_key(flag, &key, Some(&rhs))?;
-    Ok((key, rhs))
+    let (key, rhs) = split_pair(flag.trim_start_matches("--"), s)?;
+    refuse_wildcard_key(flag, key, Some(rhs))?;
+    Ok((key.to_string(), rhs.to_string()))
 }
 
 /// Refuse a predicate key with a `*` segment. Projection paths expand `*`,
@@ -3575,8 +3556,13 @@ created = 2026-10-30T00:00:00Z
     }
 
     #[test]
-    fn full_datetime_rhs_still_matches_exactly() {
-        for rhs in ["2026-10-29T14:03:11Z", "@datetime:2026-10-29T14:03:11Z"] {
+    fn a_bare_datetime_matches_by_value() {
+        for rhs in [
+            "2026-10-29T14:03:11Z",
+            "2026-10-29 14:03:11Z",
+            "@datetime:2026-10-29T14:03:11Z",
+            "@datetime:2026-10-29 14:03:11Z",
+        ] {
             let got = same_day_ids(Predicate::Where {
                 key: "created".into(),
                 rhs: rhs.into(),
@@ -3593,6 +3579,27 @@ created = 2026-10-30T00:00:00Z
             rhs: "2026-10-29T14:03:10Z".into(),
         });
         assert_eq!(gt, vec!["D", "F"]);
+    }
+
+    #[test]
+    fn a_datetime_matches_in_any_offset() {
+        for rhs in [
+            "2026-10-29T14:03:11+00:00",
+            "2026-10-29T15:03:11+01:00",
+            "@datetime:2026-10-29T14:03:11+00:00",
+            "@datetime:2026-10-29T15:03:11+01:00",
+        ] {
+            let got = same_day_ids(Predicate::Where {
+                key: "created".into(),
+                rhs: rhs.into(),
+            });
+            assert_eq!(got, vec!["D"], "rhs {rhs}");
+            let gt = same_day_ids(Predicate::WhereGt {
+                key: "created".into(),
+                rhs: rhs.into(),
+            });
+            assert_eq!(gt, vec!["F"], "gt rhs {rhs}");
+        }
     }
 
     // -- regex + typed-RHS regressions --------------------------------
@@ -3877,15 +3884,37 @@ task_ref = "beta"
 
     // -- error-message contracts ----------------------------------------
 
-    /// Path-shape errors must quote the expected form so an agent that hands
-    /// the CLI a malformed `KEY=VAL` argument sees a concrete example.
+    fn refused(filters: WhereFilters) -> String {
+        let err = filters.predicates().unwrap_err();
+        let tagged = err.downcast_ref::<crate::errors::TaggedError>().unwrap();
+        assert_eq!(tagged.kind.as_str(), "validation");
+        err.to_string()
+    }
+
     #[test]
-    fn error_message_path_shape_quotes_expected_kv_form() {
-        let err = split_kv("just-a-key").unwrap_err().to_string();
+    fn a_pair_without_an_equals_sign_names_its_flag() {
+        let msg = refused(WhereFilters {
+            where_gt: vec!["foo".into()],
+            ..WhereFilters::EMPTY
+        });
         assert!(
-            err.contains("KEY=VAL") && err.contains("status=open"),
-            "path-shape error must quote an example KEY=VAL; got: {err}"
+            msg.contains("`--where-gt foo`") && msg.contains("KEY=VAL"),
+            "{msg}"
         );
+    }
+
+    #[test]
+    fn an_empty_presence_key_is_a_validation_refusal() {
+        let has = refused(WhereFilters {
+            where_has: vec![String::new()],
+            ..WhereFilters::EMPTY
+        });
+        assert!(has.contains("--where-has"), "{has}");
+        let missing = refused(WhereFilters {
+            where_missing: vec![String::new()],
+            ..WhereFilters::EMPTY
+        });
+        assert!(missing.contains("--where-missing"), "{missing}");
     }
 
     // -- typed-RHS parse-error contracts --------------------------------

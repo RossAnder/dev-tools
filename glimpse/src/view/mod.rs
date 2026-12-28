@@ -48,6 +48,10 @@ pub(crate) fn text_width(s: &str) -> usize {
     Span::raw(s).width()
 }
 
+pub(crate) fn spans_width(spans: &[Span<'_>]) -> usize {
+    spans.iter().map(Span::width).sum()
+}
+
 /// `s` cut to at most `max` cells, ending in `…` when anything was cut.
 pub(crate) fn truncate(s: &str, max: usize) -> String {
     if text_width(s) <= max {

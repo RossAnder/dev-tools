@@ -17,10 +17,12 @@ use anyhow::Result;
 use serde_json::json;
 
 use super::finding::{NO_TASK, task_list};
-use super::schema::{Change, DEFAULT_ACTOR, Status, Store, TaskRow, normal_path, premise_target};
+use super::schema::{
+    Change, DEFAULT_ACTOR, Status, Store, TaskRow, normal_path, premise_target, unknown_task,
+};
 use super::store;
 use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs};
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal as refuse;
 use crate::plan::schema::{Bind, PlanStore};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -242,7 +244,7 @@ fn never_held(row: &TaskRow) -> bool {
         row.status,
         Status::Pending | Status::Deferred | Status::Parked
     ) && row.agent.trim().is_empty()
-        && row.commit.trim().is_empty()
+        && !row.has_commit()
 }
 
 /// An audited store records every removal as a tombstone, so it refuses one
@@ -261,7 +263,7 @@ fn retire(store: &mut Store, id: u32, force: bool, reason: Option<&str>) -> Resu
         .items
         .iter()
         .position(|row| row.id == id)
-        .ok_or_else(|| refuse(format!("no task {id} in the store")))?;
+        .ok_or_else(|| unknown_task(id))?;
 
     let status = store.items[index].status;
     if status != Status::Pending && !force {
@@ -371,10 +373,6 @@ fn retire(store: &mut Store, id: u32, force: bool, reason: Option<&str>) -> Resu
         rewired,
         plan_refs,
     })
-}
-
-fn refuse(message: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
 }
 
 #[cfg(test)]

@@ -29,28 +29,28 @@ use super::fields::{self, BlockedOn, Family, FindingStatus, Kind, RoutingGlobs};
 use super::invalid;
 use super::select::{self, Selection};
 use super::store::{self, Finding, Row, Store, Target};
-use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
+use crate::cli::{
+    ItemIds, ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs, ids_help, ids_optional_under,
+};
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_compact;
-use crate::plan::claims::owns_folded;
+use crate::plan::claims::{FlowPaths, owns_folded};
 use crate::tasks::precedent::{Use, entry};
 use crate::tasks::schema::{Status, TaskRow};
 
 #[derive(Args)]
+#[command(
+    mut_args(ids_help("Finding ids, comma- or space-separated")),
+    mut_args(ids_optional_under("all"))
+)]
 pub(crate) struct ReviewScheduleArgs {
-    #[arg(
-        value_name = "ID,...",
-        num_args = 1..,
-        value_delimiter = ',',
-        required_unless_present = "all",
-        conflicts_with = "all",
-        help = "Finding ids, comma- or space-separated"
-    )]
-    pub(crate) ids: Vec<String>,
+    #[command(flatten)]
+    pub(crate) ids: ItemIds,
     #[command(flatten)]
     pub(crate) store: ReviewStore,
     #[arg(
         long = "all",
+        conflicts_with_all = ["ids", "id"],
         help = "Every open code or perf defect and cleanup, less blocked findings, test removals and plausible cleanup"
     )]
     pub(crate) all: bool,
@@ -103,11 +103,12 @@ impl super::Verb for ReviewScheduleArgs {
             .iter()
             .map(|value| ScopedRule::parse(value))
             .collect::<Result<Vec<_>>>()?;
+        let ids = self.ids.into_ids();
         run(
             &super::store_target(&self.store)?,
             &self.store,
             Request {
-                ids: &self.ids,
+                ids: &ids,
                 all: self.all,
                 flow: self.flow.as_deref().unwrap_or_default(),
                 milestone: self.milestone.as_deref().unwrap_or_default(),
@@ -247,11 +248,7 @@ pub(crate) fn run(
         )));
     }
     let root = repo_or_cwd_root()?;
-    let read = ReadIntegrityArgs {
-        verify_integrity: integrity.verify_integrity,
-        strict_read: true,
-    };
-    let stored = store::load(&target.path, &read)?;
+    let stored = store::load(&target.path, &store::read_args(integrity))?;
     let store_rel = target.rel();
     let store_flag = match (&store_args.slug, &store_args.scope) {
         (Some(slug), _) => format!("--slug {slug}"),
@@ -274,10 +271,9 @@ pub(crate) fn run(
         && settle.is_empty()
         && !refused.is_empty()
     {
-        let lines: Vec<String> = refused.iter().map(JsonValue::to_string).collect();
-        return Err(invalid(format!(
-            "{VERB}: every finding was refused; nothing was written:\n{}",
-            lines.join("\n")
+        return Err(invalid(super::refused_rows(
+            &format!("{VERB}: every finding was refused; nothing was written:"),
+            &refused,
         )));
     }
     let groups = fold(&stored, &chosen, request.max_findings);
@@ -565,22 +561,13 @@ fn settle_refusal(f: &Finding, block: BlockedOn, settle_milestone: bool) -> Opti
 /// `fix_files`.
 fn edited(f: &Finding) -> Vec<String> {
     let mut paths: Vec<String> = Vec::new();
-    for path in f.edited_paths().chain(fix_files(f)) {
+    for path in f.edited_paths().chain(f.list("fix_files")) {
         let path = path.trim();
         if !path.is_empty() && !paths.iter().any(|p| p == path) {
             paths.push(path.to_string());
         }
     }
     paths
-}
-
-fn fix_files(f: &Finding) -> impl Iterator<Item = &str> {
-    f.rest
-        .get("fix_files")
-        .and_then(TomlValue::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(TomlValue::as_str)
 }
 
 /// Chosen findings joined into groups wherever their edited paths overlap,
@@ -1014,7 +1001,11 @@ impl Compose<'_> {
     /// missing evidence or refutes the finding.
     fn settle_row(&self, index: usize) -> NewRow {
         let f = &self.stored.findings[index];
-        let note = format!("docs/flows/{}/notes/settle/{}.md", self.flow, f.id);
+        let note = format!(
+            "{}notes/settle/{}.md",
+            FlowPaths::new(self.flow).docs_dir,
+            f.id
+        );
         let missing = match f.text("blocked_missing").unwrap_or_default().trim() {
             "" => f.summary.trim(),
             missing => missing,
@@ -1093,7 +1084,7 @@ impl Compose<'_> {
         }
         let mut file_notes = Map::new();
         for f in &found {
-            for path in fix_files(f).map(str::trim) {
+            for path in f.list("fix_files").map(str::trim) {
                 if !path.is_empty() && !self.root.join(path).exists() {
                     file_notes.insert(path.to_string(), json!("(new)"));
                 }
@@ -1344,9 +1335,7 @@ fn live_task<'t>(
         .map(|l| l.r#ref.as_str())
         .collect();
     tasks.items.iter().find(|row| {
-        refs.contains(row.r#ref.as_str())
-            && row.commit.trim().is_empty()
-            && row.status != Status::Deferred
+        refs.contains(row.r#ref.as_str()) && !row.has_commit() && row.status != Status::Deferred
     })
 }
 

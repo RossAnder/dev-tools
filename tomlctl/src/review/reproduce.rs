@@ -16,9 +16,13 @@ use serde_json::{Map, Value as JsonValue, json};
 use super::fields::{ReproduceBy, ReproduceVerdict};
 use super::invalid;
 use super::store::{self, REPRODUCTION_CORE, Reproduction, Store, Target};
-use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
+use crate::cli::{
+    ItemIds, ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs, ids_help, ids_optional_under,
+    ndjson_source,
+};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::read_ndjson_source;
+use crate::items::unknown_keys;
 use crate::output::{print_json_compact, print_json_line};
 
 #[derive(Args)]
@@ -29,7 +33,7 @@ pub(crate) struct ReviewReproduceArgs {
         long = "ndjson",
         value_name = "SRC",
         required = true,
-        help = "Reproductions, one JSON object per line (finding, flow, milestone, round, task, verdict, by, citation): `-` for stdin, otherwise a file path (a leading `@` is accepted)"
+        help = ndjson_source!("Reproductions, one JSON object per line (finding, flow, milestone, round, task, verdict, by, citation)")
     )]
     pub(crate) ndjson: String,
     #[command(flatten)]
@@ -37,21 +41,19 @@ pub(crate) struct ReviewReproduceArgs {
 }
 
 #[derive(Args)]
+#[command(
+    mut_args(ids_help("Finding ids, comma- or space-separated")),
+    mut_args(ids_optional_under("flow"))
+)]
 pub(crate) struct ReviewReproduceStatusArgs {
-    #[arg(
-        value_name = "ID,...",
-        required_unless_present = "flow",
-        num_args = 1..,
-        value_delimiter = ',',
-        help = "Finding ids, comma- or space-separated"
-    )]
-    pub(crate) ids: Vec<String>,
+    #[command(flatten)]
+    pub(crate) ids: ItemIds,
     #[command(flatten)]
     pub(crate) store: ReviewStore,
     #[arg(
         long = "flow",
         value_name = "SLUG",
-        conflicts_with = "ids",
+        conflicts_with_all = ["ids", "id"],
         requires = "milestone",
         help = "Select the findings the flow's rows of --milestone fix, from its [[finding_links]] for this store, in place of ids"
     )]
@@ -86,9 +88,10 @@ impl super::Verb for ReviewReproduceArgs {
 
 impl super::Verb for ReviewReproduceStatusArgs {
     fn run(self) -> Result<()> {
+        let ids = self.ids.into_ids();
         let select = match (&self.flow, &self.milestone) {
             (Some(flow), Some(milestone)) => Select::Milestone { flow, milestone },
-            _ => Select::Ids(&self.ids),
+            _ => Select::Ids(&ids),
         };
         status(
             &super::store_target(&self.store)?,
@@ -114,26 +117,14 @@ pub(crate) fn record(target: &Target, src: &str, integrity: &WriteIntegrityArgs)
             "{RECORD}: the batch holds no reproductions"
         )));
     }
-    let read = ReadIntegrityArgs {
-        verify_integrity: integrity.verify_integrity,
-        strict_read: true,
-    };
     let today = crate::time::today_toml_date()?;
 
-    let current = store::load(&target.path, &read)?;
-    let mut trial = current.clone();
-    let preview = apply(&mut trial, &rows, today);
-    refuse_if_nothing_landed(&preview)?;
-    let unchanged = trial == current;
-    let applied = if unchanged {
-        preview
-    } else {
-        store::mutate(&target.path, integrity, |store| {
-            let applied = apply(store, &rows, today);
-            refuse_if_nothing_landed(&applied)?;
-            Ok(applied)
-        })?
-    };
+    let current = store::load(&target.path, &store::read_args(integrity))?;
+    let (applied, unchanged) = store::replay(&target.path, integrity, &current, |store| {
+        let applied = apply(store, &rows, today);
+        refuse_if_nothing_landed(&applied)?;
+        Ok(applied)
+    })?;
     print_json_compact(&json!({
         "ok": true,
         "reproductions": applied.returns,
@@ -146,11 +137,10 @@ fn refuse_if_nothing_landed(applied: &Applied) -> Result<()> {
     if !applied.returns.is_empty() {
         return Ok(());
     }
-    let lines: Vec<String> = applied.refused.iter().map(JsonValue::to_string).collect();
-    Err(invalid(format!(
-        "{RECORD}: every reproduction row was refused; nothing was written:\n{}",
-        lines.join("\n")
-    )))
+    Err(super::refused_batch(
+        &format!("{RECORD}: every reproduction row was refused; nothing was written:"),
+        &applied.refused,
+    ))
 }
 
 fn apply(
@@ -190,20 +180,13 @@ fn parse_row(
     row: &Map<String, JsonValue>,
     today: toml::value::Datetime,
 ) -> std::result::Result<Reproduction, Vec<String>> {
-    let mut reasons = Vec::new();
     // `at` is stamped by the verb, never supplied.
-    let supplied = |k: &str| REPRODUCTION_CORE.contains(&k) && k != "at";
-    for key in row.keys().filter(|k| !supplied(k)) {
-        let keys: Vec<&str> = REPRODUCTION_CORE
-            .iter()
-            .copied()
-            .filter(|k| supplied(k))
-            .collect();
-        reasons.push(format!(
-            "unknown key `{key}`; a reproduction carries {}",
-            keys.join(", ")
-        ));
-    }
+    let supplied: Vec<&str> = REPRODUCTION_CORE
+        .iter()
+        .copied()
+        .filter(|key| *key != "at")
+        .collect();
+    let mut reasons: Vec<String> = unknown_keys(row, &supplied).into_iter().collect();
     let mut text = |key: &str, needed: bool| -> String {
         match row.get(key) {
             Some(JsonValue::String(s)) if !s.trim().is_empty() => s.trim().to_string(),
@@ -425,6 +408,41 @@ fn milestone_fixes(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::errors::TaggedError;
+    use crate::test_support::{with_root, write};
+
+    #[test]
+    fn a_reproduce_batch_that_lands_nothing_names_its_argument() {
+        with_root(|root| {
+            const STORE: &str = "schema_version = 3\n";
+            write(root, ".claude/review/demo.toml", STORE.as_bytes());
+            let line = JsonValue::Object(row(json!({}))).to_string();
+            write(root, "rows.ndjson", line.as_bytes());
+            let target = store::resolve(None, Some("demo")).expect("the scope resolves");
+            let integrity = WriteIntegrityArgs {
+                allow_outside: false,
+                no_write_integrity: false,
+                verify_integrity: false,
+                strict_integrity: false,
+                no_create: false,
+            };
+            let src = root.join("rows.ndjson").to_string_lossy().into_owned();
+            let err = record(&target, &src, &integrity).expect_err("F1 is not stored");
+            let text = err.to_string();
+            assert!(
+                text.starts_with(
+                    "review reproduce: every reproduction row was refused; nothing was written:\n"
+                ),
+                "{text}"
+            );
+            assert!(text.contains("is not in this store"), "{text}");
+            let tag = err.downcast_ref::<TaggedError>().expect("a tagged error");
+            assert_eq!(tag.kind.as_str(), "validation");
+            assert_eq!(tag.arg.as_deref(), Some("ndjson"));
+            let after = std::fs::read_to_string(&target.path).expect("the store reads");
+            assert_eq!(after, STORE, "nothing was written");
+        });
+    }
 
     fn store() -> Store {
         let doc: toml::Value = toml::from_str(
@@ -462,7 +480,19 @@ mod tests {
         assert_eq!(
             reasons,
             [
-                "unknown key `at`; a reproduction carries finding, flow, milestone, round, task, verdict, by, citation"
+                "unknown key `at` — expected one of finding, flow, milestone, round, task, verdict, by, citation"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_row_with_two_stray_keys_is_refused_naming_both() {
+        let today = "2026-11-11".parse().expect("a date");
+        let stray = row(json!({"stray": 1, "extra": 2}));
+        assert_eq!(
+            parse_row(&store(), &stray, today).unwrap_err(),
+            [
+                "unknown keys `stray`, `extra` — expected one of finding, flow, milestone, round, task, verdict, by, citation"
             ]
         );
     }

@@ -2081,6 +2081,37 @@ fn base_overlay_bad_path_is_refused_and_writes_nothing() {
     assert!(table(&read_store(&store), "milestones").is_empty());
 }
 
+#[test]
+fn the_repository_itself_is_no_base_path() {
+    let (_tmp, root) = sandbox();
+    let store = seed_flow(&root, FIXTURE);
+    let base = ["--id", "A", "--goal", "g", "--gate", "x"];
+    let cases = ["--base-link", "--base-copy", "--base-overlay"]
+        .into_iter()
+        .flat_map(|flag| [".", "./"].map(|path| (flag, path)));
+    let refuses = |op: &str, args: &[&str], flag: &str, path: &str| {
+        let err = refused(&root, op, &[args, &[flag, path]].concat());
+        assert_eq!(err["kind"], json!("validation"), "{flag} {path}: {err}");
+        let message = err.to_string();
+        assert!(
+            message.contains(&format!("`{flag} {path}`"))
+                && message.contains("names nothing below the repository root"),
+            "{message}"
+        );
+    };
+    for (flag, path) in cases.clone() {
+        refuses("add", &base, flag, path);
+    }
+    assert!(table(&read_store(&store), "milestones").is_empty());
+
+    milestone(&root, "add", &base).success();
+    let before = fs::read(&store).unwrap();
+    for (flag, path) in cases {
+        refuses("update", &["--id", "A"], flag, path);
+    }
+    assert_eq!(fs::read(&store).unwrap(), before);
+}
+
 fn view(root: &Path, role: &str) -> String {
     let out = cli(root)
         .args(["plan", "view", "--slug", TASKS_SLUG, "--for", role])
@@ -2261,6 +2292,29 @@ fn base_link_tracked_path_is_refused_naming_base_overlay() {
 }
 
 #[test]
+fn a_base_link_over_tracked_files_is_refused_under_an_exported_index() {
+    let (_tmp, root) = sandbox();
+    let store = seed_flow(&root, FIXTURE);
+    if !track(&root, "web/package.json") {
+        return;
+    }
+
+    let out = cli(&root)
+        .env("GIT_INDEX_FILE", root.join("no-such-index"))
+        .args(["--error-format", "json"])
+        .args(["plan", "milestone", "add", "--slug", TASKS_SLUG])
+        .args(["--id", "A", "--goal", "g", "--gate", "x"])
+        .args(["--base-link", "web"])
+        .assert()
+        .failure()
+        .code(1);
+    let err = parse_json_error_envelope(&String::from_utf8_lossy(&out.get_output().stderr));
+    assert_eq!(err["kind"], json!("validation"), "{err}");
+    assert!(err.to_string().contains("--base-overlay web"), "{err}");
+    assert!(table(&read_store(&store), "milestones").is_empty());
+}
+
+#[test]
 fn base_link_tracked_check_passes_an_untracked_folder() {
     let (_tmp, root) = sandbox();
     let store = seed_flow(&root, FIXTURE);
@@ -2375,9 +2429,12 @@ fn drop_frees_what_waited_on_it_and_lets_the_flow_close() {
             "dropped_rows": [2, 3],
             "dropped_files": ["src/t2.rs", "src/t3.rs"],
             "backlog": ["B-7"],
+            "reopened": [],
             "plan_refs": [{"task": 2, "kind": "decision", "id": "D1", "field": "binds"}],
+            "warnings": [],
         })
     );
+    assert!(!common::store_path(&root).exists(), "a backlog was created");
 
     let doc = read_store(&store);
     assert_eq!(ids_of(&doc, "milestones"), ["A", "B", "C"]);
@@ -2465,6 +2522,103 @@ fn drop_removes_a_deferred_row() {
     let out = milestone(&root, "drop", &["--id", "B", "--reason", "r"]).success();
     let printed: Value = serde_json::from_slice(&out.get_output().stdout).unwrap();
     assert_eq!(printed["dropped_rows"], json!([2, 3]));
+}
+
+/// A backlog holding each `(id, flow)` as an item promoted to that flow.
+fn seed_claims(root: &Path, claims: &[(&str, &str)]) -> std::path::PathBuf {
+    let mut backlog = "schema_version = 2\nlast_updated = 2026-08-01\n".to_string();
+    for (id, flow) in claims {
+        backlog.push_str(&format!(
+            "\n[[backlog]]\nid = \"{id}\"\nkind = \"defect\"\nsummary = \"{id}\"\narea = \"\"\n\
+             status = \"promoted\"\ncreated = 2026-08-01\nlast_seen = 2026-08-01\n\
+             seen_count = 1\npromoted = 2026-08-02\npromoted_to = \"{flow}\"\n"
+        ));
+    }
+    let path = common::store_path(root);
+    fs::write(&path, backlog).unwrap();
+    path
+}
+
+/// [`droppable`] with row 2 closing `closes` and row 4, which stays, closing `kept`.
+fn droppable_closing(closes: &[&str], kept: &[&str]) -> String {
+    droppable("").replace(
+        "closes = [\"B-7\"]\nrefs = [\"B-8\"]\n",
+        &format!("closes = {closes:?}\n\n[[backlog_links]]\nref = \"t4\"\ncloses = {kept:?}\n"),
+    )
+}
+
+fn drop_b(root: &Path) -> Value {
+    let out = milestone(root, "drop", &["--id", "B", "--reason", "not wanted"]).success();
+    serde_json::from_slice(&out.get_output().stdout).unwrap()
+}
+
+#[test]
+fn a_dropped_milestone_hands_back_the_items_its_rows_claimed() {
+    let (_tmp, root) = sandbox();
+    seed_flow(
+        &root,
+        &droppable_closing(&["B-00000001", "B-00000002"], &["B-00000003"]),
+    );
+    let backlog = seed_claims(
+        &root,
+        &[
+            ("B-00000001", TASKS_SLUG),
+            ("B-00000002", "another-flow"),
+            ("B-00000003", TASKS_SLUG),
+        ],
+    );
+
+    let printed = drop_b(&root);
+    assert_eq!(printed["backlog"], json!(["B-00000001", "B-00000002"]));
+    assert_eq!(printed["reopened"], json!(["B-00000001"]));
+    assert_eq!(printed["warnings"], json!([]));
+
+    let doc = read_store(&backlog);
+    let rows = table(&doc, "backlog");
+    assert_eq!(text(&rows[0], "status"), "open");
+    assert_eq!(text(&rows[0], "reopen_rationale"), "not wanted");
+    assert!(rows[0].get("promoted_to").is_none(), "{doc}");
+    assert_eq!(text(&rows[1], "status"), "promoted");
+    assert_eq!(text(&rows[1], "promoted_to"), "another-flow");
+    assert_eq!(text(&rows[2], "status"), "promoted");
+}
+
+#[test]
+fn an_item_another_row_still_closes_stays_claimed() {
+    let (_tmp, root) = sandbox();
+    seed_flow(&root, &droppable_closing(&["B-00000001"], &["B-00000001"]));
+    let backlog = seed_claims(&root, &[("B-00000001", TASKS_SLUG)]);
+    let before = fs::read(&backlog).unwrap();
+
+    let printed = drop_b(&root);
+    assert_eq!(printed["backlog"], json!(["B-00000001"]));
+    assert_eq!(printed["reopened"], json!([]));
+    assert_eq!(printed["warnings"], json!([]));
+    assert_eq!(fs::read(&backlog).unwrap(), before);
+}
+
+#[test]
+fn a_backlog_that_cannot_be_written_leaves_a_warning() {
+    let (_tmp, root) = sandbox();
+    let store = seed_flow(&root, &droppable_closing(&["B-00000001"], &[]));
+    let backlog = common::store_path(&root);
+    fs::write(&backlog, "[[backlog]\n").unwrap();
+
+    let printed = drop_b(&root);
+    assert_eq!(printed["dropped_rows"], json!([2]));
+    assert_eq!(printed["reopened"], json!([]));
+    let warnings = printed["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{printed}");
+    assert_eq!(warnings[0]["kind"], json!("backlog"));
+    assert_eq!(warnings[0]["ids"], json!(["B-00000001"]));
+    assert!(!warnings[0]["reason"].as_str().unwrap().is_empty());
+
+    let doc = read_store(&store);
+    assert_eq!(
+        text(&table(&doc, "milestones")[1], "elaboration"),
+        "dropped"
+    );
+    assert_eq!(fs::read_to_string(&backlog).unwrap(), "[[backlog]\n");
 }
 
 #[test]

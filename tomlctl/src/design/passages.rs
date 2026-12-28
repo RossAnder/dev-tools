@@ -15,6 +15,7 @@ use super::{DesignHome, literal};
 use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::generated::canonical_path;
+use crate::io::strip_bom;
 use crate::tasks::markdown::FenceState;
 
 /// The most of one passage that is printed.
@@ -180,7 +181,7 @@ impl Documents {
                 tagged_err(kind, Some(file.clone()), format!("{path}: {e}"))
             })?;
             let text = String::from_utf8_lossy(&bytes);
-            let text = text.trim_start_matches('\u{feff}').to_string();
+            let text = strip_bom(&text).to_string();
             documents.push(Document {
                 path,
                 passages: split(&text),

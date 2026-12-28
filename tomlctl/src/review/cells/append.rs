@@ -3,21 +3,10 @@
 use super::propose::*;
 use super::slicing::common_dir;
 use super::*;
+use crate::review::add::{str_of, strings};
 use crate::review::catalogue::is_lens_concern;
 
 // ------------------------------------------------------------ append
-
-fn strings(row: &Map<String, JsonValue>, key: &str) -> Vec<String> {
-    row.get(key)
-        .and_then(JsonValue::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(JsonValue::as_str)
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default()
-}
 
 /// The agent a cell's concerns run on: probes and checks on the finder,
 /// lenses by their mode.
@@ -72,10 +61,7 @@ fn prepare_cell(
             None
         }
     };
-    let agent = row
-        .get("agent")
-        .and_then(JsonValue::as_str)
-        .unwrap_or_default();
+    let agent = str_of(row, "agent").unwrap_or_default();
     let expected = expected_agent(&concerns, catalogue);
     let accepted = agent == expected || context_free_variant(agent, expected, &concerns);
     if binding.is_some() && !accepted {
@@ -150,12 +136,10 @@ pub(super) fn append(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
         None,
         args.over_ceiling_file.as_deref(),
     )?;
-    let read = read_args(&args.integrity);
+    let read = store::read_args(&args.integrity);
     let stored = store::load(&target.path, &read)?;
-    let run = find_run(&stored, &args.run, verb)?;
-    if !run.finished.is_empty() {
-        return Err(invalid(format!("{verb}: run {} is finished", run.id)));
-    }
+    let run = store::find_run(&stored, &args.run, &target.path, verb)?;
+    store::refuse_finished(run, verb)?;
     let catalogue = run_catalogue(&root, run)?;
     let signals = Signals::of(run, &catalogue, &[]);
 
@@ -168,11 +152,10 @@ pub(super) fn append(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
         }
     }
     if ready.is_empty() {
-        let lines: Vec<String> = refused.iter().map(JsonValue::to_string).collect();
-        return Err(crate::items::batch_err(format!(
-            "{verb}: every cell row was refused; nothing was written:\n{}",
-            lines.join("\n")
-        )));
+        return Err(crate::review::refused_batch(
+            &format!("{verb}: every cell row was refused; nothing was written:"),
+            &refused,
+        ));
     }
 
     let run_id = run.id.clone();
@@ -212,11 +195,7 @@ pub(super) fn append(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
             |current, (ids, wave, unchanged, entry)| {
                 let overridden = entry.is_some();
                 if let Some(entry) = entry {
-                    let run = current
-                        .runs
-                        .iter_mut()
-                        .find(|r| r.id == run_id)
-                        .ok_or_else(|| invalid(format!("{verb}: no run {run_id} in this store")))?;
+                    let run = store::find_run_mut(current, &run_id, &target.path, verb)?;
                     match run
                         .rest
                         .entry("ceiling_overrides")
@@ -236,7 +215,8 @@ pub(super) fn append(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
     };
 
     let after = store::load(&target.path, &read)?;
-    let accounting = coverage_accounting(&root, &after, &run_id, flow_bound(target))?;
+    let run = store::find_run(&after, &run_id, &target.path, verb)?;
+    let accounting = coverage_accounting(&root, &after, run, flow_bound(target))?;
     let written: Vec<&store::Cell> = ids
         .iter()
         .filter_map(|id| after.cells.iter().find(|c| c.id == *id))
@@ -357,8 +337,8 @@ fn replayed_wave(store: &Store, run: &str, ready: &[JsonValue]) -> Option<(Vec<S
         })
         .collect();
     let text = |row: &JsonValue, key: &str| {
-        row.get(key)
-            .and_then(JsonValue::as_str)
+        row.as_object()
+            .and_then(|o| str_of(o, key))
             .unwrap_or_default()
             .to_string()
     };

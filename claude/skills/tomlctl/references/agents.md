@@ -59,7 +59,7 @@ printf '{"hook_event_name":"SubagentStop","session_id":"<session>","agent_id":"<
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| *(positional)* | JSON or `-` | The hook payload, inline or `-` for stdin. A hook pipes it on stdin. | `-` |
+| *(positional)* | JSON or `-` | The hook payload, inline, as `@<path>` naming a file, or `-` for stdin. A hook pipes it on stdin. | `-` |
 | `--harness` | `claude-code` \| `codex` \| `manual` | Harness that emitted the payload. Case-sensitive. Adapters exist for `claude-code` and `codex`; `manual` is accepted by the parser and then refused with a non-zero exit, and any other value errors naming the vocabulary. | required |
 
 - **Repo root.** When the payload's `cwd` names an existing directory, the process moves

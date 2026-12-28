@@ -325,7 +325,8 @@ pub fn rewrite_exclude_block(root: &Path) -> Result<bool> {
 }
 
 /// Drops the rows of the array of tables `key` in the TOML at `path` whose
-/// string field `field` is one of `values`, under the store's lock. A store
+/// string field `field` is one of `values`, under the store's lock. Rows named
+/// by `id` leave their numbers retired, so no later row is given one. A store
 /// whose sidecar disagrees with it is refused before anything is written.
 fn prune_array(
     root: &Path,
@@ -357,6 +358,9 @@ fn prune_array(
             }
         });
         if !removed.is_empty() {
+            if field == "id" {
+                crate::items::record_id_high_water(&mut doc, key, &removed)?;
+            }
             crate::io::write_toml_with_sidecar(path, &doc, SIDECAR)?;
         }
         Ok(removed)
@@ -396,7 +400,7 @@ const SIDECAR: IntegrityOpts = IntegrityOpts {
 
 fn flow_dir(root: &Path, slug: &str) -> Result<PathBuf> {
     crate::flow::validate_slug(slug)?;
-    Ok(root.join(".claude").join("flows").join(slug))
+    Ok(crate::layout::flow_dir(root, slug))
 }
 
 /// A scope names one file in the scope directory, so it is one plain path

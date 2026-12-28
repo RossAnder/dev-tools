@@ -17,7 +17,7 @@ use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::runner::{self, Recognised};
 use crate::gates_config::{self, GatesConfig, Tier};
-use crate::io::repo_or_cwd_root;
+use crate::io::{repo_or_cwd_root, slashed_display};
 
 /// The patterns used when none is given: the build and whole-suite test runs
 /// of the common toolchains, which a milestone gate owns, and process kills by
@@ -340,7 +340,7 @@ fn filters_match(path: &Path, root: &Path, filters: &[Filter]) -> bool {
         .ok()
         .or_else(|| under(path, root))
         .unwrap_or_else(|| path.to_path_buf());
-    let rel = rel.to_string_lossy().replace('\\', "/");
+    let rel = slashed_display(&rel);
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -524,13 +524,8 @@ fn bash_searches(command: &str, base: &Path) -> Vec<Search> {
         let Some(start) = words.iter().position(|word| !is_lead(word)) else {
             continue;
         };
-        let name = words[start]
-            .rsplit(['/', '\\'])
-            .next()
-            .unwrap_or(&words[start]);
-        let name = name.strip_suffix(".exe").unwrap_or(name);
         let args = &words[start + 1..];
-        let found = match name {
+        let found = match runner::tool_name(&words[start]) {
             "rg" => rg_search(args),
             "grep" | "egrep" | "fgrep" => grep_search(args),
             "find" => find_search(args),
@@ -563,7 +558,7 @@ fn bash_searches(command: &str, base: &Path) -> Vec<Search> {
 /// A word that may come before the command it runs: a wrapper, an option of
 /// one, an assignment or a duration.
 fn is_lead(word: &str) -> bool {
-    COPY_WRAPPERS.contains(&word.rsplit(['/', '\\']).next().unwrap_or(word))
+    COPY_WRAPPERS.contains(&runner::tool_name(word))
         || word.starts_with('-')
         || is_assignment(word)
         || word
@@ -826,22 +821,20 @@ fn simple_commands(text: &str) -> Vec<Vec<Word>> {
                 while let Some((_, q)) = chars.next() {
                     match q {
                         '"' => break,
-                        '\\' => {
-                            if let Some((_, n)) = chars.next() {
-                                word.push(n);
-                            }
-                        }
+                        '\\' => runner::quoted_backslash(&mut chars, &mut word),
                         _ => word.push(q),
                     }
                 }
             }
-            '\\' => match chars.next() {
-                Some((_, '\n')) | None => {}
-                Some((_, n)) => {
+            '\\' => {
+                if runner::unquoted_continuation(&mut chars) {
+                    continue;
+                }
+                if let Some((_, n)) = chars.next() {
                     start.get_or_insert(at);
                     word.push(n);
                 }
-            },
+            }
             _ => {
                 start.get_or_insert(at);
                 word.push(c);
@@ -930,26 +923,16 @@ fn copies_tree(words: &[Word], base: Option<&Path>, root: &Path) -> bool {
     let Some(base) = base else {
         return false;
     };
-    let Some(at) = words.iter().position(|word| {
-        let name = word.text.rsplit(['/', '\\']).next().unwrap_or(&word.text);
-        matches!(name, "cp" | "rsync")
-    }) else {
+    let Some(at) = words
+        .iter()
+        .position(|word| matches!(runner::tool_name(&word.text), "cp" | "rsync"))
+    else {
         return false;
     };
-    let leads = words[..at].iter().all(|word| {
-        let text = word.text.as_str();
-        COPY_WRAPPERS.contains(&text.rsplit(['/', '\\']).next().unwrap_or(text))
-            || text.starts_with('-')
-            || is_assignment(text)
-            || text
-                .trim_end_matches(['s', 'm', 'h'])
-                .parse::<f64>()
-                .is_ok()
-    });
-    if !leads {
+    if !words[..at].iter().all(|word| is_lead(&word.text)) {
         return false;
     }
-    let rsync = words[at].text.ends_with("rsync");
+    let rsync = runner::tool_name(&words[at].text) == "rsync";
     let mut recursive = rsync;
     let mut target = None;
     let mut operands = Vec::new();
@@ -1155,8 +1138,8 @@ const DOTNET_BUILD_VALUED: &[&str] = &[
 
 /// `command` less its leading `time`, `timeout [options] <duration>`,
 /// `nice [options]`, `env [options]` and `VAR=value` words, which run the
-/// words after them unchanged. A leading `cd <dir> &&` is kept; a quoted
-/// assignment ends the stripping, since its value may hold spaces.
+/// words after them unchanged. A leading `cd <dir> &&` is kept; an assignment
+/// whose quoted value holds a space ends the stripping.
 pub(crate) fn without_wrappers(command: &str) -> String {
     let text = command.trim_start();
     let (cd, mut rest) = match split_word(text) {
@@ -1170,8 +1153,11 @@ pub(crate) fn without_wrappers(command: &str) -> String {
         _ => ("", text),
     };
     while let Some((word, after)) = split_word(rest) {
-        let name = word.rsplit('/').next().unwrap_or(word);
-        rest = match name {
+        if is_assignment(word) {
+            rest = after;
+            continue;
+        }
+        rest = match runner::tool_name(word) {
             "time" => skip_options(after, &[]),
             "timeout" => match split_word(skip_options(
                 after,
@@ -1182,7 +1168,6 @@ pub(crate) fn without_wrappers(command: &str) -> String {
             },
             "nice" => skip_options(after, &["-n", "--adjustment"]),
             "env" => skip_options(after, &["-u", "--unset", "-C", "--chdir"]),
-            _ if is_assignment(word) => after,
             _ => break,
         };
     }
@@ -1219,14 +1204,37 @@ fn skip_options<'a>(mut text: &'a str, valued: &[&str]) -> &'a str {
     text
 }
 
-/// A `VAR=value` word with no quote in it.
+/// A `VAR=value` word in which every quote opened is closed.
 fn is_assignment(word: &str) -> bool {
     word.split_once('=').is_some_and(|(name, value)| {
         !name.is_empty()
             && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
             && !name.starts_with(|c: char| c.is_ascii_digit())
-            && !value.contains(['\'', '"'])
+            && quotes_close(value)
     })
+}
+
+fn quotes_close(text: &str) -> bool {
+    let mut chars = text.char_indices().peekable();
+    let mut quoted = String::new();
+    while let Some((_, c)) = chars.next() {
+        match c {
+            '\'' if !chars.any(|(_, q)| q == '\'') => return false,
+            '"' => loop {
+                match chars.next() {
+                    None => return false,
+                    Some((_, '"')) => break,
+                    Some((_, '\\')) => runner::quoted_backslash(&mut chars, &mut quoted),
+                    Some(_) => {}
+                }
+            },
+            '\\' => {
+                chars.next();
+            }
+            _ => {}
+        }
+    }
+    true
 }
 
 /// A `dotnet build` whose one target is a `.csproj` or `.fsproj`: a compile
@@ -1234,11 +1242,8 @@ fn is_assignment(word: &str) -> bool {
 fn single_project_build(command: &str) -> bool {
     let words = runner::parse_command(command).words;
     let mut iter = words.iter();
-    let tool = iter.next().map(|word| {
-        let name = word.rsplit(['/', '\\']).next().unwrap_or(word);
-        name.strip_suffix(".exe").unwrap_or(name).to_string()
-    });
-    if tool.as_deref() != Some("dotnet") || iter.next().map(String::as_str) != Some("build") {
+    let tool = iter.next().map(|word| runner::tool_name(word));
+    if tool != Some("dotnet") || iter.next().map(String::as_str) != Some("build") {
         return false;
     }
     let mut targets = Vec::new();
@@ -1273,11 +1278,8 @@ static DEFAULT_REGEXES: LazyLock<Vec<Regex>> = LazyLock::new(|| {
 fn is_task_check(command: &str) -> bool {
     let words = runner::parse_command(command).words;
     let mut words = words.iter();
-    let first = words.next().map(|word| {
-        let name = word.rsplit(['/', '\\']).next().unwrap_or(word);
-        name.strip_suffix(".exe").unwrap_or(name).to_string()
-    });
-    first.as_deref() == Some(TASK_CHECK[0]) && words.take(2).eq(TASK_CHECK[1..].iter())
+    let first = words.next().map(|word| runner::tool_name(word));
+    first == Some(TASK_CHECK[0]) && words.take(2).eq(TASK_CHECK[1..].iter())
 }
 
 /// A recognised test run whose selection names tests, as its runner's
@@ -1452,9 +1454,7 @@ fn names_shell(line: &str) -> bool {
     REDIRECTION
         .replace_all(line, " ")
         .split(|c: char| c.is_whitespace() || "|;&(){}<>`'\"$!".contains(c))
-        .map(|word| word.rsplit(['/', '\\']).next().unwrap_or(word))
-        .map(|word| word.strip_suffix(".exe").unwrap_or(word))
-        .any(|word| SHELLS.contains(&word))
+        .any(|word| SHELLS.contains(&runner::tool_name(word)))
 }
 
 /// One matching Bash command from a transcript: the agent, the command whole,
@@ -1800,6 +1800,41 @@ mod tests {
         assert_eq!(
             without_wrappers("cd web &&  time timeout -s KILL 5 X='a b' npm test"),
             "cd web && X='a b' npm test"
+        );
+        for (command, left) in [
+            (r#"RUSTFLAGS="-Dwarnings" A='b' npm test"#, "npm test"),
+            (r#"X="a"'b' npm test"#, "npm test"),
+            (r#"X="a\" b" npm test"#, r#"X="a\" b" npm test"#),
+            (r#"X="a"b"c d" npm test"#, r#"X="a"b"c d" npm test"#),
+        ] {
+            assert_eq!(without_wrappers(command), left);
+        }
+    }
+
+    #[test]
+    fn a_wrapper_is_dropped_whatever_its_path_and_suffix() {
+        for wrapper in [
+            "timeout 60",
+            "timeout.exe 60",
+            "/usr/bin/timeout -k 5 60",
+            r"C:\bin\timeout 60",
+            r"C:\bin\timeout.exe -s KILL 60",
+            r"C:\bin\env.exe CI=1 nice.exe -n 10",
+        ] {
+            assert_eq!(
+                without_wrappers(&format!("{wrapper} npm test")),
+                "npm test",
+                "{wrapper}"
+            );
+        }
+        assert_eq!(without_wrappers("timeouts 60 npm"), "timeouts 60 npm");
+    }
+
+    #[test]
+    fn an_assignment_naming_a_wrapper_is_an_assignment() {
+        assert_eq!(
+            without_wrappers("T=/usr/bin/timeout cargo build"),
+            "cargo build"
         );
     }
 
@@ -2176,6 +2211,32 @@ mod tests {
                 {"agent": "agent-c3", "tool": "Bash", "path": "plant.md"},
             ])
         );
+    }
+
+    #[test]
+    fn a_quoted_windows_path_meets_the_read_bar() {
+        let barred = [Regex::new(r"\.claude[/\\]flows[/\\]").unwrap()];
+        let path = r".claude\flows\x\plan.toml";
+        for command in [format!("cat \"{path}\""), format!("cat '{path}'")] {
+            let input = json!({"command": command});
+            let read = barred_reads("Bash", &input, Path::new("."), &barred, &[]);
+            assert_eq!(read, [path], "{command}");
+        }
+    }
+
+    #[test]
+    fn an_exe_suffix_does_not_hide_a_tree_copy() {
+        let root = tempfile::tempdir().unwrap();
+        for command in [
+            "cp -r . /tmp/x",
+            "cp.exe -r . /tmp/x",
+            "sudo cp.exe -r . /tmp/x",
+            "rsync.exe -a . /tmp/x",
+            "/usr/bin/rsync.exe --exclude target . /tmp/x",
+        ] {
+            assert!(tree_copy(command, root.path()).is_some(), "{command}");
+        }
+        assert_eq!(tree_copy("cp.exe a.txt /tmp/x", root.path()), None);
     }
 
     #[test]

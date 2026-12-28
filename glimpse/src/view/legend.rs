@@ -6,7 +6,7 @@ use ratatui::layout::{Constraint, Margin, Rect};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState};
 
-use super::{items, panel};
+use super::{items, panel, spans_width};
 use crate::app::App;
 use crate::ledger::StatusClass;
 use crate::model::{FrontierState, TaskStatus};
@@ -295,7 +295,7 @@ fn glyphs(theme: &Theme, samples: Vec<Span<'static>>, text: &str) -> Line<'stati
         }
         spans.push(sample);
     }
-    let used: usize = spans.iter().map(Span::width).sum();
+    let used = spans_width(&spans);
     spans.push(Span::raw(" ".repeat(SAMPLE.saturating_sub(used))));
     spans.push(Span::styled(text.to_string(), theme.key_label));
     Line::from(spans)

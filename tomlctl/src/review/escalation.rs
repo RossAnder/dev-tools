@@ -16,13 +16,13 @@ use clap::{Args, Subcommand};
 use serde_json::{Map, Value as JsonValue, json};
 
 use super::add;
-use super::cells::{find_run, read_args};
 use super::fields::{Kind, Route};
 use super::invalid;
 use super::store::{self, Cell, Escalation, Minted, Run, Store, Target};
 use super::triage::{self, Source};
-use crate::cli::{ReviewStore, WriteIntegrityArgs};
+use crate::cli::{ReviewStore, WriteIntegrityArgs, ndjson_source};
 use crate::io::{read_ndjson_source, repo_or_cwd_root};
+use crate::items::unknown_keys;
 use crate::output::print_json_compact;
 
 /// The status an escalation is recorded with.
@@ -71,7 +71,7 @@ pub(crate) struct ReviewEscalationRecordArgs {
         value_name = "SRC",
         required_unless_present = "index",
         conflicts_with = "index",
-        help = "Escalations, one JSON object per line (cell, text): `-` for stdin, otherwise a file path (a leading `@` is accepted)"
+        help = ndjson_source!("Escalations, one JSON object per line (cell, text)")
     )]
     pub(crate) ndjson: Option<String>,
     #[arg(
@@ -121,14 +121,11 @@ fn record(
     rows: &[(usize, Row)],
     integrity: &WriteIntegrityArgs,
 ) -> Result<()> {
-    let current = store::load(&target.path, &read_args(integrity))?;
-    let mut trial = current.clone();
-    let preview = apply(&mut trial, run, rows)?;
-    let outcome = if preview.recorded.is_empty() {
-        preview
-    } else {
-        store::mutate(&target.path, integrity, |store| apply(store, run, rows))?
-    };
+    let current = store::load(&target.path, &store::read_args(integrity))?;
+    let (outcome, _) = store::replay(&target.path, integrity, &current, |store| {
+        store::find_run(store, run, &target.path, RECORD)?;
+        apply(store, run, rows)
+    })?;
     let recorded: Vec<JsonValue> = outcome
         .recorded
         .iter()
@@ -191,7 +188,7 @@ fn read_index(src: &str) -> Result<String> {
 /// with none yields no rows; one naming another run, or without the array,
 /// is refused.
 fn index_rows(text: &str, run: &str) -> Result<Vec<(usize, Row)>> {
-    let index: JsonValue = serde_json::from_str(text.trim_start_matches('\u{feff}'))
+    let index: JsonValue = serde_json::from_str(crate::io::strip_bom(text))
         .map_err(|e| invalid(format!("{RECORD}: the Workflow index is not JSON: {e}")))?;
     let Some(object) = index.as_object() else {
         return Err(invalid(format!(
@@ -233,16 +230,7 @@ fn index_rows(text: &str, run: &str) -> Result<Vec<(usize, Row)>> {
 }
 
 fn parse_row(row: &Map<String, JsonValue>) -> std::result::Result<Row, Vec<String>> {
-    let mut reasons: Vec<String> = row
-        .keys()
-        .filter(|k| !ROW_KEYS.contains(&k.as_str()))
-        .map(|k| {
-            format!(
-                "unknown key `{k}`; an escalation carries {}",
-                ROW_KEYS.join(", ")
-            )
-        })
-        .collect();
+    let mut reasons: Vec<String> = unknown_keys(row, ROW_KEYS).into_iter().collect();
     let mut text = |key: &str| match row.get(key) {
         Some(JsonValue::String(s)) if !s.trim().is_empty() => s.trim().to_string(),
         Some(JsonValue::String(_) | JsonValue::Null) | None => {
@@ -264,10 +252,9 @@ fn parse_row(row: &Map<String, JsonValue>) -> std::result::Result<Row, Vec<Strin
 }
 
 /// Appends each row not already stored to its cell's escalations, refusing
-/// the whole batch when the run is unknown or a row's cell is not one of the
-/// run's. Touches no field of a cell but `escalations`.
+/// the whole batch when a row's cell is not one of the run's. Touches no field
+/// of a cell but `escalations`.
 fn apply(store: &mut Store, run: &str, rows: &[(usize, Row)]) -> Result<Outcome> {
-    find_run(store, run, RECORD)?;
     let refusals: Vec<String> = rows
         .iter()
         .filter(|(_, row)| !store.cells.iter().any(|c| c.id == row.cell && c.run == run))
@@ -306,9 +293,9 @@ fn apply(store: &mut Store, run: &str, rows: &[(usize, Row)]) -> Result<Outcome>
 }
 
 fn refused(reasons: &[String]) -> anyhow::Error {
-    invalid(format!(
-        "{RECORD}: refused, nothing recorded:\n{}",
-        reasons.join("\n")
+    invalid(super::refused_rows(
+        &format!("{RECORD}: refused, nothing recorded:"),
+        reasons,
     ))
 }
 
@@ -321,7 +308,7 @@ pub(crate) struct ReviewEscalationFixArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = "The finding as one JSON object, a defect or cleanup with blocked_on = \"evidence\" and blocked_missing: `-` for stdin, otherwise a file path (a leading `@` is accepted)"
+        help = ndjson_source!("The finding as one JSON object, a defect or cleanup with blocked_on = \"evidence\" and blocked_missing")
     )]
     pub(crate) ndjson: String,
     #[command(flatten)]
@@ -351,8 +338,8 @@ pub(crate) fn fix(
     integrity: &WriteIntegrityArgs,
 ) -> Result<()> {
     let (cell_id, n) = parse_id(id)?;
-    let current = store::load(&target.path, &read_args(integrity))?;
-    let (cell, run) = open_escalation(&current, cell_id, n, id)?;
+    let current = store::load(&target.path, &store::read_args(integrity))?;
+    let (cell, run) = open_escalation(&current, target, cell_id, n, id)?;
     let given = triage::one_object(src, FIX, "finding")?;
     let kind = fix_kind(id, &given)?;
     let root = repo_or_cwd_root()?;
@@ -370,7 +357,7 @@ pub(crate) fn fix(
         integrity,
         |doc| {
             let locked = store::from_toml(doc)?;
-            let (cell, _) = open_escalation(&locked, cell_id, n, id)?;
+            let (cell, _) = open_escalation(&locked, target, cell_id, n, id)?;
             let source = Source::Escalation { id, cell, family };
             let row = triage::finish_row(row.clone(), &source, &run_id, &locked.findings, &today);
             let minted = store::mint(doc, Minted::Findings, std::slice::from_ref(&row))?;
@@ -421,6 +408,7 @@ fn parse_id(id: &str) -> Result<(&str, u32)> {
 /// unknown, the escalation is already fixed or the run is finished.
 fn open_escalation<'a>(
     store: &'a Store,
+    target: &Target,
     cell_id: &str,
     n: u32,
     id: &str,
@@ -446,7 +434,7 @@ fn open_escalation<'a>(
             escalation.status
         )));
     }
-    let run = find_run(store, &cell.run, FIX)?;
+    let run = store::find_run(store, &cell.run, &target.path, FIX)?;
     if !run.finished.is_empty() {
         return Err(invalid(format!(
             "{FIX}: escalation {id} belongs to run {}, which is finished; its finding could not be verified there",
@@ -527,6 +515,18 @@ mod tests {
         let replay = apply(&mut store, "U1", &rows).expect("a replay is accepted");
         assert!(replay.recorded.is_empty());
         assert_eq!(replay.skipped, 2);
+    }
+
+    #[test]
+    fn a_row_with_two_stray_keys_is_refused_naming_both() {
+        let row = json!({"cell": "C1", "text": "who owns it?", "stray": 1, "extra": 2});
+        let reasons = parse_row(row.as_object().unwrap())
+            .err()
+            .expect("stray keys are refused");
+        assert_eq!(
+            reasons,
+            ["unknown keys `stray`, `extra` — expected one of cell, text"]
+        );
     }
 
     #[test]

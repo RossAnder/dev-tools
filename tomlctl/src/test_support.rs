@@ -108,19 +108,42 @@ pub(crate) fn on_cli_stack<T: Send>(f: impl FnOnce() -> T + Send) -> T {
     })
 }
 
-/// A `git` command run in `dir`, stripped of the discovery variables a git
-/// hook exports. Without that, a suite run from inside a hook would have
-/// every fixture `git init` or `git add` land in the outer repository.
+/// The `git` command every fixture runs in `dir`. It must ignore what a git
+/// hook exports: otherwise a suite run from inside a hook would have every
+/// fixture `git init` or `git add` land in the outer repository.
 #[cfg(test)]
 pub(crate) fn git_command(dir: &Path) -> std::process::Command {
-    let mut cmd = std::process::Command::new("git");
-    cmd.current_dir(dir)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_INDEX_FILE")
-        .env_remove("GIT_COMMON_DIR")
-        .env_remove("GIT_OBJECT_DIRECTORY");
-    cmd
+    crate::git_stdin::git_at(dir)
+}
+
+/// Run `f` with `GIT_DIR` exported as `git_dir`, as a git hook exports it. The
+/// caller holds the env lock, through `env_lock` or `with_root`. The variable
+/// is restored even during an unwind, so a failed assertion cannot leave
+/// later git-spawning tests pointed at a deleted directory.
+#[cfg(test)]
+pub(crate) fn with_git_dir<T>(git_dir: &Path, f: impl FnOnce() -> T) -> T {
+    struct Restore(Option<std::ffi::OsString>);
+
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            // SAFETY: set_var/remove_var are unsafe in edition 2024;
+            // acceptable because the env lock is held for the guard's life.
+            unsafe {
+                match self.0.take() {
+                    Some(prior) => std::env::set_var("GIT_DIR", prior),
+                    None => std::env::remove_var("GIT_DIR"),
+                }
+            }
+        }
+    }
+
+    let _restore = Restore(std::env::var_os("GIT_DIR"));
+    // SAFETY: set_var is unsafe in edition 2024; acceptable while the caller
+    // holds the env lock.
+    unsafe {
+        std::env::set_var("GIT_DIR", git_dir);
+    }
+    f()
 }
 
 /// Tests that shell out to git return early when this is false, rather than
@@ -201,24 +224,6 @@ pub(crate) fn shipped_gitignore() -> &'static str {
 mod tests {
     use super::*;
 
-    /// Restores `GIT_DIR` to what it was, including during an unwind, so a
-    /// failed assertion cannot leave later git-spawning tests pointed at a
-    /// deleted directory.
-    struct GitDirGuard(Option<std::ffi::OsString>);
-
-    impl Drop for GitDirGuard {
-        fn drop(&mut self) {
-            // SAFETY: set_var/remove_var are unsafe in edition 2024;
-            // acceptable because the env lock is held for the guard's life.
-            unsafe {
-                match self.0.take() {
-                    Some(prior) => std::env::set_var("GIT_DIR", prior),
-                    None => std::env::remove_var("GIT_DIR"),
-                }
-            }
-        }
-    }
-
     #[test]
     fn git_command_ignores_an_inherited_git_dir() {
         if !git_available() {
@@ -228,18 +233,12 @@ mod tests {
         let decoy = tempfile::tempdir().unwrap();
         let target = tempfile::tempdir().unwrap();
         let inherited = decoy.path().join("inherited.git");
-        let status = {
-            let _restore = GitDirGuard(std::env::var_os("GIT_DIR"));
-            // SAFETY: set_var is unsafe in edition 2024; acceptable while the
-            // env lock above is held.
-            unsafe {
-                std::env::set_var("GIT_DIR", &inherited);
-            }
+        let status = with_git_dir(&inherited, || {
             git_command(target.path())
                 .args(["init", "-q", "."])
                 .status()
                 .unwrap()
-        };
+        });
         assert!(status.success(), "git init failed: {status:?}");
         assert!(
             target.path().join(".git").is_dir(),

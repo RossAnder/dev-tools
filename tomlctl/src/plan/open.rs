@@ -16,18 +16,16 @@ use toml::Value as TomlValue;
 
 use super::schema::Binding;
 use super::store;
-use crate::backlog::schema::{
-    self as backlog, ARRAY_BACKLOG, ARRAY_COMPACTED, DETAIL_FIELDS, FIELD_EVIDENCE, FIELD_ID,
-    FIELD_SUMMARY,
-};
+use crate::backlog::schema::{self as backlog, DETAIL_FIELDS, FIELD_EVIDENCE, FIELD_SUMMARY};
 use crate::cli::{PlanOpenArgs, ReadIntegrityArgs};
-use crate::convert::one_line;
+use crate::convert::{item_str, one_line};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::init;
 use crate::io::{
-    advise, atomic_write, items_array, read_toml, recorded_under_root, relativise,
-    repo_or_cwd_root, with_exclusive_lock,
+    advise, atomic_write, read_toml, recorded_under_root, relativise, repo_or_cwd_root,
+    with_exclusive_lock,
 };
+use crate::layout::CONTEXT_FILE;
 use crate::output::print_json_compact;
 
 struct BacklogRow {
@@ -52,7 +50,7 @@ pub(super) fn run(args: PlanOpenArgs) -> Result<()> {
     let root = repo_or_cwd_root()?;
     let brief = authored.join(store::BRIEF_FILE);
     let brief_rel = relativise(&root, &brief);
-    refuse_foreign_plan(&plan_file.with_file_name("context.toml"), &brief_rel)?;
+    refuse_foreign_plan(&plan_file.with_file_name(CONTEXT_FILE), &brief_rel)?;
 
     let read_integrity = ReadIntegrityArgs {
         verify_integrity: integrity.verify_integrity,
@@ -171,17 +169,7 @@ fn backlog_rows(ids: &[String], integrity: &ReadIntegrityArgs) -> Result<Vec<Bac
         if rows.iter().any(|row| row.id == *id) {
             continue;
         }
-        let row = [ARRAY_BACKLOG, ARRAY_COMPACTED]
-            .iter()
-            .flat_map(|array| items_array(&doc, array))
-            .find(|row| text(row, FIELD_ID) == id.as_str())
-            .ok_or_else(|| {
-                tagged_err(
-                    ErrorKind::NotFound,
-                    backlog::backlog_path().ok(),
-                    format!("no backlog item with id \"{id}\""),
-                )
-            })?;
+        let row = backlog::require_row(&doc, id)?;
         // The id names a file under `notes/`, and a hand-edited row can hold anything.
         if Path::new(id).file_name().and_then(|name| name.to_str()) != Some(id.as_str())
             || id.contains(['/', '\\'])
@@ -194,10 +182,10 @@ fn backlog_rows(ids: &[String], integrity: &ReadIntegrityArgs) -> Result<Vec<Bac
         }
         rows.push(BacklogRow {
             id: id.clone(),
-            summary: one_line(text(row, FIELD_SUMMARY)),
+            summary: one_line(item_str(row, FIELD_SUMMARY)),
             detail: DETAIL_FIELDS
                 .into_iter()
-                .map(|field| (field, text(row, field).trim().to_string()))
+                .map(|field| (field, item_str(row, field).trim().to_string()))
                 .filter(|(_, body)| !body.is_empty())
                 .collect(),
             evidence: row
@@ -211,12 +199,6 @@ fn backlog_rows(ids: &[String], integrity: &ReadIntegrityArgs) -> Result<Vec<Bac
         });
     }
     Ok(rows)
-}
-
-fn text<'a>(row: &'a TomlValue, field: &str) -> &'a str {
-    row.get(field)
-        .and_then(TomlValue::as_str)
-        .unwrap_or_default()
 }
 
 /// The brief's sections, in the order the skeleton writes them.

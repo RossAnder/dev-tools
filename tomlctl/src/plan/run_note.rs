@@ -21,7 +21,7 @@ use super::schema::{
     CheckResult, CheckRun, Deviation, NoteBlock, ProposedHandover, Provides, Reuse, ReuseDid,
     Source, Tangential,
 };
-use crate::io::parse_toml_reason;
+use crate::io::{parse_toml_reason, strip_bom};
 
 const INFO_STRING: &str = "toml run-note";
 
@@ -80,8 +80,7 @@ struct BlockFields {
 }
 
 pub(crate) fn parse(text: &str) -> Result<RunNote, NoStatusLine> {
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let mut lines = text.lines();
+    let mut lines = strip_bom(text).lines();
     let first = lines.next().unwrap_or_default();
     let (status, summary) = status_line(first).ok_or_else(|| NoStatusLine {
         first_line: first.trim_end().to_string(),

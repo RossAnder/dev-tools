@@ -78,9 +78,39 @@ pub(crate) fn now_toml_datetime() -> Result<toml::value::Datetime> {
         .with_context(|| format!("converting {text} to a TOML datetime"))
 }
 
+/// A stored bare date or datetime, also accepting the quoted form a hand edit
+/// or a row written as JSON leaves behind. Anything else reads as absent, for
+/// the caller to default or refuse.
+pub(crate) fn as_date(value: &toml::Value) -> Option<toml::value::Datetime> {
+    match value {
+        toml::Value::Datetime(date) => Some(*date),
+        toml::Value::String(raw) => raw.parse().ok(),
+        _ => None,
+    }
+}
+
 /// `None` for a stored datetime that names no instant, as a bare date.
 pub(crate) fn instant(at: &toml::value::Datetime) -> Option<Timestamp> {
     at.to_string().parse().ok()
+}
+
+/// Compared as instants, since `as_second` truncates towards zero and would
+/// read the last second before the epoch as the epoch itself.
+pub(crate) fn epoch_seconds(text: &str) -> Option<u64> {
+    let at: Timestamp = text.parse().ok()?;
+    if at < Timestamp::UNIX_EPOCH {
+        return None;
+    }
+    u64::try_from(at.as_second()).ok()
+}
+
+/// Seconds past the last instant jiff can hold render as that instant.
+pub(crate) fn utc_text(seconds: u64) -> String {
+    i64::try_from(seconds)
+        .ok()
+        .and_then(|seconds| Timestamp::from_second(seconds).ok())
+        .unwrap_or(Timestamp::MAX)
+        .to_string()
 }
 
 /// Whole days from `from` to `today`, clamped at zero so a future date — or a

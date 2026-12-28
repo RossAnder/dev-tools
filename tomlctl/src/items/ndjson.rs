@@ -1,46 +1,14 @@
 //! NDJSON batch parsing for the `--ndjson` / `--ops` flags, and the per-row
 //! field readers whose refusals name the source line.
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde_json::Value as JsonValue;
 
 use crate::convert::json_type_name;
 use crate::errors::{ErrorKind, TaggedError, tagged_arg_err, tagged_err};
 
-/// Parse NDJSON input (one JSON value per line) into a `Vec<JsonValue>`. Blank
-/// lines (after trimming) are skipped but counted in the 1-indexed line number
-/// used in error messages, so `line N` here matches the source line the caller
-/// typed.
-///
-/// The function is all-or-nothing: on the first malformed line it returns
-/// `Err`, so the caller may rely on receiving either a fully parsed batch or
-/// no rows at all. No side effects.
-pub(crate) fn parse_ndjson(s: &str) -> Result<Vec<JsonValue>> {
-    parse_ndjson_lines(
-        s,
-        r#"expected one JSON object per line; e.g. {"id":"R1","status":"open"}"#,
-    )
-}
-
 /// Appended to NDJSON syntax errors so prose-heavy rows have a way out of JSON escaping.
 const NDJSON_TOML_HINT: &str = "Hint: for prose-heavy rows, write a TOML record file ([[record]] tables with ''' strings) and pass its .toml path to the same flag";
-
-fn parse_ndjson_lines(s: &str, expected: &str) -> Result<Vec<JsonValue>> {
-    // Pre-size by newline count so the common case (one JSON row per
-    // line, no blanks) fills the Vec without any reallocation. Blank lines
-    // over-shoot by at most a handful, and a trailing-newline-absent final
-    // row under-shoots by one — both are cheap compared with the geometric
-    // regrowth cost of starting at capacity 0 on an N-row batch. The SIMD
-    // newline scan in `memchr`-backed iterators runs in nanoseconds for the
-    // payload sizes tomlctl sees (agent-generated NDJSON, typically <1 MB).
-    let mut rows = Vec::with_capacity(s.as_bytes().iter().filter(|&&b| b == b'\n').count());
-    for (n, line) in numbered_lines(s) {
-        let v: JsonValue = serde_json::from_str(line)
-            .with_context(|| format!("line {n} ({expected}). {NDJSON_TOML_HINT}"))?;
-        rows.push(v);
-    }
-    Ok(rows)
-}
 
 /// The non-blank lines of an NDJSON source with their 1-based line numbers.
 /// Blank lines are skipped but still counted, so `line N` in an error is the
@@ -83,12 +51,19 @@ pub(crate) fn parse_ndjson_objects(
 /// its `arg` so `--error-format json` can tell it from a flag refusal.
 const NDJSON_ARG: &str = "ndjson";
 
-/// [`parse_ndjson_objects`] for a batch verb: a source naming no rows is
-/// refused rather than written as an empty batch.
+/// [`parse_ndjson_objects`] for an `--ndjson` batch: a source naming no rows is
+/// refused rather than written as an empty batch, and every refusal carries
+/// the flag as its `arg`.
 pub(crate) fn parse_ndjson_batch(
     s: &str,
 ) -> Result<Vec<(usize, serde_json::Map<String, JsonValue>)>> {
-    let rows = parse_ndjson_objects(s)?;
+    let rows = parse_ndjson_objects(s).map_err(|err| match err.downcast::<TaggedError>() {
+        Ok(mut tagged) => {
+            tagged.arg = Some(NDJSON_ARG);
+            anyhow::Error::new(tagged)
+        }
+        Err(err) => err,
+    })?;
     if rows.is_empty() {
         return Err(batch_err(
             "the --ndjson batch names no rows; give one JSON object per line",
@@ -110,6 +85,38 @@ pub(crate) fn row_err(line: usize, msg: impl std::fmt::Display) -> anyhow::Error
         NDJSON_ARG,
         format!("line {line}: {msg}"),
     )
+}
+
+/// The refusal's words for the keys of `row` that are not in `allowed`, every
+/// one named in the order given; `None` when there is none.
+pub(crate) fn unknown_keys(
+    row: &serde_json::Map<String, JsonValue>,
+    allowed: &[&str],
+) -> Option<String> {
+    let unknown: Vec<String> = row
+        .keys()
+        .filter(|key| !allowed.contains(&key.as_str()))
+        .map(|key| format!("`{key}`"))
+        .collect();
+    let noun = match unknown.len() {
+        0 => return None,
+        1 => "key",
+        _ => "keys",
+    };
+    Some(format!(
+        "unknown {noun} {} — expected one of {}",
+        unknown.join(", "),
+        allowed.join(", ")
+    ))
+}
+
+/// Refuses an NDJSON row holding any key that is not in `allowed`.
+pub(crate) fn check_row_keys(
+    line: usize,
+    row: &serde_json::Map<String, JsonValue>,
+    allowed: &[&str],
+) -> Result<()> {
+    unknown_keys(row, allowed).map_or(Ok(()), |unknown| Err(row_err(line, unknown)))
 }
 
 /// [`row_err`] for a refusal raised by validation the batch row shares with a
@@ -137,14 +144,9 @@ pub(crate) fn row_string(
     key: &str,
     value: Option<&JsonValue>,
 ) -> Result<Option<String>> {
-    match value {
-        None => Ok(None),
-        Some(JsonValue::String(s)) => Ok(Some(s.clone())),
-        Some(other) => Err(row_err(
-            line,
-            format!("`{key}` must be a string, got {}", json_type_name(other)),
-        )),
-    }
+    value
+        .map(|value| json_string(key, value).map_err(|msg| row_err(line, msg)))
+        .transpose()
 }
 
 /// A row's optional string-array value, under [`row_string`]'s `value` rule.
@@ -153,30 +155,43 @@ pub(crate) fn row_strings(
     key: &str,
     value: Option<&JsonValue>,
 ) -> Result<Option<Vec<String>>> {
+    value
+        .map(|value| json_strings(key, value).map_err(|msg| row_err(line, msg)))
+        .transpose()
+}
+
+/// The text `value` holds, or the words refusing any other type under `key`.
+pub(crate) fn json_string(key: &str, value: &JsonValue) -> std::result::Result<String, String> {
     match value {
-        None => Ok(None),
-        Some(JsonValue::Array(entries)) => entries
-            .iter()
-            .map(|entry| match entry {
-                JsonValue::String(s) => Ok(s.clone()),
-                other => Err(row_err(
-                    line,
-                    format!(
-                        "`{key}` holds a non-string entry ({})",
-                        json_type_name(other)
-                    ),
-                )),
-            })
-            .collect::<Result<Vec<_>>>()
-            .map(Some),
-        Some(other) => Err(row_err(
-            line,
-            format!(
-                "`{key}` must be an array of strings, got {}",
-                json_type_name(other)
-            ),
+        JsonValue::String(s) => Ok(s.clone()),
+        other => Err(format!(
+            "`{key}` must be a string, got {}",
+            json_type_name(other)
         )),
     }
+}
+
+/// The texts `value` lists, or the words refusing any other shape under `key`.
+pub(crate) fn json_strings(
+    key: &str,
+    value: &JsonValue,
+) -> std::result::Result<Vec<String>, String> {
+    let JsonValue::Array(entries) = value else {
+        return Err(format!(
+            "`{key}` must be an array of strings, got {}",
+            json_type_name(value)
+        ));
+    };
+    entries
+        .iter()
+        .map(|entry| match entry {
+            JsonValue::String(s) => Ok(s.clone()),
+            other => Err(format!(
+                "`{key}` holds a non-string entry ({})",
+                json_type_name(other)
+            )),
+        })
+        .collect()
 }
 
 /// A row's optional task-id array, under [`row_string`]'s `value` rule.
@@ -214,14 +229,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parse_ndjson_reports_line_number_on_bad_json() {
-        let input = "{\"id\":\"R1\"}\n{\"id\":\"R2\"}\n{not json\n";
-        let err = parse_ndjson(input).unwrap_err();
-        let msg = format!("{err:#}");
-        assert!(msg.contains("line 3"), "expected 'line 3', got: {msg}");
-    }
-
-    #[test]
     fn batch_refusals_carry_the_ndjson_arg_and_the_source_line() {
         let arg_of = |err: &anyhow::Error| {
             err.downcast_ref::<crate::errors::TaggedError>()
@@ -230,6 +237,11 @@ mod tests {
         let empty = parse_ndjson_batch("\n  \n").unwrap_err();
         assert_eq!(arg_of(&empty), Some("ndjson"), "{empty:#}");
         assert!(empty.to_string().contains("names no rows"), "{empty:#}");
+        for source in ["\n\n{bad\n", "\n\n[1]\n"] {
+            let err = parse_ndjson_batch(source).unwrap_err();
+            assert_eq!(arg_of(&err), Some("ndjson"), "{err:#}");
+            assert!(err.to_string().starts_with("line 3: "), "{err:#}");
+        }
 
         let wrong = row_strings(4, "tags", Some(&serde_json::json!(["a", 1]))).unwrap_err();
         assert_eq!(arg_of(&wrong), Some("ndjson"), "{wrong:#}");
@@ -242,6 +254,27 @@ mod tests {
                 .unwrap_err()
                 .to_string(),
             "line 2: `agent` must be a string, got number"
+        );
+    }
+
+    #[test]
+    fn a_refusal_names_every_unknown_key_of_a_row() {
+        let rows = parse_ndjson_batch(
+            "{\"id\":\"A\",\"stray\":1,\"extra\":2}\n{\"id\":\"B\",\"stray\":1}\n{\"id\":\"C\"}\n",
+        )
+        .unwrap();
+        let refusal = |(line, row): &(usize, serde_json::Map<String, JsonValue>)| {
+            check_row_keys(*line, row, &["id", "why"])
+                .err()
+                .map(|err| err.to_string())
+        };
+        assert_eq!(
+            rows.iter().map(refusal).collect::<Vec<_>>(),
+            [
+                Some("line 1: unknown keys `stray`, `extra` — expected one of id, why".to_string()),
+                Some("line 2: unknown key `stray` — expected one of id, why".to_string()),
+                None,
+            ]
         );
     }
 
@@ -268,14 +301,10 @@ mod tests {
 
     #[test]
     fn parse_ndjson_error_carries_toml_hint() {
-        let lines_err = parse_ndjson("{not json\n").unwrap_err();
-        let msg = format!("{lines_err:#}");
+        let not_json = parse_ndjson_objects("{not json\n").unwrap_err();
+        let msg = format!("{not_json:#}");
         assert!(msg.contains("TOML record file"), "got: {msg}");
         assert!(msg.contains("line 1"), "got: {msg}");
-
-        let objs_err = parse_ndjson_objects("{not json\n").unwrap_err();
-        let msg = format!("{objs_err:#}");
-        assert!(msg.contains("TOML record file"), "got: {msg}");
 
         let non_obj = parse_ndjson_objects("[1]\n").unwrap_err();
         let msg = format!("{non_obj:#}");
@@ -287,15 +316,16 @@ mod tests {
         // Line 1: valid, line 2: blank (skipped), line 3: malformed.
         // Error must still name line 3, not line 2.
         let input = "{\"id\":\"R1\"}\n\n{bad\n";
-        let err = parse_ndjson(input).unwrap_err();
+        let err = parse_ndjson_objects(input).unwrap_err();
         let msg = format!("{err:#}");
         assert!(msg.contains("line 3"), "expected 'line 3', got: {msg}");
 
-        // Happy path with a blank line in the middle: 2 rows out.
         let ok_input = "{\"id\":\"R1\"}\n\n{\"id\":\"R2\"}\n";
-        let rows = parse_ndjson(ok_input).unwrap();
-        assert_eq!(rows.len(), 2);
-        assert_eq!(rows[0]["id"], "R1");
-        assert_eq!(rows[1]["id"], "R2");
+        let rows = parse_ndjson_objects(ok_input).unwrap();
+        let ids: Vec<_> = rows
+            .iter()
+            .map(|(line, row)| (*line, row["id"].as_str().unwrap()))
+            .collect();
+        assert_eq!(ids, [(1, "R1"), (3, "R2")]);
     }
 }

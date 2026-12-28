@@ -16,15 +16,17 @@ use anyhow::Result;
 
 use super::catalogue::is_lens_concern;
 use super::cells::{PathSet, ScopeView, parent_dir};
-use super::fields::{CellStatus, Family, FindingStatus, instance_path};
+use super::fields::{CellStatus, Family, FindingStatus};
 use super::invalid;
-use super::runs::{git, git_output, resolve_rev};
-use super::store::{Run, Store};
+use super::runs::resolve_rev;
+use super::store::{Run, Store, strings_of};
 use super::survey::scope_pathspecs;
 use crate::cli::ReadIntegrityArgs;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::convert::{distinct, site_path};
 use crate::generated::canonical_path;
-use crate::layout::{BACKLOG_STORE, INPUTS_STORE, OWNERS_STORE};
+use crate::git_stdin::{git_at, git_stdout, is_ancestor};
+use crate::layout::{BACKLOG_STORE, DOCS_FLOWS_DIR, FLOWS_DIR, INPUTS_STORE, OWNERS_STORE};
+use crate::plan::claims::FlowPaths;
 
 const VERB: &str = "review run start --flow-bounds";
 
@@ -62,13 +64,13 @@ pub(crate) fn flow_stamps(slug: &str) -> Result<Vec<String>> {
         strict_read: false,
     };
     let tasks = crate::tasks::load_store(&path, &read)?;
-    let mut seen = BTreeSet::new();
-    Ok(tasks
-        .items
-        .iter()
-        .map(|row| row.commit.trim().to_string())
-        .filter(|c| !c.is_empty() && seen.insert(c.clone()))
-        .collect())
+    Ok(distinct(
+        tasks
+            .items
+            .iter()
+            .map(|row| row.commit.trim().to_string())
+            .filter(|c| !c.is_empty()),
+    ))
 }
 
 /// What the finished runs of one family have reviewed of a flow's stamps.
@@ -246,9 +248,9 @@ fn copies_only(store: &Store, run: &Run) -> bool {
 }
 
 /// The folder directly holding the file `site` names, `.` for the repository
-/// root. A trailing `:<line>` or range is no part of the path.
+/// root.
 pub(crate) fn folder_of(site: &str) -> String {
-    parent_dir(&canonical_path(instance_path(site))).to_string()
+    parent_dir(&canonical_path(site_path(site))).to_string()
 }
 
 /// Whether the run's cells read all it planned: it has cells, each is sealed
@@ -265,9 +267,8 @@ fn read_in_full(root: &Path, store: &Store, run: &Run) -> Result<bool> {
     let Ok(head) = resolve_rev(root, "head", run.head.as_deref().unwrap_or("HEAD")) else {
         return Ok(false);
     };
-    let listed = git_output(
-        root,
-        git(root).args(["ls-tree", "-r", "-z", "--name-only", "--full-tree", &head]),
+    let listed = git_stdout(
+        git_at(root).args(["ls-tree", "-r", "-z", "--name-only", "--full-tree", &head]),
         "git ls-tree",
     )?;
     let files = String::from_utf8_lossy(&listed)
@@ -307,13 +308,7 @@ fn scope_holds(root: &Path, scope: &[String], sha: &str) -> Result<bool> {
 
 /// The strings of the run's open list field `key`, empty when it has none.
 fn listed<'a>(run: &'a Run, key: &str) -> BTreeSet<&'a str> {
-    run.rest
-        .get(key)
-        .and_then(toml::Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(toml::Value::as_str)
-        .collect()
+    strings_of(&run.rest, key).collect()
 }
 
 /// The run's recorded `base` and `head`, when both still name commits.
@@ -438,32 +433,6 @@ fn order_on_one_line(root: &Path, shas: Vec<String>) -> Result<Vec<String>> {
     Ok(ranked.into_iter().map(|(_, sha)| sha).collect())
 }
 
-/// `merge-base --is-ancestor` exits 1 for "no" and higher for an error.
-pub(super) fn is_ancestor(root: &Path, ancestor: &str, descendant: &str) -> Result<bool> {
-    let out = git(root)
-        .args(["merge-base", "--is-ancestor", ancestor, descendant])
-        .output()
-        .map_err(|e| {
-            tagged_err(
-                ErrorKind::Other,
-                Some(root.to_path_buf()),
-                format!("git merge-base: {e}"),
-            )
-        })?;
-    match out.status.code() {
-        Some(0) => Ok(true),
-        Some(1) => Ok(false),
-        _ => Err(tagged_err(
-            ErrorKind::Other,
-            Some(root.to_path_buf()),
-            format!(
-                "git merge-base --is-ancestor failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ),
-        )),
-    }
-}
-
 struct Touched {
     sha: String,
     subject: String,
@@ -479,9 +448,8 @@ fn touched(
     revs: &[String],
     pathspecs: &[String],
 ) -> Result<Vec<Touched>> {
-    let out = git_output(
-        root,
-        git(root)
+    let out = git_stdout(
+        git_at(root)
             .args(["-c", "core.quotePath=false"])
             .args(verb)
             // `log.showSignature` would print each signature ahead of its
@@ -515,14 +483,17 @@ fn touched(
 
 /// The flow's own stores and records, which alone never carry a run to `HEAD`.
 fn flow_record(slug: &str, path: &str) -> bool {
-    shared_record(path)
-        || path.starts_with(&format!(".claude/flows/{slug}/"))
-        || path.starts_with(&format!("docs/flows/{slug}/"))
+    let flow = FlowPaths::new(slug);
+    shared_record(path) || path.starts_with(&flow.store_dir) || path.starts_with(&flow.docs_dir)
 }
 
 /// The stores and records of every flow, whose slug [`coverage`] is not given.
 fn any_flow_record(path: &str) -> bool {
-    shared_record(path) || path.starts_with(".claude/flows/") || path.starts_with("docs/flows/")
+    shared_record(path)
+        || [FLOWS_DIR, DOCS_FLOWS_DIR].into_iter().any(|dir| {
+            path.strip_prefix(dir)
+                .is_some_and(|rest| rest.starts_with('/'))
+        })
 }
 
 /// The stores all flows of the repository write to.

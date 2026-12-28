@@ -24,11 +24,11 @@ use super::fields::{self, Content, Given, content_fields};
 use super::ids;
 use super::schema::{
     self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_AREA, FIELD_BASE_SHA, FIELD_EVIDENCE,
-    FIELD_FINGERPRINTS, FIELD_FLOW, FIELD_ID, FIELD_KIND, FIELD_LAST_UPDATED, FIELD_NEED,
-    FIELD_ORIGIN, FIELD_SUMMARY, FIELD_TAGS, FIELD_TIER, FIELD_WAITS_ON, NEED_WAITING,
+    FIELD_FINGERPRINTS, FIELD_FLOW, FIELD_ID, FIELD_KIND, FIELD_NEED, FIELD_ORIGIN, FIELD_SUMMARY,
+    FIELD_TAGS, FIELD_TIER, FIELD_WAITS_ON, NEED_WAITING,
 };
 use crate::cli::WriteIntegrityArgs;
-use crate::convert::toml_to_json;
+use crate::convert::{distinct, item_str, toml_to_json};
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
 use crate::io::{
     advise, items_array, items_array_mut, read_ndjson_source, relativise, repo_or_cwd_root,
@@ -125,37 +125,8 @@ fn validation_err(msg: impl Into<String>) -> anyhow::Error {
     tagged_err(ErrorKind::Validation, schema::backlog_path().ok(), msg)
 }
 
-/// An id absent from the live rows, worded to say so when it survives only in
-/// `[[compacted]]`.
-fn not_found(doc: &TomlValue, id: &str) -> anyhow::Error {
-    let compacted = items_array(doc, ARRAY_COMPACTED)
-        .iter()
-        .any(|row| row.get(FIELD_ID).and_then(TomlValue::as_str) == Some(id));
-    let msg = if compacted {
-        format!(
-            "backlog id \"{id}\" has been compacted; only live `[[{ARRAY_BACKLOG}]]` rows can be changed"
-        )
-    } else {
-        format!("no backlog item with id \"{id}\"")
-    };
-    tagged_err(ErrorKind::NotFound, schema::backlog_path().ok(), msg)
-}
-
-/// The index of the live row `id` names.
-pub(super) fn live_index(doc: &TomlValue, id: &str) -> Result<usize> {
-    items_array(doc, ARRAY_BACKLOG)
-        .iter()
-        .position(|row| row.get(FIELD_ID).and_then(TomlValue::as_str) == Some(id))
-        .ok_or_else(|| not_found(doc, id))
-}
-
-fn dedup_keep_order(values: impl IntoIterator<Item = String>) -> Vec<String> {
-    let mut seen = BTreeSet::new();
-    values
-        .into_iter()
-        .filter(|v| seen.insert(v.clone()))
-        .collect()
-}
+/// Why a verb that changes a row in place takes no compacted one.
+pub(super) const LIVE_ROWS_ONLY: &str = "only live `[[backlog]]` rows can be changed";
 
 fn string_array(table: &toml::Table, field: &str) -> Result<Vec<String>> {
     match table.get(field) {
@@ -202,13 +173,13 @@ fn apply_to_row(row: &mut TomlValue, edit: &Edit) -> Result<()> {
                 table.insert(name.to_string(), TomlValue::String(text.clone()));
             }
             Given::List(entries) => {
-                set_string_array(table, name, dedup_keep_order(entries.iter().cloned()));
+                set_string_array(table, name, distinct(entries.iter().cloned()));
             }
         }
     }
     for (name, amend) in &edit.amend {
         let held = string_array(table, name)?;
-        let mut entries = dedup_keep_order(held.into_iter().chain(amend.add.iter().cloned()));
+        let mut entries = distinct(held.into_iter().chain(amend.add.iter().cloned()));
         entries.retain(|entry| !amend.remove.contains(entry));
         set_string_array(table, name, entries);
     }
@@ -242,10 +213,7 @@ pub(super) fn know_wording(
     }
     for (array, state) in [(ARRAY_BACKLOG, ""), (ARRAY_COMPACTED, "compacted ")] {
         if let Some(at) = ids::position_of(doc, array, &fingerprint) {
-            let other = items_array(doc, array)[at]
-                .get(FIELD_ID)
-                .and_then(TomlValue::as_str)
-                .unwrap_or_default();
+            let other = item_str(&items_array(doc, array)[at], FIELD_ID);
             return Err(validation_err(format!(
                 "{state}backlog item \"{other}\" already carries the `summary` and `area` \
                  given for \"{id}\" (fingerprint {fingerprint})"
@@ -277,7 +245,7 @@ pub(crate) fn apply_edits(doc: &mut TomlValue, edits: &[Edit]) -> Result<Vec<Edi
     let mut work = doc.clone();
     let mut outcomes = Vec::with_capacity(edits.len());
     for edit in edits {
-        let index = live_index(&work, &edit.id)?;
+        let index = schema::live_index(&work, &edit.id, LIVE_ROWS_ONLY)?;
         let row = &mut items_array_mut(&mut work, ARRAY_BACKLOG)?[index];
         let before = row.clone();
         apply_to_row(row, edit)?;
@@ -288,12 +256,8 @@ pub(crate) fn apply_edits(doc: &mut TomlValue, edits: &[Edit]) -> Result<Vec<Edi
             .any(|field| edit.content.get(field).is_some())
         {
             let row = &items_array(&work, ARRAY_BACKLOG)[index];
-            let [area, summary] = [FIELD_AREA, FIELD_SUMMARY].map(|field| {
-                row.get(field)
-                    .and_then(TomlValue::as_str)
-                    .unwrap_or_default()
-                    .to_string()
-            });
+            let [area, summary] =
+                [FIELD_AREA, FIELD_SUMMARY].map(|field| item_str(row, field).to_string());
             know_wording(&mut work, index, &edit.id, &area, &summary)?;
         }
         outcomes.push(EditOutcome {
@@ -410,8 +374,8 @@ fn run_edits(edits: &[Edit], dry_run: bool, integrity: &WriteIntegrityArgs) -> R
         write = Some(schema::mutate_store(&path, integrity, |doc| {
             let result = apply_edits(doc, edits)?;
             let changed = result.iter().any(|o| o.changed);
-            if changed && let Some(root) = doc.as_table_mut() {
-                root.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
+            if changed {
+                schema::stamp_root(doc, today)?;
             }
             outcomes = Some(result);
             Ok(changed)

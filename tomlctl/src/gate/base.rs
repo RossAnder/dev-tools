@@ -8,7 +8,9 @@ use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+#[cfg(windows)]
+use std::process::Command;
+use std::process::{Output, Stdio};
 
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
@@ -16,12 +18,17 @@ use sha2::{Digest, Sha256};
 
 use crate::cli::{GateBaseAddArgs, GateBaseRemoveArgs};
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
-use crate::git_stdin::output_with_input;
+use crate::git_stdin::{
+    commit_of, git_at, git_failed, git_not_started, git_output, git_stdout, output_with_input,
+};
 use crate::invocation::ExitWith;
-use crate::io::repo_or_cwd_root;
+use crate::io::{repo_or_cwd_root, slashed_display};
 use crate::output::print_json_compact;
 
 const DEFAULT_NAME: &str = "base";
+
+/// The git options every checkout into a base tree is made with.
+const CHECKOUT_CONFIG: [&str; 4] = ["-c", "core.autocrlf=false", "-c", "core.longpaths=true"];
 
 /// What `add` would make, as the pre-flight found it. An `overlaid` entry
 /// ending in `/` is a wholly ignored directory, linked; any other is a file,
@@ -96,7 +103,7 @@ pub(super) fn add(args: GateBaseAddArgs) -> Result<()> {
         }
     }
     print_json_compact(&json!({
-        "at": shown(&at),
+        "at": slashed_display(&at),
         "rev": rev,
         "reused": reused,
         "linked": plan.linked,
@@ -113,7 +120,7 @@ pub(super) fn remove(args: GateBaseRemoveArgs) -> Result<()> {
         None => default_tree(&root, args.name.as_deref())?,
     };
     let existed = remove_tree(&root, &at)?;
-    print_json_compact(&json!({ "at": shown(&at), "removed": existed }))
+    print_json_compact(&json!({ "at": slashed_display(&at), "removed": existed }))
 }
 
 /// The directory default base trees go under:
@@ -199,10 +206,6 @@ fn under(base: &Path, rel: &str) -> PathBuf {
     rel.split('/')
         .filter(|part| !part.is_empty())
         .fold(base.to_path_buf(), |path, part| path.join(part))
-}
-
-pub(super) fn shown(path: &Path) -> String {
-    path.to_string_lossy().replace('\\', "/")
 }
 
 fn repo_relatives(raws: &[String], arg: &'static str) -> Result<Vec<String>> {
@@ -350,24 +353,13 @@ fn preflight(
 /// An untracked directory git collapses but does not itself ignore is
 /// dropped, since its ignored contents are listed one by one beside it.
 fn ignored_under(root: &Path, rel: &str) -> Result<Vec<String>> {
-    let out = git(
-        root,
-        &[
-            "--literal-pathspecs",
-            "ls-files",
-            "-z",
-            "--others",
-            "--ignored",
-            "--exclude-standard",
-            "--directory",
-            "--",
-        ],
-        &[OsStr::new(rel)],
+    let out = git_stdout(
+        git_at(root)
+            .args(["--literal-pathspecs", "ls-files", "-z", "--others"])
+            .args(["--ignored", "--exclude-standard", "--directory", "--", rel]),
+        "git ls-files",
     )?;
-    if !out.status.success() {
-        return Err(git_failed("git ls-files", &out));
-    }
-    let listed: Vec<String> = nul_split(&out.stdout);
+    let listed: Vec<String> = nul_split(&out);
     let dirs: Vec<&String> = listed.iter().filter(|e| e.ends_with('/')).collect();
     let ignored_dirs: HashSet<String> = if dirs.is_empty() {
         HashSet::new()
@@ -377,10 +369,11 @@ fn ignored_under(root: &Path, rel: &str) -> Result<Vec<String>> {
             input.extend_from_slice(dir.as_bytes());
             input.push(0);
         }
-        let out = git_stdin(root, &["check-ignore", "-z", "--stdin"], &input)?;
+        let what = "git check-ignore";
+        let out = git_fed(root, &["check-ignore", "-z", "--stdin"], &input, what)?;
         // check-ignore exits 1 when it names nothing.
         if !matches!(out.status.code(), Some(0 | 1)) {
-            return Err(git_failed("git check-ignore", &out));
+            return Err(git_failed(what, &out));
         }
         nul_split(&out.stdout).into_iter().collect()
     };
@@ -425,9 +418,10 @@ fn rev_kinds(root: &Path, rev: &str, paths: &[String]) -> Result<Vec<Option<Stri
     for path in paths {
         input.push_str(&format!("{rev}:{path}\n"));
     }
-    let out = git_stdin(root, &["cat-file", "--batch-check"], input.as_bytes())?;
+    let what = "git cat-file --batch-check";
+    let out = git_fed(root, &["cat-file", "--batch-check"], input.as_bytes(), what)?;
     if !out.status.success() {
-        return Err(git_failed("git cat-file --batch-check", &out));
+        return Err(git_failed(what, &out));
     }
     let text = String::from_utf8_lossy(&out.stdout);
     let kinds: Vec<Option<String>> = text
@@ -456,22 +450,14 @@ fn rev_kinds(root: &Path, rev: &str, paths: &[String]) -> Result<Vec<Option<Stri
 
 fn create(root: &Path, at: &Path, rev: &str) -> Result<()> {
     ensure_parent(at)?;
-    let out = git(
-        root,
-        &[
-            "-c",
-            "core.autocrlf=false",
-            "-c",
-            "core.longpaths=true",
-            "worktree",
-            "add",
-            "--detach",
-        ],
-        &[at.as_os_str(), OsStr::new(rev)],
+    git_stdout(
+        git_at(root)
+            .args(CHECKOUT_CONFIG)
+            .args(["worktree", "add", "--detach"])
+            .arg(at)
+            .arg(rev),
+        "git worktree add",
     )?;
-    if !out.status.success() {
-        return Err(git_failed("git worktree add", &out));
-    }
     Ok(())
 }
 
@@ -485,12 +471,11 @@ fn reuse(root: &Path, at: &Path, rev: &str) -> Result<()> {
             "fresh",
             format!(
                 "{} exists but is no worktree of this repository; recreate it with `--fresh`",
-                shown(at)
+                slashed_display(at)
             ),
         ));
     }
     unlink_all(at)?;
-    let config = ["-c", "core.autocrlf=false", "-c", "core.longpaths=true"];
     let steps: [&[&str]; 4] = [
         &["reset", "--hard", "-q"],
         &["clean", "-f", "-d", "-q"],
@@ -499,11 +484,10 @@ fn reuse(root: &Path, at: &Path, rev: &str) -> Result<()> {
         &["clean", "-f", "-d", "-q"],
     ];
     for step in steps {
-        let args: Vec<&str> = config.iter().chain(step).copied().collect();
-        let out = git(at, &args, &[])?;
-        if !out.status.success() {
-            return Err(git_failed(&format!("git {}", step.join(" ")), &out));
-        }
+        git_stdout(
+            git_at(at).args(CHECKOUT_CONFIG).args(step),
+            &format!("git {}", step.join(" ")),
+        )?;
     }
     Ok(())
 }
@@ -574,7 +558,7 @@ fn occupied(at: &Path, rel: &str, arg: &'static str, reused: bool) -> anyhow::Er
         arg,
         format!(
             "`--{arg}` path {rel} already exists in the tree at {}{hint}",
-            shown(at)
+            slashed_display(at)
         ),
     )
 }
@@ -702,10 +686,11 @@ fn remove_tree(root: &Path, at: &Path) -> Result<bool> {
         refuse_main_tree(root, at)?;
         unlink_all(at)?;
         if at.exists() {
-            let out = git(
-                root,
-                &["-c", "core.longpaths=true", "worktree", "remove", "--force"],
-                &[at.as_os_str()],
+            let out = git_output(
+                git_at(root)
+                    .args(["-c", "core.longpaths=true", "worktree", "remove", "--force"])
+                    .arg(at),
+                "git worktree remove",
             )?;
             // A directory git never registered, or a half-made one, is
             // still removed below; git's words only explain a failure there.
@@ -725,10 +710,10 @@ fn remove_tree(root: &Path, at: &Path) -> Result<bool> {
     }
     // After the directory is gone, so prune also drops a registration git
     // could not remove itself.
-    let out = git(root, &["worktree", "prune"], &[])?;
-    if !out.status.success() {
-        return Err(git_failed("git worktree prune", &out));
-    }
+    git_stdout(
+        git_at(root).args(["worktree", "prune"]),
+        "git worktree prune",
+    )?;
     Ok(existed)
 }
 
@@ -750,8 +735,8 @@ fn refuse_occupied(at: &Path) -> Result<()> {
         "at",
         format!(
             "{} already exists; remove it with `tomlctl gate base remove --at {}` first",
-            shown(at),
-            shown(at)
+            slashed_display(at),
+            slashed_display(at)
         ),
     ))
 }
@@ -763,7 +748,10 @@ fn refuse_main_tree(root: &Path, at: &Path) -> Result<()> {
         Err(tagged_arg_err(
             ErrorKind::Validation,
             "at",
-            format!("{} {why}; a base tree is a worktree of its own", shown(at)),
+            format!(
+                "{} {why}; a base tree is a worktree of its own",
+                slashed_display(at)
+            ),
         ))
     };
     if let (Ok(main), Ok(target)) = (root.canonicalize(), at.canonicalize())
@@ -784,11 +772,11 @@ fn is_registered_worktree(root: &Path, at: &Path) -> Result<bool> {
     let Ok(target) = at.canonicalize() else {
         return Ok(false);
     };
-    let listed = git(root, &["worktree", "list", "--porcelain"], &[])?;
-    if !listed.status.success() {
-        return Err(git_failed("git worktree list", &listed));
-    }
-    Ok(String::from_utf8_lossy(&listed.stdout)
+    let listed = git_stdout(
+        git_at(root).args(["worktree", "list", "--porcelain"]),
+        "git worktree list",
+    )?;
+    Ok(String::from_utf8_lossy(&listed)
         .lines()
         .filter_map(|line| line.strip_prefix("worktree "))
         .any(|path| Path::new(path).canonicalize().is_ok_and(|p| p == target)))
@@ -803,70 +791,30 @@ fn holds_tracked_content(root: &Path, at: &Path) -> Result<bool> {
     if !target.starts_with(&main) || is_registered_worktree(root, at)? {
         return Ok(false);
     }
-    let tracked = git(root, &["ls-files", "--"], &[target.as_os_str()])?;
-    if !tracked.status.success() {
-        return Err(git_failed("git ls-files", &tracked));
-    }
-    Ok(!tracked.stdout.is_empty())
+    let tracked = git_stdout(
+        git_at(root).args(["ls-files", "--"]).arg(&target),
+        "git ls-files",
+    )?;
+    Ok(!tracked.is_empty())
 }
 
 fn resolve_rev(root: &Path, rev: &str) -> Result<String> {
-    let object = format!("{rev}^{{commit}}");
-    let out = git(
-        root,
-        &["rev-parse", "--verify", "--quiet", "--end-of-options"],
-        &[OsStr::new(&object)],
-    )?;
-    let sha = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if !out.status.success() || sha.is_empty() {
-        return Err(tagged_arg_err(
+    commit_of(root, rev)?.ok_or_else(|| {
+        tagged_arg_err(
             ErrorKind::Validation,
             "rev",
             format!("`--rev {rev}` names no commit of this repository"),
-        ));
-    }
-    Ok(sha)
+        )
+    })
 }
 
-/// git at `dir`, clear of any repository a calling git hook exported.
-fn git_command(dir: &Path) -> Command {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(dir)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_INDEX_FILE")
-        .env_remove("GIT_COMMON_DIR")
-        .env_remove("GIT_OBJECT_DIRECTORY");
-    cmd
-}
-
-fn git(dir: &Path, args: &[&str], paths: &[&OsStr]) -> Result<Output> {
-    let what = format!("git {}", args.join(" "));
-    git_command(dir)
-        .args(args)
-        .args(paths)
-        .output()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("{what}: {e}")))
-}
-
-fn git_stdin(dir: &Path, args: &[&str], input: &[u8]) -> Result<Output> {
-    let what = format!("git {}", args.join(" "));
+/// Run git at `dir` with `input` on its stdin, for a caller that reads the
+/// exit status itself.
+fn git_fed(dir: &Path, args: &[&str], input: &[u8], what: &str) -> Result<Output> {
     // A write cut short by git exiting shows in its status and stderr.
-    let (out, _) = output_with_input(git_command(dir).args(args).stderr(Stdio::piped()), input)
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("{what}: {e}")))?;
+    let (out, _) = output_with_input(git_at(dir).args(args).stderr(Stdio::piped()), input)
+        .map_err(|e| git_not_started(what, &e))?;
     Ok(out)
-}
-
-fn git_failed(what: &str, out: &Output) -> anyhow::Error {
-    tagged_err(
-        ErrorKind::Other,
-        None,
-        format!(
-            "{what} failed: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        ),
-    )
 }
 
 fn ensure_parent(path: &Path) -> Result<()> {

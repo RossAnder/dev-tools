@@ -7,15 +7,16 @@ use anyhow::Result;
 use clap::Args;
 use serde_json::{Value as JsonValue, json};
 
-use super::add::{flow_slug, store_slug};
+use super::add::{flow_slug, line_of, store_slug, str_of};
 use super::catalogue::run_catalogue;
-use super::cells::{PathSet, find_run, read_args};
+use super::cells::PathSet;
 use super::fields::{self, CellStatus, Record};
 use super::invalid;
 use super::store::{self, RuledOut, Store, Target};
-use crate::cli::{ReviewStore, WriteIntegrityArgs};
+use crate::cli::{ReviewStore, WriteIntegrityArgs, ndjson_source};
 use crate::io::{read_ndjson_source, read_prose, repo_or_cwd_root};
 use crate::output::print_json_compact;
+use crate::plan::claims::FlowPaths;
 
 #[derive(Args)]
 pub(crate) struct ReviewCoverArgs {
@@ -47,7 +48,7 @@ pub(crate) struct ReviewCoverArgs {
     #[arg(
         long = "ruled-out",
         value_name = "SRC",
-        help = "Sites the cell judged deliberate, one JSON object per line (`file`, optional `symbol` or `line`, `reason`), replacing the cell's earlier ones: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        help = ndjson_source!("Sites the cell judged deliberate, one JSON object per line (`file`, optional `symbol` or `line`, `reason`), replacing the cell's earlier ones")
     )]
     pub(crate) ruled_out: Option<String>,
     #[command(flatten)]
@@ -106,19 +107,11 @@ fn read_ruled_out(src: &str) -> Result<(Vec<RuledOut>, usize)> {
             refusals.extend(reasons.into_iter().map(|r| format!("line {line}: {r}")));
             continue;
         }
-        let text = |key: &str| {
-            row.get(key)
-                .and_then(JsonValue::as_str)
-                .unwrap_or_default()
-                .to_string()
-        };
+        let text = |key: &str| str_of(&row, key).unwrap_or_default().to_string();
         entries.push(RuledOut {
             file: text("file"),
             symbol: text("symbol"),
-            line: row
-                .get("line")
-                .and_then(JsonValue::as_u64)
-                .and_then(|n| u32::try_from(n).ok()),
+            line: line_of(&row),
             reason: text("reason"),
         });
     }
@@ -144,12 +137,13 @@ fn check_ruled_out_reach(
     entries: &[RuledOut],
 ) -> Result<()> {
     let slice = PathSet::new(&cell.slice);
-    let run = find_run(store, &cell.run, VERB)?;
+    let run = store::find_run(store, &cell.run, &target.path, VERB)?;
     let slug = store_slug(target);
     let records: Vec<String> = flow_slug(slug.as_deref(), run.family)
         .map(|slug| {
+            let dir = FlowPaths::new(slug).store_dir;
             ["tasks.toml", "plan.toml"]
-                .map(|name| format!(".claude/flows/{slug}/{name}"))
+                .map(|name| format!("{dir}{name}"))
                 .to_vec()
         })
         .unwrap_or_default();
@@ -224,23 +218,19 @@ pub(crate) fn cover(target: &Target, args: ReviewCoverArgs) -> Result<()> {
     let missing = || invalid(format!("{verb}: no cell {} in this store", args.cell));
 
     // A replay of a seal that succeeded finds its own seal and writes nothing.
-    let current = store::load(&target.path, &read_args(&args.integrity))?;
+    let current = store::load(&target.path, &store::read_args(&args.integrity))?;
     let existing = current
         .cells
         .iter()
         .find(|c| c.id == args.cell)
         .ok_or_else(missing)?;
-    let finished = |store: &Store, run: &str| -> Result<()> {
-        if find_run(store, run, verb)?.finished.is_empty() {
-            Ok(())
-        } else {
-            Err(invalid(format!("{verb}: run {run} is finished")))
-        }
+    let refuse_finished = |store: &Store, run: &str| {
+        store::refuse_finished(store::find_run(store, run, &target.path, verb)?, verb)
     };
     let unchanged = if sealed_as(existing)? {
         true
     } else {
-        finished(&current, &existing.run)?;
+        refuse_finished(&current, &existing.run)?;
         if let Some(entries) = &ruled_out {
             check_ruled_out_reach(target, &current, existing, entries)?;
         }
@@ -252,7 +242,7 @@ pub(crate) fn cover(target: &Target, args: ReviewCoverArgs) -> Result<()> {
                 .ok_or_else(missing)?
                 .run
                 .clone();
-            finished(store, &run)?;
+            refuse_finished(store, &run)?;
             let cell = store
                 .cells
                 .iter_mut()

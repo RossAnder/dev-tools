@@ -3,20 +3,19 @@
 //! differently. Written by hand in a design session; everything here only reads.
 
 use std::collections::BTreeSet;
-use std::fs;
-use std::io::ErrorKind as IoErrorKind;
 use std::path::Path;
 
 use anyhow::Result;
-use globset::{GlobBuilder, GlobMatcher};
+use globset::GlobMatcher;
 use regex::Regex;
 use serde_json::{Value as JsonValue, json};
 use toml::{Table, Value};
 
 use crate::cli::DesignOp;
+use crate::config_fields::{strings, text};
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
-use crate::generated::{canonical_path, is_folder};
-use crate::io::{parse_toml_reason, path_under_root, repo_or_cwd_root};
+use crate::generated::{canonical_path, is_folder, path_glob};
+use crate::io::{path_under_root, read_optional_table, repo_or_cwd_root};
 use crate::output::{Rows, print_json, print_report};
 use crate::plan::claims::escapes;
 use crate::repo_files::{Enumeration, tracked_files};
@@ -151,15 +150,10 @@ pub(crate) struct PathGlob {
 
 impl PathGlob {
     fn new(text: &str) -> std::result::Result<Self, String> {
-        let matcher = GlobBuilder::new(text.trim_start_matches("./"))
-            .literal_separator(true)
-            .case_insensitive(true)
-            .build()
-            .map_err(|e| e.to_string())?
-            .compile_matcher();
+        let glob = path_glob(text).map_err(|e| e.to_string())?;
         Ok(Self {
             text: text.to_string(),
-            matcher,
+            matcher: glob.compile_matcher(),
         })
     }
 
@@ -332,12 +326,10 @@ pub(crate) fn load(root: &Path) -> Result<Option<DesignHome>> {
         let message = format!("{CONFIG}: {reason}");
         tagged_err(kind, Some(path.clone()), message)
     };
-    let text = match fs::read_to_string(&path) {
-        Ok(text) => text,
-        Err(e) if e.kind() == IoErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(refused(ErrorKind::Other, e.to_string())),
+    let read = read_optional_table(&path);
+    let Some(table) = read.map_err(|(kind, reason)| refused(kind, reason))? else {
+        return Ok(None);
     };
-    let table = parse_toml_reason(&text).map_err(|e| refused(ErrorKind::Parse, e))?;
     parse(root, &table)
         .map(Some)
         .map_err(|e| refused(ErrorKind::Validation, e))
@@ -345,9 +337,9 @@ pub(crate) fn load(root: &Path) -> Result<Option<DesignHome>> {
 
 fn parse(root: &Path, table: &Table) -> std::result::Result<DesignHome, String> {
     known_keys(table, &KEYS)?;
-    let document = text(table, "document")?;
+    let document = text(table, "document", "")?;
     inside(root, "document", &document)?;
-    let also = list(table, "also")?;
+    let also = strings(table, "also", "")?;
     for path in &also {
         inside(root, "also", path)?;
     }
@@ -376,11 +368,11 @@ fn parse(root: &Path, table: &Table) -> std::result::Result<DesignHome, String> 
         document,
         grade: grade(table)?,
         graded_on: graded_on(table)?,
-        reason: text(table, "reason")?,
+        reason: text(table, "reason", "")?,
         tokens: globs(root, table, "tokens")?,
         parts: globs(root, table, "parts")?,
-        core: list(table, "core")?,
-        firm: list(table, "firm")?,
+        core: strings(table, "core", "")?,
+        firm: strings(table, "firm", "")?,
         also,
         areas,
     })
@@ -389,11 +381,11 @@ fn parse(root: &Path, table: &Table) -> std::result::Result<DesignHome, String> 
 fn parse_area(root: &Path, table: &Table) -> std::result::Result<Area, String> {
     known_keys(table, &AREA_KEYS)?;
     let area = Area {
-        name: text(table, "name")?,
+        name: text(table, "name", "")?,
         grade: grade(table)?,
-        reason: text(table, "reason")?,
+        reason: text(table, "reason", "")?,
         paths: globs(root, table, "paths")?,
-        passages: list(table, "passages")?,
+        passages: strings(table, "passages", "")?,
     };
     if area.paths.is_empty() && area.passages.is_empty() {
         return Err("needs `paths` or `passages`".to_string());
@@ -408,38 +400,8 @@ fn known_keys(table: &Table, known: &[&str]) -> std::result::Result<(), String> 
     }
 }
 
-fn text(table: &Table, key: &str) -> std::result::Result<String, String> {
-    match table.get(key) {
-        None => Err(format!("`{key}` is missing")),
-        Some(value) => value
-            .as_str()
-            .filter(|s| !s.trim().is_empty())
-            .map(str::to_string)
-            .ok_or_else(|| format!("`{key}` must be a non-blank string")),
-    }
-}
-
-/// An optional array of strings, empty when the key is not there.
-fn list(table: &Table, key: &str) -> std::result::Result<Vec<String>, String> {
-    let wrong = || format!("`{key}` must be an array of non-blank strings");
-    let Some(raw) = table.get(key) else {
-        return Ok(Vec::new());
-    };
-    raw.as_array()
-        .ok_or_else(wrong)?
-        .iter()
-        .map(|entry| {
-            entry
-                .as_str()
-                .filter(|s| !s.trim().is_empty())
-                .map(str::to_string)
-                .ok_or_else(wrong)
-        })
-        .collect()
-}
-
 fn globs(root: &Path, table: &Table, key: &str) -> std::result::Result<Vec<PathGlob>, String> {
-    list(table, key)?
+    strings(table, key, "")?
         .iter()
         .map(|glob| {
             inside(root, key, glob)?;
@@ -458,7 +420,7 @@ fn inside(root: &Path, key: &str, path: &str) -> std::result::Result<(), String>
 }
 
 fn grade(table: &Table) -> std::result::Result<Grade, String> {
-    let given = text(table, "grade")?;
+    let given = text(table, "grade", "")?;
     Grade::parse(&given).ok_or_else(|| {
         let known = Grade::ALL.map(Grade::as_str).join(", ");
         format!("unknown `grade` {given:?}; it is one of {known}")

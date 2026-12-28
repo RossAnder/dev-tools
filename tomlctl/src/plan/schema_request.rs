@@ -24,7 +24,8 @@ use super::schema::{
     PlanStore, Table, bool_or_false, nested, required_datetime, required_str, required_u32, str_or,
     vocab, vocabulary,
 };
-use crate::tasks::schema::{as_date as as_datetime, lf};
+use crate::tasks::schema::lf;
+use crate::time::as_date as as_datetime;
 
 const ID_PREFIX: &str = "Q";
 

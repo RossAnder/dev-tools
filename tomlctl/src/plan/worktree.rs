@@ -3,12 +3,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use anyhow::Result;
 
-use crate::errors::{ErrorKind, tagged_err};
-use crate::git_stdin::output_with_input;
+use crate::git_stdin::{git_at, git_failed, git_not_started, git_stdout, output_with_input};
 
 /// The working tree's changed and untracked files, less any under a `skip`
 /// prefix. `-z` hands over every path verbatim, and `--no-renames` reports a
@@ -20,32 +19,21 @@ pub(super) fn uncommitted(root: &Path, skip: &[String]) -> Result<BTreeSet<Strin
 /// The raw `-z` output of the status read `uncommitted` makes, with `extra`
 /// flags added and narrowed to `pathspecs` when any are given.
 pub(super) fn git_status(root: &Path, extra: &[&str], pathspecs: &[String]) -> Result<String> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args([
-            "status",
-            "--porcelain=v1",
-            "-z",
-            "--no-renames",
-            "--untracked-files=all",
-        ])
-        .args(extra)
-        .arg("--")
-        .args(pathspecs)
-        .output()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("git status: {e}")))?;
-    if !out.status.success() {
-        return Err(tagged_err(
-            ErrorKind::Other,
-            None,
-            format!(
-                "git status failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ),
-        ));
-    }
-    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    let out = git_stdout(
+        git_at(root)
+            .args([
+                "status",
+                "--porcelain=v1",
+                "-z",
+                "--no-renames",
+                "--untracked-files=all",
+            ])
+            .args(extra)
+            .arg("--")
+            .args(pathspecs),
+        "git status",
+    )?;
+    Ok(String::from_utf8_lossy(&out).into_owned())
 }
 
 /// Each NUL-terminated entry is two status bytes, a space, then the path.
@@ -121,11 +109,10 @@ pub(super) fn ignore_rules(root: &Path, paths: &[String]) -> Result<Vec<(String,
         .iter()
         .flat_map(|path| path.bytes().chain([0]))
         .collect();
-    let fail = |e| tagged_err(ErrorKind::Other, None, format!("git check-ignore: {e}"));
+    let what = "git check-ignore";
+    let fail = |e| git_not_started(what, &e);
     let (out, written) = output_with_input(
-        Command::new("git")
-            .arg("-C")
-            .arg(root)
+        git_at(root)
             .args(["check-ignore", "-v", "-z", "--stdin"])
             .stderr(Stdio::piped()),
         &input,
@@ -134,14 +121,7 @@ pub(super) fn ignore_rules(root: &Path, paths: &[String]) -> Result<Vec<(String,
     written.map_err(fail)?;
     // Exit 1 means no path is ignored.
     if !matches!(out.status.code(), Some(0 | 1)) {
-        return Err(tagged_err(
-            ErrorKind::Other,
-            None,
-            format!(
-                "git check-ignore failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ),
-        ));
+        return Err(git_failed(what, &out));
     }
     Ok(parse_check_ignore(&String::from_utf8_lossy(&out.stdout)))
 }

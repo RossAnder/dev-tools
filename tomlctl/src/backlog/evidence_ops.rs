@@ -13,6 +13,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
@@ -21,13 +22,13 @@ use toml::Value as TomlValue;
 use super::evidence::{
     self, EVIDENCE_EXTENSIONS, EVIDENCE_MAX_BYTES, MARKER_NAME, SENSITIVE_EXTENSIONS,
 };
-use super::schema::{self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_ID, FIELD_SUMMARY};
+use super::schema::{self, FIELD_SUMMARY};
 use crate::cli::ReadIntegrityArgs;
+use crate::convert::item_str;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::git_stdin::output_with_input;
+use crate::git_stdin::{git_at, output_with_input};
 use crate::io::{
-    atomic_write, guard_write_path, items_array, read_dir_sorted, relativise, relativise_under,
-    repo_or_cwd_root,
+    atomic_write, guard_write_path, read_dir_sorted, relativise, relativise_under, repo_or_cwd_root,
 };
 use crate::output::{Rows, print_json_compact, print_report};
 
@@ -123,10 +124,8 @@ pub(crate) fn ensure_dir(doc: &TomlValue, id: &str, no_create: bool) -> Result<D
     let marker = dir.join(MARKER_NAME);
     let created = !marker.exists();
     if created {
-        let summary = find_item(doc, &id)
-            .and_then(|item| item.get(FIELD_SUMMARY))
-            .and_then(TomlValue::as_str)
-            .unwrap_or_default();
+        let summary =
+            schema::find_row(doc, &id).map_or("", |(row, _)| item_str(row, FIELD_SUMMARY));
         // Also the containment-bounded `mkdir -p` of the drop-box itself.
         guard_write_path(&marker, false)?;
         let ignored = drop_box_ignored(&dir);
@@ -234,7 +233,9 @@ pub(crate) fn audit(doc: Option<&TomlValue>, root: &Path, max_bytes: u64) -> Res
                 continue;
             }
             let dir = relativise(&repo, &path);
-            let item = doc.and_then(|d| find_item(d, &name));
+            let item = doc
+                .and_then(|d| schema::find_row(d, &name))
+                .map(|(row, _)| row);
             let files = evidence::list_dir(&path)?.unwrap_or_default();
             let has_marker = path.join(MARKER_NAME).exists();
 
@@ -394,17 +395,6 @@ pub(crate) fn dispatch_audit(
     Ok(())
 }
 
-fn find_item<'a>(doc: &'a TomlValue, id: &str) -> Option<&'a TomlValue> {
-    for array in [ARRAY_BACKLOG, ARRAY_COMPACTED] {
-        for item in items_array(doc, array) {
-            if item.get(FIELD_ID).and_then(TomlValue::as_str) == Some(id) {
-                return Some(item);
-            }
-        }
-    }
-    None
-}
-
 /// Extensionless counts as disallowed: a bare `screenshot` tells a later
 /// reader nothing about how to open it.
 fn extension_allowed(name: &str) -> bool {
@@ -446,8 +436,6 @@ fn drop_box_ignored(dir: &Path) -> Option<bool> {
 /// paths. Exit 1 means "none matched an ignore rule" rather than a failure;
 /// 128 (and a spawn error) means git could not answer at all.
 fn ignored_set(root: &Path, paths: &[PathBuf]) -> Option<BTreeSet<PathBuf>> {
-    use std::process::{Command, Stdio};
-
     if paths.is_empty() {
         return Some(BTreeSet::new());
     }
@@ -465,9 +453,8 @@ fn ignored_set(root: &Path, paths: &[PathBuf]) -> Option<BTreeSet<PathBuf>> {
     }
 
     let (out, _) = output_with_input(
-        Command::new("git")
+        git_at(root)
             .args(["check-ignore", "-z", "--stdin"])
-            .current_dir(root)
             .stderr(Stdio::null()),
         &payload,
     )

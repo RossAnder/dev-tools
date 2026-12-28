@@ -11,13 +11,14 @@ use anyhow::Result;
 
 use super::schema::{self, Store};
 use crate::cli::{
-    ReadIntegrityArgs, WriteIntegrityArgs, read_integrity_opts, write_integrity_opts,
+    ReadIntegrityArgs, WriteIntegrityArgs, read_integrity_opts, strict_read, write_integrity_opts,
 };
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{
     OnMissing, mutate_doc, on_missing_for, read_doc, repo_or_cwd_root, strict_read_check,
     warn_if_created,
 };
+use crate::layout::flow_dir;
 
 /// Basename of the per-flow store, and the key `io::seed_doc_for` matches on.
 /// The snapshot reads the store first, so its input list owns the name.
@@ -41,11 +42,7 @@ pub(crate) fn resolve_store_path(slug: Option<&str>, file: Option<&Path>) -> Res
     // The flow-init slug rule admits neither a separator nor a `..`, which is
     // the only thing keeping `--slug` from reaching outside `.claude/flows/`.
     crate::flow::validate_slug(slug)?;
-    Ok(repo_or_cwd_root()?
-        .join(".claude")
-        .join("flows")
-        .join(slug)
-        .join(STORE_FILE))
+    Ok(flow_dir(&repo_or_cwd_root()?, slug).join(STORE_FILE))
 }
 
 /// Refuse a `--slug` add whose flow directory does not exist, so a mistyped
@@ -131,13 +128,7 @@ pub(crate) fn preview<T>(
     integrity: &WriteIntegrityArgs,
     f: impl FnOnce(&mut Store) -> Result<T>,
 ) -> Result<T> {
-    let mut store = load(
-        path,
-        &ReadIntegrityArgs {
-            verify_integrity: integrity.verify_integrity,
-            strict_read: true,
-        },
-    )?;
+    let mut store = load(path, &strict_read(integrity))?;
     f(&mut store)
 }
 

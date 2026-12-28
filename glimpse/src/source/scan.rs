@@ -19,7 +19,7 @@ pub(crate) type FileStat = Option<(SystemTime, u64)>;
 pub(crate) type Fingerprint = [FileStat; tomlctl::SNAPSHOT_INPUTS.len()];
 
 pub(super) fn flow_dir(root: &Path, slug: &str) -> PathBuf {
-    flows::flows_root(root).join(slug)
+    tomlctl::layout::flow_dir(root, slug)
 }
 
 pub(super) fn stat(path: &Path) -> FileStat {
@@ -72,7 +72,7 @@ pub(super) fn feed_stat(root: &Path, feed: &Feed) -> FeedStat {
 
 /// `<root>/docs/flows/<slug>`, where a flow's brief, design files and notes live.
 pub(super) fn authored_dir(root: &Path, slug: &str) -> PathBuf {
-    root.join("docs").join("flows").join(slug)
+    tomlctl::layout::flow_docs_dir(root, slug)
 }
 
 /// The stat of every file `tomlctl::authored_list` can list under `dir`: `brief.md`, and the

@@ -4,28 +4,12 @@
 //! a flag added to a variant fails to compile here rather than being silently
 //! dropped on the way to its leaf.
 
-use std::path::PathBuf;
-
 use anyhow::Result;
 
 use crate::backlog::focus::FocusOp;
 use crate::cli::{BacklogOp, EvidenceOp};
 use crate::errors::{ErrorKind, tagged_arg_err};
-use crate::io::{read_flag_file, repo_or_cwd_root};
-
-/// Resolve a triage companion given as `--<flag>` or `--<flag>-file`. The
-/// file form is read through `read_flag_file`, which drops a leading BOM and
-/// one trailing newline.
-fn literal_or_file(
-    literal: Option<String>,
-    file: Option<PathBuf>,
-    flag: &str,
-) -> Result<Option<String>> {
-    let (Some(path), None) = (file, literal.as_ref()) else {
-        return Ok(literal);
-    };
-    read_flag_file(&path, &format!("{flag}-file")).map(Some)
-}
+use crate::io::{literal_or_file, repo_or_cwd_root};
 
 pub(crate) fn dispatch(op: BacklogOp) -> Result<()> {
     match op {

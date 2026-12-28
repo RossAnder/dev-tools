@@ -422,7 +422,7 @@ Feature meanings:
 | `field_flags` | `--set KEY=VALUE` (string), `--set-json KEY=JSON` (or `KEY=@<path>`, the JSON read from that file) and `--set-file KEY=PATH` (file text, `-` for stdin) set fields on `review run start` and `review run update`; `set` and `tasks update` take `--set` alone |
 | `multi_set` | `set <FILE> --set PATH=VALUE...` — several scalars in one write, alongside or instead of the positional pair; a repeated or overlapping path is refused |
 | `context_updated_stamp` | `set` and `set-json` on a `context.toml` refresh its existing root `updated` to today (UTC) unless the write set it; `--no-stamp` opts out |
-| `id_high_water` | the task, plan and review stores keep the highest id number minted in the root `id_high_water`, so minting never reuses a removed top id |
+| `id_high_water` | the task, plan, review and inputs stores keep the highest id number minted in the root `id_high_water`, so minting never reuses a removed top id |
 | `show_absent` | `tasks show <N> --with absent` — the row's `files` that do not exist under the repository root |
 | `update_ref` | `tasks update` envelopes carry each row's `ref` |
 | `regex_unicode` | the `regex` crate's `unicode-perl` and `unicode-case` features: `\w`, `\d` and `\s` match Unicode, and case-insensitive matching folds Unicode case, in `--where-regex`, `--grep` and `sweep` |

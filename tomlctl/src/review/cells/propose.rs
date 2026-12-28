@@ -3,6 +3,7 @@
 
 use super::slicing::*;
 use super::*;
+use crate::review::catalogue::{check_depth, check_usable};
 
 pub(super) const TASKS_PER_EXECUTOR_CELL: usize = 4;
 
@@ -232,12 +233,7 @@ fn load_tasks(path: &Path) -> Result<Vec<PlanTask>> {
         .iter()
         .filter_map(TomlValue::as_table)
         .filter_map(|t| {
-            let text = |key: &str| {
-                t.get(key)
-                    .and_then(TomlValue::as_str)
-                    .unwrap_or_default()
-                    .to_string()
-            };
+            let text = |key: &str| crate::convert::str_field(t, key).to_string();
             let r#ref = text("ref");
             (!r#ref.is_empty()).then(|| PlanTask {
                 id: t
@@ -315,26 +311,18 @@ fn parse_lens_edits(
             .entry(id)
             .filter(|e| e.ty == EntryType::Lens)
             .ok_or_else(|| invalid(format!("--lens `{edit}`: `{id}` is not a lens")))?;
-        if !lens_serves(lens, run.family) {
-            return Err(invalid(format!(
-                "--lens `{edit}`: `{id}` does not serve family `{}` or is deprecated",
-                run.family.as_str()
-            )));
-        }
         if sign == "+" {
-            if lens.disabled {
-                return Err(invalid(format!(
-                    "--lens `{edit}`: `{id}` is disabled by the project config"
-                )));
-            }
-            if lens.apply_when.min_depth.is_some_and(|min| min > run.depth) {
-                return Err(invalid(format!(
-                    "--lens `{edit}`: `{id}` needs at least depth `{}`",
-                    lens.apply_when.min_depth.map_or("", Depth::as_str)
-                )));
-            }
+            check_usable(lens, id, run.family)
+                .and_then(|()| check_depth(lens, id, run.depth))
+                .map_err(|e| invalid(format!("--lens `{edit}`: {e}")))?;
             plus.push(id.to_string());
         } else {
+            if !lens_serves(lens, run.family) {
+                return Err(invalid(format!(
+                    "--lens `{edit}`: `{id}` does not serve family `{}` or is deprecated",
+                    run.family.as_str()
+                )));
+            }
             minus.push(id.to_string());
         }
     }
@@ -344,8 +332,8 @@ fn parse_lens_edits(
 pub(super) fn propose(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
     let verb = "review plan --propose";
     let root = repo_or_cwd_root()?;
-    let stored = store::load(&target.path, &read_args(&args.integrity))?;
-    let run = find_run(&stored, &args.run, verb)?;
+    let stored = store::load(&target.path, &store::read_args(&args.integrity))?;
+    let run = store::find_run(&stored, &args.run, &target.path, verb)?;
     let catalogue = run_catalogue(&root, run)?;
     for name in &args.accept_signals {
         let judged = catalogue

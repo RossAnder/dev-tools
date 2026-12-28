@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use crate::convert::ScalarType;
 use crate::sweep::{DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_HITS};
 
+use super::shared::json_payload;
 use super::{
     BacklogOp, CaptureOp, DesignOp, FlowOp, InputsOp, ItemsOp, OwnersOp, PlanOp, RawStoreArg,
     ReadIntegrityArgs, ReviewOp, StampArgs, TasksOp, WriteIntegrityArgs,
@@ -91,7 +92,7 @@ pub(crate) enum Cmd {
         path: String,
         #[arg(
             long,
-            help = "JSON-encoded value; pass `-` to read from stdin or `@<path>` to read a file (a `.toml` path is a record file)"
+            help = json_payload!("JSON-encoded value")
         )]
         json: String,
         /// Preview the operation without writing. Emits a `would_change`
@@ -473,7 +474,11 @@ pub(crate) enum JsonOp {
     Set {
         file: PathBuf,
         path: String,
-        #[arg(long = "json", value_name = "VALUE")]
+        #[arg(
+            long = "json",
+            value_name = "VALUE",
+            help = json_payload!("JSON-encoded value")
+        )]
         json: String,
         #[arg(long = "dry-run")]
         dry_run: bool,
@@ -520,8 +525,11 @@ pub(crate) enum AgentsOp {
         // through the `--error-format` envelope instead of clap usage prose.
         #[arg(long = "harness", value_name = "HARNESS")]
         harness: String,
-        /// Hook payload JSON, or `-` for stdin.
-        #[arg(value_name = "PAYLOAD", default_value = "-")]
+        #[arg(
+            value_name = "PAYLOAD",
+            default_value = "-",
+            help = json_payload!("The hook payload as a JSON object")
+        )]
         payload: String,
         #[command(flatten)]
         integrity: WriteIntegrityArgs,

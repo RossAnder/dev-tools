@@ -17,8 +17,8 @@ use super::closure::{Direction, Target};
 use super::finding::finding_json;
 use super::{add, backlog_refs, check, closure, edges, list, ready, remove, show, store, update};
 use crate::cli::TasksOp;
-use crate::errors::{ErrorKind, tagged_err};
-use crate::io::{advise, read_ndjson_source};
+use crate::errors::refusal as refuse;
+use crate::io::{advise, literal_or_file, read_ndjson_source};
 use crate::output::{Rows, print_json, print_json_compact, print_report, print_rows_compact};
 
 pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
@@ -41,14 +41,14 @@ pub(crate) fn dispatch(op: TasksOp) -> Result<()> {
             let path = store::resolve_store_path(target.slug.as_deref(), target.file.as_deref())?;
             store::require_flow_dir(target.slug.as_deref(), target.file.as_deref(), &path)?;
             let task = add::NewTask {
-                title: add::literal_or_file(title, title_file, "title")?.unwrap_or_default(),
+                title: literal_or_file(title, title_file, "title")?.unwrap_or_default(),
                 effort,
                 files,
                 needs,
                 coupling,
                 milestone: milestone.unwrap_or_default(),
-                action: add::body(action, action_file)?,
-                detail: add::body(detail, detail_file)?,
+                action: literal_or_file(action, action_file, "action")?.unwrap_or_default(),
+                detail: literal_or_file(detail, detail_file, "detail")?.unwrap_or_default(),
             };
             let outcome = add::add(&path, &integrity, task)?;
             print_json_compact(&with_advisories(
@@ -335,8 +335,4 @@ fn closure_target(
             "no closure target: pass --milestone <ID> or --task <N> --up|--down".to_string(),
         )),
     }
-}
-
-fn refuse(message: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
 }

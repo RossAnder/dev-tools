@@ -11,8 +11,6 @@ use toml::{Table, Value as TomlValue};
 
 use super::claims::escapes;
 use super::emit::load_milestone_store;
-use super::milestone::refuse;
-use super::run_look::check_keys;
 use super::run_note::{self, Placement};
 use super::run_notes::{NoteRead, read_note};
 use super::schema::PlanStore;
@@ -21,10 +19,10 @@ use super::schema_duplicates::{
 };
 use super::store;
 use crate::cli::PlanRunDuplicatesArgs;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
 use crate::generated::canonical_path;
 use crate::io::{parse_toml_reason, read_ndjson_source, relativise, repo_or_cwd_root};
-use crate::items::{parse_ndjson_objects, row_err, row_ids, row_string};
+use crate::items::{check_row_keys, parse_ndjson_objects, row_err, row_ids, row_string};
 use crate::output::print_json_compact;
 use crate::tasks::schema::{Store, normal_path};
 
@@ -329,14 +327,7 @@ fn place_of(line: usize, row: &Row, count: usize) -> Result<usize> {
 /// but its place.
 fn settle(line: usize, row: &Row, tasks: &Store) -> Result<Settled, Vec<String>> {
     let mut faults = Vec::new();
-    // One key at a time, since `check_keys` names one.
-    for (key, value) in row {
-        let alone = Row::from_iter([(key.clone(), value.clone())]);
-        kept(
-            &mut faults,
-            check_keys(&alone, &OUTCOME_KEYS, &format!("line {line}")),
-        );
-    }
+    kept(&mut faults, check_row_keys(line, row, &OUTCOME_KEYS));
     let text = |key: &str| -> Result<String> {
         Ok(row_string(line, key, row.get(key))?
             .map(|text| text.trim().to_string())

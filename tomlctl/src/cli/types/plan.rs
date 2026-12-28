@@ -11,7 +11,8 @@ use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
 
-use super::{ReadIntegrityArgs, WriteIntegrityArgs};
+use super::shared::{ids_help, json_payload, ndjson_source};
+use super::{ItemIds, ReadIntegrityArgs, WriteIntegrityArgs};
 
 /// `plan` subcommand cluster.
 #[derive(Subcommand)]
@@ -306,7 +307,7 @@ pub(crate) struct PlanDecideArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = "Decisions, one JSON object per line; a row with `id` updates: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        help = ndjson_source!("Decisions, one JSON object per line; a row with `id` updates")
     )]
     pub(crate) ndjson: String,
     #[arg(
@@ -325,7 +326,7 @@ pub(crate) struct PlanContractArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = "Contracts, one JSON object per line; a row with `id` updates: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        help = ndjson_source!("Contracts, one JSON object per line; a row with `id` updates")
     )]
     pub(crate) ndjson: String,
     #[arg(
@@ -344,7 +345,7 @@ pub(crate) struct PlanHandoverSetArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = "Handovers, one JSON object per line; a row with `id` updates: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        help = ndjson_source!("Handovers, one JSON object per line; a row with `id` updates")
     )]
     pub(crate) ndjson: String,
     #[arg(
@@ -395,7 +396,7 @@ pub(crate) struct PlanRequestAddArgs {
     #[arg(
         long = "json",
         value_name = "SRC",
-        help = "{\"paths\":[{\"path\",\"why\"}],\"changes\":[{\"field\",\"what\",\"evidence\"}]}; pass `-` to read from stdin or `@<path>` to read a file (a `.toml` path is a record file)"
+        help = json_payload!("{\"paths\":[{\"path\",\"why\"}],\"changes\":[{\"field\",\"what\",\"evidence\"}]}")
     )]
     pub(crate) json: String,
     #[command(flatten)]
@@ -411,7 +412,7 @@ pub(crate) struct PlanRequestRuleArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = "One {\"item\",\"ruling\",\"reason\"} row per item, ruling granted|denied|needs-user: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        help = ndjson_source!("One {\"item\",\"ruling\",\"reason\"} row per item, ruling granted|denied|needs-user")
     )]
     pub(crate) ndjson: String,
     #[command(flatten)]
@@ -427,9 +428,10 @@ pub(crate) struct PlanRequestListArgs {
 }
 
 #[derive(Args)]
+#[command(mut_args(ids_help("Request ids, comma- or space-separated")))]
 pub(crate) struct PlanRequestAppliedArgs {
-    #[arg(value_name = "ID", required = true, value_delimiter = ',')]
-    pub(crate) ids: Vec<String>,
+    #[command(flatten)]
+    pub(crate) ids: ItemIds,
     #[command(flatten)]
     pub(crate) target: PlanTarget,
     #[command(flatten)]
@@ -584,7 +586,7 @@ pub(crate) struct PlanRunGateArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = "One row per command: command, outcome, exit, duration_s, summary, failed_ids, log; `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        help = ndjson_source!("One row per command (command, outcome, exit, duration_s, summary, failed_ids, log)")
     )]
     pub(crate) ndjson: Option<String>,
     #[arg(
@@ -620,7 +622,7 @@ pub(crate) struct PlanRunGateArgs {
         long = "json",
         value_name = "SRC",
         requires = "accept",
-        help = "The acceptance payload; `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        help = json_payload!("The acceptance payload as a JSON object")
     )]
     pub(crate) json: Option<String>,
     #[command(flatten)]
@@ -646,7 +648,7 @@ pub(crate) struct PlanRunReportArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = "One row per entry: kind, task, text, ref, path, needs_person, an audit row naming `ref` or `text`; `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file); absent, the report has no entries"
+        help = ndjson_source!("One row per entry (kind, task, text, ref, path, needs_person), an audit row naming `ref` or `text`; absent, the report has no entries")
     )]
     pub(crate) ndjson: Option<String>,
     #[arg(
@@ -694,7 +696,7 @@ pub(crate) struct PlanRunVisualArgs {
     #[arg(
         long = "json",
         value_name = "SRC",
-        help = "{\"why\",\"states\":[..],\"looks\":[{\"task\",\"accept\"}],\"defects\":[{\"state\",\"class\",\"location\",\"detail\",\"note\"}],\"backlog\"}; pass `-` to read from stdin or `@<path>` to read a file (a `.toml` path is a record file)"
+        help = json_payload!("{\"why\",\"states\":[..],\"looks\":[{\"task\",\"accept\"}],\"defects\":[{\"state\",\"class\",\"location\",\"detail\",\"note\"}],\"backlog\"}")
     )]
     pub(crate) json: String,
     #[command(flatten)]
@@ -714,7 +716,7 @@ pub(crate) struct PlanRunLookArgs {
     #[arg(
         long = "json",
         value_name = "SRC",
-        help = "{\"answer\",\"why\",\"backlog\",\"surfaces\":[{\"id\",\"answer\",\"word\",\"blockers\":[..],\"departures\":[..],\"new_patterns\":[..]}]}; pass `-` to read from stdin or `@<path>` to read a file (a `.toml` path is a record file)"
+        help = json_payload!("{\"answer\",\"why\",\"backlog\",\"surfaces\":[{\"id\",\"answer\",\"word\",\"blockers\":[..],\"departures\":[..],\"new_patterns\":[..]}]}")
     )]
     pub(crate) json: String,
     #[command(flatten)]
@@ -752,7 +754,7 @@ pub(crate) struct PlanRunDuplicatesArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = "One row per duplicate: n (its place in the note, from 1), outcome (fixed|deferred|dropped|left), tasks, item, why; `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file); not needed when the block is empty"
+        help = ndjson_source!("One {n, outcome, tasks, item, why} row per duplicate, `n` its place in the note, from 1, and outcome fixed|deferred|dropped|left; not needed when the block is empty")
     )]
     pub(crate) ndjson: Option<String>,
     #[command(flatten)]
@@ -1107,7 +1109,7 @@ pub(crate) struct PlanSurfaceSetArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = "Surfaces, one JSON object per line, each with its `milestone` and `id`: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        help = ndjson_source!("Surfaces, one JSON object per line, each with its `milestone` and `id`")
     )]
     pub(crate) ndjson: String,
     #[arg(
@@ -1135,9 +1137,10 @@ pub(crate) struct PlanSurfaceListArgs {
 }
 
 #[derive(Args)]
+#[command(mut_args(ids_help("Surface ids, comma- or space-separated")))]
 pub(crate) struct PlanSurfaceRemoveArgs {
-    #[arg(value_name = "ID", required = true, value_delimiter = ',')]
-    pub(crate) ids: Vec<String>,
+    #[command(flatten)]
+    pub(crate) ids: ItemIds,
     #[command(flatten)]
     pub(crate) target: PlanTarget,
     #[arg(

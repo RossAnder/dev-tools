@@ -14,6 +14,7 @@ use clap::Args;
 use serde_json::{Map, Value as JsonValue, json};
 use toml::Value as TomlValue;
 
+use super::add::str_of;
 use super::cells::{coverage_accounting, flow_bound};
 use super::fields::{
     self, BlockedOn, CellStatus, FindingStatus, Kind, Role, Route, SWEEPER, Severity,
@@ -23,7 +24,6 @@ use super::settle;
 use super::store::{self, Cell, Finding, Row, Run, Store, Target, Verdict, View, run_waves};
 use crate::cli::{ReadIntegrityArgs, ReviewStore};
 use crate::convert::one_line;
-use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{atomic_write, relativise, repo_or_cwd_root};
 use crate::output::print_json_line;
 
@@ -104,9 +104,9 @@ const DISPOSITIONS: &[&str] = &[
 
 pub(crate) fn digest(target: &Target, args: ReviewDigestArgs) -> Result<()> {
     let stored = store::load(&target.path, &args.integrity)?;
-    let run = find_run(&stored, &args.run, target, "review digest")?;
+    let run = store::find_run(&stored, &args.run, &target.path, "review digest")?;
     let root = repo_or_cwd_root()?;
-    let accounting = coverage_accounting(&root, &stored, &run.id, flow_bound(target))?;
+    let accounting = coverage_accounting(&root, &stored, run, flow_bound(target))?;
     let rows = View::new(&stored);
 
     let since = args.since_wave;
@@ -268,7 +268,7 @@ fn proposals(store: &Store, run: &Run) -> JsonValue {
 
 pub(crate) fn report(target: &Target, args: ReviewReportArgs) -> Result<()> {
     let stored = store::load(&target.path, &args.integrity)?;
-    let run = find_run(&stored, &args.run, target, "review report")?;
+    let run = store::find_run(&stored, &args.run, &target.path, "review report")?;
     let root = repo_or_cwd_root()?;
     let (markdown, counts) = render(&stored, run);
     store::guard_run_write(&args.out, args.allow_outside)?;
@@ -279,16 +279,6 @@ pub(crate) fn report(target: &Target, args: ReviewReportArgs) -> Result<()> {
         "path": relativise(&root, &args.out),
         "counts": counts,
     }))
-}
-
-fn find_run<'s>(store: &'s Store, id: &str, target: &Target, verb: &str) -> Result<&'s Run> {
-    store.runs.iter().find(|r| r.id == id).ok_or_else(|| {
-        tagged_err(
-            ErrorKind::NotFound,
-            Some(target.path.clone()),
-            format!("{verb}: no run {id} in this store"),
-        )
-    })
 }
 
 fn cell_of<'s>(store: &'s Store, finding: &Finding) -> Option<&'s Cell> {
@@ -747,30 +737,24 @@ fn capitalise(text: &str) -> String {
         .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }
 
-fn text<'r>(row: &'r Row, key: &str) -> Option<&'r str> {
-    row.get(key)
-        .and_then(JsonValue::as_str)
-        .filter(|s| !s.is_empty())
-}
-
 /// `file:line`, the record target, the symbol, the lens and the cell.
 fn location(row: &Row) -> String {
-    let mut place = format!("`{}", text(row, "file").unwrap_or_default());
+    let mut place = format!("`{}", str_of(row, "file").unwrap_or_default());
     if let Some(line) = row.get("line").and_then(JsonValue::as_u64) {
         place.push_str(&format!(":{line}"));
     }
     place.push('`');
     let mut parts = vec![place];
-    if let Some(target) = text(row, "target") {
+    if let Some(target) = str_of(row, "target") {
         parts.push(format!("`{}`", one_line(target)));
     }
-    if let Some(symbol) = text(row, "symbol") {
+    if let Some(symbol) = str_of(row, "symbol") {
         parts.push(format!("`{symbol}`"));
     }
-    if let Some(lens) = text(row, "lens") {
+    if let Some(lens) = str_of(row, "lens") {
         parts.push(lens.to_string());
     }
-    if let Some(cell) = text(row, "cell") {
+    if let Some(cell) = str_of(row, "cell") {
         parts.push(cell.to_string());
     }
     parts.join(" · ")
@@ -778,21 +762,21 @@ fn location(row: &Row) -> String {
 
 /// The status with its disposition fields, then the latest verdict.
 fn state(row: &Row) -> String {
-    let mut parts = vec![text(row, "status").unwrap_or_default().to_string()];
-    if let Some(outcome) = text(row, "outcome") {
+    let mut parts = vec![str_of(row, "status").unwrap_or_default().to_string()];
+    if let Some(outcome) = str_of(row, "outcome") {
         parts.push(outcome.to_string());
     }
     for key in DISPOSITIONS {
-        if let Some(value) = text(row, key) {
+        if let Some(value) = str_of(row, key) {
             parts.push(format!("{key}: {}", one_line(value)));
         }
     }
     if let Some(JsonValue::Object(verdict)) = row.get("latest_verdict") {
-        let mut said = text(verdict, "verdict").unwrap_or_default().to_string();
-        if let Some(by) = text(verdict, "by") {
+        let mut said = str_of(verdict, "verdict").unwrap_or_default().to_string();
+        if let Some(by) = str_of(verdict, "by") {
             said.push_str(&format!(" by {by}"));
         }
-        if let Some(citation) = text(row, "citation").or_else(|| text(verdict, "citation")) {
+        if let Some(citation) = str_of(row, "citation").or_else(|| str_of(verdict, "citation")) {
             said.push_str(&format!(" ({citation})"));
         }
         parts.push(said);
@@ -809,43 +793,43 @@ fn detail(md: &mut String, label: &str, value: Option<&str>) {
 /// The record-edit lines of a flow-mode finding; `expect` and `new` are stored
 /// as JSON text and shown as stored.
 fn record_details(md: &mut String, row: &Row) {
-    detail(md, "Target", text(row, "target"));
-    detail(md, "Expect", text(row, "expect"));
-    detail(md, "New", text(row, "new"));
-    detail(md, "Tier", text(row, "tier"));
+    detail(md, "Target", str_of(row, "target"));
+    detail(md, "Expect", str_of(row, "expect"));
+    detail(md, "New", str_of(row, "new"));
+    detail(md, "Tier", str_of(row, "tier"));
 }
 
 /// What a blocked finding lacks, and the options, metric, command or contract
 /// its block names.
 fn blocked_details(md: &mut String, row: &Row) {
-    detail(md, "Missing", text(row, "blocked_missing"));
+    detail(md, "Missing", str_of(row, "blocked_missing"));
     if let Some(JsonValue::Array(options)) = row.get("blocked_options") {
         for option in options.iter().filter_map(JsonValue::as_str) {
             detail(md, "Option", Some(option));
         }
     }
-    detail(md, "Metric", text(row, "blocked_metric"));
-    detail(md, "Command", text(row, "blocked_command"));
-    detail(md, "Contract", text(row, "blocked_contract"));
+    detail(md, "Metric", str_of(row, "blocked_metric"));
+    detail(md, "Command", str_of(row, "blocked_command"));
+    detail(md, "Contract", str_of(row, "blocked_contract"));
 }
 
 fn defect_entry(row: &Row, severity: &str) -> String {
     let mut md = format!(
         "- **{}** {} — {}\n  - {}",
-        text(row, "id").unwrap_or_default(),
+        str_of(row, "id").unwrap_or_default(),
         location(row),
-        one_line(text(row, "summary").unwrap_or_default()),
+        one_line(str_of(row, "summary").unwrap_or_default()),
         state(row),
     );
     if !severity.is_empty() {
         md.push_str(&format!(" · {severity}"));
     }
-    if let Some(effort) = text(row, "effort") {
+    if let Some(effort) = str_of(row, "effort") {
         md.push_str(&format!(" · effort {effort}"));
     }
     md.push('\n');
-    detail(&mut md, "Failure", text(row, "failure_scenario"));
-    detail(&mut md, "Fix", text(row, "fix"));
+    detail(&mut md, "Failure", str_of(row, "failure_scenario"));
+    detail(&mut md, "Fix", str_of(row, "fix"));
     record_details(&mut md, row);
     if let Some(JsonValue::Array(deps)) = row.get("depends_on")
         && !deps.is_empty()
@@ -859,16 +843,16 @@ fn defect_entry(row: &Row, severity: &str) -> String {
 fn cleanup_entry(row: &Row) -> String {
     let mut md = format!(
         "- **{}** {} — {}\n  - {}",
-        text(row, "id").unwrap_or_default(),
+        str_of(row, "id").unwrap_or_default(),
         location(row),
-        one_line(text(row, "summary").unwrap_or_default()),
+        one_line(str_of(row, "summary").unwrap_or_default()),
         state(row),
     );
-    if let Some(effort) = text(row, "effort") {
+    if let Some(effort) = str_of(row, "effort") {
         md.push_str(&format!(" · effort {effort}"));
     }
     md.push('\n');
-    detail(&mut md, "Edit", text(row, "edit"));
+    detail(&mut md, "Edit", str_of(row, "edit"));
     record_details(&mut md, row);
     md
 }
@@ -876,16 +860,16 @@ fn cleanup_entry(row: &Row) -> String {
 fn advisory_entry(row: &Row) -> String {
     let mut md = format!(
         "- **{}** [{}] {} — {}\n  - {}\n",
-        text(row, "id").unwrap_or_default(),
-        text(row, "angle").unwrap_or_default(),
+        str_of(row, "id").unwrap_or_default(),
+        str_of(row, "angle").unwrap_or_default(),
         location(row),
-        one_line(text(row, "summary").unwrap_or_default()),
+        one_line(str_of(row, "summary").unwrap_or_default()),
         state(row),
     );
-    detail(&mut md, "Rationale", text(row, "rationale"));
-    detail(&mut md, "Alternative", text(row, "alternative"));
-    detail(&mut md, "Adoption cost", text(row, "adoption_cost"));
-    detail(&mut md, "Challenges", text(row, "challenges"));
+    detail(&mut md, "Rationale", str_of(row, "rationale"));
+    detail(&mut md, "Alternative", str_of(row, "alternative"));
+    detail(&mut md, "Adoption cost", str_of(row, "adoption_cost"));
+    detail(&mut md, "Challenges", str_of(row, "challenges"));
     md
 }
 

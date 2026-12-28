@@ -14,10 +14,12 @@
 use std::ffi::OsString;
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 use serde_json::{Map, Value, json};
+
+use crate::herdr::Herdr;
+use crate::rollup;
 
 const HOOK_EVENTS: [&str; 3] = ["SubagentStart", "SubagentStop", "TeammateIdle"];
 /// Codex has no teammates, so it has no `TeammateIdle` event.
@@ -67,10 +69,7 @@ pub(crate) fn setup(dry_run: bool) -> Result<Report, String> {
         .to_string();
     let claude = crate::config::claude_dir()
         .ok_or("cannot locate the Claude config directory: set CLAUDE_CONFIG_DIR or HOME")?;
-    let ts = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
+    let ts = rollup::epoch_seconds(SystemTime::now());
 
     let settings = apply_settings(&claude.join("settings.json"), &exe, dry_run, ts);
     let codex_home = codex_home();
@@ -83,7 +82,7 @@ pub(crate) fn setup(dry_run: bool) -> Result<Report, String> {
         None => Err("cannot locate herdr's config: set HERDR_CONFIG_PATH or APPDATA".to_string()),
     };
     let reload = match &herdr {
-        Ok(change) if change.changed() && !dry_run => Some(reload_herdr()),
+        Ok(change) if change.changed() && !dry_run => Some(Herdr::from_env().reload_config()),
         _ => None,
     };
     Ok(Report {
@@ -522,27 +521,6 @@ fn codex_home() -> Option<PathBuf> {
         var("USERPROFILE").as_deref(),
         var("HOME").as_deref(),
     )
-}
-
-/// Same binary resolution as `Herdr::from_env`.
-fn reload_herdr() -> Result<(), String> {
-    let bin = std::env::var_os("HERDR_BIN_PATH")
-        .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| OsString::from("herdr"));
-    let out = Command::new(&bin)
-        .args(["server", "reload-config"])
-        .output()
-        .map_err(|e| format!("cannot run herdr: {e}"))?;
-    if out.status.success() {
-        Ok(())
-    } else {
-        let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        Err(if stderr.is_empty() {
-            format!("herdr exited with {}", out.status)
-        } else {
-            stderr
-        })
-    }
 }
 
 impl fmt::Display for Report {

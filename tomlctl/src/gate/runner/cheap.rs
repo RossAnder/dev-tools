@@ -1,7 +1,7 @@
 //! Format, lint and type-check tools: commands that run no test, known by
 //! their words, of tier cheap and with no runner.
 
-use super::{Command, Recognised, flag_value, normal_dir};
+use super::{Command, Recognised, flag_value, normal_dir, tool_name};
 use crate::gates_config::Tier;
 
 /// Tools named by one word.
@@ -53,13 +53,6 @@ const VALUED: &[&str] = &[
     "--config",
     "-c",
 ];
-
-fn tool_name(word: &str) -> &str {
-    let base = word.rsplit(['/', '\\']).next().unwrap_or(word);
-    base.strip_suffix(".exe")
-        .or_else(|| base.strip_suffix(".cmd"))
-        .unwrap_or(base)
-}
 
 /// The tool's own words, less a launcher and any of the launcher's flags.
 fn tool_words(words: &[String]) -> &[String] {

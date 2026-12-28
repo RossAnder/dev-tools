@@ -1,9 +1,10 @@
 //! The `tasks` verb group over a flow's task DAG store.
 
-use clap::{Arg, Args, Subcommand, ValueEnum};
+use clap::{Args, Subcommand, ValueEnum};
 use std::path::PathBuf;
 
-use super::{QueryArgs, ReadIntegrityArgs, WriteIntegrityArgs};
+use super::shared::{ids_help, ids_optional_under, ndjson_source};
+use super::{ItemIds, QueryArgs, ReadIntegrityArgs, SHAPE_FLAGS, TaskIds, WriteIntegrityArgs};
 
 /// Store target shared by every `tasks` verb. Not a `required` group: every
 /// verb refuses an empty target in post-parse validation, so the refusal is a
@@ -20,88 +21,6 @@ pub(crate) struct TasksTarget {
     /// Explicit `tasks.toml` path, bypassing slug resolution.
     #[arg(long = "file", value_name = "PATH")]
     pub(crate) file: Option<PathBuf>,
-}
-
-/// Sets the help of a flattened [`TaskIds`] / `ItemIds` positional, for a
-/// verb's `#[command(mut_args(..))]`. `mut_args` edits in place, where
-/// `mut_arg` would move the positional last in `capabilities` order.
-pub(super) fn ids_help(help: &'static str) -> impl FnMut(Arg) -> Arg {
-    move |a| if a.get_id() == "ids" { a.help(help) } else { a }
-}
-
-/// Lifts the flattened ids positional's requirement when `flag` is present,
-/// for a verb whose batch flag carries the ids itself. A `conflicts_with`
-/// alone does not: clap still demands the positional.
-pub(super) fn ids_optional_under(flag: &'static str) -> impl FnMut(Arg) -> Arg {
-    move |a| {
-        if a.get_id() == "ids" {
-            a.required_unless_present(flag)
-        } else {
-            a
-        }
-    }
-}
-
-/// Task ids taken positionally or through the hidden `--id` spelling. Read
-/// them only through [`TaskIds::into_ids`]: the positional alone is empty on
-/// an `--id`-only call. Each verb sets the positional's help via [`ids_help`].
-#[derive(Args, Clone)]
-pub(crate) struct TaskIds {
-    #[arg(
-        required_unless_present = "id",
-        num_args = 1..,
-        value_delimiter = ',',
-        value_name = "ID,..."
-    )]
-    ids: Vec<u32>,
-    /// Recovers the guessed flag spelling; appended to the positional ids.
-    #[arg(
-        long = "id",
-        alias = "ids",
-        hide = true,
-        value_delimiter = ',',
-        value_name = "ID,..."
-    )]
-    id: Vec<u32>,
-}
-
-impl TaskIds {
-    pub(crate) fn into_ids(self) -> Vec<u32> {
-        let mut ids = self.ids;
-        ids.extend(self.id);
-        ids
-    }
-}
-
-/// [`TaskIds`] for `tasks show`, where each token is an id or a task ref and
-/// is resolved against the store, not by clap. Same arg ids, so [`ids_help`]
-/// and the hidden `--id` spelling apply unchanged.
-#[derive(Args, Clone)]
-pub(crate) struct TaskKeys {
-    #[arg(
-        required_unless_present = "id",
-        num_args = 1..,
-        value_delimiter = ',',
-        value_name = "ID|REF,..."
-    )]
-    ids: Vec<String>,
-    /// Recovers the guessed flag spelling; appended to the positional keys.
-    #[arg(
-        long = "id",
-        alias = "ids",
-        hide = true,
-        value_delimiter = ',',
-        value_name = "ID|REF,..."
-    )]
-    id: Vec<String>,
-}
-
-impl TaskKeys {
-    pub(crate) fn into_ids(self) -> Vec<String> {
-        let mut ids = self.ids;
-        ids.extend(self.id);
-        ids
-    }
 }
 
 /// Projection selector for `tasks show --with`. Comma-delimited and
@@ -226,7 +145,7 @@ pub(crate) enum TasksOp {
         #[arg(
             long = "ndjson",
             value_name = "SRC",
-            help = "NDJSON source: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+            help = ndjson_source!("Task rows, one JSON object per line")
         )]
         ndjson: String,
         #[command(flatten)]
@@ -270,14 +189,11 @@ pub(crate) enum TasksOp {
             help = "Set any other row field (repeatable)"
         )]
         set: Vec<String>,
-        /// Batch rows, one per line: `{ids | id, status?, agent?, commit?,
-        /// ref?, set?}`, where `ids` is an array or a comma-separated string
-        /// and `set` a table of `--set` fields. `-` reads stdin; a `.toml`
-        /// path is a record file.
         #[arg(
             long = "ndjson",
             value_name = "SRC",
-            conflicts_with_all = ["ids", "id", "status", "agent", "commit", "milestone", "task_ref", "set"]
+            conflicts_with_all = ["ids", "id", "status", "agent", "commit", "milestone", "task_ref", "set"],
+            help = ndjson_source!("One {ids | id, status?, agent?, commit?, ref?, set?} object per line, `ids` an array or a comma-separated string and `set` a table of --set fields")
         )]
         ndjson: Option<String>,
         /// Preview the update without writing: the same checks and the same
@@ -313,10 +229,13 @@ pub(crate) enum TasksOp {
     /// summary shape; `--with body,files,deps` is the fetch-by-id form a
     /// dispatching orchestrator hands an implementing agent in place of pasted
     /// prose.
-    #[command(mut_args(ids_help("Task ids or refs to print, comma- or space-separated")))]
+    #[command(
+        mut_args(ids_help("Task ids or refs to print, comma- or space-separated")),
+        mut_args(|a| if a.get_id() == "ids" { a.value_name("ID|REF,...") } else { a })
+    )]
     Show {
         #[command(flatten)]
-        ids: TaskKeys,
+        ids: ItemIds,
         #[command(flatten)]
         target: TasksTarget,
         #[arg(
@@ -342,7 +261,7 @@ pub(crate) enum TasksOp {
     ///
     /// `--with` prints each matching row in the `tasks show` shape instead,
     /// always as an array, so it refuses the flags that reshape stored rows.
-    #[command(group(clap::ArgGroup::new("shape").multiple(false).args(["count", "count_by", "group_by", "pluck", "count_distinct"])))]
+    #[command(group(clap::ArgGroup::new("shape").multiple(false).args(SHAPE_FLAGS)))]
     List {
         #[command(flatten)]
         target: TasksTarget,
@@ -356,7 +275,8 @@ pub(crate) enum TasksOp {
             value_enum,
             value_delimiter = ',',
             value_name = "PART,...",
-            conflicts_with_all = ["count", "count_by", "group_by", "pluck", "count_distinct", "exclude", "distinct", "ndjson", "raw"],
+            conflicts_with_all = SHAPE_FLAGS,
+            conflicts_with_all = ["exclude", "distinct", "ndjson", "raw"],
             help = "Print each matching row as `tasks show --with` does (summary,body,files,spec,deps,dependents,absent)"
         )]
         with: Vec<ShowPart>,

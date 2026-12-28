@@ -25,30 +25,28 @@ use serde_json::json;
 use sha2::{Digest, Sha256};
 
 use super::store;
-use crate::cli::{PlanProbesArgs, ReadIntegrityArgs};
-use crate::errors::{ErrorKind, tagged_err};
+use crate::cli::PlanProbesArgs;
+use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
 use crate::integrity::hex_lower;
 use crate::output::{print_json_compact, print_text};
 use crate::tasks::schema::{
-    Accept, KIND_FALSIFIER, KIND_FORWARD, KIND_GUARD, MilestoneSpec, Premise, Probe, RUN_BY_WORKER,
-    Status, Store, TaskRow, TaskSpec, VERDICT_HEALTHY, normal_path, premise_target,
+    Accept, KIND_FALSIFIER, KIND_FORWARD, KIND_GUARD, MilestoneSpec, PREMISE_AT_BASE, Premise,
+    Probe, RUN_BY_WORKER, Status, Store, TaskRow, TaskSpec, VERDICT_FAILS, VERDICT_HEALTHY,
+    VERDICT_HOLDS, normal_path, premise_target,
 };
-use crate::tasks::{load_store, mutate_store, resolve_store_path};
+use crate::tasks::{mutate_store, resolve_store_path};
 
 const VERDICT_VACUOUS: &str = "vacuous";
 const VERDICT_UNSATISFIABLE: &str = "unsatisfiable";
 const VERDICT_PERMANENTLY_GREEN: &str = "permanently-green";
 const VERDICT_BROKEN: &str = "broken";
 const VERDICT_GUARD_ALONE: &str = "guard-alone";
-const VERDICT_HOLDS: &str = "holds";
-const VERDICT_FAILS: &str = "fails";
 
 const CONTROL_NEG: &str = "neg";
 const CONTROL_POS: &str = "pos";
 const CONTROL_PREMISE: &str = "premise";
 const CONTROL_GATE: &str = "gate";
 const DIGEST_PREFIX: &str = "sha256=";
-const PREMISE_AT_BASE: &str = "base";
 const ROW_ACCEPT: &str = "accept";
 const ROW_PREMISE: &str = "premises";
 const ROW_GATE: &str = "gate_probes";
@@ -76,10 +74,6 @@ const QUOTED_CHARS: usize = 80;
 /// breakage marker may sit past any prefix.
 const HELPER: &str = r#"p(){ e=$(mktemp); o=$(eval "$4" 2>"$e" </dev/null); r=$?; printf '%s\t%s\tsha256=%s\trc=%s\t%s\t%s\n' "$1" "$2" "$3" "$r" "$(printf %s "$o" | tr '\r\n\t' ' | ' | cut -c1-100)" "$(tr '\r\n\t' ' | ' <"$e")"; rm -f "$e"; }"#;
 
-fn refuse(message: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
-}
-
 /// The rows a run covers: those of one milestone, of the listed tasks, or both.
 /// An empty `tasks` lists none, so it narrows nothing.
 #[derive(Clone, Copy)]
@@ -89,20 +83,8 @@ struct Scope<'a> {
 }
 
 pub(super) fn run(mut args: PlanProbesArgs) -> Result<()> {
-    let path = resolve_store_path(Some(&args.target.slug), None)?;
     let Some(capture) = args.record.take() else {
-        // A flow with tasks and no `plan.toml` can still be probed, so only a
-        // missing task store asks whether the flow was ever opened.
-        if !path.exists() {
-            store::require_plan_store(&store::resolve(&args.target.slug)?)?;
-        }
-        let store = load_store(
-            &path,
-            &ReadIntegrityArgs {
-                verify_integrity: args.integrity.verify_integrity,
-                strict_read: true,
-            },
-        )?;
+        let store = store::load_tasks(&args.target.slug, args.integrity.verify_integrity)?;
         let scope = Scope {
             milestone: args.milestone.as_deref(),
             tasks: &args.task,
@@ -117,6 +99,7 @@ pub(super) fn run(mut args: PlanProbesArgs) -> Result<()> {
         };
         return print_text(&script(&store, scope, lines)?);
     };
+    let path = resolve_store_path(Some(&args.target.slug), None)?;
     let text = read_capture(&capture)?;
     // A capture can only describe rows of a store that already exists, so a
     // mistyped slug must not leave an empty one behind.
@@ -202,7 +185,7 @@ pub(crate) fn premise_skip_reason(store: &Store, premise: &Premise) -> Option<St
     let Some(id) = premise_target(&premise.at) else {
         return Some("`at` is neither `base` nor `after:<number>`".to_string());
     };
-    match store.items.iter().find(|row| row.id == id) {
+    match store.find(id) {
         Some(row) if row.status == Status::Done => None,
         Some(_) => Some(format!("task {id} is not done")),
         None => Some(format!("no task {id} in the store")),
@@ -225,17 +208,13 @@ fn task_skip_reason(row: &TaskRow, scope: Scope) -> Option<&'static str> {
 
 fn refuse_out_of_store(store: &Store, scope: Scope) -> Result<()> {
     if let Some(id) = scope.milestone
-        && !store.milestones.iter().any(|m| m.id == id)
+        && store.milestone(id).is_none()
     {
         return Err(refuse(format!(
             "`--milestone {id}` names no milestone in the store"
         )));
     }
-    if let Some(id) = scope
-        .tasks
-        .iter()
-        .find(|id| !store.items.iter().any(|row| row.id == **id))
-    {
+    if let Some(id) = scope.tasks.iter().find(|id| store.find(**id).is_none()) {
         return Err(refuse(format!("`--task {id}` names no task in the store")));
     }
     Ok(())
@@ -258,7 +237,7 @@ fn script(
     refuse_out_of_store(store, scope)?;
     let mut out = script_header();
     for row in &store.items {
-        let Some(spec) = store.specs.iter().find(|spec| spec.r#ref == row.r#ref) else {
+        let Some(spec) = store.spec_for(&row.r#ref) else {
             continue;
         };
         if let Some(reason) = task_skip_reason(row, scope) {
@@ -660,7 +639,7 @@ fn record(
         .items
         .iter()
         .filter(|row| task_skip_reason(row, scope).is_none())
-        .filter_map(|row| store.specs.iter().find(|spec| spec.r#ref == row.r#ref))
+        .filter_map(|row| store.spec_for(&row.r#ref))
         .map(|spec| {
             spec.accept
                 .iter()
@@ -758,7 +737,7 @@ fn record_premises(
         .iter()
         .filter(|row| task_skip_reason(row, scope).is_none())
         .filter_map(|row| {
-            let spec = store.specs.iter().find(|spec| spec.r#ref == row.r#ref)?;
+            let spec = store.spec_for(&row.r#ref)?;
             Some((row, spec))
         })
         .flat_map(|(row, spec)| {

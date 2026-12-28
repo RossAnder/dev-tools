@@ -32,8 +32,16 @@ const PROBES_EMIT: &str = "plan probes --emit";
 const PLAN_REVIEW: &str = "the /plan Review step, or plan run skip --step review --reason <why>";
 const AMEND_APPROVAL: &str = "plan approve --amend --review <outcome>";
 
-const ELABORATE_PREFIX: &str = "elaborate:";
+pub(super) const ELABORATE_PREFIX: &str = "elaborate:";
 const COLD_READ_PREFIX: &str = "cold-read:";
+/// A launch of a milestone's workers, `implement:<milestone>`.
+pub(super) const IMPLEMENT_PREFIX: &str = "implement:";
+/// The check that a milestone's findings are gone, `reproduce:<milestone>`.
+pub(super) const REPRODUCE_PREFIX: &str = "reproduce:";
+/// The inspection of a milestone's captured states, `visual:<milestone>`.
+pub(super) const VISUAL_PREFIX: &str = "visual:";
+/// The capture of the screens a milestone replaces, `before:<milestone>`.
+pub(super) const BEFORE_PREFIX: &str = "before:";
 pub(super) const CHECKPOINT_PREFIX: &str = "checkpoint:";
 /// The survey of one folder for copies, `survey:<folder>`.
 pub(super) const SURVEY_PREFIX: &str = "survey:";

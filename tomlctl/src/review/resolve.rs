@@ -24,7 +24,7 @@ use super::fields::{FindingStatus, Kind};
 use super::invalid;
 use super::store::{self, Finding, Store, Target, Verdict};
 use super::verdict::settle;
-use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
+use crate::cli::{ReviewStore, WriteIntegrityArgs};
 use crate::output::print_json_compact;
 
 #[derive(Args)]
@@ -126,37 +126,16 @@ struct Report {
 }
 
 pub(crate) fn run(target: &Target, args: ReviewResolveArgs) -> Result<()> {
-    let read = ReadIntegrityArgs {
-        verify_integrity: args.integrity.verify_integrity,
-        strict_read: true,
-    };
-
     let links = parse_links(&args.same_as)?;
-
-    // A rerun over an already-resolved store finds nothing waiting and
-    // writes nothing, so `last_updated` is not restamped.
-    let current = store::load(&target.path, &read)?;
-    has_run(&current, &args.run)?;
-    let mut trial = current.clone();
     let slug = super::add::store_slug(target);
-    let linked = link(&mut trial, &args.run, &links)?;
-    let preview = resolve(&mut trial, &args.run, args.wave, slug.as_deref(), &linked);
-    let unchanged = trial == current;
-    let report = if unchanged {
-        preview
-    } else {
-        store::mutate(&target.path, &args.integrity, |store| {
-            has_run(store, &args.run)?;
+    let current = store::load(&target.path, &store::read_args(&args.integrity))?;
+    let ((linked, report), unchanged) =
+        store::replay(&target.path, &args.integrity, &current, |store| {
+            store::find_run(store, &args.run, &target.path, VERB)?;
             let linked = link(store, &args.run, &links)?;
-            Ok(resolve(
-                store,
-                &args.run,
-                args.wave,
-                slug.as_deref(),
-                &linked,
-            ))
-        })?
-    };
+            let report = resolve(store, &args.run, args.wave, slug.as_deref(), &linked);
+            Ok((linked, report))
+        })?;
     let linked: Vec<serde_json::Value> = linked
         .iter()
         .map(|l| json!({"finding": l.dup, "same_as": l.target}))
@@ -335,14 +314,6 @@ fn leads_to(store: &Store, from: &str, to: &str, accepted: &[Link]) -> bool {
 /// status and no outcome has been recorded.
 pub(super) fn awaits_resolution(f: &Finding) -> bool {
     !f.same_as.is_empty() && f.outcome.is_empty() && f.status().decided_by_verdict()
-}
-
-fn has_run(store: &Store, run: &str) -> Result<()> {
-    if store.runs.iter().any(|r| r.id == run) {
-        Ok(())
-    } else {
-        Err(invalid(format!("{VERB}: no run {run} in this store")))
-    }
 }
 
 /// Resolves the run's rows awaiting their `same_as`. A pair linked in this

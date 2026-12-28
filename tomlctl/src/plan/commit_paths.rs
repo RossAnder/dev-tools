@@ -15,7 +15,6 @@ use std::path::Path;
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
-use toml::Value as TomlValue;
 
 use super::claims::{self, Claims, FlowPaths};
 use super::emit::load_milestone_store;
@@ -23,17 +22,17 @@ use super::worktree::{Presence, git_status, ignore_rules, presence, status_entri
 use crate::cli::PlanEmitCommitPathsArgs;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::active::active_flow_path;
+use crate::flow::schema::{STATUS_COMPLETE, status_of};
 use crate::flow::tracking::{self, Mode};
 use crate::generated::canonical_path;
 use crate::integrity::sidecar_path;
-use crate::io::{read_toml, repo_or_cwd_root};
+use crate::io::repo_or_cwd_root;
+use crate::layout::CONTEXT_FILE;
 use crate::output::print_json_line;
 use crate::tasks::schema::{Store, normal_path};
 
 const IGNORED_CODE: &str = "!!";
 const UNTRACKED_CODE: &str = "??";
-const CONTEXT_FILE: &str = "context.toml";
-const STATUS_COMPLETE: &str = "complete";
 
 pub(super) fn run(args: PlanEmitCommitPathsArgs) -> Result<()> {
     let PlanEmitCommitPathsArgs {
@@ -224,8 +223,7 @@ fn flow_closed(root: &Path, flow: &FlowPaths) -> Result<bool> {
     if !context.is_file() {
         return Ok(false);
     }
-    let doc = read_toml(&context)?;
-    Ok(doc.get("status").and_then(TomlValue::as_str) == Some(STATUS_COMPLETE))
+    Ok(status_of(&context)? == STATUS_COMPLETE)
 }
 
 /// A store inside the flow's store directory is already held by it, so only

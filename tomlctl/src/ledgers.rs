@@ -18,11 +18,12 @@ use toml::Value as TomlValue;
 use toml::de::DeTable;
 
 use crate::backlog::schema as backlog_schema;
-use crate::convert::toml_to_json;
+use crate::convert::{distinct, toml_to_json};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::{IntegrityOpts, hex_lower};
 use crate::io::{ensure_process_root, item_id, items_array, parse_toml_bytes, relativise_under};
 use crate::items::{StaleOp, StalePolicy, compute_apply_mutation_with};
+use crate::layout::BACKLOG_STORE;
 
 /// One ledger file a library consumer reads and writes.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -33,9 +34,8 @@ pub enum LedgerRef {
 impl LedgerRef {
     /// The ledger's file under `root`.
     pub fn path(&self, root: &Path) -> Result<PathBuf> {
-        let claude = root.join(".claude");
         Ok(match self {
-            Self::Backlog => claude.join("backlog.toml"),
+            Self::Backlog => root.join(BACKLOG_STORE),
         })
     }
 
@@ -255,14 +255,6 @@ fn write_guarded(
     Ok(json!({"applied": applied, "skipped_stale": skipped}))
 }
 
-fn unique(ids: &[String]) -> Vec<String> {
-    let mut seen = BTreeSet::new();
-    ids.iter()
-        .filter(|id| seen.insert(id.as_str()))
-        .cloned()
-        .collect()
-}
-
 /// Sets `tier` (or removes it, for `None`) on each backlog row of `ids` whose
 /// fields still match `expect`; `{"tier": null}` expects an untiered row.
 pub(crate) fn set_backlog_tier(
@@ -291,7 +283,7 @@ pub(crate) fn set_backlog_tier(
         }
         None => (Map::new(), vec![backlog_schema::FIELD_TIER.to_string()]),
     };
-    let edits = unique(ids)
+    let edits = distinct(ids.iter().cloned())
         .into_iter()
         .map(|id| RowEdit {
             id,

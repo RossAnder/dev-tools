@@ -72,15 +72,21 @@ pub(crate) fn escape_regex(id: &str) -> String {
     out
 }
 
-/// Each id's method, first seen first and named once: the id less the
-/// argument list a .NET theory's display name appends, which a method filter
-/// does not take.
+/// A .NET test name less the argument list a theory's display name ends in,
+/// which `FullyQualifiedName` and `--filter-method` never carry. A name that
+/// does not end in `)` has none, and keeps any parentheses inside it.
+pub(super) fn without_arguments(name: &str) -> &str {
+    match name.find('(') {
+        Some(at) if name.ends_with(')') => name[..at].trim_end(),
+        _ => name,
+    }
+}
+
+/// Each id's method, first seen first and named once.
 fn methods(ids: &[String]) -> Vec<&str> {
     let mut seen = Vec::new();
     for id in ids {
-        let method = id
-            .split_once('(')
-            .map_or(id.as_str(), |(m, _)| m.trim_end());
+        let method = without_arguments(id);
         if !seen.contains(&method) {
             seen.push(method);
         }
@@ -127,6 +133,21 @@ mod tests {
             )
         );
         assert_eq!(escape_filter(r"a\b|c=d!~&"), r"a\\b\|c\=d\!\~\&");
+    }
+
+    #[test]
+    fn a_rerun_keeps_parentheses_inside_a_test_name() {
+        let named = ids(&["Ns.Mod.handles (empty) input", "Ns.Mod.adds (a: 1)"]);
+        assert_eq!(
+            fill_rerun("{ids_methods}", &named).as_deref(),
+            Some("'Ns.Mod.handles (empty) input' 'Ns.Mod.adds'")
+        );
+        assert_eq!(
+            fill_rerun("{ids_filter:FullyQualifiedName}", &named).as_deref(),
+            Some(
+                r"'FullyQualifiedName=Ns.Mod.handles \(empty\) input|FullyQualifiedName=Ns.Mod.adds'"
+            )
+        );
     }
 
     fn ids(list: &[&str]) -> Vec<String> {

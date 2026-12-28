@@ -6,16 +6,19 @@
 
 use ratatui::style::Style;
 use ratatui::text::{Line, Span, Text};
+use tomlctl::one_line;
 
 use crate::app::App;
 use crate::model::Task;
 use crate::model::plan::{Probe, Spec};
 use crate::nav::Target;
+use crate::plan_state::{headline, or};
 use crate::theme::Theme;
 use crate::view::details::{INDENT, indented, section};
 use crate::view::doc::Link;
 use crate::view::fmt::duration;
 use crate::view::markdown;
+use crate::view::plan_details::probe_verdict;
 
 /// Appends the spec sections of `task` to `out` and their links to `links`, each
 /// link once at its first mention. Nothing for a task without a spec.
@@ -112,7 +115,7 @@ fn means(out: &mut Vec<Line<'static>>, spec: &Spec, theme: &Theme) {
         out.push(Line::from(vec![
             Span::raw(INDENT),
             Span::styled(means.binding.clone(), style),
-            Span::raw(format!(" {}", means.text)),
+            Span::raw(format!(" {}", one_line(&means.text))),
         ]));
         if !means.detail.trim().is_empty() {
             let detail =
@@ -122,29 +125,19 @@ fn means(out: &mut Vec<Line<'static>>, spec: &Spec, theme: &Theme) {
     }
 }
 
-/// One accept entry or premise's verdict: the recorded probe's, `unprobed` for a
-/// probeable entry with none recorded, `not probed` for one the emitter skips.
-fn verdict(
+/// Appends an accept entry or premise's probe: its verdict and the commit it ran at.
+fn push_probe(
+    facts: &mut Vec<Span<'static>>,
     probeable: bool,
     probe: Option<&Probe>,
     good: &str,
     theme: &Theme,
-) -> Vec<Span<'static>> {
-    match (probeable, probe) {
-        (false, _) => vec![Span::styled("not probed", theme.secondary)],
-        (true, None) => vec![Span::styled("unprobed", theme.warning)],
-        (true, Some(probe)) => {
-            let style = if probe.verdict == good {
-                theme.done
-            } else {
-                theme.failed
-            };
-            let mut spans = vec![Span::styled(probe.verdict.clone(), style)];
-            if !probe.at.is_empty() {
-                spans.push(Span::styled(format!(" at {}", probe.at), theme.secondary));
-            }
-            spans
-        }
+) {
+    let (verdict, style) = probe_verdict(probeable, probe, good, theme);
+    facts.push(label("probe", theme));
+    facts.push(Span::styled(verdict, style));
+    if let Some(probe) = probe.filter(|probe| !probe.at.is_empty()) {
+        facts.push(Span::styled(format!(" at {}", probe.at), theme.secondary));
     }
 }
 
@@ -166,7 +159,10 @@ fn accept(out: &mut Vec<Line<'static>>, spec: &Spec, theme: &Theme) {
     }
     section(out, "Accept", theme);
     for entry in &spec.accept {
-        out.push(Line::raw(format!("{INDENT}• {}", entry.behaviour)));
+        out.push(Line::raw(format!(
+            "{INDENT}• {}",
+            one_line(&entry.behaviour)
+        )));
         if !entry.check.is_empty() {
             out.push(check_line(&entry.check, theme));
         }
@@ -191,13 +187,13 @@ fn accept(out: &mut Vec<Line<'static>>, spec: &Spec, theme: &Theme) {
             facts.push(Span::styled(duration(expected_s), theme.facet));
             facts.push(Span::raw("  "));
         }
-        facts.push(label("probe", theme));
-        facts.extend(verdict(
+        push_probe(
+            &mut facts,
             entry.probeable,
             entry.probe.as_ref(),
             "healthy",
             theme,
-        ));
+        );
         out.push(Line::from(facts));
     }
 }
@@ -208,7 +204,7 @@ fn premises(out: &mut Vec<Line<'static>>, spec: &Spec, theme: &Theme) {
     }
     section(out, "Premises", theme);
     for premise in &spec.premises {
-        out.push(Line::raw(format!("{INDENT}• {}", premise.claim)));
+        out.push(Line::raw(format!("{INDENT}• {}", one_line(&premise.claim))));
         if !premise.check.is_empty() {
             out.push(check_line(&premise.check, theme));
         }
@@ -218,13 +214,13 @@ fn premises(out: &mut Vec<Line<'static>>, spec: &Spec, theme: &Theme) {
             facts.push(Span::styled(premise.at.clone(), theme.facet));
             facts.push(Span::raw("  "));
         }
-        facts.push(label("probe", theme));
-        facts.extend(verdict(
+        push_probe(
+            &mut facts,
             premise.probeable,
             premise.probe.as_ref(),
             "holds",
             theme,
-        ));
+        );
         out.push(Line::from(facts));
     }
 }
@@ -242,14 +238,11 @@ fn changes(out: &mut Vec<Line<'static>>, app: &App, task: &Task) {
             head.push(Span::styled(format!("{} ", change.at), theme.secondary));
         }
         head.push(Span::styled(change.field.clone(), theme.badge));
-        let old = if change.old.is_empty() {
-            "(empty)"
-        } else {
-            change.old.as_str()
-        };
-        head.push(Span::raw(format!("  {old} → {}", change.new)));
+        let [old, new] = [&change.old, &change.new].map(|value| or(&one_line(value), "(empty)"));
+        head.push(Span::raw(format!("  {old} → {new}")));
         out.push(Line::from(head));
-        let by = [change.actor.as_str(), change.reason.as_str()]
+        let by = [&change.actor, &change.reason]
+            .map(|part| one_line(part))
             .into_iter()
             .filter(|part| !part.is_empty())
             .collect::<Vec<_>>()
@@ -284,7 +277,7 @@ fn attempts(out: &mut Vec<Line<'static>>, app: &App, task: &Task) {
             theme.status(&attempt.status),
         ));
         if !attempt.summary.is_empty() {
-            head.push(Span::raw(format!("  {}", attempt.summary)));
+            head.push(Span::raw(format!("  {}", one_line(&attempt.summary))));
         }
         out.push(Line::from(head));
         for deviation in &attempt.deviations {
@@ -296,7 +289,7 @@ fn attempts(out: &mut Vec<Line<'static>>, app: &App, task: &Task) {
                 text.push_str(&format!(" (from: {})", deviation.means));
             }
             out.push(Line::styled(
-                format!("{INDENT}{INDENT}{text}"),
+                format!("{INDENT}{INDENT}{}", one_line(&text)),
                 theme.warning,
             ));
         }
@@ -315,7 +308,7 @@ fn attempts(out: &mut Vec<Line<'static>>, app: &App, task: &Task) {
             ]));
         }
         if let Some(handover) = &attempt.handover {
-            out.push(detail(format!("handover: {}", handover.action)));
+            out.push(detail(format!("handover: {}", one_line(&handover.action))));
         }
     }
 }
@@ -343,23 +336,13 @@ fn link_section(out: &mut Vec<Line<'static>>, links: &mut Vec<Link>, app: &App, 
     }
     for decision in plan.decisions_for(snapshot, task.id) {
         let target = Target::Decision(decision.id.clone());
-        row(
-            "decision",
-            &decision.id,
-            &decision.decision,
-            theme.badge,
-            target,
-        );
+        let text = headline(decision);
+        row("decision", &decision.id, text, theme.badge, target);
     }
     for contract in plan.contracts_for(snapshot, task.id) {
         let target = Target::Contract(contract.id.clone());
-        row(
-            "contract",
-            &contract.id,
-            &contract.claim,
-            theme.badge,
-            target,
-        );
+        let text = one_line(&contract.claim);
+        row("contract", &contract.id, &text, theme.badge, target);
     }
     if let Some(note) = app.authored.run_note(task.id) {
         let target = Target::Authored(note.path.clone());
@@ -387,7 +370,7 @@ fn link_section(out: &mut Vec<Line<'static>>, links: &mut Vec<Link>, app: &App, 
     }
     for handover in plan.handovers_for(snapshot, task.id) {
         let state = if handover.done { "done" } else { "open" };
-        let text = format!("{state}  {}", handover.action);
+        let text = format!("{state}  {}", one_line(&handover.action));
         let target = Target::Handover(handover.id.clone());
         row("handover", &handover.id, &text, theme.badge, target);
     }
@@ -605,6 +588,62 @@ mod tests {
         assert_eq!(
             after(&lines, "Accept")[2],
             "    kind forward  owner covered by cargo test  probe not probed"
+        );
+    }
+
+    #[test]
+    fn a_recorded_verdict_shows_when_its_probe_is_skipped() {
+        let premise_line = |verdict: &str| {
+            let mut snap = fixture();
+            let premise = &mut snap.tasks[5].spec.as_mut().expect("spec").premises[1];
+            assert!(!premise.probeable);
+            premise.probe = Some(Probe {
+                at: "c3d4e5f".to_string(),
+                verdict: verdict.to_string(),
+                ..Probe::default()
+            });
+            let mut app = App::new(snap, &Config::default());
+            app.selected = Some(6);
+            after(&plain(&content(&app, SystemTime::now())), "Premises")[5].clone()
+        };
+        assert_eq!(
+            premise_line("fails"),
+            "    when after:4  probe fails at c3d4e5f"
+        );
+        assert_eq!(
+            premise_line(""),
+            "    when after:4  probe unprobed at c3d4e5f"
+        );
+    }
+
+    #[test]
+    fn a_cleared_field_reads_empty() {
+        let mut snap = fixture();
+        snap.changes[0].old = "Read the names\nfrom the config.".to_string();
+        snap.changes[0].new = String::new();
+        let mut app = App::new(snap, &Config::default());
+        app.selected = Some(6);
+        let changes = after(&plain(&content(&app, SystemTime::now())), "Changes");
+        assert_eq!(
+            changes[0],
+            "  2026-09-28T09:15:00Z detail  Read the names from the config. → (empty)"
+        );
+    }
+
+    #[test]
+    fn a_link_to_a_contract_of_several_lines_draws_on_one_row() {
+        let mut snap = fixture();
+        let plan = snap.plan.as_mut().expect("plan");
+        plan.contracts[0].claim = "The config exposes\nthe key names.".to_string();
+        let mut app = App::new(snap, &Config::default());
+        app.selected = Some(6);
+        let doc = content(&app, SystemTime::now());
+        let links = after(&plain(&doc), "Links");
+        assert_eq!(links[2], "  contract C1  The config exposes the key names.");
+        assert!(
+            doc.links.iter().all(|link| !link.label.contains('\n')),
+            "{:?}",
+            doc.links
         );
     }
 

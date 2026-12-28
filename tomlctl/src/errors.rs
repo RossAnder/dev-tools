@@ -41,7 +41,7 @@ pub(crate) enum ErrorKind {
     Integrity,
     /// A CLI-level validation rule rejected the invocation — flag mutex
     /// violations in `validate_query`, or the prefix-shape check in
-    /// `items_next_id`.
+    /// `items_next_id_in`.
     Validation,
     /// The target file does not exist on disk at the path the caller passed.
     NotFound,
@@ -119,6 +119,12 @@ pub(crate) fn tagged_err(
         arg: None,
         message: msg.into(),
     })
+}
+
+/// A validation refusal that is its message alone, naming no file and no
+/// argument.
+pub(crate) fn refusal(message: impl Into<String>) -> anyhow::Error {
+    tagged_err(ErrorKind::Validation, None, message)
 }
 
 /// `tagged_err` for an error about one CLI argument, named by its clap id.

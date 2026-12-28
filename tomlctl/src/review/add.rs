@@ -18,6 +18,7 @@ use anyhow::Result;
 use clap::Args;
 use serde_json::{Map, Value as JsonValue, json};
 
+use super::apply;
 use super::catalogue::run_catalogue;
 use super::fields::{
     self, Direction, Family, FindingStatus, Kind, Record, Route, RoutingGlobs, RowContext, Severity,
@@ -27,7 +28,7 @@ use super::matching::{self, Site};
 use super::store::{self, Cell, Finding, Minted, Run, Store, Target};
 use super::target::{self as records, RecordTarget};
 use super::tier;
-use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
+use crate::cli::{ReviewStore, WriteIntegrityArgs, ndjson_source};
 use crate::convert::encode_json_text;
 use crate::io::{read_ndjson_source, repo_or_cwd_root};
 use crate::output::print_json_compact;
@@ -44,7 +45,7 @@ pub(crate) struct ReviewAddArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = "The cell's full finding set, one JSON object per line: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        help = ndjson_source!("The cell's full finding set, one JSON object per line")
     )]
     pub(crate) ndjson: String,
     #[arg(
@@ -90,10 +91,7 @@ struct Prepared {
 
 impl Prepared {
     fn text(&self, key: &str) -> &str {
-        self.row
-            .get(key)
-            .and_then(JsonValue::as_str)
-            .unwrap_or_default()
+        str_of(&self.row, key).unwrap_or_default()
     }
 
     fn site(&self, family: Family) -> Site<'_> {
@@ -116,19 +114,10 @@ struct Written {
 pub(crate) fn run(target: &Target, args: ReviewAddArgs) -> Result<()> {
     let root = repo_or_cwd_root()?;
     let rows = crate::items::parse_ndjson_objects(&read_ndjson_source(&args.ndjson)?)?;
-    let read = ReadIntegrityArgs {
-        verify_integrity: args.integrity.verify_integrity,
-        strict_read: true,
-    };
+    let read = store::read_args(&args.integrity);
     let stored = store::load(&target.path, &read)?;
-    let run = stored
-        .runs
-        .iter()
-        .find(|r| r.id == args.run)
-        .ok_or_else(|| invalid(format!("{VERB}: no run {} in this store", args.run)))?;
-    if !run.finished.is_empty() {
-        return Err(invalid(format!("{VERB}: run {} is finished", run.id)));
-    }
+    let run = store::find_run(&stored, &args.run, &target.path, VERB)?;
+    store::refuse_finished(run, VERB)?;
     let cell = find_cell(&stored, &args.cell, &run.id)?;
     if cell.sealed {
         return refuse_sealed(&stored, cell);
@@ -269,11 +258,10 @@ fn find_cell<'a>(store: &'a Store, cell: &str, run: &str) -> Result<&'a Cell> {
 }
 
 fn every_row_refused(refused: &[JsonValue]) -> anyhow::Error {
-    let lines: Vec<String> = refused.iter().map(JsonValue::to_string).collect();
-    crate::items::batch_err(format!(
-        "{VERB}: every finding row was refused; nothing was written:\n{}",
-        lines.join("\n")
-    ))
+    super::refused_batch(
+        &format!("{VERB}: every finding row was refused; nothing was written:"),
+        refused,
+    )
 }
 
 /// Prints the sealed cell's standing findings as the agent returns them,
@@ -325,6 +313,18 @@ pub(super) fn str_of<'a>(row: &'a Map<String, JsonValue>, key: &str) -> Option<&
     row.get(key)
         .and_then(JsonValue::as_str)
         .filter(|s| !s.is_empty())
+}
+
+/// The strings of `row`'s list `key`, none when it has no list; an entry that
+/// is no string is left out.
+pub(super) fn strings(row: &Map<String, JsonValue>, key: &str) -> Vec<String> {
+    row.get(key)
+        .and_then(JsonValue::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(JsonValue::as_str)
+        .map(str::to_string)
+        .collect()
 }
 
 /// What every row of one `review add` call is checked against.
@@ -579,12 +579,8 @@ fn expect_holds(
     expect: &JsonValue,
     new: Option<&JsonValue>,
 ) -> std::result::Result<(), String> {
-    let prose = matches!(
-        target,
-        RecordTarget::Brief { .. } | RecordTarget::Design { .. }
-    );
-    if let Some(new) = new.filter(|_| !prose) {
-        match super::apply::validate_target_edit(slug, target, Some(expect), new) {
+    if let Some(new) = new.filter(|_| !apply::is_prose(target)) {
+        match apply::validate_target_edit(slug, target, Some(expect), new) {
             Ok(ReviewEditOutcome::Applied | ReviewEditOutcome::Already) => return Ok(()),
             Ok(ReviewEditOutcome::Stale { found }) => return Err(not_current(target, &found)),
             Err(_) => {}
@@ -649,26 +645,6 @@ pub(super) fn route_of(
     run: &Run,
     globs: &RoutingGlobs,
 ) -> Route {
-    let instances: Vec<String> = row
-        .get("instances")
-        .and_then(JsonValue::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(JsonValue::as_str)
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default();
-    let fix_files: Vec<String> = row
-        .get("fix_files")
-        .and_then(JsonValue::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(JsonValue::as_str)
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default();
     fields::route(
         run.family,
         kind,
@@ -677,8 +653,8 @@ pub(super) fn route_of(
         run.depth,
         str_of(row, "file").unwrap_or_default(),
         str_of(row, "target_file"),
-        &instances,
-        &fix_files,
+        &strings(row, "instances"),
+        &strings(row, "fix_files"),
         globs,
     )
 }
@@ -733,57 +709,6 @@ pub(super) fn check_old(
         }
         None => format!("`old` does not occur in {rel}"),
     })
-}
-
-/// A markdown heading's level, outside fenced code.
-fn heading_level(line: &str) -> Option<usize> {
-    let hashes = line.bytes().take_while(|b| *b == b'#').count();
-    let rest = &line[hashes..];
-    ((1..=6).contains(&hashes) && (rest.is_empty() || rest.starts_with(' '))).then_some(hashes)
-}
-
-/// The bodies of every section of `text` whose heading is `section`, given
-/// with or without its `#` marks, each paired with the byte offset in `text`
-/// at which it starts. A body runs to the next heading of the same or a
-/// higher level; headings inside fenced code do not count.
-pub(super) fn section_spans(text: &str, section: &str) -> Vec<(usize, String)> {
-    let wanted = section.trim();
-    let bare = wanted.trim_start_matches('#').trim();
-    let mut bodies = Vec::new();
-    let mut open: Option<(usize, usize, String)> = None;
-    let mut fence: Option<&str> = None;
-    let mut offset = 0;
-    for line in text.split_inclusive('\n') {
-        offset += line.len();
-        let content = line.trim_end_matches('\n');
-        let trimmed = content.trim_start();
-        let marker = ["```", "~~~"].into_iter().find(|m| trimmed.starts_with(m));
-        match (fence, marker) {
-            (Some(open_marker), Some(m)) if m == open_marker => fence = None,
-            (None, Some(m)) => fence = Some(m),
-            _ => {}
-        }
-        let level = if fence.is_none() && marker.is_none() {
-            heading_level(content)
-        } else {
-            None
-        };
-        if let Some(level) = level {
-            if open.as_ref().is_some_and(|(at, _, _)| level <= *at) {
-                bodies.extend(open.take().map(|(_, from, body)| (from, body)));
-            }
-            let title = content[level..].trim();
-            if open.is_none() && (content.trim() == wanted || title == bare) {
-                open = Some((level, offset, String::new()));
-                continue;
-            }
-        }
-        if let Some((_, _, body)) = open.as_mut() {
-            body.push_str(line);
-        }
-    }
-    bodies.extend(open.map(|(_, from, body)| (from, body)));
-    bodies
 }
 
 /// Completes a prepared row against the store under the lock: its anchor,
@@ -901,35 +826,6 @@ mod tests {
                 "summary": "a stale name",
             })
         );
-    }
-
-    const PLAN: &str = "# Plan\n\n## Tasks\n\n### 4. Add the export verb [M]\n\
-        - **Acceptance**: `cargo test --test export_cli`\n\n```toml\n# not a heading\n```\n\
-        #### Notes\nrun `cargo test --test export_cli` twice\n\n\
-        ### 5. Next task\n`cargo test --test export_cli`\n";
-
-    fn section_bodies(text: &str, section: &str) -> Vec<String> {
-        section_spans(text, section)
-            .into_iter()
-            .map(|(_, body)| body)
-            .collect()
-    }
-
-    #[test]
-    fn section_runs_to_the_next_heading_of_its_level() {
-        let bodies = section_bodies(PLAN, "### 4. Add the export verb [M]");
-        assert_eq!(bodies.len(), 1);
-        assert!(bodies[0].contains("#### Notes"), "{}", bodies[0]);
-        assert!(!bodies[0].contains("### 5."), "{}", bodies[0]);
-        assert_eq!(
-            section_bodies(PLAN, "4. Add the export verb [M]"),
-            bodies,
-            "a heading given without its marks"
-        );
-        assert!(section_bodies(PLAN, "not a heading").is_empty());
-        let notes = section_bodies(PLAN, "#### Notes");
-        assert_eq!(notes.len(), 1);
-        assert!(!notes[0].contains("### 5."));
     }
 
     const SLUG: &str = "records";
@@ -1058,8 +954,7 @@ mod tests {
                 json!({"behaviour": "parses", "check": "cargo test parse_all", "kind": "forward"});
             let target = parse_target("task:parse-it.spec.accept[0]");
             assert_eq!(
-                super::super::apply::validate_target_edit(SLUG, &target, Some(&short), &fixed)
-                    .unwrap(),
+                apply::validate_target_edit(SLUG, &target, Some(&short), &fixed).unwrap(),
                 ReviewEditOutcome::Applied
             );
             assert!(refusals(&accept_row(short, fixed.clone(), 0), Family::Plan).is_empty());
@@ -1080,6 +975,41 @@ mod tests {
             let filled =
                 json!({"behaviour": "later", "check": "cargo test later", "kind": "guard"});
             assert!(refusals(&accept_row(checkless, filled, 1), Family::Plan).is_empty());
+        });
+    }
+
+    #[test]
+    fn apply_and_add_count_overlapping_matches_alike() {
+        crate::test_support::with_root(|root| {
+            seed(root, true);
+            let brief = format!("docs/flows/{SLUG}/{}", crate::plan::store::BRIEF_FILE);
+            crate::test_support::write(root, &brief, b"# Brief\n\n## Background\n\naXaXa\n");
+            let raw = "brief#Background";
+            let judged = |expect: &str| {
+                let row = plan_row(json!({
+                    "target": raw, "file": brief, "expect": expect, "new": "b",
+                }));
+                let added = refusals(&row, Family::Plan)
+                    .into_iter()
+                    .find(|reason| reason.starts_with("`expect`"));
+                let applied = apply::validate_target_edit(
+                    SLUG,
+                    &parse_target(raw),
+                    Some(&json!(expect)),
+                    &json!("b"),
+                );
+                (added, applied)
+            };
+
+            let (added, applied) = judged("aXa");
+            let added = added.expect("add refuses two matches");
+            assert!(added.contains("occurs 2 times"), "{added}");
+            let applied = applied.expect_err("apply refuses two matches").to_string();
+            assert!(applied.contains("occurs 2 times"), "{applied}");
+
+            let (added, applied) = judged("aXaXa");
+            assert_eq!(added, None);
+            assert_eq!(applied.unwrap(), ReviewEditOutcome::Applied);
         });
     }
 

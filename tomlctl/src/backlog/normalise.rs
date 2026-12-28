@@ -7,6 +7,8 @@
 
 use std::collections::BTreeSet;
 
+use crate::convert::site_path;
+
 /// Closed-class tokens dropped after punctuation folding: they appear in
 /// nearly every English summary and so carry no discriminating signal.
 /// Negations, modals and verbs are kept — "flakes" and "does not flake" must
@@ -80,19 +82,10 @@ pub(crate) fn path_components(path: &str) -> Vec<String> {
         .collect()
 }
 
-/// The components of the file an evidence entry names, without its trailing
-/// line number or range.
+/// The components of the file an evidence entry names, without the position
+/// written after it.
 pub(crate) fn evidence_components(cite: &str) -> Vec<String> {
-    let mut path = cite.trim();
-    while let Some((head, tail)) = path.rsplit_once(':')
-        && !tail.is_empty()
-        && tail
-            .bytes()
-            .all(|b| b.is_ascii_digit() || matches!(b, b'-' | b','))
-    {
-        path = head;
-    }
-    path_components(path)
+    path_components(site_path(cite))
 }
 
 #[cfg(test)]

@@ -13,6 +13,7 @@ use globset::{Glob, GlobSet, GlobSetBuilder};
 use serde_json::{Map, Value as JsonValue};
 
 use super::tier::Tier;
+use crate::convert::site_path;
 use crate::errors::{ErrorKind, tagged_err};
 
 macro_rules! str_enum {
@@ -391,8 +392,8 @@ pub(crate) enum Origin {
 pub(crate) enum PathForm {
     No,
     Path,
-    /// A path checked only when the citation is a bare `path`, `path:line`
-    /// or `path#id`; a citation holding whitespace is command output.
+    /// A path checked only when the citation is a `path`, with or without a
+    /// position, or a `path#id`; one holding whitespace is command output.
     Citation,
 }
 
@@ -1166,15 +1167,14 @@ fn check_text(spec: &FieldSpec, text: &str) -> std::result::Result<(), String> {
     }
 }
 
-/// The path part of a `path`, `path:line`, `path:a-b` or `path#id` citation.
+/// The path part of a citation: a [`site_path`] site, or a `path#id`. A
+/// position alone names no path and gives empty text, so it is refused.
 fn citation_path(text: &str) -> &str {
-    if let Some((path, suffix)) = text.rsplit_once(':')
-        && !suffix.is_empty()
-        && suffix.bytes().all(|b| b.is_ascii_digit() || b == b'-')
-    {
-        return path;
-    }
-    text.split_once('#').map_or(text, |(path, _)| path)
+    let path = site_path(text.split_once('#').map_or(text, |(path, _)| path));
+    let position_alone = path
+        .strip_prefix(':')
+        .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
+    if position_alone { "" } else { path }
 }
 
 /// Why `path` is not repo-relative and `/`-separated, or `None` when it is;
@@ -1421,23 +1421,7 @@ pub(super) fn edited_paths<'a>(
     instances: impl IntoIterator<Item = &'a str>,
 ) -> impl Iterator<Item = &'a str> {
     std::iter::once(target_file.filter(|t| !t.is_empty()).unwrap_or(file))
-        .chain(instances.into_iter().map(instance_path))
-}
-
-/// The path of an `instances` entry: a finder may write a site as
-/// `path:line`, `path:line-line` or `path:line:col`, and none of those
-/// suffixes is part of the path a glob or a task's `files` should see.
-pub(super) fn instance_path(entry: &str) -> &str {
-    let mut path = entry.trim();
-    while let Some((head, tail)) = path.rsplit_once(':') {
-        let position = tail.starts_with(|c: char| c.is_ascii_digit())
-            && tail.chars().all(|c| c.is_ascii_digit() || c == '-');
-        if !position || head.is_empty() {
-            break;
-        }
-        path = head;
-    }
-    path
+        .chain(instances.into_iter().map(site_path))
 }
 
 /// Who verifies a finding. A critical defect at `deep` goes to a panel and
@@ -2038,16 +2022,24 @@ mod tests {
 
     #[test]
     fn an_instance_position_is_no_part_of_its_path() {
-        assert_eq!(instance_path("src/x.ts:44"), "src/x.ts");
-        assert_eq!(instance_path("src/x.ts:44-50"), "src/x.ts");
-        assert_eq!(instance_path("src/x.ts:44:7"), "src/x.ts");
-        assert_eq!(instance_path(" src/x.ts "), "src/x.ts");
-        assert_eq!(instance_path("src/x.ts:render"), "src/x.ts:render");
-        assert_eq!(instance_path(":44"), ":44");
-        assert_eq!(
-            route_cleanup(Direction::Change, "docs/a.md", None, &["src/x.ts:44"]),
-            Route::Verifier
-        );
+        for site in ["src/x.ts:44", "src/x.ts:1,5-9"] {
+            assert_eq!(
+                route_cleanup(Direction::Change, "docs/a.md", None, &[site]),
+                Route::Verifier,
+                "{site}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_citation_and_an_instance_name_the_same_path() {
+        for site in ["src/x.ts:44", "src/x.ts:44:7", "src/x.ts:1,5-9"] {
+            let instance = edited_paths("docs/a.md", None, [site]).nth(1);
+            assert_eq!(instance, Some("src/x.ts"), "{site}");
+            assert_eq!(citation_path(site), "src/x.ts", "{site}");
+        }
+        assert_eq!(citation_path("src/x.toml#R3"), "src/x.toml");
+        assert_eq!(citation_path(":44"), "");
     }
 
     #[test]

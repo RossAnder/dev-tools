@@ -2008,10 +2008,15 @@ fn the_report_leaf_writes_only_the_report_array() {
 const GATE: &str = "cargo nextest run --no-fail-fast";
 const WORKER_CHECK: &str = "cargo nextest run -E 'test(/^a::/)'";
 
-/// A flow whose milestone gates on [`GATE`], row 1 holding [`WORKER_CHECK`]
-/// as a worker accept check, and whose plan holds one `implement:M` run, an
-/// undone handover from task 1 and a done one.
+/// [`report_flow_accepting`] the check [`WORKER_CHECK`].
 fn report_flow() -> (tempfile::TempDir, PathBuf) {
+    report_flow_accepting(WORKER_CHECK)
+}
+
+/// A flow whose milestone gates on [`GATE`], row 1 holding `check` as a worker
+/// accept check, and whose plan holds one `implement:M` run, an undone
+/// handover from task 1 and a done one.
+fn report_flow_accepting(check: &str) -> (tempfile::TempDir, PathBuf) {
     let (dir, root) = sandbox();
     let doc = json!({
         "schema_version": TASKS_SCHEMA_VERSION,
@@ -2023,7 +2028,7 @@ fn report_flow() -> (tempfile::TempDir, PathBuf) {
             "executor": "lite",
             "accept": [{
                 "behaviour": "the narrow tests pass",
-                "check": WORKER_CHECK,
+                "check": check,
                 "kind": "forward",
                 "writes_build": false,
             }],
@@ -2302,6 +2307,33 @@ fn a_heredoc_fed_to_a_shell_behind_a_keyword_is_judged() {
         shells.map(|command| (audit_text(command, "breach"), true)),
         "{out}"
     );
+}
+
+#[test]
+fn a_wrapped_accept_check_is_no_breach() {
+    const CHECK: &str = "cargo build --manifest-path x/Cargo.toml";
+    let (_dir, root) = report_flow_accepting(CHECK);
+    let wrapped = [
+        "timeout 60",
+        "time",
+        "nice -n 10",
+        "env CI=1",
+        "RUSTFLAGS=\"-Dwarnings\" time",
+    ]
+    .map(|wrapper| format!("{wrapper} {CHECK}"));
+    let other = "time cargo build --manifest-path y/Cargo.toml";
+    let mut ran: Vec<&str> = wrapped.iter().map(String::as_str).collect();
+    ran.push(other);
+    let dir = transcripts(&root, &ran);
+    let out = stdout_json(
+        &report_with(&root, &["--include", "audit", "--transcripts", &dir], None).success(),
+    );
+    let mut expected: Vec<(String, bool)> = wrapped
+        .iter()
+        .map(|command| (audit_text(command, "allowed"), false))
+        .collect();
+    expected.push((audit_text(other, "breach"), true));
+    assert_eq!(verdicts(&out), expected, "{out}");
 }
 
 #[test]
@@ -2948,7 +2980,7 @@ fn look_row_lands_a_clean_surface_with_no_backlog_item() {
     assert!(looks[0]["at"].as_datetime().is_some());
     assert_eq!(looks[0]["answer"].as_str(), Some("land"));
     assert_eq!(looks[0]["why"].as_str(), Some("as they said it"));
-    assert_eq!(looks[0]["backlog"].as_str(), Some(""));
+    assert!(looks[0].get("backlog").is_none());
     let library = &looks[0]["surfaces"][0];
     assert_eq!(library["answer"].as_str(), Some("land"));
     assert_eq!(library["word"].as_str(), Some("the shelf carries it"));

@@ -6,9 +6,9 @@ use std::fmt;
 use std::path::Path;
 
 use super::claims::{FlowPaths, escapes};
+use super::holders::run_dir;
 use super::origin::Origin;
 use crate::generated::canonical_path;
-use crate::layout::IMPLEMENT_RUNS_DIR;
 use crate::tasks::schema::{Store, TaskRow};
 
 /// The most candidates a round holds, `a` to `d`.
@@ -92,7 +92,7 @@ impl SurfacePaths<'_> {
             milestone,
             surface,
         } = self;
-        format!("{IMPLEMENT_RUNS_DIR}/{slug}/ui/{milestone}/{surface}/{name}")
+        format!("{}/ui/{milestone}/{surface}/{name}", run_dir(slug))
     }
 
     /// The capture of the screen the surface replaces.

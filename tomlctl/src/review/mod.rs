@@ -5,10 +5,13 @@
 //! them, and its args type implements [`Verb`]. Registering a verb is its
 //! `mod` line, its [`ReviewOp`] variant and its one-line arm in [`dispatch`].
 
+use std::fmt::Display;
+
 use anyhow::Result;
 use clap::Subcommand;
 
-use crate::cli::ReviewStore;
+use crate::cli::{ItemIds, ReviewStore};
+pub(super) use crate::errors::refusal as invalid;
 
 pub(crate) mod catalogue;
 mod fields;
@@ -199,7 +202,119 @@ fn store_target(store: &ReviewStore) -> Result<store::Target> {
     store::resolve(store.slug.as_deref(), store.scope.as_deref())
 }
 
-/// A `validation`-kind error, for input a review verb refuses.
-pub(super) fn invalid(msg: impl Into<String>) -> anyhow::Error {
-    crate::errors::tagged_err(crate::errors::ErrorKind::Validation, None, msg)
+/// The finding ids `verb` is given, trimmed, without blanks or repeats, in
+/// the order given. Refuses an empty list.
+fn distinct_ids(raw: ItemIds, verb: &str) -> Result<Vec<String>> {
+    let ids = crate::convert::distinct(
+        raw.into_ids()
+            .iter()
+            .map(|id| id.trim())
+            .filter(|id| !id.is_empty())
+            .map(str::to_string),
+    );
+    if ids.is_empty() {
+        return Err(invalid(format!("{verb}: no finding ids given")));
+    }
+    Ok(ids)
+}
+
+/// `head`, then each refused row on a line of its own.
+fn refused_rows(head: &str, refused: &[impl Display]) -> String {
+    let mut text = head.to_string();
+    for row in refused {
+        text.push_str(&format!("\n{row}"));
+    }
+    text
+}
+
+/// The refusal of an `--ndjson` batch that landed nothing, worded as
+/// [`refused_rows`].
+fn refused_batch(head: &str, refused: &[impl Display]) -> anyhow::Error {
+    crate::items::batch_err(refused_rows(head, refused))
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::Parser;
+
+    use super::*;
+    use crate::errors::TaggedError;
+    use crate::test_support::{on_cli_stack, with_root, write};
+
+    #[derive(Parser)]
+    struct Cli {
+        #[command(subcommand)]
+        op: ReviewOp,
+    }
+
+    /// A store of one run and two cells, `C2` naming a run it does not hold.
+    const STORE: &str = "schema_version = 3\n\n\
+        [[runs]]\nid = \"U1\"\nfamily = \"code\"\ndepth = \"standard\"\nbase = \"e23b918\"\n\n\
+        [[cells]]\nid = \"C1\"\nrun = \"U1\"\nwave = 1\nslice = [\"src/a.rs\"]\nstatus = \"assigned\"\n\n\
+        [[cells]]\nid = \"C2\"\nrun = \"U9\"\nwave = 1\nslice = [\"src/a.rs\"]\nstatus = \"assigned\"\n\n\
+        [[cells.escalations]]\nn = 1\nwave = 1\ntext = \"who owns the lock?\"\nstatus = \"open\"\n";
+
+    #[test]
+    fn an_unknown_run_is_not_found_from_every_verb() {
+        let verbs: &[&[&str]] = &[
+            &["add", "--run", "U9", "--cell", "C1", "--ndjson", "ROWS"],
+            &["cover", "C2", "--status", "covered", "--note", "read"],
+            &["digest", "--run", "U9"],
+            &["escalation", "record", "--run", "U9", "--ndjson", "ROWS"],
+            &["escalation", "fix", "C2:1", "--ndjson", "ROWS"],
+            &["plan", "--run", "U9", "--ndjson", "ROWS"],
+            &["plan", "--run", "U9", "--propose"],
+            &["recheck-targets", "--run", "U9"],
+            &["report", "--run", "U9", "--out", ".claude/report.md"],
+            &["resolve", "--run", "U9"],
+            &["run", "finish", "U9"],
+            &["run", "show", "U9"],
+            &["run", "update", "U9", "--set-json", "agents=1"],
+        ];
+        on_cli_stack(|| {
+            with_root(|root| {
+                let path = store::resolve(None, Some("demo")).unwrap().path;
+                write(root, ".claude/review/demo.toml", STORE.as_bytes());
+                write(
+                    root,
+                    "rows.ndjson",
+                    b"{\"cell\": \"C1\", \"text\": \"why\"}\n",
+                );
+                let rows = root.join("rows.ndjson").to_string_lossy().into_owned();
+                for verb in verbs {
+                    let args = verb
+                        .iter()
+                        .map(|arg| if *arg == "ROWS" { rows.as_str() } else { arg });
+                    let argv = ["review"]
+                        .into_iter()
+                        .chain(args)
+                        .chain(["--scope", "demo"]);
+                    let parsed = Cli::try_parse_from(argv)
+                        .unwrap_or_else(|e| panic!("{verb:?} does not parse: {e}"));
+                    let err = dispatch(parsed.op).expect_err("the run is unknown");
+                    let tag = err.downcast_ref::<TaggedError>().expect("a tagged error");
+                    assert_eq!(tag.kind.as_str(), "not_found", "{verb:?}: {err:#}");
+                    assert_eq!(tag.file.as_deref(), Some(path.as_path()), "{verb:?}");
+                    assert!(
+                        err.to_string().ends_with("no run U9 in this store"),
+                        "{verb:?}: {err:#}"
+                    );
+                }
+                let after = std::fs::read(root.join(".claude/review/demo.toml")).unwrap();
+                assert_eq!(after, STORE.as_bytes(), "nothing was written");
+            });
+        });
+    }
+
+    #[test]
+    fn a_refused_batch_lists_each_row_and_names_its_argument() {
+        let err = refused_batch("review plan: nothing was written:", &["one", "two"]);
+        assert_eq!(
+            err.to_string(),
+            "review plan: nothing was written:\none\ntwo"
+        );
+        let tag = err.downcast_ref::<TaggedError>().expect("a tagged error");
+        assert_eq!(tag.kind.as_str(), "validation");
+        assert!(tag.arg.is_some());
+    }
 }

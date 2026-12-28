@@ -22,16 +22,19 @@ use sha2::{Digest, Sha256};
 use toml::Value as TomlValue;
 use toml::value::Datetime;
 
+use super::checkpoint::dispatching_run;
 use super::claims::{self, Claims, FlowPaths};
-use super::emit::{WORKER_AGENTS, load_milestone_store};
+use super::emit::load_milestone_store;
 use super::schema::{Run, RunState};
 use super::schema_request::{Request, Ruling};
-use super::store;
+use super::stage::{ELABORATE_PREFIX, IMPLEMENT_PREFIX};
+use super::store::{self, REVIEW_STEP};
 use super::worktree;
 use crate::cli::{PlanEmitLaneCheckArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::integrity::hex_lower;
+use crate::integrity::{SIDECAR_SUFFIX, hex_lower};
 use crate::io::repo_or_cwd_root;
+use crate::layout::{DOCS_FLOWS_DIR, FLOWS_DIR, REVIEW_STORE_FILE};
 use crate::output::print_json_line;
 use crate::tasks::schema::{
     Change, ELABORATION_DEFERRED, MILESTONE_REF_PREFIX, Status, Store, normal_path, to_toml,
@@ -39,12 +42,7 @@ use crate::tasks::schema::{
 use crate::tasks::{load_store, resolve_store_path};
 use crate::time::instant;
 
-const STEP_PREFIX: &str = "implement:";
-const ELABORATE_PREFIX: &str = "elaborate:";
-const REVIEW_STEP: &str = "review";
-use crate::layout::REVIEW_STORE_FILE as REVIEW_STORE;
 const PLAN_FAMILY: &str = "plan";
-const SIDECAR_SUFFIX: &str = ".sha256";
 const DIGEST_HEX_LEN: usize = 16;
 
 /// The store's top-level keys, grouped into the sections a digest names. A key
@@ -70,7 +68,7 @@ pub(super) fn run_store_digest(
     tasks: &[u32],
     started: &Datetime,
 ) -> (BTreeMap<String, String>, Option<Datetime>) {
-    if !step.starts_with(STEP_PREFIX) {
+    if !step.starts_with(IMPLEMENT_PREFIX) {
         return (BTreeMap::new(), None);
     }
     let read = || -> Result<Store> {
@@ -377,28 +375,7 @@ pub(super) fn lane_check(args: PlanEmitLaneCheckArgs) -> Result<()> {
         }));
     }
 
-    let step = format!("{STEP_PREFIX}{milestone}");
-    let Some(run) = plan
-        .runs
-        .iter()
-        .rfind(|run| run.step == step && run.state() != RunState::Skipped)
-    else {
-        return Err(tagged_err(
-            ErrorKind::NotFound,
-            None,
-            format!("no `{step}` run is recorded in the flow's plan.toml"),
-        ));
-    };
-    if run.tasks.is_empty() {
-        return Err(tagged_err(
-            ErrorKind::Validation,
-            None,
-            format!(
-                "the latest `{step}` run records no task ids, so nothing says what it \
-                 dispatched: it was started without `plan run start --tasks`"
-            ),
-        ));
-    }
+    let run = dispatching_run(&plan, &milestone)?;
 
     let lane = lane_paths(&tasks, &run.tasks, &plan.requests);
     let overlapping = match instant(&run.started) {
@@ -485,7 +462,9 @@ fn plan_sessions(runs: &[Run], root: &std::path::Path, slug: &str) -> Vec<Sessio
             })
         })
         .collect();
-    let review = root.join(FlowPaths::new(slug).store_dir).join(REVIEW_STORE);
+    let review = root
+        .join(FlowPaths::new(slug).store_dir)
+        .join(REVIEW_STORE_FILE);
     let doc = std::fs::read_to_string(review)
         .ok()
         .and_then(|text| text.parse::<toml::Table>().ok());
@@ -588,9 +567,9 @@ fn tree_lane(
 /// than `slug`.
 fn other_flow_path(path: &str, slug: &str) -> bool {
     let normal = normal_path(path);
-    let Some(rest) = [".claude/flows/", "docs/flows/"]
+    let Some(rest) = [FLOWS_DIR, DOCS_FLOWS_DIR]
         .into_iter()
-        .find_map(|prefix| normal.strip_prefix(prefix))
+        .find_map(|parent| normal.strip_prefix(parent)?.strip_prefix('/'))
     else {
         return false;
     };
@@ -605,10 +584,7 @@ fn lane_paths(tasks: &Store, dispatched: &[u32], requests: &[Request]) -> Claims
     let rows: BTreeSet<u32> = tasks
         .items
         .iter()
-        .filter(|row| {
-            dispatched.contains(&row.id)
-                || (WORKER_AGENTS.contains(&row.agent.as_str()) && row.commit.trim().is_empty())
-        })
+        .filter(|row| dispatched.contains(&row.id) || row.is_started())
         .map(|row| row.id)
         .collect();
     let files = tasks

@@ -4,28 +4,23 @@
 
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
 use super::store;
-use crate::cli::{PlanCloseArgs, ReadIntegrityArgs, WriteIntegrityArgs, write_integrity_opts};
-use crate::errors::{ErrorKind, tagged_err};
+use crate::cli::{PlanCloseArgs, ReadIntegrityArgs};
+use crate::errors::refusal as refuse;
 use crate::flow::active::{active_flow_path, find_slug_index};
-use crate::io::{OnMissing, items_array, mutate_doc, read_toml, repo_or_cwd_root};
-use crate::layout::REVIEW_STORE_FILE;
+use crate::flow::schema::{STATUS_COMPLETE, set_status, status_of};
+use crate::io::{items_array, read_toml, repo_or_cwd_root};
+use crate::layout::{CONTEXT_FILE, REVIEW_STORE_FILE};
 use crate::output::print_json_compact;
 use crate::tasks::{load_store, resolve_store_path};
 
-const CONTEXT_FILE: &str = "context.toml";
-const STATUS_COMPLETE: &str = "complete";
 const OPEN_FINDING_STATUSES: [&str; 3] = ["unverified", "open", "scheduled"];
 /// The `backlog reconcile` buckets of a claim whose work the flow has not delivered.
 const OPEN_CLAIM_BUCKETS: [&str; 3] = ["unlinked", "stalled", "in-progress"];
-
-fn refuse(message: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
-}
 
 pub(super) fn run(args: PlanCloseArgs) -> Result<()> {
     let PlanCloseArgs { target, integrity } = args;
@@ -45,14 +40,14 @@ pub(super) fn run(args: PlanCloseArgs) -> Result<()> {
 
     let flow_dir = store::flow_dir(&plan_path);
     let context_path = flow_dir.join(CONTEXT_FILE);
-    let already_closed = context_status(&context_path)? == STATUS_COMPLETE;
+    let already_closed = status_of(&context_path)? == STATUS_COMPLETE;
 
     // Gathered before the status write: reconcile buckets every claim on a
     // complete flow as orphaned.
     let mut warnings = finding_warnings(&flow_dir.join(REVIEW_STORE_FILE))?;
     if !already_closed {
         warnings.extend(backlog_warnings(slug, &read_args)?);
-        complete(&context_path, &integrity)?;
+        set_status(&context_path, STATUS_COMPLETE, &integrity, |_| {})?;
     }
     let deregistered = registered(slug)?;
     crate::flow::init::deregister(slug, &integrity)?;
@@ -85,14 +80,6 @@ fn refuse_unfinished(
         ))),
         None => Ok(()),
     }
-}
-
-fn context_status(context_path: &Path) -> Result<String> {
-    Ok(read_toml(context_path)?
-        .get("status")
-        .and_then(TomlValue::as_str)
-        .unwrap_or_default()
-        .to_string())
 }
 
 /// One warning per open status that holds findings, with their ids. A flow
@@ -144,27 +131,4 @@ fn registered(slug: &str) -> Result<bool> {
         .get("active")
         .and_then(TomlValue::as_array)
         .is_some_and(|arr| find_slug_index(arr, slug).is_some()))
-}
-
-/// `updated` moves with `status`, as `plan approve` moves it.
-fn complete(context_path: &Path, integrity: &WriteIntegrityArgs) -> Result<()> {
-    let today = crate::time::today_toml_date()?;
-    mutate_doc(
-        context_path,
-        integrity.allow_outside,
-        write_integrity_opts(integrity),
-        OnMissing::Error,
-        |doc| {
-            let root = doc
-                .as_table_mut()
-                .context("context.toml root is not a table")?;
-            root.insert(
-                "status".to_string(),
-                TomlValue::String(STATUS_COMPLETE.to_string()),
-            );
-            root.insert("updated".to_string(), TomlValue::Datetime(today));
-            Ok(())
-        },
-    )?;
-    Ok(())
 }

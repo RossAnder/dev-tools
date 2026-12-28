@@ -10,16 +10,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::generated::canonical_path;
-
-const SIDECAR_SUFFIX: &str = ".sha256";
+use crate::integrity::SIDECAR_SUFFIX;
+use crate::io::absolute_anywhere;
+use crate::layout::{DOCS_FLOWS_DIR, FLOWS_DIR, REPO_STORES, REVIEW_STORE_FILE};
 
 /// Why `path` can name no file of the repo, to follow the path in a message,
 /// or `None` when it can: it is absolute or has a `..` segment.
 pub(crate) fn escapes(path: &str) -> Option<&'static str> {
     let path = canonical_path(path);
-    let bytes = path.as_bytes();
-    let drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
-    if path.starts_with('/') || drive {
+    if absolute_anywhere(&path) {
         return Some("is absolute");
     }
     path.split('/')
@@ -133,20 +132,18 @@ pub(crate) struct FlowPaths {
 
 impl FlowPaths {
     pub(crate) fn new(slug: &str) -> Self {
+        let store_dir = format!("{FLOWS_DIR}/{slug}/");
+        let docs_dir = format!("{DOCS_FLOWS_DIR}/{slug}/");
         let mut exempt_stores = Vec::new();
-        let review = format!(".claude/flows/{slug}/{}", crate::layout::REVIEW_STORE_FILE);
-        for store in crate::layout::REPO_STORES
-            .into_iter()
-            .map(str::to_string)
-            .chain([review])
-        {
+        let review = format!("{store_dir}{REVIEW_STORE_FILE}");
+        for store in REPO_STORES.into_iter().map(str::to_string).chain([review]) {
             exempt_stores.push(format!("{store}{SIDECAR_SUFFIX}"));
             exempt_stores.push(store);
         }
         FlowPaths {
-            store_dir: format!(".claude/flows/{slug}/"),
-            docs_dir: format!("docs/flows/{slug}/"),
-            run_notes_dir: format!("docs/flows/{slug}/notes/run/"),
+            run_notes_dir: format!("{docs_dir}notes/run/"),
+            store_dir,
+            docs_dir,
             exempt_stores,
         }
     }

@@ -25,9 +25,10 @@ use toml::Value as TomlValue;
 use crate::cli::{ReadIntegrityArgs, read_integrity_opts};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::active::active_flow_path;
-use crate::flow::schema::{ActiveDoc, ActiveEntry, FlowProjection};
+use crate::flow::schema::{ActiveDoc, ActiveEntry, FlowProjection, STATUS_COMPLETE};
 use crate::integrity::{IntegrityOpts, maybe_verify_integrity};
 use crate::io::{read_dir_sorted, read_toml, relativise, repo_or_cwd_root, with_shared_lock};
+use crate::layout::{CONTEXT_FILE, flow_dir, flows_dir};
 use crate::output::print_json_line;
 
 /// The envelope's `source` field; `as_str` is the wire string.
@@ -488,19 +489,16 @@ struct FlowSummary {
 
 impl FlowSummary {
     fn is_complete(&self) -> bool {
-        self.status.as_deref() == Some("complete")
+        self.status.as_deref() == Some(STATUS_COMPLETE)
     }
 }
 
 fn context_path_for(root: &Path, slug: &str) -> PathBuf {
-    root.join(".claude")
-        .join("flows")
-        .join(slug)
-        .join("context.toml")
+    flow_dir(root, slug).join(CONTEXT_FILE)
 }
 
 fn enumerate_flows(root: &Path) -> Result<Vec<FlowSummary>> {
-    let flows_dir = root.join(".claude").join("flows");
+    let flows_dir = flows_dir(root);
     if !flows_dir.exists() {
         return Ok(Vec::new());
     }
@@ -514,7 +512,7 @@ fn enumerate_flows(root: &Path) -> Result<Vec<FlowSummary>> {
         let Some(slug) = path.file_name().and_then(|n| n.to_str()) else {
             continue;
         };
-        let ctx = path.join("context.toml");
+        let ctx = path.join(CONTEXT_FILE);
         // Enumeration is best-effort: a flow that vanished, cannot be read or
         // does not parse is skipped here; `flow doctor` reports it.
         let Ok(raw) = std::fs::read_to_string(&ctx) else {

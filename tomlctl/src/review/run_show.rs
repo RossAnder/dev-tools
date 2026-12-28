@@ -9,7 +9,6 @@ use super::catalogue::meets;
 use super::store::{self, Run, Signal, Target};
 use crate::cli::{ReadIntegrityArgs, ReviewStore};
 use crate::convert::toml_to_json;
-use crate::errors::{ErrorKind, tagged_err};
 use crate::output::{Rows, print_report};
 
 #[derive(Args)]
@@ -30,17 +29,7 @@ impl super::Verb for ReviewRunShowArgs {
 
 pub(crate) fn show(target: &Target, args: ReviewRunShowArgs) -> Result<()> {
     let stored = store::load(&target.path, &args.integrity)?;
-    let run = stored
-        .runs
-        .iter()
-        .find(|r| r.id == args.run)
-        .ok_or_else(|| {
-            tagged_err(
-                ErrorKind::NotFound,
-                Some(target.path.clone()),
-                format!("review run show: no run {} in this store", args.run),
-            )
-        })?;
+    let run = store::find_run(&stored, &args.run, &target.path, "review run show")?;
     let rest = |key: &str| run.rest.get(key).map(toml_to_json);
     let signals: Vec<JsonValue> = run.signals.iter().map(|s| signal(s, run)).collect();
     let report = json!({

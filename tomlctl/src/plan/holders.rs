@@ -18,9 +18,10 @@ use anyhow::Result;
 use super::claims;
 use super::schema::PlanStore;
 use super::schema_request::Ruling;
-use crate::errors::{ErrorKind, tagged_err};
 use crate::generated::canonical_path;
-use crate::tasks::schema::{Status, Store, TaskRow};
+use crate::integrity::SIDECAR_SUFFIX;
+use crate::layout;
+use crate::tasks::schema::{Status, Store, TaskRow, unknown_task};
 
 /// The one key paths are compared by, `generated::path_key`: slashes
 /// normalised, empty and `.` segments dropped, letter case folded. Stricter
@@ -43,9 +44,10 @@ pub(crate) fn forbidden(slug: &str, path: &str) -> Option<String> {
             "`{path}` is under `.claude/`, which only tomlctl writes"
         ));
     }
-    if claims::owns_folded(&claims::FlowPaths::new(slug).docs_dir, &key) {
+    let docs_dir = claims::FlowPaths::new(slug).docs_dir;
+    if claims::owns_folded(&docs_dir, &key) {
         return Some(format!(
-            "`{path}` is under `docs/flows/{slug}/`, which only the orchestrator writes"
+            "`{path}` is under `{docs_dir}`, which only the orchestrator writes"
         ));
     }
     None
@@ -57,15 +59,16 @@ fn escapes(path: &str) -> Option<String> {
         .map(|reason| format!("`{path}` {reason}; a request names a repo-relative path"))
 }
 
-/// The directory under the repo root where a flow's workers stage the content
-/// of a `writes` item.
+/// The repo-relative directory of a flow's run files: its progress feed, gate
+/// and task-check runs, and the content its workers stage for a `writes` item.
+/// The slug is joined unchecked.
 pub(crate) fn run_dir(slug: &str) -> String {
-    format!("{}/{slug}", crate::flow::tracking::RUNS_DIR)
+    format!("{}/{slug}", layout::IMPLEMENT_RUNS_DIR)
 }
 
 /// Stores only tomlctl writes, each owning every path beneath it.
 fn tomlctl_stores() -> impl Iterator<Item = &'static str> {
-    std::iter::once(".claude/flows").chain(crate::layout::REPO_STORES)
+    std::iter::once(layout::FLOWS_DIR).chain(layout::REPO_STORES)
 }
 
 /// Project configs a task may be given though a `.sha256` sidecar sits beside
@@ -78,8 +81,6 @@ const DECLARED_CONFIGS: &[&str] = &[
 ];
 
 const SETTINGS_FILES: &[&str] = &[".claude/settings.json", ".claude/settings.local.json"];
-
-const SIDECAR_SUFFIX: &str = ".sha256";
 
 /// Why tomlctl may never copy a `writes` item to `path`, or `None` when it
 /// may: `path` must sit beneath `.claude/` and be neither a store tomlctl
@@ -157,14 +158,10 @@ pub(crate) fn holder(
     requester: u32,
     path: &str,
 ) -> Result<Option<Holder>> {
-    let Some(own) = tasks.items.iter().find(|row| row.id == requester) else {
-        return Err(tagged_err(
-            ErrorKind::Validation,
-            None,
-            format!("no task {requester} in the task store"),
-        ));
-    };
-    let related = closure(&tasks.items, requester);
+    let own = tasks
+        .find(requester)
+        .ok_or_else(|| unknown_task(requester))?;
+    let related = closure(tasks, requester);
 
     let mut candidates: Vec<&TaskRow> = tasks
         .items
@@ -212,14 +209,14 @@ pub(crate) fn holder(
 /// needs it, over the `needs` edges the milestone Workflow gates a start on.
 /// A dangling edge is skipped and a cycle ends the walk; `tasks check` reports
 /// both.
-fn closure(rows: &[TaskRow], id: u32) -> BTreeSet<u32> {
+fn closure(tasks: &Store, id: u32) -> BTreeSet<u32> {
     let edges = |row: &TaskRow| -> Vec<u32> { row.needs.clone() };
     let mut related = BTreeSet::from([id]);
 
     let mut seen = BTreeSet::from([id]);
     let mut queue = vec![id];
     while let Some(current) = queue.pop() {
-        if let Some(row) = rows.iter().find(|row| row.id == current) {
+        if let Some(row) = tasks.find(current) {
             for dep in edges(row) {
                 if seen.insert(dep) {
                     queue.push(dep);
@@ -232,7 +229,7 @@ fn closure(rows: &[TaskRow], id: u32) -> BTreeSet<u32> {
     let mut seen = BTreeSet::from([id]);
     let mut queue = vec![id];
     while let Some(current) = queue.pop() {
-        for row in rows {
+        for row in &tasks.items {
             if edges(row).contains(&current) && seen.insert(row.id) {
                 queue.push(row.id);
             }
@@ -245,6 +242,7 @@ fn closure(rows: &[TaskRow], id: u32) -> BTreeSet<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::errors::{ErrorKind, TaggedError};
     use crate::plan::schema_request::{PathItem, Request, RequestStatus, RuledBy};
     use crate::tasks::schema::Effort;
     use toml::value::Datetime;
@@ -481,10 +479,10 @@ mod tests {
     #[test]
     fn an_unknown_requester_is_refused() {
         let store = tasks(vec![row(1, Status::Pending, &["src/a.ts"], &[])]);
-        let message = holder(&store, &plan(Vec::new()), 9, "src/a.ts")
-            .expect_err("no task 9")
-            .to_string();
-        assert!(message.contains("task 9"), "{message}");
+        let err = holder(&store, &plan(Vec::new()), 9, "src/a.ts").expect_err("no task 9");
+        let tag = err.downcast_ref::<TaggedError>().expect("a tagged error");
+        assert!(matches!(tag.kind, ErrorKind::NotFound), "{err:#}");
+        assert!(err.to_string().contains("task 9"), "{err:#}");
     }
 
     #[test]

@@ -9,10 +9,12 @@ use std::collections::BTreeSet;
 use std::ops::{Deref, DerefMut};
 use std::time::Instant;
 
+use tomlctl::one_line;
+
 use crate::app::Scroll;
 use crate::authored::{Authored, AuthoredFile, AuthoredKind};
 use crate::hook::parse_utc;
-use crate::model::plan::{Health, HealthSite, Probe, gate_standing};
+use crate::model::plan::{Decision, Health, HealthSite, Probe, gate_standing};
 use crate::model::{Snapshot, TaskStatus};
 use crate::nav::Target;
 use crate::rollup::{self, RowKind};
@@ -316,9 +318,11 @@ impl CursorList for PlanState {
 
 const OPEN: &str = "open";
 const DONE: &str = "done";
-const UNPROBED: &str = "unprobed";
+/// What a probe with no recorded verdict reads as.
+pub(crate) const UNPROBED: &str = "unprobed";
 
 /// The Plan surface's rows in section order; none when the snapshot has no plan store.
+/// Each cell is one line, whatever line breaks the record's text holds.
 pub(crate) fn rows(
     snapshot: &Snapshot,
     authored: &[AuthoredFile],
@@ -337,7 +341,7 @@ pub(crate) fn rows(
         out.push(PlanRow {
             id: format!("{}:{key}", section.label()),
             section,
-            cells,
+            cells: cells.iter().map(|cell| one_line(cell)).collect(),
             target,
             record,
             state: state.to_owned(),
@@ -373,7 +377,6 @@ pub(crate) fn rows(
     }
 
     for decision in &plan.decisions {
-        let first = decision.decision.lines().next().unwrap_or_default();
         push(
             Section::Decisions,
             &decision.id,
@@ -381,7 +384,7 @@ pub(crate) fn rows(
                 decision.id.clone(),
                 decision.door.clone(),
                 decision.provenance.clone(),
-                first.to_owned(),
+                headline(decision).to_owned(),
             ],
             Some(Target::Decision(decision.id.clone())),
             Record::Decision(decision.id.clone()),
@@ -466,10 +469,11 @@ pub(crate) fn rows(
         } else {
             ""
         };
-        let took = match (parse_utc(&run.started), parse_utc(&run.finished)) {
-            (Some(start), Some(end)) if end >= start => duration(end - start),
-            _ => String::new(),
-        };
+        // An open run's time is left blank, so `span` never reads its `now`.
+        let took = (!run.finished.is_empty())
+            .then(|| rollup::span(&run.started, &run.finished, 0))
+            .flatten()
+            .map_or_else(String::new, duration);
         push(
             Section::Timeline,
             &pos.to_string(),
@@ -699,7 +703,12 @@ fn note_kind(kind: AuthoredKind) -> &'static str {
     }
 }
 
-fn or(value: &str, fallback: &str) -> String {
+/// The first line of a decision, which stands for the whole where it has one row.
+pub(crate) fn headline(decision: &Decision) -> &str {
+    decision.decision.lines().next().unwrap_or_default()
+}
+
+pub(crate) fn or(value: &str, fallback: &str) -> String {
     if value.is_empty() {
         fallback.to_owned()
     } else {

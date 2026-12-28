@@ -16,7 +16,7 @@ use super::critique::{
     self, BEFORE, BREAK, BUILD, Key, MUST_HAVE, PREVIOUS, RIGHT, RULE, TODAY, entry_of,
 };
 use super::emit::{load_milestone_store, optional_plan};
-use super::milestone::refuse;
+use super::holders::run_dir;
 use super::run_look::attempts_building;
 use super::schema::{Attempt, Deviation, PlanStore};
 use super::schema_look::{SurfaceAnswer, newest_answer};
@@ -27,10 +27,9 @@ use crate::cli::{CaptureCheckArgs, PlanPageArgs, PlanTarget};
 use crate::convert::{base64, same_text};
 use crate::design::passages::says;
 use crate::design::{self, looks};
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
 use crate::flow::tracking::runs_root;
 use crate::io::{atomic_write, repo_or_cwd_root};
-use crate::layout::IMPLEMENT_RUNS_DIR;
 use crate::output::print_json_compact;
 use crate::tasks::schema::Store;
 use crate::tasks::surfaces::{BY_USER, HOW_NEW, Part, Surface, SurfaceState};
@@ -72,9 +71,8 @@ pub(super) fn run(args: PlanPageArgs) -> Result<()> {
     let root = repo_or_cwd_root()?;
     let tasks = load_milestone_store(&slug, &milestone, integrity.verify_integrity)?;
     let surfaces: Vec<&Surface> = tasks
-        .milestones
-        .iter()
-        .filter(|spec| spec.id == milestone)
+        .milestone(&milestone)
+        .into_iter()
         .flat_map(|spec| &spec.surfaces)
         .collect();
     if surfaces.is_empty() {
@@ -118,8 +116,9 @@ pub(super) fn run(args: PlanPageArgs) -> Result<()> {
     }
 
     let path = format!(
-        "{IMPLEMENT_RUNS_DIR}/{}/pages/{}-{kind_name}.html",
-        page.slug, page.milestone
+        "{}/pages/{}-{kind_name}.html",
+        run_dir(&page.slug),
+        page.milestone
     );
     runs_root(&page.root)?;
     let html = page.whole(kind, &surfaces, &sections)?;

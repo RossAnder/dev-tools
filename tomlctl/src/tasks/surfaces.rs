@@ -12,7 +12,7 @@ use toml::Value as TomlValue;
 use toml::map::Map;
 
 use super::schema::{lf, lf_arr_value};
-use crate::convert::toml_to_json;
+use crate::convert::{put_text, toml_to_json};
 
 /// The `by` of a must-have the user confirmed.
 pub(crate) const BY_USER: &str = "user";
@@ -147,12 +147,12 @@ impl Surface {
             parts,
         } = self;
         let mut table = Table::new();
-        put_text(&mut table, "id", id);
-        put_text(&mut table, "job", job);
+        put_text(&mut table, "id", &lf(id));
+        put_text(&mut table, "job", &lf(job));
         put_flag(&mut table, "replaces", *replaces);
         put_texts(&mut table, "paths", paths);
-        put_text(&mut table, "direction", direction);
-        put_text(&mut table, "patch", patch);
+        put_text(&mut table, "direction", &lf(direction));
+        put_text(&mut table, "patch", &lf(patch));
         put_texts(&mut table, "passages", passages);
         put_tables(&mut table, "states", states, |state| {
             let SurfaceState {
@@ -163,18 +163,18 @@ impl Surface {
                 must_fit,
             } = state;
             let mut entry = Table::new();
-            put_text(&mut entry, "name", name);
-            put_text(&mut entry, "shows", shows);
-            put_text(&mut entry, "size", size);
-            put_text(&mut entry, "theme", theme);
+            put_text(&mut entry, "name", &lf(name));
+            put_text(&mut entry, "shows", &lf(shows));
+            put_text(&mut entry, "size", &lf(size));
+            put_text(&mut entry, "theme", &lf(theme));
             put_flag(&mut entry, "must_fit", *must_fit);
             entry
         });
         put_tables(&mut table, "must_haves", must_haves, |must_have| {
             let MustHave { text, by } = must_have;
             let mut entry = Table::new();
-            put_text(&mut entry, "text", text);
-            put_text(&mut entry, "by", by);
+            put_text(&mut entry, "text", &lf(text));
+            put_text(&mut entry, "by", &lf(by));
             entry
         });
         put_tables(&mut table, "parts", parts, |choice| {
@@ -185,10 +185,10 @@ impl Surface {
                 why,
             } = choice;
             let mut entry = Table::new();
-            put_text(&mut entry, "use", r#use);
-            put_text(&mut entry, "part", part);
-            put_text(&mut entry, "how", how);
-            put_text(&mut entry, "why", why);
+            put_text(&mut entry, "use", &lf(r#use));
+            put_text(&mut entry, "part", &lf(part));
+            put_text(&mut entry, "how", &lf(how));
+            put_text(&mut entry, "why", &lf(why));
             entry
         });
         TomlValue::Table(table)
@@ -314,12 +314,6 @@ impl<'a> Reader<'a> {
             .enumerate()
             .map(|(at, entry)| read(&Reader::of(entry, format!("{}.{key}[{at}]", self.context))?))
             .collect()
-    }
-}
-
-fn put_text(table: &mut Table, key: &str, text: &str) {
-    if !text.is_empty() {
-        table.insert(key.to_string(), TomlValue::String(lf(text)));
     }
 }
 

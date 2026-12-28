@@ -99,6 +99,8 @@ tomlctl backlog list --open --strict-read
 
 **Same-day dates.** A bare-date RHS (a date with no time) matches a datetime field by its date, for equality and ordering alike, so `--where created=2026-10-29` matches every row stamped that day, `--where-gt created=2026-10-29` excludes them and `--where-lte created=2026-10-29` includes them. This applies only to the list verbs' TOML engine, not to JSON row reports, where a date stays a plain string.
 
+Two datetimes that both carry an offset compare as instants, so `Z`, `+00:00` and `+01:00` spellings of one moment are equal.
+
 ```bash
 tomlctl items list ledger.toml --where created=2026-10-29 --count
 ```

@@ -266,6 +266,38 @@ fn json_set_on_non_settings_refreshes_sidecar() {
     drop(dir);
 }
 
+/// A file not created yet has nothing to verify, so `--verify-integrity` lets
+/// the first `json set` through and refuses a later one over changed bytes.
+#[test]
+fn json_set_creates_a_missing_file_under_verify_integrity() {
+    let (_dir, root) = fresh_tempdir();
+    let target = root.join(".claude").join("new.json");
+    let set = |value: &str| {
+        Command::cargo_bin("tomlctl")
+            .unwrap()
+            .env("TOMLCTL_ROOT", &root)
+            .env("TOMLCTL_LOCK_TIMEOUT", "5")
+            .args(["--error-format=json", "json", "set"])
+            .arg(&target)
+            .args(["a", "--json", value, "--verify-integrity"])
+            .write_stdin("")
+            .assert()
+    };
+
+    set("1").success();
+    assert_eq!(fs::read_to_string(&target).unwrap(), "{\n  \"a\": 1\n}\n");
+    assert!(sidecar_for(&target).exists());
+    set("2").success();
+
+    // Not JSON either: the check comes before the read.
+    fs::write(&target, "{").unwrap();
+    let out = set("3").failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+    let err = parse_json_error_envelope(&stderr);
+    assert_eq!(err["kind"].as_str(), Some("integrity"));
+    assert_eq!(fs::read_to_string(&target).unwrap(), "{");
+}
+
 /// (5) `unset` of a non-existent key is a successful no-op — file
 /// unchanged, exit 0, envelope `ok:true`.
 #[test]

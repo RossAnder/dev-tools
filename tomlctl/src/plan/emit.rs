@@ -6,7 +6,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::process::Command;
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
@@ -16,8 +15,8 @@ use toml::Value as TomlValue;
 use super::checkpoint;
 use super::claims;
 use super::gate::list::{
-    GateSets, add_pending, base_list, gate_sets, gate_sets_with, milestone_config, narrow_owned,
-    narrow_run_entry, narrows_of, owed_proof_entries, size_entries, split_carried,
+    GateSets, add_pending, base_list, gate_sets, gate_sets_with, latest_gate, milestone_config,
+    narrow_owned, narrow_run_entry, narrows_of, owed_proof_entries, size_entries, split_carried,
     whitespace_round,
 };
 use super::gate::run_dir::{self, RunEntry};
@@ -33,34 +32,27 @@ use crate::cli::{
 };
 use crate::convert::toml_to_json;
 use crate::design::Grade;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
 use crate::gates_config::GatesConfig;
 use crate::generated::canonical_path;
+use crate::git_stdin::{git_at, git_stdout, head_commit};
 use crate::integrity::hex_lower;
-use crate::io::{read_toml, repo_or_cwd_root};
+use crate::io::{read_toml, repo_or_cwd_root, slashed_display};
+use crate::layout::{FLOWS_DIR, REVIEW_RUNS_DIR};
 use crate::output::print_json_line;
 use crate::review::reproduce_state;
 use crate::tasks::schema::{
-    MilestoneSpec, Premise, RUN_BY_WORKER, Status, Store, TaskRow, TaskSpec, premise_target,
+    MilestoneSpec, PREMISE_AT_BASE, Premise, RUN_BY_WORKER, Status, Store, TaskRow, VERDICT_FAILS,
+    VERDICT_HOLDS, WORKER_AGENTS, premise_target,
 };
 use crate::tasks::surfaces::{MustHave, Surface, SurfaceState, unknown_key};
-use crate::tasks::{load_store, resolve_store_path};
 use crate::time::instant;
 use crate::ui_capture::{self, CaptureCommand};
 
 /// The `spec.executor` values a worker is launched for.
 pub(super) const EXECUTORS: [&str; 2] = ["lite", "deep"];
-/// A row whose `agent` is one of these has had a worker start on it.
-pub(super) const WORKER_AGENTS: [&str; 2] = ["plan-worker-lite", "plan-worker-deep"];
 const ANCHOR_CHECK: &str = "tomlctl review anchor ";
-const PREMISE_AT_BASE: &str = "base";
-const VERDICT_HOLDS: &str = "holds";
-const VERDICT_FAILS: &str = "fails";
 const VERDICT_UNCHECKED: &str = "unchecked";
-
-fn refuse(message: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
-}
 
 pub(super) fn dispatch(op: PlanEmitOp) -> Result<()> {
     match op {
@@ -81,18 +73,8 @@ pub(super) fn load_milestone_store(
     milestone: &str,
     verify_integrity: bool,
 ) -> Result<Store> {
-    let path = resolve_store_path(Some(slug), None)?;
-    if !path.exists() {
-        store::require_plan_store(&store::resolve(slug)?)?;
-    }
-    let tasks = load_store(
-        &path,
-        &ReadIntegrityArgs {
-            verify_integrity,
-            strict_read: true,
-        },
-    )?;
-    if !tasks.milestones.iter().any(|m| m.id == milestone) {
+    let tasks = store::load_tasks(slug, verify_integrity)?;
+    if tasks.milestone(milestone).is_none() {
         return Err(refuse(format!(
             "`--milestone {milestone}` names no milestone in the store"
         )));
@@ -119,7 +101,7 @@ fn launch_args(args: PlanEmitLaunchArgs) -> Result<()> {
     let digest_at = super::lane::window_open(&tasks, &taken)?;
     let process_root = repo_or_cwd_root()?;
     let root = git(&process_root, &["rev-parse", "--show-toplevel"])?;
-    let head = git(&process_root, &["rev-parse", "--verify", "HEAD^{commit}"])?;
+    let head = head_commit(&process_root)?;
     let plan = optional_plan(&target.slug, integrity.verify_integrity)?;
     let held = handover_holds(plan.as_ref());
     let launch = Launch::build(&tasks, &milestone, &head, &held)?;
@@ -303,9 +285,8 @@ pub(super) fn parse_round(name: &str) -> Result<surface_round::Round> {
 /// The surface `id` of `milestone`.
 pub(super) fn surface_in<'a>(tasks: &'a Store, milestone: &str, id: &str) -> Result<&'a Surface> {
     tasks
-        .milestones
-        .iter()
-        .filter(|spec| spec.id == milestone)
+        .milestone(milestone)
+        .into_iter()
         .flat_map(|spec| &spec.surfaces)
         .find(|surface| surface.id == id)
         .ok_or_else(|| {
@@ -593,7 +574,7 @@ fn gate_list(args: PlanEmitGateListArgs) -> Result<()> {
         integrity,
     } = args;
     let tasks = load_milestone_store(&target.slug, &milestone, integrity.verify_integrity)?;
-    let milestone_spec = tasks.milestones.iter().find(|spec| spec.id == milestone);
+    let milestone_spec = tasks.milestone(&milestone);
     let root = repo_or_cwd_root()?;
     let plan = optional_plan(&target.slug, integrity.verify_integrity)?;
     let requests = plan
@@ -836,20 +817,14 @@ fn accepted_commands(plan: Option<&PlanStore>, milestone: &str) -> BTreeSet<Stri
     let Some(plan) = plan else {
         return BTreeSet::new();
     };
-    let Some(round) = plan
-        .gate_rounds
-        .iter()
-        .filter(|gate| gate.milestone == milestone)
-        .map(|gate| gate.round)
-        .max()
-    else {
+    let Some(latest) = latest_gate(plan, milestone) else {
         return BTreeSet::new();
     };
     plan.gate_accepts
         .iter()
         .filter(|accept| {
             accept.milestone == milestone
-                && accept.round == round
+                && accept.round == latest.round
                 && accept.kind == GateAcceptKind::Accept
         })
         .flat_map(|accept| accept.commands.iter().map(|c| c.command.clone()))
@@ -876,12 +851,8 @@ fn settled_by_accept(entry: &JsonValue, accepted: &BTreeSet<String>) -> bool {
 fn list_round(plan: Option<&PlanStore>, milestone: &str, after: Option<u32>) -> u32 {
     after.map_or_else(
         || {
-            plan.into_iter()
-                .flat_map(|plan| &plan.gate_rounds)
-                .filter(|round| round.milestone == milestone)
-                .map(|round| round.round)
-                .max()
-                .unwrap_or(0)
+            plan.and_then(|plan| latest_gate(plan, milestone))
+                .map_or(0, |run| run.round)
         },
         |round| round.saturating_add(1),
     )
@@ -910,7 +881,7 @@ impl RunDirCall<'_> {
             &self.config.transient_patterns,
             self.timeout_s,
         )?;
-        Ok((dir.to_string_lossy().replace('\\', "/"), ids))
+        Ok((slashed_display(&dir), ids))
     }
 }
 
@@ -953,9 +924,11 @@ pub(super) fn gate_commands(
         .collect())
 }
 
-use crate::layout::REVIEW_RUNS_DIR;
-const FLOW_REVIEW_PREFIX: &str = ".claude/flows/";
 const SCOPE_REVIEW_SUFFIX: &str = ".toml";
+
+fn flow_review_prefix() -> String {
+    format!("{FLOWS_DIR}/")
+}
 
 fn flow_review_suffix() -> String {
     format!("/{}", crate::layout::REVIEW_STORE_FILE)
@@ -970,10 +943,11 @@ const ROUTE_VERIFIER: &str = "verifier";
 /// A `[[finding_links]]` store path read back as the object the review
 /// pipeline takes: `("slug", s)` or `("scope", s)`.
 fn review_store_key(rel: &str) -> Result<(&'static str, &str)> {
+    let flow_prefix = flow_review_prefix();
     let flow_suffix = flow_review_suffix();
     let scope_prefix = scope_review_prefix();
     let (key, name) = if let Some(slug) = rel
-        .strip_prefix(FLOW_REVIEW_PREFIX)
+        .strip_prefix(flow_prefix.as_str())
         .and_then(|rest| rest.strip_suffix(flow_suffix.as_str()))
     {
         ("slug", slug)
@@ -984,7 +958,7 @@ fn review_store_key(rel: &str) -> Result<(&'static str, &str)> {
         ("scope", scope)
     } else {
         return Err(refuse(format!(
-            "finding link store `{rel}` is neither {FLOW_REVIEW_PREFIX}<slug>{flow_suffix} \
+            "finding link store `{rel}` is neither {flow_prefix}<slug>{flow_suffix} \
              nor {scope_prefix}<scope>{SCOPE_REVIEW_SUFFIX}"
         )));
     };
@@ -1218,23 +1192,8 @@ fn reproduce_units(args: PlanEmitReproduceUnitsArgs) -> Result<()> {
 /// One line of a git command's stdout, trimmed.
 fn git(root: &Path, args: &[&str]) -> Result<String> {
     let what = format!("git {}", args.join(" "));
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(args)
-        .output()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("{what}: {e}")))?;
-    if !out.status.success() {
-        return Err(tagged_err(
-            ErrorKind::Other,
-            None,
-            format!(
-                "{what} failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ),
-        ));
-    }
-    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+    let out = git_stdout(git_at(root).args(args), &what)?;
+    Ok(String::from_utf8_lossy(&out).trim().to_string())
 }
 
 struct Dispatched {
@@ -1311,7 +1270,7 @@ impl Launch {
         let mut candidates: BTreeMap<u32, Candidate> = BTreeMap::new();
         let mut cascades: Vec<u32> = Vec::new();
         for row in &pending {
-            let spec = spec_of(store, row);
+            let spec = store.spec_for(&row.r#ref);
             let mut afters = Vec::new();
             let mut withheld = None;
             for (index, premise) in spec
@@ -1406,7 +1365,7 @@ impl Launch {
                     .filter(|other| other.row.id != row.id && files_conflict(row, other.row))
                     .map(|other| other.row.id)
                     .collect(),
-                builds: spec_of(store, row).is_some_and(|spec| {
+                builds: store.spec_for(&row.r#ref).is_some_and(|spec| {
                     spec.accept
                         .iter()
                         .any(|accept| accept.owner() == RUN_BY_WORKER && accept.writes_build)
@@ -1429,16 +1388,8 @@ fn files_conflict(a: &TaskRow, b: &TaskRow) -> bool {
         .any(|x| b.files.iter().any(|y| claims::overlaps_folded(x, y)))
 }
 
-pub(super) fn spec_of<'a>(store: &'a Store, row: &TaskRow) -> Option<&'a TaskSpec> {
-    store.specs.iter().find(|spec| spec.r#ref == row.r#ref)
-}
-
 fn status_of(store: &Store, id: u32) -> Option<Status> {
-    store
-        .items
-        .iter()
-        .find(|row| row.id == id)
-        .map(|row| row.status)
+    store.find(id).map(|row| row.status)
 }
 
 /// The premises the engine's premise run checks: a `base` one, or an `after:`
@@ -1462,7 +1413,7 @@ fn refuse_stale_premises(
 ) -> Result<()> {
     let stale: Vec<String> = pending
         .iter()
-        .filter_map(|row| Some((row.id, spec_of(store, row)?)))
+        .filter_map(|row| Some((row.id, store.spec_for(&row.r#ref)?)))
         .flat_map(|(id, spec)| {
             spec.premises
                 .iter()
@@ -1540,11 +1491,11 @@ fn stranded(
 ) -> Option<(u32, String)> {
     let id = candidate.row.id;
     for &need in &candidate.row.needs {
-        let need_row = store.items.iter().find(|row| row.id == need);
+        let need_row = store.find(need);
         let status = need_row.map(|row| row.status);
         let outside = need_row.is_some_and(|row| row.milestone != candidate.row.milestone);
         if outside && status == Some(Status::Done) {
-            if need_row.is_some_and(|row| row.commit.is_empty()) {
+            if need_row.is_some_and(|row| !row.has_commit()) {
                 return Some((id, format!("need-not-committed:{need}")));
             }
             continue;

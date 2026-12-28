@@ -22,7 +22,7 @@ use toml::Value as TomlValue;
 
 use super::add::{field_advisory, preview_doc};
 use super::fields;
-use super::schema::{self, FIELD_LAST_UPDATED};
+use super::schema;
 use super::target::{Resolver, Target};
 use crate::cli::{TriageMode, WriteIntegrityArgs};
 use crate::convert::toml_to_json;
@@ -30,7 +30,8 @@ use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
 use crate::io::{
     advise, item_id, items_array, items_array_mut, read_ndjson_source, relativise, repo_or_cwd_root,
 };
-use crate::items::{StaleOp, parse_ndjson_batch, row_err, row_string};
+use crate::items::{StaleOp, check_row_keys, parse_ndjson_batch, row_err, row_string};
+use crate::layout;
 use crate::output::print_json_compact;
 
 /// The chosen mode with its companion value already resolved, so the write
@@ -241,18 +242,6 @@ fn companion(value: Option<String>, mode_flag: &str, flag: &str) -> Result<Strin
     }
 }
 
-fn not_found(id: &str, compacted: bool) -> anyhow::Error {
-    let msg = if compacted {
-        format!(
-            "backlog id \"{id}\" has been compacted; triage only transitions live `[[{}]]` rows",
-            schema::ARRAY_BACKLOG
-        )
-    } else {
-        format!("no backlog item with id \"{id}\"")
-    };
-    tagged_arg_err(ErrorKind::NotFound, "ids", msg)
-}
-
 fn rewrite(row: &mut TomlValue, t: &Transition, today: toml::value::Datetime) -> Result<()> {
     let table = row.as_table_mut().ok_or_else(|| {
         tagged_err(
@@ -334,10 +323,12 @@ fn apply_rows(
             }
         }
         if !found {
-            let compacted = items_array(doc, schema::ARRAY_COMPACTED)
-                .iter()
-                .any(|item| item_id(item) == Some(id));
-            return Err(not_found(id, compacted));
+            let rule = "triage only transitions live `[[backlog]]` rows";
+            return Err(tagged_arg_err(
+                ErrorKind::NotFound,
+                "ids",
+                schema::missing_live_row(doc, id, rule),
+            ));
         }
     }
 
@@ -354,10 +345,7 @@ fn apply_rows(
     for (index, row) in staged {
         rows[index] = row;
     }
-    if let Some(table) = doc.as_table_mut() {
-        table.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
-    }
-    Ok(())
+    schema::stamp_root(doc, today)
 }
 
 /// The `promoted_to` value for a `--to` argument. A value already spelled
@@ -397,13 +385,14 @@ fn promotion_target(
     Ok(target.stored_value())
 }
 
-/// The ids `expect_status` lets through, plus one stale record per id that
-/// is gone (on `id`, found `null`) or no longer at `expect_status`. Every row
-/// carrying a repeated id must match for that id to pass.
-fn filter_on_status(
+/// The ids whose rows hold every `(field, value)` of `expected`, plus one
+/// stale record per id that is gone (on `id`, found `null`) or differs, on the
+/// first field that does. Every row carrying a repeated id must match for that
+/// id to pass.
+fn filter_on(
     doc: &TomlValue,
     ids: &[String],
-    expect_status: &str,
+    expected: &[(&str, &str)],
 ) -> (Vec<String>, Vec<StaleOp>) {
     let mut passed: Vec<String> = Vec::new();
     let mut stale: Vec<StaleOp> = Vec::new();
@@ -425,14 +414,16 @@ fn filter_on_status(
             continue;
         }
         let mismatch = rows.iter().find_map(|row| {
-            let found = row.get(schema::FIELD_STATUS).and_then(TomlValue::as_str);
-            (found != Some(expect_status)).then(|| found.map_or(JsonValue::Null, |s| json!(s)))
+            expected.iter().find_map(|&(field, value)| {
+                let found = row.get(field).and_then(TomlValue::as_str);
+                (found != Some(value)).then(|| (field, value, json!(found)))
+            })
         });
         match mismatch {
-            Some(found) => stale.push(StaleOp {
+            Some((field, value, found)) => stale.push(StaleOp {
                 id: id.clone(),
-                field: schema::FIELD_STATUS.into(),
-                expected: json!(expect_status),
+                field: field.into(),
+                expected: json!(value),
                 found,
             }),
             None => passed.push(id.clone()),
@@ -474,16 +465,76 @@ pub(crate) fn triage_value(
     expect_status: Option<&str>,
     integrity: &WriteIntegrityArgs,
 ) -> Result<JsonValue> {
-    let path = root.join(".claude").join("backlog.toml");
+    let expected = expect_status.map(|status| [(schema::FIELD_STATUS, status)]);
+    triage_expecting(
+        root,
+        ids,
+        transition,
+        expected.as_ref().map(|fields| &fields[..]),
+        integrity,
+    )
+}
+
+/// What a row holds while the flow `slug` claims it.
+fn claim_of(slug: &str) -> [(&'static str, &str); 2] {
+    [
+        (schema::FIELD_STATUS, schema::STATUS_PROMOTED),
+        (schema::FIELD_PROMOTED_TO, slug),
+    ]
+}
+
+/// Reopens those of `ids` that the flow `slug` claims, returning
+/// [`triage_value`]'s envelope for a call with an expected status. An item
+/// promoted elsewhere or no longer promoted is left as it is.
+pub(crate) fn release_claims(
+    root: &Path,
+    ids: &[String],
+    slug: &str,
+    rationale: &str,
+    integrity: &WriteIntegrityArgs,
+) -> Result<JsonValue> {
+    triage_expecting(
+        root,
+        ids,
+        &Transition::Reopen(rationale.to_string()),
+        Some(&claim_of(slug)),
+        integrity,
+    )
+}
+
+/// Those of `ids` that the flow `slug` claims, or all of them when the
+/// backlog cannot be read to tell.
+pub(crate) fn claimed_by(
+    root: &Path,
+    ids: &[String],
+    slug: &str,
+    integrity: &WriteIntegrityArgs,
+) -> Vec<String> {
+    match schema::read_for_preview(&root.join(layout::BACKLOG_STORE), integrity) {
+        Ok(doc) => filter_on(&doc, ids, &claim_of(slug)).0,
+        Err(_) => ids.to_vec(),
+    }
+}
+
+/// [`triage_value`] with any fields as the condition, read under the same
+/// lock as the write.
+fn triage_expecting(
+    root: &Path,
+    ids: &[String],
+    transition: &Transition,
+    expected: Option<&[(&str, &str)]>,
+    integrity: &WriteIntegrityArgs,
+) -> Result<JsonValue> {
+    let path = root.join(layout::BACKLOG_STORE);
     let today = crate::time::today_toml_date()?;
     let mut applied: Vec<String> = Vec::new();
     let mut stale: Vec<StaleOp> = Vec::new();
     let write = schema::mutate_store(&path, integrity, |doc| {
-        let Some(expected) = expect_status else {
+        let Some(expected) = expected else {
             apply_transition(doc, ids, transition, today)?;
             return Ok(true);
         };
-        let (passed, skipped) = filter_on_status(doc, ids, expected);
+        let (passed, skipped) = filter_on(doc, ids, expected);
         stale = skipped;
         if passed.is_empty() {
             return Ok(false);
@@ -492,7 +543,7 @@ pub(crate) fn triage_value(
         applied = passed;
         Ok(true)
     })?;
-    let moved = if expect_status.is_some() {
+    let moved = if expected.is_some() {
         applied.as_slice()
     } else {
         ids
@@ -508,7 +559,7 @@ pub(crate) fn triage_value(
     if let Transition::Promote(to) = transition {
         out["to"] = json!(to);
     }
-    if expect_status.is_some() {
+    if expected.is_some() {
         out["applied"] = json!(applied);
         out["skipped_stale"] = stale.iter().map(StaleOp::to_json).collect();
     }
@@ -648,15 +699,7 @@ fn parse_batch(text: &str, default_expect: Option<&str>) -> Result<Vec<BatchRow>
     let mut first_line: std::collections::BTreeMap<String, usize> = Default::default();
     let mut rows = Vec::with_capacity(objects.len());
     for (line, row) in objects {
-        if let Some(key) = row.keys().find(|k| !ROW_KEYS.contains(&k.as_str())) {
-            return Err(row_err(
-                line,
-                format!(
-                    "`{key}` is not a triage row key; accepted: {}",
-                    ROW_KEYS.join(", ")
-                ),
-            ));
-        }
+        check_row_keys(line, &row, &ROW_KEYS)?;
         let id = match row.get("id") {
             Some(JsonValue::String(s)) if !s.trim().is_empty() => s.clone(),
             _ => return Err(row_err(line, "needs a non-empty string `id`")),
@@ -708,7 +751,8 @@ fn apply_batch(
     let mut stale: Vec<StaleOp> = Vec::new();
     for row in rows {
         if let Some(expected) = &row.expect_status {
-            let (passed, skipped) = filter_on_status(doc, std::slice::from_ref(&row.id), expected);
+            let expected = [(schema::FIELD_STATUS, expected.as_str())];
+            let (passed, skipped) = filter_on(doc, std::slice::from_ref(&row.id), &expected);
             stale.extend(skipped);
             if passed.is_empty() {
                 continue;
@@ -732,7 +776,7 @@ fn triage_batch_value(
     dry_run: bool,
     integrity: &WriteIntegrityArgs,
 ) -> Result<JsonValue> {
-    let path = root.join(".claude").join("backlog.toml");
+    let path = root.join(layout::BACKLOG_STORE);
     let today = crate::time::today_toml_date()?;
     let mut write = None;
     let (applied, stale) = if dry_run {
@@ -981,7 +1025,7 @@ compacted_on = 2026-06-01
             );
             assert_valid(&doc, "B-aaaaaaaa");
             assert_eq!(
-                doc.get(FIELD_LAST_UPDATED)
+                doc.get(schema::FIELD_LAST_UPDATED)
                     .map(ToString::to_string)
                     .as_deref(),
                 Some("2026-09-02")
@@ -1495,6 +1539,36 @@ compacted_on = 2026-06-01
     }
 
     #[test]
+    fn releasing_claims_reopens_only_what_the_flow_holds() {
+        let all = ids(&["B-aaaaaaaa", "B-bbbbbbbb", "B-cccccccc"]);
+        let (held, out, text) = with_root(|root| {
+            let file = seed(root);
+            for (id, flow) in [("B-aaaaaaaa", "alpha"), ("B-bbbbbbbb", "beta")] {
+                let to = Transition::Promote(flow.into());
+                triage_value(root, &ids(&[id]), &to, None, &write_args()).unwrap();
+            }
+            let held = claimed_by(root, &all, "alpha", &write_args());
+            let out = release_claims(root, &all, "alpha", "dropped", &write_args()).unwrap();
+            (held, out, std::fs::read_to_string(&file).unwrap())
+        });
+        assert_eq!(held, ["B-aaaaaaaa"]);
+        assert_eq!(out["applied"], json!(["B-aaaaaaaa"]));
+        assert_eq!(
+            out["skipped_stale"],
+            json!([
+                {"id": "B-bbbbbbbb", "field": "promoted_to", "expected": "alpha", "found": "beta"},
+                {"id": "B-cccccccc", "field": "status", "expected": "promoted", "found": "open"},
+            ])
+        );
+        let doc: TomlValue = toml::from_str(&text).unwrap();
+        assert_eq!(
+            field(&doc, "B-bbbbbbbb", schema::FIELD_PROMOTED_TO).as_deref(),
+            Some("\"beta\"")
+        );
+        assert_valid(&doc, "B-aaaaaaaa");
+    }
+
+    #[test]
     fn without_expect_status_the_envelope_names_no_stale_ids() {
         let out = with_root(|root| {
             seed(root);
@@ -1517,6 +1591,14 @@ compacted_on = 2026-06-01
                 "advisories": [],
             })
         );
+    }
+
+    #[test]
+    fn a_triage_row_with_two_stray_keys_names_both() {
+        let row = json!({"id": "B-aaaaaaaa", "resolve": "fixed", "resolutoin": "a", "nope": "b"});
+        let message = parse_batch(&row.to_string(), None).unwrap_err().to_string();
+        assert!(message.contains("`resolutoin`"), "{message}");
+        assert!(message.contains("`nope`"), "{message}");
     }
 
     #[test]

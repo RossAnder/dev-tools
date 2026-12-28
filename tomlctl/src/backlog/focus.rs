@@ -19,12 +19,13 @@ use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
 use super::add::preview_doc;
-use super::schema::{self, FIELD_FOCUS, FIELD_LAST_UPDATED};
+use super::schema::{self, FIELD_FOCUS};
 use crate::cli::WriteIntegrityArgs;
 use crate::convert::toml_to_json;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::{ErrorKind, refusal as invalid, tagged_err};
 use crate::io::{item_id, items_array, items_array_mut};
 use crate::items::StaleOp;
+use crate::layout;
 use crate::output::print_json_compact;
 
 /// One queue edit. Positions are 1-based.
@@ -51,10 +52,6 @@ impl FocusChange {
     pub(crate) fn to_json(&self) -> JsonValue {
         json!({"id": self.id, "before": self.before, "after": self.after})
     }
-}
-
-fn invalid(msg: impl Into<String>) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, msg)
 }
 
 fn ensure_distinct(ids: &[String]) -> Result<()> {
@@ -271,17 +268,15 @@ fn stale_against(doc: &TomlValue, expect: &[(String, Option<i64>)]) -> Vec<Stale
     stale
 }
 
+/// An id with no live row: `validation` when it has been compacted, since the
+/// item exists and only the queue refuses it, and `not_found` otherwise.
 fn unknown(doc: &TomlValue, id: &str) -> anyhow::Error {
-    let compacted = items_array(doc, schema::ARRAY_COMPACTED)
-        .iter()
-        .any(|item| item_id(item) == Some(id));
-    if compacted {
-        invalid(format!(
-            "backlog id \"{id}\" has been compacted; the queue holds only live `[[{}]]` rows",
-            schema::ARRAY_BACKLOG
-        ))
+    let rule = "the queue holds only live `[[backlog]]` rows";
+    let message = schema::missing_live_row(doc, id, rule);
+    if schema::find_row(doc, id).is_some() {
+        invalid(message)
     } else {
-        invalid(format!("no backlog item with id \"{id}\""))
+        tagged_err(ErrorKind::NotFound, schema::backlog_path().ok(), message)
     }
 }
 
@@ -405,9 +400,7 @@ fn apply_doc(
         for (index, row) in staged {
             rows[index] = row;
         }
-        if let Some(table) = doc.as_table_mut() {
-            table.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
-        }
+        schema::stamp_root(doc, today)?;
     }
     Ok(Outcome {
         changed,
@@ -427,7 +420,7 @@ pub(crate) fn apply(
     integrity: &WriteIntegrityArgs,
     dry_run: bool,
 ) -> Result<JsonValue> {
-    let path = root.join(".claude").join("backlog.toml");
+    let path = root.join(layout::BACKLOG_STORE);
     let today = crate::time::today_toml_date()?;
     let mut write = None;
     let outcome = if dry_run {
@@ -803,7 +796,7 @@ focus = 3
                 .collect();
             (errs, std::fs::read(&file).unwrap())
         });
-        assert_eq!(results.0, vec!["validation", "validation"]);
+        assert_eq!(results.0, vec!["validation", "not_found"]);
         assert_eq!(results.1, STORE.as_bytes());
     }
 

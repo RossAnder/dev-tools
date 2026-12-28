@@ -16,7 +16,7 @@ use super::report::{Outcome, ReportCase};
 use super::{
     Adapter, Command, Field, Matcher, Naming, PathScope, Pattern, Recognised, ReportFormat,
     ReportIds, ReportSpec, Selection, TestId, nearest_up, rerun_text, selection_names,
-    selection_words,
+    selection_words, tool_name,
 };
 use crate::gates_config::Tier;
 
@@ -221,13 +221,6 @@ fn kind_of(runner: Runner, name: &str) -> Option<Kind> {
         .iter()
         .find(|(flag, _)| *flag == name)
         .map(|(_, kind)| *kind)
-}
-
-fn tool_name(word: &str) -> &str {
-    let base = word.rsplit(['/', '\\']).next().unwrap_or(word);
-    base.strip_suffix(".exe")
-        .or_else(|| base.strip_suffix(".cmd"))
-        .unwrap_or(base)
 }
 
 /// The runner a command's words start, and how many words its head takes:

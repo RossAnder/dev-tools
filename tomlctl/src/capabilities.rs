@@ -7,17 +7,14 @@
 use clap::{ArgAction, Command, CommandFactory};
 use serde_json::{Map, Value as JsonValue};
 
-use crate::cli::Cli;
+use crate::cli::{Cli, SHAPE_FLAGS};
 
 /// Mutex groups that clap doesn't expose via `Command::get_groups()` —
 /// e.g. shape-mutex constraints enforced at parse-time inside `query.rs`.
 /// Format: `[(subcommand_path, &[&[flag_names_in_one_group]])]` where
 /// `subcommand_path` is the space-separated chain ("items list" / "items get").
 const MUTEX_GROUPS: &[(&str, &[&[&str]])] = &[
-    (
-        "items list",
-        &[&["count", "count_by", "group_by", "pluck", "count_distinct"]],
-    ),
+    ("items list", &[&SHAPE_FLAGS]),
     ("review stats", &[&["slug", "scope", "all"]]),
     ("plan probes", &[&["emit", "record"]]),
 ];

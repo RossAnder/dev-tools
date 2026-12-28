@@ -26,10 +26,11 @@ use toml::Value as TomlValue;
 
 use super::fields::{Depth, Family, Kind, str_enum};
 use super::store::{Binding, Run};
-use super::survey::{TEST_LINES_SHAPE, per_kloc_source};
-use crate::errors::{ErrorKind, tagged_err};
+use super::survey::detect_problem;
+use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
 use crate::integrity::hex_lower;
-use crate::query::compile_user_bytes_regex;
+use crate::io::{slashed_display, strip_bom};
+use crate::tasks::markdown::FenceState;
 
 str_enum!(EntryType {
     Lens => "lens",
@@ -247,11 +248,6 @@ pub(crate) enum CatalogueError {
         path: PathBuf,
         name: String,
     },
-    BadPattern {
-        path: PathBuf,
-        signal: String,
-        reason: String,
-    },
 }
 
 impl fmt::Display for CatalogueError {
@@ -356,15 +352,6 @@ impl fmt::Display for CatalogueError {
             Self::ProjectPrefix { path, name } => write!(
                 f,
                 "{}: `{name}` breaks the `{PROJECT_PREFIX}` rule: project signals and tags carry it, built-in ones never do",
-                p(path)
-            ),
-            Self::BadPattern {
-                path,
-                signal,
-                reason,
-            } => write!(
-                f,
-                "{}: signal `{signal}` has a `contains` pattern that does not compile: {reason}",
                 p(path)
             ),
         }
@@ -473,7 +460,7 @@ impl Entry {
     }
 
     pub(crate) fn path_text(&self) -> String {
-        slash_path(&self.path)
+        slashed_display(&self.path)
     }
 }
 
@@ -862,7 +849,7 @@ impl Catalogue {
         depth: Depth,
     ) -> Result<CellBinding> {
         let Some(first) = concerns.first() else {
-            return Err(refuse("a cell needs at least one concern".into()));
+            return Err(refuse("a cell needs at least one concern"));
         };
         let mut bound = Vec::new();
         let mut lenses: Vec<&str> = Vec::new();
@@ -901,7 +888,7 @@ impl Catalogue {
                 if check.executor != Some(Executor::Cell) {
                     return Err(refuse(format!("`{concern}` is not run by a cell")));
                 }
-                self.check_usable(check, concern, family)?;
+                check_usable(check, concern, family)?;
                 bound.push(binding(concern, check));
             }
         } else {
@@ -925,13 +912,8 @@ impl Catalogue {
                     .lenses()
                     .find(|e| e.id == *concern)
                     .ok_or_else(|| refuse(format!("`{concern}` is not a lens")))?;
-                self.check_usable(lens, concern, family)?;
-                if lens.apply_when.min_depth.is_some_and(|min| min > depth) {
-                    return Err(refuse(format!(
-                        "`{concern}` needs at least depth `{}`",
-                        lens.apply_when.min_depth.map_or("", Depth::as_str)
-                    )));
-                }
+                check_usable(lens, concern, family)?;
+                check_depth(lens, concern, depth)?;
                 if mode.is_some_and(|m| Some(m) != lens.mode) {
                     return Err(refuse(format!(
                         "`{concern}` is a {} lens; a cell bundles one mode",
@@ -966,26 +948,6 @@ impl Catalogue {
 
     fn concern(&self, tag: &str) -> Option<&Concern> {
         self.concerns.iter().find(|c| c.tag == tag)
-    }
-
-    fn check_usable(&self, entry: &Entry, name: &str, family: Family) -> Result<()> {
-        if entry.status == Status::Deprecated {
-            return Err(refuse(format!(
-                "`{name}` is deprecated and refused in new cells"
-            )));
-        }
-        if entry.disabled {
-            return Err(refuse(format!(
-                "`{name}` is disabled by the project config"
-            )));
-        }
-        if !entry.families.contains(&family) {
-            return Err(refuse(format!(
-                "`{name}` does not serve family `{}`",
-                family.as_str()
-            )));
-        }
-        Ok(())
     }
 
     fn attach_facets(
@@ -1051,7 +1013,7 @@ impl Catalogue {
                 .find(|e| e.ty == EntryType::Facet && e.id == id)
                 .ok_or_else(|| refuse(format!("facet edit `{edit}`: no such facet")))?;
             if sign == "+" {
-                self.check_usable(facet, id, family)?;
+                check_usable(facet, id, family)?;
                 chosen.insert(facet.id.as_str());
             } else {
                 chosen.remove(id);
@@ -1114,22 +1076,15 @@ impl Catalogue {
             }
         }
         for signal in &self.signals {
-            let Some(contains) = signal.detect.as_ref().and_then(|d| d.get("contains")) else {
+            let Some(detect) = &signal.detect else {
                 continue;
             };
-            let patterns: Vec<&str> = match contains {
-                TomlValue::String(s) => vec![s.as_str()],
-                TomlValue::Array(items) => items.iter().filter_map(TomlValue::as_str).collect(),
-                _ => Vec::new(),
-            };
-            for pattern in patterns {
-                if let Err(e) = compile_user_bytes_regex(pattern) {
-                    errors.push(CatalogueError::BadPattern {
-                        path: signal.path.clone(),
-                        signal: signal.name.clone(),
-                        reason: e.to_string(),
-                    });
-                }
+            if let Some(found) = detect_problem(signal.kind, detect) {
+                errors.push(CatalogueError::Schema {
+                    path: signal.path.clone(),
+                    field: format!("signals.{}.detect.{}", signal.name, found.key),
+                    problem: found.problem,
+                });
             }
         }
     }
@@ -1283,8 +1238,36 @@ impl Catalogue {
     }
 }
 
-fn refuse(message: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
+/// Refuses an entry no new cell of a `family` run may bind.
+pub(super) fn check_usable(entry: &Entry, name: &str, family: Family) -> Result<()> {
+    if entry.status == Status::Deprecated {
+        return Err(refuse(format!(
+            "`{name}` is deprecated and refused in new cells"
+        )));
+    }
+    if entry.disabled {
+        return Err(refuse(format!(
+            "`{name}` is disabled by the project config"
+        )));
+    }
+    if !entry.families.contains(&family) {
+        return Err(refuse(format!(
+            "`{name}` does not serve family `{}`",
+            family.as_str()
+        )));
+    }
+    Ok(())
+}
+
+/// Refuses a lens whose `min_depth` is above the run's `depth`.
+pub(super) fn check_depth(lens: &Entry, name: &str, depth: Depth) -> Result<()> {
+    match lens.apply_when.min_depth {
+        Some(min) if min > depth => Err(refuse(format!(
+            "`{name}` needs at least depth `{}`",
+            min.as_str()
+        ))),
+        _ => Ok(()),
+    }
 }
 
 fn binding(concern: &str, entry: &Entry) -> Binding {
@@ -1306,10 +1289,6 @@ fn is_id(text: &str) -> bool {
         && text
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-}
-
-fn slash_path(path: &Path) -> String {
-    path.to_string_lossy().replace('\\', "/")
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -1404,9 +1383,7 @@ fn tidy(body: &str) -> String {
 }
 
 fn normalise(text: &str) -> String {
-    text.strip_prefix('\u{feff}')
-        .unwrap_or(text)
-        .replace("\r\n", "\n")
+    strip_bom(text).replace("\r\n", "\n")
 }
 
 fn split_frontmatter(text: &str) -> Option<(&str, &str)> {
@@ -1428,25 +1405,18 @@ fn split_frontmatter(text: &str) -> Option<(&str, &str)> {
 /// The body's `##` sections; a `##` line inside a fenced block is body text.
 fn parse_sections(body: &str) -> Vec<Section> {
     let mut sections: Vec<Section> = Vec::new();
-    let mut fence: Option<&str> = None;
+    let mut tracker = FenceState::default();
     for line in body.lines() {
-        let trimmed = line.trim_start();
-        match fence {
-            Some(marker) if trimmed.starts_with(marker) => fence = None,
-            Some(_) => {}
-            None if trimmed.starts_with("```") => fence = Some("```"),
-            None if trimmed.starts_with("~~~") => fence = Some("~~~"),
-            None => {
-                if let Some(heading) = line.strip_prefix("## ") {
-                    let heading = heading.trim().to_string();
-                    sections.push(Section {
-                        key: heading_key(&heading),
-                        heading,
-                        body: String::new(),
-                    });
-                    continue;
-                }
-            }
+        if !tracker.consume(line)
+            && let Some(heading) = line.strip_prefix("## ")
+        {
+            let heading = heading.trim().to_string();
+            sections.push(Section {
+                key: heading_key(&heading),
+                heading,
+                body: String::new(),
+            });
+            continue;
         }
         if let Some(section) = sections.last_mut() {
             section.body.push_str(line);
@@ -1563,25 +1533,18 @@ fn check_facet_sections(raw: &RawEntry, errors: &mut Vec<CatalogueError>) {
         return;
     }
     for section in &raw.sections {
-        let mut fence: Option<&str> = None;
+        let mut tracker = FenceState::default();
         for line in section.body.lines() {
-            let trimmed = line.trim_start();
-            match fence {
-                Some(marker) if trimmed.starts_with(marker) => fence = None,
-                Some(_) => {}
-                None if trimmed.starts_with("```") => fence = Some("```"),
-                None if trimmed.starts_with("~~~") => fence = Some("~~~"),
-                None => {
-                    let Some(lens) = line.strip_prefix("### For ").map(str::trim) else {
-                        continue;
-                    };
-                    if !attaches.contains(&lens) {
-                        errors.push(CatalogueError::UnattachedFacetSection {
-                            path: raw.path.clone(),
-                            lens: lens.to_string(),
-                        });
-                    }
-                }
+            if tracker.consume(line) {
+                continue;
+            }
+            if let Some(lens) = line.strip_prefix("### For ").map(str::trim)
+                && !attaches.contains(&lens)
+            {
+                errors.push(CatalogueError::UnattachedFacetSection {
+                    path: raw.path.clone(),
+                    lens: lens.to_string(),
+                });
             }
         }
     }
@@ -2016,23 +1979,11 @@ fn read_vocabulary(
             Some(TomlValue::Table(d)) if kind != Some(SignalKind::Judged) => {
                 let mut inner = Front::new(d, path, format!("{at}.detect."), f.errors);
                 inner.only(DETECT_KEYS, "detect table");
-                inner.globs("files");
-                match d.get("ui_capture_paths") {
-                    None => {}
-                    Some(TomlValue::Boolean(_)) if kind == Some(SignalKind::Diff) => {}
-                    Some(TomlValue::Boolean(_)) => {
-                        inner.problem("ui_capture_paths", "is allowed only on a diff signal");
-                    }
-                    Some(_) => inner.problem("ui_capture_paths", "must be a boolean"),
+                if d.contains_key("ui_capture_paths") && kind != Some(SignalKind::Diff) {
+                    inner.problem("ui_capture_paths", "is allowed only on a diff signal");
                 }
-                if let Some(value) = d.get("test_lines") {
-                    if per_kloc_source(value).is_none() {
-                        inner.problem("test_lines", format!("must be {TEST_LINES_SHAPE}"));
-                    } else if kind != Some(SignalKind::Health) {
-                        inner.problem("test_lines", "is allowed only on a health signal");
-                    } else if !d.contains_key("count") {
-                        inner.problem("test_lines", "needs `count` entries");
-                    }
+                if d.contains_key("test_lines") && kind != Some(SignalKind::Health) {
+                    inner.problem("test_lines", "is allowed only on a health signal");
                 }
                 Some(d.clone())
             }
@@ -2212,14 +2163,10 @@ pub(crate) fn run_catalogue(root: &Path, run: &Run) -> Result<Catalogue> {
         .get("catalogue")
         .and_then(TomlValue::as_table)
         .ok_or_else(|| {
-            tagged_err(
-                ErrorKind::Validation,
-                None,
-                format!(
-                    "run {} records no catalogue; start the run with `review run start`",
-                    run.id
-                ),
-            )
+            refuse(format!(
+                "run {} records no catalogue; start the run with `review run start`",
+                run.id
+            ))
         })?;
     let recorded = record
         .get("builtin")
@@ -2229,16 +2176,12 @@ pub(crate) fn run_catalogue(root: &Path, run: &Run) -> Result<Catalogue> {
     let builtin = match recorded {
         Some(path) if path.is_dir() => path,
         Some(path) if !checked => {
-            return Err(tagged_err(
-                ErrorKind::Validation,
-                None,
-                format!(
-                    "run {}: its recorded built-in catalogue root {} is gone, and the record has no \
-                     tree_sha to check another root against; start a new run with `review run start`",
-                    run.id,
-                    path.display()
-                ),
-            ));
+            return Err(refuse(format!(
+                "run {}: its recorded built-in catalogue root {} is gone, and the record has no \
+                 tree_sha to check another root against; start a new run with `review run start`",
+                run.id,
+                path.display()
+            )));
         }
         recorded => default_builtin_root().or(recorded).ok_or_else(|| {
             tagged_err(
@@ -2271,16 +2214,12 @@ pub(crate) fn run_catalogue(root: &Path, run: &Run) -> Result<Catalogue> {
         .map(|(name, _)| *name)
         .collect();
         if !drifted.is_empty() {
-            return Err(tagged_err(
-                ErrorKind::Validation,
-                None,
-                format!(
-                    "run {}: the lens catalogue changed since the run started ({} no longer matches); \
-                     start a new run with `review run start`",
-                    run.id,
-                    drifted.join(", ")
-                ),
-            ));
+            return Err(refuse(format!(
+                "run {}: the lens catalogue changed since the run started ({} no longer matches); \
+                 start a new run with `review run start`",
+                run.id,
+                drifted.join(", ")
+            )));
         }
     }
     Ok(catalogue)
@@ -3024,9 +2963,55 @@ question = "Is the output right for every input?"
         assert!(
             matches!(
                 errors.as_slice(),
-                [CatalogueError::BadPattern { signal, .. }] if signal == "framework:react"
+                [CatalogueError::Schema { field, problem, .. }]
+                    if field == "signals.framework:react.detect.contains"
+                        && problem.contains("does not compile")
             ),
             "got {errors:?}"
+        );
+    }
+
+    #[test]
+    fn a_health_table_the_survey_cannot_measure_is_refused() {
+        for (detect, key) in [
+            ("{ files = ['**'], window = 9 }", "threshold"),
+            ("{ files = ['**'], threshold = 2 }", "count"),
+            (
+                "{ files = ['**'], window = 9, threshold = { per_kloc = 2 } }",
+                "threshold",
+            ),
+        ] {
+            let fx = Fixture::new();
+            fx.builtin_file(
+                "vocabulary.toml",
+                &format!(
+                    "{VOCABULARY}\n[signals.churn]\nkind = \"health\"\nmeaning = \"m\"\ndetect = {detect}\n"
+                ),
+            );
+            let errors = fx.load().validate();
+            assert!(
+                matches!(
+                    errors.as_slice(),
+                    [CatalogueError::Schema { field, .. }]
+                        if *field == format!("signals.churn.detect.{key}")
+                ),
+                "{detect}: {errors:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_heading_inside_a_longer_fence_starts_no_section() {
+        let keys = |body: &str| -> Vec<String> {
+            parse_sections(body).into_iter().map(|s| s.key).collect()
+        };
+        assert_eq!(
+            keys("## Question\n````markdown\n```\n## Sample\n```\n````\n## Owns\n"),
+            ["question", "owns"]
+        );
+        assert_eq!(
+            keys("## Question\n```\n## Sample\n```\n## Owns\n"),
+            ["question", "owns"]
         );
     }
 

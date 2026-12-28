@@ -11,13 +11,13 @@ use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
 use super::milestone::{
-    UI_NAME_RULE, change, check_repo_path, milestone_index, refuse, refuse_dropped, trimmed,
+    UI_NAME_RULE, change, check_repo_path, milestone_index, refuse_dropped, trimmed,
     ui_name_well_formed,
 };
 use super::store;
 use crate::cli::{PlanSurfaceListArgs, PlanSurfaceRemoveArgs, PlanSurfaceSetArgs};
 use crate::convert::json_to_toml;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
 use crate::io::read_ndjson_source;
 use crate::items::{parse_ndjson_batch, row_context, row_err, row_string};
 use crate::output::{Rows, print_json_compact, print_report, print_rows_compact};
@@ -103,6 +103,7 @@ fn list_row(spec: &MilestoneSpec, surface: &Surface) -> JsonValue {
 }
 
 pub(super) fn remove(args: PlanSurfaceRemoveArgs) -> Result<()> {
+    let ids = args.ids.into_ids();
     let id = args.milestone.trim();
     let reason = trimmed(args.reason.as_deref());
     store::require_plan_store(&store::resolve(&args.target.slug)?)?;
@@ -112,8 +113,7 @@ pub(super) fn remove(args: PlanSurfaceRemoveArgs) -> Result<()> {
         let index = milestone_index(store, id)?;
         let spec = &mut store.milestones[index];
         refuse_dropped(spec)?;
-        if let Some(unknown) = args
-            .ids
+        if let Some(unknown) = ids
             .iter()
             .find(|given| !spec.surfaces.iter().any(|surface| surface.id == **given))
         {
@@ -124,11 +124,10 @@ pub(super) fn remove(args: PlanSurfaceRemoveArgs) -> Result<()> {
             ));
         }
         let old = spec.surfaces.clone();
-        spec.surfaces
-            .retain(|surface| !args.ids.contains(&surface.id));
+        spec.surfaces.retain(|surface| !ids.contains(&surface.id));
         record(store, index, &old, reason)
     })?;
-    print_json_compact(&json!({ "ok": true, MILESTONE_KEY: id, "removed": args.ids }))
+    print_json_compact(&json!({ "ok": true, MILESTONE_KEY: id, "removed": ids }))
 }
 
 fn require_reason(store: &Store, reason: &str) -> Result<()> {

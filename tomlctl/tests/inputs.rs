@@ -313,6 +313,7 @@ fn inputs_handle_ndjson_notes_each_record() {
 
     for argv in [
         vec!["handle", &first, "--by", "backlog", "--ndjson", "-"],
+        vec!["handle", "--id", &first, "--by", "backlog", "--ndjson", "-"],
         vec!["handle", "--by", "backlog", "--note", "x", "--ndjson", "-"],
         vec!["handle", "--by", "backlog"],
     ] {
@@ -323,6 +324,56 @@ fn inputs_handle_ndjson_notes_each_record() {
             .assert()
             .failure();
     }
+}
+
+#[test]
+fn inputs_verbs_split_ids_on_commas_and_take_an_id_flag() {
+    let (_dir, root) = sandbox();
+    for text in ["a", "b", "c"] {
+        let record = json!({"kind": "note", "text": text}).to_string();
+        inputs(&root, &["add", "--json", &record]);
+    }
+    let acked = inputs(&root, &["ack", "I1,I2", "--by", "x"]);
+    assert_eq!(acked["applied"], json!(["I1", "I2"]));
+    let handled = inputs(
+        &root,
+        &["handle", "I1", "--id", "I2", "--by", "x", "--note", "done"],
+    );
+    assert_eq!(handled["applied"], json!(["I1", "I2"]));
+    let withdrawn = inputs(&root, &["withdraw", "--id", "I3"]);
+    assert_eq!(withdrawn["applied"], json!(["I3"]));
+}
+
+#[test]
+fn handle_names_the_line_of_a_bad_row() {
+    let (_dir, root) = sandbox();
+    let id = minted(&inputs(
+        &root,
+        &["add", "--json", r#"{"kind": "note", "text": "a"}"#],
+    ));
+    for row in [
+        json!({"id": id}).to_string(),
+        json!({"id": id, "note": " "}).to_string(),
+        "{not json".to_string(),
+    ] {
+        let out = cli(&root)
+            .args(["--error-format", "json", "inputs", "handle", "--by", "x"])
+            .args(["--ndjson", "-"])
+            .write_stdin(format!("\n\n{row}\n"))
+            .assert()
+            .failure();
+        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+        let error = parse_json_error_envelope(&stderr);
+        assert_eq!(error["kind"], "validation", "{row}: {stderr}");
+        assert_eq!(error["arg"], "ndjson", "{row}: {stderr}");
+        assert!(
+            error["message"]
+                .as_str()
+                .is_some_and(|message| message.starts_with("line 3: ")),
+            "{row}: {stderr}"
+        );
+    }
+    assert_eq!(record(&root, &id)["status"], "new");
 }
 
 #[test]

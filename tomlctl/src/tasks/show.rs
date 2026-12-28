@@ -14,9 +14,12 @@ use clap::ValueEnum;
 use serde_json::{Map as JsonMap, Value as JsonValue, json};
 
 use super::graph::{Graph, nodes_of};
-use super::schema::{Accept, FileKind, Means, Premise, Probe, Store, TaskRow, TaskSpec};
+use super::schema::{
+    Accept, FileKind, Means, Premise, Probe, Store, TaskRow, TaskSpec, unknown_task,
+};
 use super::store;
 use crate::cli::{ReadIntegrityArgs, ShowPart, TasksTarget};
+use crate::convert::distinct;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::repo_or_cwd_root;
 use crate::output;
@@ -36,10 +39,8 @@ pub(crate) fn dispatch(
     let ids = resolve_keys(&store, keys)?;
     let opts = output::opts();
     let with = with_requested(with, &output::requested_paths(opts));
-    let mut seen = BTreeSet::new();
-    let rows = ids
+    let rows = distinct(ids)
         .into_iter()
-        .filter(|&id| seen.insert(id))
         .map(|id| show(&store, id, &with))
         .collect::<Result<Vec<_>>>()?;
     let satisfied = omit_satisfied(opts.omit.as_deref().unwrap_or_default(), &with);
@@ -147,13 +148,7 @@ fn resolve_keys(store: &Store, keys: &[String]) -> Result<Vec<u32>> {
 /// error only for `dependents`, which is the one part that needs the graph —
 /// a broken DAG still shows its rows.
 pub(crate) fn show(store: &Store, id: u32, parts: &[ShowPart]) -> Result<JsonValue> {
-    let row = store.find(id).ok_or_else(|| {
-        tagged_err(
-            ErrorKind::NotFound,
-            None,
-            format!("no task {id} in the store"),
-        )
-    })?;
+    let row = store.find(id).ok_or_else(|| unknown_task(id))?;
     let parts = if parts.is_empty() {
         &[ShowPart::Summary][..]
     } else {
@@ -360,7 +355,7 @@ fn dependents(store: &Store, id: u32) -> Result<Vec<JsonValue>> {
         .map(|successor| {
             let row = store
                 .find(successor)
-                .ok_or_else(|| anyhow!("no task {successor} in the store"))?;
+                .ok_or_else(|| unknown_task(successor))?;
             Ok(JsonValue::Object(summary(row)))
         })
         .collect()

@@ -9,7 +9,6 @@ use serde_json::json;
 use super::store;
 use crate::cli::{PlanEmitScheduleArgs, ReadIntegrityArgs};
 use crate::output::print_json_line;
-use crate::tasks::{load_store, resolve_store_path};
 
 pub(super) fn run(args: PlanEmitScheduleArgs) -> Result<()> {
     let PlanEmitScheduleArgs { target, integrity } = args;
@@ -24,14 +23,7 @@ pub(super) fn run(args: PlanEmitScheduleArgs) -> Result<()> {
     )?;
     let elaborating = super::stage::elaborating(&plan);
 
-    let path = resolve_store_path(Some(slug), None)?;
-    let tasks = load_store(
-        &path,
-        &ReadIntegrityArgs {
-            verify_integrity: integrity.verify_integrity,
-            strict_read: true,
-        },
-    )?;
+    let tasks = store::load_tasks(slug, integrity.verify_integrity)?;
     let schedule = crate::tasks::milestones::schedule(&tasks, &elaborating)?;
 
     let milestones: Vec<_> = schedule

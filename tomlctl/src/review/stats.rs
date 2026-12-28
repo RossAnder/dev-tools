@@ -32,7 +32,7 @@ use super::tier::Tier;
 use super::verdict::{settle, settle_refute};
 use crate::cli::ReadIntegrityArgs;
 use crate::convert::decode_json_text;
-use crate::io::{relativise_under, repo_or_cwd_root};
+use crate::io::{relativise_under, repo_or_cwd_root, slashed_display};
 
 #[derive(Args)]
 pub(crate) struct ReviewStatsArgs {
@@ -234,8 +234,7 @@ fn load_stores(root: &Path, args: &ReviewStatsArgs) -> Result<Vec<Loaded>> {
         }
         let store = store::load(&path, &args.integrity)?;
         loaded.push(Loaded {
-            label: relativise_under(root, &path)
-                .unwrap_or_else(|| path.to_string_lossy().replace('\\', "/")),
+            label: relativise_under(root, &path).unwrap_or_else(|| slashed_display(&path)),
             slug,
             store,
         });
@@ -246,16 +245,16 @@ fn load_stores(root: &Path, args: &ReviewStatsArgs) -> Result<Vec<Loaded>> {
 /// `.claude/flows/*/review.toml` then `.claude/review/*.toml`, each in
 /// name order so `--all` output is stable.
 fn all_store_paths(root: &Path) -> Result<Vec<Candidate>> {
-    let claude = root.join(".claude");
     let mut out = Vec::new();
-    for dir in sorted_entries(&claude.join("flows"))? {
+    for dir in sorted_entries(&crate::layout::flows_dir(root))? {
         let path = dir.join(crate::layout::REVIEW_STORE_FILE);
         let slug = dir.file_name().map(|n| n.to_string_lossy().into_owned());
         if path.is_file() && slug.as_deref().is_some_and(valid_name) {
             out.push((path, slug));
         }
     }
-    for path in sorted_entries(&claude.join(crate::layout::REVIEW_SCOPE_DIR))? {
+    let scopes = root.join(".claude").join(crate::layout::REVIEW_SCOPE_DIR);
+    for path in sorted_entries(&scopes)? {
         let is_toml = path.extension().is_some_and(|e| e == "toml");
         let scope = path.file_stem().map(|n| n.to_string_lossy().into_owned());
         if is_toml && path.is_file() && scope.as_deref().is_some_and(valid_name) {

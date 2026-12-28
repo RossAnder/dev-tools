@@ -1248,9 +1248,7 @@ impl App {
     /// Rebuilds the Plan surface from the snapshot, the authored listing and rollups
     /// totalled up to the wall clock's present second.
     pub(crate) fn rebuild_plan(&mut self, now: Instant) {
-        let secs = SystemTime::now()
-            .duration_since(SystemTime::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs());
+        let secs = rollup::epoch_seconds(SystemTime::now());
         let cost = rollup::rollup(&self.snapshot, secs);
         let viewing = self.surface == Surface::Plan;
         self.plan

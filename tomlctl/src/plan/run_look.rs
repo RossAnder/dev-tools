@@ -10,12 +10,14 @@ use anyhow::{Context, Result};
 use serde_json::{Map, Value as JsonValue, json};
 
 use super::emit::load_milestone_store;
-use super::milestone::refuse;
 use super::schema::{Attempt, PlanStore, Vocabulary};
 use super::schema_look::{Look, LookAnswer, LookedSurface, SurfaceAnswer, newest_answer};
 use super::store;
 use crate::cli::PlanRunLookArgs;
+use crate::convert::distinct;
+use crate::errors::refusal as refuse;
 use crate::io::read_json_value_from_arg;
+use crate::items::unknown_keys;
 use crate::output::{Rows, print_rows_compact};
 use crate::tasks::schema::{MilestoneSpec, Store};
 
@@ -59,9 +61,7 @@ pub(super) fn run(args: PlanRunLookArgs) -> Result<()> {
     let payload = parse_payload(&read_json_value_from_arg(&json).context("parsing --json")?)?;
     let tasks = load_milestone_store(slug, &milestone, integrity.verify_integrity)?;
     let spec = tasks
-        .milestones
-        .iter()
-        .find(|spec| spec.id == milestone)
+        .milestone(&milestone)
         .with_context(|| format!("milestone {milestone} left the store"))?;
     check_surfaces(spec, &payload.surfaces)?;
     let at = crate::time::now_toml_datetime()?;
@@ -175,14 +175,14 @@ fn looked(plan: &PlanStore, tasks: &Store, milestone: &str, given: Given) -> Loo
     let attempts = attempts_building(plan, tasks, milestone, &id);
     LookedSurface {
         departures: departures.unwrap_or_else(|| {
-            distinct(
+            told(
                 attempts
                     .iter()
                     .flat_map(|a| a.deviations.iter().map(|d| d.what.as_str())),
             )
         }),
         new_patterns: new_patterns.unwrap_or_else(|| {
-            distinct(
+            told(
                 attempts
                     .iter()
                     .flat_map(|a| a.new_patterns.iter().map(String::as_str)),
@@ -215,14 +215,14 @@ pub(super) fn attempts_building<'a>(
         .collect()
 }
 
-fn distinct<'a>(texts: impl Iterator<Item = &'a str>) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for text in texts.map(str::trim).filter(|text| !text.is_empty()) {
-        if !out.iter().any(|known| known == text) {
-            out.push(text.to_string());
-        }
-    }
-    out
+/// `texts` trimmed, less the blank ones and the repeats.
+fn told<'a>(texts: impl Iterator<Item = &'a str>) -> Vec<String> {
+    distinct(
+        texts
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .map(str::to_string),
+    )
 }
 
 fn parse_payload(value: &JsonValue) -> Result<Payload> {
@@ -230,10 +230,7 @@ fn parse_payload(value: &JsonValue) -> Result<Payload> {
     let object = object_of(value, at, &PAYLOAD_KEYS)?;
     let answer: LookAnswer = word_of(object, "answer", at)?;
     let why = text(object, "why", at)?;
-    if why.is_empty() {
-        return Err(refuse(format!("{at}: `why` must be a non-empty string")));
-    }
-    let backlog = text(object, "backlog", at)?;
+    let backlog = text_or_empty(object, "backlog", at)?;
 
     let entries = object
         .get("surfaces")
@@ -284,12 +281,9 @@ fn parse_payload(value: &JsonValue) -> Result<Payload> {
 fn parse_surface(entry: &JsonValue, at: &str) -> Result<Given> {
     let object = object_of(entry, at, &SURFACE_KEYS)?;
     let id = text(object, "id", at)?;
-    if id.is_empty() {
-        return Err(refuse(format!("{at}: `id` must be a non-empty string")));
-    }
     Ok(Given {
         answer: word_of(object, "answer", at)?,
-        word: text(object, "word", at)?,
+        word: text_or_empty(object, "word", at)?,
         blockers: texts(object, "blockers", at)?.ok_or_else(|| {
             refuse(format!(
                 "{at}: `blockers` is missing: list what still blocks `{id}`, or `[]` for nothing"
@@ -312,19 +306,32 @@ fn object_of<'a>(value: &'a JsonValue, at: &str, known: &[&str]) -> Result<&'a R
     Ok(object)
 }
 
-/// Refuses the first key of a payload's `object` that is not in `known`.
+/// Refuses a payload's `object` holding any key that is not in `known`.
 pub(super) fn check_keys(object: &Row, known: &[&str], at: &str) -> Result<()> {
-    match object.keys().find(|key| !known.contains(&key.as_str())) {
-        Some(key) => Err(refuse(format!(
-            "{at}: unknown key `{key}` — expected one of {}",
-            known.join(", ")
-        ))),
-        None => Ok(()),
-    }
+    unknown_keys(object, known).map_or(Ok(()), |unknown| Err(refuse(format!("{at}: {unknown}"))))
+}
+
+/// The objects under a payload's `key`; an absent key reads as none.
+pub(super) fn entries<'a>(object: &'a Row, key: &str) -> Result<Vec<&'a Row>> {
+    let Some(value) = object.get(key) else {
+        return Ok(Vec::new());
+    };
+    let array = value
+        .as_array()
+        .ok_or_else(|| refuse(format!("`{key}` must be an array of objects")))?;
+    array
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| {
+            entry
+                .as_object()
+                .ok_or_else(|| refuse(format!("{key}[{index}] must be an object")))
+        })
+        .collect()
 }
 
 fn word_of<T: Vocabulary>(object: &Row, key: &str, at: &str) -> Result<T> {
-    let raw = text(object, key, at)?;
+    let raw = text_or_empty(object, key, at)?;
     T::parse(&raw).ok_or_else(|| {
         refuse(format!(
             "{at}: `{key}` is `{raw}` — expected one of {}",
@@ -333,8 +340,16 @@ fn word_of<T: Vocabulary>(object: &Row, key: &str, at: &str) -> Result<T> {
     })
 }
 
+/// Trimmed; an absent or blank value is refused.
+pub(super) fn text(object: &Row, key: &str, at: &str) -> Result<String> {
+    match object.get(key).and_then(JsonValue::as_str).map(str::trim) {
+        Some(value) if !value.is_empty() => Ok(value.to_string()),
+        _ => Err(refuse(format!("{at}: `{key}` must be a non-empty string"))),
+    }
+}
+
 /// Trimmed; an absent key reads as `""`.
-fn text(object: &Row, key: &str, at: &str) -> Result<String> {
+pub(super) fn text_or_empty(object: &Row, key: &str, at: &str) -> Result<String> {
     match object.get(key) {
         None => Ok(String::new()),
         Some(value) => value
@@ -365,4 +380,23 @@ fn texts(object: &Row, key: &str, at: &str) -> Result<Option<Vec<String>>> {
                 "{at}: `{key}` must be an array of non-empty strings"
             ))
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refusal_names_every_unknown_key_of_a_payload_object() {
+        let refusal = |payload: JsonValue| parse_payload(&payload).err().unwrap().to_string();
+        assert_eq!(
+            refusal(json!({ "stray": 1, "answer": "land", "extra": 2 })),
+            "the payload: unknown keys `stray`, `extra` — expected one of answer, why, backlog, \
+             surfaces"
+        );
+        assert_eq!(
+            refusal(json!({ "stray": 1 })),
+            "the payload: unknown key `stray` — expected one of answer, why, backlog, surfaces"
+        );
+    }
 }

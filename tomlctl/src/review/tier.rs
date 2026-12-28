@@ -30,6 +30,7 @@ use crate::cli::ReadIntegrityArgs;
 use crate::convert::{json_from_text, toml_to_json};
 use crate::io::repo_or_cwd_root;
 use crate::plan::check::REQUIRED_SECTIONS;
+use crate::plan::claims::FlowPaths;
 use crate::tasks::finding::ERROR;
 use crate::tasks::schema::{FileKind, VERDICT_HEALTHY, normal_path};
 use crate::tasks::{Slot, Store as TaskStore, load_store, resolve_store_path};
@@ -576,7 +577,7 @@ fn citation_holds(citation: &str, target: &RecordTarget, new: &JsonValue, slug: 
         return false;
     };
     let named = named_paths(target, new, slug);
-    let flow_docs = format!("docs/flows/{slug}/");
+    let flow_docs = FlowPaths::new(slug).docs_dir;
     citation.split(';').any(|part| {
         let Some((path, _, to)) = parse_citation(part.trim()) else {
             return false;
@@ -604,7 +605,7 @@ fn named_paths(target: &RecordTarget, new: &JsonValue, slug: &str) -> BTreeSet<S
             JsonValue::String(raw) => {
                 let path = match raw.split_once('#') {
                     Some((file, _)) if file.starts_with("design/") => {
-                        format!("docs/flows/{slug}/{file}")
+                        format!("{}{file}", FlowPaths::new(slug).docs_dir)
                     }
                     _ => raw,
                 };

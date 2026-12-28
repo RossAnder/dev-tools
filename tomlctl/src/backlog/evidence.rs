@@ -17,12 +17,9 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, anyhow};
 use toml::Value as TomlValue;
 
-use super::schema::{
-    self, ARRAY_BACKLOG, ARRAY_COMPACTED, DETAIL_FIELDS, FIELD_EVIDENCE, FIELD_ID,
-};
-use crate::convert::one_line;
+use super::schema::{self, DETAIL_FIELDS, FIELD_EVIDENCE};
+use crate::convert::{one_line, site_path};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::io::items_array;
 
 /// Directory holding one drop-box per item, a sibling of the store itself.
 pub(crate) const EVIDENCE_ROOT_NAME: &str = "backlog-evidence";
@@ -91,20 +88,7 @@ pub(crate) fn dir_for(item_id: &str) -> Result<PathBuf> {
 /// resolved one cannot be. Compacted rows count: folding an item away does
 /// not orphan its directory.
 pub(crate) fn resolve_id(doc: &TomlValue, id: &str) -> Result<String> {
-    for array in [ARRAY_BACKLOG, ARRAY_COMPACTED] {
-        for item in items_array(doc, array) {
-            if let Some(stored) = item.get(FIELD_ID).and_then(TomlValue::as_str)
-                && stored == id
-            {
-                return Ok(stored.to_string());
-            }
-        }
-    }
-    Err(tagged_err(
-        ErrorKind::NotFound,
-        schema::backlog_path().ok(),
-        format!("no backlog item with id \"{id}\""),
-    ))
+    schema::require_row(doc, id).map(|_| id.to_string())
 }
 
 /// Caption line plus the publication policy that holds in THIS clone:
@@ -225,11 +209,7 @@ fn classify(token: &str) -> std::result::Result<&str, Reject> {
     if name.is_empty() {
         return Err(Reject::NotAFilename);
     }
-    if let Some((head, tail)) = name.rsplit_once(':')
-        && !head.is_empty()
-        && !tail.is_empty()
-        && tail.bytes().all(|b| b.is_ascii_digit())
-    {
+    if site_path(name).len() < name.len() {
         return Err(Reject::SourcePointer);
     }
     if name.contains(['/', '\\']) {
@@ -450,6 +430,13 @@ evidence = ["src/a.rs:88", "lumina/web/x.vue", "trace.har"]
         assert_eq!(classify("src/a.rs:88"), Err(Reject::SourcePointer));
         assert_eq!(classify("a.rs:88"), Err(Reject::SourcePointer));
         assert_eq!(classify("shot.png:12"), Err(Reject::SourcePointer));
+    }
+
+    #[test]
+    fn a_range_after_a_name_is_a_source_pointer() {
+        for token in ["a.rs:3-9", "a.rs:1,5-9", "a.rs:12:7", "a.rs:3"] {
+            assert_eq!(classify(token), Err(Reject::SourcePointer), "{token}");
+        }
     }
 
     #[test]

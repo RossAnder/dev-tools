@@ -4,18 +4,18 @@
 //! reads no files itself. [`agent`] names the row whose transcript the
 //! runtime asks the poller to tail.
 
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
-use super::fmt::count;
+use super::fmt::{count, duration};
 use super::panel;
 use crate::app::App;
-use crate::hook::parse_utc;
 use crate::model::{Agent, AgentStatus};
+use crate::rollup;
 use crate::transcript::{EntryKind, TailView};
 
 /// Entries shown at most, newest last.
@@ -48,14 +48,9 @@ pub(crate) fn render(frame: &mut Frame, area: Rect, app: &App, tail: &TailView, 
     let block = panel::block(&title, &app.theme);
 
     let mut status = Vec::new();
-    if let Some(elapsed) = parse_utc(&agent.started_at).and_then(|start| {
-        now.duration_since(UNIX_EPOCH)
-            .ok()?
-            .as_secs()
-            .checked_sub(start)
-    }) {
+    if let Some(elapsed) = rollup::span(&agent.started_at, "", rollup::epoch_seconds(now)) {
         status.push(Span::styled(
-            format!("running {}", format_elapsed(elapsed)),
+            format!("running {}", duration(elapsed)),
             app.theme.in_progress,
         ));
     } else {
@@ -109,26 +104,16 @@ fn clock(ts: &str) -> &str {
     ts.get(11..19).unwrap_or("        ")
 }
 
-fn format_elapsed(secs: u64) -> String {
-    let (h, m, s) = (secs / 3_600, secs % 3_600 / 60, secs % 60);
-    if h > 0 {
-        format!("{h}h {m:02}m")
-    } else if m > 0 {
-        format!("{m}m {s:02}s")
-    } else {
-        format!("{s}s")
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::config::Config;
+    use crate::hook::parse_utc;
     use crate::model::fixture;
     use crate::transcript::Entry;
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
-    use std::time::Duration;
+    use std::time::{Duration, UNIX_EPOCH};
 
     fn draw(app: &App, tail: &TailView, now: SystemTime, height: u16) -> Vec<String> {
         let width = 80;
@@ -187,7 +172,7 @@ mod tests {
         let rows = draw(&app, &tail, now, 16);
         let screen = rows.join("\n");
         assert!(rows[0].contains("implement-deep A2"), "{screen}");
-        assert!(rows[1].contains("running 12m 34s"), "{screen}");
+        assert!(rows[1].contains("running 12m34s"), "{screen}");
         assert!(rows[1].contains("45.2k tokens"), "{screen}");
         assert!(
             !screen.contains("11:05:00") && !screen.contains("11:06:00"),
@@ -213,7 +198,7 @@ mod tests {
         app.selected = Some(4);
         app.stale_agents.insert("A2".to_string());
         let rows = draw(&app, &tail_with(0), at("2026-09-28T13:10:22Z"), 8);
-        assert!(rows[1].contains("running 2h 06m"), "{rows:?}");
+        assert!(rows[1].contains("running 2h06m"), "{rows:?}");
         assert!(rows[1].contains("900 tokens"), "{rows:?}");
         assert!(rows[1].contains("stale"), "{rows:?}");
         assert!(rows[2].contains("no activity yet"), "{rows:?}");
@@ -240,12 +225,5 @@ mod tests {
         tail.rejected = true;
         let rows = draw(&app, &tail, at("2026-09-28T12:00:00Z"), 6);
         assert!(rows[2].contains("outside the Claude directory"), "{rows:?}");
-    }
-
-    #[test]
-    fn elapsed_formats_compactly() {
-        assert_eq!(format_elapsed(45), "45s");
-        assert_eq!(format_elapsed(754), "12m 34s");
-        assert_eq!(format_elapsed(7_560), "2h 06m");
     }
 }

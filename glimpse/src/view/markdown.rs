@@ -11,6 +11,7 @@ use pulldown_cmark::{Alignment, Event, Options, Parser, Tag, TagEnd};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span, Text};
 
+use super::{spans_width, text_width};
 use crate::theme::Theme;
 
 const BULLET: &str = "• ";
@@ -185,7 +186,7 @@ impl Writer {
                     _ => BULLET.to_string(),
                 };
                 let prefix = format!("{}{marker}", "  ".repeat(depth));
-                self.continuation = prefix.chars().count();
+                self.continuation = text_width(&prefix);
                 self.spans.push(Span::raw(prefix));
             }
             Tag::Emphasis => self.push_style(Style::new().add_modifier(Modifier::ITALIC)),
@@ -294,7 +295,7 @@ impl Writer {
                     .max(1)
             })
             .collect();
-        let separators = str_width(COLUMN_SEPARATOR) * (columns - 1);
+        let separators = text_width(COLUMN_SEPARATOR) * (columns - 1);
         let budget = self.width.saturating_sub(indent + separators).max(columns);
         let widths = fit_columns(&natural, budget);
         let pad = " ".repeat(indent);
@@ -344,14 +345,6 @@ impl Writer {
         self.flush();
         Text::from(self.lines)
     }
-}
-
-fn str_width(text: &str) -> usize {
-    Span::raw(text).width()
-}
-
-fn spans_width(spans: &[Span<'_>]) -> usize {
-    spans.iter().map(Span::width).sum()
 }
 
 /// Column widths summing to at most `budget` (which is at least one per
@@ -441,7 +434,7 @@ fn wrap_cell(cell: &[Span<'static>], width: usize) -> Vec<Vec<Span<'static>>> {
 }
 
 fn char_width(character: char) -> usize {
-    str_width(character.encode_utf8(&mut [0; 4]))
+    text_width(character.encode_utf8(&mut [0; 4]))
 }
 
 /// Joins consecutive characters of one style back into a span.

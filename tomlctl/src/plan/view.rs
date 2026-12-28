@@ -13,7 +13,7 @@ use std::path::Path;
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
-use super::check::{self, REQUIRED_SECTIONS, atx_heading};
+use super::check::{self, REQUIRED_SECTIONS};
 use super::claims;
 use super::schema::{
     Bind, Contract, Decision, Door, Handover, PlanStore, Provenance, RunOutcome, RunState,
@@ -23,17 +23,15 @@ use super::surface_brief;
 use super::surface_round::{self, Round, SurfacePaths};
 use crate::cli::{PlanViewArgs, ReadIntegrityArgs};
 use crate::convert::one_line;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal;
 use crate::io::repo_or_cwd_root;
 use crate::output::{print_json_line, print_text};
 use crate::review::implementer_findings;
 use crate::tasks::finding::{ERROR, WARNING};
-use crate::tasks::markdown::FenceState;
 use crate::tasks::schema::{
     Accept, FileKind, MilestoneSpec, RUN_BY_COVERED, RUN_BY_LOOK, Status, Store, TaskRow, TaskSpec,
-    normal_path,
+    normal_path, unknown_task,
 };
-use crate::tasks::slug::derive_ref;
 use crate::tasks::surfaces::BY_USER;
 use crate::tasks::{load_store, resolve_store_path};
 use crate::ui_capture;
@@ -121,10 +119,6 @@ fn audience(role: &str, task: Option<u32>) -> Result<Audience> {
         )));
     }
     Ok(audience)
-}
-
-fn refusal(message: impl Into<String>) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
 }
 
 fn human(view: &Plan<'_>) -> String {
@@ -528,13 +522,7 @@ fn open_items(plan: &PlanStore, tasks: &Store) -> JsonValue {
 
 fn worker(view: &Plan<'_>, id: u32, integrity: &ReadIntegrityArgs) -> Result<String> {
     let Plan { plan, tasks, .. } = view;
-    let row = tasks.find(id).ok_or_else(|| {
-        tagged_err(
-            ErrorKind::NotFound,
-            None,
-            format!("no task {id} in the store"),
-        )
-    })?;
+    let row = tasks.find(id).ok_or_else(|| unknown_task(id))?;
 
     let mut out = format!("# Task {id}: {}\n\n", row.title);
     let brief = view.brief_text();
@@ -542,7 +530,7 @@ fn worker(view: &Plan<'_>, id: u32, integrity: &ReadIntegrityArgs) -> Result<Str
         out.push_str(&format!("## {title}\n\n"));
         match brief.as_deref().and_then(|text| brief_section(text, title)) {
             Some(body) if !body.is_empty() => {
-                out.push_str(&body);
+                out.push_str(body);
                 out.push_str("\n\n");
             }
             _ => out.push_str(&format!("_`{BRIEF_FILE}` states nothing here._\n\n")),
@@ -1039,7 +1027,7 @@ fn surface_block(out: &mut String, view: &Plan<'_>, row: &TaskRow, id: &str) {
         return;
     }
     out.push_str("## Surface\n\n");
-    let milestone = view.tasks.milestones.iter().find(|m| m.id == row.milestone);
+    let milestone = view.tasks.milestone(&row.milestone);
     let Some(surface) = milestone.and_then(|m| m.surfaces.iter().find(|s| s.id == id)) else {
         out.push_str(&format!(
             "_Milestone `{}` holds no surface {}._\n\n",
@@ -1301,38 +1289,16 @@ fn id_list(ids: &[u32]) -> String {
     ids.join(", ")
 }
 
-/// The body of the first section titled `title`, with blank edges trimmed, up to
-/// the next heading no deeper than its own. The heading level is not part of the
-/// brief's contract, only the title.
-fn brief_section(brief: &str, title: &str) -> Option<String> {
-    let wanted = derive_ref(title);
-    let lines: Vec<&str> = brief.lines().collect();
-    let mut fence = FenceState::default();
-    let mut start = None;
-    for (at, line) in lines.iter().enumerate() {
-        if fence.consume(line) {
-            continue;
-        }
-        let Some((depth, heading)) = atx_heading(line) else {
-            continue;
-        };
-        match start {
-            None if derive_ref(heading) == wanted => start = Some((at + 1, depth)),
-            Some((from, open)) if depth <= open => {
-                return Some(lines[from..at].join("\n").trim().to_string());
-            }
-            _ => {}
-        }
-    }
-    start.map(|(from, _)| lines[from..].join("\n").trim().to_string())
+/// The body of the first section titled `title`, with blank edges trimmed.
+fn brief_section<'a>(brief: &'a str, title: &str) -> Option<&'a str> {
+    let sections = check::sections_titled(brief, title);
+    sections.first().map(|(_, body)| body.trim())
 }
 
 /// The required sections `plan check` would report empty.
 fn empty_sections(brief: &str) -> Vec<&'static str> {
     REQUIRED_SECTIONS
         .into_iter()
-        .filter(|title| {
-            brief_section(brief, title).is_none_or(|body| !check::body_is_filled(&body))
-        })
+        .filter(|title| brief_section(brief, title).is_none_or(|body| !check::body_is_filled(body)))
         .collect()
 }

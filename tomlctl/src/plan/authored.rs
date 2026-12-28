@@ -14,6 +14,8 @@ use serde_json::{Value as JsonValue, json};
 
 use super::note_sources::parse_note_sources;
 use super::run_note;
+use crate::io::strip_bom;
+use crate::layout::flow_docs_dir;
 
 /// What a listed path is, by where it sits and how it is named.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -113,12 +115,10 @@ fn classify(relative: &str) -> Option<Kind> {
 /// file must resolve inside.
 fn anchor(root: &Path, slug: &str) -> Result<PathBuf> {
     crate::flow::validate_slug(slug)?;
-    Ok(root
+    let root = root
         .canonicalize()
-        .with_context(|| format!("resolving {}", root.display()))?
-        .join("docs")
-        .join("flows")
-        .join(slug))
+        .with_context(|| format!("resolving {}", root.display()))?;
+    Ok(flow_docs_dir(&root, slug))
 }
 
 /// The real path of `relative` under `anchor`, `None` when it is absent, not
@@ -161,13 +161,12 @@ fn read_text(path: &Path) -> Result<String> {
 }
 
 fn first_line(text: &str) -> &str {
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    text.lines().next().unwrap_or_default().trim()
+    strip_bom(text).lines().next().unwrap_or_default().trim()
 }
 
 fn first_non_blank(text: &str) -> &str {
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    text.lines()
+    strip_bom(text)
+        .lines()
         .map(str::trim)
         .find(|l| !l.is_empty())
         .unwrap_or_default()

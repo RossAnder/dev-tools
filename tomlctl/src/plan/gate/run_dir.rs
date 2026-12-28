@@ -11,7 +11,7 @@ use std::path::{Component, Path, PathBuf};
 use anyhow::{Context, Result};
 use serde_json::Value as JsonValue;
 
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal as refuse;
 pub(in crate::plan) use crate::gate::run_dir::ListHeader;
 pub(in crate::plan) use crate::gate::run_dir::{CLEANUP_TIER as TIER_CLEANUP, DEFAULT_TIMEOUT_S};
 use crate::gate::run_dir::{InnerReport, List, ListEntry, Report, write_list};
@@ -22,10 +22,6 @@ use crate::gates_config::{GatesConfig, InnerRunner, SETUP_TIER};
 use crate::plan::schema::PlanStore;
 
 use super::verdict::is_base_failure;
-
-fn refuse(message: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
-}
 
 /// One command of a run directory. `runner` is the adapter that reads its
 /// ids; when absent the writer takes the one the runner module recognises.

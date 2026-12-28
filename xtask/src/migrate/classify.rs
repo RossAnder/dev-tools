@@ -149,7 +149,7 @@ pub(crate) fn classify(root: &Path) -> RepoPlan {
     plan.v1_flows = v1;
     plan.v2_flows = v2;
 
-    let mut touched: Vec<String> = vec![".claude/flows".to_string()];
+    let mut touched: Vec<String> = vec![layout::FLOWS_DIR.to_string()];
     discard_v1(root, &mut plan);
     discard_repo_level(root, &mut plan, &mut touched);
     for slug in plan.v2_flows.clone() {
@@ -162,7 +162,7 @@ pub(crate) fn classify(root: &Path) -> RepoPlan {
 
     for discard in &plan.discard {
         if let Discard::Path { path, .. } = discard
-            && !path.starts_with(".claude/flows/")
+            && !path.starts_with(&format!("{}/", layout::FLOWS_DIR))
         {
             touched.push(path.trim_end_matches('/').to_string());
         }
@@ -192,7 +192,7 @@ fn stamp_version(root: &Path) -> Option<Result<i64, String>> {
 fn flows(root: &Path) -> (Vec<String>, Vec<String>) {
     let mut v1 = Vec::new();
     let mut v2 = Vec::new();
-    let Ok(entries) = fs::read_dir(root.join(".claude").join("flows")) else {
+    let Ok(entries) = fs::read_dir(layout::flows_dir(root)) else {
         return (v1, v2);
     };
     for entry in entries.filter_map(Result::ok) {
@@ -218,10 +218,10 @@ fn discard_v1(root: &Path, plan: &mut RepoPlan) {
     let mut docs = BTreeSet::new();
     for slug in &plan.v1_flows {
         plan.discard.push(Discard::Path {
-            path: format!(".claude/flows/{slug}/"),
+            path: format!("{}/", layout::flow_rel(slug)),
             why: "v1 flow",
         });
-        let context = format!(".claude/flows/{slug}/context.toml");
+        let context = format!("{}/{}", layout::flow_rel(slug), layout::CONTEXT_FILE);
         let named = match read_toml(root, &context) {
             Ok(Some(doc)) => doc
                 .get("plan_path")
@@ -391,7 +391,7 @@ fn discard_repo_level(root: &Path, plan: &mut RepoPlan, touched: &mut Vec<String
 /// One v2 flow: its v1 executor files, its review store's rename and
 /// rewrite, its tasks store's rewrite, and its open plan runs.
 fn v2_flow(root: &Path, slug: &str, plan: &mut RepoPlan) {
-    let dir = format!(".claude/flows/{slug}");
+    let dir = layout::flow_rel(slug);
     for file in V1_FLOW_FILES {
         if root.join(&dir).join(file).is_file() {
             plan.discard.push(Discard::Path {
@@ -709,7 +709,7 @@ fn exclude_block(root: &Path, plan: &mut RepoPlan) {
 fn integrity(root: &Path, plan: &mut RepoPlan) {
     let mut stores = Vec::new();
     for slug in &plan.v2_flows {
-        let dir = format!(".claude/flows/{slug}");
+        let dir = layout::flow_rel(slug);
         let Ok(entries) = fs::read_dir(root.join(&dir)) else {
             continue;
         };
@@ -727,9 +727,7 @@ fn integrity(root: &Path, plan: &mut RepoPlan) {
         &mut scoped,
     );
     stores.extend(scoped.into_iter().filter(|p| p.ends_with(".toml")));
-    for file in ["backlog.toml", "inputs.toml", "active-flow.toml"] {
-        stores.push(format!(".claude/{file}"));
-    }
+    stores.extend(layout::REPO_STORES.map(str::to_string));
     stores.sort();
     for store in stores {
         let path = root.join(&store);
@@ -1162,22 +1160,38 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_store_its_sidecar_disagrees_with_blocks() {
+    /// A `.claude/<name>` whose sidecar holds another digest is the one thing
+    /// that blocks the migration.
+    fn assert_a_stale_sidecar_blocks(name: &str) {
+        let store = format!(".claude/{name}");
         let (_tmp, root) = repo(|root| {
             put(root, ".claude/flows/new/plan.toml", PLAN);
-            put(root, ".claude/backlog.toml", "schema_version = 1\n");
+            put(root, &store, "schema_version = 1\n");
             put(
                 root,
-                ".claude/backlog.toml.sha256",
-                &format!("{}  backlog.toml\n", "0".repeat(64)),
+                &sidecar(&store),
+                &format!("{}  {name}\n", "0".repeat(64)),
             );
         });
         let plan = classify(&root);
-        assert!(matches!(
-            &plan.blockers[..],
-            [Blocker::Integrity { path, .. }] if path == ".claude/backlog.toml"
-        ));
+        assert!(
+            matches!(
+                &plan.blockers[..],
+                [Blocker::Integrity { path, .. }] if *path == store
+            ),
+            "{:?}",
+            plan.blockers
+        );
+    }
+
+    #[test]
+    fn a_store_its_sidecar_disagrees_with_blocks() {
+        assert_a_stale_sidecar_blocks("backlog.toml");
+    }
+
+    #[test]
+    fn a_stale_owner_record_blocks_the_migration() {
+        assert_a_stale_sidecar_blocks("owners.toml");
     }
 
     #[test]

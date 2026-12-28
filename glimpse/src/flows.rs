@@ -75,7 +75,7 @@ pub(crate) fn freshest(entries: &[FlowEntry]) -> Option<&FlowEntry> {
 
 /// `<root>/.claude/flows`, the directory holding one subdirectory per flow.
 pub(crate) fn flows_root(root: &Path) -> PathBuf {
-    root.join(".claude").join("flows")
+    tomlctl::layout::flows_dir(root)
 }
 
 /// Lists the repo's flows named in `task_stores`, the `tasks.toml` mtime of every flow that

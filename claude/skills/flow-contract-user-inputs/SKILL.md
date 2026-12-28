@@ -23,8 +23,8 @@ The flag tables live in the `tomlctl` skill's [references/inputs.md](../tomlctl/
 ## The store
 
 - **File.** `.claude/inputs.toml`, repo-scoped, git-ignored together with its sidecar by the `.claude/inputs.toml*` pattern. It is local working state, never committed and never shared between clones. A missing store reads as empty, and the first write seeds it.
-- **Shape.** `schema_version`, `last_updated`, and one array of tables named `inputs` — deliberately not `items`, so the `items` writers' `dedup_id` stamping never reaches it. Never point `items`, `set` or `set-json` at this file; only the `inputs` verbs write it, and every write validates the records it touched against the schema below.
-- **Ids.** `I{n}`, minted under the write lock as one past the highest id ever assigned. A withdrawn record keeps its id, so an id is never reused.
+- **Shape.** `schema_version`, `last_updated`, an optional `[id_high_water]` table, written when a migration removes a record, and one array of tables named `inputs` — deliberately not `items`, so the `items` writers' `dedup_id` stamping never reaches it. Never point `items`, `set` or `set-json` at this file; only the `inputs` verbs write it, and every write validates the records it touched against the schema below.
+- **Ids.** `I{n}`, minted under the write lock as one past the highest id ever assigned. A withdrawn record keeps its id, and a removed record's number is kept in `[id_high_water]`, so an id is never reused.
 
 ```toml
 schema_version = 1

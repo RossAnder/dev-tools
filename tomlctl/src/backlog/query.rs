@@ -31,8 +31,8 @@ use super::schema::{
     RELATION_FIELDS, STATUS_OPEN,
 };
 use crate::cli::{LegacyShortcuts, QueryArgs, ReadIntegrityArgs};
-use crate::convert::toml_to_json;
-use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
+use crate::convert::{distinct, toml_to_json};
+use crate::errors::{ErrorKind, tagged_arg_err};
 use crate::io::{items_array, relativise, relativise_under, repo_or_cwd_root};
 use crate::output::{self, OutputOpts, print_one_or_rows};
 use crate::query::Query;
@@ -112,7 +112,7 @@ pub(crate) fn dispatch_get(ids: &[String], integrity: ReadIntegrityArgs) -> Resu
 fn build_get(doc: &TomlValue, ids: &[String]) -> Result<Vec<JsonValue>> {
     resolve_distinct(doc, ids)?
         .iter()
-        .map(|id| stored_row(doc, id).map(toml_to_json))
+        .map(|id| schema::require_row(doc, id).map(toml_to_json))
         .collect()
 }
 
@@ -123,11 +123,7 @@ fn resolve_distinct(doc: &TomlValue, ids: &[String]) -> Result<Vec<String>> {
         .iter()
         .map(|id| evidence::resolve_id(doc, id))
         .collect::<Result<Vec<_>>>()?;
-    let mut seen = BTreeSet::new();
-    Ok(resolved
-        .into_iter()
-        .filter(|id| seen.insert(id.clone()))
-        .collect())
+    Ok(distinct(resolved))
 }
 
 /// Filters applied before the query engine sees the array.
@@ -286,20 +282,8 @@ fn build_show(doc: &TomlValue, id: &str) -> Result<JsonValue> {
     build_show_resolved(doc, &evidence::resolve_id(doc, id)?)
 }
 
-fn stored_row<'a>(doc: &'a TomlValue, resolved: &str) -> Result<&'a TomlValue> {
-    stored_rows(doc)
-        .find(|r| row_str(r, FIELD_ID) == Some(resolved))
-        .ok_or_else(|| {
-            tagged_err(
-                ErrorKind::NotFound,
-                schema::backlog_path().ok(),
-                format!("no backlog item with id \"{resolved}\""),
-            )
-        })
-}
-
 fn build_show_resolved(doc: &TomlValue, resolved: &str) -> Result<JsonValue> {
-    let row = stored_row(doc, resolved)?;
+    let row = schema::require_row(doc, resolved)?;
     let resolved = resolved.to_string();
 
     let mut edges: BTreeSet<(String, &'static str, &'static str)> = BTreeSet::new();
@@ -326,7 +310,7 @@ fn build_show_resolved(doc: &TomlValue, resolved: &str) -> Result<JsonValue> {
 
     let mut neighbours = Vec::with_capacity(edges.len());
     for (peer_id, relation, direction) in edges {
-        let peer = stored_rows(doc).find(|r| row_str(r, FIELD_ID) == Some(peer_id.as_str()));
+        let peer = schema::find_row(doc, &peer_id).map(|(row, _)| row);
         neighbours.push(json!({
             "id": peer_id,
             "relation": relation,

@@ -13,19 +13,17 @@ use std::path::Path;
 use anyhow::{Context, Result};
 use serde_json::{Value as JsonValue, json};
 
+use super::checkpoint::dispatching_run;
 use super::emit::load_milestone_store;
 use super::run_note;
-use super::schema::{Attempt, CheckResult, CheckRun, NoteBlock, PlanStore, RunState};
+use super::schema::{Attempt, CheckResult, CheckRun, NoteBlock, PlanStore};
 use super::store;
 use super::task_check::{CheckOutcome, read_task_result};
 use crate::cli::PlanRunNotesArgs;
-use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::run_dir::Outcome;
 use crate::io::repo_or_cwd_root;
 use crate::output::{Rows, print_rows_compact};
 use crate::tasks::schema::Store;
-
-const STEP_PREFIX: &str = "implement:";
 
 /// What reading one task's note found.
 pub(super) enum NoteRead {
@@ -45,10 +43,10 @@ pub(super) fn run(args: PlanRunNotesArgs) -> Result<()> {
     let tasks = load_milestone_store(slug, &milestone, integrity.verify_integrity)?;
     let authored = store::authored_dir(slug)?;
     let root = crate::strip_verbatim_drive(repo_or_cwd_root()?);
-    let step = format!("{STEP_PREFIX}{milestone}");
 
     let (run_id, rows) = store::mutate(&store::resolve(slug)?, &integrity, |plan| {
-        let (run_id, dispatched) = latest_run(plan, &step)?;
+        let run = dispatching_run(plan, &milestone)?;
+        let (run_id, dispatched) = (run.run_id.clone(), run.tasks.clone());
         let mut rows = Vec::with_capacity(dispatched.len());
         for task in dispatched {
             let mut attempt = read_attempt(&authored, &tasks, task, &run_id, &milestone)?;
@@ -72,32 +70,6 @@ pub(super) fn run(args: PlanRunNotesArgs) -> Result<()> {
     )
 }
 
-/// The run id and dispatched task ids of the last unskipped `step` run.
-fn latest_run(plan: &PlanStore, step: &str) -> Result<(String, Vec<u32>)> {
-    let Some(run) = plan
-        .runs
-        .iter()
-        .rfind(|run| run.step == step && run.state() != RunState::Skipped)
-    else {
-        return Err(tagged_err(
-            ErrorKind::NotFound,
-            None,
-            format!("no `{step}` run is recorded in the flow's plan.toml"),
-        ));
-    };
-    if run.tasks.is_empty() {
-        return Err(tagged_err(
-            ErrorKind::Validation,
-            None,
-            format!(
-                "the latest `{step}` run records no task ids, so nothing says what it \
-                 dispatched: it was started without `plan run start --tasks`"
-            ),
-        ));
-    }
-    Ok((run.run_id.clone(), run.tasks.clone()))
-}
-
 /// Where `task`'s run note lives, relative to the flow's docs directory.
 pub(super) fn note_path(task: u32) -> String {
     format!("notes/run/task-{task}.md")
@@ -114,11 +86,7 @@ fn read_attempt(
     milestone: &str,
 ) -> Result<Attempt> {
     let relative = note_path(task);
-    let row_status = tasks
-        .items
-        .iter()
-        .find(|row| row.id == task)
-        .map(|row| row.status.as_str());
+    let row_status = tasks.find(task).map(|row| row.status.as_str());
     let mut attempt = Attempt {
         task,
         run_id: run_id.to_string(),

@@ -21,13 +21,15 @@ use toml::value::Datetime as TomlDatetime;
 
 use super::fields::{Compaction, FIELDS, Shape};
 use super::schema::{
-    self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_COMPACTED_ON, FIELD_ID, FIELD_LAST_UPDATED,
-    FIELD_STATUS, FIELD_TERMINAL_DATE, STATUS_PARKED, STATUS_PROMOTED, StoreWrite,
+    self, ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_COMPACTED_ON, FIELD_STATUS, FIELD_TERMINAL_DATE,
+    STATUS_PARKED, STATUS_PROMOTED, StoreWrite,
 };
 use crate::cli::WriteIntegrityArgs;
+use crate::convert::item_str;
 use crate::io::advise;
-use crate::io::{items_array, items_array_mut, relativise, repo_or_cwd_root};
+use crate::io::{item_id, items_array, items_array_mut, relativise, repo_or_cwd_root};
 use crate::output::print_json_compact;
+use crate::time::as_date;
 
 const SECONDS_PER_DAY: u64 = 86_400;
 
@@ -101,12 +103,7 @@ fn plan_compaction(doc: &TomlValue, today: Date, threshold: Duration) -> Result<
     if !folded.is_empty() {
         *items_array_mut(&mut new_doc, ARRAY_BACKLOG)? = kept;
         items_array_mut(&mut new_doc, ARRAY_COMPACTED)?.extend(folded);
-        if let Some(root) = new_doc.as_table_mut() {
-            root.insert(
-                FIELD_LAST_UPDATED.to_string(),
-                TomlValue::Datetime(compacted_on),
-            );
-        }
+        schema::stamp_root(&mut new_doc, compacted_on)?;
     }
     Ok(CompactionPlan {
         new_doc,
@@ -147,11 +144,7 @@ fn due(item: &TomlValue, today: Date, threshold: Duration) -> Option<TomlDatetim
 /// quoted string carried by older rows' `promoted` / `dismissed` dates. Both
 /// shapes stay readable.
 fn read_date(item: &TomlValue, field: &str) -> Option<(TomlDatetime, Date)> {
-    let stored = match item.get(field)? {
-        TomlValue::Datetime(dt) => *dt,
-        TomlValue::String(s) => s.parse::<TomlDatetime>().ok()?,
-        _ => return None,
-    };
+    let stored = as_date(item.get(field)?)?;
     let date = stored.date?;
     let civil = Date::new(date.year as i16, date.month as i8, date.day as i8).ok()?;
     Some((stored, civil))
@@ -180,7 +173,7 @@ fn compacted_row(
             Compaction::Only => match field.name {
                 FIELD_TERMINAL_DATE => Some(TomlValue::Datetime(terminal_date)),
                 FIELD_COMPACTED_ON => Some(TomlValue::Datetime(compacted_on)),
-                _ => Some(TomlValue::String(text(item, reason_field))),
+                _ => Some(TomlValue::String(item_str(item, reason_field).to_string())),
             },
         };
         if let Some(value) = value {
@@ -190,17 +183,8 @@ fn compacted_row(
     TomlValue::Table(row)
 }
 
-fn text(item: &TomlValue, field: &str) -> String {
-    item.get(field)
-        .and_then(TomlValue::as_str)
-        .unwrap_or_default()
-        .to_string()
-}
-
 fn id_of(item: &TomlValue) -> &str {
-    item.get(FIELD_ID)
-        .and_then(TomlValue::as_str)
-        .unwrap_or("<no id>")
+    item_id(item).unwrap_or("<no id>")
 }
 
 fn toml_date(date: Date) -> Result<TomlDatetime> {
@@ -599,7 +583,7 @@ seen_count = 3
             assert_eq!(ids_in(&after, ARRAY_BACKLOG), ["B-a1b2c3d4"]);
             assert_eq!(ids_in(&after, ARRAY_COMPACTED), ["B-7f0e2d91"]);
             assert_eq!(
-                after[FIELD_LAST_UPDATED].as_datetime().unwrap().to_string(),
+                after["last_updated"].as_datetime().unwrap().to_string(),
                 crate::time::today_utc_iso().unwrap()
             );
             assert_eq!(schema::validate_ids_unique(&after), Ok(()));

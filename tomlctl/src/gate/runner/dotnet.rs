@@ -19,12 +19,14 @@ use regex::Regex;
 use serde_json::Value;
 
 use super::report::{Outcome, ReportCase};
+use super::rerun::without_arguments;
 use super::{
     Adapter, Command, Field, Matcher, Naming, Negation, Pattern, Recognised, ReportFormat,
     ReportIds, ReportSpec, Selection, TestId, join_rel, nearest_up, normal_dir, rerun_text,
-    selection_names_unless, selection_words, shell_word,
+    selection_names_unless, selection_words, shell_word, tool_name,
 };
 use crate::gates_config::Tier;
+use crate::io::strip_bom;
 
 pub(super) struct Dotnet;
 
@@ -195,11 +197,6 @@ impl Platform {
     }
 }
 
-fn tool_name(word: &str) -> &str {
-    let base = word.rsplit(['/', '\\']).next().unwrap_or(word);
-    base.strip_suffix(".exe").unwrap_or(base)
-}
-
 fn is_dotnet_test(words: &[String]) -> bool {
     matches!(words, [dotnet, test, ..] if tool_name(dotnet) == "dotnet" && test == "test")
 }
@@ -260,8 +257,7 @@ fn platform_from_global_json(start: &Path) -> Option<Platform> {
 /// The platform a `global.json` body selects.
 fn platform_in(bytes: &[u8]) -> Option<Platform> {
     let text = std::str::from_utf8(bytes).ok()?;
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let root: Value = serde_json::from_str(&without_comments(text)).ok()?;
+    let root: Value = serde_json::from_str(&without_comments(strip_bom(text))).ok()?;
     let runner = match root.as_object()?.get("test") {
         None => return Some(Platform::VsTest),
         Some(test) => test.as_object()?.get("runner"),
@@ -807,15 +803,6 @@ fn qualified_of(cases: &[ReportCase]) -> Qualified {
         }
     }
     qualified
-}
-
-/// A method name less a theory's arguments, which `FullyQualifiedName` and
-/// `--filter-method` never carry.
-fn without_arguments(name: &str) -> &str {
-    match name.find('(') {
-        Some(at) if name.ends_with(')') => &name[..at],
-        _ => name,
-    }
 }
 
 /// Whether the run's log names as many assemblies as its reports ran: one

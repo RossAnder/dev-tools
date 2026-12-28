@@ -1013,3 +1013,49 @@ fn a_handover_blocking_an_unknown_task_is_refused() {
     assert!(stderr(&out).contains("99"), "{}", stderr(&out));
     assert!(!store_text(&root).contains("[[handover]]"));
 }
+
+#[test]
+fn a_review_edit_sets_what_a_handover_blocks_but_never_an_unknown_task() {
+    let (_dir, root) = opened();
+    seed_task_store(&root);
+    set_handover(&root, HANDOVER).success();
+    let finding = |id: &str, new: &str| {
+        format!(
+            "[[findings]]\nid = \"{id}\"\nrun = \"U1\"\nfamily = \"plan\"\nkind = \"defect\"\n\
+             status = \"open\"\ntier = \"user\"\ntarget = \"handover:H1.blocks\"\n\
+             expect = \"[]\"\nnew = \"{new}\"\n\n"
+        )
+    };
+    let store = common::flow_review_store_path(&root, SLUG);
+    fs::write(
+        &store,
+        format!(
+            "schema_version = 3\n\n{}{}",
+            finding("F1", "[99]"),
+            finding("F2", "[6]")
+        ),
+    )
+    .expect("review store");
+    common::refresh_sidecar(&store);
+    let apply = |id: &str| {
+        Command::cargo_bin("tomlctl")
+            .expect("the binary builds")
+            .env("TOMLCTL_ROOT", &root)
+            .args(["review", "apply", id, "--slug", SLUG, "--user-accepted"])
+            .write_stdin("")
+            .assert()
+    };
+
+    let before = store_text(&root);
+    let out = apply("F1").failure();
+    assert!(
+        stderr(&out).contains("task 99, which is not in the task store"),
+        "{}",
+        stderr(&out)
+    );
+    assert_eq!(store_text(&root), before);
+
+    apply("F2").success();
+    let text = store_text(&root);
+    assert!(text.contains("blocks = [6]"), "{text}");
+}

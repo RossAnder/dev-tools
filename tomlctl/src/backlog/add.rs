@@ -20,15 +20,19 @@ use super::ids;
 use super::schema::{
     self, ARRAY_BACKLOG, ARRAY_COMPACTED, BacklogError, FIELD_AREA, FIELD_BASE_SHA, FIELD_CONTEXT,
     FIELD_CREATED, FIELD_DEDUP_ID, FIELD_DUPLICATE_OF, FIELD_EVIDENCE, FIELD_FINGERPRINTS,
-    FIELD_FLOW, FIELD_FOCUS, FIELD_ID, FIELD_KIND, FIELD_LAST_SEEN, FIELD_LAST_UPDATED,
-    FIELD_ORIGIN, FIELD_PROBLEM, FIELD_RELATED, FIELD_SEEN_COUNT, FIELD_STATUS, FIELD_SUMMARY,
-    FIELD_SUPERSEDES, FIELD_TAGS, KIND_UNSORTED, ROW_KINDS, STATUS_OPEN,
+    FIELD_FLOW, FIELD_FOCUS, FIELD_ID, FIELD_KIND, FIELD_LAST_SEEN, FIELD_ORIGIN, FIELD_PROBLEM,
+    FIELD_RELATED, FIELD_SEEN_COUNT, FIELD_STATUS, FIELD_SUMMARY, FIELD_SUPERSEDES, FIELD_TAGS,
+    KIND_UNSORTED, ROW_KINDS, STATUS_OPEN,
 };
 use crate::cli::{OnDuplicate, WriteIntegrityArgs};
-use crate::convert::{json_to_toml, json_type_name, toml_to_json};
-use crate::errors::{ErrorKind, TaggedError, tagged_err};
+use crate::convert::{item_str, json_to_toml, json_type_name, toml_to_json};
+use crate::errors::{ErrorKind, tagged_err};
+use crate::git_stdin::{commit_of, common_git_dir};
 use crate::io::advise;
-use crate::io::{self, OnMissing, items_array, items_array_mut, on_missing_for, read_json_arg};
+use crate::io::{
+    self, OnMissing, is_not_found, items_array, items_array_mut, on_missing_for,
+    read_json_value_from_arg,
+};
 use crate::items::MutationPlan;
 use crate::output::{build_dry_run_plan_envelope, print_json_compact};
 
@@ -78,9 +82,10 @@ pub(super) fn settle_kind(raw: &str) -> (String, Option<String>, Option<String>)
 /// Resolve the commit a capture is made against: an explicit `--base-sha` wins,
 /// `--auto-base-sha` asks git, and neither records nothing.
 ///
-/// Auto-resolution is deliberately best-effort. Outside a repo, on an unborn
-/// HEAD, or with no git on PATH there is no answer, and a capture is worth more
-/// than its provenance — so the field is dropped rather than the add failing.
+/// A linked worktree of the store's repository gives its own commit, the tree
+/// the discovery was seen in. Any other folder gives the store's, since another
+/// repository's commit could not be resolved later. With no answer from git the
+/// field is dropped: a capture is worth more than its provenance.
 pub(super) fn resolve_base_sha(explicit: Option<String>, auto: bool) -> Option<String> {
     if let Some(sha) = explicit {
         return Some(sha);
@@ -88,15 +93,13 @@ pub(super) fn resolve_base_sha(explicit: Option<String>, auto: bool) -> Option<S
     if !auto {
         return None;
     }
-    let out = std::process::Command::new("git")
-        .args(["rev-parse", "HEAD"])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let sha = String::from_utf8(out.stdout).ok()?.trim().to_string();
-    (!sha.is_empty()).then_some(sha)
+    let root = io::repo_or_cwd_root().ok()?;
+    let here = Path::new(".");
+    // Links resolved, so the two folders' answers compare.
+    let shared = |dir: &Path| common_git_dir(dir).ok()?.canonicalize().ok();
+    let shares_repository = shared(here).is_some_and(|common| shared(&root) == Some(common));
+    let folder = if shares_repository { here } else { &root };
+    commit_of(folder, "HEAD").ok().flatten()
 }
 
 /// One capture, resolved from either the flags or a `--json` payload. `kind`
@@ -251,7 +254,7 @@ pub(crate) fn dispatch(
 /// branches, so a caller that declines to persist leaves a doc identical to
 /// the one it read.
 pub(super) fn add_item(doc: &mut TomlValue, req: &AddRequest, file: &Path) -> Result<AddOutcome> {
-    resolve_related(doc, req, file)?;
+    resolve_related(doc, req)?;
     let fingerprint = ids::fingerprint(&req.area, &req.summary);
 
     if let Some(idx) = ids::position_to_fold(doc, &fingerprint) {
@@ -267,7 +270,7 @@ pub(super) fn add_item(doc: &mut TomlValue, req: &AddRequest, file: &Path) -> Re
                 ),
             )),
             OnDuplicate::Bump => {
-                stamp_root(doc, req.today)?;
+                schema::stamp_root(doc, req.today)?;
                 let seen_count = bump_row(
                     doc,
                     idx,
@@ -302,7 +305,7 @@ pub(super) fn add_item(doc: &mut TomlValue, req: &AddRequest, file: &Path) -> Re
     let id = ids::mint_id(doc, &fingerprint);
     let row = build_row(req, &id, &fingerprint);
     schema::validate(&toml_to_json(&row)).map_err(|e| e.into_tagged(Some(file.to_path_buf())))?;
-    stamp_root(doc, req.today)?;
+    schema::stamp_root(doc, req.today)?;
     items_array_mut(doc, ARRAY_BACKLOG)?.push(row);
     schema::validate_ids_unique(doc).map_err(|e| e.into_tagged(Some(file.to_path_buf())))?;
     Ok(AddOutcome::Added { id, fingerprint })
@@ -312,41 +315,18 @@ pub(super) fn add_item(doc: &mut TomlValue, req: &AddRequest, file: &Path) -> Re
 /// `relate` enforces on its endpoints. Compacted rows count here — an id that
 /// aged out is still a real pointer — and the check runs before any mutation,
 /// so a typo leaves the document untouched.
-fn resolve_related(doc: &TomlValue, req: &AddRequest, file: &Path) -> Result<()> {
+fn resolve_related(doc: &TomlValue, req: &AddRequest) -> Result<()> {
     let edges = [FIELD_DUPLICATE_OF, FIELD_SUPERSEDES]
         .into_iter()
         .filter_map(|field| req.extra.get(field)?.as_str());
     for wanted in req.related.iter().map(String::as_str).chain(edges) {
-        let known = [ARRAY_BACKLOG, ARRAY_COMPACTED].into_iter().any(|array| {
-            items_array(doc, array)
-                .iter()
-                .any(|row| row.get(FIELD_ID).and_then(TomlValue::as_str) == Some(wanted))
-        });
-        if !known {
-            return Err(tagged_err(
-                ErrorKind::NotFound,
-                Some(file.to_path_buf()),
-                format!("no backlog item with id \"{wanted}\""),
-            ));
-        }
+        schema::require_row(doc, wanted)?;
     }
     Ok(())
 }
 
 fn stored_id(doc: &TomlValue, array: &str, idx: usize) -> String {
-    items_array(doc, array)[idx]
-        .get(FIELD_ID)
-        .and_then(TomlValue::as_str)
-        .unwrap_or_default()
-        .to_string()
-}
-
-pub(super) fn stamp_root(doc: &mut TomlValue, today: toml::value::Datetime) -> Result<()> {
-    let root = doc
-        .as_table_mut()
-        .context("backlog.toml root is not a table")?;
-    root.insert(FIELD_LAST_UPDATED.to_string(), TomlValue::Datetime(today));
-    Ok(())
+    item_str(&items_array(doc, array)[idx], FIELD_ID).to_string()
 }
 
 /// What meeting a known item again adds to its row.
@@ -572,8 +552,7 @@ fn build_request(
                     ),
                 ));
             }
-            let payload: JsonValue =
-                serde_json::from_str(&read_json_arg(&raw)?).context("parsing --json")?;
+            let payload = read_json_value_from_arg(&raw).context("parsing --json")?;
             return payload_request(
                 payload,
                 on_duplicate,
@@ -629,12 +608,16 @@ fn build_request(
 fn stored_fields(content: &Content) -> toml::Table {
     content
         .iter()
-        .filter_map(|(name, given)| match given {
-            Given::Text(text) => Some((name.to_string(), TomlValue::String(text.clone()))),
-            Given::List(entries) => Some((name.to_string(), string_array(entries))),
-            Given::Cleared => None,
-        })
+        .filter_map(|(name, given)| Some((name.to_string(), stored_value(given)?)))
         .collect()
+}
+
+fn stored_value(given: &Given) -> Option<TomlValue> {
+    match given {
+        Given::Text(text) => Some(TomlValue::String(text.clone())),
+        Given::List(entries) => Some(string_array(entries)),
+        Given::Cleared => None,
+    }
 }
 
 fn require_summary(req: AddRequest, file: &Path) -> Result<AddRequest> {
@@ -714,24 +697,26 @@ fn request_from_payload(
             extra.insert(field.clone(), value);
         }
     }
-    let text = |field| string_of(&map, field, file);
-    let list = |field| strings_of(&map, field, file);
-    let (kind, kind_tag, advisory) = settle_kind(text(FIELD_KIND)?.unwrap_or_default());
+    let given = |name: &str| match (fields::field(name), map.get(name)) {
+        (Some(field), Some(value)) => payload_given(field, value, file),
+        _ => Ok(Given::Cleared),
+    };
+    let text = |name| given(name).map(Given::into_text);
+    let list = |name| given(name).map(Given::into_list);
+    let (kind, kind_tag, advisory) = settle_kind(&text(FIELD_KIND)?.unwrap_or_default());
     Ok(AddRequest {
         // A --json payload's own base_sha rides in `extra`, written verbatim by
         // build_row -- so replaying a `show` preserves the original vintage.
         base_sha: None,
         kind,
         respelled: advisory.into_iter().collect(),
-        summary: text(FIELD_SUMMARY)?.unwrap_or_default().to_string(),
-        area: text(FIELD_AREA)?.unwrap_or_default().to_string(),
+        summary: text(FIELD_SUMMARY)?.unwrap_or_default(),
+        area: text(FIELD_AREA)?.unwrap_or_default(),
         tags: with_tag(list(FIELD_TAGS)?, kind_tag),
-        status: text(FIELD_STATUS)?.unwrap_or(STATUS_OPEN).to_string(),
-        origin: text(FIELD_ORIGIN)?.map(str::to_string),
-        flow: text(FIELD_FLOW)?.map(str::to_string),
-        problem: text(FIELD_PROBLEM)?
-            .filter(|text| !text.is_empty())
-            .map(str::to_string),
+        status: text(FIELD_STATUS)?.unwrap_or_else(|| STATUS_OPEN.to_string()),
+        origin: text(FIELD_ORIGIN)?,
+        flow: text(FIELD_FLOW)?,
+        problem: text(FIELD_PROBLEM)?,
         evidence: list(FIELD_EVIDENCE)?,
         related: list(FIELD_RELATED)?,
         extra,
@@ -745,76 +730,36 @@ fn request_from_payload(
 /// arrives from JSON as a string; stored as one it would sort as text and
 /// never answer `compact --older-than`.
 fn payload_value(field: &Field, value: &JsonValue, file: &Path) -> Result<Option<TomlValue>> {
-    if value.is_null() || value.as_str() == Some("") {
-        return Ok(None);
-    }
-    let name = field.name;
-    let stored = match field.shape {
-        Shape::Text | Shape::OneOf(_) => {
-            TomlValue::String(text_value(name, value, file)?.to_string())
+    match field.shape {
+        Shape::Text | Shape::OneOf(_) | Shape::List => {
+            Ok(stored_value(&payload_given(field, value, file)?))
         }
-        Shape::List => string_array(&list_value(name, value, file)?),
+        Shape::Date | Shape::Count if value.is_null() || value.as_str() == Some("") => Ok(None),
         // A bare time parses as a `Datetime` too, and names no day.
-        Shape::Date => text_value(name, value, file)?
-            .parse::<toml::value::Datetime>()
-            .ok()
+        Shape::Date => value
+            .as_str()
+            .and_then(|text| text.parse::<toml::value::Datetime>().ok())
             .filter(|parsed| parsed.date.is_some())
-            .map(TomlValue::Datetime)
+            .map(|parsed| Some(TomlValue::Datetime(parsed)))
             .ok_or_else(|| {
-                wrong_shape(name, "a TOML date or datetime", &value.to_string(), file)
-            })?,
-        Shape::Count => json_to_toml(value)?,
-    };
-    Ok(Some(stored))
+                tagged_err(
+                    ErrorKind::Validation,
+                    Some(file.to_path_buf()),
+                    format!(
+                        "`{}` must be a TOML date or datetime, got {value}",
+                        field.name
+                    ),
+                )
+            }),
+        Shape::Count => json_to_toml(value).map(Some),
+    }
 }
 
-fn wrong_shape(field: &str, expected: &str, got: &str, file: &Path) -> anyhow::Error {
-    tagged_err(
-        ErrorKind::Validation,
-        Some(file.to_path_buf()),
-        format!("`{field}` must be {expected}; got {got}"),
-    )
-}
-
-fn text_value<'a>(field: &str, value: &'a JsonValue, file: &Path) -> Result<&'a str> {
-    value
-        .as_str()
-        .ok_or_else(|| wrong_shape(field, "a string", json_type_name(value), file))
-}
-
-fn list_value(field: &str, value: &JsonValue, file: &Path) -> Result<Vec<String>> {
-    let refused = |got: &str| wrong_shape(field, "an array of strings", got, file);
-    value
-        .as_array()
-        .ok_or_else(|| refused(json_type_name(value)))?
-        .iter()
-        .map(|entry| match entry {
-            JsonValue::String(text) => Ok(text.clone()),
-            other => Err(refused(&format!(
-                "an array holding {}",
-                json_type_name(other)
-            ))),
-        })
-        .collect()
-}
-
-/// The text a payload gives `field`; `null` is absent.
-fn string_of<'a>(
-    map: &'a JsonMap<String, JsonValue>,
-    field: &str,
-    file: &Path,
-) -> Result<Option<&'a str>> {
-    map.get(field)
-        .filter(|value| !value.is_null())
-        .map(|value| text_value(field, value, file))
-        .transpose()
-}
-
-/// The entries a payload gives `field`; `null` is absent.
-fn strings_of(map: &JsonMap<String, JsonValue>, field: &str, file: &Path) -> Result<Vec<String>> {
-    map.get(field)
-        .filter(|value| !value.is_null())
-        .map_or_else(|| Ok(Vec::new()), |value| list_value(field, value, file))
+/// What a payload gives a text or list field.
+fn payload_given(field: &Field, value: &JsonValue, file: &Path) -> Result<Given> {
+    Given::from_json(field, value)
+        .map(Given::settled)
+        .map_err(|msg| tagged_err(ErrorKind::Validation, Some(file.to_path_buf()), msg))
 }
 
 /// The document `--dry-run` reasons over: the stored one in the current
@@ -829,11 +774,6 @@ pub(super) fn preview_doc(file: &Path, integrity: &WriteIntegrityArgs) -> Result
         },
         Err(e) => Err(e),
     }
-}
-
-fn is_not_found(err: &anyhow::Error) -> bool {
-    err.downcast_ref::<TaggedError>()
-        .is_some_and(|tagged| matches!(tagged.kind, ErrorKind::NotFound))
 }
 
 /// `outcomes` holds each capture's outcome in input order. A row minted
@@ -868,6 +808,8 @@ pub(super) fn preview_plan<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::backlog::schema::FIELD_LAST_UPDATED;
+    use crate::errors::TaggedError;
     use crate::test_support::with_root;
     use std::fs;
     use std::path::PathBuf;
@@ -1590,8 +1532,12 @@ mod tests {
                 })
                 .unwrap_err();
                 assert_eq!(kind_of(&err), "validation", "{payload}: {err:#}");
-                let named = format!("`{field}` must be");
-                assert!(format!("{err:#}").contains(&named), "{payload}: {err:#}");
+                let msg = format!("{err:#}");
+                assert!(
+                    msg.contains(&format!("`{field}` must be"))
+                        || msg.contains(&format!("`{field}` holds a non-string entry")),
+                    "{payload}: {msg}"
+                );
             }
             assert!(!store_path(root).exists());
         });

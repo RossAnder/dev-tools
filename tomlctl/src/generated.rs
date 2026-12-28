@@ -5,10 +5,11 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
-use toml::{Table, Value};
+use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};
+use toml::Table;
 
-use crate::io::parse_toml_reason;
+use crate::config_fields::{strings, text};
+use crate::io::read_optional_table;
 use crate::plan::claims::owns_folded;
 use crate::tasks::schema::normal_path;
 
@@ -45,12 +46,7 @@ impl PathGlobs {
             .collect();
         let mut builder = GlobSetBuilder::new();
         for glob in &globs {
-            let built = GlobBuilder::new(glob)
-                .literal_separator(true)
-                .case_insensitive(true)
-                .build()
-                .map_err(|e| format!("glob {glob:?}: {e}"))?;
-            builder.add(built);
+            builder.add(path_glob(glob).map_err(|e| format!("glob {glob:?}: {e}"))?);
         }
         let set = builder.build().map_err(|e| e.to_string())?;
         Ok(PathGlobs {
@@ -63,11 +59,22 @@ impl PathGlobs {
     /// Whether a glob matches `entry` or, when `entry` is a folder, could
     /// match a path it owns.
     pub(crate) fn touches(&self, entry: &str) -> bool {
-        let entry = normal_path(entry);
-        self.set.is_match(&entry)
-            || (is_folder(&self.root, &entry)
-                && self.globs.iter().any(|glob| folder_holds(&entry, glob)))
+        let path = canonical_path(entry);
+        // The canonical form drops the trailing slash that marks a folder.
+        self.set.is_match(&path)
+            || (is_folder(&self.root, &normal_path(entry))
+                && self.globs.iter().any(|glob| folder_holds(&path, glob)))
     }
+}
+
+/// A config's glob over repo-relative paths, as every config reads one: a
+/// leading `./` is ignored, `*` stops at `/` and letter case is folded. It
+/// matches paths as `canonical_path` writes them.
+pub(crate) fn path_glob(text: &str) -> Result<Glob, globset::Error> {
+    GlobBuilder::new(text.trim_start_matches("./"))
+        .literal_separator(true)
+        .case_insensitive(true)
+        .build()
 }
 
 /// What a path names, and for a folder whether that is only a guess.
@@ -101,16 +108,13 @@ pub(crate) fn is_folder(root: &Path, entry: &str) -> bool {
 /// The generators declared under `root`. Empty with no config; `Err` names the
 /// generator id and key on a malformed table.
 pub(crate) fn load(root: &Path) -> Result<Vec<Generator>, String> {
-    let text = match fs::read_to_string(root.join(CONFIG)) {
-        Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(e.to_string()),
-    };
-    parse(root, &text)
+    match read_optional_table(&root.join(CONFIG)).map_err(|(_, reason)| reason)? {
+        Some(table) => parse(root, &table),
+        None => Ok(Vec::new()),
+    }
 }
 
-fn parse(root: &Path, text: &str) -> Result<Vec<Generator>, String> {
-    let table = parse_toml_reason(text)?;
+fn parse(root: &Path, table: &Table) -> Result<Vec<Generator>, String> {
     let Some(raw) = table.get("generators") else {
         return Ok(Vec::new());
     };
@@ -123,59 +127,41 @@ fn parse(root: &Path, text: &str) -> Result<Vec<Generator>, String> {
         let table = entry
             .as_table()
             .ok_or_else(|| format!("generators[{index}] must be a table"))?;
-        let id = text_key(table, "id", &format!("generators[{index}]"))?;
+        let id = text(table, "id", &format!("generators[{index}]"))?;
+        let who = format!("generator {id:?}");
         if !seen.insert(id.clone()) {
-            return Err(format!("generator {id:?}: duplicate id"));
+            return Err(format!("{who}: duplicate id"));
         }
         for key in table.keys() {
             if !KEYS.contains(&key.as_str()) {
-                return Err(format!("generator {id:?}: unknown key `{key}`"));
+                return Err(format!("{who}: unknown key `{key}`"));
             }
         }
-        let input_globs = list_key(table, "inputs", &id)?;
-        let outputs = list_key(table, "outputs", &id)?;
+        let listed = |key: &str| {
+            let list = strings(table, key, &who)?;
+            if list.is_empty() {
+                return Err(format!("{who}: `{key}` is missing or empty"));
+            }
+            Ok(list)
+        };
+        let input_globs = listed("inputs")?;
+        let outputs = listed("outputs")?;
         if let Some(bad) = outputs.iter().find(|o| o.contains(['*', '?', '[', '{'])) {
             return Err(format!(
-                "generator {id:?}: `outputs` entry {bad:?} must be a literal path, not a glob"
+                "{who}: `outputs` entry {bad:?} must be a literal path, not a glob"
             ));
         }
-        let regenerate = text_key(table, "regenerate", &id)?;
-        let check = text_key(table, "check", &id)?;
-        let inputs = PathGlobs::new(root, &input_globs)
-            .map_err(|e| format!("generator {id:?}: `inputs` {e}"))?;
+        let regenerate = text(table, "regenerate", &who)?;
+        let check = text(table, "check", &who)?;
+        let inputs =
+            PathGlobs::new(root, &input_globs).map_err(|e| format!("{who}: `inputs` {e}"))?;
         out.push(Generator {
             id,
             inputs,
-            outputs: outputs.iter().map(|o| normal_path(o)).collect(),
+            outputs: outputs.iter().map(|o| canonical_path(o)).collect(),
             regenerate,
             check,
         });
-    }
-    Ok(out)
-}
-
-fn text_key(table: &Table, key: &str, who: &str) -> Result<String, String> {
-    match table.get(key).and_then(Value::as_str).map(str::trim) {
-        Some(text) if !text.is_empty() => Ok(text.to_string()),
-        _ => Err(format!("generator {who}: `{key}` is missing or blank")),
-    }
-}
-
-fn list_key(table: &Table, key: &str, id: &str) -> Result<Vec<String>, String> {
-    let blank = || format!("generator {id:?}: `{key}` must be a non-empty array of strings");
-    let items = table
-        .get(key)
-        .and_then(Value::as_array)
-        .ok_or_else(|| format!("generator {id:?}: `{key}` is missing"))?;
-    let mut out = Vec::new();
-    for item in items {
-        match item.as_str().map(str::trim) {
-            Some(text) if !text.is_empty() => out.push(text.to_string()),
-            _ => return Err(blank()),
-        }
-    }
-    if out.is_empty() {
-        return Err(blank());
     }
     Ok(out)
 }
@@ -260,12 +246,12 @@ fn expand_braces(glob: &str) -> Vec<String> {
     vec![glob.to_string()]
 }
 
-/// Whether `entry`, read as a folder by the claims ownership rule, owns a path
-/// `glob` could match: `owns_folded` over the glob's literal head, then each
-/// deeper entry segment against the glob's segment at its depth, `**` taking
-/// anything. An entry equal to a whole literal glob is that file, not a folder.
+/// Whether `entry`, a canonical path read as a folder by the claims ownership
+/// rule, owns a path `glob` could match: `owns_folded` over the glob's literal
+/// head, then each deeper entry segment against the glob's segment at its
+/// depth, `**` taking anything. An entry equal to a whole literal glob is that
+/// file, not a folder.
 fn folder_holds(entry: &str, glob: &str) -> bool {
-    let entry = canonical_path(entry);
     if entry.is_empty() {
         return false;
     }
@@ -277,12 +263,12 @@ fn folder_holds(entry: &str, glob: &str) -> bool {
     let head = segments[..literal].join("/");
     // The entry sits at or above the literal head: it owns the head, and so
     // every match, unless it is a whole literal glob's own path.
-    if !head.is_empty() && owns_folded(&entry, &head) {
-        return literal < segments.len() || path_key(&entry) != path_key(&head);
+    if !head.is_empty() && owns_folded(entry, &head) {
+        return literal < segments.len() || path_key(entry) != path_key(&head);
     }
     // Otherwise the head must own the entry, and the entry's segments below
     // it must fit the glob's segments at the same depth.
-    if !head.is_empty() && !owns_folded(&head, &entry) {
+    if !head.is_empty() && !owns_folded(&head, entry) {
         return false;
     }
     let below: Vec<&str> = entry.split('/').skip(literal).collect();
@@ -293,11 +279,7 @@ fn folder_holds(entry: &str, glob: &str) -> bool {
         if *pattern == "**" {
             return true;
         }
-        let fits = GlobBuilder::new(pattern)
-            .literal_separator(true)
-            .case_insensitive(true)
-            .build()
-            .is_ok_and(|g| g.compile_matcher().is_match(part));
+        let fits = path_glob(pattern).is_ok_and(|g| g.compile_matcher().is_match(part));
         if !fits {
             return false;
         }
@@ -367,7 +349,32 @@ check = "bun run tokens --check"
 
     /// Under a root that does not exist, so no entry is found on disk.
     fn parse(text: &str) -> Result<Vec<Generator>, String> {
-        super::parse(Path::new("no-such-root"), text)
+        super::parse(Path::new("no-such-root"), &toml::from_str(text).unwrap())
+    }
+
+    #[test]
+    fn a_glob_matches_an_uncanonical_entry() {
+        let globs = files(&["a/b", "src/*.rs", "lib/**"]);
+        let globs = PathGlobs::new(Path::new("no-such-root"), &globs).unwrap();
+        for entry in [
+            "a//b",
+            "a/./b",
+            "src//x.rs",
+            "./src/./x.rs",
+            "lib//deep/",
+            "lib/.",
+        ] {
+            assert!(globs.touches(entry), "{entry}");
+        }
+        for entry in ["a//c", "src/./x.ts", "src//deep/x.rs"] {
+            assert!(!globs.touches(entry), "{entry}");
+        }
+    }
+
+    #[test]
+    fn an_uncanonical_output_is_held_in_its_canonical_form() {
+        let gens = parse(&GOOD.replace("src/tokens.gen.ts", "src//./tokens.gen.ts")).unwrap();
+        assert_eq!(gens[0].outputs, ["src/tokens.gen.ts"]);
     }
 
     #[test]
@@ -507,7 +514,7 @@ check = "bun run schema --check"
         for file in ["schema/x.ts", "schema/x.json", "schema/LICENSE"] {
             fs::write(root.join(file), "").unwrap();
         }
-        let gens = super::parse(root, GLOBBED).unwrap();
+        let gens = super::parse(root, &toml::from_str(GLOBBED).unwrap()).unwrap();
         for entry in ["schema", "schema/v1.2", "./schema/v1.2", "schema/x.json"] {
             assert_eq!(touched(&gens, &files(&[entry])).len(), 1, "{entry}");
         }

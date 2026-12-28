@@ -15,8 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Result, anyhow, bail};
 
-use super::schema::{Status, TaskRow};
-use crate::errors::{ErrorKind, tagged_err};
+use super::schema::{Status, TaskRow, unknown_task};
+use crate::errors::{ErrorKind, TaggedError, tagged_err};
 use crate::plan::claims::overlaps;
 
 /// Reachability is `[u64; WORDS]` per node; widening the cap costs a word per
@@ -81,7 +81,11 @@ pub(crate) fn nodes_of(rows: &[TaskRow]) -> Vec<Node> {
 }
 
 /// A graph the store cannot form is a `tasks check` finding, not a tool fault.
+/// An error already tagged with a kind keeps it.
 pub(crate) fn refuse(err: anyhow::Error) -> anyhow::Error {
+    if err.downcast_ref::<TaggedError>().is_some() {
+        return err;
+    }
     tagged_err(ErrorKind::Validation, None, err.to_string())
 }
 
@@ -402,10 +406,7 @@ impl<'a> Graph<'a> {
     }
 
     fn position(&self, id: u32) -> Result<usize> {
-        self.pos
-            .get(&id)
-            .copied()
-            .ok_or_else(|| anyhow!("no task {id} in the graph"))
+        self.pos.get(&id).copied().ok_or_else(|| unknown_task(id))
     }
 
     fn is_pending(&self, p: usize) -> bool {

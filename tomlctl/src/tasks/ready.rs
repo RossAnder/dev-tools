@@ -29,7 +29,7 @@ pub(crate) fn ready_in_milestone(
     in_flight: &[u32],
     milestone: &str,
 ) -> Result<JsonValue> {
-    let declared = store.milestones.iter().any(|c| c.id == milestone);
+    let declared = store.milestone(milestone).is_some();
     let claimed = store.items.iter().any(|row| row.milestone == milestone);
     if milestone.is_empty() || !(declared || claimed) {
         return Err(refuse(anyhow!("no milestone `{milestone}` in the store")));

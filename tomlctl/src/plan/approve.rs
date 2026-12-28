@@ -7,13 +7,13 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::process::Command;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
 use super::check::{self, CLASS_BRIEF_CHANGED};
+use super::claims::FlowPaths;
 use super::gate::list::{gate_sets_with, milestone_config};
 use super::schema::{
     Approval, Decision, DecisionClass, Door, PlanStore, Provenance, ReviewOutcome,
@@ -21,34 +21,28 @@ use super::schema::{
 use super::store::{self, AppliedEdit, BRIEF_FILE, PlanReviewState, brief_digest};
 use crate::backlog::schema::STATUS_OPEN;
 use crate::backlog::triage::{Transition, triage_value};
-use crate::cli::{
-    PlanApproveArgs, PlanGateArgs, ReadIntegrityArgs, WriteIntegrityArgs, write_integrity_opts,
-};
-use crate::errors::{ErrorKind, tagged_err};
+use crate::cli::{PlanApproveArgs, PlanGateArgs, ReadIntegrityArgs, WriteIntegrityArgs};
+use crate::errors::refusal as refuse;
 use crate::flow::active::{build_entry, upsert_entry};
+use crate::flow::schema::{STATUS_DRAFT, STATUS_IN_PROGRESS, set_status, status_of};
 use crate::flow::tracking::{self, Mode};
-use crate::io::{OnMissing, mutate_doc, read_toml, relativise, repo_or_cwd_root};
+use crate::git_stdin::{git_at, git_stdout, head_commit};
+use crate::io::repo_or_cwd_root;
+use crate::layout::CONTEXT_FILE;
 use crate::output::{print_json_compact, print_json_line};
 use crate::review::Tier;
 use crate::tasks::finding::ERROR;
 use crate::tasks::schema::{MilestoneSpec, Store};
 use crate::tasks::{load_store, mutate_store, resolve_store_path};
 
-const CONTEXT_FILE: &str = "context.toml";
 /// What `HEAD` must hold for a stamp to name a commit carrying the plan: these in
 /// the flow directory, and `COMMITTED_AUTHORED` in the authored directory.
 const COMMITTED_STORES: [&str; 2] = ["tasks.toml", "plan.toml"];
 const COMMITTED_AUTHORED: [&str; 2] = [BRIEF_FILE, "design/"];
 
-const STATUS_DRAFT: &str = "draft";
-const STATUS_IN_PROGRESS: &str = "in-progress";
 const APPROVED_BY: &str = "user";
 
 const FILE_BUCKETS: [&str; 3] = ["1", "2-3", "4+"];
-
-fn refuse(message: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
-}
 
 pub(super) fn gate(args: PlanGateArgs) -> Result<()> {
     let slug = &args.target.slug;
@@ -325,14 +319,17 @@ pub(super) fn approve(args: PlanApproveArgs) -> Result<()> {
             }
         }
     }
-    let from = context_status(&context_path)?;
+    let from = status_of(&context_path)?;
     if !amend && from != STATUS_DRAFT && from != STATUS_IN_PROGRESS {
         return Err(refuse(format!(
             "flow `{slug}` is at `{from}`; only a `{STATUS_DRAFT}` plan can be approved"
         )));
     }
     refuse_uncommitted(&root, &slug)?;
-    let commit = head_commit(&root)?;
+    let commit = match loose_head(&root) {
+        Some(commit) => commit,
+        None => head_commit(&root)?,
+    };
     let brief = store::read_brief(&store::authored_dir(&slug)?)?
         .ok_or_else(|| refuse(format!("`{BRIEF_FILE}` does not exist")))?;
 
@@ -431,26 +428,16 @@ fn refuse_check_errors(slug: &str, integrity: &ReadIntegrityArgs, amend: bool) -
     )))
 }
 
-fn context_status(context_path: &Path) -> Result<String> {
-    Ok(read_toml(context_path)?
-        .get("status")
-        .and_then(TomlValue::as_str)
-        .unwrap_or_default()
-        .to_string())
-}
-
 /// `--ignored` because an ignored file is as absent from `HEAD` as an untracked
 /// one yet reads as clean, and `--untracked-files=all` because
 /// `status.showUntrackedFiles` could otherwise hide the untracked ones. A pathspec
 /// matching nothing, such as a flow with no `design/`, reports nothing.
 fn refuse_uncommitted(root: &Path, slug: &str) -> Result<()> {
-    let authored = relativise(root, &store::authored_dir(slug)?);
-    let stores = COMMITTED_STORES.map(|file| format!(".claude/flows/{slug}/{file}"));
-    let authored = COMMITTED_AUTHORED.map(|file| format!("{authored}/{file}"));
+    let flow = FlowPaths::new(slug);
+    let stores = COMMITTED_STORES.map(|file| format!("{}{file}", flow.store_dir));
+    let authored = COMMITTED_AUTHORED.map(|file| format!("{}{file}", flow.docs_dir));
     let out = git_stdout(
-        Command::new("git")
-            .arg("-C")
-            .arg(root)
+        git_at(root)
             .args([
                 "status",
                 "--porcelain",
@@ -465,6 +452,7 @@ fn refuse_uncommitted(root: &Path, slug: &str) -> Result<()> {
     // In local mode the flow's files are ignored by design and never committed,
     // so the stamp names the code base the plan was approved against.
     let local = tracking::mode(root) == Mode::Local;
+    let out = String::from_utf8_lossy(&out);
     let dirty: Vec<&str> = out
         .lines()
         .map(str::trim)
@@ -488,22 +476,6 @@ fn refuse_uncommitted(root: &Path, slug: &str) -> Result<()> {
          plan; `git status` reports: {}",
         dirty.join(", ")
     )))
-}
-
-fn head_commit(root: &Path) -> Result<String> {
-    if std::env::var_os("GIT_DIR").is_none()
-        && let Some(commit) = loose_head(root)
-    {
-        return Ok(commit);
-    }
-    let out = git_stdout(
-        Command::new("git")
-            .arg("-C")
-            .arg(root)
-            .args(["rev-parse", "--verify", "HEAD^{commit}"]),
-        "git rev-parse HEAD",
-    )?;
-    Ok(out.trim().to_string())
 }
 
 /// HEAD's commit read from `.git/HEAD` and the loose branch ref it names,
@@ -536,23 +508,6 @@ fn loose_head(root: &Path) -> Option<String> {
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
     object_id.then(|| commit.to_string())
-}
-
-fn git_stdout(cmd: &mut Command, what: &str) -> Result<String> {
-    let out = cmd
-        .output()
-        .map_err(|e| tagged_err(ErrorKind::Other, None, format!("{what}: {e}")))?;
-    if !out.status.success() {
-        return Err(tagged_err(
-            ErrorKind::Other,
-            None,
-            format!(
-                "{what} failed: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ),
-        ));
-    }
-    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
 /// Promotes what the plan's rows close, moving only the items still open, so an
@@ -598,43 +553,26 @@ fn register(slug: &str, plan: &PlanStore, integrity: &WriteIntegrityArgs) -> Res
     upsert_entry(slug, entry, integrity)
 }
 
-/// `updated` moves with `status` because `flow stale` and the flow chooser read
-/// it as last activity. `created` and everything else stay as they are.
+/// Sets the plan's branch and scope with the status where the plan names them;
+/// `created` and everything else stay as they are.
 fn activate(context_path: &Path, plan: &PlanStore, integrity: &WriteIntegrityArgs) -> Result<()> {
-    let today = crate::time::today_toml_date()?;
-    mutate_doc(
-        context_path,
-        integrity.allow_outside,
-        write_integrity_opts(integrity),
-        OnMissing::Error,
-        |doc| {
-            let root = doc
-                .as_table_mut()
-                .context("context.toml root is not a table")?;
+    let binding = &plan.binding;
+    set_status(context_path, STATUS_IN_PROGRESS, integrity, |root| {
+        if !binding.branch.is_empty() {
             root.insert(
-                "status".to_string(),
-                TomlValue::String(STATUS_IN_PROGRESS.to_string()),
+                "branch".to_string(),
+                TomlValue::String(binding.branch.clone()),
             );
-            root.insert("updated".to_string(), TomlValue::Datetime(today));
-            if !plan.binding.branch.is_empty() {
-                root.insert(
-                    "branch".to_string(),
-                    TomlValue::String(plan.binding.branch.clone()),
-                );
-            }
-            if !plan.binding.scope.is_empty() {
-                let scope = plan
-                    .binding
-                    .scope
-                    .iter()
-                    .map(|glob| TomlValue::String(glob.clone()))
-                    .collect();
-                root.insert("scope".to_string(), TomlValue::Array(scope));
-            }
-            Ok(())
-        },
-    )?;
-    Ok(())
+        }
+        if !binding.scope.is_empty() {
+            let scope = binding
+                .scope
+                .iter()
+                .map(|glob| TomlValue::String(glob.clone()))
+                .collect();
+            root.insert("scope".to_string(), TomlValue::Array(scope));
+        }
+    })
 }
 
 #[cfg(test)]

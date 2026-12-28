@@ -4,6 +4,10 @@
 //! Public surface:
 //! - `one_line` — prose folded to a single line, and `same_text`, which compares
 //!   two texts so folded without case
+//! - `distinct` — values without repeats, in first-seen order
+//! - `str_field` / `item_str` — a stored row's text field, empty when absent
+//! - `put_text` — store a text under a key, leaving an empty one out
+//! - `site_path` — the path of a `path:line` site
 //! - `base64` — bytes as padded standard-alphabet base64
 //! - `ScalarType` — explicit scalar-type override for `set`
 //! - `parse_scalar` / `infer_type` / `looks_like_date`
@@ -12,6 +16,10 @@
 //! - `navigate` / `set_at_path`
 //! - `navigate_json` / `navigate_json_all` / `project` / `validate_paths` —
 //!   the JSON dotted-path reads shared by `json`, `query` and `output`
+//! - `path_not_found` — the refusal of a dotted path that holds nothing
+
+use std::collections::BTreeSet;
+use std::path::Path;
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::ValueEnum;
@@ -29,6 +37,50 @@ pub(crate) fn one_line(text: &str) -> String {
 /// Whether the two say the same, however either is spaced, wrapped or cased.
 pub(crate) fn same_text(a: &str, b: &str) -> bool {
     one_line(a).to_lowercase() == one_line(b).to_lowercase()
+}
+
+/// `values` without their repeats, in the order each is first seen.
+pub(crate) fn distinct<T: Ord + Clone>(values: impl IntoIterator<Item = T>) -> Vec<T> {
+    let mut seen = BTreeSet::new();
+    values
+        .into_iter()
+        .filter(|value| seen.insert(value.clone()))
+        .collect()
+}
+
+/// The text of `row`'s field `key`, or empty text when it is absent or no
+/// string.
+pub(crate) fn str_field<'a>(row: &'a toml::Table, key: &str) -> &'a str {
+    row.get(key).and_then(TomlValue::as_str).unwrap_or_default()
+}
+
+/// [`str_field`] for a row held as a value; one that is no table has no fields.
+pub(crate) fn item_str<'a>(item: &'a TomlValue, key: &str) -> &'a str {
+    item.as_table().map_or("", |row| str_field(row, key))
+}
+
+/// Store `text` under `key` as given; an empty text is left out.
+pub(crate) fn put_text(table: &mut toml::Table, key: &str, text: &str) {
+    if !text.is_empty() {
+        table.insert(key.to_string(), TomlValue::String(text.to_string()));
+    }
+}
+
+/// The path `site` names, less the line, range, column or comma list written
+/// after it: `a.rs:3-9`, `a.rs:12:7` and `a.rs:1,5-9` are all `a.rs`. A site
+/// that is a position alone, such as `:44`, stays whole.
+pub(crate) fn site_path(site: &str) -> &str {
+    let mut path = site.trim();
+    while let Some((head, tail)) = path.rsplit_once(':')
+        && !head.is_empty()
+        && tail.starts_with(|c: char| c.is_ascii_digit())
+        && tail
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'-' | b','))
+    {
+        path = head;
+    }
+    path
 }
 
 /// RFC 4648 base64 in the standard alphabet, padded with `=`.
@@ -125,6 +177,22 @@ pub(crate) fn navigate_json<'a>(root: &'a JsonValue, path: &str) -> Option<&'a J
         };
     }
     Some(cur)
+}
+
+/// The `not_found` refusal of a dotted path that holds nothing in `file`.
+/// `is_json` picks the verbs the message offers; the file's extension cannot,
+/// since `json get` reads a file of any extension but `.toml`.
+pub(crate) fn path_not_found(file: &Path, path: &str, is_json: bool) -> anyhow::Error {
+    let hint = if is_json {
+        "run `tomlctl json get <file> ''` to print the whole doc"
+    } else {
+        "run `tomlctl parse <file>` to inspect the document tree, or `tomlctl get <file>` with no path to print the whole doc"
+    };
+    tagged_err(
+        ErrorKind::NotFound,
+        Some(file.to_path_buf()),
+        format!("key path `{path}` not found ({hint})"),
+    )
 }
 
 /// The `*` path segment: every element of an array, every value of an object.
@@ -325,17 +393,14 @@ pub(crate) fn unmatched_row_paths<'a>(
     rows: &[JsonValue],
     paths: impl IntoIterator<Item = &'a str>,
 ) -> Vec<&'a str> {
-    let mut out: Vec<&str> = Vec::new();
-    for p in paths {
-        if !out.contains(&p)
-            && !rows
+    distinct(paths)
+        .into_iter()
+        .filter(|p| {
+            !rows
                 .iter()
                 .any(|r| navigate_json(r, wildcard_prefix(p)).is_some())
-        {
-            out.push(p);
-        }
-    }
-    out
+        })
+        .collect()
 }
 
 /// `validate_paths`, adding a `--header` hint when the unmatched path names a
@@ -887,8 +952,9 @@ pub(crate) fn parse_typed_value(s: &str) -> Result<JsonValue> {
 }
 
 /// Order a datetime field against a query RHS. A bare-date RHS compares the
-/// field's date component only, so every time on that day is `Equal`; any
-/// other pairing compares Display strings.
+/// field's date component only, so every time on that day is `Equal`. Two
+/// datetimes that both name an instant compare as instants; any other pairing
+/// compares Display strings.
 pub(crate) fn cmp_datetime(
     field: &toml::value::Datetime,
     rhs: &toml::value::Datetime,
@@ -897,7 +963,10 @@ pub(crate) fn cmp_datetime(
         (Some(rhs_date), None, Some(field_date)) if rhs.offset.is_none() => {
             field_date.cmp(&rhs_date)
         }
-        _ => field.to_string().cmp(&rhs.to_string()),
+        _ => match (crate::time::instant(field), crate::time::instant(rhs)) {
+            (Some(field_at), Some(rhs_at)) => field_at.cmp(&rhs_at),
+            _ => field.to_string().cmp(&rhs.to_string()),
+        },
     }
 }
 
@@ -970,6 +1039,51 @@ pub(crate) fn compare_typed(field: &TomlValue, rhs_raw: &str) -> Result<std::cmp
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn distinct_keeps_the_first_of_each_in_order() {
+        assert_eq!(
+            distinct(["R10", "R3", "R10", "a", "R3"]),
+            ["R10", "R3", "a"]
+        );
+        assert!(distinct(Vec::<u32>::new()).is_empty());
+    }
+
+    #[test]
+    fn a_text_field_reads_empty_when_absent_or_no_string() {
+        let row: TomlValue = toml::from_str("name = \"x\"\ncount = 3\n").unwrap();
+        for (key, text) in [("name", "x"), ("count", ""), ("absent", "")] {
+            assert_eq!(item_str(&row, key), text, "{key}");
+            assert_eq!(str_field(row.as_table().unwrap(), key), text, "{key}");
+        }
+        assert_eq!(item_str(&TomlValue::String("name".into()), "name"), "");
+    }
+
+    #[test]
+    fn a_blank_text_is_left_out_of_the_table() {
+        let mut table = toml::Table::new();
+        put_text(&mut table, "why", "");
+        put_text(&mut table, "word", "a\r\nb ");
+        assert!(!table.contains_key("why"));
+        assert_eq!(str_field(&table, "word"), "a\r\nb ");
+    }
+
+    #[test]
+    fn a_site_names_one_path_however_its_position_is_written() {
+        for site in [
+            "src/x.ts",
+            " src/x.ts ",
+            "src/x.ts:44",
+            "src/x.ts:44-50",
+            "src/x.ts:44:7",
+            "src/x.ts:1,5-9",
+        ] {
+            assert_eq!(site_path(site), "src/x.ts", "{site}");
+        }
+        for whole in ["src/x.ts:render", "src/x.ts:", "src/x.ts:-5", ":44", ""] {
+            assert_eq!(site_path(whole), whole);
+        }
+    }
 
     #[test]
     fn base64_matches_the_rfc_4648_vectors() {

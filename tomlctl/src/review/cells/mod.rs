@@ -18,7 +18,6 @@ mod slicing;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use anyhow::Result;
 use globset::{GlobBuilder, GlobMatcher};
@@ -34,7 +33,7 @@ use super::fields::{
 };
 use super::invalid;
 use super::store::{self, Minted, Run, Store, Target};
-use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs};
+use crate::git_stdin::git_quiet;
 use crate::io::{atomic_write, read_ndjson_source, relativise, repo_or_cwd_root};
 use crate::output::{print_json_compact, print_text};
 
@@ -45,21 +44,6 @@ const PROPOSED: &str = "proposed";
 const SUMMARY_KEY: &str = "proposal";
 /// The health signal whose `evidence` lists the churn hotspots, most commits first.
 const HOTSPOT_SIGNAL: &str = "churn-hotspot";
-
-pub(super) fn read_args(integrity: &WriteIntegrityArgs) -> ReadIntegrityArgs {
-    ReadIntegrityArgs {
-        verify_integrity: integrity.verify_integrity,
-        strict_read: true,
-    }
-}
-
-pub(super) fn find_run<'a>(store: &'a Store, run: &str, verb: &str) -> Result<&'a Run> {
-    store
-        .runs
-        .iter()
-        .find(|r| r.id == run)
-        .ok_or_else(|| invalid(format!("{verb}: no run {run} in this store")))
-}
 
 // ------------------------------------------------------------ depth envelope
 
@@ -103,25 +87,19 @@ fn ceiling(run: &Run) -> usize {
 /// Tracked files, or none when git cannot list them; every slicing rule then
 /// falls back to the whole scope.
 pub(super) fn list_tracked(root: &Path) -> Vec<String> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args([
-            "-c",
-            "core.quotePath=false",
-            "ls-files",
-            "-z",
-            "--full-name",
-        ])
-        .output();
-    match out {
-        Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout)
-            .split('\0')
-            .filter(|p| !p.is_empty())
-            .map(str::to_string)
-            .collect(),
-        _ => Vec::new(),
-    }
+    let args = [
+        "-c",
+        "core.quotePath=false",
+        "ls-files",
+        "-z",
+        "--full-name",
+    ];
+    let listed = git_quiet(root, &args).unwrap_or_default();
+    String::from_utf8_lossy(&listed)
+        .split('\0')
+        .filter(|p| !p.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 /// Paths and globs matched as `git`'s `:(glob)` pathspecs: `*` stays within a
@@ -372,10 +350,9 @@ impl Accounting {
 pub(crate) fn coverage_accounting(
     root: &Path,
     store: &Store,
-    run_id: &str,
+    run: &Run,
     flow_bound: bool,
 ) -> Result<Accounting> {
-    let run = find_run(store, run_id, "coverage accounting")?;
     let catalogue = run_catalogue(root, run)?;
     let signals = Signals::of(run, &catalogue, &[]);
     let scope = ScopeView::of_run(root, run, &catalogue)?;

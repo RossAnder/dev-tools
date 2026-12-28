@@ -7,16 +7,17 @@
 // Some accessors have no caller yet.
 #![allow(dead_code)]
 
-use std::fs;
 use std::path::Path;
-use std::process::Command;
 
-use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use globset::{GlobSet, GlobSetBuilder};
 use regex::Regex;
 use toml::{Table, Value};
 
+use crate::config_fields::{optional_text, said_of, strings, text};
 use crate::gate::runner::ReportFormat;
-use crate::io::parse_toml_reason;
+use crate::generated::{canonical_path, path_glob};
+use crate::git_stdin::{git_at, git_failed, git_output, git_stdout};
+use crate::io::{parse_toml_reason, read_optional_table};
 
 pub(crate) const CONFIG: &str = ".claude/gates.toml";
 
@@ -124,10 +125,9 @@ impl Gate {
     }
 
     /// Whether `path`, repo-relative, is one the entry's `files` and `fix`
-    /// forms apply to. A leading `./` is ignored and case is folded.
+    /// forms apply to, however it is spelt and in any letter case.
     pub(crate) fn covers(&self, path: &str) -> bool {
-        self.paths
-            .is_match(path.replace('\\', "/").trim_start_matches("./"))
+        self.paths.is_match(canonical_path(path))
     }
 }
 
@@ -180,12 +180,10 @@ impl GatesConfig {
 /// The config in the working tree under `root`. Empty with no file; `Err`
 /// names the entry and key on a malformed file.
 pub(crate) fn load(root: &Path) -> Result<GatesConfig, String> {
-    let text = match fs::read_to_string(root.join(CONFIG)) {
-        Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(GatesConfig::default()),
-        Err(e) => return Err(format!("{CONFIG}: {e}")),
-    };
-    parse(&text)
+    match read_optional_table(&root.join(CONFIG)).map_err(|(_, reason)| reason)? {
+        Some(table) => read(&table),
+        None => Ok(GatesConfig::default()),
+    }
 }
 
 /// The config as committed at `HEAD` in the repository at `root`. When `HEAD`
@@ -195,10 +193,12 @@ pub(crate) fn load(root: &Path) -> Result<GatesConfig, String> {
 /// malformed.
 pub(crate) fn load_at_head(root: &Path) -> Result<GatesConfig, String> {
     let spec = format!("HEAD:./{CONFIG}");
-    let probe = git(root)
-        .args(["rev-parse", "--verify", "--quiet", &spec])
-        .output()
-        .map_err(|e| format!("git rev-parse {spec}: {e}"))?;
+    let what = format!("git rev-parse {spec}");
+    let probe = git_output(
+        git_at(root).args(["rev-parse", "--verify", "--quiet", &spec]),
+        &what,
+    )
+    .map_err(|e| e.to_string())?;
     match probe.status.code() {
         Some(0) => {}
         // `--verify --quiet` exits 1, printing nothing, for an object that
@@ -210,83 +210,51 @@ pub(crate) fn load_at_head(root: &Path) -> Result<GatesConfig, String> {
                 Ok(GatesConfig::default())
             };
         }
-        _ => {
-            return Err(format!(
-                "git rev-parse {spec} failed: {}",
-                String::from_utf8_lossy(&probe.stderr).trim()
-            ));
-        }
+        _ => return Err(git_failed(&what, &probe).to_string()),
     }
     let oid = String::from_utf8_lossy(&probe.stdout).trim().to_string();
-    let out = git(root)
-        .args(["cat-file", "blob", &oid])
-        .output()
-        .map_err(|e| format!("git cat-file blob {oid}: {e}"))?;
-    if !out.status.success() {
-        return Err(format!(
-            "git cat-file blob {oid} failed: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        ));
-    }
-    let text = String::from_utf8(out.stdout)
-        .map_err(|_| format!("{CONFIG} at HEAD is not valid UTF-8"))?;
+    let blob = git_stdout(
+        git_at(root).args(["cat-file", "blob", &oid]),
+        &format!("git cat-file blob {oid}"),
+    )
+    .map_err(|e| e.to_string())?;
+    let text =
+        String::from_utf8(blob).map_err(|_| format!("{CONFIG} at HEAD is not valid UTF-8"))?;
     parse(&text).map_err(|e| format!("{CONFIG} at HEAD: {e}"))
 }
 
 /// Whether git's ignore rules hide the config's path at `root`. A tracked
 /// file is never reported ignored.
 fn ignored(root: &Path) -> Result<bool, String> {
-    let out = git(root)
-        .args(["check-ignore", "-q", "--", CONFIG])
-        .output()
-        .map_err(|e| format!("git check-ignore {CONFIG}: {e}"))?;
+    let what = format!("git check-ignore {CONFIG}");
+    let out = git_output(
+        git_at(root).args(["check-ignore", "-q", "--", CONFIG]),
+        &what,
+    )
+    .map_err(|e| e.to_string())?;
     match out.status.code() {
         Some(0) => Ok(true),
         Some(1) => Ok(false),
-        _ => Err(format!(
-            "git check-ignore {CONFIG} failed: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        )),
+        _ => Err(git_failed(&what, &out).to_string()),
     }
 }
 
-/// `git -C root`, cleared of the discovery variables a git hook exports, so
-/// `root` alone decides which repository is read.
-fn git(root: &Path) -> Command {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C")
-        .arg(root)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_INDEX_FILE")
-        .env_remove("GIT_COMMON_DIR")
-        .env_remove("GIT_OBJECT_DIRECTORY");
-    cmd
+fn parse(text: &str) -> Result<GatesConfig, String> {
+    read(&parse_toml_reason(text)?)
 }
 
-fn parse(text: &str) -> Result<GatesConfig, String> {
-    let table = parse_toml_reason(text)?;
+fn read(table: &Table) -> Result<GatesConfig, String> {
     for key in table.keys() {
         if !TOP_KEYS.contains(&key.as_str()) {
             return Err(format!("unknown top-level key `{key}`"));
         }
     }
-    let mut config = GatesConfig::default();
-    if let Some(raw) = table.get("transient") {
-        let items = raw
-            .as_array()
-            .ok_or_else(|| "`transient` must be an array of regex strings".to_string())?;
-        for (index, item) in items.iter().enumerate() {
-            let pattern = item
-                .as_str()
-                .filter(|s| !s.trim().is_empty())
-                .ok_or_else(|| format!("transient[{index}] must be a non-blank regex string"))?;
-            let re = Regex::new(pattern)
-                .map_err(|e| format!("transient[{index}] {pattern:?}: bad regex: {e}"))?;
-            config.transient_patterns.push(pattern.to_string());
-            config.transient.push(re);
-        }
-    }
+    let transient = transient(table, "")?;
+    let mut config = GatesConfig {
+        transient_patterns: as_written(&transient),
+        transient,
+        ..GatesConfig::default()
+    };
     match table.get("transient_defaults") {
         None => {}
         Some(Value::Boolean(b)) => config.transient_defaults = *b,
@@ -317,18 +285,14 @@ fn parse(text: &str) -> Result<GatesConfig, String> {
 }
 
 fn parse_gate(table: &Table, index: usize) -> Result<Gate, String> {
-    let pattern = match table.get("match").and_then(Value::as_str) {
-        Some(text) if !text.trim().is_empty() => text.to_string(),
-        _ => return Err(format!("gate[{index}]: `match` is missing or blank")),
-    };
+    let matcher = match_key(table, &format!("gate[{index}]"))?;
+    let pattern = matcher.as_str().to_string();
     let who = format!("gate[{index}] (match {pattern:?})");
     for key in table.keys() {
         if !GATE_KEYS.contains(&key.as_str()) {
             return Err(format!("{who}: unknown key `{key}`"));
         }
     }
-    let matcher =
-        Regex::new(&pattern).map_err(|e| format!("{who}: `match` is a bad regex: {e}"))?;
     let tier = match optional_text(table, "tier", &who)?.as_deref() {
         None => None,
         Some("cheap") => Some(Tier::Cheap),
@@ -359,27 +323,7 @@ fn parse_gate(table: &Table, index: usize) -> Result<Gate, String> {
         Some(Value::Integer(n)) if *n > 0 => Some(*n as u64),
         Some(_) => return Err(format!("{who}: `rerun_max_s` must be a positive integer")),
     };
-    let transient_patterns = match table.get("transient") {
-        None => Vec::new(),
-        Some(raw) => {
-            let items = raw
-                .as_array()
-                .ok_or_else(|| format!("{who}: `transient` must be an array of regex strings"))?;
-            let mut patterns = Vec::new();
-            for (at, item) in items.iter().enumerate() {
-                let pattern = item
-                    .as_str()
-                    .filter(|s| !s.trim().is_empty())
-                    .ok_or_else(|| {
-                        format!("{who}: transient[{at}] must be a non-blank regex string")
-                    })?;
-                Regex::new(pattern)
-                    .map_err(|e| format!("{who}: transient[{at}] {pattern:?}: bad regex: {e}"))?;
-                patterns.push(pattern.to_string());
-            }
-            patterns
-        }
-    };
+    let transient_patterns = as_written(&transient(table, &who)?);
     let runner = optional_text(table, "runner", &who)?;
     let runners = match table.get("runners") {
         None => Vec::new(),
@@ -390,43 +334,16 @@ fn parse_gate(table: &Table, index: usize) -> Result<Gate, String> {
             "{who}: give `runner` for one test runner or `runners` for a wrapper, not both"
         ));
     }
-    let needs = match table.get("needs") {
-        None => Vec::new(),
-        Some(raw) => {
-            let shape = || format!("{who}: `needs` must be an array of non-blank command strings");
-            let items = raw.as_array().ok_or_else(shape)?;
-            let mut needs = Vec::new();
-            for item in items {
-                match item.as_str() {
-                    Some(text) if !text.trim().is_empty() => needs.push(text.to_string()),
-                    _ => return Err(shape()),
-                }
-            }
-            needs
-        }
-    };
+    let needs = strings(table, "needs", &who)?;
     let files = optional_text(table, "files", &who)?;
     let fix = optional_text(table, "fix", &who)?;
-    let path_globs = match table.get("paths") {
-        None => Vec::new(),
-        Some(raw) => {
-            let blank = || format!("{who}: `paths` must be a non-empty array of glob strings");
-            let items = raw.as_array().ok_or_else(blank)?;
-            let mut globs = Vec::new();
-            for item in items {
-                match item.as_str().map(str::trim) {
-                    Some(text) if !text.is_empty() => {
-                        globs.push(text.trim_start_matches("./").to_string());
-                    }
-                    _ => return Err(blank()),
-                }
-            }
-            if globs.is_empty() {
-                return Err(blank());
-            }
-            globs
-        }
-    };
+    let path_globs: Vec<String> = strings(table, "paths", &who)?
+        .iter()
+        .map(|glob| glob.trim_start_matches("./").to_string())
+        .collect();
+    if path_globs.is_empty() && table.contains_key("paths") {
+        return Err(format!("{who}: `paths` must name at least one glob"));
+    }
     for (key, form) in [("files", &files), ("fix", &fix)] {
         if form.is_some() && path_globs.is_empty() {
             return Err(format!(
@@ -436,12 +353,7 @@ fn parse_gate(table: &Table, index: usize) -> Result<Gate, String> {
     }
     let mut builder = GlobSetBuilder::new();
     for glob in &path_globs {
-        let built = GlobBuilder::new(glob)
-            .literal_separator(true)
-            .case_insensitive(true)
-            .build()
-            .map_err(|e| format!("{who}: `paths` glob {glob:?}: {e}"))?;
-        builder.add(built);
+        builder.add(path_glob(glob).map_err(|e| format!("{who}: `paths` glob {glob:?}: {e}"))?);
     }
     let paths = builder
         .build()
@@ -484,10 +396,7 @@ fn parse_runners(raw: &Value, who: &str) -> Result<Vec<InnerRunner>, String> {
                 return Err(format!("{here}: unknown key `{key}`"));
             }
         }
-        let required = |key: &str| -> Result<String, String> {
-            optional_text(table, key, &here)?.ok_or_else(|| format!("{here}: `{key}` is missing"))
-        };
-        let runner = required("runner")?;
+        let runner = text(table, "runner", &here)?;
         if !runner
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
@@ -499,10 +408,8 @@ fn parse_runners(raw: &Value, who: &str) -> Result<Vec<InnerRunner>, String> {
         if runners.iter().any(|known| known.runner == runner) {
             return Err(format!("{here}: runner {runner:?} is named twice"));
         }
-        let report = required("report")?;
-        let pattern = required("match")?;
-        let matcher =
-            Regex::new(&pattern).map_err(|e| format!("{here}: `match` is a bad regex: {e}"))?;
+        let report = text(table, "report", &here)?;
+        let matcher = match_key(table, &here)?;
         let format = match optional_text(table, "format", &here)?.as_deref() {
             None => None,
             Some(text) => Some(
@@ -518,7 +425,7 @@ fn parse_runners(raw: &Value, who: &str) -> Result<Vec<InnerRunner>, String> {
         runners.push(InnerRunner {
             runner,
             report,
-            pattern,
+            pattern: matcher.as_str().to_string(),
             matcher,
             format,
         });
@@ -526,20 +433,46 @@ fn parse_runners(raw: &Value, who: &str) -> Result<Vec<InnerRunner>, String> {
     Ok(runners)
 }
 
-/// An optional string key: `None` when absent, `Err` when present but not a
-/// non-blank string.
-fn optional_text(table: &Table, key: &str, who: &str) -> Result<Option<String>, String> {
-    match table.get(key) {
-        None => Ok(None),
-        Some(value) => match value.as_str() {
-            Some(text) if !text.trim().is_empty() => Ok(Some(text.to_string())),
-            _ => Err(format!("{who}: `{key}` must be a non-blank string")),
-        },
-    }
+/// The required `match` regex of `who`.
+fn match_key(table: &Table, who: &str) -> Result<Regex, String> {
+    let at = format!("{who}: `match`");
+    let value = table
+        .get("match")
+        .ok_or_else(|| format!("{at} is missing"))?;
+    regex_at(value, &at)
+}
+
+/// The `transient` regexes of `who`, none when the key is absent.
+fn transient(table: &Table, who: &str) -> Result<Vec<Regex>, String> {
+    let Some(raw) = table.get("transient") else {
+        return Ok(Vec::new());
+    };
+    raw.as_array()
+        .ok_or_else(|| said_of(who, "`transient` must be an array of regex strings"))?
+        .iter()
+        .enumerate()
+        .map(|(index, item)| regex_at(item, &said_of(who, &format!("transient[{index}]"))))
+        .collect()
+}
+
+/// The regex `value` holds, compiled untrimmed, since a space at its edge is
+/// part of the pattern.
+fn regex_at(value: &Value, at: &str) -> Result<Regex, String> {
+    let pattern = value
+        .as_str()
+        .filter(|s| !s.trim().is_empty())
+        .ok_or_else(|| format!("{at} must be a non-blank regex string"))?;
+    Regex::new(pattern).map_err(|e| format!("{at} {pattern:?}: bad regex: {e}"))
+}
+
+fn as_written(patterns: &[Regex]) -> Vec<String> {
+    patterns.iter().map(|re| re.as_str().to_string()).collect()
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
     use crate::test_support::{git as run_git, git_available};
 
@@ -632,6 +565,27 @@ paths = ["tomlctl/**/*.rs"]
         assert!(gate.covers("./Web/App.vue"));
         assert!(!gate.covers("web/src/App.vue"));
         assert!(!gate.covers("api/a.ts"));
+    }
+
+    #[test]
+    fn a_gate_covers_an_uncanonical_path() {
+        let text = "[[gate]]\nmatch = 'x'\npaths = [\"a/b\", \"src/*.rs\"]\n";
+        let config = parse(text).unwrap();
+        let gate = &config.entries()[0];
+        for path in ["a/b", "a//b", "a/./b", ".\\a\\b", "src/.//x.rs"] {
+            assert!(gate.covers(path), "{path}");
+        }
+        assert!(!gate.covers("a//c") && !gate.covers("src/./deep/x.rs"));
+    }
+
+    #[test]
+    fn a_regex_keeps_the_spaces_at_its_edges() {
+        let text = "transient = [\" busy \"]\n[[gate]]\nmatch = 'test '\ntransient = [\" late\"]\n";
+        let config = parse(text).unwrap();
+        assert_eq!(config.transient_patterns, [" busy "]);
+        assert!(config.is_transient("is busy now") && !config.is_transient("busy"));
+        assert_eq!(config.entries()[0].pattern, "test ");
+        assert_eq!(config.entries()[0].transient_patterns, [" late"]);
     }
 
     #[test]

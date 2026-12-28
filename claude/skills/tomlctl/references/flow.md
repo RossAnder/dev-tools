@@ -130,7 +130,7 @@ If the store shows CRLF (`git ls-files --eol <store>` reports `w/crlf`), recover
 {"error":{"kind":"<kind>","message":"<prose>","file":null|"<path>","arg":null|"<arg>"}}
 ```
 
-`arg` names the CLI argument the error is about by its clap id (e.g. `to`, `ids`) where a verb tags one — `backlog triage` does — and is `null` otherwise. A batch verb's refusal of its `--ndjson` source or one of its rows carries `ndjson`, a row's message opening `line N: ` with the row's 1-based source line, blank lines counted; a source naming no rows reads `the --ndjson batch names no rows`. A line that is not a JSON object is refused before any row is read, with `arg` `null`. Exit code stays 1 on error. Success paths are unchanged — text output on success is byte-identical to default mode.
+`arg` names the CLI argument the error is about by its clap id (e.g. `to`, `ids`) where a verb tags one — `backlog triage` does — and is `null` otherwise. A batch verb's refusal of its `--ndjson` source or one of its rows carries `ndjson`, a row's message opening `line N: ` with the row's 1-based source line, blank lines counted; a source naming no rows reads `the --ndjson batch names no rows`. A line that is not a JSON object is refused before any row is read, with `arg` `ndjson` except from `review add`, `review cover --ruled-out`, `review escalation record`, `review escalation fix`, `review reproduce`, `review triage --convert` and `plan run duplicates`, which leave it `null`. Exit code stays 1 on error. Success paths are unchanged — text output on success is byte-identical to default mode.
 
 ```bash ignore-guidance-lint
 tomlctl --error-format json get /nonexistent/ledger.toml 2>&1 >/dev/null
@@ -141,7 +141,7 @@ Closed taxonomy (the table lists representative sites per kind, not every call s
 
 | `kind` | Emitted from |
 |---|---|
-| `not_found` | `io.rs` — target file missing at the path the caller passed; `backlog triage` — no item with the given id |
+| `not_found` | `io.rs` — target file missing at the path the caller passed; `get` and `json get` — a dotted path that holds nothing, with `file` set; `backlog triage` — no item with the given id |
 | `integrity` | `integrity.rs` — sidecar hash mismatch or missing under `--verify-integrity` |
 | `parse` | `io.rs` — malformed TOML at the document root |
 | `validation` | `query.rs` / `items.rs` — flag-mutex violations; `backlog check --ndjson` — a per-line validation error; `backlog check --summary '@<file>'` — a summary payload the validation refuses |

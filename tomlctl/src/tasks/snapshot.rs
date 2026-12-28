@@ -107,9 +107,7 @@ pub(crate) fn snapshot(
         .into_iter()
         .map(|group| {
             let rationale = store
-                .milestones
-                .iter()
-                .find(|m| m.id == group.id)
+                .milestone(&group.id)
                 .map_or("", |m| m.rationale.as_str());
             json!({
                 "id": group.id,

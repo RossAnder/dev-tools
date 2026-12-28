@@ -17,7 +17,7 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 use serde_json::Value;
-use tomlctl::{TranscriptHomes, TranscriptResolver};
+use tomlctl::{TranscriptHomes, TranscriptResolver, one_line};
 
 use crate::config::claude_dir;
 
@@ -361,7 +361,7 @@ fn parse_line(line: &str) -> (Vec<Entry>, Option<u64>) {
 }
 
 fn push_text(entries: &mut Vec<Entry>, ts: &str, text: &str) {
-    let text = truncate(&collapse(text), TEXT_MAX);
+    let text = truncate(&one_line(text), TEXT_MAX);
     if !text.is_empty() {
         entries.push(Entry {
             ts: ts.to_string(),
@@ -379,14 +379,10 @@ fn tool_detail(input: Option<&Value>) -> String {
     ["description", "command", "file_path"]
         .iter()
         .filter_map(|key| input.get(*key).and_then(Value::as_str))
-        .map(collapse)
+        .map(one_line)
         .find(|s| !s.is_empty())
         .map(|s| truncate(&s, DETAIL_MAX))
         .unwrap_or_default()
-}
-
-fn collapse(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// At most `max` characters, the last replaced by `…` when cut.

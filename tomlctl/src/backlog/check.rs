@@ -33,9 +33,10 @@ use super::schema::{
     STATUS_PROMOTED,
 };
 use crate::cli::ReadIntegrityArgs;
+use crate::convert::item_str;
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
 use crate::io::{items_array, read_ndjson_source, read_text_arg};
-use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
+use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_string, row_strings};
 use crate::output::{Rows, print_report};
 
 /// The answer to one probe. Declaration order is precedence: a probe takes the
@@ -188,10 +189,7 @@ struct Row<'a> {
 
 impl<'a> Row<'a> {
     fn text(self, key: &str) -> &'a str {
-        self.item
-            .get(key)
-            .and_then(TomlValue::as_str)
-            .unwrap_or_default()
+        item_str(self.item, key)
     }
 
     fn list(self, key: &str) -> impl Iterator<Item = &'a str> {
@@ -629,15 +627,7 @@ fn batch_list(payload: &JsonMap<String, JsonValue>, key: &str, line: usize) -> R
 fn parse_probes(text: &str) -> Result<Vec<BatchProbe>> {
     let mut probes = Vec::new();
     for (line, payload) in parse_ndjson_batch(text)? {
-        if let Some(unknown) = payload.keys().find(|k| !BATCH_KEYS.contains(&k.as_str())) {
-            return Err(row_err(
-                line,
-                format!(
-                    "unknown key `{unknown}`; a probe carries only {}",
-                    BATCH_KEYS.join(", ")
-                ),
-            ));
-        }
+        check_row_keys(line, &payload, BATCH_KEYS)?;
         let summary = batch_str(&payload, "summary", line)?
             .ok_or_else(|| row_err(line, "`summary` is required"))?;
         if summary.trim().is_empty() {
@@ -1434,6 +1424,18 @@ mod tests {
         assert_eq!(
             row["limited"],
             json!({ "shown": DEFAULT_LIMIT, "total": total })
+        );
+    }
+
+    #[test]
+    fn a_row_with_two_stray_keys_is_refused_naming_both() {
+        let err = parse_probes(r#"{"summary":"x","are":"y","knd":"bug"}"#)
+            .err()
+            .expect("stray keys are refused");
+        assert_eq!(
+            err.to_string(),
+            "line 1: unknown keys `are`, `knd` — expected one of summary, kind, area, evidence, \
+             tags"
         );
     }
 

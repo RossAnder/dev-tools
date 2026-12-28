@@ -16,7 +16,7 @@ use serde_json::Value as JsonValue;
 use super::schema::{PlanStore, RecordKind};
 use super::{check, milestone, open, records, store};
 use crate::cli::ReadIntegrityArgs;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal as invalid;
 use crate::integrity::sha256_hex_crlf_folded;
 use crate::tasks::markdown::FenceState;
 use crate::tasks::schema::Store;
@@ -70,10 +70,6 @@ pub(crate) enum RecordTarget {
         file: String,
         anchor: String,
     },
-}
-
-fn invalid(message: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
 }
 
 pub(crate) fn parse(raw: &str) -> Result<RecordTarget> {
@@ -145,7 +141,7 @@ pub(crate) fn parse(raw: &str) -> Result<RecordTarget> {
             return Err(refuse(&format!("the record id is not `{letter}<n>`")));
         }
         let keys = records::review_keys(kind);
-        let key = known(key, keys).ok_or_else(|| refuse(&expected("a key", keys)))?;
+        let key = known(key, &keys).ok_or_else(|| refuse(&expected("a key", &keys)))?;
         let id = id.to_string();
         return Ok(match kind {
             RecordKind::Decision => RecordTarget::Decision { id, key },
@@ -348,7 +344,7 @@ fn digest_of(plan: &PlanStore, tasks: &Store, authored: &Path) -> Result<PlanDig
         RecordKind::Handover,
     ] {
         for id in ids(kind) {
-            for &key in records::review_keys(kind) {
+            for key in records::review_keys(kind) {
                 let Some(value) = records::record_value(plan, kind, &id, key) else {
                     continue;
                 };
@@ -764,6 +760,8 @@ done = false
             "milestone:A.gates",
             "decision:D1.why",
             "contract:C2.tasks",
+            "handover:H1.blocks",
+            "handover:H1.ready_check",
             "handover:H1.done",
             "brief#Intent",
             "brief#Non-goals",

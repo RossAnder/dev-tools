@@ -24,24 +24,22 @@ use crate::cli::{
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::sha256_hex_crlf_folded;
 use crate::io::{OnMissing, mutate_doc, read_doc, repo_or_cwd_root, strict_read_check};
+use crate::layout;
 use crate::review::{Tier, plan_family};
 use crate::tasks::schema::{Accept, Store};
+use crate::tasks::{load_store, resolve_store_path};
 
 const STORE_FILE: &str = "plan.toml";
 pub(crate) const BRIEF_FILE: &str = "brief.md";
 pub(super) use crate::layout::REVIEW_STORE_FILE;
-const REVIEW_STEP: &str = "review";
+pub(super) const REVIEW_STEP: &str = "review";
 
 /// `<root>/.claude/flows/<slug>/plan.toml`. The flow-init slug rule admits
 /// neither a separator nor a `..`, which is the only thing keeping `--slug`
 /// from reaching outside `.claude/flows/`.
 pub(crate) fn resolve(slug: &str) -> Result<PathBuf> {
     crate::flow::validate_slug(slug)?;
-    Ok(repo_or_cwd_root()?
-        .join(".claude")
-        .join("flows")
-        .join(slug)
-        .join(STORE_FILE))
+    Ok(layout::flow_dir(&repo_or_cwd_root()?, slug).join(STORE_FILE))
 }
 
 /// `<root>/docs/flows/<slug>`, holding the files agents author with Write and
@@ -50,7 +48,7 @@ pub(crate) fn resolve(slug: &str) -> Result<PathBuf> {
 /// rule keeps `--slug` from reaching outside `docs/flows/`.
 pub(crate) fn authored_dir(slug: &str) -> Result<PathBuf> {
     crate::flow::validate_slug(slug)?;
-    Ok(repo_or_cwd_root()?.join("docs").join("flows").join(slug))
+    Ok(layout::flow_docs_dir(&repo_or_cwd_root()?, slug))
 }
 
 /// The containment anchor for authored files: the root's real path joined with
@@ -431,6 +429,22 @@ pub(crate) fn load(path: &Path, integrity: &ReadIntegrityArgs) -> Result<PlanSto
     read_doc(path, read_integrity_opts(integrity), |doc| {
         parse_store(path, doc)
     })
+}
+
+/// The flow's task store, read strictly for a plan verb: a missing store is an
+/// error, and a flow with no plan either is refused as [`require_plan_store`] does.
+pub(super) fn load_tasks(slug: &str, verify_integrity: bool) -> Result<Store> {
+    let path = resolve_store_path(Some(slug), None)?;
+    if !path.exists() {
+        require_plan_store(&resolve(slug)?)?;
+    }
+    load_store(
+        &path,
+        &ReadIntegrityArgs {
+            verify_integrity,
+            strict_read: true,
+        },
+    )
 }
 
 /// `schema::from_toml` with its failure tagged `kind=parse` and carrying the path,

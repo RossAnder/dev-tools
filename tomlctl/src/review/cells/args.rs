@@ -7,7 +7,7 @@ use clap::Args;
 
 use super::append::append;
 use super::propose::propose;
-use crate::cli::{ReviewStore, WriteIntegrityArgs};
+use crate::cli::{ReviewStore, WriteIntegrityArgs, ndjson_source};
 use crate::review::invalid;
 use crate::review::store::Target;
 
@@ -26,7 +26,7 @@ pub(crate) struct ReviewPlanArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = "Cells to append, one JSON object per line: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        help = ndjson_source!("Cells to append, one JSON object per line")
     )]
     pub(crate) ndjson: Option<String>,
     #[arg(

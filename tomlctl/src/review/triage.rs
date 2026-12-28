@@ -32,20 +32,15 @@ use super::matching::{self, Site};
 use super::store::{self, Cell, Finding, Minted, Run, Store, Target, Verdict};
 use super::target;
 use super::tier::Tier;
-use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
+use crate::cli::{ItemIds, ReviewStore, WriteIntegrityArgs, ids_help, ndjson_source};
 use crate::io::{read_ndjson_source, read_prose, repo_or_cwd_root};
 use crate::output::print_json_compact;
 
 #[derive(Args)]
+#[command(mut_args(ids_help("Finding ids, comma- or space-separated")))]
 pub(crate) struct ReviewTriageArgs {
-    #[arg(
-        value_name = "ID,...",
-        required = true,
-        num_args = 1..,
-        value_delimiter = ',',
-        help = "Finding ids, comma- or space-separated"
-    )]
-    pub(crate) ids: Vec<String>,
+    #[command(flatten)]
+    pub(crate) ids: ItemIds,
     #[command(flatten)]
     pub(crate) store: ReviewStore,
     #[command(flatten)]
@@ -72,7 +67,7 @@ pub(crate) struct ReviewTriageArgs {
         long = "ndjson",
         value_name = "SRC",
         conflicts_with_all = NOT_CONVERT,
-        help = "The converted finding as one JSON object: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        help = ndjson_source!("The converted finding as one JSON object")
     )]
     pub(crate) ndjson: Option<String>,
     #[arg(
@@ -374,16 +369,10 @@ impl Mode {
                     && fields::blocked_on(finding).is_none()
             }
             Self::Addressed { resolution, .. } => {
-                let stored: Option<Vec<&str>> = finding
-                    .rest
-                    .get("addressed")
-                    .and_then(TomlValue::as_array)
-                    .map(|list| list.iter().filter_map(TomlValue::as_str).collect());
-                let wanted = self.addressed(finding);
                 finding.text("resolution") == Some(resolution.as_str())
-                    && wanted.is_some_and(|w| {
-                        stored.is_some_and(|s| s.iter().copied().eq(w.iter().map(String::as_str)))
-                    })
+                    && self
+                        .addressed(finding)
+                        .is_some_and(|wanted| finding.list("addressed").eq(wanted))
             }
             _ => self
                 .companions()
@@ -449,13 +438,9 @@ pub(crate) fn run(target: &Target, args: ReviewTriageArgs) -> Result<()> {
             fields::FINDING_STATUSES.join(", ")
         )));
     }
-    let ids = distinct_ids(&args.ids)?;
-    let read = ReadIntegrityArgs {
-        verify_integrity: args.integrity.verify_integrity,
-        strict_read: true,
-    };
+    let ids = super::distinct_ids(args.ids.clone(), VERB)?;
     let today = crate::time::today_toml_date()?;
-    let current = store::load(&target.path, &read)?;
+    let current = store::load(&target.path, &store::read_args(&args.integrity))?;
 
     if let Mode::Convert(kind) = mode {
         let [id] = ids.as_slice() else {
@@ -473,39 +458,14 @@ pub(crate) fn run(target: &Target, args: ReviewTriageArgs) -> Result<()> {
         return outcome.print(&mode);
     }
 
-    // A replay of a call that landed finds its moves already made and writes
-    // nothing. A failed write leaves the TOML as it was, since the sidecar
-    // is committed before it.
     let slug = add::store_slug(target);
-    let mut trial = current.clone();
-    let preview = dispose_all(&mut trial, &ids, &mode, expect, today, slug.as_deref());
-    refuse_if_nothing_landed(&preview)?;
-    refuse_addressed_set(&preview, &mode)?;
-    let outcome = if trial == current {
-        preview
-    } else {
-        store::mutate(&target.path, &args.integrity, |store| {
-            let outcome = dispose_all(store, &ids, &mode, expect, today, slug.as_deref());
-            refuse_if_nothing_landed(&outcome)?;
-            refuse_addressed_set(&outcome, &mode)?;
-            Ok(outcome)
-        })?
-    };
+    let (outcome, _) = store::replay(&target.path, &args.integrity, &current, |store| {
+        let outcome = dispose_all(store, &ids, &mode, expect, today, slug.as_deref());
+        refuse_if_nothing_landed(&outcome)?;
+        refuse_addressed_set(&outcome, &mode)?;
+        Ok(outcome)
+    })?;
     outcome.print(&mode)
-}
-
-/// The positional ids, trimmed and deduplicated in the order given.
-fn distinct_ids(raw: &[String]) -> Result<Vec<String>> {
-    let mut ids: Vec<String> = Vec::new();
-    for id in raw.iter().map(|i| i.trim()).filter(|i| !i.is_empty()) {
-        if !ids.iter().any(|seen| seen == id) {
-            ids.push(id.to_string());
-        }
-    }
-    if ids.is_empty() {
-        return Err(invalid(format!("{VERB}: no finding ids given")));
-    }
-    Ok(ids)
 }
 
 /// `--picks`: the ids replace the run's `apply_picks` whole, in the order
@@ -517,31 +477,21 @@ fn record_picks(target: &Target, args: &ReviewTriageArgs) -> Result<()> {
             "{VERB}: --picks changes no status, so --expect-status does not apply"
         )));
     }
-    let picks = distinct_ids(&args.ids)?;
+    let picks = super::distinct_ids(args.ids.clone(), VERB)?;
     let named = args.run.as_deref();
-    let read = ReadIntegrityArgs {
-        verify_integrity: args.integrity.verify_integrity,
-        strict_read: true,
-    };
-    let current = store::load(&target.path, &read)?;
-    let run = picks_run(&current, &picks, named)?;
-    let (run, unchanged) = if stored_picks(&current, &run).as_deref() == Some(picks.as_slice()) {
-        (run, true)
-    } else {
-        let run = store::mutate(&target.path, &args.integrity, |store| {
-            let run = picks_run(store, &picks, named)?;
-            let row = store
-                .runs
-                .iter_mut()
-                .find(|r| r.id == run)
-                .expect("picks_run names a stored run");
-            let list = picks.iter().cloned().map(TomlValue::String).collect();
-            row.rest
-                .insert("apply_picks".into(), TomlValue::Array(list));
-            Ok(run)
-        })?;
-        (run, false)
-    };
+    let current = store::load(&target.path, &store::read_args(&args.integrity))?;
+    let (run, unchanged) = store::replay(&target.path, &args.integrity, &current, |store| {
+        let run = picks_run(store, &picks, named, &target.path)?;
+        let row = store
+            .runs
+            .iter_mut()
+            .find(|r| r.id == run)
+            .expect("picks_run names a stored run");
+        let list = picks.iter().cloned().map(TomlValue::String).collect();
+        row.rest
+            .insert("apply_picks".into(), TomlValue::Array(list));
+        Ok(run)
+    })?;
     print_json_compact(&json!({
         "ok": true,
         "mode": "picks",
@@ -554,7 +504,7 @@ fn record_picks(target: &Target, args: &ReviewTriageArgs) -> Result<()> {
 /// The run `picks` are recorded on: `named` when given, else the newest run
 /// every pick belongs to. A finding belongs to its own run and to each run in
 /// its `seen_in`, as the run's report lists it.
-fn picks_run(store: &Store, picks: &[String], named: Option<&str>) -> Result<String> {
+fn picks_run(store: &Store, picks: &[String], named: Option<&str>, path: &Path) -> Result<String> {
     let unknown: Vec<&str> = picks
         .iter()
         .filter(|id| !store.findings.iter().any(|f| &f.id == *id))
@@ -572,11 +522,7 @@ fn picks_run(store: &Store, picks: &[String], named: Option<&str>) -> Result<Str
         .collect();
     let belongs = |f: &Finding, run: &str| f.run == run || f.seen_in.iter().any(|r| r == run);
     if let Some(named) = named {
-        if !store.runs.iter().any(|r| r.id == named) {
-            return Err(invalid(format!(
-                "{VERB}: --run {named} is not in this store"
-            )));
-        }
+        store::find_run(store, named, path, VERB)?;
         let outside: Vec<String> = rows
             .iter()
             .filter(|f| !belongs(f, named))
@@ -613,23 +559,6 @@ fn picks_run(store: &Store, picks: &[String], named: Option<&str>) -> Result<Str
         runs.join(", "),
         each.join(", ")
     )))
-}
-
-/// The run's stored `apply_picks`, when it has a list.
-fn stored_picks(store: &Store, run: &str) -> Option<Vec<String>> {
-    let list = store
-        .runs
-        .iter()
-        .find(|r| r.id == run)?
-        .rest
-        .get("apply_picks")?
-        .as_array()?;
-    Some(
-        list.iter()
-            .filter_map(TomlValue::as_str)
-            .map(str::to_string)
-            .collect(),
-    )
 }
 
 /// The one disposition the mode group carries, its prose read and checked.
@@ -716,10 +645,9 @@ fn refuse_if_nothing_landed(outcome: &Outcome) -> Result<()> {
     if outcome.refused.is_empty() || !outcome.landed_nothing() {
         return Ok(());
     }
-    let lines: Vec<String> = outcome.refused.iter().map(JsonValue::to_string).collect();
-    Err(invalid(format!(
-        "{VERB}: every id was refused; nothing was written:\n{}",
-        lines.join("\n")
+    Err(invalid(super::refused_rows(
+        &format!("{VERB}: every id was refused; nothing was written:"),
+        &outcome.refused,
     )))
 }
 
@@ -729,10 +657,9 @@ fn refuse_addressed_set(outcome: &Outcome, mode: &Mode) -> Result<()> {
     if !matches!(mode, Mode::Addressed { .. }) || outcome.refused.is_empty() {
         return Ok(());
     }
-    let lines: Vec<String> = outcome.refused.iter().map(JsonValue::to_string).collect();
-    Err(invalid(format!(
-        "{VERB}: --addressed refuses the whole id set; nothing was written:\n{}",
-        lines.join("\n")
+    Err(invalid(super::refused_rows(
+        &format!("{VERB}: --addressed refuses the whole id set; nothing was written:"),
+        &outcome.refused,
     )))
 }
 
@@ -955,7 +882,7 @@ fn convert(
         .find(|f| f.id == id)
         .expect("judge applies only to a stored finding");
     let named = args.run.as_deref();
-    let run = target_run(current, advisory, named)?;
+    let run = target_run(current, advisory, named, &target.path)?;
     let root = repo_or_cwd_root()?;
     let slug = add::store_slug(target);
     let given = one_object(src, VERB, "replacement")?;
@@ -985,7 +912,7 @@ fn convert(
                 .iter()
                 .find(|f| f.id == id)
                 .expect("judge applies only to a stored finding");
-            target_run(&locked, advisory, named)?;
+            target_run(&locked, advisory, named, &target.path)?;
             let row = finish_row(
                 row.clone(),
                 &Source::Advisory(advisory),
@@ -1067,7 +994,12 @@ fn replacement_of(store: &Store, advisory: &str) -> Option<JsonValue> {
 /// The open run the replacement is minted in: the advisory's own while it is
 /// open, else the `--run` named, which must be open and of the advisory's
 /// family. A finished run cannot verify the replacement, so it never hosts one.
-fn target_run<'a>(store: &'a Store, advisory: &Finding, named: Option<&str>) -> Result<&'a Run> {
+fn target_run<'a>(
+    store: &'a Store,
+    advisory: &Finding,
+    named: Option<&str>,
+    path: &Path,
+) -> Result<&'a Run> {
     let own = store
         .runs
         .iter()
@@ -1093,11 +1025,7 @@ fn target_run<'a>(store: &'a Store, advisory: &Finding, named: Option<&str>) -> 
             advisory.id, own.id
         )));
     };
-    let run = store
-        .runs
-        .iter()
-        .find(|r| r.id == named)
-        .ok_or_else(|| invalid(format!("{VERB}: --run {named} is not in this store")))?;
+    let run = store::find_run(store, named, path, VERB)?;
     if !run.finished.is_empty() {
         return Err(invalid(format!(
             "{VERB}: --run {named} is finished; the replacement needs an open run"

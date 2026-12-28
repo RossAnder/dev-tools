@@ -1,9 +1,110 @@
 //! Argument bundles flattened into many verbs: the integrity, stamping and
-//! query option groups.
+//! query option groups, the lists of ids, and the help of a payload flag.
 
-use clap::Args;
+use clap::{Arg, Args};
 
 use super::LegacyShortcuts;
+
+/// The help of a flag read by `io::read_ndjson_source`: what its rows are,
+/// then the sources it takes.
+macro_rules! ndjson_source {
+    ($rows:literal) => {
+        concat!(
+            $rows,
+            ": `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        )
+    };
+}
+pub(crate) use ndjson_source;
+
+/// The help of an argument read by `io::read_json_value_from_arg`: what the
+/// value is, then the sources it takes.
+macro_rules! json_payload {
+    ($value:literal) => {
+        concat!(
+            $value,
+            "; pass `-` to read from stdin or `@<path>` to read a file (a `.toml` path is a record file)"
+        )
+    };
+}
+pub(crate) use json_payload;
+
+/// Sets the help of a flattened [`ItemIds`] / [`TaskIds`] positional, for a
+/// verb's `#[command(mut_args(..))]`. `mut_args` edits in place, where
+/// `mut_arg` would move the positional last in `capabilities` order.
+pub(crate) fn ids_help(help: &'static str) -> impl FnMut(Arg) -> Arg {
+    move |a| if a.get_id() == "ids" { a.help(help) } else { a }
+}
+
+/// Lifts the flattened ids positional's requirement when `flag` is present,
+/// for a verb whose flag stands in for the ids. A `conflicts_with` alone does
+/// not: clap still demands the positional. That flag's own conflict names both
+/// `ids` and `id`.
+pub(crate) fn ids_optional_under(flag: &'static str) -> impl FnMut(Arg) -> Arg {
+    move |a| {
+        if a.get_id() == "ids" {
+            a.required_unless_present(flag)
+        } else {
+            a
+        }
+    }
+}
+
+/// Declares a list of ids taken positionally or through the hidden `--id`
+/// spelling. Read one only through `into_ids`: the positional alone is empty
+/// on an `--id`-only call. Each verb sets the positional's help via
+/// [`ids_help`].
+macro_rules! id_list {
+    ($(#[$doc:meta])* $name:ident, $id:ident) => {
+        $(#[$doc])*
+        #[derive(Args, Clone)]
+        pub(crate) struct $name {
+            #[arg(
+                required_unless_present = "id",
+                num_args = 1..,
+                value_delimiter = ',',
+                value_name = "ID,..."
+            )]
+            ids: Vec<$id>,
+            /// Recovers the guessed flag spelling; appended to the positional ids.
+            #[arg(
+                long = "id",
+                alias = "ids",
+                hide = true,
+                value_delimiter = ',',
+                value_name = "ID,..."
+            )]
+            id: Vec<$id>,
+        }
+
+        impl $name {
+            pub(crate) fn into_ids(self) -> Vec<$id> {
+                let mut ids = self.ids;
+                ids.extend(self.id);
+                ids
+            }
+        }
+    };
+}
+
+id_list! {
+    /// Text ids, checked by the verb.
+    ItemIds, String
+}
+id_list! {
+    /// Numeric task ids; clap refuses any other text.
+    TaskIds, u32
+}
+
+#[cfg(test)]
+impl ItemIds {
+    pub(crate) fn of(ids: &[&str]) -> Self {
+        Self {
+            ids: ids.iter().map(|id| (*id).to_string()).collect(),
+            id: Vec::new(),
+        }
+    }
+}
 
 /// Read-only integrity options. Read paths honour only
 /// `--verify-integrity` — the other three flags (`--allow-outside`,
@@ -92,6 +193,14 @@ pub(crate) struct WriteIntegrityArgs {
     pub(crate) no_create: bool,
 }
 
+/// The strict read a write verb makes of its store before it takes the lock.
+pub(crate) fn strict_read(integrity: &WriteIntegrityArgs) -> ReadIntegrityArgs {
+    ReadIntegrityArgs {
+        verify_integrity: integrity.verify_integrity,
+        strict_read: true,
+    }
+}
+
 /// `last_updated` stamping for the generic write commands (`set` and
 /// `set-json`). The `tasks`, `backlog`, `inputs`, `agents`, `plan` and
 /// `review` writers stamp their own stores and do not take it.
@@ -117,6 +226,12 @@ pub(crate) struct RawStoreArg {
     )]
     pub(crate) raw_store: bool,
 }
+
+/// Clap ids of the flags that each pick a list verb's output shape, for the
+/// `shape` `ArgGroup` of every verb that flattens [`QueryArgs`]. `count` is
+/// declared on the verb, the others here.
+pub(crate) const SHAPE_FLAGS: [&str; 5] =
+    ["count", "count_by", "group_by", "pluck", "count_distinct"];
 
 /// Flattened bundle of all `items list` query options — predicates,
 /// projection, shaping, aggregation. Lives here rather than as inline
@@ -351,5 +466,113 @@ impl QueryArgs {
             lines: out.lines,
             raw: self.raw,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::error::ErrorKind;
+    use clap::{ArgMatches, Command, CommandFactory};
+
+    use crate::cli::Cli;
+    use crate::test_support::on_cli_stack;
+
+    fn parse(line: &str) -> Result<ArgMatches, clap::Error> {
+        let mut matches =
+            Cli::command().try_get_matches_from(format!("tomlctl {line}").split(' '))?;
+        while let Some((_, inner)) = matches.remove_subcommand() {
+            matches = inner;
+        }
+        Ok(matches)
+    }
+
+    #[test]
+    fn every_id_list_takes_commas_and_an_id_flag() {
+        on_cli_stack(|| {
+            for (verb, rest) in [
+                ("owners remove", ""),
+                ("plan request applied", " --slug s"),
+                ("plan surface remove", " --slug s --milestone A"),
+                ("review show", " --slug s --for report"),
+                ("review triage", " --slug s --dismiss why"),
+                ("review apply", " --slug s"),
+                ("review schedule", " --slug s --dry-run"),
+                ("review reproduce-status", " --slug s --expect gone"),
+            ] {
+                for (given, key) in [
+                    ("A,B", "ids"),
+                    ("A B", "ids"),
+                    ("--id A,B", "id"),
+                    ("--ids A,B", "id"),
+                ] {
+                    let line = format!("{verb} {given}{rest}");
+                    let matches = parse(&line).unwrap_or_else(|e| panic!("{line}: {e}"));
+                    let ids: Vec<&String> = matches.get_many(key).expect(&line).collect();
+                    assert_eq!(ids, ["A", "B"], "{line}");
+                }
+                let bare = parse(&format!("{verb}{rest}")).unwrap_err();
+                assert_eq!(bare.kind(), ErrorKind::MissingRequiredArgument, "{verb}");
+            }
+        });
+    }
+
+    #[test]
+    fn a_flag_in_place_of_the_ids_excludes_both_spellings() {
+        on_cli_stack(|| {
+            for line in [
+                "review schedule --slug s --dry-run --all",
+                "review reproduce-status --slug s --expect gone --flow f --milestone A",
+            ] {
+                assert!(parse(line).is_ok(), "{line}");
+                for ids in ["F1", "--id F1"] {
+                    let err = parse(&format!("{line} {ids}")).unwrap_err();
+                    assert_eq!(err.kind(), ErrorKind::ArgumentConflict, "{line} {ids}");
+                }
+            }
+        });
+    }
+
+    #[test]
+    fn json_set_help_says_what_its_payload_takes() {
+        let help = on_cli_stack(|| {
+            let mut cli = Cli::command();
+            let set = cli
+                .find_subcommand_mut("json")
+                .and_then(|json| json.find_subcommand_mut("set"))
+                .expect("`json set` is a verb");
+            let arg = set.get_arguments().find(|a| a.get_id() == "json");
+            arg.and_then(|a| a.get_help()).map(ToString::to_string)
+        })
+        .expect("`json set --json` has help");
+        for part in ["JSON", "`-`", "`@<path>`"] {
+            assert!(help.contains(part), "{part} is missing from: {help}");
+        }
+    }
+
+    #[test]
+    fn every_payload_flag_names_its_sources_alike() {
+        fn walk(command: &Command, path: &str, seen: &mut usize) {
+            for arg in command.get_arguments() {
+                let sources = match arg.get_long() {
+                    Some("ndjson") => ndjson_source!(""),
+                    Some("json") => json_payload!(""),
+                    _ => continue,
+                };
+                if !arg.get_action().takes_values() {
+                    continue;
+                }
+                let help = arg.get_help().map(ToString::to_string).unwrap_or_default();
+                assert!(help.ends_with(sources), "{path}: {help}");
+                *seen += 1;
+            }
+            for inner in command.get_subcommands() {
+                walk(inner, &format!("{path} {}", inner.get_name()), seen);
+            }
+        }
+        on_cli_stack(|| {
+            let mut seen = 0;
+            walk(&Cli::command(), "tomlctl", &mut seen);
+            assert!(seen > 0, "no payload flag was found");
+        });
     }
 }

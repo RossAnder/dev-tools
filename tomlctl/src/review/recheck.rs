@@ -11,7 +11,6 @@ use toml::Value as TomlValue;
 
 use super::store::{self, Store, Target};
 use crate::cli::{ReadIntegrityArgs, ReviewStore};
-use crate::errors::{ErrorKind, tagged_err};
 use crate::output::print_json_line;
 
 #[derive(Args)]
@@ -38,13 +37,7 @@ const VERB: &str = "review recheck-targets";
 
 pub(crate) fn run(target: &Target, run: &str, integrity: &ReadIntegrityArgs) -> Result<()> {
     let stored = store::load(&target.path, integrity)?;
-    if !stored.runs.iter().any(|r| r.id == run) {
-        return Err(tagged_err(
-            ErrorKind::NotFound,
-            Some(target.path.clone()),
-            format!("{VERB}: no run {run} in this store"),
-        ));
-    }
+    store::find_run(&stored, run, &target.path, VERB)?;
     let targets: BTreeSet<&str> = recheck_targets(&stored, run).collect();
     print_json_line(&json!({"run": run, "targets": targets}))
 }
@@ -64,14 +57,7 @@ pub(super) fn recheck_targets<'a>(store: &'a Store, run: &'a str) -> impl Iterat
                 .and_then(TomlValue::as_table)
                 .and_then(|applied| applied.get("target"))
                 .and_then(TomlValue::as_str);
-            let addressed = finding
-                .rest
-                .get("addressed")
-                .and_then(TomlValue::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(TomlValue::as_str);
-            applied.into_iter().chain(addressed)
+            applied.into_iter().chain(finding.list("addressed"))
         })
         .filter(|target| !target.is_empty())
 }

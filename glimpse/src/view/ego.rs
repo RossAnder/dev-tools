@@ -23,7 +23,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use super::layers::Target;
-use super::panel;
+use super::{panel, text_width, truncate};
 use crate::app::{App, Crossing, Dir, Navigator, Side};
 use crate::config::{Density, Orientation};
 use crate::model::{AgentStatus, Index, Snapshot};
@@ -364,27 +364,21 @@ fn edge_style(app: &App, entry: Entry) -> Style {
 }
 
 fn cells(text: &str) -> u16 {
-    u16::try_from(Span::raw(text).width()).unwrap_or(u16::MAX)
+    count(text_width(text))
 }
 
 fn count(n: usize) -> u16 {
     u16::try_from(n).unwrap_or(u16::MAX)
 }
 
-/// Cut to `width` characters, ending in `…` when anything was dropped.
-fn truncate(text: &str, width: usize) -> String {
-    if text.chars().count() <= width {
-        return text.to_string();
-    }
-    if width == 0 {
-        return String::new();
-    }
-    let mut cut: String = text.chars().take(width - 1).collect();
-    cut.push('…');
-    cut
+/// `text` behind the blanks that end it at `width` cells. A format width counts
+/// characters, so it would push a double-width label past the edge.
+fn right_aligned(text: &str, width: usize) -> String {
+    let pad = width.saturating_sub(text_width(text));
+    format!("{}{text}", " ".repeat(pad))
 }
 
-/// Greedy word wrap into at most `rows` rows of `width` characters. The last
+/// Greedy word wrap into at most `rows` rows of `width` cells. The last
 /// row ends in `…` when words were left over; a word longer than a row is cut.
 fn wrap(text: &str, width: usize, rows: usize) -> Vec<String> {
     if width == 0 || rows == 0 {
@@ -396,15 +390,14 @@ fn wrap(text: &str, width: usize, rows: usize) -> Vec<String> {
     let mut next = 0;
     while next < words.len() && out.len() < rows {
         let word = words[next];
-        let used = line.chars().count();
-        let sep = usize::from(used > 0);
-        if used + sep + word.chars().count() <= width {
+        let sep = usize::from(!line.is_empty());
+        if text_width(&line) + sep + text_width(word) <= width {
             if sep == 1 {
                 line.push(' ');
             }
             line.push_str(word);
             next += 1;
-        } else if used == 0 {
+        } else if line.is_empty() {
             out.push(truncate(word, width));
             next += 1;
         } else {
@@ -417,8 +410,7 @@ fn wrap(text: &str, width: usize, rows: usize) -> Vec<String> {
     if next < words.len()
         && let Some(last) = out.last_mut()
     {
-        let kept: String = last.chars().take(width - 1).collect();
-        *last = format!("{kept}…");
+        *last = truncate(&format!("{last}…"), width);
     }
     out
 }
@@ -438,12 +430,7 @@ fn action_rows(app: &App, action: &str, width: usize, rows: usize) -> Vec<Line<'
     lines.truncate(rows);
     if let Some(last) = lines.pop() {
         let text: String = last.spans.iter().map(|s| s.content.as_ref()).collect();
-        let kept: String = text
-            .trim_end()
-            .chars()
-            .take(width.saturating_sub(1))
-            .collect();
-        lines.push(Line::raw(format!("{kept}…")));
+        lines.push(Line::raw(truncate(&format!("{}…", text.trim_end()), width)));
     }
     lines
 }
@@ -716,7 +703,7 @@ fn along_row(draw: &mut Draw, traversal: &Traversal, x: u16, y: u16, width: u16)
             at,
             y,
             half,
-            Line::styled(format!("{text:>text_w$}"), draw.task_style(next)),
+            Line::styled(right_aligned(&text, text_w), draw.task_style(next)),
         );
         draw.target(at, y, half, next);
     }
@@ -834,7 +821,7 @@ fn side_column(draw: &mut Draw, rect: Rect, heading: &str, entries: &[Entry], le
     let text_w = usize::from(rect.width) - 3;
     let align = |text: String| {
         if left {
-            format!("{text:>text_w$}")
+            right_aligned(&text, text_w)
         } else {
             format!("   {text}")
         }
@@ -864,7 +851,7 @@ fn side_column(draw: &mut Draw, rect: Rect, heading: &str, entries: &[Entry], le
         let style = draw.task_style(entry.id);
         let line = if left {
             Line::from(vec![
-                Span::styled(format!("{text:>text_w$}"), style),
+                Span::styled(right_aligned(&text, text_w), style),
                 Span::raw(" "),
                 arrow,
             ])
@@ -893,7 +880,7 @@ fn hop_column(draw: &mut Draw, rect: Rect, ids: &[u32], left: bool) {
     let width = usize::from(rect.width);
     let align = |text: String| {
         if left {
-            format!("{text:>width$}")
+            right_aligned(&text, width)
         } else {
             text
         }
@@ -1360,6 +1347,31 @@ mod tests {
         assert_eq!(wrap("aa bb cc dd", 5, 1), ["aa b…"]);
         assert_eq!(wrap("abcdefgh", 4, 2), ["abc…"]);
         assert!(wrap("aa", 0, 2).is_empty());
+        assert_eq!(wrap("描画 行 設定", 7, 2), ["描画 行", "設定"]);
+        assert_eq!(wrap("描画 行 設定", 7, 1), ["描画 …"]);
+    }
+
+    #[test]
+    fn a_double_width_title_stays_in_its_column() {
+        let mut snap = fixture();
+        snap.tasks[0].title = "描".repeat(30);
+        snap.tasks[6].title = "画".repeat(30);
+        let mut app = App::new(snap, &Config::default());
+        app.selected = Some(4);
+        let rows = draw(&app, 120, 20, Orientation::Horizontal);
+        let (need, rest) = row_of(&rows, "描")
+            .split_once("─▶│")
+            .expect("the arrow still meets the card");
+        assert!(need.contains('…'), "{need}");
+        let (_, dependent) = rest.split_once("│─▶").expect("the right arrow");
+        assert!(dependent.contains('…'), "{dependent}");
+
+        app.snapshot.tasks[0].title = "描画".to_string();
+        let rows = draw(&app, 120, 20, Orientation::Horizontal);
+        let (need, _) = row_of(&rows, "描")
+            .split_once("─▶│")
+            .expect("a title that fits is padded by its cells");
+        assert!(!need.contains('…'), "{need}");
     }
 
     #[test]

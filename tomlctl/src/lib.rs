@@ -16,6 +16,7 @@ mod capabilities;
 mod capture;
 mod cli;
 mod concern_owners;
+mod config_fields;
 mod convert;
 mod design;
 mod errors;
@@ -108,11 +109,7 @@ pub fn snapshot_if_changed(
     io::silence_advisories();
     flow::validate_slug(slug)?;
     layout::require_migrated(root)?;
-    let store_path = root
-        .join(".claude")
-        .join("flows")
-        .join(slug)
-        .join(SNAPSHOT_INPUTS[0]);
+    let store_path = layout::flow_dir(root, slug).join(SNAPSHOT_INPUTS[0]);
     let read_opts = ReadIntegrityArgs {
         verify_integrity: false,
         strict_read: false,
@@ -168,6 +165,24 @@ pub fn review_finding(root: &Path, store: &str, id: &str) -> anyhow::Result<serd
 /// anchor or line; `None` when it names none, as `none found: <search>` does.
 pub fn precedent_path(entry: &str) -> Option<&str> {
     tasks::precedent::parse(entry).path
+}
+
+/// `text` trimmed, with every whitespace run, newlines included, folded to one
+/// space.
+pub fn one_line(text: &str) -> String {
+    convert::one_line(text)
+}
+
+/// Whole seconds since the Unix epoch of an RFC 3339 `text`, any fraction
+/// dropped; `None` for an instant before the epoch, or text that names none,
+/// as a bare date.
+pub fn epoch_seconds(text: &str) -> Option<u64> {
+    time::epoch_seconds(text)
+}
+
+/// `seconds` since the Unix epoch as RFC 3339 in UTC, `YYYY-MM-DDTHH:MM:SSZ`.
+pub fn utc_text(seconds: u64) -> String {
+    time::utc_text(seconds)
 }
 
 /// RFC 4648 base64 of `bytes` in the standard alphabet, padded with `=`.

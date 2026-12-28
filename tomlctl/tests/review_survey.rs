@@ -895,30 +895,39 @@ count."lang:rust" = { files = ["**/*.rs"], patterns = ["#[test]"] }
 
 #[test]
 fn health_window_above_cap_is_refused() {
-    let vocabulary = r#"
-[signals.churn-forever]
-kind = "health"
-meaning = "touched by two commits in over a century"
-detect = { files = ["**/*.rs"], window = 36501, threshold = 2 }
-
+    let at_cap = r#"
 [signals.churn-century]
 kind = "health"
 meaning = "touched by two commits in a century"
 detect = { files = ["**/*.rs"], window = 36500, threshold = 2 }
 "#;
-    let Some(fx) = Fixture::new(vocabulary) else {
+    let two_commits = |vocabulary: &str| {
+        let fx = Fixture::new(vocabulary)?;
+        fx.write("core/hot.rs", "1\n");
+        fx.commit("one");
+        fx.write("core/hot.rs", "2\n");
+        let head = fx.commit("two");
+        Some((fx, head))
+    };
+    let Some((over, head)) = two_commits(&at_cap.replace("36500", "36501")) else {
         return;
     };
-    fx.write("core/hot.rs", "1\n");
-    fx.commit("one");
-    fx.write("core/hot.rs", "2\n");
-    let head = fx.commit("two");
-    let run = fx.start(&head);
-    let out = fx.survey(&run);
+    over.tomlctl()
+        .args(["review", "run", "start", "--scope", SCOPE])
+        .args(["--command", "review", "--family", "code"])
+        .args(["--depth", "quick"])
+        .arg(format!("--base={head}"))
+        .arg("--builtin")
+        .arg(&over.builtin)
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("detect.window"))
+        .stderr(predicates::str::contains("at most 36500 days"));
 
-    let reason = unknown_reason(&out, "churn-forever").expect("an over-cap window is unknown");
-    assert!(reason.contains("at most 36500 days"), "{reason}");
-    assert_eq!(roots(&out, "churn-forever"), None);
+    let Some((fx, head)) = two_commits(at_cap) else {
+        return;
+    };
+    let out = fx.survey(&fx.start(&head));
     assert_eq!(
         roots(&out, "churn-century"),
         Some(vec!["core".to_string()]),

@@ -18,6 +18,7 @@ use toml::Spanned;
 use toml::de::{DeTable, DeValue};
 
 use crate::errors::{ErrorKind, tagged_err};
+use crate::io::strip_bom;
 
 /// The top-level key whose array holds the payload's rows.
 const ROWS_KEY: &str = "record";
@@ -45,7 +46,7 @@ pub(crate) fn toml_payload(path: &Path, text: &str, as_ndjson: bool) -> Result<S
 
 /// `text`, read from `path`, as a JSON array of rows or a single object.
 pub(crate) fn toml_payload_value(path: &Path, text: &str) -> Result<JsonValue> {
-    let source = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let source = strip_bom(text);
     let doc =
         DeTable::parse(source).map_err(|e| refuse(path, format!("{}: {e}", path.display())))?;
     let doc = doc.get_ref();

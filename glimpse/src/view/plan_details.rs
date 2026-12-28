@@ -6,12 +6,13 @@
 
 use ratatui::style::Style;
 use ratatui::text::{Line, Span, Text};
+use tomlctl::one_line;
 
 use crate::app::App;
 use crate::authored::{AuthoredFile, AuthoredKind, AuthoredSource};
 use crate::model::plan::{Contract, Decision, GateRound, Handover, Health, HealthSite, Probe, Run};
 use crate::nav::Target;
-use crate::plan_state::{PlanRow, Record};
+use crate::plan_state::{PlanRow, Record, UNPROBED, headline, or};
 use crate::rollup::{self, RowKind, Tokens};
 use crate::theme::Theme;
 use crate::view::details::{INDENT, indented, section};
@@ -168,7 +169,7 @@ impl<'a> Builder<'a> {
         }
         self.out.push(Line::from(vec![
             Span::styled(format!("{label} "), self.theme.secondary),
-            Span::styled(value.to_string(), style),
+            Span::styled(one_line(value), style),
         ]));
     }
 
@@ -233,17 +234,6 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// A verdict's style: `good` reads as done, none recorded as a warning, any other as failed.
-    fn verdict_style(&self, verdict: &str, good: &str) -> Style {
-        if verdict == good {
-            self.theme.done
-        } else if verdict.is_empty() {
-            self.theme.warning
-        } else {
-            self.theme.failed
-        }
-    }
-
     fn decision(&mut self, decision: &Decision) {
         let theme = self.theme;
         self.title(decision.id.clone());
@@ -272,9 +262,9 @@ impl<'a> Builder<'a> {
         if !decision.rejected.is_empty() {
             section(&mut self.out, "Rejected", theme);
             for rejected in &decision.rejected {
-                let mut text = format!("{INDENT}• {}", rejected.option);
+                let mut text = format!("{INDENT}• {}", one_line(&rejected.option));
                 if !rejected.because.is_empty() {
-                    text.push_str(&format!(" — {}", rejected.because));
+                    text.push_str(&format!(" — {}", one_line(&rejected.because)));
                 }
                 self.out.push(Line::raw(text));
             }
@@ -358,18 +348,13 @@ impl<'a> Builder<'a> {
                     Span::styled(gate.to_string(), theme.inline_code),
                 ]));
                 for probe in milestone.gate_probes.iter().filter(|p| p.gate == gate) {
-                    let verdict = if probe.verdict.is_empty() {
-                        "unprobed"
-                    } else {
-                        probe.verdict.as_str()
-                    };
                     let mut spans = vec![
                         Span::styled(format!("{INDENT}{INDENT}probe "), theme.secondary),
                         Span::styled(probe.probe.clone(), theme.inline_code),
                         Span::raw("  "),
                         Span::styled(
-                            verdict.to_string(),
-                            self.verdict_style(&probe.verdict, "holds"),
+                            or(&probe.verdict, UNPROBED),
+                            verdict_style(&probe.verdict, "holds", theme),
                         ),
                     ];
                     if !probe.at.is_empty() {
@@ -416,7 +401,7 @@ impl<'a> Builder<'a> {
             Span::styled(format!(" ({kind})  "), theme.secondary),
             Span::styled(
                 round.outcome.clone(),
-                self.verdict_style(&round.outcome, "pass"),
+                verdict_style(&round.outcome, "pass", theme),
             ),
         ];
         if !round.at.is_empty() {
@@ -446,7 +431,7 @@ impl<'a> Builder<'a> {
             self.out.push(Line::from(spans));
             if !command.summary.is_empty() {
                 self.out
-                    .push(Line::raw(format!("{deep}{}", command.summary)));
+                    .push(Line::raw(format!("{deep}{}", one_line(&command.summary))));
             }
             if !command.failed_ids.is_empty() {
                 self.out.push(Line::styled(
@@ -484,7 +469,7 @@ impl<'a> Builder<'a> {
         self.fact(
             "outcome",
             &run.outcome,
-            self.verdict_style(&run.outcome, "ok"),
+            verdict_style(&run.outcome, "ok", theme),
         );
         self.body("Skip reason", &run.skip_reason);
         self.body("Reason", &run.reason);
@@ -510,7 +495,7 @@ impl<'a> Builder<'a> {
                     spans.push(Span::styled("  dirty", theme.warning));
                 }
                 if !source.claim.is_empty() {
-                    spans.push(Span::raw(format!("  {}", source.claim)));
+                    spans.push(Span::raw(format!("  {}", one_line(&source.claim))));
                 }
                 self.out.push(Line::from(spans));
                 if let Some(target) = source_target(source) {
@@ -535,7 +520,7 @@ impl<'a> Builder<'a> {
         if !citing.is_empty() {
             section(&mut self.out, "Cited by", theme);
             for decision in citing {
-                let first = decision.decision.lines().next().unwrap_or_default();
+                let first = headline(decision);
                 self.out.push(Line::from(vec![
                     Span::raw(INDENT),
                     Span::styled(decision.id.clone(), theme.badge),
@@ -692,12 +677,9 @@ impl<'a> Builder<'a> {
                 self.command("Gate", &probe.gate);
                 self.command("Probe command", &probe.probe);
                 section(&mut self.out, "Probe", theme);
-                let verdict = or(&probe.verdict, "unprobed");
-                self.fact(
-                    "verdict",
-                    &verdict,
-                    self.verdict_style(&probe.verdict, "holds"),
-                );
+                let verdict = or(&probe.verdict, UNPROBED);
+                let style = verdict_style(&probe.verdict, "holds", theme);
+                self.fact("verdict", &verdict, style);
                 self.fact("at", &probe.at, theme.commit);
                 section(&mut self.out, "Milestone", theme);
                 self.out.push(Line::styled(
@@ -716,22 +698,12 @@ impl<'a> Builder<'a> {
     fn probe(&mut self, probe: Option<&Probe>, probeable: bool, good: &str) {
         let theme = self.theme;
         section(&mut self.out, "Probe", theme);
+        let (verdict, style) = probe_verdict(probeable, probe, good, theme);
         let Some(probe) = probe else {
-            let text = if probeable { "unprobed" } else { "not probed" };
-            let style = if probeable {
-                theme.warning
-            } else {
-                theme.secondary
-            };
-            self.out.push(Line::styled(text, style));
+            self.out.push(Line::styled(verdict, style));
             return;
         };
-        let verdict = or(&probe.verdict, "unprobed");
-        self.fact(
-            "verdict",
-            &verdict,
-            self.verdict_style(&probe.verdict, good),
-        );
+        self.fact("verdict", &verdict, style);
         let rc = |rc: Option<i64>| rc.map_or_else(|| "not run".to_string(), |rc| rc.to_string());
         self.fact("negative exit", &rc(probe.neg_rc), theme.secondary);
         if probe.pos_rc.is_some() {
@@ -741,12 +713,31 @@ impl<'a> Builder<'a> {
     }
 }
 
-fn or(value: &str, fallback: &str) -> String {
-    if value.is_empty() {
-        fallback.to_string()
+/// A verdict's style: `good` reads as done, none recorded as a warning, any other as failed.
+fn verdict_style(verdict: &str, good: &str, theme: &Theme) -> Style {
+    if verdict == good {
+        theme.done
+    } else if verdict.is_empty() {
+        theme.warning
     } else {
-        value.to_string()
+        theme.failed
     }
+}
+
+/// What an accept entry or premise's probe reads as, and its style: the recorded verdict
+/// even when the entry is not `probeable` now, [`UNPROBED`] when none is recorded, and
+/// `not probed` for an entry with no probe that the emitter skips.
+pub(crate) fn probe_verdict(
+    probeable: bool,
+    probe: Option<&Probe>,
+    good: &str,
+    theme: &Theme,
+) -> (String, Style) {
+    if probe.is_none() && !probeable {
+        return ("not probed".to_string(), theme.secondary);
+    }
+    let verdict = probe.map_or("", |probe| probe.verdict.as_str());
+    (or(verdict, UNPROBED), verdict_style(verdict, good, theme))
 }
 
 #[cfg(test)]
@@ -1104,6 +1095,45 @@ mod tests {
         assert_eq!(after(&lines, "Gate"), ["  cargo clippy"]);
         assert!(lines.contains(&"verdict unprobed".to_string()), "{lines:?}");
         assert_eq!(targets(&doc), [Target::Milestone("B".to_string())]);
+    }
+
+    #[test]
+    fn a_recorded_verdict_shows_when_its_probe_is_skipped() {
+        let mut snap = fixture();
+        let premise = &mut snap.tasks[5].spec.as_mut().expect("spec").premises[1];
+        assert!(!premise.probeable);
+        premise.probe = Some(Probe {
+            verdict: "fails".to_string(),
+            ..Probe::default()
+        });
+        let app = app_with(snap);
+        let row = app.plan.row("health:premise:6.1").expect("a health row");
+        assert_eq!(row.cells, ["6", "premise", "fails"]);
+        let lines = plain(&doc(&app, "health:premise:6.1"));
+        assert_eq!(after(&lines, "Probe")[0], "verdict fails");
+    }
+
+    #[test]
+    fn a_probe_reads_by_its_record_before_its_entry() {
+        let theme = Theme::default();
+        let recorded = |verdict: &str| Probe {
+            verdict: verdict.to_string(),
+            ..Probe::default()
+        };
+        for (probeable, probe, word, style) in [
+            (true, Some(recorded("holds")), "holds", theme.done),
+            (false, Some(recorded("fails")), "fails", theme.failed),
+            (true, Some(recorded("")), "unprobed", theme.warning),
+            (false, Some(recorded("")), "unprobed", theme.warning),
+            (true, None, "unprobed", theme.warning),
+            (false, None, "not probed", theme.secondary),
+        ] {
+            assert_eq!(
+                probe_verdict(probeable, probe.as_ref(), "holds", &theme),
+                (word.to_string(), style),
+                "{probeable} {probe:?}"
+            );
+        }
     }
 
     #[test]

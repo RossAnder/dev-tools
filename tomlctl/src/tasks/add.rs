@@ -16,24 +16,22 @@
 //! checked inside `store::mutate`, so a refusal there also persists nothing.
 
 use std::collections::BTreeSet;
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde_json::{Map as JsonMap, Value as JsonValue};
 
 use super::graph::{Node, Tense, build_or_refuse};
 use super::schema::{
     ACCEPT_KINDS, Accept, BacklogLink, Change, DEFAULT_ACTOR, EFFECTS, Effort, FileNote,
-    FindingLink, MEANS_BINDINGS, Means, Premise, Probe, RUN_BY_OWNERS, Status, Store, TaskRow,
-    TaskSpec, premise_target,
+    FindingLink, MEANS_BINDINGS, Means, PREMISE_AT_BASE, Premise, Probe, RUN_BY_OWNERS, Status,
+    Store, TaskRow, TaskSpec, premise_target,
 };
 use super::{slug, store};
 use crate::cli::WriteIntegrityArgs;
 use crate::convert::json_type_name;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::io::read_flag_file;
-use crate::items::{parse_ndjson_batch, row_err, row_ids, row_string, row_strings};
+use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_ids, row_string, row_strings};
 
 /// One row as the caller supplies it. `effort` is still the raw flag string:
 /// the schema's vocabulary refusal is what the user should see, not clap's
@@ -205,31 +203,6 @@ fn parse_rows(ndjson: &str) -> Result<Vec<(NewTask, RowExtras)>> {
             Ok((task, extras))
         })
         .collect()
-}
-
-/// Resolve a `--<body>` / `--<body>-file` pair. Both absent is a blank body,
-/// which is what an incrementally-filled row starts as.
-pub(crate) fn body(literal: Option<String>, file: Option<PathBuf>) -> Result<String> {
-    match (literal, file) {
-        (Some(text), _) => Ok(text),
-        (None, Some(path)) => fs::read_to_string(&path)
-            .with_context(|| format!("reading body file `{}`", path.display())),
-        (None, None) => Ok(String::new()),
-    }
-}
-
-/// Resolve a `--<field>` / `--<field>-file` pair for a one-line value. The
-/// file form is read through `read_flag_file`, which drops a leading BOM and
-/// one trailing newline.
-pub(crate) fn literal_or_file(
-    literal: Option<String>,
-    file: Option<PathBuf>,
-    flag: &str,
-) -> Result<Option<String>> {
-    let (Some(path), None) = (file, literal.as_ref()) else {
-        return Ok(literal);
-    };
-    read_flag_file(&path, &format!("{flag}-file")).map(Some)
 }
 
 fn append(store: &mut Store, tasks: Vec<(NewTask, RowExtras)>) -> Result<Vec<AddOutcome>> {
@@ -771,7 +744,7 @@ fn premise_entry(entry: &SpecObject<'_>, mode: SpecMode) -> Result<Premise> {
         }
     };
     let at = entry.text("at")?.unwrap_or_default();
-    if at != "base" && premise_target(&at).is_none() {
+    if at != PREMISE_AT_BASE && premise_target(&at).is_none() {
         return Err(entry.refuse(format!(
             "`{}` is `{at}` — expected `base` or `after:<id>`",
             entry.path("at")
@@ -813,11 +786,7 @@ pub(super) fn reject_undeclared_milestone(
     if milestone.is_empty() {
         return Ok(());
     }
-    if let Some(declared) = store
-        .milestones
-        .iter()
-        .find(|declared| declared.id == milestone)
-    {
+    if let Some(declared) = store.milestone(milestone) {
         if declared.is_dropped() {
             return Err(tagged_err(
                 ErrorKind::Validation,
@@ -922,17 +891,7 @@ fn unique_ref(derived: String, taken: &BTreeSet<String>) -> String {
 }
 
 fn task_from_row(line: usize, row: &JsonMap<String, JsonValue>) -> Result<NewTask> {
-    for key in row.keys() {
-        if !ROW_FIELDS.contains(&key.as_str()) {
-            return Err(row_err(
-                line,
-                format!(
-                    "unknown field `{key}` — accepted fields are {}",
-                    ROW_FIELDS.join(", ")
-                ),
-            ));
-        }
-    }
+    check_row_keys(line, row, &ROW_FIELDS)?;
 
     // A row reads `null` as an absent field.
     let present = |key: &str| row.get(key).filter(|v| !v.is_null());
@@ -1060,7 +1019,11 @@ pub(super) fn reject_unclaimed_notes(
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+    use std::path::PathBuf;
+
     use super::*;
+    use crate::io::literal_or_file;
     use crate::test_support::with_root;
 
     fn write_args() -> WriteIntegrityArgs {
@@ -1233,6 +1196,17 @@ mod tests {
         });
     }
 
+    #[test]
+    fn a_row_with_two_stray_keys_is_refused_naming_both() {
+        let row = serde_json::json!({"title": "x", "stray": 1, "extra": 2});
+        let err = task_from_row(4, row.as_object().unwrap())
+            .err()
+            .expect("stray keys are refused")
+            .to_string();
+        let words = "line 4: unknown keys `stray`, `extra` — expected one of ";
+        assert!(err.starts_with(words), "{err}");
+    }
+
     /// A removed row's notes and links outlive it, so a new row minted onto
     /// its `ref` must not inherit them.
     #[test]
@@ -1316,18 +1290,28 @@ mod tests {
     fn a_body_flag_wins_over_its_file_and_neither_is_blank() {
         let dir = tempfile::tempdir().expect("a scratch dir");
         let file = dir.path().join("action.md");
-        fs::write(&file, "from the file").expect("the body file is written");
+        fs::write(&file, "\u{feff}from\nthe file\n\n").expect("the body file is written");
+        let body = |literal: Option<&str>, file: Option<&Path>| {
+            literal_or_file(
+                literal.map(str::to_string),
+                file.map(Path::to_path_buf),
+                "action",
+            )
+            .map(Option::unwrap_or_default)
+        };
 
         assert_eq!(
-            body(Some("literal".to_string()), Some(file.clone())).expect("the literal wins"),
-            "literal"
+            body(Some("literal\n"), Some(&file)).expect("the literal wins"),
+            "literal\n"
         );
         assert_eq!(
-            body(None, Some(file)).expect("the file is read"),
-            "from the file"
+            body(None, Some(&file)).expect("the file is read"),
+            "from\nthe file\n",
+            "one BOM and one newline go"
         );
         assert_eq!(body(None, None).expect("both absent"), "");
-        assert!(body(None, Some(dir.path().join("absent.md"))).is_err());
+        let err = body(None, Some(&dir.path().join("absent.md"))).expect_err("no such file");
+        assert!(err.to_string().contains("--action-file"), "{err}");
     }
 
     #[test]

@@ -13,6 +13,7 @@
 //! tokens, and a total including one is partial.
 
 use std::collections::BTreeMap;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::hook::parse_utc;
 use crate::model::Snapshot;
@@ -96,7 +97,7 @@ pub(crate) fn rollup(snapshot: &Snapshot, now: u64) -> Vec<Row> {
             add(&mut share.usage, usage);
         };
         let other = RowKind::Other(agent.agent_type.clone());
-        let whole = span(&agent.started_at, &agent.ended_at, now);
+        let whole = span(&agent.started_at, &agent.ended_at, now).unwrap_or(0);
         credit(RowKind::Total, whole, &agent.usage);
 
         if !agent.agent_type.starts_with(WORKER_PREFIX) || agent.segments.is_empty() {
@@ -107,7 +108,7 @@ pub(crate) fn rollup(snapshot: &Snapshot, now: u64) -> Vec<Row> {
         let spans: Vec<u64> = agent
             .segments
             .iter()
-            .map(|segment| span(&segment.started_at, &segment.ended_at, now))
+            .map(|segment| span(&segment.started_at, &segment.ended_at, now).unwrap_or(0))
             .collect();
         for (s, segment) in agent.segments.iter().enumerate() {
             let seconds = spans[s];
@@ -192,18 +193,17 @@ fn finish(kind: RowKind, acc: Acc) -> Row {
     }
 }
 
-/// Seconds from `start` to `end`, or to `now` while `end` is `""`; `0` when
+/// Seconds from `start` to `end`, or to `now` while `end` is `""`; `None` when
 /// either end does not parse or the span runs backwards.
-fn span(start: &str, end: &str, now: u64) -> u64 {
-    let Some(start) = parse_utc(start) else {
-        return 0;
-    };
-    let end = if end.is_empty() {
-        Some(now)
-    } else {
-        parse_utc(end)
-    };
-    end.map_or(0, |end| end.saturating_sub(start))
+pub(crate) fn span(start: &str, end: &str, now: u64) -> Option<u64> {
+    let end = if end.is_empty() { now } else { parse_utc(end)? };
+    end.checked_sub(parse_utc(start)?)
+}
+
+/// `at` in whole seconds since the Unix epoch, the `now` [`span`] and [`rollup`]
+/// take; `0` for a clock set before it.
+pub(crate) fn epoch_seconds(at: SystemTime) -> u64 {
+    at.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 /// Part `i` of `total` split `n` ways, the remainder going to the first parts
@@ -476,6 +476,17 @@ mod tests {
                 &executor("lite")
             ]
         );
+    }
+
+    #[test]
+    fn a_span_with_a_bad_end_or_running_backwards_has_no_length() {
+        let (early, late) = ("2026-11-12T11:00:00Z", "2026-11-12T11:30:00Z");
+        assert_eq!(span(early, late, 0), Some(1_800));
+        assert_eq!(span(early, "", now()), Some(3_600));
+        for (start, end) in [("soon", late), (early, "later"), (late, early), ("", "")] {
+            assert_eq!(span(start, end, now()), None, "{start:?} to {end:?}");
+        }
+        assert_eq!(span(late, "", 0), None);
     }
 
     #[test]

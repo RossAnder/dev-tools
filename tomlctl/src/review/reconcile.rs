@@ -25,11 +25,12 @@ use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 use toml::value::Datetime;
 
-use super::fields::{FindingStatus, instance_path};
+use super::fields::FindingStatus;
 use super::invalid;
 use super::store::{self, Finding, Store, Target};
-use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs, write_integrity_opts};
+use crate::cli::{ReviewStore, WriteIntegrityArgs, write_integrity_opts};
 use crate::concern_owners::{self, NewOwner};
+use crate::convert::site_path;
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_compact;
 use crate::tasks::schema::TaskRow;
@@ -76,18 +77,9 @@ struct Report {
     owners: Vec<(String, NewOwner)>,
 }
 
-impl Report {
-    fn moved(&self) -> bool {
-        !self.resolved.is_empty() || !self.reopened.is_empty() || !self.retitled.is_empty()
-    }
-}
-
 pub(crate) fn run(target: &Target, flow: &str, integrity: &WriteIntegrityArgs) -> Result<()> {
     let store_rel = target.rel();
-    let read = ReadIntegrityArgs {
-        verify_integrity: integrity.verify_integrity,
-        strict_read: true,
-    };
+    let read = store::read_args(integrity);
     let current = if target.path.is_file() {
         store::load(&target.path, &read)?
     } else {
@@ -102,20 +94,12 @@ pub(crate) fn run(target: &Target, flow: &str, integrity: &WriteIntegrityArgs) -
                  nothing was moved"
             )));
         }
-        let tasks_read = ReadIntegrityArgs {
-            verify_integrity: integrity.verify_integrity,
-            strict_read: false,
-        };
-        let tasks = crate::tasks::load_store(&tasks_path, &tasks_read)?;
+        let tasks = crate::tasks::load_store(&tasks_path, &read)?;
         let today = crate::time::today_toml_date()?;
         let root = repo_or_cwd_root()?;
-        let mut trial = current.clone();
-        report = reconcile(&mut trial, &tasks, flow, &root, &store_rel, today);
-        if report.moved() {
-            report = store::mutate(&target.path, integrity, |store| {
-                Ok(reconcile(store, &tasks, flow, &root, &store_rel, today))
-            })?;
-        }
+        (report, _) = store::replay(&target.path, integrity, &current, |store| {
+            Ok(reconcile(store, &tasks, flow, &root, &store_rel, today))
+        })?;
     }
     // The findings are already stored as resolved, so a refused entry is
     // reported and is no error of the verb.
@@ -143,14 +127,7 @@ fn owner_entry(finding: &Finding, root: &Path, store_rel: &str) -> Option<NewOwn
             .filter(|text| !text.is_empty())
     };
     let owner = named("owner")?;
-    let instances = finding
-        .rest
-        .get("instances")
-        .and_then(TomlValue::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(TomlValue::as_str)
-        .map(instance_path);
+    let instances = finding.list("instances").map(site_path);
     let files = std::iter::once(finding.file.as_str()).chain(instances);
     let concern = named("owner_concern").unwrap_or(&finding.summary);
     Some(NewOwner {
@@ -209,7 +186,7 @@ fn reconcile(
                 .push(json!({"finding": id, "task": named, "reason": reason}));
             continue;
         };
-        let committed = row.status == Status::Done && !row.commit.trim().is_empty();
+        let committed = row.is_committed();
         let reason = if row.status == Status::Deferred {
             Some(format!("task {} in flow {flow} was deferred", row.r#ref))
         } else if committed && settles(tasks, store_rel, &row.r#ref, &id) {

@@ -67,6 +67,7 @@ use crate::io::{
     recheck_claude_containment, relativise, repo_or_cwd_root, with_exclusive_lock,
     with_shared_lock, write_doc_unless_unchanged,
 };
+use crate::layout::{CONTEXT_FILE, flow_dir, flows_dir};
 use crate::output::{print_json_compact, print_json_line};
 
 /// Outcome of a sidecar-state probe. `Mismatch` carries the expected and
@@ -291,8 +292,8 @@ fn check_one_flow(
     slug: &str,
     checks: &mut Vec<Check>,
 ) -> Result<Vec<(PathBuf, String)>> {
-    let flow_dir = root.join(".claude").join("flows").join(slug);
-    let context_file = flow_dir.join("context.toml");
+    let flow_dir = flow_dir(root, slug);
+    let context_file = flow_dir.join(CONTEXT_FILE);
     let tasks_file = flow_dir.join("tasks.toml");
     let plan_file = flow_dir.join("plan.toml");
     let mut stale_sidecars: Vec<(PathBuf, String)> = Vec::new();
@@ -382,8 +383,7 @@ fn collect_stale_active_slugs(root: &Path) -> Result<Vec<String>> {
         else {
             continue;
         };
-        let flow_dir = root.join(".claude").join("flows").join(slug);
-        if !flow_dir.exists() {
+        if !flow_dir(root, slug).exists() {
             stale.push(slug.to_string());
         }
     }
@@ -679,7 +679,7 @@ pub(crate) fn dispatch(
         ));
     }
     let root = repo_or_cwd_root()?;
-    let flows_dir = root.join(".claude").join("flows");
+    let flows_dir = flows_dir(&root);
 
     // 1. Discover the slug list under inspection.
     let slugs = discover_slugs(&flows_dir, slug.as_deref())?;

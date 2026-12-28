@@ -20,14 +20,16 @@ use crate::io::{capture_row_id, item_id, item_id_json, items_array, items_array_
 mod ndjson;
 
 pub(crate) use ndjson::{
-    batch_err, parse_ndjson, parse_ndjson_batch, parse_ndjson_objects, row_context, row_err,
-    row_ids, row_string, row_strings,
+    batch_err, check_row_keys, json_string, json_strings, parse_ndjson_batch, parse_ndjson_objects,
+    row_context, row_err, row_ids, row_string, row_strings, unknown_keys,
 };
 
+/// The array index of each row's `id`, kept in step with the ops of a batch.
+type IdIndex = HashMap<String, usize>;
+
 /// Minimum number of `update` ops in a batch before we pay to build an
-/// `id → array_index` HashMap. Below this, the per-op linear scan
-/// (`items_update_value_to` walks the array) is cheaper than the up-front
-/// map build.
+/// [`IdIndex`]. Below this, the per-op linear scan is cheaper than the
+/// up-front map build.
 ///
 /// Tuned for the 1-3 update ops a typical `items apply` batch carries. The
 /// dispatch comparison is `update_count > ID_INDEX_BUILD_THRESHOLD`, so 2
@@ -129,7 +131,7 @@ pub(crate) fn items_add_value_to(
 }
 
 /// "Empty" predicate shared by `items_add_value_to` /
-/// `items_update_value_to`. Returns `true` for `Null`, `""`, and `[]`.
+/// `update_at_index`. Returns `true` for `Null`, `""`, and `[]`.
 /// Non-empty arrays, numbers, booleans, and nested objects all pass through.
 fn is_empty_json(v: &JsonValue) -> bool {
     match v {
@@ -138,58 +140,6 @@ fn is_empty_json(v: &JsonValue) -> bool {
         JsonValue::Array(a) => a.is_empty(),
         _ => false,
     }
-}
-
-/// Takes `patch` by value so we can destructure the `Object` into its
-/// owned `Map<String, JsonValue>` and consume each `(String, JsonValue)`
-/// without per-key `.clone()`. `maybe_date_coerce` still takes `&JsonValue`
-/// (avoids a `convert.rs` cascade); the borrow is fine.
-///
-/// Mirrors `items_add_value_to` — patch fields whose value is "empty"
-/// (`Null`, `""`, `[]`) are skipped rather than written. To explicitly clear
-/// a field on an existing row, use the `unset` array (same on the `apply`
-/// batch form). The skip applies only to the merge path; `unset` still
-/// removes named fields as before.
-pub(crate) fn items_update_value_to(
-    doc: &mut TomlValue,
-    array_name: &str,
-    id: &str,
-    patch: JsonValue,
-    unset: &[String],
-) -> Result<()> {
-    let got_type = crate::convert::json_type_name(&patch);
-    let JsonValue::Object(patch_obj) = patch else {
-        bail!(
-            "--json must be a JSON object (e.g. {{\"status\":\"resolved\"}}); got JSON {}",
-            got_type
-        );
-    };
-
-    let arr = items_array_mut(doc, array_name)?;
-    for item in arr.iter_mut() {
-        let Some(tbl) = item.as_table_mut() else {
-            continue;
-        };
-        let matches = tbl.get("id").and_then(|v| v.as_str()) == Some(id);
-        if !matches {
-            continue;
-        }
-        for (k, v) in patch_obj {
-            if is_empty_json(&v) {
-                continue;
-            }
-            let coerced = maybe_date_coerce(&k, &v)?;
-            tbl.insert(k, coerced);
-        }
-        for key in unset {
-            tbl.remove(key);
-        }
-        return Ok(());
-    }
-    bail!(
-        "no item with id = {} (run `tomlctl items list <file> --pluck id` to enumerate available ids)",
-        id
-    )
 }
 
 #[cfg(test)]
@@ -208,22 +158,12 @@ pub(crate) fn items_apply_to(doc: &mut TomlValue, ops_json: &str, array_name: &s
 /// the check runs before the mutation loop.
 ///
 /// Consumes the parsed `ops` array by value (`.into_iter()`) so each op flows
-/// by ownership into `apply_single_op`, eliminating per-op patch clones.
+/// by ownership into `apply_op`, eliminating per-op patch clones.
 ///
 /// String-parsing wrapper for tests that exercise the live mutator from a
 /// JSON literal. Production dispatch goes through `compute_apply_mutation_minting`
 /// → `items_apply_parsed_to_opts` so the parse happens once at the CLI
 /// boundary; this wrapper is the internal test surface only.
-///
-/// For batches with `> ID_INDEX_BUILD_THRESHOLD` `update` ops the
-/// post-parse path (`items_apply_parsed_to_opts`) builds an
-/// `id → array_index` `HashMap` once and uses it for O(1) lookups in
-/// `apply_op_indexed` (instead of the per-op linear scan inside
-/// `items_update_value_to` / `items_remove_from`). `add` ops append to
-/// the map; `remove` ops invalidate it and force a rebuild before the
-/// next indexed op needs it. Below threshold we keep the simpler
-/// linear-scan path — building the map costs a full array walk that
-/// doesn't pay off on small batches.
 #[cfg(test)]
 pub(crate) fn items_apply_to_opts(
     doc: &mut TomlValue,
@@ -386,26 +326,13 @@ pub(crate) fn items_apply_parsed_to_opts(
         .count();
 
     let mut stale: Vec<(usize, StaleOp)> = Vec::new();
-    if update_count > ID_INDEX_BUILD_THRESHOLD {
-        // Fast path: build the id→index map once, then dispatch each op
-        // through `apply_op_indexed`, which performs O(1) lookups for
-        // update/remove. The map is owned mutably across the loop and kept
-        // in sync (or invalidated on remove) by the helper.
-        let mut id_index: Option<HashMap<String, usize>> = Some(build_id_index(doc, array_name)?);
-        for (i, op) in arr.into_iter().enumerate() {
-            if let Some(s) = apply_op_indexed(doc, op, array_name, &mut id_index)
-                .with_context(|| format!("op[{}] failed", i))?
-            {
-                stale.push((i, s));
-            }
-        }
-    } else {
-        for (i, op) in arr.into_iter().enumerate() {
-            if let Some(s) =
-                apply_single_op(doc, op, array_name).with_context(|| format!("op[{}] failed", i))?
-            {
-                stale.push((i, s));
-            }
+    let mut index =
+        (update_count > ID_INDEX_BUILD_THRESHOLD).then(|| build_id_index(doc, array_name));
+    for (i, op) in arr.into_iter().enumerate() {
+        if let Some(s) = apply_op(doc, op, array_name, index.as_mut())
+            .with_context(|| format!("op[{}] failed", i))?
+        {
+            stale.push((i, s));
         }
     }
     if policy == StalePolicy::Abort && !stale.is_empty() {
@@ -427,10 +354,8 @@ pub(crate) fn items_apply_parsed_to_opts(
     Ok(stale)
 }
 
-/// Build an `id → array_index` map for `array_name` inside `doc`.
-/// Returns an empty map if the array is missing or empty (consistent with
-/// how `items_array` returns an empty slice).
-fn build_id_index(doc: &TomlValue, array_name: &str) -> Result<HashMap<String, usize>> {
+/// Empty when the array is missing or empty, as `items_array` is.
+fn build_id_index(doc: &TomlValue, array_name: &str) -> IdIndex {
     let arr = items_array(doc, array_name);
     let mut map = HashMap::with_capacity(arr.len());
     for (idx, item) in arr.iter().enumerate() {
@@ -438,19 +363,18 @@ fn build_id_index(doc: &TomlValue, array_name: &str) -> Result<HashMap<String, u
             map.insert(id.to_string(), idx);
         }
     }
-    Ok(map)
+    map
 }
 
-/// Indexed sibling of `apply_single_op`. Same op-dispatch semantics
-/// (and same error messages) but routes `update` / `remove` through the
-/// id-index for O(1) target resolution. The `id_index` is `Option` so
-/// `remove` can drop it (`.take()`); the next op that needs it rebuilds
-/// before lookup. Returns `Some` for an op skipped by its `expect`.
-fn apply_op_indexed(
+/// Applies one op, finding the row it names through `index` when given one,
+/// which it keeps in step, and by scanning the array otherwise. Takes `op` by
+/// value so its `json` payload needs no clone. Returns `Some` for an op
+/// skipped by its `expect`.
+fn apply_op(
     doc: &mut TomlValue,
     op: JsonValue,
     array_name: &str,
-    id_index: &mut Option<HashMap<String, usize>>,
+    index: Option<&mut IdIndex>,
 ) -> Result<Option<StaleOp>> {
     let got_type = crate::convert::json_type_name(&op);
     let JsonValue::Object(mut obj) = op else {
@@ -489,7 +413,7 @@ fn apply_op_indexed(
             // by something other than exactly one element.
             let len_before = items_array(doc, array_name).len();
             items_add_value_to(doc, json, array_name)?;
-            if let (Some(id), Some(map)) = (new_id, id_index.as_mut()) {
+            if let (Some(id), Some(map)) = (new_id, index) {
                 map.insert(id, len_before);
             }
             Ok(None)
@@ -513,12 +437,13 @@ fn apply_op_indexed(
             })?;
             let unset = take_unset(obj.remove("unset"))?;
             let expect = take_expect(obj.remove("expect"))?;
-            // Lazy-rebuild the index if a previous remove invalidated it.
-            if id_index.is_none() {
-                *id_index = Some(build_id_index(doc, array_name)?);
-            }
-            let map = id_index.as_ref().expect("rebuilt above");
-            let Some(&idx) = map.get(&id) else {
+            let found = match index {
+                Some(map) => map.get(&id).copied(),
+                None => items_array_mut(doc, array_name)?
+                    .iter()
+                    .position(|item| item_id(item) == Some(&id)),
+            };
+            let Some(idx) = found else {
                 bail!(
                     "no item with id = {} (run `tomlctl items list <file> --pluck id` to enumerate available ids)",
                     id
@@ -529,8 +454,6 @@ fn apply_op_indexed(
             {
                 return Ok(Some(stale));
             }
-            // Update honours --array. Direct-index update bypasses the
-            // linear scan in `items_update_value_to`.
             update_at_index(doc, array_name, idx, &id, json, &unset).map(|()| None)
         }
         "remove" => {
@@ -542,26 +465,16 @@ fn apply_op_indexed(
                         "remove op missing `id` field; required shape is {{\"op\":\"remove\",\"id\":\"<id>\"}}"
                     )
                 })?;
-            // Remove also follows --array. Order-preserving `Vec::remove`
-            // (via `retain`) shifts later indexes by 1.
-            //
-            // Keep the index alive across `remove` ops by patching it in
-            // place — drop the removed key and decrement every index that
-            // sat AFTER the removed slot. Still O(map_size) per remove, but
-            // it skips the array walk + per-id `to_string` heap churn a
-            // fresh `build_id_index` would cost every `update` that follows
-            // a `remove` in the same batch. Capture the removed index BEFORE
-            // the call so a stale index entry (id-in-map but not-in-doc,
-            // which shouldn't happen but is defensively allowed) falls
-            // through to the full-rebuild path on the next op needing the map.
-            let removed_idx = id_index.as_ref().and_then(|m| m.get(id).copied());
+            let removed_idx = index.as_ref().and_then(|m| m.get(id).copied());
             if let Some(expect) = take_expect(obj.get("expect").cloned())?
                 && let Some(stale) = stale_against(doc, array_name, id, removed_idx, &expect)
             {
                 return Ok(Some(stale));
             }
             items_remove_from(doc, array_name, id)?;
-            match (id_index.as_mut(), removed_idx) {
+            // Shifting the later indexes in place spares every remove the
+            // array walk and per-id allocation of a rebuild.
+            match (index, removed_idx) {
                 (Some(map), Some(idx)) => {
                     map.remove(id);
                     for v in map.values_mut() {
@@ -570,12 +483,8 @@ fn apply_op_indexed(
                         }
                     }
                 }
-                _ => {
-                    // No live map (already invalidated) or the removed id
-                    // was never tracked there: fall back to the full-rebuild
-                    // path so the next indexed op sees a consistent view.
-                    *id_index = None;
-                }
+                (Some(map), None) => *map = build_id_index(doc, array_name),
+                (None, _) => {}
             }
             Ok(None)
         }
@@ -586,8 +495,7 @@ fn apply_op_indexed(
     }
 }
 
-/// Parse the optional `unset` field of an `update` op into a `Vec<String>`,
-/// with the same type-only error messages as `apply_single_op`.
+/// Parse the optional `unset` field of an `update` op into a `Vec<String>`.
 fn take_unset(unset: Option<JsonValue>) -> Result<Vec<String>> {
     match unset {
         None | Some(JsonValue::Null) => Ok(Vec::new()),
@@ -612,10 +520,10 @@ fn take_unset(unset: Option<JsonValue>) -> Result<Vec<String>> {
     }
 }
 
-/// O(1) sibling of `items_update_value_to` that takes the
-/// already-resolved array index. The `expected_id` parameter is checked
-/// defensively against the indexed entry to surface stale-index bugs as a
-/// hard error (matches the legacy "no item with id = X" message).
+/// Merges `patch` into the row at `idx`, then removes the `unset` fields. As
+/// in `items_add_value_to`, an empty patch value is skipped, so only `unset`
+/// clears a field. A row at `idx` that is not `expected_id` means a stale
+/// index and is a hard error.
 fn update_at_index(
     doc: &mut TomlValue,
     array_name: &str,
@@ -650,8 +558,6 @@ fn update_at_index(
             expected_id
         );
     }
-    // Parity with `items_update_value_to` — skip empty-valued patch fields
-    // so the indexed fast-path doesn't diverge from the linear-scan path.
     for (k, v) in patch_obj {
         if is_empty_json(&v) {
             continue;
@@ -663,89 +569,6 @@ fn update_at_index(
         tbl.remove(key);
     }
     Ok(())
-}
-
-/// Takes `op` by value so the `add`/`update` arms can hand the inner
-/// `json` payload to `items_add_value_to` / `items_update_value_to` by
-/// value, avoiding a per-row patch clone. Caller (`items_apply_to_opts`)
-/// iterates the parsed ops array via `.into_iter()` to feed owned values here.
-/// Returns `Some` for an op skipped by its `expect`.
-pub(crate) fn apply_single_op(
-    doc: &mut TomlValue,
-    op: JsonValue,
-    array_name: &str,
-) -> Result<Option<StaleOp>> {
-    let got_type = crate::convert::json_type_name(&op);
-    let JsonValue::Object(mut obj) = op else {
-        bail!(
-            "op must be a JSON object (e.g. {{\"op\":\"update\",\"id\":\"R1\",\"json\":{{...}}}}); got JSON {}",
-            got_type
-        );
-    };
-    let op_name = obj
-        .get("op")
-        .and_then(|v| v.as_str())
-        .ok_or_else(|| {
-            anyhow!("op missing `op` field; required shape is {{\"op\":\"add|update|remove\",...}}")
-        })?
-        .to_string();
-    match op_name.as_str() {
-        "add" => {
-            let json = obj.remove("json").ok_or_else(|| {
-                missing_json_err("add", r#"{"op":"add","json":{<row fields>}}"#, &obj)
-            })?;
-            reject_add_expect(&obj)?;
-            items_add_value_to(doc, json, array_name).map(|()| None)
-        }
-        "update" => {
-            let id = obj
-                .get("id")
-                .and_then(|v| v.as_str())
-                .ok_or_else(|| {
-                    anyhow!(
-                        "update op missing `id` field; required shape is {{\"op\":\"update\",\"id\":\"<id>\",\"json\":{{<patch>}}}}"
-                    )
-                })?
-                .to_string();
-            let json = obj.remove("json").ok_or_else(|| {
-                missing_json_err(
-                    "update",
-                    r#"{"op":"update","id":"<id>","json":{<patch>}}"#,
-                    &obj,
-                )
-            })?;
-            // Share the `unset` parser with `apply_op_indexed` via the
-            // `take_unset` helper so the two dispatch paths can't drift on
-            // shape errors or `null` handling.
-            let unset = take_unset(obj.remove("unset"))?;
-            if let Some(expect) = take_expect(obj.remove("expect"))?
-                && let Some(stale) = stale_against(doc, array_name, &id, None, &expect)
-            {
-                return Ok(Some(stale));
-            }
-            items_update_value_to(doc, array_name, &id, json, &unset).map(|()| None)
-        }
-        "remove" => {
-            let id = obj
-                .get("id")
-                .and_then(|v| v.as_str())
-                .ok_or_else(|| {
-                    anyhow!(
-                        "remove op missing `id` field; required shape is {{\"op\":\"remove\",\"id\":\"<id>\"}}"
-                    )
-                })?;
-            if let Some(expect) = take_expect(obj.get("expect").cloned())?
-                && let Some(stale) = stale_against(doc, array_name, id, None, &expect)
-            {
-                return Ok(Some(stale));
-            }
-            items_remove_from(doc, array_name, id).map(|()| None)
-        }
-        other => bail!(
-            "unknown op `{}`; expected one of: add, update, remove",
-            other
-        ),
-    }
 }
 
 #[cfg(test)]
@@ -767,11 +590,11 @@ pub(crate) fn items_remove_from(doc: &mut TomlValue, array_name: &str, id: &str)
     Ok(())
 }
 
-/// Array-parametric `items_next_id`: one past the highest `{prefix}{n}` id in
-/// `doc[array_name]`, or past the prefix's `[id_high_water]` mark when a
-/// removal retired a higher one. The `--id-prefix` add paths mint through
-/// this so an `--array` other than `items` numbers against its own rows.
-fn items_next_id_in(doc: &TomlValue, array_name: &str, prefix: &str) -> Result<String> {
+/// The next `{prefix}{n}` id: one past the highest in `doc[array_name]`, or
+/// past the prefix's `[id_high_water]` mark when a removal retired a higher
+/// one. The caller holds the write lock and appends the row before minting
+/// the next id.
+pub(crate) fn items_next_id_in(doc: &TomlValue, array_name: &str, prefix: &str) -> Result<String> {
     let n = next_id_number(doc, array_name, prefix)?;
     Ok(format!("{prefix}{n}"))
 }
@@ -1452,8 +1275,8 @@ status = "open"
     #[test]
     fn the_indexed_path_honours_expect() {
         let doc = expect_doc();
-        // Three updates clear `ID_INDEX_BUILD_THRESHOLD`, routing every op
-        // through `apply_op_indexed`.
+        // Three updates clear `ID_INDEX_BUILD_THRESHOLD`, so every op finds
+        // its row through the index.
         let ops: JsonValue = serde_json::from_str(
             r#"[
                 {"op":"update","id":"R1","expect":{"status":"open"},"json":{"status":"wontfix"}},
@@ -1748,6 +1571,38 @@ status = "open"
         );
     }
 
+    /// An index kept through adds and removes finds the rows a scan finds, so
+    /// a batch leaves the same rows whichever way it is applied.
+    #[test]
+    fn a_batch_applies_alike_with_and_without_the_index() {
+        let ops: Vec<JsonValue> = serde_json::from_str(
+            r#"[
+                {"op":"remove","id":"R1"},
+                {"op":"add","json":{"id":"R9","status":"open"}},
+                {"op":"update","id":"R3","json":{"status":"wontfix","summary":""}},
+                {"op":"remove","id":"R2"},
+                {"op":"update","id":"R9","json":{"status":"fixed"}},
+                {"op":"update","id":"R4","json":{"note":"last"},"unset":["status"]}
+            ]"#,
+        )
+        .unwrap();
+        let mut indexed = expect_doc();
+        items_apply_parsed_to_opts(
+            &mut indexed,
+            JsonValue::Array(ops.clone()),
+            "items",
+            false,
+            StalePolicy::Abort,
+        )
+        .unwrap();
+        let mut scanned = expect_doc();
+        for op in ops {
+            apply_op(&mut scanned, op, "items", None).unwrap();
+        }
+        assert_eq!(indexed, scanned);
+        assert_eq!(status_of(&indexed, "R9"), "fixed");
+    }
+
     // ----- error-message shape: enum-rejection and state-precondition ------
 
     /// An unknown op token must enumerate the valid set in the message so an
@@ -1761,8 +1616,6 @@ id = "R1"
 status = "open"
 "#;
         let mut doc: TomlValue = toml::from_str(src).unwrap();
-        // A single bad-op batch flows through `apply_single_op` (linear path)
-        // because the update_count is below `ID_INDEX_BUILD_THRESHOLD`.
         let ops = r#"[{"op":"frobnicate","id":"R1","json":{"status":"fixed"}}]"#;
         let err = items_apply(&mut doc, ops).unwrap_err();
         let msg = format!("{err:#}");
@@ -1885,7 +1738,7 @@ status = "open"
     /// would lie about what a real run would write.
     ///
     /// Covered op set: mixed add + update + remove, hitting every branch in
-    /// `apply_single_op`. The single `update` op keeps the batch below
+    /// `apply_op`. The single `update` op keeps the batch below
     /// `ID_INDEX_BUILD_THRESHOLD`, so this is the linear-scan path.
     #[test]
     fn compute_apply_mutation_new_doc_matches_live_apply_bytes() {

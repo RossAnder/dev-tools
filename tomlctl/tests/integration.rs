@@ -198,6 +198,51 @@ fn get_borrowed_and_owned_reads_print_identical_bytes() {
     );
 }
 
+/// An absent dotted path is `not_found` with the file named, from both readers
+/// of `get` and from `json get`, each offering its own verbs.
+#[test]
+fn a_path_that_holds_nothing_is_not_found_from_both_gets() {
+    let (dir, ledger) = seed_ledger("a = 1\n");
+    refresh_sidecar(&ledger);
+    let json_file = dir.path().join(".claude").join("x.json");
+    fs::write(&json_file, "{\"a\": 1}\n").unwrap();
+    let cases: [(&[&str], &Path, &[&str], &str); 3] = [
+        (&["get"], &ledger, &[], "`tomlctl get <file>`"),
+        (
+            &["get"],
+            &ledger,
+            &["--verify-integrity"],
+            "`tomlctl get <file>`",
+        ),
+        (
+            &["json", "get"],
+            &json_file,
+            &[],
+            "`tomlctl json get <file> ''`",
+        ),
+    ];
+    for (verb, file, flags, hint) in cases {
+        let out = Command::cargo_bin("tomlctl")
+            .unwrap()
+            .env("TOMLCTL_ROOT", dir.path())
+            .env("TOMLCTL_LOCK_TIMEOUT", "5")
+            .arg("--error-format=json")
+            .args(verb)
+            .arg(file)
+            .arg("zz")
+            .args(flags)
+            .write_stdin("")
+            .assert()
+            .failure();
+        let err = parse_json_error_envelope(&String::from_utf8_lossy(&out.get_output().stderr));
+        assert_eq!(err["kind"], "not_found", "{verb:?} {flags:?}");
+        assert_eq!(err["file"].as_str(), file.to_str(), "{verb:?} {flags:?}");
+        let message = err["message"].as_str().unwrap();
+        assert!(message.contains("key path `zz` not found"), "{message}");
+        assert!(message.contains(hint), "{message}");
+    }
+}
+
 /// `parse` on an out-of-range integer reports the owned parser's error with and
 /// without `--verify-integrity`.
 #[test]

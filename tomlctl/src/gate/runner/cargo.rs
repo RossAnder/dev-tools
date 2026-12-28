@@ -12,6 +12,7 @@ use regex::Regex;
 use super::{
     Adapter, Command, Field, Matcher, Naming, PathScope, Pattern, Recognised, Scope, Selection,
     TestId, field, join_rel, nearest_up, normal_dir, rerun_text, selection_names, selection_words,
+    tool_name,
 };
 use crate::gates_config::Tier;
 
@@ -122,8 +123,7 @@ const NAMING: Naming = Naming {
 /// The words that start a cargo command, less any `+toolchain`.
 fn cargo_words(words: &[String]) -> Option<&[String]> {
     let (first, rest) = words.split_first()?;
-    let name = first.rsplit(['/', '\\']).next().unwrap_or(first);
-    if name != "cargo" && name != "cargo.exe" {
+    if tool_name(first) != "cargo" {
         return None;
     }
     Some(match rest.first() {

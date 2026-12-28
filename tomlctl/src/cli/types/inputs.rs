@@ -2,7 +2,8 @@
 
 use clap::Subcommand;
 
-use super::{ReadIntegrityArgs, WriteIntegrityArgs};
+use super::shared::{ids_help, ids_optional_under, json_payload, ndjson_source};
+use super::{ItemIds, ReadIntegrityArgs, WriteIntegrityArgs};
 
 /// `inputs` subcommand cluster. Every op resolves `.claude/inputs.toml` under
 /// the repo root and emits JSON; a write never touches any other file.
@@ -35,7 +36,7 @@ pub(crate) enum InputsOp {
         #[arg(
             long,
             value_name = "JSON",
-            help = "The record as a JSON object; pass `-` to read from stdin or `@<path>` to read a file (a `.toml` path is a record file)"
+            help = json_payload!("The record as a JSON object")
         )]
         json: String,
         #[command(flatten)]
@@ -43,9 +44,10 @@ pub(crate) enum InputsOp {
     },
 
     /// Move `new` records to `acknowledged`; records past `new` are skipped.
+    #[command(mut_args(ids_help("Record ids to acknowledge, comma- or space-separated")))]
     Ack {
-        #[arg(value_name = "ID", required = true)]
-        ids: Vec<String>,
+        #[command(flatten)]
+        ids: ItemIds,
         #[arg(
             long,
             value_name = "COMMAND",
@@ -58,13 +60,13 @@ pub(crate) enum InputsOp {
 
     /// Move `new` or `acknowledged` records to `handled`: positional ids
     /// sharing one `--note`, or `--ndjson` rows each carrying its own.
+    #[command(
+        mut_args(ids_help("Record ids sharing --note, comma- or space-separated")),
+        mut_args(ids_optional_under("ndjson"))
+    )]
     Handle {
-        #[arg(
-            value_name = "ID",
-            required_unless_present = "ndjson",
-            conflicts_with = "ndjson"
-        )]
-        ids: Vec<String>,
+        #[command(flatten)]
+        ids: ItemIds,
         #[arg(
             long,
             value_name = "COMMAND",
@@ -74,14 +76,14 @@ pub(crate) enum InputsOp {
         #[arg(
             long,
             required_unless_present = "ndjson",
-            conflicts_with = "ndjson",
             help = "What was done, or why it was declined"
         )]
         note: Option<String>,
         #[arg(
             long = "ndjson",
             value_name = "SRC",
-            help = "One {\"id\",\"note\"} object per line, applied in one write: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+            conflicts_with_all = ["ids", "id", "note"],
+            help = ndjson_source!("One {\"id\",\"note\"} object per line, applied in one write")
         )]
         ndjson: Option<String>,
         #[command(flatten)]
@@ -90,9 +92,10 @@ pub(crate) enum InputsOp {
 
     /// Withdraw `new` records, all or none; withdrawing an answer reopens
     /// the question it closed.
+    #[command(mut_args(ids_help("Record ids to withdraw, comma- or space-separated")))]
     Withdraw {
-        #[arg(value_name = "ID", required = true)]
-        ids: Vec<String>,
+        #[command(flatten)]
+        ids: ItemIds,
         #[command(flatten)]
         integrity: WriteIntegrityArgs,
     },

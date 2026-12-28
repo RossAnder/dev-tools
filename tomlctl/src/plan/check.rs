@@ -31,6 +31,7 @@ use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::runner;
 use crate::gates_config::{self, CONFIG as GATES_CONFIG, GatesConfig, Tier};
 use crate::generated::canonical_path;
+use crate::git_stdin::git_quiet;
 use crate::io::repo_or_cwd_root;
 use crate::output::{Rows, print_report};
 use crate::tasks::backlog_refs::linked_backlog_findings;
@@ -43,8 +44,8 @@ use crate::tasks::milestones;
 use crate::tasks::precedent::{self, Precedent, Use};
 use crate::tasks::schema::{
     Accept, BASELINE_FAIL, BASELINE_NULL_CONTROL, BASELINE_PASS, BINDING_REQUIRED, EFFECT_EXTERNAL,
-    MilestoneSpec, Premise, RUN_BY_COVERED, RUN_BY_GATE, RUN_BY_LOOK, Status, Store, TaskRow,
-    TaskSpec, VERDICT_HEALTHY, normal_path,
+    MilestoneSpec, PREMISE_AT_BASE, Premise, RUN_BY_COVERED, RUN_BY_GATE, RUN_BY_LOOK, Status,
+    Store, TaskRow, TaskSpec, VERDICT_HEALTHY, normal_path, premise_target,
 };
 use crate::tasks::slug::{dedupe_refs, derive_ref};
 use crate::tasks::{load_store, resolve_store_path};
@@ -57,7 +58,6 @@ mod serves;
 mod surfaces;
 
 const DESIGN_DIR: &str = "design";
-const PREMISE_AT_BASE: &str = "base";
 pub(crate) const REQUIRED_SECTIONS: [&str; 4] =
     ["Intent", "Non-goals", "Scope budget", "Success criteria"];
 
@@ -126,7 +126,7 @@ fn milestone_scope(
     integrity: &ReadIntegrityArgs,
 ) -> Result<MilestoneScope> {
     let tasks = load_store(&resolve_store_path(Some(slug), None)?, integrity)?;
-    if !tasks.milestones.iter().any(|m| m.id == milestone) {
+    if tasks.milestone(milestone).is_none() {
         return Err(tagged_err(
             ErrorKind::Validation,
             None,
@@ -285,8 +285,8 @@ pub(crate) fn design_section(root: &Path, citation: &str) -> Option<String> {
 }
 
 /// The section `anchor` names in `source`, as `design_section` reads it, with
-/// the byte offset of its heading line. The offset is meaningful only when
-/// `source` has LF line endings.
+/// the byte offset of its heading line. The text is a slice of `source` at that
+/// offset only when `source` has LF line endings.
 pub(crate) fn design_section_in(source: &str, anchor: &str) -> Option<(usize, String)> {
     if anchor.is_empty() {
         return None;
@@ -297,11 +297,33 @@ pub(crate) fn design_section_in(source: &str, anchor: &str) -> Option<(usize, St
         .iter()
         .rposition(|line| !line.trim().is_empty())
         .map_or(0, |last| last + 1);
-    let offset = outline.lines[..first]
-        .iter()
-        .map(|line| line.len() + 1)
-        .sum();
-    Some((offset, section[..end].join("\n")))
+    Some((line_start(source, first), section[..end].join("\n")))
+}
+
+/// Every section of `source` headed `title`, as the byte offset its body starts
+/// at and the body itself, up to the next heading no deeper than its own. Titles
+/// match by the slug rule, so capitals, punctuation and the heading level do not
+/// count. A repeat of the title inside such a section is part of its body.
+pub(crate) fn sections_titled<'a>(source: &'a str, title: &str) -> Vec<(usize, &'a str)> {
+    let wanted = derive_ref(title);
+    let outline = Outline::of(source);
+    let mut found = Vec::new();
+    let mut open_until = 0;
+    for (at, heading) in outline.headings.iter().enumerate() {
+        if heading.line < open_until || heading.title != wanted {
+            continue;
+        }
+        open_until = outline.section_end(at);
+        let start = line_start(source, heading.line + 1);
+        found.push((start, &source[start..line_start(source, open_until)]));
+    }
+    found
+}
+
+/// The byte offset at which the line of index `line` starts, or the length of
+/// `source` when it has no such line.
+fn line_start(source: &str, line: usize) -> usize {
+    source.split_inclusive('\n').take(line).map(str::len).sum()
 }
 
 /// Containment is checked after resolving symlinks, because a link at or inside
@@ -327,6 +349,9 @@ pub(crate) fn design_path(root: &Path, relative: &str) -> Option<PathBuf> {
 struct Heading {
     line: usize,
     depth: usize,
+    /// The slugged title, which repeats of a heading share.
+    title: String,
+    /// The anchor: the title's slug, numbered when it repeats.
     slug: String,
 }
 
@@ -355,20 +380,30 @@ impl<'a> Outline<'a> {
         let headings = found
             .into_iter()
             .zip(slugs)
-            .map(|((line, depth, _), slug)| Heading { line, depth, slug })
+            .map(|((line, depth, title), slug)| Heading {
+                line,
+                depth,
+                title,
+                slug,
+            })
             .collect();
         Self { lines, headings }
+    }
+
+    /// The index of the line after the section that heading `at` opens.
+    fn section_end(&self, at: usize) -> usize {
+        let depth = self.headings[at].depth;
+        self.headings[at + 1..]
+            .iter()
+            .find(|next| next.depth <= depth)
+            .map_or(self.lines.len(), |next| next.line)
     }
 
     /// The section's lines with the index of its heading line.
     fn section(&self, slug: &str) -> Option<(usize, &[&'a str])> {
         let at = self.headings.iter().position(|h| h.slug == slug)?;
-        let heading = &self.headings[at];
-        let end = self.headings[at + 1..]
-            .iter()
-            .find(|next| next.depth <= heading.depth)
-            .map_or(self.lines.len(), |next| next.line);
-        Some((heading.line, &self.lines[heading.line..end]))
+        let first = self.headings[at].line;
+        Some((first, &self.lines[first..self.section_end(at)]))
     }
 }
 
@@ -568,11 +603,10 @@ fn handover_findings(handover: &Handover, tasks: &Store) -> Vec<Finding> {
 /// A premise at `after:<id>` waits on that row, so one naming no row can never be
 /// scheduled. A non-canonical id such as `after:007` names none, as at write time.
 fn premise_finding(premise: &Premise, spec_ref: &str, tasks: &Store) -> Option<Finding> {
-    let target = premise.at.strip_prefix("after:")?;
-    let id = target
-        .parse::<u32>()
-        .ok()
-        .filter(|id| id.to_string() == target);
+    if !premise.at.starts_with("after:") {
+        return None;
+    }
+    let id = premise_target(&premise.at);
     if id.is_some_and(|id| tasks.find(id).is_some()) {
         return None;
     }
@@ -660,8 +694,7 @@ fn no_spec_finding(row: &TaskRow, tasks: &Store) -> Option<Finding> {
 /// `plan emit launch-args` drops a row with no files, so it would never run. A
 /// committed row is history and is left alone.
 fn no_files_finding(row: &TaskRow) -> Option<Finding> {
-    let committed = row.status == Status::Done && !row.commit.trim().is_empty();
-    if !row.files.is_empty() || committed {
+    if !row.files.is_empty() || row.is_committed() {
         return None;
     }
     Some(error(
@@ -680,8 +713,7 @@ fn no_files_finding(row: &TaskRow) -> Option<Finding> {
 /// notes. Case is folded, since a case-insensitive file system resolves a
 /// variant to the same directory. A committed row is history and is left alone.
 fn too_wide_finding(row: &TaskRow, flow: &FlowPaths) -> Option<Finding> {
-    let committed = row.status == Status::Done && !row.commit.trim().is_empty();
-    if committed {
+    if row.is_committed() {
         return None;
     }
     let wide: Vec<&str> = row
@@ -717,9 +749,8 @@ fn spec_findings(tasks: &Store, authored: &Path) -> Vec<Finding> {
             Some(row) => {
                 let elaborated = !tasks.in_deferred_milestone(row);
                 let gates: Vec<&str> = tasks
-                    .milestones
-                    .iter()
-                    .filter(|milestone| milestone.id == row.milestone)
+                    .milestone(&row.milestone)
+                    .into_iter()
                     .flat_map(|milestone| milestone.gates.iter().map(String::as_str))
                     .collect();
                 findings.extend(row_spec_findings(
@@ -987,11 +1018,8 @@ fn milestone_findings(tasks: &Store) -> Vec<Finding> {
     let stored = milestone_order(tasks);
     for id in declared {
         let gated = tasks
-            .milestones
-            .iter()
-            .filter(|milestone| milestone.id == id)
-            .flat_map(|milestone| milestone.gates.iter())
-            .any(|gate| !gate.trim().is_empty());
+            .milestone(id)
+            .is_some_and(|milestone| milestone.gates.iter().any(|gate| !gate.trim().is_empty()));
         if !gated {
             findings.push(Finding {
                 class: "plan/milestone-no-gate",
@@ -1201,7 +1229,7 @@ fn proof_unreadable_findings(tasks: &Store, config: &GatesConfig) -> Vec<Finding
         let Some(row) = tasks.find_ref(&spec.r#ref) else {
             continue;
         };
-        let Some(milestone) = tasks.milestones.iter().find(|m| m.id == row.milestone) else {
+        let Some(milestone) = tasks.milestone(&row.milestone) else {
             continue;
         };
         if milestone.is_deferred() {
@@ -1240,21 +1268,13 @@ fn proof_unreadable_findings(tasks: &Store, config: &GatesConfig) -> Vec<Finding
 
 /// Whether `git ls-files` shows a file under `path` in the repository at
 /// `root`. Outside a git work tree, or when git cannot run, nothing is tracked.
-fn tracked_under(root: &Path, path: &str) -> bool {
-    if path.trim().is_empty() {
+pub(super) fn tracked_under(root: &Path, path: &str) -> bool {
+    let path = path.trim();
+    if path.is_empty() {
         return false;
     }
-    let out = std::process::Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_INDEX_FILE")
-        .env_remove("GIT_COMMON_DIR")
-        .env_remove("GIT_OBJECT_DIRECTORY")
-        .args(["--literal-pathspecs", "ls-files", "-z", "--", path.trim()])
-        .output();
-    out.is_ok_and(|out| out.status.success() && !out.stdout.is_empty())
+    let args = ["--literal-pathspecs", "ls-files", "-z", "--", path];
+    git_quiet(root, &args).is_some_and(|listed| !listed.is_empty())
 }
 
 /// Per milestone neither deferred nor dropped, the baseline gates with no standing proof.
@@ -1393,7 +1413,7 @@ fn ui_describe_missing_findings(tasks: &Store) -> Vec<Finding> {
         .iter()
         .filter(|m| !m.ui_states.is_empty() && m.surfaces.is_empty())
         .filter(|m| !tasks.finished_by_drop(m))
-        .filter(|m| !milestone_committed(tasks, &m.id))
+        .filter(|m| !tasks.milestone_committed(&m.id))
         .filter_map(|milestone| {
             let missing: Vec<String> = milestone
                 .ui_states
@@ -1415,17 +1435,6 @@ fn ui_describe_missing_findings(tasks: &Store) -> Vec<Finding> {
             })
         })
         .collect()
-}
-
-/// Whether milestone `id` holds rows and every one is done and committed.
-fn milestone_committed(tasks: &Store, id: &str) -> bool {
-    let mut rows = tasks
-        .items
-        .iter()
-        .filter(|row| row.milestone == id)
-        .peekable();
-    rows.peek().is_some()
-        && rows.all(|row| row.status == Status::Done && !row.commit.trim().is_empty())
 }
 
 /// Per pending row, the first row its `needs` reach in its own milestone that
@@ -1517,7 +1526,7 @@ fn ui_findings(tasks: &Store, capture_paths: Option<&globset::GlobSet>) -> Vec<F
             continue;
         };
         let id = row.id;
-        let milestone = tasks.milestones.iter().find(|m| m.id == row.milestone);
+        let milestone = tasks.milestone(&row.milestone);
         let states: &[String] = milestone.map_or(&[], |m| m.ui_states.as_slice());
         let controls: &[String] = milestone.map_or(&[], |m| m.ui_controls.as_slice());
         let mut looked = false;
@@ -1617,8 +1626,8 @@ fn ui_scope_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
     let declared: BTreeSet<&str> = tasks.milestones.iter().map(|m| m.id.as_str()).collect();
     let mut findings = Vec::new();
     for id in declared {
-        let milestone = tasks.milestones.iter().find(|m| m.id == id);
-        if milestone
+        if tasks
+            .milestone(id)
             .is_some_and(|m| m.is_deferred() || !m.ui_states.is_empty() || !m.surfaces.is_empty())
         {
             continue;
@@ -1731,9 +1740,8 @@ fn milestone_width_findings(tasks: &Store) -> Vec<Finding> {
 
     let skipped = |id: &str| {
         tasks
-            .milestones
-            .iter()
-            .any(|milestone| milestone.id == id && not_planned(tasks, milestone))
+            .milestone(id)
+            .is_some_and(|milestone| not_planned(tasks, milestone))
     };
 
     let mut findings = Vec::new();
@@ -2072,6 +2080,35 @@ mod tests {
                 design_section(flow.path(), citation).is_none(),
                 "`{citation}` must not resolve"
             );
+        }
+    }
+
+    #[test]
+    fn sections_are_found_by_title_whatever_the_capitals_level_or_fence() {
+        let source = "# x\n\n### Success Criteria\n\nOne.\n````md\n```\n### Unknowns\n```\n````\n\
+                      #### Success criteria\nTwo.\n\n### Unknowns\nNone.";
+        let found = sections_titled(source, "Success criteria");
+        let [(at, body)] = found.as_slice() else {
+            panic!("one section, its nested repeat included: {found:?}");
+        };
+        assert!(source[*at..].starts_with(body));
+        assert!(body.starts_with("\nOne.\n"), "{body}");
+        assert!(body.ends_with("Two.\n\n"), "{body}");
+        assert_eq!(
+            sections_titled(source, "Unknowns"),
+            [(source.len() - "None.".len(), "None.")]
+        );
+        assert!(sections_titled(source, "Intent").is_empty());
+    }
+
+    #[test]
+    fn a_title_held_twice_gives_both_sections_at_their_offsets() {
+        let source = "## Intent\r\nOne.\r\n## INTENT\r\nTwo.\r\n## Intent";
+        let found = sections_titled(source, "Intent");
+        let bodies: Vec<&str> = found.iter().map(|(_, body)| *body).collect();
+        assert_eq!(bodies, ["One.\r\n", "Two.\r\n", ""]);
+        for (at, body) in found {
+            assert!(source[at..].starts_with(body));
         }
     }
 

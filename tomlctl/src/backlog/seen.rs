@@ -10,15 +10,16 @@ use anyhow::{Context, Result};
 use serde_json::{Map as JsonMap, Value as JsonValue, json};
 use toml::Value as TomlValue;
 
-use super::add::{Sighting, bump_row, field_advisory, stamp_root};
-use super::edit::{know_wording, live_index};
+use super::add::{Sighting, bump_row, field_advisory};
+use super::edit::{LIVE_ROWS_ONLY, know_wording};
 use super::schema::{
     self, ARRAY_BACKLOG, FIELD_AREA, FIELD_EVIDENCE, FIELD_ID, FIELD_SUMMARY, FIELD_TAGS,
 };
 use crate::cli::WriteIntegrityArgs;
+use crate::convert::item_str;
 use crate::errors::{ErrorKind, tagged_arg_err};
 use crate::io::{advise, items_array, read_ndjson_source, relativise, repo_or_cwd_root};
-use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
+use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_string, row_strings};
 use crate::output::{Rows, print_rows_compact};
 
 const ROW_KEYS: [&str; 5] = [
@@ -78,15 +79,11 @@ impl Repeat {
 /// leave `doc` partly changed across a batch, so the caller persists only on
 /// success.
 fn record(doc: &mut TomlValue, repeat: &Repeat, stamp: toml::value::Datetime) -> Result<i64> {
-    let index = live_index(doc, &repeat.id)?;
+    let index = schema::live_index(doc, &repeat.id, LIVE_ROWS_ONLY)?;
     if let Some(wording) = &repeat.wording {
         let area = match &wording.area {
             Some(area) => area.clone(),
-            None => items_array(doc, ARRAY_BACKLOG)[index]
-                .get(FIELD_AREA)
-                .and_then(TomlValue::as_str)
-                .unwrap_or_default()
-                .to_string(),
+            None => item_str(&items_array(doc, ARRAY_BACKLOG)[index], FIELD_AREA).to_string(),
         };
         know_wording(doc, index, &repeat.id, &area, &wording.summary)?;
     }
@@ -120,7 +117,7 @@ fn run(repeats: &[Repeat], integrity: &WriteIntegrityArgs) -> Result<()> {
             };
             rows.push(json!({"id": repeat.id, "seen_count": seen_count}));
         }
-        stamp_root(doc, today)?;
+        schema::stamp_root(doc, today)?;
         Ok(true)
     })?;
 
@@ -175,12 +172,7 @@ pub(crate) fn dispatch_batch(src: &str, integrity: WriteIntegrityArgs) -> Result
 }
 
 fn parse_row(line: usize, row: &JsonMap<String, JsonValue>) -> Result<Repeat> {
-    if let Some(key) = row.keys().find(|key| !ROW_KEYS.contains(&key.as_str())) {
-        return Err(row_err(
-            line,
-            format!("unknown key `{key}`; accepted: {}", ROW_KEYS.join(", ")),
-        ));
-    }
+    check_row_keys(line, row, &ROW_KEYS)?;
     let text = |key: &str| row_string(line, key, row.get(key));
     let list = |key: &str| {
         row_strings(line, key, row.get(key)).map(|values| said(values.unwrap_or_default()))
@@ -196,4 +188,20 @@ fn parse_row(line: usize, row: &JsonMap<String, JsonValue>) -> Result<Repeat> {
         tags: list(FIELD_TAGS)?,
         line: Some(line),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_with_two_stray_keys_is_refused_naming_both() {
+        let row = json!({"id": "B-1", "stray": 1, "extra": 2});
+        let err = parse_row(3, row.as_object().unwrap()).unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "line 3: unknown keys `stray`, `extra` — expected one of id, summary, area, evidence, \
+             tags"
+        );
+    }
 }

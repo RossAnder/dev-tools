@@ -14,7 +14,15 @@ use std::sync::{Mutex, OnceLock};
 use anyhow::{Context, Result};
 
 use crate::errors::{ErrorKind, tagged_err};
+use crate::integrity::SIDECAR_SUFFIX;
 
+/// The directory holding each flow's stores, relative to the repository root.
+pub const FLOWS_DIR: &str = ".claude/flows";
+/// The directory holding each flow's documents, relative to the repository root.
+pub const DOCS_FLOWS_DIR: &str = "docs/flows";
+/// Basename of the file under `.claude/flows/<slug>/` that says what the flow
+/// is and its status.
+pub const CONTEXT_FILE: &str = "context.toml";
 /// Basename of the per-flow review store under `.claude/flows/<slug>/`.
 pub const REVIEW_STORE_FILE: &str = "review.toml";
 /// Directory under `.claude/` holding the flow-less `<scope>.toml` review stores.
@@ -54,12 +62,39 @@ pub(crate) const OWNERS_STORE: &str = ".claude/owners.toml";
 /// The registry of flows, relative to the repository root.
 pub(crate) const REGISTRY_STORE: &str = ".claude/active-flow.toml";
 /// Every store that is a single file directly under `.claude/`.
-pub(crate) const REPO_STORES: [&str; 4] =
-    [BACKLOG_STORE, INPUTS_STORE, OWNERS_STORE, REGISTRY_STORE];
+pub const REPO_STORES: [&str; 4] = [BACKLOG_STORE, INPUTS_STORE, OWNERS_STORE, REGISTRY_STORE];
 
-/// The basename of one of [`REPO_STORES`].
-pub(crate) fn store_name(store: &str) -> &str {
+/// The name under `.claude/` of one of [`REPO_STORES`] or of [`FLOWS_DIR`].
+pub fn store_name(store: &str) -> &str {
     store.strip_prefix(".claude/").unwrap_or(store)
+}
+
+/// [`FLOWS_DIR`] under `root`.
+pub fn flows_dir(root: &Path) -> PathBuf {
+    root.join(FLOWS_DIR)
+}
+
+/// The directory of flow `slug`'s stores under `root`. Joins `slug` unchecked,
+/// so a caller holding one from outside validates it first.
+pub fn flow_dir(root: &Path, slug: &str) -> PathBuf {
+    flows_dir(root).join(slug)
+}
+
+/// The directory of flow `slug`'s stores, repo-relative with no trailing
+/// slash. Holds `slug` unchecked, as [`flow_dir`] does.
+pub fn flow_rel(slug: &str) -> String {
+    format!("{FLOWS_DIR}/{slug}")
+}
+
+/// [`DOCS_FLOWS_DIR`] under `root`.
+pub fn docs_flows_dir(root: &Path) -> PathBuf {
+    root.join(DOCS_FLOWS_DIR)
+}
+
+/// The directory of flow `slug`'s documents under `root`. Joins `slug`
+/// unchecked, as [`flow_dir`] does.
+pub fn flow_docs_dir(root: &Path, slug: &str) -> PathBuf {
+    docs_flows_dir(root).join(slug)
 }
 
 /// The repository root `path` names flow data in: the parent of the nearest
@@ -78,8 +113,8 @@ pub(crate) fn flow_data_root(path: &Path) -> Option<PathBuf> {
         1 => REPO_STORES
             .into_iter()
             .map(store_name)
-            .any(|f| first == f || first.strip_suffix(".sha256") == Some(f)),
-        _ => first == "flows" || first == REVIEW_SCOPE_DIR,
+            .any(|f| first == f || first.strip_suffix(SIDECAR_SUFFIX) == Some(f)),
+        _ => first == store_name(FLOWS_DIR) || first == REVIEW_SCOPE_DIR,
     };
     if !names {
         return None;
@@ -95,11 +130,10 @@ fn holds_flow_data(root: &Path) -> bool {
     if REPO_STORES.iter().any(|store| root.join(store).is_file()) {
         return true;
     }
-    let claude = root.join(".claude");
-    if dir_holds_file(&claude.join(REVIEW_SCOPE_DIR)) {
+    if dir_holds_file(&root.join(".claude").join(REVIEW_SCOPE_DIR)) {
         return true;
     }
-    let Ok(flows) = fs::read_dir(claude.join("flows")) else {
+    let Ok(flows) = fs::read_dir(flows_dir(root)) else {
         return false;
     };
     flows.filter_map(Result::ok).any(|entry| {

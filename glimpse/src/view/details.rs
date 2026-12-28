@@ -6,7 +6,7 @@
 //! paragraph, so a wrapped list item or indented line continues under its text
 //! instead of at the panel's edge, and the height is exact.
 
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 use ratatui::Frame;
 use ratatui::layout::{Margin, Rect};
@@ -15,12 +15,14 @@ use ratatui::text::{Line, Span, Text};
 use ratatui::widgets::{Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState};
 
 use serde_json::Value;
+use tomlctl::one_line;
 
+use super::{spans_width, text_width};
 use crate::app::App;
-use crate::hook::parse_utc;
 use crate::ledger::{Anchor, InputRow, ItemRow, StatusClass};
 use crate::model::{Agent, AgentKind, AgentStatus, FrontierState, Task, TaskStatus};
 use crate::nav::Target;
+use crate::rollup;
 use crate::surface::{ItemsState, Surface};
 use crate::theme::Theme;
 use crate::view::doc::{Doc, Link};
@@ -290,7 +292,7 @@ pub(crate) fn content(app: &App, now: SystemTime) -> Doc {
                 Some(note) => Line::from(vec![
                     Span::styled(format!("{INDENT}{f}"), theme.secondary),
                     Span::styled("  — ", theme.secondary),
-                    Span::raw(note.clone()),
+                    Span::raw(one_line(note)),
                 ]),
                 None => Line::styled(format!("{INDENT}{f}"), theme.secondary),
             }
@@ -458,7 +460,7 @@ pub(crate) fn item_content(
 ) -> Doc {
     let mut out: Vec<Line<'static>> = Vec::new();
     out.push(Line::styled(
-        format!("{} {}", row.id, row.summary),
+        format!("{} {}", row.id, one_line(&row.summary)),
         theme.slug,
     ));
 
@@ -477,7 +479,7 @@ pub(crate) fn item_content(
                 format!("{INDENT}{}: ", field.replace('_', " ")),
                 theme.secondary,
             ),
-            Span::raw(value.clone()),
+            Span::raw(one_line(value)),
         ]));
     }
 
@@ -522,7 +524,7 @@ pub(crate) fn item_content(
         out.extend(
             row.evidence
                 .iter()
-                .map(|entry| Line::styled(format!("{INDENT}{entry}"), theme.secondary)),
+                .map(|entry| Line::styled(format!("{INDENT}{}", one_line(entry)), theme.secondary)),
         );
     }
 
@@ -554,7 +556,7 @@ pub(crate) fn item_content(
             out.push(Line::from(vec![
                 Span::raw(INDENT),
                 Span::styled(format!("{} {}", input.kind, input.status), style),
-                Span::raw(format!("  {}", input.text)),
+                Span::raw(format!("  {}", one_line(&input.text))),
             ]));
         }
     }
@@ -564,7 +566,7 @@ pub(crate) fn item_content(
         links: inputs
             .iter()
             .map(|input| Link {
-                label: format!("{} {}  {}", input.id, input.kind, input.text),
+                label: format!("{} {}  {}", input.id, input.kind, one_line(&input.text)),
                 target: Target::Input(input.id.clone()),
             })
             .collect(),
@@ -649,7 +651,7 @@ fn backlog_facts(
         }
         out.push(Line::from(vec![
             Span::styled(format!("{label} "), theme.secondary),
-            Span::raw(value),
+            Span::raw(one_line(&value)),
         ]));
     }
 }
@@ -716,7 +718,7 @@ fn agent_lines(out: &mut Vec<Line<'static>>, agent: &Agent, theme: &Theme, now: 
     }
     out.push(Line::from(head));
 
-    let now_s = now.duration_since(UNIX_EPOCH).ok().map(|d| d.as_secs());
+    let now = rollup::epoch_seconds(now);
     for segment in &agent.segments {
         let ids = segment
             .task_ids
@@ -724,15 +726,8 @@ fn agent_lines(out: &mut Vec<Line<'static>>, agent: &Agent, theme: &Theme, now: 
             .map(|id| format!("#{id}"))
             .collect::<Vec<_>>()
             .join(" ");
-        let end = if segment.ended_at.is_empty() {
-            now_s
-        } else {
-            parse_utc(&segment.ended_at)
-        };
-        let span = match (parse_utc(&segment.started_at), end) {
-            (Some(start), Some(end)) if end >= start => duration(end - start),
-            _ => "?".to_string(),
-        };
+        let span = rollup::span(&segment.started_at, &segment.ended_at, now)
+            .map_or_else(|| "?".to_string(), duration);
         let range = if segment.ended_at.is_empty() {
             format!("{} → now", segment.started_at)
         } else {
@@ -742,7 +737,7 @@ fn agent_lines(out: &mut Vec<Line<'static>>, agent: &Agent, theme: &Theme, now: 
     }
     if !agent.summary.is_empty() {
         out.push(Line::styled(
-            format!("{INDENT}{INDENT}{}", agent.summary),
+            format!("{INDENT}{INDENT}{}", one_line(&agent.summary)),
             theme.secondary,
         ));
     }
@@ -774,22 +769,22 @@ fn wrap_line(line: Line<'static>, width: usize) -> Vec<Line<'static>> {
             pending.push(Span::styled(piece, style));
             continue;
         }
-        let w = Span::raw(piece.as_str()).width();
-        let gap: usize = pending.iter().map(Span::width).sum();
+        let w = text_width(&piece);
+        let gap = spans_width(&pending);
         if has_word && used + gap + w > width {
             rows.push(Line::from(std::mem::take(&mut row)).style(line.style));
             row.push(Span::raw(" ".repeat(indent)));
             used = indent;
             pending.clear();
         }
-        used += pending.iter().map(Span::width).sum::<usize>();
+        used += spans_width(&pending);
         row.append(&mut pending);
         // Only a word that starts a row can overflow it; it is split across rows.
         let mut rest = piece.as_str();
         while !rest.is_empty() {
             let room = width.saturating_sub(used).max(1);
             let (head, tail) = split_at_width(rest, room);
-            used += Span::raw(head).width();
+            used += text_width(head);
             row.push(Span::styled(head.to_string(), style));
             rest = tail;
             if !rest.is_empty() {
@@ -829,7 +824,7 @@ fn pieces(line: &Line<'static>) -> Vec<(String, Style)> {
 fn split_at_width(s: &str, room: usize) -> (&str, &str) {
     let mut used = 0;
     for (at, c) in s.char_indices() {
-        let w = Span::raw(c.encode_utf8(&mut [0; 4]).to_string()).width();
+        let w = text_width(c.encode_utf8(&mut [0; 4]));
         if used + w > room && at > 0 {
             return s.split_at(at);
         }
@@ -858,8 +853,11 @@ fn hanging_indent(text: &str) -> usize {
 
 #[cfg(test)]
 mod tests {
+    use std::time::UNIX_EPOCH;
+
     use super::*;
     use crate::config::Config;
+    use crate::hook::parse_utc;
     use crate::model::fixture;
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
@@ -1368,6 +1366,42 @@ mod tests {
                 target: Target::Input("I-3".into()),
             }]
         );
+    }
+
+    #[test]
+    fn a_two_line_input_draws_on_one_row() {
+        let input = InputRow {
+            id: "I-3".into(),
+            kind: "note".into(),
+            status: "new".into(),
+            text: "Check the cache.\nThen retry.".into(),
+            ..InputRow::default()
+        };
+        let row = ItemRow {
+            companions: vec![("resolution", "Fixed.\nBoth callers moved.".into())],
+            ..ItemRow::default()
+        };
+        let doc = item_content(&row, &[&input], false, None, &Theme::default());
+        let lines = plain(&doc);
+        assert!(
+            lines.contains(&"  note new  Check the cache. Then retry.".to_string()),
+            "{lines:?}"
+        );
+        assert_eq!(doc.links[0].label, "I-3 note  Check the cache. Then retry.");
+        assert!(
+            lines.contains(&"  resolution: Fixed. Both callers moved.".to_string()),
+            "{lines:?}"
+        );
+
+        let mut snap = fixture();
+        let decision = &mut snap.plan.as_mut().expect("plan").decisions[0];
+        decision.decision = "Read the names from the config.\nNot from code.".into();
+        let mut app = App::new(snap, &Config::default());
+        app.selected = Some(6);
+        let doc = content(&app, SystemTime::now());
+        let shown = "decision D1  Read the names from the config.";
+        assert!(plain(&doc).contains(&format!("  {shown}")), "{doc:?}");
+        assert!(doc.links.iter().any(|l| l.label == shown), "{doc:?}");
     }
 
     #[test]

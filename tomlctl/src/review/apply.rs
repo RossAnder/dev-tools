@@ -22,12 +22,13 @@ use clap::Args;
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
+use super::add::occurrences;
 use super::fields::{Family, FindingStatus, Kind};
 use super::invalid;
 use super::store::{self, Finding, Store, Target};
 use super::target::{self, RecordTarget};
 use super::tier::{self, Tier};
-use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
+use crate::cli::{ItemIds, ReviewStore, WriteIntegrityArgs, ids_help};
 use crate::convert::{decode_json_text, encode_json_text, toml_to_json};
 use crate::output::print_json_compact;
 use crate::plan::schema::RecordKind;
@@ -36,15 +37,10 @@ use crate::plan::{MilestoneEdit, RecordEdit};
 use crate::tasks::{ReviewEdit, ReviewEditOutcome, Slot};
 
 #[derive(Args)]
+#[command(mut_args(ids_help("Finding ids, comma- or space-separated")))]
 pub(crate) struct ReviewApplyArgs {
-    #[arg(
-        value_name = "ID,...",
-        required = true,
-        num_args = 1..,
-        value_delimiter = ',',
-        help = "Finding ids, comma- or space-separated"
-    )]
-    pub(crate) ids: Vec<String>,
+    #[command(flatten)]
+    pub(crate) ids: ItemIds,
     #[command(flatten)]
     pub(crate) store: ReviewStore,
     #[arg(
@@ -187,24 +183,13 @@ fn execute(target: &Target, args: &ReviewApplyArgs) -> Result<JsonValue> {
             "{VERB}: findings edit a flow's records, so name the flow with --slug; --scope names a flow-less store"
         )));
     };
-    let mut ids: Vec<String> = Vec::new();
-    for id in args.ids.iter().map(|i| i.trim()).filter(|i| !i.is_empty()) {
-        if !ids.iter().any(|seen| seen == id) {
-            ids.push(id.to_string());
-        }
-    }
-    if ids.is_empty() {
-        return Err(invalid(format!("{VERB}: no finding ids given")));
-    }
+    let ids = super::distinct_ids(args.ids.clone(), VERB)?;
     let Some(plan_path) = super::add::flow_plan(slug)? else {
         return Err(invalid(format!(
             "{VERB}: flow `{slug}` has no plan.toml, so its findings carry no record edits"
         )));
     };
-    let read = ReadIntegrityArgs {
-        verify_integrity: args.integrity.verify_integrity,
-        strict_read: true,
-    };
+    let read = store::read_args(&args.integrity);
     let approved = !crate::plan::store::load(&plan_path, &read)?
         .approvals
         .is_empty();
@@ -219,13 +204,12 @@ fn execute(target: &Target, args: &ReviewApplyArgs) -> Result<JsonValue> {
         }
     }
     if !refused.is_empty() {
-        let lines: Vec<String> = refused.iter().map(JsonValue::to_string).collect();
-        return Err(invalid(format!(
-            "{VERB}: {} of {} ids refused; nothing was written:\n{}",
+        let head = format!(
+            "{VERB}: {} of {} ids refused; nothing was written:",
             refused.len(),
-            ids.len(),
-            lines.join("\n")
-        )));
+            ids.len()
+        );
+        return Err(invalid(super::refused_rows(&head, &refused)));
     }
 
     let mut report = Report::default();
@@ -478,7 +462,7 @@ fn edit(
     )
 }
 
-fn is_prose(target: &RecordTarget) -> bool {
+pub(super) fn is_prose(target: &RecordTarget) -> bool {
     matches!(
         target,
         RecordTarget::Brief { .. } | RecordTarget::Design { .. }
@@ -694,16 +678,13 @@ fn place(
 ) -> Result<Placed, String> {
     let expect = expect.replace("\r\n", "\n");
     let new = new.replace("\r\n", "\n");
-    let hits = |hay: &str, needle: &str| -> Vec<usize> {
-        hay.match_indices(needle).map(|(at, _)| at).collect()
-    };
-    let olds = hits(section, &expect);
+    let olds = occurrences(section, &expect);
     let already = if !marked && !new.contains(&expect) {
         false
     } else if new.is_empty() {
         olds.is_empty()
     } else {
-        match hits(section, &new).as_slice() {
+        match occurrences(section, &new).as_slice() {
             [at] => olds
                 .iter()
                 .all(|old| *old >= *at && old + expect.len() <= at + new.len()),
@@ -842,7 +823,7 @@ fn mark(target: &Target, integrity: &WriteIntegrityArgs, id: &str, on: bool) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cli::ReviewStore;
+    use crate::cli::ReadIntegrityArgs;
     use crate::plan::store::BRIEF_FILE;
     use crate::test_support::with_root;
     use std::path::Path;
@@ -978,7 +959,7 @@ new = '"parse and tokenise"'
 
     fn args(ids: &[&str], user_accepted: bool, dry_run: bool) -> ReviewApplyArgs {
         ReviewApplyArgs {
-            ids: ids.iter().map(|id| (*id).to_string()).collect(),
+            ids: ItemIds::of(ids),
             store: ReviewStore {
                 slug: Some(SLUG.to_string()),
                 scope: None,

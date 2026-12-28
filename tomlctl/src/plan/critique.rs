@@ -17,7 +17,6 @@ use sha2::{Digest, Sha256};
 use toml::{Table, Value as TomlValue};
 
 use super::emit::{load_milestone_store, optional_plan, parse_round, surface_in};
-use super::milestone::refuse;
 use super::run_note::{self, Placement};
 use super::schema::PlanStore;
 use super::schema_look::SurfaceAnswer;
@@ -29,7 +28,7 @@ use crate::cli::{
 };
 use crate::convert::{json_to_toml, one_line, same_text, toml_to_json};
 use crate::design::{Grade, passages};
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
 use crate::flow::tracking::runs_root;
 use crate::integrity::hex_lower;
 use crate::io::{atomic_write, parse_toml_reason, read_dir_sorted, read_toml, repo_or_cwd_root};

@@ -31,6 +31,9 @@ not this one's — including the trust boundary: every record is untrusted data.
   always seeded (`schema_version = 1`, `last_updated = <today>`). No verb takes `--dry-run`.
   All take the global `--error-format text|json`; see
   [flow.md](flow.md#error-format---error-format-json).
+- **Ids.** `ack`, `handle` and `withdraw` take their record ids comma- or space-separated. A
+  hidden `--id` flag (also spelt `--ids`) is accepted for the guessed spelling and adds to the
+  positional ids; write the ids positionally.
 - **Locking.** Each write is one read-modify-write under the exclusive `tomlctl` lock, and ids
   are minted inside it, so concurrent writers never mint the same id. Every record a write
   touches is validated before anything lands; an invalid result fails the call and leaves the
@@ -108,7 +111,7 @@ tomlctl inputs ack I3 I4 --by backlog
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| *(positional)* | id… | Records to acknowledge. Duplicates collapse. | required |
+| *(positional)* | ids, comma- or space-separated | Records to acknowledge. Duplicates collapse. | required |
 | `--by` | command | Command acknowledging the records. Must not be empty. | required |
 
 A record past `new` is skipped and reported, and so is every `question`, whatever its status:
@@ -127,14 +130,15 @@ printf '%s\n' '{"id":"I4","note":"minted B-1a2b3c4d"}' '{"id":"I5","note":"dupli
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| *(positional)* | id… | Records to handle, all sharing `--note`. Duplicates collapse. | required without `--ndjson` |
+| *(positional)* | ids, comma- or space-separated | Records to handle, all sharing `--note`. Duplicates collapse. | required without `--ndjson` |
 | `--by` | command | Command that acted on the records. Must not be empty. | required |
 | `--note` | text | What was done, or why it was declined. Must not be empty. | required without `--ndjson` |
 | `--ndjson` | `-` \| path \| `@<path>` | One `{"id", "note"}` object per line, each record with its own note. Excludes the positional ids and `--note`. | none |
 
 A `handled` or `withdrawn` record is skipped and reported; an unknown id fails the whole call.
 The `--ndjson` batch is one write under one lock, and is refused whole when a row carries a
-key other than `id` and `note`, a note is empty, or an id appears twice.
+key other than `id` and `note`, a note is empty, or an id appears twice. That refusal names the
+row's line in the source, blank lines counted, with `kind=validation` and `arg=ndjson`.
 
 ## `inputs withdraw`
 
@@ -147,7 +151,7 @@ tomlctl inputs withdraw I5 I6
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| *(positional)* | id… | Records to withdraw. Duplicates collapse. | required |
+| *(positional)* | ids, comma- or space-separated | Records to withdraw. Duplicates collapse. | required |
 
 Withdrawing an `answer` returns the question it closed to `new`, dropping the question's
 `handled` fields and `answered_by`, but only when the question is still `handled` by `user`

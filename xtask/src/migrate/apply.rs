@@ -27,13 +27,7 @@ use super::{
 pub(crate) const BACKUP_DIR: &str = "migrate-backup";
 /// The reason an abandoned plan run records.
 pub(crate) const ABANDON_REASON: &str = "abandoned by cargo xtask migrate --abandon-open-runs";
-/// The repo-level stores copied into the backup with their sidecars.
-const BACKED_UP_FILES: [&str; 4] = [
-    "active-flow.toml",
-    "backlog.toml",
-    "inputs.toml",
-    "settings.json",
-];
+const SETTINGS: &str = ".claude/settings.json";
 const EXCLUDE: &str = ".git/info/exclude";
 
 #[derive(Debug)]
@@ -110,7 +104,10 @@ pub(crate) fn apply(plan: &RepoPlan, abandon_open_runs: bool, stamp: &str) -> Ou
 /// [`copy_tree`] backs none of it up.
 fn created_files(root: &Path, backup: &Path) -> io::Result<Vec<String>> {
     let mut pending = Vec::new();
-    for dir in ["flows", layout::REVIEW_SCOPE_DIR] {
+    for dir in [
+        layout::store_name(layout::FLOWS_DIR),
+        layout::REVIEW_SCOPE_DIR,
+    ] {
         let rel = format!(".claude/{dir}");
         match fs::symlink_metadata(root.join(&rel)) {
             Ok(meta) if meta.is_dir() => pending.push(rel),
@@ -216,7 +213,7 @@ fn abandon(root: &Path, blockers: &[Blocker], done: &mut Vec<String>) -> Result<
 /// Rewrites flow `slug`'s old review store under its current name, then
 /// removes the old store and its sidecar.
 fn flow_review_store(root: &Path, slug: &str, done: &mut Vec<String>) -> Result<(), String> {
-    let rel = format!(".claude/flows/{slug}/{OLD_REVIEW_STORE_FILE}");
+    let rel = format!("{}/{OLD_REVIEW_STORE_FILE}", layout::flow_rel(slug));
     let Some(doc) = read_table(root, &rel)? else {
         return Ok(());
     };
@@ -225,14 +222,15 @@ fn flow_review_store(root: &Path, slug: &str, done: &mut Vec<String>) -> Result<
         .map_err(|e| format!("writing the review store of flow {slug}: {e:#}"))?;
     remove_with_sidecar(root, &rel)?;
     done.push(format!(
-        "{rel} -> .claude/flows/{slug}/{}",
+        "{rel} -> {}/{}",
+        layout::flow_rel(slug),
         layout::REVIEW_STORE_FILE
     ));
     Ok(())
 }
 
 fn tasks_store(root: &Path, slug: &str, done: &mut Vec<String>) -> Result<(), String> {
-    let rel = format!(".claude/flows/{slug}/tasks.toml");
+    let rel = format!("{}/tasks.toml", layout::flow_rel(slug));
     let Some(doc) = read_table(root, &rel)? else {
         return Ok(());
     };
@@ -329,7 +327,7 @@ fn verify(root: &Path, flows: &[String]) -> Result<(), String> {
         format!("verifying {what}: {e:#}")
     }
     for slug in flows {
-        let dir = format!(".claude/flows/{slug}");
+        let dir = layout::flow_rel(slug);
         let has = |file: &str| root.join(&dir).join(file).is_file();
         if has("plan.toml.sha256") {
             migrate_support::verify_plan_store(root, slug)
@@ -372,16 +370,10 @@ fn verify(root: &Path, flows: &[String]) -> Result<(), String> {
             }
         }
     }
-    for file in ["active-flow.toml", "backlog.toml", "inputs.toml"] {
-        let path = root.join(".claude").join(file);
-        if path.is_file()
-            && root
-                .join(".claude")
-                .join(format!("{file}.sha256"))
-                .is_file()
-        {
-            migrate_support::verify_integrity(&path)
-                .map_err(|e| fail(&format!(".claude/{file}"), e))?;
+    for store in layout::REPO_STORES {
+        let path = root.join(store);
+        if path.is_file() && root.join(format!("{store}.sha256")).is_file() {
+            migrate_support::verify_integrity(&path).map_err(|e| fail(store, e))?;
         }
     }
     Ok(())
@@ -393,18 +385,18 @@ fn verify(root: &Path, flows: &[String]) -> Result<(), String> {
 fn back_up(plan: &RepoPlan, stamp: &str) -> Result<PathBuf, String> {
     let root = plan.root.as_path();
     let mut rels: Vec<String> = vec![
-        ".claude/flows".to_string(),
+        layout::FLOWS_DIR.to_string(),
         format!(".claude/{OLD_REVIEW_SCOPE_DIR}"),
         format!(".claude/{}", layout::REVIEW_SCOPE_DIR),
         EXCLUDE.to_string(),
     ];
-    for file in BACKED_UP_FILES {
-        rels.push(format!(".claude/{file}"));
-        rels.push(format!(".claude/{file}.sha256"));
+    for file in layout::REPO_STORES.into_iter().chain([SETTINGS]) {
+        rels.push(file.to_string());
+        rels.push(format!("{file}.sha256"));
     }
     for item in &plan.discard {
         if let Discard::Path { path, .. } = item
-            && !path.starts_with(".claude/flows/")
+            && !path.starts_with(&format!("{}/", layout::FLOWS_DIR))
         {
             rels.push(path.trim_end_matches('/').to_string());
         }
@@ -754,6 +746,23 @@ exported = true
             "{tasks}"
         );
         layout::require_migrated(&root).unwrap();
+    }
+
+    #[test]
+    fn the_backup_holds_the_owner_record() {
+        let owners = ".claude/owners.toml";
+        let (_tmp, root) = repo(|root| {
+            seeded(root);
+            put(root, owners, "schema_version = 1\n");
+        });
+        let outcome = apply(&classify(&root), false, "20260101T000000Z");
+        let Outcome::Migrated { backup, .. } = &outcome else {
+            panic!("{outcome:?}");
+        };
+        assert_eq!(
+            fs::read_to_string(backup.join(owners)).unwrap(),
+            "schema_version = 1\n"
+        );
     }
 
     #[test]

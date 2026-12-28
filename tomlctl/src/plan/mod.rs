@@ -70,7 +70,7 @@ pub(crate) use records::{
 pub(crate) fn running_milestone(plan: &schema::PlanStore) -> String {
     store::open_runs(plan)
         .into_iter()
-        .find_map(|run| run.step.strip_prefix("implement:"))
+        .find_map(|run| run.step.strip_prefix(stage::IMPLEMENT_PREFIX))
         .unwrap_or_default()
         .to_string()
 }

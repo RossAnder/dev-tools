@@ -19,7 +19,7 @@ use super::catalogue::run_catalogue;
 use super::fields::{self, FindingStatus, Kind, Record, Route, RowContext, SWEEPER};
 use super::invalid;
 use super::store::{self, Finding, Store, Target, Verdict};
-use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
+use crate::cli::{ReviewStore, WriteIntegrityArgs, ndjson_source};
 use crate::io::{read_flag_file, read_ndjson_source, read_text_arg, repo_or_cwd_root};
 use crate::output::print_json_compact;
 
@@ -116,7 +116,7 @@ pub(crate) struct ReviewVerdictArgs {
     #[arg(
         long = "ndjson",
         value_name = "SRC",
-        help = "A batch of verdicts, one JSON object per line: `-` for stdin, otherwise a file path (a leading `@` is accepted; a `.toml` path is a record file)"
+        help = ndjson_source!("A batch of verdicts, one JSON object per line")
     )]
     pub(crate) ndjson: Option<String>,
     #[command(flatten)]
@@ -158,29 +158,14 @@ pub(crate) fn run(target: &Target, args: ReviewVerdictArgs) -> Result<()> {
             .collect(),
         None => vec![single(&args)?],
     };
-    let read = ReadIntegrityArgs {
-        verify_integrity: args.integrity.verify_integrity,
-        strict_read: true,
-    };
-
-    // A replay of a call that landed finds its own verdicts already in place
-    // and writes nothing.
-    let current = store::load(&target.path, &read)?;
+    let current = store::load(&target.path, &store::read_args(&args.integrity))?;
     let mechanical = mechanical_by_run(&current, &inputs)?;
-    let mut trial = current.clone();
     let slug = super::add::store_slug(target);
-    let preview = apply(&mut trial, &inputs, slug.as_deref(), &mechanical);
-    refuse_if_nothing_landed(&preview, batch)?;
-    let unchanged = trial == current;
-    let applied = if unchanged {
-        preview
-    } else {
-        store::mutate(&target.path, &args.integrity, |store| {
-            let applied = apply(store, &inputs, slug.as_deref(), &mechanical);
-            refuse_if_nothing_landed(&applied, batch)?;
-            Ok(applied)
-        })?
-    };
+    let (applied, unchanged) = store::replay(&target.path, &args.integrity, &current, |store| {
+        let applied = apply(store, &inputs, slug.as_deref(), &mechanical);
+        refuse_if_nothing_landed(&applied, batch)?;
+        Ok(applied)
+    })?;
     print_json_compact(&json!({
         "ok": true,
         "verdicts": applied.returns,
@@ -241,16 +226,15 @@ fn refuse_if_nothing_landed(applied: &Applied, batch: bool) -> Result<()> {
     if applied.refused.is_empty() || (batch && !applied.returns.is_empty()) {
         return Ok(());
     }
-    let lines: Vec<String> = applied.refused.iter().map(JsonValue::to_string).collect();
     if batch {
-        return Err(crate::items::batch_err(format!(
-            "{VERB}: every verdict row was refused; nothing was written:\n{}",
-            lines.join("\n")
-        )));
+        return Err(super::refused_batch(
+            &format!("{VERB}: every verdict row was refused; nothing was written:"),
+            &applied.refused,
+        ));
     }
-    Err(invalid(format!(
-        "{VERB}: the verdict was refused:\n{}",
-        lines.join("\n")
+    Err(invalid(super::refused_rows(
+        &format!("{VERB}: the verdict was refused:"),
+        &applied.refused,
     )))
 }
 

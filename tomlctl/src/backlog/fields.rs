@@ -22,9 +22,9 @@ use super::schema::{
     FIELD_TERMINAL_DATE, FIELD_TERMINAL_REASON, FIELD_TIER, FIELD_VALUE, FIELD_WAITS_ON, NEEDS,
     ROW_KINDS, ROW_STATUSES, TIERS,
 };
-use crate::convert::json_type_name;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal;
 use crate::fields::{self as field_flags, FieldArgs};
+use crate::items::{json_string, json_strings};
 
 /// What a field's value is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -238,36 +238,17 @@ impl Given {
         }
     }
 
-    fn from_json(field: &Field, value: &JsonValue) -> std::result::Result<Self, String> {
-        let name = field.name;
+    pub(super) fn from_json(field: &Field, value: &JsonValue) -> std::result::Result<Self, String> {
         match (field.shape, value) {
             (_, JsonValue::Null) => Ok(Self::Cleared),
-            (Shape::List, JsonValue::Array(entries)) => entries
-                .iter()
-                .map(|entry| match entry {
-                    JsonValue::String(text) => Ok(text.clone()),
-                    other => Err(format!(
-                        "`{name}` holds a non-string entry ({})",
-                        json_type_name(other)
-                    )),
-                })
-                .collect::<std::result::Result<_, _>>()
-                .map(Self::List),
-            (Shape::List, other) => Err(format!(
-                "`{name}` must be an array of strings, got {}",
-                json_type_name(other)
-            )),
-            (_, JsonValue::String(text)) => Ok(Self::Text(text.clone())),
-            (_, other) => Err(format!(
-                "`{name}` must be a string, got {}",
-                json_type_name(other)
-            )),
+            (Shape::List, value) => json_strings(field.name, value).map(Self::List),
+            (_, value) => json_string(field.name, value).map(Self::Text),
         }
     }
 
     /// Blank text and an empty list say nothing, so they clear. List entries
     /// lose their outer spaces, so `alpha, beta` stores `beta`.
-    fn settled(self) -> Self {
+    pub(super) fn settled(self) -> Self {
         match self {
             Self::Text(text) if text.trim().is_empty() => Self::Cleared,
             Self::List(entries) => {
@@ -283,6 +264,22 @@ impl Given {
                 }
             }
             other => other,
+        }
+    }
+
+    /// `None` when cleared.
+    pub(super) fn into_text(self) -> Option<String> {
+        match self {
+            Self::Text(text) => Some(text),
+            _ => None,
+        }
+    }
+
+    /// Empty when cleared.
+    pub(super) fn into_list(self) -> Vec<String> {
+        match self {
+            Self::List(entries) => entries,
+            _ => Vec::new(),
         }
     }
 
@@ -311,11 +308,10 @@ impl Content {
         set_file: Vec<String>,
         clear: &[String],
     ) -> Result<Self> {
-        let refused = |msg| tagged_err(ErrorKind::Validation, None, msg);
         let mut content = Self::default();
         for (name, given) in own {
             if let Some(given) = given {
-                content.give(name, |_| Ok(given)).map_err(refused)?;
+                content.give(name, |_| Ok(given)).map_err(refusal)?;
             }
         }
         let pairs = field_flags::build(&FieldArgs {
@@ -329,12 +325,12 @@ impl Content {
                     JsonValue::String(text) => Ok(Given::from_flag(field, text)),
                     other => Given::from_json(field, other),
                 })
-                .map_err(refused)?;
+                .map_err(refusal)?;
         }
         for name in clear {
             content
                 .give(name, |_| Ok(Given::Cleared))
-                .map_err(refused)?;
+                .map_err(refusal)?;
         }
         Ok(content)
     }
@@ -387,18 +383,12 @@ impl Content {
 
     /// Remove `name` and return its text, `None` when absent or cleared.
     pub(crate) fn take_text(&mut self, name: &str) -> Option<String> {
-        match self.take(name) {
-            Some(Given::Text(text)) => Some(text),
-            _ => None,
-        }
+        self.take(name).and_then(Given::into_text)
     }
 
     /// Remove `name` and return its entries, empty when absent or cleared.
     pub(crate) fn take_list(&mut self, name: &str) -> Vec<String> {
-        match self.take(name) {
-            Some(Given::List(entries)) => entries,
-            _ => Vec::new(),
-        }
+        self.take(name).map(Given::into_list).unwrap_or_default()
     }
 }
 

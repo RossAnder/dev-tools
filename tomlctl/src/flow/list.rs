@@ -56,6 +56,7 @@ use crate::integrity::verify_integrity;
 use crate::io::{
     read_dir_sorted, read_toml_reason, relativise, repo_or_cwd_root, with_shared_lock,
 };
+use crate::layout::{CONTEXT_FILE, flows_dir};
 use crate::output::{Rows, print_report};
 
 pub(crate) fn dispatch(
@@ -65,7 +66,7 @@ pub(crate) fn dispatch(
     integrity: ReadIntegrityArgs,
 ) -> Result<()> {
     let root = repo_or_cwd_root()?;
-    let flows_dir = root.join(".claude").join("flows");
+    let flows_dir = flows_dir(&root);
 
     // Optional active-only cross-reference. Compute the active-slug set ONCE
     // up front (cheaper than a per-flow lookup) and pass it down as
@@ -112,8 +113,7 @@ pub(crate) fn dispatch(
 /// runs before a flow's `context.toml` is read, so a rejected flow costs no
 /// read and never lands in `skipped`.
 pub(crate) fn list_all(root: &Path, mut keep: impl FnMut(&str) -> bool) -> Result<JsonValue> {
-    let flows_dir = root.join(".claude").join("flows");
-    let (records, skipped) = enumerate_flows(root, &flows_dir, false, false, &mut keep)?;
+    let (records, skipped) = enumerate_flows(root, &flows_dir(root), false, false, &mut keep)?;
     let flows = records.iter().map(FlowRecord::to_json).collect();
     Ok(envelope(flows, skipped))
 }
@@ -195,7 +195,7 @@ fn enumerate_flows(
         if !keep(&slug) || !path.is_dir() {
             continue;
         }
-        let ctx_path = path.join("context.toml");
+        let ctx_path = path.join(CONTEXT_FILE);
         if !ctx_path.exists() {
             // A flow directory without a context.toml is structurally
             // incomplete (no record to surface) but not an error — `flow

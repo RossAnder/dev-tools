@@ -28,16 +28,19 @@ use super::add::{
 use super::graph::{Node, Tense, build_or_refuse, nodes_of};
 use super::schema::{
     Accept, BacklogLink, Change, DEFAULT_ACTOR, Effort, FileKind, FileNote, MILESTONE_REF_PREFIX,
-    Premise, Status, Store, TaskRow, TaskSpec,
+    Premise, Status, Store, TaskRow, TaskSpec, unknown_task,
 };
 use super::show::{accept_json, means_json, premises_json};
 use super::{slug, store};
-use crate::cli::{ReadIntegrityArgs, WriteIntegrityArgs, write_integrity_opts};
+use crate::cli::{WriteIntegrityArgs, strict_read, write_integrity_opts};
 use crate::concern_owners::{self, NewOwner};
+use crate::convert::distinct;
 use crate::errors::{ErrorKind, tagged_err};
+use crate::fields::split_pair;
 use crate::generated::path_key;
+use crate::git_stdin::git_at;
 use crate::io::repo_or_cwd_root;
-use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
+use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings, unknown_keys};
 
 /// Row fields `--set` reaches, in the order the refusal message lists them.
 const SETTABLE: [&str; 11] = [
@@ -174,7 +177,7 @@ pub(crate) fn update_many(
     fields: UpdateFields,
     dry_run: bool,
 ) -> Result<Vec<Outcome>> {
-    let unique = dedupe(ids);
+    let unique = distinct(ids.iter().copied());
     if unique.len() > 1 && fields.task_ref.is_some() {
         return Err(tagged_err(
             ErrorKind::Validation,
@@ -228,9 +231,7 @@ fn verify_commit(dir: &Path, value: &str) -> Result<()> {
                 .to_string(),
         ));
     }
-    let out = std::process::Command::new("git")
-        .arg("-C")
-        .arg(dir)
+    let out = git_at(dir)
         .args(["rev-parse", "--verify", "--quiet"])
         .arg(format!("{value}^{{commit}}"))
         .output()
@@ -366,24 +367,40 @@ pub(crate) fn rows_from_ndjson(text: &str) -> Result<Vec<BatchRow>> {
     Ok(rows)
 }
 
+/// The refusal of a row's stray keys: where each one that has a place belongs,
+/// then `unknown`, which names them all, unless every one has a place.
+fn stray_keys(object: &serde_json::Map<String, serde_json::Value>, unknown: String) -> String {
+    let stray = || {
+        object
+            .keys()
+            .filter(|key| !ROW_KEYS.contains(&key.as_str()))
+    };
+    let mut said: Vec<String> = stray()
+        .filter_map(|key| {
+            if key.starts_with("spec.") {
+                Some(dotted_spec_key(key))
+            } else if settable(key).is_ok() {
+                Some(format!(
+                    "`{key}` is a `set` field — give it inside `set`, as `\"set\":{{\"{key}\":…}}`"
+                ))
+            } else {
+                None
+            }
+        })
+        .collect();
+    if said.len() < stray().count() {
+        said.push(unknown);
+    }
+    said.join("; ")
+}
+
 fn batch_row(line: usize, object: &serde_json::Map<String, serde_json::Value>) -> Result<BatchRow> {
     use serde_json::Value;
     let refuse = |message: String| row_err(line, message);
     let type_name = crate::convert::json_type_name;
 
-    if let Some(key) = object.keys().find(|key| !ROW_KEYS.contains(&key.as_str())) {
-        if key.starts_with("spec.") {
-            return Err(refuse(dotted_spec_key(key)));
-        }
-        if settable(key).is_ok() {
-            return Err(refuse(format!(
-                "`{key}` is a `set` field — give it inside `set`, as `\"set\":{{\"{key}\":…}}`"
-            )));
-        }
-        return Err(refuse(format!(
-            "unknown key `{key}` — a row takes {}",
-            ROW_KEYS.join(", ")
-        )));
+    if let Some(unknown) = unknown_keys(object, &ROW_KEYS) {
+        return Err(refuse(stray_keys(object, unknown)));
     }
 
     let ids = match (object.get("ids"), object.get("id")) {
@@ -415,7 +432,7 @@ fn batch_row(line: usize, object: &serde_json::Map<String, serde_json::Value>) -
             )));
         }
     };
-    let ids = dedupe(&ids);
+    let ids = distinct(ids);
     if ids.is_empty() {
         return Err(refuse("`ids` names no task".to_string()));
     }
@@ -538,17 +555,6 @@ fn json_id(value: &serde_json::Value) -> Option<u32> {
     value.as_u64().and_then(|id| u32::try_from(id).ok())
 }
 
-/// The ids in first-seen order, each once.
-fn dedupe(ids: &[u32]) -> Vec<u32> {
-    let mut unique: Vec<u32> = Vec::with_capacity(ids.len());
-    for id in ids {
-        if !unique.contains(id) {
-            unique.push(*id);
-        }
-    }
-    unique
-}
-
 /// Patches each group in order once every id across all of them is known to
 /// exist. `line` prefixes a group's refusals.
 ///
@@ -560,11 +566,7 @@ fn apply(store: &mut Store, patches: &[Patch<'_>]) -> Result<Vec<Outcome>> {
         .flat_map(|group| group.ids.iter())
         .find(|id| !store.items.iter().any(|row| row.id == **id))
     {
-        return Err(tagged_err(
-            ErrorKind::Validation,
-            None,
-            format!("no task {absent} in the store"),
-        ));
+        return Err(unknown_task(*absent));
     }
     let mut outcomes = Vec::new();
     let mut deferred_edges = false;
@@ -626,7 +628,7 @@ fn row_of(store: &Store, id: u32) -> Result<&TaskRow> {
 /// those of the rows that need it, less the files one of these rows deletes.
 fn stamped_owners(store: &Store, id: u32) -> Result<Vec<Owned>> {
     let row = row_of(store, id)?;
-    if row.status != Status::Done || row.commit.is_empty() {
+    if !row.is_committed() {
         return Ok(Vec::new());
     }
     let dependents = store.items.iter().filter(|other| other.needs.contains(&id));
@@ -1041,13 +1043,7 @@ fn patch(
         .items
         .iter()
         .position(|row| row.id == id)
-        .ok_or_else(|| {
-            tagged_err(
-                ErrorKind::Validation,
-                None,
-                format!("no task {id} in the store"),
-            )
-        })?;
+        .ok_or_else(|| unknown_task(id))?;
 
     let mut assignments: Vec<(&'static str, &str)> = Vec::new();
     let mut flagged: BTreeSet<&'static str> = BTreeSet::new();
@@ -1064,13 +1060,7 @@ fn patch(
     }
 
     for pair in set {
-        let (key, value) = pair.split_once('=').ok_or_else(|| {
-            tagged_err(
-                ErrorKind::Validation,
-                None,
-                format!("--set expects `KEY=VALUE`, got `{pair}`"),
-            )
-        })?;
+        let (key, value) = split_pair("set", pair)?;
         let field = settable(key)?;
         if flagged.contains(field) {
             return Err(tagged_err(
@@ -1536,13 +1526,7 @@ pub(crate) fn validate_review_edit(
     edit: &ReviewEdit<'_>,
 ) -> Result<ReviewEditOutcome> {
     let path = store::resolve_store_path(Some(slug), None)?;
-    let mut store = store::load(
-        &path,
-        &ReadIntegrityArgs {
-            verify_integrity: integrity.verify_integrity,
-            strict_read: true,
-        },
-    )?;
+    let mut store = store::load(&path, &strict_read(integrity))?;
     review_edit(&mut store, edit)
 }
 
@@ -1881,6 +1865,26 @@ mod tests {
         }
         let err = refusal("{\"id\":3,\"nonsense\":1}\n");
         assert!(err.contains("unknown key `nonsense`"), "{err}");
+    }
+
+    #[test]
+    fn a_row_with_two_stray_keys_is_refused_naming_both() {
+        let refusal = |row: &str| match rows_from_ndjson(row) {
+            Ok(_) => panic!("{row} is refused"),
+            Err(err) => format!("{err:#}"),
+        };
+        let err = refusal("{\"id\":3,\"stray\":1,\"extra\":2}\n");
+        let words = "line 1: unknown keys `stray`, `extra` — expected one of ids, id, ";
+        assert!(err.starts_with(words), "{err}");
+
+        let err = refusal("{\"id\":3,\"stray\":1,\"title\":\"x\"}\n");
+        assert!(err.starts_with("line 1: `title` is a `set` field"), "{err}");
+        assert!(err.contains("; unknown keys `stray`, `title` — "), "{err}");
+
+        let err = refusal("{\"id\":3,\"spec.outcome\":\"x\",\"title\":\"x\"}\n");
+        assert!(err.contains("`spec.outcome` is a dotted key"), "{err}");
+        assert!(err.contains("`title` is a `set` field"), "{err}");
+        assert!(!err.contains("unknown key"), "{err}");
     }
     use crate::cli::ReadIntegrityArgs;
     use crate::tasks::add::{self, NewTask};

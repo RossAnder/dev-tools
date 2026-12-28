@@ -4,6 +4,7 @@
 //! stderr and exit 1. Parsing is pure and separate from process spawning.
 
 use std::ffi::OsString;
+use std::fmt::Display;
 use std::process::Command;
 
 use serde::Deserialize;
@@ -152,6 +153,11 @@ impl Herdr {
             .map(drop)
     }
 
+    pub fn reload_config(&self) -> Result<(), String> {
+        self.exec(&["server".into(), "reload-config".into()])
+            .map(drop)
+    }
+
     fn exec(&self, args: &[String]) -> Result<String, String> {
         let output = Command::new(&self.bin)
             .args(args)
@@ -160,8 +166,21 @@ impl Herdr {
         if output.status.success() {
             Ok(String::from_utf8_lossy(&output.stdout).into_owned())
         } else {
-            Err(error_message(&String::from_utf8_lossy(&output.stderr)))
+            Err(failure_message(
+                &String::from_utf8_lossy(&output.stderr),
+                output.status,
+            ))
         }
+    }
+}
+
+/// [`error_message`], or the exit status when herdr failed without saying why.
+fn failure_message(stderr: &str, status: impl Display) -> String {
+    let message = error_message(stderr);
+    if message.is_empty() {
+        format!("herdr exited with {status}")
+    } else {
+        message
     }
 }
 
@@ -294,5 +313,14 @@ mod tests {
             "no such pane"
         );
         assert_eq!(error_message("plain failure\n"), "plain failure");
+    }
+
+    #[test]
+    fn a_failure_with_no_message_names_the_exit_status() {
+        assert_eq!(
+            failure_message(" \n", "exit status: 3"),
+            "herdr exited with exit status: 3"
+        );
+        assert_eq!(failure_message("boom\n", "exit status: 3"), "boom");
     }
 }

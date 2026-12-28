@@ -149,6 +149,14 @@ fn rerun_prints_the_template_filled_with_the_ids() {
 }
 
 #[test]
+fn rerun_skips_a_line_of_spaces() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = rerun(dir.path(), "cargo test {ids}", "a::b\n   \nc::d\n");
+    assert!(out.status.success(), "{}", text(&out.stderr));
+    assert_eq!(text(&out.stdout), "cargo test 'a::b' 'c::d'\n");
+}
+
+#[test]
 fn rerun_exits_1_when_the_ids_cannot_fill_the_template() {
     let dir = tempfile::tempdir().unwrap();
     for ids in ["", "\n", "a\nit's\n"] {

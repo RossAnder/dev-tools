@@ -9,26 +9,24 @@ use std::collections::BTreeMap;
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
 
+use super::check::tracked_under;
+use super::claims::escapes;
 use super::store;
-use crate::cli::{
-    PlanMilestoneAddArgs, PlanMilestoneUpdateArgs, ReadIntegrityArgs, WriteIntegrityArgs,
-};
-use crate::errors::{ErrorKind, tagged_err};
+use crate::cli::{PlanMilestoneAddArgs, PlanMilestoneUpdateArgs, WriteIntegrityArgs, strict_read};
+use crate::convert::distinct;
+use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
+use crate::generated::canonical_path;
 use crate::output::print_json_compact;
 use crate::tasks::schema::{
     BASELINE_FAIL, BASELINE_NULL_CONTROL, BASELINE_PASS, BaselineProof, Change, DEFAULT_ACTOR,
     ELABORATION_DEFERRED, ELABORATION_ELABORATED, ELABORATION_UPFRONT, GateLock, GateProbe,
-    GateRerun, MILESTONE_REF_PREFIX, MilestoneSpec, Status, Store,
+    GateRerun, MILESTONE_REF_PREFIX, MilestoneSpec, Store,
 };
 use crate::tasks::surfaces::surfaces_json;
 use crate::tasks::{
     ReviewEditOutcome, load_store, mutate_store, resolve_store_path, unwritten_outcome,
     written_only,
 };
-
-pub(super) fn refuse(message: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
-}
 
 pub(super) fn trimmed(raw: Option<&str>) -> &str {
     raw.map(str::trim).unwrap_or_default()
@@ -135,17 +133,22 @@ fn parse_gate_pairs(
         .collect()
 }
 
-/// Refuses a path that is empty, absolute or climbs out of the repository,
-/// since the base tree and a reap act on it under the repository root.
+/// Refuses a path that is empty, absolute, climbs out of the repository or
+/// names the repository itself, since the base tree and a reap act on it under
+/// the repository root.
 pub(super) fn check_repo_path(flag: &str, path: &str) -> Result<()> {
-    let normal = path.trim().replace('\\', "/");
-    let absolute = normal.starts_with('/') || normal.as_bytes().get(1) == Some(&b':');
-    if normal.is_empty() || absolute || normal.split('/').any(|part| part == "..") {
-        return Err(refuse(format!(
-            "`{flag} {path}` is not a repo-relative path inside the repository"
-        )));
+    let trimmed = path.trim();
+    let reason = escapes(trimmed).or_else(|| {
+        canonical_path(trimmed)
+            .is_empty()
+            .then_some("names nothing below the repository root")
+    });
+    match reason {
+        Some(reason) => Err(refuse(format!(
+            "`{flag} {path}` is not a repo-relative path inside the repository: it {reason}"
+        ))),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// The base-tree paths for `flag`, each repo-relative and given once.
@@ -168,18 +171,7 @@ fn check_links_untracked(links: &[String]) -> Result<()> {
     }
     let root = crate::io::repo_or_cwd_root()?;
     for link in links {
-        let out = std::process::Command::new("git")
-            .arg("-C")
-            .arg(&root)
-            .args(["--literal-pathspecs", "ls-files", "-z", "--", link.trim()])
-            .output();
-        let Ok(out) = out else {
-            return Ok(());
-        };
-        if !out.status.success() {
-            return Ok(());
-        }
-        if !out.stdout.is_empty() {
+        if tracked_under(&root, link) {
             return Err(refuse(format!(
                 "`--base-link {link}` has tracked files under it, so a base tree's checkout \
                  already holds it and the link can never be made: pass `--base-overlay {link}` \
@@ -269,13 +261,10 @@ fn gate_locks_json(locks: &[GateLock]) -> String {
 /// are kept as given.
 fn gates_and_marks(gates: &[String], external: &[String]) -> (Vec<String>, Vec<String>) {
     let mut all = gates.to_vec();
-    let mut marks: Vec<String> = Vec::new();
-    for gate in external {
+    let marks = distinct(external.iter().cloned());
+    for gate in &marks {
         if !all.contains(gate) {
             all.push(gate.clone());
-        }
-        if !marks.contains(gate) {
-            marks.push(gate.clone());
         }
     }
     (all, marks)
@@ -296,7 +285,6 @@ fn parse_ui(raw: Option<&str>) -> Result<Option<bool>> {
 /// The baseline gates for `--baseline-gate`, each stored once and each one of
 /// `gates`, which holds the external gates too.
 fn baseline_gates_for(id: &str, named: &[String], gates: &[String]) -> Result<Vec<String>> {
-    let mut kept: Vec<String> = Vec::new();
     for gate in named {
         if !gates.contains(gate) {
             return Err(refuse(format!(
@@ -304,11 +292,8 @@ fn baseline_gates_for(id: &str, named: &[String], gates: &[String]) -> Result<Ve
                  also be a `--gate` or `--external-gate`"
             )));
         }
-        if !kept.contains(gate) {
-            kept.push(gate.clone());
-        }
     }
-    Ok(kept)
+    Ok(distinct(named.iter().cloned()))
 }
 
 /// One `--baseline-proof`, parsed but not yet checked against the store.
@@ -584,14 +569,7 @@ fn before_slot(store: &Store, target: &str) -> Result<usize> {
         )));
     };
     refuse_dropped(&store.milestones[at])?;
-    let mut rows = store
-        .items
-        .iter()
-        .filter(|row| row.milestone == target)
-        .peekable();
-    let committed = rows.peek().is_some()
-        && rows.all(|row| row.status == Status::Done && !row.commit.trim().is_empty());
-    if committed {
+    if store.milestone_committed(target) {
         return Err(refuse(format!(
             "`--before {target}` names a milestone whose rows are all done and committed, so it \
              has already run"
@@ -648,7 +626,7 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
                 "this store is audited: pass --reason <text> to add a milestone".to_string(),
             ));
         }
-        if store.milestones.iter().any(|entry| entry.id == id) {
+        if store.milestone(&id).is_some() {
             return Err(refuse(format!("milestone `{id}` already exists")));
         }
         let slot = match before.as_deref() {
@@ -706,9 +684,7 @@ pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
         }
         if let Some(target) = before.as_deref() {
             let mut after = store
-                .milestones
-                .iter()
-                .find(|entry| entry.id == target)
+                .milestone(target)
                 .map(|entry| entry.after.clone())
                 .unwrap_or_default();
             if !after.contains(&id) {
@@ -1326,13 +1302,7 @@ pub(crate) fn validate_review_edit(
 ) -> Result<ReviewEditOutcome> {
     store::require_plan_store(&store::resolve(slug)?)?;
     let path = resolve_store_path(Some(slug), None)?;
-    let mut store = load_store(
-        &path,
-        &ReadIntegrityArgs {
-            verify_integrity: integrity.verify_integrity,
-            strict_read: true,
-        },
-    )?;
+    let mut store = load_store(&path, &strict_read(integrity))?;
     milestone_edit(&mut store, edit)
 }
 
@@ -1403,7 +1373,7 @@ fn milestone_edit(store: &mut Store, edit: &MilestoneEdit<'_>) -> Result<ReviewE
 /// The field as a review reads it. A milestone with no surface has no
 /// `surfaces` value, so the plan digest gains no key for it.
 pub(super) fn milestone_value(store: &Store, id: &str, field: &str) -> Option<JsonValue> {
-    let spec = store.milestones.iter().find(|entry| entry.id == id)?;
+    let spec = store.milestone(id)?;
     Some(match field {
         "goal" => json!(spec.rationale),
         "gates" => json!(spec.gates),

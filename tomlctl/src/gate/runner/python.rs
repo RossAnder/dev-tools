@@ -14,9 +14,10 @@ use super::report::{Outcome, ReportCase};
 use super::{
     Adapter, Command, Field, Matcher, Naming, Negation, Pattern, Recognised, ReportFormat,
     ReportIds, ReportSpec, Scope, Selection, TestId, normal_dir, rerun_text,
-    selection_names_unless, selection_words,
+    selection_names_unless, selection_words, tool_name,
 };
 use crate::gates_config::Tier;
+use crate::io::slashed_display;
 
 pub(super) struct Python;
 
@@ -242,11 +243,6 @@ const SCOPE_VALUED: &[&str] = &[
     "--reruns-delay",
     "--timeout",
 ];
-
-fn tool_name(word: &str) -> &str {
-    let base = word.rsplit(['/', '\\']).next().unwrap_or(word);
-    base.strip_suffix(".exe").unwrap_or(base)
-}
 
 fn is_python(word: &str) -> bool {
     static PYTHON: LazyLock<Regex> =
@@ -747,8 +743,7 @@ fn find_module(root: &Path, file: &str) -> Option<String> {
         if !path.is_file() {
             return None;
         }
-        let shown = path.strip_prefix(root).unwrap_or(path);
-        return Some(shown.to_string_lossy().replace('\\', "/"));
+        return Some(slashed_display(path.strip_prefix(root).unwrap_or(path)));
     }
     let below: Vec<String> = root
         .components()

@@ -3,8 +3,8 @@
 use clap::Subcommand;
 use std::path::PathBuf;
 
-use super::tasks::ids_help;
-use super::{ItemIds, QueryArgs, ReadIntegrityArgs};
+use super::shared::ids_help;
+use super::{ItemIds, QueryArgs, ReadIntegrityArgs, SHAPE_FLAGS};
 
 #[derive(Subcommand)]
 #[allow(clippy::large_enum_variant)]
@@ -18,7 +18,7 @@ pub(crate) enum ItemsOp {
     /// time (e.g. `--count-distinct x --pluck y`) rather than silently
     /// collapsing to a single shape. `--ndjson` is a separate encoding
     /// flag, so it stays out of the group.
-    #[command(group(clap::ArgGroup::new("shape").multiple(false).args(["count", "count_by", "group_by", "pluck", "count_distinct"])))]
+    #[command(group(clap::ArgGroup::new("shape").multiple(false).args(SHAPE_FLAGS)))]
     List {
         file: PathBuf,
         #[arg(long)]

@@ -17,7 +17,8 @@ use std::path::{Path, PathBuf};
 use crate::common;
 use common::{
     TASKS_SLUG, age_terminal_date, assert_sidecar_matches, backlog, backlog_stdout, cli,
-    parse_json_error_envelope, sandbox, seed_tasks, store_path,
+    empty_commit, git_available, git_command, parse_json_error_envelope, sandbox, seed_tasks,
+    store_path,
 };
 
 const FLAKE_SUMMARY: &str = "pty_readiness_probe flakes on slow CI";
@@ -384,6 +385,68 @@ fn add_takes_any_content_field_through_set_and_set_file() {
         let stderr = String::from_utf8_lossy(&refused.get_output().stderr).to_string();
         assert!(stderr.contains(named), "{stderr}");
         assert_eq!(snapshot(&root), before);
+    }
+}
+
+/// The one row a capture stores in a fresh store, less its capture instants.
+fn sole_row_of(args: &[&str], stdin: &str) -> toml::Table {
+    let (_tmp, root) = sandbox();
+    cli(&root)
+        .arg("backlog")
+        .args(args)
+        .write_stdin(stdin.to_string())
+        .assert()
+        .success();
+    let doc = read_store(&root);
+    let [stored] = rows(&doc, "backlog") else {
+        panic!("one row expected:\n{doc}");
+    };
+    let mut stored = stored.as_table().unwrap().clone();
+    for instant in ["created", "last_seen"] {
+        assert!(stored.remove(instant).is_some(), "{instant}");
+    }
+    stored
+}
+
+#[test]
+fn a_payload_and_the_flags_store_the_same_blank_values() {
+    let from_flags = sole_row_of(
+        &[
+            "add",
+            "--summary",
+            DRIFT_SUMMARY,
+            "--area",
+            " ",
+            "--tag",
+            " ",
+            "--tag",
+            " t1 ",
+            "--evidence",
+            "",
+            "--origin",
+            "",
+            "--base-sha",
+            " ",
+            "--set",
+            "problem=  ",
+            "--set",
+            "value=  ",
+        ],
+        "",
+    );
+    assert_eq!(from_flags["tags"], toml::Value::from(vec!["t1"]));
+    assert_eq!(from_flags["area"].as_str(), Some(""));
+    for name in ["evidence", "origin", "base_sha", "problem", "value"] {
+        assert!(!from_flags.contains_key(name), "{name}: {from_flags}");
+    }
+
+    let payload = json!({
+        "summary": DRIFT_SUMMARY, "area": " ", "tags": [" ", " t1 "], "evidence": [""],
+        "origin": "", "base_sha": " ", "problem": "  ", "value": "  ",
+    })
+    .to_string();
+    for args in [["add", "--json", "-"], ["add-many", "--ndjson", "-"]] {
+        assert_eq!(sole_row_of(&args, &payload), from_flags, "{args:?}");
     }
 }
 
@@ -1501,7 +1564,7 @@ fn triage_ndjson_names_an_unknown_row_key() {
     );
     let message = err["message"].as_str().unwrap();
     assert!(message.contains("`resolutoin`"), "{message}");
-    assert!(message.contains("accepted:"), "{message}");
+    assert!(message.contains("expected one of"), "{message}");
 }
 
 /// The line's `--expect-status` is each row's default and a row's own
@@ -1966,4 +2029,76 @@ fn triage_ndjson_conflicts_with_ids_and_mode_flags() {
             "{extra:?} with --ndjson must conflict; got: {stderr:?}"
         );
     }
+}
+
+/// The `base_sha` that `add --auto-base-sha` stores under `root` when it runs
+/// in `dir`.
+fn auto_base_sha_from(root: &Path, dir: &Path) -> Option<String> {
+    let out = cli(root)
+        .current_dir(dir)
+        .args(["backlog", "add", "--summary", FLAKE_SUMMARY])
+        .arg("--auto-base-sha")
+        .assert()
+        .success();
+    let added: serde_json::Value = serde_json::from_slice(&out.get_output().stdout).unwrap();
+    let store = read_store(root);
+    let stored = row(&store, "backlog", added["id"].as_str().unwrap());
+    field(stored, "base_sha").map(str::to_string)
+}
+
+#[test]
+fn auto_base_sha_is_a_commit_of_the_stores_repository() {
+    if !git_available() {
+        eprintln!("skipping: git is not on PATH");
+        return;
+    }
+    let (_tmp, root) = sandbox();
+    let (_elsewhere_tmp, elsewhere) = sandbox();
+    let own = empty_commit(&root, "the store's repository");
+    let foreign = empty_commit(&elsewhere, "another repository");
+    assert_ne!(own, foreign);
+    assert_eq!(auto_base_sha_from(&root, &elsewhere), Some(own));
+}
+
+#[test]
+fn auto_base_sha_in_a_linked_worktree_is_that_worktrees_commit() {
+    if !git_available() {
+        eprintln!("skipping: git is not on PATH");
+        return;
+    }
+    let (_tmp, root) = sandbox();
+    let main = empty_commit(&root, "on the main worktree");
+    let holder = tempfile::tempdir().unwrap();
+    let linked = holder.path().join("linked");
+    let added = git_command(&root)
+        .args(["worktree", "add", "-q", "-b", "linked"])
+        .arg(&linked)
+        .output()
+        .unwrap();
+    assert!(added.status.success(), "{added:?}");
+    let seen_in = empty_commit(&linked, "on the linked worktree");
+    assert_ne!(main, seen_in);
+    assert_eq!(auto_base_sha_from(&root, &linked), Some(seen_in));
+}
+
+#[test]
+fn relate_says_an_unknown_id_never_existed() {
+    let (_tmp, root) = sandbox();
+    let id = add_drift(&root);
+    let before = snapshot(&root);
+    for (a, b) in [("B-00000000", id.as_str()), (id.as_str(), "B-00000000")] {
+        let out = cli(&root)
+            .args(["--error-format", "json", "backlog", "relate"])
+            .args([a, "--to", b, "--as", "relates-to"])
+            .assert()
+            .failure()
+            .code(1);
+        let err = parse_json_error_envelope(&String::from_utf8_lossy(&out.get_output().stderr));
+        assert_eq!(err["kind"], json!("not_found"), "{err}");
+        assert_eq!(
+            err["message"],
+            json!("no backlog item with id \"B-00000000\"")
+        );
+    }
+    assert_eq!(snapshot(&root), before);
 }

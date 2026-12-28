@@ -30,15 +30,17 @@ use super::fields::{
     self, CellStatus, Depth, Direction, FIELDS, Family, FindingStatus, Kind, ProjectCtx, Record,
     ReproduceBy, ReproduceVerdict, Role, Route, Ty,
 };
+use super::invalid;
 use crate::cli::{
     ReadIntegrityArgs, WriteIntegrityArgs, read_integrity_opts, write_integrity_opts,
 };
-use crate::convert::{decode_json_text, toml_to_json};
+use crate::convert::{decode_json_text, put_text, str_field, toml_to_json};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{
     OnMissing, guard_write_path, mutate_doc, read_doc, relativise_under, repo_or_cwd_root,
-    schema_seed, warn_if_created,
+    schema_seed, slashed_display, warn_if_created,
 };
+use crate::time::as_date;
 
 /// The one version this binary reads and writes. Any other is refused, so a
 /// store left at an older version is migrated rather than half-read.
@@ -338,6 +340,11 @@ impl Finding {
         self.rest.get(key).and_then(TomlValue::as_str)
     }
 
+    /// The strings of the open list field `key`, none when it has no list.
+    pub(super) fn list(&self, key: &str) -> impl Iterator<Item = &str> + use<'_> {
+        strings_of(&self.rest, key)
+    }
+
     /// Drops the link to the fix task an apply flow scheduled.
     pub(crate) fn clear_apply_link(&mut self) {
         for key in fields::APPLY_LINK_FIELDS {
@@ -348,17 +355,10 @@ impl Finding {
     /// The paths a fix of this finding edits: its edit target (`target_file`,
     /// else `file`) and its `instances`.
     pub(crate) fn edited_paths(&self) -> impl Iterator<Item = &str> {
-        let instances = self
-            .rest
-            .get("instances")
-            .and_then(TomlValue::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(TomlValue::as_str);
         fields::edited_paths(
             &self.file,
             Some(self.text("target_file").unwrap_or_default()),
-            instances,
+            self.list("instances"),
         )
     }
 
@@ -1022,33 +1022,22 @@ fn reproduction_to_toml(r: &Reproduction) -> TomlValue {
     TomlValue::Table(t)
 }
 
-/// A date, also accepting the string a JSON-minted row carries: `items`
-/// coerces only its own date keys, and the catalogue's are not among them.
-fn as_date(value: &TomlValue) -> Option<Datetime> {
-    match value {
-        TomlValue::Datetime(date) => Some(*date),
-        TomlValue::String(raw) => raw.parse().ok(),
-        _ => None,
-    }
+fn text(t: &Table, key: &str) -> String {
+    str_field(t, key).to_string()
 }
 
-fn text(t: &Table, key: &str) -> String {
+/// The strings of `t`'s list field `key`, none when it has no list; an entry
+/// that is no string is left out.
+pub(super) fn strings_of<'t>(t: &'t Table, key: &str) -> impl Iterator<Item = &'t str> + use<'t> {
     t.get(key)
-        .and_then(TomlValue::as_str)
-        .unwrap_or_default()
-        .to_string()
+        .and_then(TomlValue::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(TomlValue::as_str)
 }
 
 fn texts(t: &Table, key: &str) -> Vec<String> {
-    t.get(key)
-        .and_then(TomlValue::as_array)
-        .map(|arr| {
-            arr.iter()
-                .filter_map(TomlValue::as_str)
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default()
+    strings_of(t, key).map(str::to_string).collect()
 }
 
 fn required(t: &Table, key: &str, at: &str) -> Result<String> {
@@ -1172,12 +1161,6 @@ fn ordered(record: Record, core: Table, rest: &Table) -> TomlValue {
     TomlValue::Table(out)
 }
 
-fn put_text(t: &mut Table, key: &str, value: &str) {
-    if !value.is_empty() {
-        t.insert(key.to_string(), TomlValue::String(value.to_string()));
-    }
-}
-
 fn put_texts(t: &mut Table, key: &str, values: &[String]) {
     if !values.is_empty() {
         let items = values.iter().map(|v| TomlValue::String(v.clone()));
@@ -1213,12 +1196,11 @@ pub(crate) struct Target {
 /// held to the flow slug rule, which admits no separator and no `..`.
 pub(crate) fn resolve(slug: Option<&str>, scope: Option<&str>) -> Result<Target> {
     let root = repo_or_cwd_root()?;
-    let claude = root.join(".claude");
     match (slug, scope) {
         (Some(slug), None) => {
             crate::flow::validate_slug(slug)?;
             Ok(Target {
-                path: claude.join("flows").join(slug).join(STORE_FILE),
+                path: crate::layout::flow_dir(&root, slug).join(STORE_FILE),
                 key: slug.to_string(),
                 root,
             })
@@ -1226,7 +1208,10 @@ pub(crate) fn resolve(slug: Option<&str>, scope: Option<&str>) -> Result<Target>
         (None, Some(scope)) => {
             crate::flow::validate_slug(scope)?;
             Ok(Target {
-                path: claude.join(SCOPE_DIR).join(format!("{scope}.toml")),
+                path: root
+                    .join(".claude")
+                    .join(SCOPE_DIR)
+                    .join(format!("{scope}.toml")),
                 key: format!("scope-{scope}"),
                 root,
             })
@@ -1243,8 +1228,7 @@ impl Target {
     /// The store path relative to the repo root, `/`-separated; the key a
     /// `[[finding_links]]` entry names this store by.
     pub(crate) fn rel(&self) -> String {
-        relativise_under(&self.root, &self.path)
-            .unwrap_or_else(|| self.path.to_string_lossy().replace('\\', "/"))
+        relativise_under(&self.root, &self.path).unwrap_or_else(|| slashed_display(&self.path))
     }
 
     /// `<root>/.review-runs/<key>/<run>/`, not created. `run` must be a
@@ -1461,7 +1445,7 @@ pub(crate) fn plan_family(path: &Path) -> Result<PlanFamily> {
     let rechecking: Vec<&str> = stored
         .runs
         .iter()
-        .filter(|run| run.family == Family::Plan && !raw_str(&run.rest, "rechecks").is_empty())
+        .filter(|run| run.family == Family::Plan && !str_field(&run.rest, "rechecks").is_empty())
         .map(|run| run.id.as_str())
         .collect();
     let runs = stored
@@ -1485,12 +1469,12 @@ pub(crate) fn plan_family(path: &Path) -> Result<PlanFamily> {
                 .get("applied")
                 .and_then(TomlValue::as_table)
                 .map(|applied| PlanApplied {
-                    target: raw_str(applied, "target").to_string(),
-                    tier: Some(raw_str(applied, "tier"))
+                    target: str_field(applied, "target").to_string(),
+                    tier: Some(str_field(applied, "tier"))
                         .filter(|tier| !tier.is_empty())
                         .unwrap_or(tier)
                         .to_string(),
-                    by: raw_str(applied, "by").to_string(),
+                    by: str_field(applied, "by").to_string(),
                     old: decode_json_text(applied.get("old")),
                     new: decode_json_text(applied.get("new")),
                 });
@@ -1510,9 +1494,64 @@ pub(crate) fn plan_family(path: &Path) -> Result<PlanFamily> {
     Ok(PlanFamily { runs, findings })
 }
 
-/// The string at `key`, `""` when it is absent or not a string.
-fn raw_str<'a>(row: &'a Table, key: &str) -> &'a str {
-    row.get(key).and_then(TomlValue::as_str).unwrap_or_default()
+/// The refusal of a run id the store at `path` does not hold.
+fn unknown_run(id: &str, path: &Path, verb: &str) -> anyhow::Error {
+    tagged_err(
+        ErrorKind::NotFound,
+        Some(path.to_path_buf()),
+        format!("{verb}: no run {id} in this store"),
+    )
+}
+
+/// The run `id` of `store`, read from `path`; an unknown one is `not_found`.
+pub(super) fn find_run<'s>(store: &'s Store, id: &str, path: &Path, verb: &str) -> Result<&'s Run> {
+    store
+        .runs
+        .iter()
+        .find(|run| run.id == id)
+        .ok_or_else(|| unknown_run(id, path, verb))
+}
+
+/// [`find_run`] for a write.
+pub(super) fn find_run_mut<'s>(
+    store: &'s mut Store,
+    id: &str,
+    path: &Path,
+    verb: &str,
+) -> Result<&'s mut Run> {
+    store
+        .runs
+        .iter_mut()
+        .find(|run| run.id == id)
+        .ok_or_else(|| unknown_run(id, path, verb))
+}
+
+pub(super) fn refuse_finished(run: &Run, verb: &str) -> Result<()> {
+    if run.finished.is_empty() {
+        Ok(())
+    } else {
+        Err(invalid(format!("{verb}: run {} is finished", run.id)))
+    }
+}
+
+pub(super) use crate::cli::strict_read as read_args;
+
+/// Runs `edit` on a copy of `current`, the store as loaded from `path`, and
+/// again under [`mutate`] only when the copy changed, so a replay of a call
+/// that landed writes nothing and leaves `last_updated` alone. Returns what
+/// `edit` gave and whether the store was left unchanged.
+pub(super) fn replay<T>(
+    path: &Path,
+    integrity: &WriteIntegrityArgs,
+    current: &Store,
+    edit: impl Fn(&mut Store) -> Result<T>,
+) -> Result<(T, bool)> {
+    let mut trial = current.clone();
+    let preview = edit(&mut trial)?;
+    if trial == *current {
+        return Ok((preview, true));
+    }
+    Ok((mutate(path, integrity, edit)?, false))
 }
 
 /// Run `f` over the parsed store under the write lock and write it back with

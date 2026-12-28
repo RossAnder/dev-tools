@@ -47,9 +47,9 @@ use super::schema_duplicates::{
 };
 use super::schema_look::{Look, look_from_toml, look_to_toml};
 use super::schema_request::{Request, request_from_toml, request_to_toml};
-use crate::tasks::schema::{
-    as_date as as_datetime, id_array, lf, normal_path, str_arr_value, str_array,
-};
+use crate::convert::str_field;
+use crate::tasks::schema::{id_array, lf, normal_path, str_arr_value, str_array};
+use crate::time::as_date as as_datetime;
 
 /// The newest stamp this build reads.
 pub(crate) const SCHEMA_VERSION: i64 = DUPLICATES_SCHEMA_VERSION;
@@ -2181,11 +2181,7 @@ pub(super) fn required_u32(table: &Table, key: &str, context: &str) -> Result<u3
 }
 
 pub(super) fn str_or(table: &Table, key: &str) -> String {
-    table
-        .get(key)
-        .and_then(TomlValue::as_str)
-        .unwrap_or_default()
-        .to_string()
+    str_field(table, key).to_string()
 }
 
 pub(super) fn required_str(table: &Table, key: &str, context: &str) -> Result<String> {

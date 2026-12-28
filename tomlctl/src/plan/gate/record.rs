@@ -25,7 +25,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result};
 use serde_json::{Map, Value as JsonValue, json};
@@ -35,22 +34,24 @@ use super::blocks as gate_blocks;
 use super::list;
 use super::verdict;
 use crate::cli::PlanRunGateArgs;
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::refusal;
 use crate::gate::run_dir::{self, IdFile, ListEntry, NotRunReason, Outcome, RunListResult};
 use crate::gate::runner::{self, LogFacts, Pattern, parse_log, without_passes};
 use crate::gates_config::GatesConfig;
+use crate::git_stdin::git_quiet;
 use crate::integrity::hex_lower;
 use crate::io::{read_json_value_from_arg, read_ndjson_source, read_text_arg, repo_or_cwd_root};
-use crate::items::{parse_ndjson_batch, row_err, row_string, row_strings};
+use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_string, row_strings};
 use crate::output::{Rows, print_json_compact, print_rows_compact};
+use crate::plan::claims::FlowPaths;
 use crate::plan::emit::load_milestone_store;
-use crate::plan::emit::spec_of;
+use crate::plan::run_look::{check_keys, text};
 use crate::plan::schema::{
     AcceptedCommand, CommandOutcome, GateAccept, GateAcceptKind, GateCommand, GateOutcome,
     GateRound, GateScope, HELD_JUDGEMENT, PlanStore, TreeEntry,
 };
 use crate::plan::store;
-use crate::tasks::schema::{Store, normal_path};
+use crate::tasks::schema::Store;
 
 type Row = Map<String, JsonValue>;
 
@@ -173,9 +174,9 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
         }
         None => Vec::new(),
     };
-    let files = milestone_files(&tasks, &milestone);
+    let files = list::milestone_files(&tasks, &milestone);
     let gates = store::flow_dir(&plan_path).join(GATES_DIR);
-    let relative_gates = format!(".claude/flows/{slug}/{GATES_DIR}");
+    let relative_gates = format!("{}{GATES_DIR}", FlowPaths::new(slug).store_dir);
     let at = crate::time::now_toml_datetime()?;
     // The config only picks which pass lines leave a kept tail, so a
     // malformed one reads as empty rather than refusing the record.
@@ -612,18 +613,7 @@ fn at_head(root: &Path, rel: &str) -> bool {
 
 /// Whether `git cat-file -e` finds the object `spec` names.
 fn at_head_spec(root: &Path, spec: &str) -> bool {
-    Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_INDEX_FILE")
-        .args(["cat-file", "-e", "--end-of-options", spec])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|status| status.success())
+    git_quiet(root, &["cat-file", "-e", "--end-of-options", spec]).is_some()
 }
 
 struct ProofCall<'a> {
@@ -659,10 +649,8 @@ fn evaluate_proofs(call: &ProofCall<'_>) -> Result<Vec<GateCommand>> {
         };
         let Some(check) = call
             .tasks
-            .items
-            .iter()
-            .find(|row| row.id == task)
-            .and_then(|row| spec_of(call.tasks, row))
+            .find(task)
+            .and_then(|row| call.tasks.spec_for(&row.r#ref))
             .and_then(|spec| spec.accept.get(index))
             .map(|accept| accept.check.clone())
         else {
@@ -868,10 +856,6 @@ fn check_exact(owed: &[String], named: &[&str], after: u32) -> Result<()> {
     )))
 }
 
-fn refusal(message: impl Into<String>) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
-}
-
 /// The milestone id names the kept log files, so it must not reach outside
 /// the gates directory or carry a character a file name cannot.
 fn check_file_safe(milestone: &str) -> Result<()> {
@@ -900,25 +884,24 @@ fn target_round(
     rerun: bool,
     at: toml::value::Datetime,
 ) -> Result<usize> {
-    let latest = latest_run(plan, milestone, round);
+    let latest = list::latest_run(plan, milestone, round);
     if rerun {
-        let index = latest.map(|(index, _)| index).ok_or_else(|| {
+        let (index, run) = latest.ok_or_else(|| {
             refusal(format!(
                 "`--rerun` needs a recorded gate run of milestone {milestone} round {round}, \
                  and there is none: record the round without `--rerun` first"
             ))
         })?;
-        let held = plan.gate_rounds[index].scope;
-        if held != scope {
+        if run.scope != scope {
             return Err(refusal(format!(
                 "`--rerun` merges into the round's latest run, which is {}: pass `--narrow` \
                  exactly when that run is narrow",
-                held.as_str()
+                run.scope.as_str()
             )));
         }
         return Ok(index);
     }
-    let seq = latest.map_or(0, |(_, seq)| seq).saturating_add(1);
+    let seq = latest.map_or(0, |(_, run)| run.seq).saturating_add(1);
     plan.gate_rounds.push(GateRound {
         milestone: milestone.to_string(),
         round,
@@ -931,16 +914,6 @@ fn target_round(
         pre_gate: false,
     });
     Ok(plan.gate_rounds.len() - 1)
-}
-
-/// The index and `seq` of the round's latest recorded run.
-fn latest_run(plan: &PlanStore, milestone: &str, round: u32) -> Option<(usize, u32)> {
-    plan.gate_rounds
-        .iter()
-        .enumerate()
-        .filter(|(_, g)| g.milestone == milestone && g.round == round)
-        .max_by_key(|(_, g)| g.seq)
-        .map(|(index, g)| (index, g.seq))
 }
 
 struct BaseCall<'a> {
@@ -977,22 +950,22 @@ fn record_base(call: BaseCall<'_>) -> Result<()> {
         .map(|(line, row)| Ok((*line, parse_base_row(*line, row)?)))
         .collect::<Result<Vec<_>>>()?;
     let gates: BTreeSet<&str> = tasks
-        .milestones
-        .iter()
-        .filter(|m| m.id == milestone)
+        .milestone(milestone)
+        .into_iter()
         .flat_map(|m| m.gates.iter().map(String::as_str))
         .collect();
     let root = repo_or_cwd_root()?;
 
     let commands = store::mutate(plan_path, integrity, |plan| {
-        let (index, seq) = latest_run(plan, milestone, round).ok_or_else(|| {
+        let (index, run) = list::latest_run(plan, milestone, round).ok_or_else(|| {
             refusal(format!(
                 "`--base` needs a recorded gate run of milestone {milestone} round {round}, \
                  and there is none: record it first with `tomlctl plan run gate --slug {slug} \
                  --milestone {milestone} --round {round} --blocks <src>`"
             ))
         })?;
-        let stands_for = list::stands_for(plan, tasks, &plan.gate_rounds[index], &root)?;
+        let seq = run.seq;
+        let stands_for = list::stands_for(plan, tasks, run, &root)?;
         let gate = &mut plan.gate_rounds[index];
         let failing: Vec<usize> = gate
             .commands
@@ -1160,13 +1133,12 @@ fn record_accept(
     let is_base = kind == GateAcceptKind::Base;
 
     store::mutate(&store::resolve(slug)?, integrity, |plan| {
-        let (index, seq) = latest_run(plan, milestone, round).ok_or_else(|| {
+        let (_, run) = list::latest_run(plan, milestone, round).ok_or_else(|| {
             refusal(format!(
                 "`--accept` needs a recorded gate run of milestone {milestone} round {round}, \
                  and there is none"
             ))
         })?;
-        let run = &plan.gate_rounds[index];
         let stands_for = list::stands_for(plan, &tasks, run, &root)?;
         let covers = kind == GateAcceptKind::Accept
             && run.scope == GateScope::Narrow
@@ -1176,7 +1148,7 @@ fn record_accept(
             .into_iter()
             .map(|held| held.command)
             .collect();
-        let fulls = check_accept(run, seq, &payload, &stands_for, &held, covers)?;
+        let fulls = check_accept(run, run.seq, &payload, &stands_for, &held, covers)?;
         let commands = if is_base {
             payload
                 .commands
@@ -1246,10 +1218,7 @@ fn parse_accept(value: &JsonValue) -> Result<AcceptPayload> {
             GateAcceptKind::VOCABULARY.join(", ")
         ))
     })?;
-    let why = match object.get("why").and_then(JsonValue::as_str).map(str::trim) {
-        Some(why) if !why.is_empty() => why.to_string(),
-        _ => return Err(refusal("the payload: `why` must be a non-empty string")),
-    };
+    let why = text(object, "why", "the payload")?;
     let backlog = match object.get("backlog") {
         None | Some(JsonValue::Null) => String::new(),
         Some(value) => value
@@ -1509,27 +1478,6 @@ fn check_accept(
     Ok(fulls)
 }
 
-fn check_keys(object: &Row, allowed: &[&str], at: &str) -> Result<()> {
-    match object.keys().find(|key| !allowed.contains(&key.as_str())) {
-        Some(key) => Err(refusal(format!(
-            "{at}: unknown key `{key}` — expected one of {}",
-            allowed.join(", ")
-        ))),
-        None => Ok(()),
-    }
-}
-
-/// Every path a row of the milestone names in its `files`, normalised.
-fn milestone_files(tasks: &Store, milestone: &str) -> BTreeSet<String> {
-    tasks
-        .items
-        .iter()
-        .filter(|row| row.milestone == milestone)
-        .flat_map(|row| row.files.iter().map(|file| normal_path(file)))
-        .filter(|file| !file.is_empty())
-        .collect()
-}
-
 fn tree(root: &Path, files: &BTreeSet<String>) -> Vec<TreeEntry> {
     files
         .iter()
@@ -1599,15 +1547,7 @@ fn parse_row(line: usize, row: &Row) -> Result<Staged> {
     if row.contains_key(SKIP_KEY) {
         return Err(row_err(line, "a `skip` row is accepted only with `--base`"));
     }
-    if let Some(key) = row.keys().find(|key| !ROW_KEYS.contains(&key.as_str())) {
-        return Err(row_err(
-            line,
-            format!(
-                "unknown key `{key}` — expected one of {}",
-                ROW_KEYS.join(", ")
-            ),
-        ));
-    }
+    check_row_keys(line, row, ROW_KEYS)?;
     let command = row_string(line, "command", row.get("command"))?
         .filter(|c| !c.trim().is_empty())
         .ok_or_else(|| row_err(line, "a row needs a non-empty `command`"))?;

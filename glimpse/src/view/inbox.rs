@@ -14,10 +14,11 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
+use tomlctl::one_line;
 
 use super::items::{Drawn, cursor_at};
 use super::table::{Column, LEAD, Row, cell, draw_rows, header};
-use super::{Place, place, text_width, truncate};
+use super::{Place, place, spans_width, text_width, truncate};
 use crate::app::App;
 use crate::ledger::{InputRow, Seen};
 use crate::model::TaskStatus;
@@ -488,11 +489,6 @@ fn excerpt(row: &InputRow) -> String {
     one_line(&row.prompt)
 }
 
-/// `s` with each run of whitespace, newlines included, collapsed to one space.
-fn one_line(s: &str) -> String {
-    s.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
 fn status_style(theme: &Theme, status: &str) -> Style {
     match status {
         "new" => theme.input_new,
@@ -520,10 +516,6 @@ fn flash_status(row: &InputRow) -> TaskStatus {
         "handled" => TaskStatus::Done,
         _ => TaskStatus::Pending,
     }
-}
-
-fn spans_width(spans: &[Span]) -> usize {
-    spans.iter().map(Span::width).sum()
 }
 
 #[cfg(test)]

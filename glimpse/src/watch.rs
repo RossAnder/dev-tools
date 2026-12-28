@@ -18,7 +18,7 @@ use std::path::{Component, Path, PathBuf};
 
 use notify::event::{ModifyKind, RenameMode};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
-use tomlctl::LedgerRef;
+use tomlctl::{LedgerRef, layout};
 
 /// How much of the poller's cache a filesystem event invalidates.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,8 +77,8 @@ impl Roots {
         let claude = canonical(claude_dir);
         let repo = claude.parent().unwrap_or(&claude);
         Roots {
-            authored: repo.join("docs").join("flows"),
-            flows: canonical(&claude_dir.join("flows")),
+            authored: layout::docs_flows_dir(repo),
+            flows: canonical(&claude_dir.join(layout::store_name(layout::FLOWS_DIR))),
             claude,
         }
     }

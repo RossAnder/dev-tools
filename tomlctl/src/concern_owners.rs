@@ -5,7 +5,6 @@
 
 use std::cmp::Reverse;
 use std::collections::BTreeSet;
-use std::fs;
 use std::path::Path;
 
 use anyhow::Result;
@@ -13,13 +12,14 @@ use serde_json::{Map, Value as JsonValue, json};
 use toml::value::Datetime;
 use toml::{Table, Value};
 
-use crate::convert::{json_to_toml, one_line};
-use crate::errors::{ErrorKind, tagged_err};
+use crate::config_fields::{strings, text};
+use crate::convert::{distinct, json_to_toml, one_line};
+use crate::errors::refusal as invalid;
 use crate::generated::{PathGlobs, PathKind, canonical_path, path_key, path_kind};
 use crate::integrity::IntegrityOpts;
 use crate::io::{
     OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional,
-    parse_toml_reason, read_toml, repo_or_cwd_root, schema_seed,
+    read_optional_table, read_toml, repo_or_cwd_root, schema_seed,
 };
 use crate::plan::claims::{escapes, overlaps_folded};
 use crate::tasks::schema::normal_path;
@@ -77,13 +77,14 @@ enum HeldPaths {
 /// and key on a malformed one.
 pub(crate) fn load(root: &Path) -> Result<Vec<Owner>, String> {
     let path = root.join(STORE);
-    let text = match fs::read_to_string(&path) {
-        Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(e) => return Err(e.to_string()),
-    };
+    let read = read_optional_table(&path);
+    if matches!(read, Ok(None)) {
+        return Ok(Vec::new());
+    }
+    // Before the read's own error, so an unmigrated store is told as one.
     crate::layout::check_store_path(&path).map_err(|e| format!("{e:#}"))?;
-    entries(root, &parse_toml_reason(&text)?)
+    let table = read.map_err(|(_, reason)| reason)?;
+    entries(root, &table.unwrap_or_default())
 }
 
 /// The entries bearing on any of `files`, files or folders: those whose owner
@@ -240,12 +241,7 @@ pub(crate) fn record_each<O: Into<JsonValue>>(
 /// id no row holds fails the whole call. The rows left are not validated, so a
 /// malformed row can be removed.
 pub(crate) fn remove(root: &Path, ids: &[String], integrity: IntegrityOpts) -> Result<Vec<String>> {
-    let mut seen = BTreeSet::new();
-    let ids: Vec<String> = ids
-        .iter()
-        .filter(|id| seen.insert(id.as_str()))
-        .cloned()
-        .collect();
+    let ids = distinct(ids.iter().cloned());
     mutate(root, integrity, |doc, _| {
         let last = highest_id(doc)?;
         let rows = items_array_mut(doc, ARRAY)?;
@@ -260,7 +256,7 @@ pub(crate) fn remove(root: &Path, ids: &[String], integrity: IntegrityOpts) -> R
                 unknown.join(", ")
             )));
         }
-        rows.retain(|r| item_id(r).is_none_or(|id| !seen.contains(id)));
+        rows.retain(|r| item_id(r).is_none_or(|id| !ids.iter().any(|gone| gone == id)));
         set_last_id(doc, last);
         Ok(())
     })?;
@@ -517,19 +513,7 @@ fn ownership(root: &Path, table: &Table, who: &str) -> Result<(NewOwner, PathGlo
     if canonical_path(&owner).is_empty() {
         return Err(format!("{who}: `owner` {owner:?} names no file"));
     }
-    let paths = match table.get("paths") {
-        None => Vec::new(),
-        Some(value) => value
-            .as_array()
-            .and_then(|items| {
-                items
-                    .iter()
-                    .map(|i| i.as_str().filter(|s| !s.trim().is_empty()))
-                    .map(|s| s.map(str::to_string))
-                    .collect::<Option<Vec<String>>>()
-            })
-            .ok_or_else(|| format!("{who}: `paths` must be an array of non-blank strings"))?,
-    };
+    let paths = strings(table, "paths", who)?;
     let globs = PathGlobs::new(root, &paths).map_err(|e| format!("{who}: `paths` {e}"))?;
     let source = text(table, "source", who)?;
     let row = NewOwner {
@@ -539,13 +523,6 @@ fn ownership(root: &Path, table: &Table, who: &str) -> Result<(NewOwner, PathGlo
         source,
     };
     Ok((row, globs))
-}
-
-fn text(table: &Table, key: &str, who: &str) -> Result<String, String> {
-    match table.get(key).and_then(Value::as_str).map(str::trim) {
-        Some(text) if !text.is_empty() => Ok(text.to_string()),
-        _ => Err(format!("{who}: `{key}` is missing or blank")),
-    }
 }
 
 fn line(table: &Table, key: &str, who: &str) -> Result<String, String> {
@@ -568,12 +545,10 @@ fn concern_key(concern: &str) -> String {
     one_line(concern).to_lowercase()
 }
 
-fn invalid(message: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, message)
-}
-
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use super::*;
     use crate::test_support::with_root;
 

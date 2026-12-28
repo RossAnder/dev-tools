@@ -10,7 +10,7 @@ use serde_json::{Value as JsonValue, json};
 use crate::design::parts::{self, NoTable, PartTable};
 use crate::design::passages::{Documents, Found};
 use crate::design::{self, Area, DesignHome, Grade};
-use crate::errors::{ErrorKind, tagged_err};
+use crate::errors::{refusal, tagged_err};
 use crate::tasks::surfaces::{BY_USER, MustHave, Surface};
 
 /// Passages every surface is held to where the document has them, whatever the
@@ -234,11 +234,10 @@ fn find_all<'a>(
 /// The parts to choose from, as `{rows, internal}`, both empty with no table.
 pub(super) fn shared_parts(tables: &[String]) -> Result<JsonValue> {
     let refuse = |what: &str| {
-        let message = format!(
+        refusal(format!(
             "the passage headed {:?} {what}; `tomlctl design check` says what it needs",
             parts::TITLE
-        );
-        tagged_err(ErrorKind::Validation, None, message)
+        ))
     };
     let table = match PartTable::only(tables) {
         Ok(table) => table,

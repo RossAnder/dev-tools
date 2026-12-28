@@ -8,13 +8,14 @@ use anyhow::Result;
 use toml::Value as TomlValue;
 
 use super::finding::{ERROR, Finding, INFO, WARNING, quoted_list};
-use super::schema::{Status, Store};
+use super::schema::Store;
 use crate::backlog::schema::{
     ARRAY_BACKLOG, ARRAY_COMPACTED, FIELD_PROMOTED_TO, FIELD_RESOLVED_FLOW, FIELD_RESOLVED_TASKS,
-    FIELD_STATUS, STATUS_DISMISSED, STATUS_OPEN, STATUS_PROMOTED, STATUS_RESOLVED, read_store,
+    FIELD_STATUS, STATUS_DISMISSED, STATUS_OPEN, STATUS_PROMOTED, STATUS_RESOLVED, find_row,
+    read_store,
 };
 use crate::cli::ReadIntegrityArgs;
-use crate::io::{item_id, items_array};
+use crate::convert::item_str;
 
 /// The task refs linking one backlog id, by link strength.
 #[derive(Default)]
@@ -94,7 +95,7 @@ fn item_finding(
             ),
         });
     };
-    let status = str_field(row, FIELD_STATUS);
+    let status = item_str(row, FIELD_STATUS);
     if compacted || status == STATUS_RESOLVED || status == STATUS_DISMISSED {
         if closed_by_own_task(store, flow, row, compacted, &linkers.closes) {
             return None;
@@ -129,7 +130,7 @@ fn item_finding(
             ),
         });
     }
-    let target = str_field(row, FIELD_PROMOTED_TO);
+    let target = item_str(row, FIELD_PROMOTED_TO);
     if status == STATUS_PROMOTED
         && let Some(flow) = flow
         && !claims(flow, target)
@@ -158,10 +159,10 @@ fn closed_by_own_task(
     compacted: bool,
     closers: &BTreeSet<&str>,
 ) -> bool {
-    if str_field(row, FIELD_STATUS) != STATUS_RESOLVED {
+    if item_str(row, FIELD_STATUS) != STATUS_RESOLVED {
         return false;
     }
-    let resolved_flow = str_field(row, FIELD_RESOLVED_FLOW);
+    let resolved_flow = item_str(row, FIELD_RESOLVED_FLOW);
     if !flow.is_some_and(|flow| claims(flow, resolved_flow)) {
         return false;
     }
@@ -176,30 +177,12 @@ fn closed_by_own_task(
         .iter()
         .filter(|r#ref| compacted || named.contains(*r#ref))
         .filter_map(|r#ref| store.find_ref(r#ref))
-        .any(|task| task.status == Status::Done && !task.commit.trim().is_empty())
+        .any(|task| task.is_committed())
 }
 
 /// Whether a `promoted_to` or `resolved_flow` names this flow's slug.
 fn claims(flow: &str, target: &str) -> bool {
     target == flow
-}
-
-/// The row carrying `id`, and whether it sits in the compacted array.
-fn find_row<'a>(backlog: &'a TomlValue, id: &str) -> Option<(&'a TomlValue, bool)> {
-    [ARRAY_BACKLOG, ARRAY_COMPACTED]
-        .into_iter()
-        .find_map(|array| {
-            items_array(backlog, array)
-                .iter()
-                .find(|row| item_id(row) == Some(id))
-                .map(|row| (row, array == ARRAY_COMPACTED))
-        })
-}
-
-fn str_field<'a>(row: &'a TomlValue, field: &str) -> &'a str {
-    row.get(field)
-        .and_then(TomlValue::as_str)
-        .unwrap_or_default()
 }
 
 /// A ref no row carries contributes no id; the detail still names it.
@@ -215,6 +198,7 @@ fn task_ids(store: &Store, refs: &[&str]) -> Vec<u32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::io::items_array;
     use crate::tasks::check::exit_code;
     use crate::tasks::schema::{BacklogLink, Effort, Status, TaskRow};
     use crate::test_support::with_root;

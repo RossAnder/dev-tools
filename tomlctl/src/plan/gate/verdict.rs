@@ -15,7 +15,7 @@ use anyhow::Result;
 use serde_json::Value as JsonValue;
 
 use super::list::{
-    fix_rows, full_commands, gate_sets, gate_sets_with, latest_run, milestone_config,
+    fix_rows, full_commands, gate_sets, gate_sets_with, latest_gate, latest_run, milestone_config,
     split_carried, stands_for, whitespace_round,
 };
 use crate::plan::origin::added_rows;
@@ -255,12 +255,7 @@ pub(in crate::plan) fn standing(
     milestone: &str,
     root: &Path,
 ) -> Result<Standing> {
-    match plan
-        .gate_rounds
-        .iter()
-        .filter(|gate| gate.milestone == milestone)
-        .max_by_key(|gate| (gate.round, gate.seq))
-    {
+    match latest_gate(plan, milestone) {
         Some(latest) => run_standing(plan, tasks, latest, root),
         None => Ok(Standing::NotGated),
     }
@@ -457,7 +452,7 @@ pub(crate) fn closing_run(
         return Ok(closing);
     };
     closing.order = run.round == full.round.saturating_add(1)
-        && latest_run(plan, milestone, full.round).is_some_and(|last| last.seq == full.seq);
+        && latest_run(plan, milestone, full.round).is_some_and(|(_, last)| last.seq == full.seq);
 
     let stands = stands_for(plan, tasks, run, root)?;
     closing.outcome = run.outcome == GateOutcome::Pass

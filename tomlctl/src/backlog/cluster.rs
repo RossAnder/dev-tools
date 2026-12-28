@@ -20,6 +20,7 @@ use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
 use crate::cli::{ClusterBy, ReadIntegrityArgs};
+use crate::convert::item_str;
 use crate::io::items_array;
 use crate::union_find::{components, root, union};
 
@@ -65,11 +66,11 @@ struct Item {
 fn parse_items(doc: &TomlValue, all_statuses: bool) -> Vec<Item> {
     let mut out = Vec::new();
     for row in items_array(doc, ARRAY_BACKLOG) {
-        let id = str_field(row, FIELD_ID);
+        let id = item_str(row, FIELD_ID);
         if id.is_empty() {
             continue;
         }
-        if !all_statuses && str_field(row, FIELD_STATUS) != STATUS_OPEN {
+        if !all_statuses && item_str(row, FIELD_STATUS) != STATUS_OPEN {
             continue;
         }
         let kind = row
@@ -87,25 +88,18 @@ fn parse_items(doc: &TomlValue, all_statuses: bool) -> Vec<Item> {
         for field in RELATION_FIELDS {
             collect_strings(row.get(*field), &mut edges);
         }
-        edges.remove(&id);
+        edges.remove(id);
         let mut tags = BTreeSet::new();
         collect_strings(row.get(FIELD_TAGS), &mut tags);
         out.push(Item {
-            area: str_field(row, FIELD_AREA),
-            id,
+            area: item_str(row, FIELD_AREA).to_string(),
+            id: id.to_string(),
             kind,
             tags,
             edges,
         });
     }
     out
-}
-
-fn str_field(row: &TomlValue, field: &str) -> String {
-    row.get(field)
-        .and_then(TomlValue::as_str)
-        .unwrap_or_default()
-        .to_string()
 }
 
 /// Accepts both the scalar and the array spelling: `related` is an array,

@@ -9,7 +9,7 @@
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -18,6 +18,7 @@ use crate::cli::Harness;
 use crate::config::{Config, claude_dir};
 use crate::flows::{flows_root, repo_root};
 use crate::herdr::Herdr;
+use crate::rollup;
 use crate::source::with_reinstall_hint;
 
 /// A sanity cap on the hook's stdin: a real hook payload is a few kilobytes, so anything
@@ -100,92 +101,13 @@ pub(crate) fn append_log(
 
 /// RFC 3339 UTC to the second, from seconds since the Unix epoch.
 pub(crate) fn format_utc(secs: u64) -> String {
-    let days = (secs / 86_400) as i64;
-    let rem = secs % 86_400;
-    // Civil-from-days over 400-year eras of 146 097 days, with March as month 0.
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    format!(
-        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
-        rem / 3_600,
-        rem % 3_600 / 60,
-        rem % 60
-    )
+    tomlctl::utc_text(secs)
 }
 
-/// Seconds since the Unix epoch of an RFC 3339 timestamp, with optional
-/// fractional seconds (dropped) and a `Z` or `±HH:MM` offset; `None` for
-/// anything else, or for an instant before the epoch.
+/// Seconds since the Unix epoch of an RFC 3339 timestamp, any fraction dropped;
+/// `None` for anything else, or for an instant before the epoch.
 pub(crate) fn parse_utc(s: &str) -> Option<u64> {
-    let bytes = s.as_bytes();
-    let digits = |from: usize, to: usize| -> Option<i64> {
-        let part = bytes.get(from..to)?;
-        if !part.iter().all(u8::is_ascii_digit) {
-            return None;
-        }
-        std::str::from_utf8(part).ok()?.parse().ok()
-    };
-    let separators = [(4, b'-'), (7, b'-'), (13, b':'), (16, b':')];
-    if separators
-        .iter()
-        .any(|(at, sep)| bytes.get(*at) != Some(sep))
-        || !matches!(bytes.get(10), Some(b'T' | b't' | b' '))
-    {
-        return None;
-    }
-    let (year, month, day) = (digits(0, 4)?, digits(5, 7)?, digits(8, 10)?);
-    let (hour, minute, second) = (digits(11, 13)?, digits(14, 16)?, digits(17, 19)?);
-    if !(1..=12).contains(&month)
-        || !(1..=31).contains(&day)
-        || hour > 23
-        || minute > 59
-        || second > 60
-    {
-        return None;
-    }
-
-    let mut rest = &s[19..];
-    if let Some(fraction) = rest.strip_prefix('.') {
-        rest = fraction.trim_start_matches(|c: char| c.is_ascii_digit());
-    }
-    let offset = match rest {
-        "Z" | "z" => 0,
-        _ => {
-            let sign = match rest.as_bytes().first() {
-                Some(b'+') => 1,
-                Some(b'-') => -1,
-                _ => return None,
-            };
-            let tail = rest.as_bytes();
-            if tail.len() != 6 || tail[3] != b':' {
-                return None;
-            }
-            let at = s.len() - 6;
-            sign * (digits(at + 1, at + 3)? * 3_600 + digits(at + 4, at + 6)? * 60)
-        }
-    };
-
-    let secs =
-        days_from_civil(year, month, day) * 86_400 + hour * 3_600 + minute * 60 + second - offset;
-    u64::try_from(secs).ok()
-}
-
-/// Days since 1970-01-01 of a proleptic Gregorian date, over 400-year eras
-/// with March as month 0; the inverse of the civil-from-days in [`format_utc`].
-fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
-    let year = if month <= 2 { year - 1 } else { year };
-    let era = year.div_euclid(400);
-    let yoe = year - era * 400;
-    let doy = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
+    tomlctl::epoch_seconds(s)
 }
 
 fn log_path() -> Option<PathBuf> {
@@ -196,10 +118,7 @@ pub(crate) fn log_error(message: &str) {
     let Some(path) = log_path() else {
         return;
     };
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
+    let secs = rollup::epoch_seconds(SystemTime::now());
     let _ = append_log(&path, LOG_CAP, &format_utc(secs), message);
 }
 
@@ -437,6 +356,5 @@ mod tests {
         assert_eq!(parse_utc(""), None);
         assert_eq!(parse_utc("2026-09-28"), None);
         assert_eq!(parse_utc("2026-13-28T11:04:22Z"), None);
-        assert_eq!(parse_utc("2026-09-28T11:04:22+0200"), None);
     }
 }

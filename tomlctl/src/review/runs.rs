@@ -5,13 +5,13 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use anyhow::Result;
 use clap::{Args, Subcommand};
 use serde_json::{Map, Value as JsonValue, json};
 
 use super::Verb;
+use super::add::{str_of, strings};
 use super::bounds;
 use super::catalogue::{self, Catalogue};
 use super::cells::{self, Accounting};
@@ -27,7 +27,8 @@ use super::survey::{run_range, scope_pathspecs};
 use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::fields::FieldArgs;
-use crate::io::{read_prose, relativise, relativise_under, repo_or_cwd_root};
+use crate::git_stdin::{commit_of, git_at, git_stdout, is_ancestor};
+use crate::io::{read_prose, relativise, relativise_under, repo_or_cwd_root, slashed_display};
 use crate::output::{Rows, print_json_compact, print_report};
 use crate::plan::target::{PlanDigest, digest_key, plan_digest, review_delta};
 
@@ -228,12 +229,8 @@ pub(crate) fn start(target: &Target, args: ReviewRunStartArgs) -> Result<()> {
         return Err(invalid(format!("{verb}: {}", reasons.join("; "))));
     }
     let family = family.expect("validate_row refuses an unknown family");
-    let rechecks = row
-        .get("rechecks")
-        .and_then(JsonValue::as_str)
-        .unwrap_or_default()
-        .to_string();
-    let delta_scope = row.get("recheck_scope").and_then(JsonValue::as_str) == Some("delta");
+    let rechecks = str_of(&row, "rechecks").unwrap_or_default().to_string();
+    let delta_scope = str_of(&row, "recheck_scope") == Some("delta");
     if row.contains_key("recheck_scope") && rechecks.is_empty() {
         return Err(invalid(format!(
             "{verb}: `recheck_scope` widens a re-check, so it needs `rechecks`"
@@ -267,16 +264,7 @@ pub(crate) fn start(target: &Target, args: ReviewRunStartArgs) -> Result<()> {
     } else {
         None
     };
-    let scope: Vec<String> = row
-        .get("scope")
-        .and_then(JsonValue::as_array)
-        .map(|a| {
-            a.iter()
-                .filter_map(JsonValue::as_str)
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default();
+    let scope = strings(&row, "scope");
     for entry in &scope {
         if let Some(problem) = super::fields::path_problem(entry, "scope paths") {
             return Err(invalid(format!("{verb}: scope entry {entry:?} {problem}")));
@@ -344,12 +332,7 @@ pub(crate) fn start(target: &Target, args: ReviewRunStartArgs) -> Result<()> {
             let id = ids.into_iter().next().expect("one row minted one id");
             if let Some(slug) = &plan_slug {
                 let digest = start_digest(store, slug, &rechecks, delta_scope)?;
-                let run = store
-                    .runs
-                    .iter_mut()
-                    .find(|run| run.id == id)
-                    .expect("the run just minted is in the store");
-                run.plan_digest = Some(digest);
+                store::find_run_mut(store, &id, &target.path, verb)?.plan_digest = Some(digest);
             }
             let dir = target.run_dir(&id)?;
             // Inside the write: a directory that cannot be made leaves no run behind.
@@ -485,57 +468,17 @@ fn flag_fields(args: &FieldArgs, allowed: &[&str], verb: &str) -> Result<Map<Str
     Ok(map)
 }
 
-pub(super) fn git(root: &Path) -> Command {
-    let mut cmd = Command::new("git");
-    cmd.arg("-C").arg(root);
-    cmd
-}
-
-pub(super) fn git_output(root: &Path, cmd: &mut Command, what: &str) -> Result<Vec<u8>> {
-    let out = cmd.output().map_err(|e| {
-        tagged_err(
-            ErrorKind::Other,
-            Some(root.to_path_buf()),
-            format!("{what}: {e}"),
-        )
-    })?;
-    if !out.status.success() {
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        return Err(tagged_err(
-            ErrorKind::Other,
-            Some(root.to_path_buf()),
-            format!("{what} failed: {}", stderr.trim()),
-        ));
-    }
-    Ok(out.stdout)
-}
-
-/// `--end-of-options` keeps a rev starting with `-` from reaching git as an
-/// option; `^{commit}` refuses a tree or blob.
 pub(super) fn resolve_rev(root: &Path, flag: &str, rev: &str) -> Result<String> {
-    let out = git(root)
-        .args(["rev-parse", "--verify", "--quiet", "--end-of-options"])
-        .arg(format!("{rev}^{{commit}}"))
-        .output()
-        .map_err(|e| {
-            tagged_err(
-                ErrorKind::Other,
-                Some(root.to_path_buf()),
-                format!("git rev-parse: {e}"),
-            )
-        })?;
-    let sha = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    if !out.status.success() || sha.is_empty() {
-        return Err(invalid(format!(
+    commit_of(root, rev)?.ok_or_else(|| {
+        invalid(format!(
             "review run start: {flag} {rev:?} does not name a commit"
-        )));
-    }
-    Ok(sha)
+        ))
+    })
 }
 
 /// Refuses a `head` that `base` is not an ancestor of; equal shas pass.
 fn require_descendant(root: &Path, base: &str, head: &str, given: &str) -> Result<()> {
-    if bounds::is_ancestor(root, base, head)? {
+    if is_ancestor(root, base, head)? {
         Ok(())
     } else {
         Err(invalid(format!(
@@ -589,14 +532,10 @@ fn start_catalogue(
     }
     let mut record = Map::new();
     if let Some(dir) = &explicit_builtin {
-        record.insert(
-            "builtin".into(),
-            json!(dir.to_string_lossy().replace('\\', "/")),
-        );
+        record.insert("builtin".into(), json!(slashed_display(dir)));
     }
     if let Some(dir) = &project {
-        let shown =
-            relativise_under(root, dir).unwrap_or_else(|| dir.to_string_lossy().replace('\\', "/"));
+        let shown = relativise_under(root, dir).unwrap_or_else(|| slashed_display(dir));
         record.insert("project".into(), json!(shown));
     }
     record.insert("tree_sha".into(), json!(catalogue.tree_sha()));
@@ -615,17 +554,15 @@ fn start_catalogue(
 /// moved out of the layer still counts.
 fn project_layer_changes(root: &Path, base: &str) -> Result<Vec<String>> {
     const LAYER: &str = ".claude/review-lenses";
-    let tracked = git_output(
-        root,
-        git(root)
+    let tracked = git_stdout(
+        git_at(root)
             .args(["diff", "--name-only", "-z", "--no-ext-diff", "--no-renames"])
             .arg(base)
             .args(["--", LAYER]),
         "git diff --name-only",
     )?;
-    let untracked = git_output(
-        root,
-        git(root).args(["ls-files", "-z", "--others", "--", LAYER]),
+    let untracked = git_stdout(
+        git_at(root).args(["ls-files", "-z", "--others", "--", LAYER]),
         "git ls-files --others",
     )?;
     let paths: BTreeSet<String> = [tracked, untracked]
@@ -645,9 +582,8 @@ fn project_layer_changes(root: &Path, base: &str) -> Result<Vec<String>> {
 /// scope's tracked line count.
 fn changed_lines(root: &Path, range: &str, scope: &[String]) -> Result<i64> {
     let specs = scope_pathspecs(scope);
-    let numstat = git_output(
-        root,
-        git(root)
+    let numstat = git_stdout(
+        git_at(root)
             .args(["diff", "--numstat", "--no-ext-diff", "--find-renames"])
             .arg(range)
             .arg("--")
@@ -667,9 +603,8 @@ fn changed_lines(root: &Path, range: &str, scope: &[String]) -> Result<i64> {
     if total > 0 {
         return Ok(total);
     }
-    let listed = git_output(
-        root,
-        git(root).args(["ls-files", "-z", "--"]).args(&specs),
+    let listed = git_stdout(
+        git_at(root).args(["ls-files", "-z", "--"]).args(&specs),
         "git ls-files",
     )?;
     let mut lines: i64 = 0;
@@ -758,13 +693,8 @@ pub(crate) fn update(target: &Target, args: ReviewRunUpdateArgs) -> Result<()> {
     }
 
     store::require(&target.path)?;
-    let run_id = args.run.clone();
     store::mutate(&target.path, &args.integrity, |store| {
-        let run = store
-            .runs
-            .iter_mut()
-            .find(|r| r.id == run_id)
-            .ok_or_else(|| invalid(format!("{verb}: no run {run_id} in this store")))?;
+        let run = store::find_run_mut(store, &args.run, &target.path, verb)?;
         if let Some(incoming) = signals {
             upsert_signals(run, incoming)?;
         }
@@ -952,12 +882,10 @@ pub(crate) fn finish(target: &Target, args: ReviewRunFinishArgs) -> Result<()> {
     let run_id = args.run.clone();
     let flow_bound = cells::flow_bound(target);
     let (finished, counts, gaps) = store::mutate(&target.path, &args.integrity, |store| {
-        let Some(family) = store.runs.iter().find(|r| r.id == run_id).map(|r| r.family) else {
-            return Err(invalid(format!("{verb}: no run {run_id} in this store")));
-        };
+        let run = store::find_run(store, &run_id, &target.path, verb)?;
         // Not waived by --incomplete: an overdue proposal is a disposition
         // owed, not coverage a run fell short of.
-        let overdue: Vec<String> = settle::deferred(store, family)
+        let overdue: Vec<String> = settle::deferred(store, run.family)
             .iter()
             .filter(|d| d.overdue())
             .map(|d| format!("{} (age {})", d.finding.id, d.age))
@@ -970,7 +898,7 @@ pub(crate) fn finish(target: &Target, args: ReviewRunFinishArgs) -> Result<()> {
             )));
         }
         // Read under the write lock, so no finding lands between the gate and the stamp.
-        let accounting = cells::coverage_accounting(&root, store, &run_id, flow_bound)?;
+        let accounting = cells::coverage_accounting(&root, store, run, flow_bound)?;
         let gaps = Gaps::of(store, &run_id, &accounting);
         if !gaps.is_empty() && incomplete.is_none() {
             return Err(invalid(format!(
@@ -982,11 +910,7 @@ pub(crate) fn finish(target: &Target, args: ReviewRunFinishArgs) -> Result<()> {
         let finished = crate::time::now()
             .strftime("%Y-%m-%dT%H:%M:%SZ")
             .to_string();
-        let run = store
-            .runs
-            .iter_mut()
-            .find(|r| r.id == run_id)
-            .expect("checked above");
+        let run = store::find_run_mut(store, &run_id, &target.path, verb)?;
         run.finished = finished.clone();
         let table = counts
             .iter()

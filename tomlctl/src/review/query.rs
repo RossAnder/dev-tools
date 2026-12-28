@@ -15,6 +15,7 @@ use clap::Args;
 use globset::{GlobBuilder, GlobMatcher};
 use serde_json::{Map, Value as JsonValue, json};
 
+use super::add::str_of;
 use super::bounds;
 use super::catalogue::{self, Catalogue, EntryType, run_catalogue};
 use super::fields::{
@@ -23,10 +24,10 @@ use super::fields::{
 use super::invalid;
 use super::matching::rule_outs_at;
 use super::store::{self, Cell, Finding, Row, Run, Store, Target, View};
-use crate::cli::{ReadIntegrityArgs, ReviewStore};
+use crate::cli::{ItemIds, ReadIntegrityArgs, ReviewStore, ids_help};
 use crate::convert::toml_to_json;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::io::{relativise, repo_or_cwd_root};
+use crate::io::{relativise, repo_or_cwd_root, slashed_display};
 use crate::output::{Rows, print_report};
 
 #[derive(Args)]
@@ -88,15 +89,10 @@ pub(crate) struct ReviewListArgs {
 }
 
 #[derive(Args)]
+#[command(mut_args(ids_help("Finding (F<n>) or cell (C<n>) ids, comma- or space-separated")))]
 pub(crate) struct ReviewShowArgs {
-    #[arg(
-        value_name = "ID,...",
-        required = true,
-        num_args = 1..,
-        value_delimiter = ',',
-        help = "Finding (F<n>) or cell (C<n>) ids, comma- or space-separated"
-    )]
-    pub(crate) ids: Vec<String>,
+    #[command(flatten)]
+    pub(crate) ids: ItemIds,
     #[command(flatten)]
     pub(crate) store: ReviewStore,
     #[arg(
@@ -222,8 +218,8 @@ pub(crate) fn show(target: &Target, args: ReviewShowArgs) -> Result<()> {
     let stored = store::load(&target.path, &args.integrity)?;
     let root = repo_or_cwd_root()?;
 
-    let missing: Vec<&str> = args
-        .ids
+    let ids = args.ids.into_ids();
+    let missing: Vec<&str> = ids
         .iter()
         .map(|id| id.trim())
         .filter(|id| {
@@ -241,8 +237,7 @@ pub(crate) fn show(target: &Target, args: ReviewShowArgs) -> Result<()> {
             ),
         ));
     }
-    let asks_cell = args
-        .ids
+    let asks_cell = ids
         .iter()
         .any(|id| stored.cells.iter().any(|c| c.id == id.trim()));
     if asks_cell && !role_sees(role, Record::Cell) {
@@ -255,7 +250,7 @@ pub(crate) fn show(target: &Target, args: ReviewShowArgs) -> Result<()> {
     let view = View::new(&stored);
     let mut catalogues: HashMap<String, Catalogue> = HashMap::new();
     let mut items = Vec::new();
-    for id in args.ids.iter().map(|id| id.trim()) {
+    for id in ids.iter().map(|id| id.trim()) {
         if let Some(index) = stored.findings.iter().position(|f| f.id == id) {
             items.push(JsonValue::Object(finding_row(
                 &view, &stored, role, index, &root,
@@ -360,13 +355,9 @@ fn references(role: Role) -> Option<JsonValue> {
         .join("references");
     let refs: Map<String, JsonValue> = METHOD_REFERENCES
         .iter()
-        .map(|(name, file)| ((*name).to_string(), json!(slash(&dir.join(file)))))
+        .map(|(name, file)| ((*name).to_string(), json!(slashed_display(&dir.join(file)))))
         .collect();
     Some(JsonValue::Object(refs))
-}
-
-fn slash(path: &Path) -> String {
-    path.to_string_lossy().replace('\\', "/")
 }
 
 /// Finding `index` of `store` as `view` projects it for `role`, with its
@@ -572,12 +563,7 @@ fn excerpt(root: &Path, cite: &str, path: &str, from: usize, to: usize) -> JsonV
 /// as `id`, which `add` replaces with the minted one. `summary`, `kind`,
 /// `area` and `tags` are also the `backlog check` probe.
 fn backlog_row(projected: &Row) -> Row {
-    let text = |key: &str| {
-        projected
-            .get(key)
-            .and_then(JsonValue::as_str)
-            .filter(|s| !s.is_empty())
-    };
+    let text = |key: &str| str_of(projected, key);
     let kind = match (text("kind"), text("angle")) {
         (Some("advisory"), Some("risk" | "probe")) => "question",
         (Some("advisory"), _) => "direction",

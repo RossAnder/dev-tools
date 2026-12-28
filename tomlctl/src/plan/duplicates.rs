@@ -14,20 +14,19 @@ use serde_json::{Value as JsonValue, json};
 use super::checkpoint::{CLEANUP_SUPPORT, first_launch, implement_step, stamps_of};
 use super::claims::owns;
 use super::emit::load_milestone_store;
-use super::milestone::refuse;
 use super::origin::Origin;
 use super::schema::{PlanStore, Run, RunState};
 use super::schema_duplicates::{Counts, DuplicateCheck, DuplicateSource};
 use super::stage::{DUPLICATES_PREFIX, SURVEY_PREFIX};
 use super::store;
 use crate::cli::{PlanDuplicatesArgs, ReadIntegrityArgs};
+use crate::errors::refusal as refuse;
 use crate::generated::canonical_path;
 use crate::io::repo_or_cwd_root;
 use crate::output::{print_json_line, print_text};
 use crate::review::bounds::{self, DuplicationReview, folder_of};
 use crate::review::{load_review_store, resolve_review_store};
 use crate::tasks::schema::Store;
-use crate::tasks::{load_store, resolve_store_path};
 use crate::time::instant;
 
 /// The copies of older shipped code one check must name to trip a larger
@@ -88,13 +87,7 @@ pub(super) fn run(args: PlanDuplicatesArgs) -> Result<()> {
     let plan = store::load(&store::resolve(slug)?, &lenient)?;
     let tasks = match &milestone {
         Some(id) => load_milestone_store(slug, id, integrity.verify_integrity)?,
-        None => load_store(
-            &resolve_store_path(Some(slug), None)?,
-            &ReadIntegrityArgs {
-                verify_integrity: integrity.verify_integrity,
-                strict_read: true,
-            },
-        )?,
+        None => store::load_tasks(slug, integrity.verify_integrity)?,
     };
     let review = resolve_review_store(Some(slug), None)?;
     let reviews = if review.path.is_file() {
@@ -268,9 +261,8 @@ fn due<'a>(
     }
     let cleanup = |id: &str| {
         tasks
-            .milestones
-            .iter()
-            .any(|spec| spec.id == id && spec.support.trim() == CLEANUP_SUPPORT)
+            .milestone(id)
+            .is_some_and(|spec| spec.support.trim() == CLEANUP_SUPPORT)
     };
     let mut tripped: Vec<Due> = Vec::new();
     for check in checks(plan).filter(|check| !cleanup(&check.milestone)) {

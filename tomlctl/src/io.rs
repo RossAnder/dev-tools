@@ -5,10 +5,13 @@
 //!   - `read_toml` — parse-only TOML reader
 //!   - `read_toml_reason` — the same read, failing with a one-line reason;
 //!     `parse_toml_reason` takes text already read
+//!   - `read_optional_table` — an optional config, none when it is missing
 //!   - `read_toml_str` / `read_doc_borrowed` — borrowed-lifetime fast-path
 //!   - `read_json_arg` / `read_json_value_from_arg` — `-` stdin sentinel
+//!   - `strip_bom` — text less one leading byte-order mark
 //!   - `read_flag_file` / `strip_flag_text` — a `-file` flag's text, less
 //!     one leading BOM and one trailing newline
+//!   - `literal_or_file` — a flag or its `-file` twin, as given
 //!   - `read_prose` — a prose flag or its `-file` twin, trimmed and non-empty
 //!   - `write_toml_with_sidecar` — atomic write + SHA-256 sidecar refresh
 //!   - `atomic_write` — tempfile + fsync + rename
@@ -18,6 +21,8 @@
 //!   - `recorded_under_root` — containment for a path a repo file records
 //!   - `resolve_plan_arg` / `record_plan_path` — a `--plan` argument, and
 //!     the `plan_path` a repo file records for it
+//!   - `slashed_display` — a path's text with `/` separators
+//!   - `absolute_anywhere` — is a stored path absolute on any platform
 //!   - `join_under` — lexical join for a path a ledger or listing spells
 //!   - `with_exclusive_lock` — lock-file acquire/release
 //!   - `repo_or_cwd_root` + `OnceLock` cache
@@ -44,6 +49,7 @@ use toml::Value as TomlValue;
 use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::{IntegrityOpts, hex_lower, sidecar_path};
+use crate::layout::CONTEXT_FILE;
 
 /// Base retry delay between `try_lock_exclusive` attempts in
 /// `with_exclusive_lock`. Jittered ±20% at call time to avoid lockstep retries
@@ -217,14 +223,8 @@ pub(crate) fn item_id_json(item: &serde_json::Value) -> Option<&str> {
     item.as_object()?.get("id")?.as_str()
 }
 
-/// Lossy String form of `item_id_json` for the `MutationPlan` id
-/// capture path. Three sites in `items.rs` (`compute_add_mutation`,
-/// `compute_add_many_mutation` no-dedupe and dedupe row-id pre-capture)
-/// need an owned `String` per row — empty on missing/non-string id —
-/// matching `compute_apply_mutation`'s convention that an op without an
-/// id surfaces in the plan as `""`. `apply_op_indexed`'s add capture uses
-/// `item_id_json` directly instead, because it needs an `Option<String>`
-/// (the index insert is conditional on the id being present).
+/// Lossy `String` form of `item_id_json` for the ids a `MutationPlan` lists,
+/// where a row whose id is missing or no string shows as `""`.
 pub(crate) fn capture_row_id(v: &serde_json::Value) -> String {
     item_id_json(v).unwrap_or("").to_string()
 }
@@ -285,10 +285,13 @@ pub(crate) fn at_file_path(arg: &str) -> Option<&str> {
     arg.strip_prefix('@').filter(|p| !p.is_empty())
 }
 
-/// Read a `@<path>` payload file. Not subject to the `.claude/` containment
-/// guard — it is a read, and the path is the caller's own argument.
+/// Read a `@<path>` payload file, less one leading BOM. Not subject to the
+/// `.claude/` containment guard — it is a read, and the path is the caller's
+/// own argument.
 fn read_at_file(path: &str) -> Result<String> {
-    fs::read_to_string(path).with_context(|| format!("reading payload file `@{path}`"))
+    let text =
+        fs::read_to_string(path).with_context(|| format!("reading payload file `@{path}`"))?;
+    Ok(strip_bom(&text).to_string())
 }
 
 /// Drain `reader` into a String, failing loud when it carries more than
@@ -390,7 +393,7 @@ pub(crate) fn read_ndjson_source(src: &str) -> Result<String> {
             src,
             text,
             |p, t| crate::payload::toml_payload(p, t, true),
-            Ok,
+            |t| Ok(strip_bom(&t).to_string()),
         )
     }
 }
@@ -436,6 +439,20 @@ pub(crate) fn read_flag_file(path: &Path, flag: &str) -> Result<String> {
     Ok(strip_flag_text(text))
 }
 
+/// The value of a `--<flag>` or its `--<flag>-file` twin, the literal first,
+/// or `None` when neither was passed. The file is read by [`read_flag_file`];
+/// a literal is kept as given, so `-` does not read stdin.
+pub(crate) fn literal_or_file(
+    literal: Option<String>,
+    file: Option<PathBuf>,
+    flag: &str,
+) -> Result<Option<String>> {
+    let (Some(path), None) = (file, literal.as_ref()) else {
+        return Ok(literal);
+    };
+    read_flag_file(&path, &format!("{flag}-file")).map(Some)
+}
+
 /// A prose `--<flag>` or its `--<flag>-file` twin, CRLF read as LF and
 /// trimmed, or `None` when neither was passed. Text that comes to nothing is
 /// refused under `verb`. A file that cannot be read is tagged `NotFound`
@@ -476,18 +493,20 @@ pub(crate) fn read_prose(
     Ok(Some(text))
 }
 
+/// `text` less one leading byte-order mark, which some editors and shells
+/// write and no parser here accepts.
+pub(crate) fn strip_bom(text: &str) -> &str {
+    text.strip_prefix('\u{feff}').unwrap_or(text)
+}
+
 /// The edge strip `read_flag_file` applies: one leading BOM, then one
 /// trailing `\r\n` or `\n`. Every other byte is kept.
-pub(crate) fn strip_flag_text(mut text: String) -> String {
-    if text.starts_with('\u{feff}') {
-        text.remove(0);
-    }
-    if text.ends_with("\r\n") {
-        text.truncate(text.len() - 2);
-    } else if text.ends_with('\n') {
-        text.pop();
-    }
-    text
+pub(crate) fn strip_flag_text(text: String) -> String {
+    let body = strip_bom(&text);
+    body.strip_suffix("\r\n")
+        .or_else(|| body.strip_suffix('\n'))
+        .unwrap_or(body)
+        .to_string()
 }
 
 /// Parse a JSON `--json`/`--ops`/`--defaults-json` argument directly
@@ -650,6 +669,21 @@ pub(crate) fn read_toml_reason(path: &Path) -> std::result::Result<TomlValue, St
 /// A TOML document from text already read, failing with a one-line reason.
 pub(crate) fn parse_toml_reason(source: &str) -> std::result::Result<toml::Table, String> {
     toml::from_str(source).map_err(|e| parse_reason(source, &e))
+}
+
+/// The table of an optional config, `None` when the file is missing. The error
+/// is a one-line reason that leaves the path to the caller, with its kind:
+/// `Other` for a file that cannot be read, `Parse` for one that is no TOML.
+pub(crate) fn read_optional_table(
+    path: &Path,
+) -> std::result::Result<Option<toml::Table>, (ErrorKind, String)> {
+    match fs::read_to_string(path) {
+        Ok(source) => parse_toml_reason(&source)
+            .map(Some)
+            .map_err(|reason| (ErrorKind::Parse, reason)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err((ErrorKind::Other, e.to_string())),
+    }
 }
 
 /// The line number is recomputed from the span, since the error's `Display`
@@ -900,7 +934,6 @@ pub(crate) fn on_missing_for(file: &Path, no_create: bool) -> Result<OnMissing> 
 
 const LAST_UPDATED: &str = "last_updated";
 const UPDATED: &str = "updated";
-const CONTEXT_FILE: &str = "context.toml";
 
 /// Whether any root key other than `key` differs between `old` and `new`.
 fn others_changed(old: &toml::Table, new: &toml::Table, key: &str) -> bool {
@@ -1029,7 +1062,7 @@ pub(crate) fn warn_if_created(file: &Path, created: bool) {
 /// taxonomy `lib.rs`'s error reporter reads for `--error-format json`), NOT the message text —
 /// a `Parse` error or any other I/O failure returns `false` so an
 /// existing-but-unreadable file is NEVER overwritten by a seed.
-fn is_not_found(err: &anyhow::Error) -> bool {
+pub(crate) fn is_not_found(err: &anyhow::Error) -> bool {
     err.downcast_ref::<crate::errors::TaggedError>()
         .is_some_and(|t| matches!(t.kind, ErrorKind::NotFound))
 }
@@ -1089,7 +1122,7 @@ where
 /// missing-sidecar refusal. It must precede the read: the write re-digests what
 /// was read, which would launder a mismatch. A target not created yet has nothing
 /// to verify.
-fn verify_before_write(file: &Path, integrity: IntegrityOpts) -> Result<()> {
+pub(crate) fn verify_before_write(file: &Path, integrity: IntegrityOpts) -> Result<()> {
     if integrity.verify_on_read && file.exists() {
         crate::integrity::verify_integrity(file)?;
     }
@@ -1332,12 +1365,9 @@ pub(crate) fn recheck_claude_containment(file: &Path) -> Result<()> {
 /// the lock coordinate. Centralising the locks under one hidden directory
 /// also keeps stray lock files out of every flow / ledger directory.
 ///
-/// Canonicalisation strategy matches `canonicalize_for_write`: if the
-/// target exists we canonicalise directly; otherwise canonicalise the
-/// parent and rejoin the file name. If every canonicalise step fails
-/// (highly unusual — the write-path guard would reject such a target
-/// first), fall back to the raw path's absolute form so the hash still
-/// yields a stable key per unique invocation.
+/// The key is the target's `canonical_anchored` form, so it stays the same
+/// when a first write creates the target or its missing folders. A target
+/// with no such form is keyed on its absolute path.
 fn lock_path_for(target: &Path) -> Result<PathBuf> {
     lock_path_in(&repo_or_cwd_root()?, target)
 }
@@ -1345,29 +1375,9 @@ fn lock_path_for(target: &Path) -> Result<PathBuf> {
 /// `lock_path_for` with the lock directory taken from `root`, the target
 /// store's own repository, instead of the process's.
 fn lock_path_in(root: &Path, target: &Path) -> Result<PathBuf> {
-    let canonical_source: PathBuf = match target.canonicalize() {
-        Ok(c) => c,
-        Err(_) => {
-            // Target doesn't exist yet (first write). Canonicalise the
-            // parent and rejoin, matching canonicalize_for_write's shape
-            // so reader + writer derive the same key on a not-yet-created
-            // file.
-            let parent = target
-                .parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or(Path::new("."));
-            match parent.canonicalize() {
-                Ok(pc) => {
-                    if let Some(name) = target.file_name() {
-                        pc.join(name)
-                    } else {
-                        pc
-                    }
-                }
-                Err(_) => target.to_path_buf(),
-            }
-        }
-    };
+    // Absolute first: `canonical_anchored` finds no anchor for a bare name.
+    let absolute = std::path::absolute(target).unwrap_or_else(|_| target.to_path_buf());
+    let canonical_source = canonical_anchored(&absolute).unwrap_or(absolute);
     let digest = Sha256::digest(canonical_source.as_os_str().as_encoded_bytes());
     let hex = hex_lower(&digest);
     let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
@@ -2027,8 +2037,18 @@ pub(crate) fn relativise_under(root: &Path, path: &Path) -> Option<String> {
     canonical_strip(root, path)
 }
 
-fn slashed_display(path: &Path) -> String {
+/// `path` as text with every `\` as `/`, so output and stored paths read the
+/// same on every platform.
+pub(crate) fn slashed_display(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")
+}
+
+/// Whether `raw`, which another machine may have stored, is absolute on any
+/// platform: absolute here, or led by `/`, `\` or a drive letter and `:`.
+pub(crate) fn absolute_anywhere(raw: &str) -> bool {
+    Path::new(raw).is_absolute()
+        || raw.starts_with(['/', '\\'])
+        || matches!(raw.as_bytes(), [letter, b':', ..] if letter.is_ascii_alphabetic())
 }
 
 /// `strip_prefix` over both sides' canonical forms. `None` when either side
@@ -2811,6 +2831,34 @@ resolution = "fix in abc123"
     }
 
     #[test]
+    fn a_lock_path_is_the_same_before_and_after_its_folder_exists() {
+        with_root(|_| {
+            // Beside the test binary, so a relative path reaches it: the
+            // system temp folder can be on another Windows drive.
+            let exe = std::env::current_exe().unwrap().canonicalize().unwrap();
+            let tmp = tempfile::tempdir_in(exe.parent().unwrap()).unwrap();
+            let cwd = std::env::current_dir().unwrap().canonicalize().unwrap();
+            let names = |path: &Path| -> Vec<std::ffi::OsString> {
+                path.components()
+                    .filter(|c| matches!(c, Component::Normal(_)))
+                    .map(|c| c.as_os_str().to_os_string())
+                    .collect()
+            };
+            let mut relative: PathBuf = names(&cwd).iter().map(|_| "..").collect();
+            relative.extend(names(tmp.path()));
+            let target = relative.join("new").join("deeper").join("x.toml");
+            assert!(target.is_relative());
+
+            let before = super::lock_path_for(&target).unwrap();
+            fs::create_dir_all(target.parent().unwrap()).unwrap();
+            assert!(tmp.path().join("new").join("deeper").is_dir());
+            assert_eq!(super::lock_path_for(&target).unwrap(), before);
+            fs::write(&target, LEDGER).unwrap();
+            assert_eq!(super::lock_path_for(&target).unwrap(), before);
+        });
+    }
+
+    #[test]
     fn guard_write_path_rejects_outside_claude_by_default() {
         let (refused, allowed, inside_ok) = with_root(|root| {
             // Path outside `.claude/` — refused when allow_outside=false.
@@ -3247,6 +3295,51 @@ arr = [1, 2]
             read_ndjson_source(&format!("@{bare}")).unwrap(),
             "{\"a\":1}\n"
         );
+    }
+
+    #[test]
+    fn an_optional_table_tells_missing_unreadable_and_malformed_apart() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        assert!(read_optional_table(&path).unwrap().is_none());
+        fs::write(&path, "a = 1\n").unwrap();
+        assert_eq!(read_optional_table(&path).unwrap().unwrap().len(), 1);
+        fs::write(&path, "a = \n").unwrap();
+        let (kind, reason) = read_optional_table(&path).unwrap_err();
+        assert!(matches!(kind, ErrorKind::Parse), "{reason}");
+        assert!(
+            reason.lines().count() == 1 && !reason.contains("config.toml"),
+            "{reason}"
+        );
+        let (kind, reason) = read_optional_table(dir.path()).unwrap_err();
+        assert!(matches!(kind, ErrorKind::Other), "{reason}");
+    }
+
+    #[test]
+    fn a_bom_led_payload_is_read() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("rows.ndjson");
+        fs::write(&path, "\u{feff}{\"a\":1}\n").unwrap();
+        let bare = path.display().to_string();
+        let at = format!("@{bare}");
+        assert_eq!(read_json_value_from_arg(&at).unwrap()["a"], 1);
+        for read in [
+            read_json_arg(&at),
+            read_ndjson_source(&at),
+            read_ndjson_source(&bare),
+        ] {
+            assert_eq!(read.unwrap(), "{\"a\":1}\n");
+        }
+    }
+
+    #[test]
+    fn absolute_anywhere_wants_a_letter_before_the_colon() {
+        for raw in ["/a", "\\a", "\\\\host\\share", "C:\\a", "c:/a", "z:"] {
+            assert!(absolute_anywhere(raw), "{raw}");
+        }
+        for raw in ["", "a", "a/b", "./a", "1:x", "::", "é:x", "ab:c"] {
+            assert!(!absolute_anywhere(raw), "{raw}");
+        }
     }
 
     #[test]

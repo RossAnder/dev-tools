@@ -15,6 +15,7 @@ use toml::Value as TomlValue;
 use toml::value::Datetime;
 
 use super::schema::{Table, nested, required_datetime, required_str, str_or, vocab, vocabulary};
+use crate::convert::put_text;
 use crate::tasks::schema::{lf, lf_arr_value, lf_array};
 
 vocabulary!(
@@ -109,11 +110,11 @@ pub(super) fn look_to_toml(look: &Look) -> TomlValue {
         surfaces,
     } = look;
     let mut table = Table::new();
-    put(&mut table, "milestone", milestone);
+    put_text(&mut table, "milestone", &lf(milestone));
     table.insert("at".to_string(), TomlValue::Datetime(*at));
-    put(&mut table, "answer", answer.as_str());
-    put(&mut table, "why", why);
-    put(&mut table, "backlog", backlog);
+    put_text(&mut table, "answer", &lf(answer.as_str()));
+    put_text(&mut table, "why", &lf(why));
+    put_text(&mut table, "backlog", &lf(backlog));
     table.insert(
         "surfaces".to_string(),
         TomlValue::Array(surfaces.iter().map(surface_to_toml).collect()),
@@ -131,9 +132,9 @@ fn surface_to_toml(surface: &LookedSurface) -> TomlValue {
         new_patterns,
     } = surface;
     let mut table = Table::new();
-    put(&mut table, "id", id);
-    put(&mut table, "answer", answer.as_str());
-    put(&mut table, "word", word);
+    put_text(&mut table, "id", &lf(id));
+    put_text(&mut table, "answer", &lf(answer.as_str()));
+    put_text(&mut table, "word", &lf(word));
     for (key, texts) in [
         ("blockers", blockers),
         ("departures", departures),
@@ -142,10 +143,6 @@ fn surface_to_toml(surface: &LookedSurface) -> TomlValue {
         table.insert(key.to_string(), lf_arr_value(texts));
     }
     TomlValue::Table(table)
-}
-
-fn put(table: &mut Table, key: &str, text: &str) {
-    table.insert(key.to_string(), TomlValue::String(lf(text)));
 }
 
 #[cfg(test)]
@@ -194,6 +191,25 @@ mod tests {
             doc["schema_version"].as_integer(),
             Some(LOOK_SCHEMA_VERSION)
         );
+        assert_eq!(from_toml(&doc).expect("parses"), store);
+    }
+
+    #[test]
+    fn an_empty_text_is_left_out_and_reads_as_a_stored_empty_one() {
+        let mut store = store();
+        store.looks[0].why = String::new();
+        store.looks[0].backlog = String::new();
+        let mut doc = to_toml(&store);
+        let look = &doc["look"][0];
+        assert!(look.get("why").is_none() && look.get("backlog").is_none());
+        assert!(look["surfaces"][1].get("word").is_none());
+
+        let empty = TomlValue::String(String::new());
+        let look = doc["look"][0].as_table_mut().expect("a table");
+        look.insert("why".to_string(), empty.clone());
+        look.insert("backlog".to_string(), empty.clone());
+        let surface = look["surfaces"][1].as_table_mut().expect("a table");
+        surface.insert("word".to_string(), empty);
         assert_eq!(from_toml(&doc).expect("parses"), store);
     }
 

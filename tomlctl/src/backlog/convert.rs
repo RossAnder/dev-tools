@@ -9,7 +9,6 @@
 use std::fs;
 use std::io::{ErrorKind as IoErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use anyhow::Result;
 use toml::{Table, Value as TomlValue};
@@ -20,7 +19,9 @@ use super::schema::{
     FIELD_PROBLEM, FIELD_STATUS, FIELD_SUMMARY, FIELD_TAGS, KIND_DEFECT, KIND_UNSORTED, ROW_KINDS,
     SCHEMA_VERSION, is_live,
 };
-use crate::errors::{ErrorKind, tagged_err};
+use crate::convert::str_field;
+use crate::errors::{ErrorKind, refusal, tagged_err};
+use crate::git_stdin::common_git_dir;
 
 const FIELD_SCHEMA_VERSION: &str = "schema_version";
 
@@ -59,7 +60,7 @@ pub(crate) struct Tally {
 /// both shapes under either version.
 pub(crate) fn convert(mut doc: TomlValue) -> Result<(TomlValue, Option<Tally>)> {
     let Some(root) = doc.as_table_mut() else {
-        return Err(refused("the backlog store's root is not a table".into()));
+        return Err(refusal("the backlog store's root is not a table"));
     };
     let outdated = is_outdated(root)?;
 
@@ -74,7 +75,7 @@ pub(crate) fn convert(mut doc: TomlValue) -> Result<(TomlValue, Option<Tally>)> 
             }
             convert_row(row);
             tally.rows += 1;
-            if array == ARRAY_BACKLOG && is_live(text(row, FIELD_STATUS)) && is_unsorted(row) {
+            if array == ARRAY_BACKLOG && is_live(str_field(row, FIELD_STATUS)) && is_unsorted(row) {
                 tally.unsorted += 1;
             }
         }
@@ -157,18 +158,8 @@ pub(crate) fn back_up(store: &Path, root: &Path) -> Result<PathBuf> {
 /// linked worktree whose common directory git cannot name: a copy under
 /// `.claude/` could then be committed.
 fn backup_dir(root: &Path) -> std::result::Result<PathBuf, String> {
-    let answer = Command::new("git")
-        .current_dir(root)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_COMMON_DIR")
-        .args(["rev-parse", "--git-common-dir"])
-        .output();
-    if let Ok(out) = &answer
-        && out.status.success()
-        && let Ok(common) = std::str::from_utf8(&out.stdout)
-    {
-        return Ok(root.join(common.trim()).join(BACKUP_DIR));
+    if let Ok(common) = common_git_dir(root) {
+        return Ok(common.join(BACKUP_DIR));
     }
     match root
         .ancestors()
@@ -184,22 +175,18 @@ fn backup_dir(root: &Path) -> std::result::Result<PathBuf, String> {
     }
 }
 
-fn refused(msg: String) -> anyhow::Error {
-    tagged_err(ErrorKind::Validation, None, msg)
-}
-
 /// Whether the document's version predates [`SCHEMA_VERSION`]. A later one is
 /// refused, since this build cannot know what it would lose.
 fn is_outdated(root: &Table) -> Result<bool> {
     match root.get(FIELD_SCHEMA_VERSION) {
         None | Some(TomlValue::Integer(1)) => Ok(true),
         Some(TomlValue::Integer(SCHEMA_VERSION)) => Ok(false),
-        Some(TomlValue::Integer(later)) if *later > SCHEMA_VERSION => Err(refused(format!(
+        Some(TomlValue::Integer(later)) if *later > SCHEMA_VERSION => Err(refusal(format!(
             "the backlog store is at {FIELD_SCHEMA_VERSION} {later}, and this tomlctl reads up to \
              {SCHEMA_VERSION}; reinstall it with `cargo xtask install tomlctl` from the dev-tools \
              repo root"
         ))),
-        Some(other) => Err(refused(format!(
+        Some(other) => Err(refusal(format!(
             "the backlog store has {FIELD_SCHEMA_VERSION} {other}; expected 1 or {SCHEMA_VERSION}"
         ))),
     }
@@ -209,11 +196,11 @@ fn is_old_shape(row: &Table) -> bool {
     row.contains_key(OLD_FIELD_DEDUP_ID)
         || row.contains_key(OLD_FIELD_CONTEXT)
         || !row.contains_key(FIELD_FINGERPRINTS)
-        || RETIRED_KINDS.contains(&text(row, FIELD_KIND))
+        || RETIRED_KINDS.contains(&str_field(row, FIELD_KIND))
 }
 
 fn is_unsorted(row: &Table) -> bool {
-    text(row, FIELD_KIND) == KIND_UNSORTED || text(row, FIELD_NEED).is_empty()
+    str_field(row, FIELD_KIND) == KIND_UNSORTED || str_field(row, FIELD_NEED).is_empty()
 }
 
 /// Rewrite one row, each new key in the place of the old one it replaces and
@@ -252,8 +239,8 @@ fn convert_row(row: &mut Table) {
 /// `dedup_id` also covered `kind`, so it is recomputed rather than carried.
 fn fingerprints(row: &Table) -> TomlValue {
     let wording = TomlValue::String(ids::fingerprint(
-        text(row, FIELD_AREA),
-        text(row, FIELD_SUMMARY),
+        str_field(row, FIELD_AREA),
+        str_field(row, FIELD_SUMMARY),
     ));
     let mut held = row
         .get(FIELD_FINGERPRINTS)
@@ -300,12 +287,6 @@ fn rendered(value: &TomlValue) -> String {
     value
         .as_str()
         .map_or_else(|| value.to_string(), str::to_string)
-}
-
-fn text<'a>(row: &'a Table, field: &str) -> &'a str {
-    row.get(field)
-        .and_then(TomlValue::as_str)
-        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -416,8 +397,8 @@ compacted_on = 2026-06-01
                 assert_eq!(
                     new[FIELD_FINGERPRINTS],
                     TomlValue::from(vec![ids::fingerprint(
-                        text(old, FIELD_AREA),
-                        text(old, FIELD_SUMMARY)
+                        str_field(old, FIELD_AREA),
+                        str_field(old, FIELD_SUMMARY)
                     )])
                 );
             }
@@ -428,7 +409,7 @@ compacted_on = 2026-06-01
             live[FIELD_PROBLEM].as_str(),
             Some("First line.\n\n  Second line, \"quoted\".")
         );
-        assert_eq!(text(live, FIELD_KIND), "defect");
+        assert_eq!(str_field(live, FIELD_KIND), "defect");
         assert_eq!(live[FIELD_TAGS], TomlValue::from(vec!["ci", "flaky-test"]));
         let aged = row(&after, ARRAY_COMPACTED, 0);
         assert!(
@@ -492,7 +473,7 @@ compacted_on = 2026-06-01
             }
         );
         let row = row(&after, ARRAY_BACKLOG, 0);
-        assert_eq!(text(row, FIELD_KIND), "unsorted");
+        assert_eq!(str_field(row, FIELD_KIND), "unsorted");
         assert!(!row.contains_key(FIELD_TAGS));
     }
 
@@ -545,8 +526,8 @@ context = "the detail"
         );
         assert_eq!(after[ARRAY_BACKLOG][0], before[ARRAY_BACKLOG][0]);
         let row = row(&after, ARRAY_BACKLOG, 1);
-        assert_eq!(text(row, FIELD_KIND), "defect");
-        assert_eq!(text(row, FIELD_PROBLEM), "the detail");
+        assert_eq!(str_field(row, FIELD_KIND), "defect");
+        assert_eq!(str_field(row, FIELD_PROBLEM), "the detail");
         assert!(!row.contains_key("dedup_id") && !row.contains_key("context"));
     }
 
@@ -572,8 +553,11 @@ context = "the detail"
             }
         );
         let row = row(&after, ARRAY_BACKLOG, 0);
-        assert_eq!(text(row, FIELD_PROBLEM), "what is missing\n\na later note");
-        assert_eq!(text(row, FIELD_NEED), "ready");
+        assert_eq!(
+            str_field(row, FIELD_PROBLEM),
+            "what is missing\n\na later note"
+        );
+        assert_eq!(str_field(row, FIELD_NEED), "ready");
         assert_eq!(
             row[FIELD_FINGERPRINTS],
             TomlValue::from(vec![
