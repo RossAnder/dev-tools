@@ -7,7 +7,7 @@ scope = []
 
 [id_high_water]
 C = 5
-D = 19
+D = 30
 H = 2
 
 [[decision]]
@@ -449,6 +449,245 @@ vetoed = false
 option = "Leave every other copy to the duplicate check"
 because = "the same code would be read and changed twice"
 
+[[decision]]
+id = "D20"
+decision = "Split this repository's own copies into two milestones: C holds the picks in tomlctl and glimpse with the promised backlog items, and D, after it, holds the picks in the skills, agents, commands and Workflow scripts. Detail D only once C is committed, from the picks stored on review run U4."
+why = "D's pages describe the binary that C installs, so they have to land after it, and C changes facts six of those pages state."
+provenance = "user-confirmed"
+door = "two-way"
+class = "structure"
+binds = []
+evidence = "the user read the plan and said start; the self-edits rule of the plan-engine skill"
+if_false = "the guidance rows join C behind an install of the binary"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "One milestone for all 169 picks"
+because = "an edited page could name a flag the installed binary does not have yet"
+
+[[decision]]
+id = "D21"
+decision = "Within C, build each shared helper first in one home with a first caller, then move the other callers folder by folder, giving each file to one row at a time."
+why = "One row per helper would hold up to 59 files each, and those rows overlap, so they would run one behind another."
+provenance = "user-confirmed"
+door = "two-way"
+class = "structure"
+binds = [
+    "64",
+    "65",
+    "66",
+    "67",
+    "79",
+]
+evidence = "the picks' files by folder, counted from review run U4"
+if_false = "a finding is fixed by one row alone, however many folders it crosses"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "One row per helper over every caller"
+because = "six such rows share files pairwise and cannot run together"
+
+[[decision]]
+id = "D22"
+decision = "Keep folder and file names in tomlctl/src/layout.rs, a flow's status words and the reading and writing of its status in tomlctl/src/flow/schema.rs, and the readers of a row's text field in tomlctl/src/convert.rs, wherever a finding's own fix names another home."
+why = "The findings propose different homes for the same helper, and io.rs is already the largest shared module after query.rs."
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/layout.rs",
+    "tomlctl/src/flow/schema.rs",
+    "tomlctl/src/convert.rs",
+    "64",
+    "66",
+    "67",
+    "72",
+    "75",
+    "87",
+    "93",
+]
+evidence = "F297 against F369, and F410 against F327, in review run U4"
+if_false = "the helpers move to the other home with their callers"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Put the row readers in io.rs beside item_id"
+because = "io.rs holds 3,772 lines and convert.rs already turns stored values into text"
+
+[[decision]]
+id = "D23"
+decision = "Have `backlog add --auto-base-sha` record the commit of the folder it runs in when that folder belongs to the store's repository, a linked worktree of it included, and the store's own commit otherwise."
+why = "A commit of another repository cannot be resolved later, while a linked worktree's commit is the tree the discovery was seen in."
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "tomlctl/src/backlog/add.rs",
+    "65",
+    "72",
+]
+evidence = "F288 and its verdict in review run U4"
+if_false = "the store's commit is always recorded"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Always record the store's commit, as the finding's fix says"
+because = "from a linked worktree it names a tree the discovery was not seen in"
+
+[[decision]]
+id = "D24"
+decision = "Fold the three readers that cut a position off a path (`instance_path`, `citation_path`, `evidence_components`) into one that takes a line, a range, a column and a comma list, and leave `parse_citation`, which needs the line numbers. Only a citation also takes `#id`."
+why = "None of the three differences is deliberate, and one site read as two paths breaks matching between stores."
+provenance = "user-confirmed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/review/fields.rs",
+    "tomlctl/src/backlog/normalise.rs",
+    "97",
+]
+evidence = "read all four functions; no comment or test gives a reason for a difference"
+if_false = "each reader keeps its own suffixes and says why"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Fold parse_citation in as well"
+because = "it returns the numbers and refuses a citation without them"
+
+[[decision]]
+id = "D25"
+decision = "In milestone D, fix F275 before F162, and leave out the part of F162 that repeats the 540-second limit F275 removes."
+why = "The two fixes contradict each other, and F275 matches what the verification agent does now."
+provenance = "user-confirmed"
+door = "two-way"
+class = "structure"
+binds = []
+rejected = []
+evidence = "the fixes of F275 and F162 in review run U4"
+if_false = "the limit stays and F275 is dropped"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D26"
+decision = "Answer an unknown task or backlog id with `not_found` from every verb."
+why = "The same message comes with two kinds today, so a caller cannot rely on either."
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "tomlctl/src/tasks/update.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/backlog/focus.rs",
+    "67",
+    "72",
+    "74",
+    "77",
+]
+evidence = "F515 in review run U4, picked by the user at triage"
+if_false = "the kinds stay and the pages list them"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Document which kind each verb gives"
+because = "the difference has no reason to explain"
+
+[[decision]]
+id = "D27"
+decision = "Gate milestone C on three more commands: the xtask format step, the xtask test suite, and `cargo doc` over tomlctl's private items."
+why = "C edits the migration code in xtask and moves many documented functions, and none of its gates covered either."
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = ["66"]
+evidence = "the repo's CLAUDE.md names `cargo doc` as the only complete run of the denied rustdoc lints; scripts/gate-stamp.sh has the fmt-xtask step"
+if_false = "the three commands come off the gate list"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Leave the gates as they were stored"
+because = "a broken doc link or a failed xtask test would reach the commit unseen"
+
+[[decision]]
+id = "D28"
+decision = "Cut the picks of milestone C into 36 rows by file, splitting the three largest rows of the first layout, and let one finding be finished by several rows."
+why = "Three rows would each have given one worker over 14,000 lines and more than 40 places to edit."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = []
+evidence = "line and edit counts per row, taken from review run U4's picks and the files at HEAD"
+if_false = "the split rows join again and run as one"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Keep the 29 rows the schedule minted"
+because = "the largest held 78 edits over 23 files"
+
+[[decision]]
+id = "D29"
+decision = "Let a finished look in plan.toml leave out an empty reason, backlog item or word, as the other stores leave an empty text out."
+why = "One helper then serves all three stores without an option, and the reader already takes an absent key as empty."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = ["96"]
+evidence = "look_from_toml reads the three keys with str_or, and no plan.toml in this repository holds a [[look]] row"
+if_false = "the look keeps inserting its three optional texts itself"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Keep a second helper that stores empty text"
+because = "it is the copy B-ac3da8ac asks to remove"
+
+[[decision]]
+id = "D30"
+decision = "When `plan milestone drop` cannot write the backlog, let the drop stand, exit 0, and name the items left claimed under `warnings`, as `plan close` does."
+why = "The milestone is out of the flow by then, and undoing that write to report a second one would leave more to repair."
+provenance = "agent-assumed"
+door = "two-way"
+class = "ux"
+binds = ["99"]
+evidence = "plan/close.rs prints `warnings` beside a status it has already written"
+if_false = "the call exits 1 after printing what it dropped"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Exit with an error after the drop has landed"
+because = "a caller would read it as a drop that did not happen and run it again, which is refused"
+
 [[contract]]
 id = "C1"
 kind = "interface"
@@ -857,6 +1096,36 @@ finished = 2026-12-27T23:19:05Z
 skip_reason = ""
 outcome = "ok"
 
+[[run]]
+step = "elaborate:C"
+run_id = ""
+session = "19432fc5-ca07-4304-81dd-7bc69ffe9236"
+started = 2026-12-28T08:00:59Z
+finished = 2026-12-28T08:13:24Z
+skip_reason = ""
+outcome = "abandoned"
+reason = "The session that opened it paused on a full temp drive and the user confirmed it is closed; its decisions, milestone D and scheduled rows are kept and continued"
+
+[[run]]
+step = "elaborate:C"
+run_id = ""
+session = "e8f7710c-f200-4865-bbf5-ccee57d449f5"
+started = 2026-12-28T08:13:24Z
+finished = 2026-12-28T08:32:57Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read:C"
+workflow = "plan-prove"
+args_hash = "0677b386ad819f186961dbc28c1c1ed654b8b66a4ffd2c6a77716011010bf4a6"
+run_id = "wf_c0f2689e-69a"
+session = "e8f7710c-f200-4865-bbf5-ccee57d449f5"
+started = 2026-12-28T08:26:49Z
+finished = 2026-12-28T08:31:02Z
+skip_reason = ""
+outcome = "ok"
+
 [[handover]]
 id = "H1"
 reason = "restart"
@@ -874,7 +1143,7 @@ action = "Start a new Claude Code session before milestone C is surveyed, planne
 when = "After milestone B's commit, before any work on milestone C."
 done_when = "The survey for milestone C runs in a session started after that commit."
 source_task = 26
-done = false
+done = true
 
 [[attempt]]
 task = 1

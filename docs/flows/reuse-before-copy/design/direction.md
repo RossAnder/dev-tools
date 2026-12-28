@@ -127,20 +127,36 @@ The rules take force. Everything here is text an agent acts on, and the worker p
 
 ## Milestone C
 
-This repository's own copies, found by the copies-only review and picked by the user. It is also the
-first real use of that review and of the rules of milestone B, so what they get wrong is recorded and
-corrected here.
+This repository's own copies in `tomlctl` and `glimpse`, found by the copies-only review U4 and picked by
+the user. The picks in the harness text are milestone D. It is also the first real use of that review and
+of the rules of milestone B, so what they get wrong is recorded and corrected here.
 
-- The survey runs with `--flow reuse-before-copy`, and this milestone's elaboration schedules the picks
-  with `tomlctl review schedule <ids> --slug reuse-before-copy --flow reuse-before-copy --milestone C`,
-  not through `/apply`, which would add a milestone of its own.
-- Known candidates to hand the survey: the milestone lookup written again in `emit.rs`, `probes.rs`,
-  `check.rs`, `target.rs`, `ready.rs`, `closure.rs`, `add.rs` and `run_look.rs`, and its refusal worded
-  a second time in `milestone.rs`; and the `implement:` step prefix written in ten files under
-  `tomlctl/src/plan/`.
+- The rows come from `tomlctl review schedule <ids> --slug reuse-before-copy --flow reuse-before-copy
+  --milestone C`, not from `/apply`, which would add a milestone of its own.
+- **Order of work.** The first rows put each shared helper in its home with a first caller. The next move
+  the other callers, folder by folder, and then come the faults that sit in few files. One finding can
+  therefore be finished by several rows: the row it is linked to builds the helper, and a row that lists
+  the finding under "Also move" takes the callers in its own files.
+- **A row does only its own files.** A caller of the same helper in another file belongs to another row,
+  even when the finding's fix names it. Leave it as it is and do not request it.
+- Moving a caller changes nothing it does, beyond what the finding or a decision names. When a caller
+  needs something the helper lacks, improve the helper for all its users and name in the run note what
+  they will see changed. Add no option that no present caller uses.
+- A helper is taken from its home by its real name. Where a decision names another home than the finding's
+  fix does, the decision holds.
 - A copy in a test or in prose that agrees with its original stays.
-- The harness text is surveyed with `doc-consolidation` cells beside the `duplication` ones, since
-  `duplication` leaves guidance written twice to that lens.
 - The survey, the elaboration and the run of this milestone happen in a session started after
   milestone B's commit. Command, skill and agent bodies and the worker pool's script load when a
   session starts, so an older session would survey and build by the old rules.
+
+## Milestone D
+
+The picks of review U4 in the skills, agents, commands and Workflow scripts: guidance that tells a reader
+two different things, and scripts that check the same argument differently.
+
+- It is detailed after milestone C is committed, and it runs in a session started after that commit, since
+  its pages describe the binary C installs.
+- Its rows are the ids in U4's stored picks that C did not schedule. One row holds one group of pages, so
+  that a page and the page it contradicts are read together.
+- Where two pages disagree, the page that owns the fact is checked against the code first, then the other
+  points to it.

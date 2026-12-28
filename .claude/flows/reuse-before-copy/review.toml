@@ -12721,8 +12721,11 @@ fix_files = ["glimpse/src/herdr.rs"]
 owner = "glimpse/src/herdr.rs"
 owner_concern = "running the herdr CLI"
 anchor = "code|glimpse/src/setup.rs|reload_herdr"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "reload_herdr-copies-herdrs-binary-lookup-and-run-and-the-two-report-a-herdr-failure-differently"
+apply_task_id = 88
 
 [[findings]]
 id = "F199"
@@ -12754,8 +12757,11 @@ fix_files = [
 owner = "tomlctl/src/time.rs"
 owner_concern = "turning a stored datetime into a timestamp"
 anchor = "code|glimpse/src/hook.rs|parse_utc"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "glimpse-hand-writes-an-rfc-3339-parser-and-formatter-beside-the-jiff-backed-time-module-of-the-tomlctl-it-links-and-1-more"
+apply_task_id = 87
 
 [[findings]]
 id = "F200"
@@ -12960,8 +12966,11 @@ fix_files = ["tomlctl/src/layout.rs"]
 owner = "tomlctl/src/layout.rs"
 owner_concern = "repo-level store paths"
 anchor = "code|glimpse/src/source/scan.rs|authored_dir"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "glimpse-hand-writes-an-rfc-3339-parser-and-formatter-beside-the-jiff-backed-time-module-of-the-tomlctl-it-links-and-1-more"
+apply_task_id = 87
 
 [[findings]]
 id = "F206"
@@ -13396,8 +13405,11 @@ instances = [
 owner = "glimpse/src/rollup.rs"
 owner_concern = "the time between two stored stamps"
 anchor = "code|glimpse/src/rollup.rs|span"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task_id = 86
 
 [[findings]]
 id = "F222"
@@ -13946,8 +13958,11 @@ fix_files = [
 owner = "glimpse/src/view/mod.rs"
 owner_concern = "measuring and cutting text in terminal cells"
 anchor = "code|glimpse/src/view/ego.rs|truncate"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task_id = 86
 
 [[findings]]
 id = "F242"
@@ -13978,8 +13993,11 @@ fix_files = ["glimpse/src/view/plan_details.rs"]
 owner = "glimpse/src/view/plan_details.rs"
 owner_concern = "how a probe's verdict reads"
 anchor = "code|glimpse/src/view/task_spec.rs|verdict"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task_id = 86
 
 [[findings]]
 id = "F243"
@@ -14014,8 +14032,11 @@ fix_files = [
 owner = "tomlctl/src/convert.rs"
 owner_concern = "folding text to one line"
 anchor = "code|glimpse/src/view/details.rs|item_content"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task_id = 86
 
 [[findings]]
 id = "F244"
@@ -14050,8 +14071,11 @@ fix_files = [
 owner = "tomlctl/src/convert.rs"
 owner_concern = "folding text to one line"
 anchor = "code|glimpse/src/view/inbox.rs|one_line"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task_id = 86
 
 [[findings]]
 id = "F245"
@@ -14076,8 +14100,11 @@ fn format_elapsed(secs: u64) -> String {
 owner = "glimpse/src/view/fmt.rs"
 owner_concern = "short durations and token counts"
 anchor = "code|glimpse/src/view/activity.rs|format_elapsed"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task_id = 86
 
 [[findings]]
 id = "F246"
@@ -14307,8 +14334,11 @@ instances = [
 owner = "glimpse/src/plan_state.rs"
 owner_concern = "fallback text for an empty value"
 anchor = "code|glimpse/src/view/plan_details.rs|or"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task_id = 86
 
 [[findings]]
 id = "F254"
@@ -14421,8 +14451,11 @@ fix_files = ["glimpse/src/view/mod.rs"]
 owner = "glimpse/src/view/mod.rs"
 owner_concern = "measuring and cutting text in terminal cells"
 anchor = "code|glimpse/src/view/markdown.rs|spans_width"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "egors-and-formrs-measure-text-in-characters-where-the-shared-view-helpers-measure-cells-so-wide-titles-and-options-are-cut-off-and-7-more"
+apply_task_id = 86
 
 [[findings]]
 id = "F258"
@@ -15282,8 +15315,11 @@ fix_files = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "reading a flag given as text or as a file"
 anchor = "code|tomlctl/src/tasks/add.rs|body"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "whether-a-row-or-a-whole-milestone-is-done-and-committed-is-written-out-at-nine-sites-some-trimming-the-commit-and-some-not-and-5-more"
+apply_task_id = 67
 
 [[findings]]
 id = "F288"
@@ -15317,8 +15353,11 @@ fix_files = [
 owner = "tomlctl/src/git_stdin.rs"
 owner_concern = "running git in a named repository"
 anchor = "code|tomlctl/src/backlog/add.rs|resolve_base_sha"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "some-git-callers-clear-the-exported-git_dir-variables-and-most-do-not-so-tomlctl-sweep-can-read-another-repositorys-index-and-4-more"
+apply_task_id = 65
 
 [[findings]]
 id = "F289"
@@ -15351,8 +15390,11 @@ fix_files = [
 owner = "tomlctl/src/backlog/fields.rs"
 owner_concern = "reading a backlog field's value from a flag or JSON"
 anchor = "code|tomlctl/src/backlog/add.rs|request_from_payload"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "backlog-add-json-and-add-many-store-the-blank-tags-evidence-and-problem-that-the-flag-form-drops-through-their-own-field-readers"
+apply_task_id = 73
 
 [[findings]]
 id = "F290"
@@ -15453,8 +15495,11 @@ fix_files = ["tomlctl/src/layout.rs"]
 owner = "tomlctl/src/layout.rs"
 owner_concern = "where a flow's stores live"
 anchor = "code|tomlctl/src/backlog/target.rs|Resolver::new"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-folder-of-a-flows-stores-claudeflowsslug-is-spelled-out-in-about-fourteen-modules-while-layoutrs-says-it-owns-such-names-and-5-more"
+apply_task_id = 66
 
 [[findings]]
 id = "F293"
@@ -15483,8 +15528,11 @@ instances = [
 owner = "tomlctl/src/layout.rs"
 owner_concern = "repo-level store paths"
 anchor = "code|tomlctl/src/backlog/schema.rs|backlog_path"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task_id = 64
 
 [[findings]]
 id = "F294"
@@ -15518,8 +15566,11 @@ fix_files = [
 owner = "tomlctl/src/backlog/schema.rs"
 owner_concern = "stamping the backlog store as updated"
 anchor = "code|tomlctl/src/backlog/triage.rs|apply_rows"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "six-backlog-writers-stamp-last_updated-by-hand-and-pass-over-stamp_root-which-refuses-the-bad-root-they-skip-in-silence-and-2-more"
+apply_task_id = 72
 
 [[findings]]
 id = "F295"
@@ -15549,8 +15600,11 @@ fix_files = ["tomlctl/src/backlog/schema.rs"]
 owner = "tomlctl/src/backlog/schema.rs"
 owner_concern = "finding a backlog row by id"
 anchor = "code|tomlctl/src/backlog/evidence_ops.rs|find_item"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "six-backlog-writers-stamp-last_updated-by-hand-and-pass-over-stamp_root-which-refuses-the-bad-root-they-skip-in-silence-and-2-more"
+apply_task_id = 72
 
 [[findings]]
 id = "F296"
@@ -15581,8 +15635,11 @@ fix_files = [
 owner = "tomlctl/src/backlog/schema.rs"
 owner_concern = "the refusal for a missing live backlog row"
 anchor = "code|tomlctl/src/backlog/relate.rs|not_found"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "six-backlog-writers-stamp-last_updated-by-hand-and-pass-over-stamp_root-which-refuses-the-bad-root-they-skip-in-silence-and-2-more"
+apply_task_id = 72
 
 [[findings]]
 id = "F297"
@@ -15616,8 +15673,11 @@ fix_files = ["tomlctl/src/io.rs"]
 owner = "tomlctl/src/io.rs"
 owner_concern = "reading a store row's string field"
 anchor = "code|tomlctl/src/backlog/reconcile.rs|str_field"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task_id = 64
 
 [[findings]]
 id = "F298"
@@ -15674,8 +15734,11 @@ fix_files = [
 owner = "tomlctl/src/time.rs"
 owner_concern = "reading a stored date, native or quoted"
 anchor = "code|tomlctl/src/tasks/schema.rs|as_date"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task_id = 64
 
 [[findings]]
 id = "F300"
@@ -16131,8 +16194,11 @@ fix_files = ["tomlctl/src/plan/check.rs"]
 owner = "tomlctl/src/plan/check.rs"
 owner_concern = "whether a path has tracked files under it"
 anchor = "code|tomlctl/src/plan/milestone.rs|check_links_untracked"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-tracked-files-query-for-a-base-link-is-written-twice-and-only-plan-checks-copy-clears-the-git-variables-a-hook-exports"
+apply_task_id = 74
 
 [[findings]]
 id = "F316"
@@ -16165,8 +16231,11 @@ fix_files = [
 owner = "tomlctl/src/plan/claims.rs"
 owner_concern = "whether a path can name a file of the repository"
 anchor = "code|tomlctl/src/plan/milestone.rs|check_repo_path"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "check_repo_path-is-its-own-repo-path-rule-and-stores-and-as-base-paths-which-the-base-tree-then-refuses-and-1-more"
+apply_task_id = 91
 
 [[findings]]
 id = "F317"
@@ -16201,8 +16270,11 @@ fix_files = [
 owner = "tomlctl/src/plan/records.rs"
 owner_concern = "the keys of a plan record"
 anchor = "code|tomlctl/src/plan/records.rs|HANDOVER_KEYS"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "two-lists-of-a-handovers-keys-disagree-review-targets-and-the-plan-digest-miss-blocks-and-ready_check"
+apply_task_id = 90
 
 [[findings]]
 id = "F318"
@@ -16271,8 +16343,11 @@ fix_files = ["tomlctl/src/git_stdin.rs"]
 owner = "tomlctl/src/git_stdin.rs"
 owner_concern = "running git at a repository root"
 anchor = "code|tomlctl/src/plan/check.rs|tracked_under"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "some-git-callers-clear-the-exported-git_dir-variables-and-most-do-not-so-tomlctl-sweep-can-read-another-repositorys-index-and-4-more"
+apply_task_id = 65
 
 [[findings]]
 id = "F320"
@@ -16482,8 +16557,11 @@ fix_files = ["tomlctl/src/tasks/schema.rs"]
 owner = "tomlctl/src/tasks/schema.rs"
 owner_concern = "whether a task row or milestone is committed"
 anchor = "code|tomlctl/src/plan/check.rs|no_files_finding"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "whether-a-row-or-a-whole-milestone-is-done-and-committed-is-written-out-at-nine-sites-some-trimming-the-commit-and-some-not-and-5-more"
+apply_task_id = 67
 
 [[findings]]
 id = "F327"
@@ -16514,8 +16592,11 @@ fix_files = ["tomlctl/src/flow/schema.rs"]
 owner = "tomlctl/src/flow/schema.rs"
 owner_concern = "a flow's status in context.toml"
 anchor = "code|tomlctl/src/plan/approve.rs|context_status"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-folder-of-a-flows-stores-claudeflowsslug-is-spelled-out-in-about-fourteen-modules-while-layoutrs-says-it-owns-such-names-and-5-more"
+apply_task_id = 66
 
 [[findings]]
 id = "F328"
@@ -16626,8 +16707,11 @@ fix_files = ["tomlctl/src/layout.rs"]
 owner = "tomlctl/src/layout.rs"
 owner_concern = "a flow's own directories"
 anchor = "code|tomlctl/src/plan/store.rs|resolve"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-folder-of-a-flows-stores-claudeflowsslug-is-spelled-out-in-about-fourteen-modules-while-layoutrs-says-it-owns-such-names-and-5-more"
+apply_task_id = 66
 
 [[findings]]
 id = "F332"
@@ -16775,8 +16859,11 @@ fix_files = ["tomlctl/src/errors.rs"]
 owner = "tomlctl/src/errors.rs"
 owner_concern = "a validation refusal"
 anchor = "code|tomlctl/src/plan/approve.rs|refuse"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task_id = 64
 
 [[findings]]
 id = "F337"
@@ -16957,8 +17044,11 @@ fix_files = ["tomlctl/src/tasks/schema.rs"]
 owner = "tomlctl/src/tasks/schema.rs"
 owner_concern = "when a premise is checked, read from its `at`"
 anchor = "code|tomlctl/src/plan/check.rs|premise_finding"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "whether-a-row-or-a-whole-milestone-is-done-and-committed-is-written-out-at-nine-sites-some-trimming-the-commit-and-some-not-and-5-more"
+apply_task_id = 67
 
 [[findings]]
 id = "F344"
@@ -17031,8 +17121,11 @@ fix_files = [
 owner = "tomlctl/src/git_stdin.rs"
 owner_concern = "running git against one repository"
 anchor = "code|tomlctl/src/repo_files.rs|tracked_files"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "some-git-callers-clear-the-exported-git_dir-variables-and-most-do-not-so-tomlctl-sweep-can-read-another-repositorys-index-and-4-more"
+apply_task_id = 65
 
 [[findings]]
 id = "F346"
@@ -17064,8 +17157,11 @@ fix_files = ["tomlctl/src/gates_config.rs"]
 owner = "tomlctl/src/generated.rs"
 owner_concern = "canonical form of a repo-relative path"
 anchor = "code|tomlctl/src/generated.rs|PathGlobs::touches"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-readers-of-five-config-files-each-parse-arrays-of-strings-their-own-way-and-disagree-on-blank-entries-and-trimming-and-3-more"
+apply_task_id = 71
 
 [[findings]]
 id = "F347"
@@ -17100,8 +17196,11 @@ fix_files = [
 owner = "tomlctl/src/generated.rs"
 owner_concern = "matching repo-relative path globs from a config"
 anchor = "code|tomlctl/src/ui_capture.rs|path_glob"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-readers-of-five-config-files-each-parse-arrays-of-strings-their-own-way-and-disagree-on-blank-entries-and-trimming-and-3-more"
+apply_task_id = 71
 
 [[findings]]
 id = "F348"
@@ -17135,8 +17234,11 @@ fix_files = [
 owner = "tomlctl/src/items/mod.rs"
 owner_concern = "minting a numbered row id"
 anchor = "code|tomlctl/src/inputs.rs|next_id"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "inputs-mints-ids-with-its-own-copy-of-the-numbering-rule-that-ignores-retired-ids-so-a-removed-top-id-is-handed-out-again"
+apply_task_id = 85
 
 [[findings]]
 id = "F349"
@@ -17183,8 +17285,11 @@ instances = [
 owner = "tomlctl/src/git_stdin.rs"
 owner_concern = "running git against one repository"
 anchor = "code|tomlctl/src/git_stdin.rs|output_with_input"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "some-git-callers-clear-the-exported-git_dir-variables-and-most-do-not-so-tomlctl-sweep-can-read-another-repositorys-index-and-4-more"
+apply_task_id = 65
 
 [[findings]]
 id = "F350"
@@ -17221,8 +17326,11 @@ instances = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "showing a path with forward slashes"
 anchor = "code|tomlctl/src/io.rs|slashed_display"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task_id = 64
 
 [[findings]]
 id = "F351"
@@ -17286,8 +17394,11 @@ fix_files = ["tomlctl/src/convert.rs"]
 owner = "tomlctl/src/convert.rs"
 owner_concern = "dropping repeats in first-seen order"
 anchor = "code|tomlctl/src/ledgers.rs|unique"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task_id = 64
 
 [[findings]]
 id = "F353"
@@ -17432,8 +17543,11 @@ instances = [
 owner = "tomlctl/src/layout.rs"
 owner_concern = "repo-level store paths"
 anchor = "code|tomlctl/src/layout.rs|REPO_STORES"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-folder-of-a-flows-stores-claudeflowsslug-is-spelled-out-in-about-fourteen-modules-while-layoutrs-says-it-owns-such-names-and-5-more"
+apply_task_id = 66
 
 [[findings]]
 id = "F357"
@@ -17581,8 +17695,11 @@ old = "pub(crate) fn apply_single_op("
 owner = "tomlctl/src/items/mod.rs"
 owner_concern = "applying one op to a row array"
 anchor = "code|tomlctl/src/items/mod.rs|apply_single_op"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-output-shape-conflict-is-spelled-out-on-items-list-and-tasks-list-but-missing-from-backlog-list-which-silently-drops-a-shape-flag-and-3-more"
+apply_task_id = 83
 
 [[findings]]
 id = "F363"
@@ -17662,8 +17779,11 @@ fix_files = [
 owner = "tomlctl/src/config_fields.rs"
 owner_concern = "reading string fields of a config table"
 anchor = "code|tomlctl/src/generated.rs|list_key"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-readers-of-five-config-files-each-parse-arrays-of-strings-their-own-way-and-disagree-on-blank-entries-and-trimming-and-3-more"
+apply_task_id = 71
 
 [[findings]]
 id = "F366"
@@ -17692,8 +17812,11 @@ fix_files = ["tomlctl/src/io.rs"]
 owner = "tomlctl/src/io.rs"
 owner_concern = "reading an optional config file"
 anchor = "code|tomlctl/src/gates_config.rs|load"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-readers-of-five-config-files-each-parse-arrays-of-strings-their-own-way-and-disagree-on-blank-entries-and-trimming-and-3-more"
+apply_task_id = 71
 
 [[findings]]
 id = "F367"
@@ -17771,8 +17894,11 @@ fix_files = ["tomlctl/src/convert.rs"]
 owner = "tomlctl/src/convert.rs"
 owner_concern = "a row's string field or empty text"
 anchor = "code|tomlctl/src/inputs.rs|str_of"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task_id = 64
 
 [[findings]]
 id = "F370"
@@ -17800,8 +17926,11 @@ instances = [
 owner = "tomlctl/src/integrity.rs"
 owner_concern = "the sidecar file's name"
 anchor = "code|tomlctl/src/integrity.rs|sidecar_path"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-folder-of-a-flows-stores-claudeflowsslug-is-spelled-out-in-about-fourteen-modules-while-layoutrs-says-it-owns-such-names-and-5-more"
+apply_task_id = 66
 
 [[findings]]
 id = "F371"
@@ -17915,8 +18044,11 @@ fix_files = [
 owner = "tomlctl/src/plan/claims.rs"
 owner_concern = "which `files` entry owns a path"
 anchor = "code|tomlctl/src/plan/task_check.rs|among"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "which-gate-run-is-the-latest-is-decided-by-two-latest_run-functions-and-several-inline-queries-and-1-more"
+apply_task_id = 78
 
 [[findings]]
 id = "F375"
@@ -17949,8 +18081,11 @@ fix_files = [
 owner = "tomlctl/src/agents/audit.rs"
 owner_concern = "stripping the wrappers a command runs under"
 anchor = "code|tomlctl/src/plan/run_report.rs|split_segments"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "check_repo_path-is-its-own-repo-path-rule-and-stores-and-as-base-paths-which-the-base-tree-then-refuses-and-1-more"
+apply_task_id = 91
 
 [[findings]]
 id = "F376"
@@ -17984,8 +18119,11 @@ instances = [
 owner = "tomlctl/src/tasks/schema.rs"
 owner_concern = "looking up a task row or its spec"
 anchor = "code|tomlctl/src/plan/emit.rs|spec_of"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "spec_of-and-inline-lookups-in-ten-files-rewrite-storespec_for-and-storefind-which-the-task-store-already-offers-and-4-more"
+apply_task_id = 77
 
 [[findings]]
 id = "F377"
@@ -18022,8 +18160,11 @@ fix_files = ["tomlctl/src/tasks/schema.rs"]
 owner = "tomlctl/src/tasks/schema.rs"
 owner_concern = "finding a milestone's record by id"
 anchor = "code|tomlctl/src/plan/checkpoint.rs|spec_of"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "whether-a-row-or-a-whole-milestone-is-done-and-committed-is-written-out-at-nine-sites-some-trimming-the-commit-and-some-not-and-5-more"
+apply_task_id = 67
 
 [[findings]]
 id = "F378"
@@ -18115,8 +18256,11 @@ instances = [
 owner = "tomlctl/src/plan/gate/list.rs"
 owner_concern = "the latest gate run of a milestone or round"
 anchor = "code|tomlctl/src/plan/gate/record.rs|latest_run"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "which-gate-run-is-the-latest-is-decided-by-two-latest_run-functions-and-several-inline-queries-and-1-more"
+apply_task_id = 78
 
 [[findings]]
 id = "F381"
@@ -18211,8 +18355,11 @@ fix_files = ["tomlctl/src/plan/store.rs"]
 owner = "tomlctl/src/plan/store.rs"
 owner_concern = "loading a flow's task store for a plan verb"
 anchor = "code|tomlctl/src/plan/request.rs|load_tasks"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "spec_of-and-inline-lookups-in-ten-files-rewrite-storespec_for-and-storefind-which-the-task-store-already-offers-and-4-more"
+apply_task_id = 77
 
 [[findings]]
 id = "F384"
@@ -18274,8 +18421,11 @@ fix_files = [
 owner = "tomlctl/src/plan/stage.rs"
 owner_concern = "the step names of a plan's runs"
 anchor = "code|tomlctl/src/plan/lane.rs|STEP_PREFIX"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "spec_of-and-inline-lookups-in-ten-files-rewrite-storespec_for-and-storefind-which-the-task-store-already-offers-and-4-more"
+apply_task_id = 77
 
 [[findings]]
 id = "F386"
@@ -18330,8 +18480,11 @@ instances = [
 owner = "tomlctl/src/plan/run_look.rs"
 owner_concern = "reading the fields of a plan verb's JSON payload"
 anchor = "code|tomlctl/src/plan/request.rs|check_keys"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "spec_of-and-inline-lookups-in-ten-files-rewrite-storespec_for-and-storefind-which-the-task-store-already-offers-and-4-more"
+apply_task_id = 77
 
 [[findings]]
 id = "F388"
@@ -18362,8 +18515,11 @@ fix_files = [
 owner = "tomlctl/src/items/ndjson.rs"
 owner_concern = "checking the keys of an NDJSON row"
 anchor = "code|tomlctl/src/plan/run_report.rs|parse_row"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "spec_of-and-inline-lookups-in-ten-files-rewrite-storespec_for-and-storefind-which-the-task-store-already-offers-and-4-more"
+apply_task_id = 77
 
 [[findings]]
 id = "F389"
@@ -18598,8 +18754,11 @@ fix_files = ["tomlctl/src/tasks/schema.rs"]
 owner = "tomlctl/src/tasks/schema.rs"
 owner_concern = "the words of a premise and its verdict"
 anchor = "code|tomlctl/src/plan/emit.rs|PREMISE_AT_BASE"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "whether-a-row-or-a-whole-milestone-is-done-and-committed-is-written-out-at-nine-sites-some-trimming-the-commit-and-some-not-and-5-more"
+apply_task_id = 67
 
 [[findings]]
 id = "F396"
@@ -18739,8 +18898,11 @@ fix_files = ["tomlctl/src/plan/claims.rs"]
 owner = "tomlctl/src/plan/claims.rs"
 owner_concern = "the names of a flow's own directories"
 anchor = "code|tomlctl/src/plan/drift.rs|unowned_commits"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "a-flows-own-directories-are-formatted-by-hand-in-drift-record-and-approve-passing-over-claimsflowpaths"
+apply_task_id = 75
 
 [[findings]]
 id = "F401"
@@ -18771,8 +18933,11 @@ instances = [
 owner = "tomlctl/src/plan/holders.rs"
 owner_concern = "where a flow's run directory lives"
 anchor = "code|tomlctl/src/plan/task_check.rs|check_dir"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "a-flows-directory-under-implement-runs-is-built-by-hand-at-six-sites-beside-holdersrun_dir-which-names-it"
+apply_task_id = 76
 
 [[findings]]
 id = "F402"
@@ -19028,8 +19193,11 @@ fix_files = ["tomlctl/src/layout.rs"]
 owner = "tomlctl/src/layout.rs"
 owner_concern = "the name and closed status of a flow's context file"
 anchor = "code|tomlctl/src/plan/commit_paths.rs|CONTEXT_FILE"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-folder-of-a-flows-stores-claudeflowsslug-is-spelled-out-in-about-fourteen-modules-while-layoutrs-says-it-owns-such-names-and-5-more"
+apply_task_id = 66
 
 [[findings]]
 id = "F411"
@@ -19169,8 +19337,11 @@ fix_files = [
 owner = "tomlctl/src/gate/runner/mod.rs"
 owner_concern = "reading a shell command into words"
 anchor = "code|tomlctl/src/agents/audit.rs|simple_commands"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-guards-own-shell-lexer-drops-a-backslash-inside-double-quotes-that-the-runners-lexer-keeps-so-a-quoted-windows-path-escapes-a-read-bar-and-2-more"
+apply_task_id = 68
 
 [[findings]]
 id = "F416"
@@ -19203,8 +19374,11 @@ fix_files = [
 owner = "tomlctl/src/gate/runner/rerun.rs"
 owner_concern = "a .NET test name less its theory arguments"
 anchor = "code|tomlctl/src/gate/runner/rerun.rs|methods"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-guards-own-shell-lexer-drops-a-backslash-inside-double-quotes-that-the-runners-lexer-keeps-so-a-quoted-windows-path-escapes-a-read-bar-and-2-more"
+apply_task_id = 68
 
 [[findings]]
 id = "F417"
@@ -19237,8 +19411,11 @@ fix_files = [
 owner = "tomlctl/src/git_stdin.rs"
 owner_concern = "starting git for one directory's repository"
 anchor = "code|tomlctl/src/gate/run_list.rs|git_at"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "some-git-callers-clear-the-exported-git_dir-variables-and-most-do-not-so-tomlctl-sweep-can-read-another-repositorys-index-and-4-more"
+apply_task_id = 65
 
 [[findings]]
 id = "F418"
@@ -19276,8 +19453,11 @@ fix_files = [
 owner = "tomlctl/src/gate/runner/mod.rs"
 owner_concern = "tool name of a command word"
 anchor = "code|tomlctl/src/agents/audit.rs|copies_tree"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-guards-own-shell-lexer-drops-a-backslash-inside-double-quotes-that-the-runners-lexer-keeps-so-a-quoted-windows-path-escapes-a-read-bar-and-2-more"
+apply_task_id = 68
 
 [[findings]]
 id = "F419"
@@ -19343,8 +19523,11 @@ fix_files = ["tomlctl/src/gate/extract.rs"]
 owner = "tomlctl/src/gate/run_dir.rs"
 owner_concern = "reading a test id file"
 anchor = "code|tomlctl/src/gate/extract.rs|rerun"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "gate-rerun-parses-an-ids-file-with-its-own-copy-of-parse_ids-and-the-copy-takes-a-line-of-spaces-as-a-test-id"
+apply_task_id = 69
 
 [[findings]]
 id = "F421"
@@ -19472,8 +19655,11 @@ old = """
 owner = "tomlctl/src/io.rs"
 owner_concern = "one-line TOML parse error"
 anchor = "code|tomlctl/src/gate/run_dir.rs|read_header"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "listtoml-is-read-and-parsed-twice-in-one-file-each-printing-the-parsers-multi-line-error-where-parse_toml_reason-gives-one-line"
+apply_task_id = 70
 
 [[findings]]
 id = "F425"
@@ -19851,8 +20037,11 @@ fix_files = ["tomlctl/src/io.rs"]
 owner = "tomlctl/src/io.rs"
 owner_concern = "paths absolute on any platform"
 anchor = "code|tomlctl/src/flow/active.rs|is_machine_local_worktree"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task_id = 64
 
 [[findings]]
 id = "F438"
@@ -19969,8 +20158,11 @@ fix_files = [
 owner = "tomlctl/src/plan/check.rs"
 owner_concern = "finding a brief or design section by its heading"
 anchor = "code|tomlctl/src/review/add.rs|section_spans"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "review-reads-a-brief-section-by-its-own-heading-and-fence-rules-so-it-refuses-sections-the-plan-check-accepts"
+apply_task_id = 89
 
 [[findings]]
 id = "F442"
@@ -20046,8 +20238,11 @@ fix_files = [
 owner = "tomlctl/src/review/survey.rs"
 owner_concern = "reading a signal's detect table"
 anchor = "code|tomlctl/src/review/catalogue.rs|validate_vocabulary"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task_id = 79
 
 [[findings]]
 id = "F444"
@@ -20084,8 +20279,11 @@ fix_files = ["tomlctl/src/review/store.rs"]
 owner = "tomlctl/src/review/store.rs"
 owner_concern = "finding a review run by its id"
 anchor = "code|tomlctl/src/review/digest.rs|find_run"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task_id = 79
 
 [[findings]]
 id = "F445"
@@ -20195,8 +20393,11 @@ fix_files = ["tomlctl/src/review/mod.rs"]
 owner = "tomlctl/src/review/mod.rs"
 owner_concern = "refusing a batch of review rows"
 anchor = "code|tomlctl/src/review/reproduce.rs|refuse_if_nothing_landed"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task_id = 79
 
 [[findings]]
 id = "F449"
@@ -20231,8 +20432,11 @@ fix_files = ["tomlctl/src/review/store.rs"]
 owner = "tomlctl/src/review/store.rs"
 owner_concern = "writing a review store only when a call changes it"
 anchor = "code|tomlctl/src/review/verdict.rs|run"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task_id = 79
 
 [[findings]]
 id = "F450"
@@ -20292,8 +20496,11 @@ instances = [
 owner = "tomlctl/src/review/add.rs"
 owner_concern = "reading a field of a review JSON row"
 anchor = "code|tomlctl/src/review/add.rs|route_of"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task_id = 79
 
 [[findings]]
 id = "F452"
@@ -20322,8 +20529,11 @@ instances = [
 owner = "tomlctl/src/review/store.rs"
 owner_concern = "reading a list field of a stored review row"
 anchor = "code|tomlctl/src/review/schedule.rs|fix_files"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task_id = 79
 
 [[findings]]
 id = "F453"
@@ -20584,8 +20794,11 @@ old = """
 owner = "tomlctl/src/tasks/markdown.rs"
 owner_concern = "which markdown lines are fenced code"
 anchor = "code|tomlctl/src/review/catalogue.rs|parse_sections"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task_id = 79
 
 [[findings]]
 id = "F463"
@@ -20636,8 +20849,11 @@ instances = ["tomlctl/src/review/apply.rs"]
 owner = "tomlctl/src/review/add.rs"
 owner_concern = "counting where a text occurs"
 anchor = "code|tomlctl/src/review/add.rs|expect_holds"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "review-add-and-review-apply-count-a-prose-edits-expect-by-different-rules-and-add-rewrites-applys-is_prose"
+apply_task_id = 80
 
 [[findings]]
 id = "F465"
@@ -20707,8 +20923,11 @@ instances = ["tomlctl/src/review/catalogue.rs"]
 owner = "tomlctl/src/review/catalogue.rs"
 owner_concern = "whether a run may use a catalogue entry"
 anchor = "code|tomlctl/src/review/cells/propose.rs|parse_lens_edits"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "finding-a-run-by-id-is-written-about-ten-times-and-an-unknown-run-is-kind-not_found-from-some-verbs-and-validation-from-others-and-7-more"
+apply_task_id = 79
 
 [[findings]]
 id = "F468"
@@ -20768,8 +20987,11 @@ fix_files = [
 owner = "tomlctl/src/cli/types/shared.rs"
 owner_concern = "which list output shapes exclude each other"
 anchor = "code|tomlctl/src/cli/types/backlog.rs|BacklogOp::List"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-output-shape-conflict-is-spelled-out-on-items-list-and-tasks-list-but-missing-from-backlog-list-which-silently-drops-a-shape-flag-and-3-more"
+apply_task_id = 83
 
 [[findings]]
 id = "F470"
@@ -20808,8 +21030,11 @@ fix_files = [
 owner = "tomlctl/src/cli/types/shared.rs"
 owner_concern = "a list of ids on the command line"
 anchor = "code|tomlctl/src/cli/types/inputs.rs|InputsOp::Ack"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-output-shape-conflict-is-spelled-out-on-items-list-and-tasks-list-but-missing-from-backlog-list-which-silently-drops-a-shape-flag-and-3-more"
+apply_task_id = 83
 
 [[findings]]
 id = "F471"
@@ -20844,8 +21069,11 @@ fix_files = [
 owner = "tomlctl/src/items/ndjson.rs"
 owner_concern = "reading an NDJSON batch"
 anchor = "code|tomlctl/src/cli/dispatch.rs|inputs_dispatch"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-output-shape-conflict-is-spelled-out-on-items-list-and-tasks-list-but-missing-from-backlog-list-which-silently-drops-a-shape-flag-and-3-more"
+apply_task_id = 83
 
 [[findings]]
 id = "F472"
@@ -20873,8 +21101,11 @@ evidence = [
 ]
 fix_files = ["claude/skills/tomlctl/references/plan-run.md"]
 anchor = "code|tomlctl/src/cli/types/plan.rs|PlanRunGateArgs::json"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-help-of-plan-run-gate-json-is-a-copy-of-the-ndjson-text-and-promises-a-bare-file-path-which-its-reader-refuses"
+apply_task_id = 84
 
 [[findings]]
 id = "F473"
@@ -20909,8 +21140,11 @@ fix_files = [
 owner = "tomlctl/src/convert.rs"
 owner_concern = "refusing a dotted path that holds nothing"
 anchor = "code|tomlctl/src/cli/dispatch.rs|run"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-lock-key-resolves-a-missing-target-by-hand-instead-of-through-canonical_anchored-so-one-store-gets-two-locks-while-its-folder-is-new-and-3-more"
+apply_task_id = 82
 
 [[findings]]
 id = "F474"
@@ -20985,8 +21219,11 @@ fix_files = [
 owner = "tomlctl/src/cli/types/shared.rs"
 owner_concern = "a list of ids on the command line"
 anchor = "code|tomlctl/src/cli/types/tasks.rs|TaskKeys"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-id-list-flag-is-three-structs-with-the-same-two-arguments-and-the-same-into_ids-and-eight-more-verbs-declare-it-by-hand-without-the-hidden-id-and-1-more"
+apply_task_id = 92
 
 [[findings]]
 id = "F476"
@@ -21026,8 +21263,11 @@ fix_files = ["tomlctl/src/cli/types/shared.rs"]
 owner = "tomlctl/src/cli/types/shared.rs"
 owner_concern = "the help text of a payload source flag"
 anchor = "code|tomlctl/src/cli/types/cmd.rs|JsonOp::Set"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-id-list-flag-is-three-structs-with-the-same-two-arguments-and-the-same-into_ids-and-eight-more-verbs-declare-it-by-hand-without-the-hidden-id-and-1-more"
+apply_task_id = 92
 
 [[findings]]
 id = "F477"
@@ -21054,8 +21294,11 @@ instances = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "reading a JSON value from a flag"
 anchor = "code|tomlctl/src/cli/dispatch.rs|run"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-lock-key-resolves-a-missing-target-by-hand-instead-of-through-canonical_anchored-so-one-store-gets-two-locks-while-its-folder-is-new-and-3-more"
+apply_task_id = 82
 
 [[findings]]
 id = "F478"
@@ -21140,8 +21383,11 @@ evidence = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "the canonical form of a path that may not exist yet"
 anchor = "code|tomlctl/src/io.rs|lock_path_in"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-lock-key-resolves-a-missing-target-by-hand-instead-of-through-canonical_anchored-so-one-store-gets-two-locks-while-its-folder-is-new-and-3-more"
+apply_task_id = 82
 
 [[findings]]
 id = "F481"
@@ -21174,8 +21420,11 @@ fix_files = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "the integrity check before a write"
 anchor = "code|tomlctl/src/io.rs|verify_before_write"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-lock-key-resolves-a-missing-target-by-hand-instead-of-through-canonical_anchored-so-one-store-gets-two-locks-while-its-folder-is-new-and-3-more"
+apply_task_id = 82
 
 [[findings]]
 id = "F482"
@@ -21214,8 +21463,11 @@ fix_files = [
 owner = "tomlctl/src/io.rs"
 owner_concern = "dropping a leading BOM from a text file"
 anchor = "code|tomlctl/src/io.rs|read_at_file"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "the-one-line-validation-refusal-is-defined-privately-in-about-twenty-modules-under-four-names-and-8-more"
+apply_task_id = 64
 
 [[findings]]
 id = "F483"
@@ -21244,8 +21496,11 @@ evidence = [
 owner = "tomlctl/src/convert.rs"
 owner_concern = "comparing a datetime field with a query value"
 anchor = "code|tomlctl/src/query.rs|datetime_eq_str"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "a-datetime-is-matched-by-its-text-in-a-bare-where-but-by-value-in-datetime-and-where-gte-so-one-spelling-finds-no-rows-and-1-more"
+apply_task_id = 81
 
 [[findings]]
 id = "F484"
@@ -21278,8 +21533,11 @@ fix_files = [
 owner = "tomlctl/src/fields.rs"
 owner_concern = "splitting a KEY=VALUE flag"
 anchor = "code|tomlctl/src/query.rs|split_kv"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
+apply_flow = "reuse-before-copy"
+apply_task = "a-datetime-is-matched-by-its-text-in-a-bare-where-but-by-value-in-datetime-and-where-gte-so-one-spelling-finds-no-rows-and-1-more"
+apply_task_id = 81
 
 [[findings]]
 id = "F485"
@@ -22115,9 +22373,12 @@ fix_files = [
 ]
 related = ["F313"]
 anchor = "code|tomlctl/src/tasks/update.rs|apply"
-status = "open"
+status = "scheduled"
 first_seen = 2026-12-28
 converted_from = "F313"
+apply_flow = "reuse-before-copy"
+apply_task = "whether-a-row-or-a-whole-milestone-is-done-and-committed-is-written-out-at-nine-sites-some-trimming-the-commit-and-some-not-and-5-more"
+apply_task_id = 67
 
 [[findings]]
 id = "F516"
