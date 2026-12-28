@@ -18,8 +18,8 @@ use crate::errors::refusal as invalid;
 use crate::generated::{PathGlobs, PathKind, canonical_path, path_key, path_kind};
 use crate::integrity::IntegrityOpts;
 use crate::io::{
-    OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional,
-    read_optional_table, read_toml, repo_or_cwd_root, schema_seed,
+    LAST_UPDATED, OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional,
+    read_optional_table, read_toml, repo_or_cwd_root, restamp_today, schema_seed,
 };
 use crate::plan::claims::{escapes, overlaps_folded};
 use crate::tasks::schema::normal_path;
@@ -346,9 +346,7 @@ fn mutate(
     let on_missing = OnMissing::Create(seed);
     mutate_doc_conditional(&root.join(STORE), false, integrity, on_missing, |doc| {
         edit(doc, today)?;
-        if let Some(doc) = doc.as_table_mut() {
-            doc.insert("last_updated".into(), Value::Datetime(today));
-        }
+        restamp_today(doc, LAST_UPDATED)?;
         Ok(true)
     })?;
     Ok(())

@@ -981,7 +981,7 @@ pub(crate) fn on_missing_for(file: &Path, no_create: bool) -> Result<OnMissing> 
     }
 }
 
-const LAST_UPDATED: &str = "last_updated";
+pub(crate) const LAST_UPDATED: &str = "last_updated";
 const UPDATED: &str = "updated";
 
 /// Whether any root key other than `key` differs between `old` and `new`.
@@ -996,7 +996,7 @@ fn others_changed(old: &toml::Table, new: &toml::Table, key: &str) -> bool {
 
 /// Overwrite root `key` of `after` with today (UTC), keeping its existing
 /// string-or-date representation.
-fn restamp_today(after: &mut TomlValue, key: &str) -> Result<()> {
+pub(crate) fn restamp_today(after: &mut TomlValue, key: &str) -> Result<()> {
     let today = crate::time::today_toml_date()?;
     if let Some(table) = after.as_table_mut() {
         let stamped = match table.get(key) {
@@ -1696,9 +1696,9 @@ pub(crate) fn guard_write_path(file: &Path, allow_outside: bool) -> Result<()> {
 /// explicit out-of-band `mkdir` step.
 ///
 /// Bounded by the same containment root that `guard_write_path` enforces:
-/// we only create intermediates when the nearest existing ancestor of the
-/// target canonicalises to `.claude/` or something under it. If the anchor
-/// is outside (or canonicalisation fails), this is a no-op and the caller's
+/// we only create intermediates when the parent's `canonical_anchored` form is
+/// `.claude/` or something under it. If it is outside, or has none (a `..`
+/// past a missing directory), this is a no-op and the caller's
 /// `canonicalize_for_write` will bail with the usual "parent directory not
 /// found" error — no silent directory creation outside `.claude/`.
 ///
@@ -1714,18 +1714,7 @@ fn ensure_parent_under_claude(file: &Path) -> Result<()> {
     if parent.exists() {
         return Ok(());
     }
-    // Walk up to the nearest existing ancestor. `canonicalize` requires
-    // an existing path, so we can't canonicalise the missing `parent`
-    // directly — the anchor stands in for the containment check.
-    let mut anchor: &Path = parent;
-    while !anchor.exists() {
-        match anchor.parent() {
-            Some(p) if p.as_os_str().is_empty() => return Ok(()),
-            Some(p) => anchor = p,
-            None => return Ok(()),
-        }
-    }
-    let Ok(anchor_canonical) = anchor.canonicalize() else {
+    let Some(resolved) = canonical_anchored(parent) else {
         return Ok(());
     };
     let root = repo_or_cwd_root()?;
@@ -1733,7 +1722,7 @@ fn ensure_parent_under_claude(file: &Path) -> Result<()> {
     let Ok(claude_canonical) = claude_dir.canonicalize() else {
         return Ok(());
     };
-    if anchor_canonical != claude_canonical && !anchor_canonical.starts_with(&claude_canonical) {
+    if !resolved.starts_with(&claude_canonical) {
         return Ok(());
     }
     fs::create_dir_all(parent)
@@ -1942,25 +1931,13 @@ fn git_toplevel_or_cwd(cwd: PathBuf) -> PathBuf {
 }
 
 /// Prefix-ancestry over canonical paths: is `candidate` — which need not
-/// exist — contained under `root`? `candidate` anchors on its nearest
-/// EXISTING ancestor, because canonicalising a missing leaf errors, so a
-/// symlink pointing out of `root` fails here and not merely lexical `..`
-/// traversal. Any canonicalisation failure reports "not contained".
+/// exist — contained under `root`? `candidate` is judged by its
+/// `canonical_anchored` form, so a symlink pointing out of `root` fails here
+/// and not merely lexical `..` traversal. A path with no such form reports
+/// "not contained".
 pub(crate) fn path_under_root(root: &Path, candidate: &Path) -> bool {
-    let Ok(root_canon) = root.canonicalize() else {
-        return false;
-    };
-    let mut anchor: &Path = candidate;
-    let anchor_canon = loop {
-        match anchor.canonicalize() {
-            Ok(canon) => break canon,
-            Err(_) => match anchor.parent() {
-                Some(parent) if !parent.as_os_str().is_empty() => anchor = parent,
-                _ => return false,
-            },
-        }
-    };
-    anchor_canon.starts_with(&root_canon)
+    root.canonicalize()
+        .is_ok_and(|root| canonical_anchored(candidate).is_some_and(|path| path.starts_with(root)))
 }
 
 /// Is `recorded` — a path as a repo file spells it — proven to resolve inside
@@ -2111,7 +2088,9 @@ fn canonical_strip(root: &Path, path: &Path) -> Option<String> {
 
 /// Canonical form of `path`, anchored on its nearest EXISTING ancestor with
 /// the trailing components rejoined — canonicalising a missing leaf errors,
-/// and callers relativise paths they are about to create.
+/// and callers relativise paths they are about to create. `None` when nothing
+/// resolves, or when a `..` follows a missing component: rejoined, it could
+/// step out of the anchor.
 pub(crate) fn canonical_anchored(path: &Path) -> Option<PathBuf> {
     let mut trailing: Vec<std::ffi::OsString> = Vec::new();
     let mut anchor = path;
@@ -3644,6 +3623,19 @@ arr = [1, 2]
             ));
             assert!(!path_under_root(root, &root.join("..")));
             assert!(!path_under_root(root, Path::new("/definitely/absent")));
+            assert!(!path_under_root(root, &root.join("absent/../../outside")));
+        });
+    }
+
+    #[test]
+    fn a_refused_write_past_a_missing_directory_creates_nothing_outside_claude() {
+        with_root(|root| {
+            let claude = root.join(".claude");
+            fs::create_dir_all(&claude).unwrap();
+            let escape = claude.join("new/../../outside/f.toml");
+            assert!(guard_write_path(&escape, false).is_err());
+            assert!(!root.join("outside").exists());
+            assert!(!claude.join("new").exists());
         });
     }
 

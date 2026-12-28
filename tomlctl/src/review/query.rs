@@ -19,7 +19,7 @@ use super::add::str_of;
 use super::bounds;
 use super::catalogue::{self, Catalogue, EntryType, run_catalogue};
 use super::fields::{
-    self, FIELDS, Family, FindingStatus, Kind, ProjectCtx, Record, Role, Route, Vis,
+    self, FIELDS, Family, FindingStatus, Kind, ProjectCtx, Record, Role, Route, Ty,
 };
 use super::invalid;
 use super::matching::rule_outs_at;
@@ -162,6 +162,13 @@ pub(crate) fn list(target: &Target, args: ReviewListArgs) -> Result<()> {
         BLOCKED_ON_FILTERS,
     )?;
     let within = args.in_glob.as_deref().map(Within::new).transpose()?;
+    refuse_unprinted(
+        "review list",
+        role,
+        args.count,
+        args.count_by.as_deref(),
+        false,
+    )?;
 
     let stored = store::load(&target.path, &args.integrity)?;
     let view = View::new(&stored);
@@ -245,6 +252,18 @@ pub(crate) fn show(target: &Target, args: ReviewShowArgs) -> Result<()> {
             "review show: a cell has no {} projection; use --for finder, orchestrator or report",
             role.as_str()
         )));
+    }
+    let asks_finding = ids
+        .iter()
+        .any(|id| stored.findings.iter().any(|f| f.id == id.trim()));
+    if asks_finding {
+        refuse_unprinted(
+            "review show",
+            role,
+            args.count,
+            args.count_by.as_deref(),
+            asks_cell,
+        )?;
     }
 
     let view = View::new(&stored);
@@ -337,9 +356,75 @@ fn check_value(flag: &str, value: Option<&str>, allowed: &[&str]) -> Result<()> 
 
 /// Whether `role` sees any field of `record`.
 fn role_sees(role: Role, record: Record) -> bool {
-    FIELDS
+    FIELDS.iter().any(|s| s.record == record && s.shows(role))
+}
+
+/// Refuses a `--select`, `--where*` or `--count-by` field of a finding that
+/// `role` never prints, which would otherwise match no row and read as an
+/// empty answer. With `cells` among the rows, a field of theirs passes too.
+fn refuse_unprinted(
+    verb: &str,
+    role: Role,
+    count: bool,
+    count_by: Option<&str>,
+    cells: bool,
+) -> Result<()> {
+    let opts = crate::output::opts();
+    // An aggregation's own keys are what `--select` reads, not the rows'.
+    let select = opts
+        .select
         .iter()
-        .any(|s| s.record == record && s.vis[role as usize] != Vis::No)
+        .flatten()
+        .filter(|_| !count && count_by.is_none())
+        .map(|path| ("--select", path.as_str()));
+    let filters = opts
+        .filters
+        .families()
+        .into_iter()
+        .flat_map(|(flag, values)| values.iter().map(move |v| (flag, v.as_str())))
+        .map(|(flag, v)| (flag, v.split_once('=').map_or(v, |(key, _)| key)));
+    let count_by = count_by.map(|field| ("--count-by", field));
+
+    for (flag, path) in select.chain(filters).chain(count_by) {
+        let name = path.split('.').next().unwrap_or(path);
+        if fields::spec(Record::Finding, name, None).is_none()
+            || row_carries(role, name)
+            || (cells && fields::prints(role, Record::Cell, name))
+        {
+            continue;
+        }
+        let printing: Vec<&str> = Role::ALL
+            .iter()
+            .filter(|r| fields::prints(**r, Record::Finding, name) && row_carries(**r, name))
+            .map(|r| r.as_str())
+            .collect();
+        return Err(invalid(format!(
+            "{verb}: {flag} {path}: the {} role never prints a finding's `{name}`; use --for {}",
+            role.as_str(),
+            printing.join(", ")
+        )));
+    }
+    Ok(())
+}
+
+/// Whether some finding row of `role` carries `name`. The backlog's rows have
+/// the keys [`backlog_row`] writes, read off a finding that has every field.
+fn row_carries(role: Role, name: &str) -> bool {
+    if role != Role::Backlog {
+        return fields::prints(role, Record::Finding, name);
+    }
+    let full: Row = FIELDS
+        .iter()
+        .filter(|s| s.record == Record::Finding && s.shows(role))
+        .map(|s| {
+            let value = match s.ty {
+                Ty::Int => json!(1),
+                _ => json!("a/b"),
+            };
+            (s.name.to_string(), value)
+        })
+        .collect();
+    backlog_row(&full).contains_key(name)
 }
 
 /// The absolute paths of the method skill's worked examples, for the roles
@@ -639,6 +724,27 @@ mod tests {
             .chain(["any", "none"])
             .collect();
         assert_eq!(BLOCKED_ON_FILTERS, expected.as_slice());
+    }
+
+    #[test]
+    fn backlog_rows_carry_only_the_keys_of_the_backlog_object() {
+        for carried in ["id", "summary", "kind", "evidence", "proposal"] {
+            assert!(row_carries(Role::Backlog, carried), "{carried}");
+        }
+        for withheld in ["file", "line", "lens", "cell", "rationale", "status"] {
+            assert!(!row_carries(Role::Backlog, withheld), "{withheld}");
+        }
+    }
+
+    #[test]
+    fn every_finding_field_is_printed_by_some_role() {
+        for spec in FIELDS.iter().filter(|s| s.record == Record::Finding) {
+            assert!(
+                Role::ALL.iter().any(|r| row_carries(*r, spec.name)),
+                "{}",
+                spec.name
+            );
+        }
     }
 
     #[test]

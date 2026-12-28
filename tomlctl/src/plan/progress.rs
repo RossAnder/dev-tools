@@ -19,7 +19,7 @@ use crate::cli::{PlanDrainArgs, PlanProgressArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::{repo_or_cwd_root, slashed_display};
 use crate::layout;
-use crate::output::print_json_line;
+use crate::output::{print_json_line, print_json_line_after};
 use crate::tasks::load_store;
 use crate::tasks::schema::{Status, Store};
 
@@ -31,8 +31,7 @@ pub(super) fn progress(args: PlanProgressArgs) -> Result<()> {
     let slug = args.target.slug.as_str();
     let root = repo_or_cwd_root()?;
     let feed = compute(&root, slug, &args.integrity)?;
-    write_feed(&root, slug, &feed)?;
-    print_json_line(&feed)
+    print_json_line_after(&feed, || write_feed(&root, slug, &feed))
 }
 
 pub(super) fn drain(args: PlanDrainArgs) -> Result<()> {

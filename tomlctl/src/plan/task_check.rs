@@ -30,7 +30,7 @@ use crate::git_stdin::git_quiet;
 use crate::integrity::hex_lower;
 use crate::invocation::ExitWith;
 use crate::io::{repo_or_cwd_root, slashed_display};
-use crate::output::print_json_line;
+use crate::output::{print_json_compact, print_json_line};
 use crate::tasks::schema::{RUN_BY_WORKER, Store, TaskRow, normal_path, unknown_task};
 
 /// The record task-check writes, named apart from the runner's `result.json`
@@ -468,7 +468,7 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
     if let Some(message) = outcome_message(outcome) {
         line["message"] = json!(message);
     }
-    print_json_line(&line)?;
+    print_json_compact(&line)?;
     if passed {
         Ok(())
     } else {

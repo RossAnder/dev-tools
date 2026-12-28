@@ -12,6 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::iter::Peekable;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::str::CharIndices;
 use std::sync::LazyLock;
@@ -1299,9 +1300,11 @@ fn flag_value<'a>(words: &'a [String], flag: &str) -> Option<&'a str> {
 }
 
 /// One lexed token: a word with its byte span and whether it held an
-/// expansion, or an operator or redirect with its start. A word has no end
-/// when it holds a quote that is never closed.
-enum Token {
+/// expansion, an operator or redirection with its byte span, or a line break
+/// that ends a command. A word has no end when it holds a quote that is never
+/// closed. The span of a redirection starts at its descriptor, which its text
+/// leaves out except in `2>&1`.
+pub(crate) enum Token {
     Word {
         text: String,
         start: usize,
@@ -1310,6 +1313,10 @@ enum Token {
     },
     Op {
         text: String,
+        start: usize,
+        end: usize,
+    },
+    Break {
         start: usize,
     },
 }
@@ -1325,7 +1332,7 @@ pub(crate) fn tool_name(word: &str) -> &str {
 /// Reads on from a backslash inside double quotes, where it escapes only
 /// `"`, `\`, `$` and a backquote, joins two lines before a line break, and
 /// stands for itself before anything else.
-pub(crate) fn quoted_backslash(chars: &mut Peekable<CharIndices<'_>>, word: &mut String) {
+fn quoted_backslash(chars: &mut Peekable<CharIndices<'_>>, word: &mut String) {
     match chars.next_if(|&(_, next)| matches!(next, '"' | '\\' | '$' | '`' | '\n')) {
         Some((_, '\n')) => {}
         Some((_, escaped)) => word.push(escaped),
@@ -1335,15 +1342,173 @@ pub(crate) fn quoted_backslash(chars: &mut Peekable<CharIndices<'_>>, word: &mut
 
 /// Whether the backslash outside quotes just read joins its line to the next;
 /// if so, the line break is taken and no word is begun or ended.
-pub(crate) fn unquoted_continuation(chars: &mut Peekable<CharIndices<'_>>) -> bool {
+fn unquoted_continuation(chars: &mut Peekable<CharIndices<'_>>) -> bool {
     chars.next_if(|&(_, next)| next == '\n').is_some()
+}
+
+/// What a character of shell text can stand inside.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Inside {
+    Single,
+    /// `$'…'`, where a backslash escapes a quote.
+    Escaped,
+    Double,
+    /// `${…}`.
+    Braces,
+    /// `((…))` or `$((…))`, where a `#` opens no comment.
+    Arithmetic,
+    Parens,
+    Backquotes,
+}
+
+/// The quotes and brackets open at a point of a shell text, carried from one
+/// read to the next. [`lex`] takes a double-quoted string as one piece, so it
+/// cannot see that `"$(a "b # c")"` holds no comment and `"$(cat <<E` starts a
+/// heredoc.
+#[derive(Default)]
+pub(crate) struct Nesting {
+    /// Each with whether the text after its end goes on with the same word.
+    open: Vec<(Inside, bool)>,
+    in_word: bool,
+}
+
+/// What a [`Nesting`] found in the text it read: the byte range of each
+/// comment and the offset of each `<<` that starts a heredoc.
+#[derive(Default)]
+pub(crate) struct Marks {
+    comments: Vec<Range<usize>>,
+    pub(crate) heredocs: Vec<usize>,
+}
+
+impl Nesting {
+    /// Whether a line break here is part of a word, so ends no command.
+    pub(crate) fn quoted(&self) -> bool {
+        use Inside::{Braces, Double, Escaped, Single};
+        matches!(
+            self.open.last(),
+            Some((Single | Escaped | Double | Braces, _))
+        )
+    }
+
+    pub(crate) fn read(&mut self, text: &str) -> Marks {
+        use Inside::*;
+        let bytes = text.as_bytes();
+        let mut marks = Marks::default();
+        // The byte before, a space standing for an escaped one.
+        let mut last = b' ';
+        let mut at = 0;
+        while let Some(&c) = bytes.get(at) {
+            let here = at;
+            at += 1;
+            let before = std::mem::replace(&mut last, c);
+            let next = bytes.get(at).copied();
+            match (self.open.last().map(|open| open.0), c) {
+                (Some(Single | Escaped), b'\'')
+                | (Some(Double), b'"')
+                | (Some(Braces), b'}')
+                | (Some(Parens | Arithmetic), b')') => self.close(),
+                (Some(Single), _) => {}
+                (_, b'\\') => {
+                    at += 1;
+                    last = b' ';
+                    self.in_word |= next != Some(b'\n');
+                }
+                (Some(Escaped), _) => {}
+                (_, b'`') => {
+                    let opened = self.open.iter().rposition(|open| open.0 == Backquotes);
+                    match opened {
+                        Some(opened) => {
+                            self.open.truncate(opened + 1);
+                            self.close();
+                        }
+                        None => self.enter(Backquotes, true),
+                    }
+                }
+                (_, b'"') => self.enter(Double, true),
+                (_, b'{') if before == b'$' => self.enter(Braces, true),
+                (inside, b'(') if before == b'$' || !matches!(inside, Some(Double | Braces)) => {
+                    let sums = next == Some(b'(') || (inside == Some(Arithmetic) && before != b'$');
+                    let goes_on = self.in_word || matches!(before, b'<' | b'>');
+                    self.enter(if sums { Arithmetic } else { Parens }, goes_on);
+                }
+                (_, b'\'') if !self.in_double() => {
+                    self.enter(if before == b'$' { Escaped } else { Single }, true);
+                }
+                (Some(Double | Braces), _) => {}
+                (inside, b'#') if !self.in_word && inside != Some(Arithmetic) => {
+                    at = self.comment_end(text, here);
+                    marks.comments.push(here..at);
+                }
+                (_, b'<') if next == Some(b'<') => {
+                    self.in_word = false;
+                    at += 1;
+                    if bytes.get(at) == Some(&b'<') {
+                        at += 1;
+                    } else {
+                        marks.heredocs.push(here);
+                    }
+                }
+                (_, b' ' | b'\t' | b'\r' | b'\n' | b';' | b'&' | b'|' | b'<' | b'>') => {
+                    self.in_word = false;
+                }
+                _ => self.in_word = true,
+            }
+        }
+        marks
+    }
+
+    fn enter(&mut self, inside: Inside, goes_on: bool) {
+        self.open.push((inside, goes_on));
+        self.in_word = false;
+    }
+
+    fn close(&mut self) {
+        self.in_word = self.open.pop().is_some_and(|(_, goes_on)| goes_on);
+    }
+
+    /// Whether an apostrophe is a plain character here, as in `"${x:-'}"`.
+    fn in_double(&self) -> bool {
+        let mut open = self.open.iter().rev().map(|open| open.0);
+        open.find(|inside| *inside != Inside::Braces) == Some(Inside::Double)
+    }
+
+    /// Where the comment starting at `start` ends: at its line break, or at
+    /// the backquote, escaped or not, that may close what it stands in.
+    fn comment_end(&self, text: &str, start: usize) -> usize {
+        let backquoted = self.open.iter().any(|open| open.0 == Inside::Backquotes);
+        let rest = &text[start..];
+        let len = rest
+            .find(|c| c == '\n' || (backquoted && c == '`'))
+            .unwrap_or(rest.len());
+        let escaped = rest[len..].starts_with('`') && rest[..len].ends_with('\\');
+        start + len - usize::from(escaped)
+    }
+}
+
+/// The word naming the end of the heredoc whose `<<` `text` starts with, and
+/// whether it is the tab-stripping `<<-` form; none when it names no word.
+pub(crate) fn heredoc_delimiter(text: &str) -> Option<(String, bool)> {
+    let mut tokens = lex(text).into_iter();
+    match (tokens.next()?, tokens.next()?) {
+        (Token::Op { text: op, .. }, Token::Word { text: word, .. }) if !word.is_empty() => {
+            Some((word, op == "<<-"))
+        }
+        _ => None,
+    }
 }
 
 /// Splits `text` into shell words and operators. Quotes are removed; a `$`,
 /// a backquote, an unquoted glob character, `{` or a leading `~` marks the
 /// word as one the shell would expand. An unclosed quote reads as an
 /// expansion, so the command is never taken as plain.
-fn lex(text: &str) -> Vec<Token> {
+///
+/// A `#` that starts a word is an operator of no width, and a comment is read
+/// on as words, the first holding the `#`, with its quotes and backslashes
+/// as plain characters. Digits glued to a redirection are its descriptor and
+/// part of its operator.
+pub(crate) fn lex(text: &str) -> Vec<Token> {
+    let comments = Nesting::default().read(text).comments;
+    let commented = |at: usize| comments.iter().any(|comment| comment.contains(&at));
     let mut tokens = Vec::new();
     let mut chars = text.char_indices().peekable();
     let mut word = String::new();
@@ -1365,9 +1530,23 @@ fn lex(text: &str) -> Vec<Token> {
         }
     };
     while let Some((at, c)) = chars.next() {
+        if c == '#' && start.is_none() {
+            tokens.push(Token::Op {
+                text: "#".to_string(),
+                start: at,
+                end: at,
+            });
+        }
         match c {
             ' ' | '\t' | '\n' | '\r' => {
                 flush(&mut tokens, &mut word, &mut start, &mut expands, Some(at));
+                if c == '\n' {
+                    tokens.push(Token::Break { start: at });
+                }
+            }
+            '\'' | '"' | '\\' if commented(at) => {
+                start.get_or_insert(at);
+                word.push(c);
             }
             '\'' => {
                 start.get_or_insert(at);
@@ -1420,39 +1599,56 @@ fn lex(text: &str) -> Vec<Token> {
                     && start.is_some()
                     && !word.is_empty()
                     && word.chars().all(|d| d.is_ascii_digit());
-                if redirect_fd && word == "2" && text[at..].starts_with(">&1") {
-                    let op_start = start.take().unwrap_or(at);
-                    word.clear();
+                let mut op_start = at;
+                if redirect_fd {
+                    op_start = start.take().unwrap_or(at);
+                    let fd = std::mem::take(&mut word);
                     expands = false;
-                    chars.next();
-                    chars.next();
-                    tokens.push(Token::Op {
-                        text: "2>&1".to_string(),
-                        start: op_start,
+                    // The digits of a `2>&1>f` belong to the second
+                    // redirection.
+                    let duplicates = text[at..].strip_prefix(">&1").is_some_and(|rest| {
+                        !rest
+                            .trim_start_matches(|d: char| d.is_ascii_digit())
+                            .starts_with(['<', '>'])
                     });
-                    continue;
+                    if fd == "2" && duplicates {
+                        chars.next();
+                        chars.next();
+                        tokens.push(Token::Op {
+                            text: "2>&1".to_string(),
+                            start: op_start,
+                            end: at + ">&1".len(),
+                        });
+                        continue;
+                    }
                 }
                 flush(&mut tokens, &mut word, &mut start, &mut expands, Some(at));
                 let mut op = c.to_string();
-                if let Some((_, next)) = chars.peek()
-                    && ((c == '&' && *next == '&')
-                        || (c == '|' && *next == '|')
-                        || (c == '>' && matches!(*next, '>' | '&')))
-                {
-                    op.push(*next);
-                    chars.next();
+                let mut take = |wanted: &[char]| {
+                    let next = chars.next_if(|(_, next)| wanted.contains(next));
+                    op.extend(next.map(|(_, next)| next));
+                    next.map(|(_, next)| next)
+                };
+                match c {
+                    '&' | '|' => {
+                        take(&[c]);
+                    }
+                    '>' => {
+                        take(&['>', '|']);
+                        take(&['&']);
+                    }
+                    '<' => {
+                        if take(&['<', '&', '>']) == Some('<') {
+                            take(&['<', '-']);
+                        }
+                    }
+                    _ => {}
                 }
                 tokens.push(Token::Op {
+                    end: at + op.len(),
                     text: op,
-                    start: at,
+                    start: op_start,
                 });
-            }
-            '#' if start.is_none() => {
-                tokens.push(Token::Op {
-                    text: "#".to_string(),
-                    start: at,
-                });
-                break;
             }
             _ => {
                 if start.is_none() && c == '~' {
@@ -1474,14 +1670,20 @@ fn lex(text: &str) -> Vec<Token> {
 /// holding a quote that is never closed. The `(` of a `$(` ends the word, so
 /// what a substitution runs stays in the text returned.
 pub(crate) fn after_first_word(text: &str) -> Option<&str> {
-    match lex(text).first()? {
+    let first = lex(text)
+        .into_iter()
+        .find(|token| !matches!(token, Token::Break { .. }))?;
+    match first {
         Token::Word { end, .. } => end.map(|end| &text[end..]),
-        Token::Op { .. } => None,
+        Token::Op { .. } | Token::Break { .. } => None,
     }
 }
 
+/// The run `text` opens with. A line break only parts words here, so a run
+/// goes on over the lines below until an operator ends it.
 pub(crate) fn parse_command(text: &str) -> Command {
-    let tokens = lex(text);
+    let mut tokens = lex(text);
+    tokens.retain(|token| !matches!(token, Token::Break { .. }));
     let mut rest = &tokens[..];
     let mut cd = None;
     if let [
@@ -1523,7 +1725,9 @@ pub(crate) fn parse_command(text: &str) -> Command {
                     words.push(word.clone());
                 }
             }
-            Token::Op { text: op, start } => {
+            Token::Op {
+                text: op, start, ..
+            } => {
                 if run_end == text.len() {
                     run_end = *start;
                 }
@@ -1531,6 +1735,7 @@ pub(crate) fn parse_command(text: &str) -> Command {
                     plain = false;
                 }
             }
+            Token::Break { .. } => {}
         }
     }
     Command {
@@ -1750,6 +1955,66 @@ Error: expect(received).toBe(expected)\n\n  2 failed\n    \
     }
 
     #[test]
+    fn a_line_break_parts_the_words_of_a_run_and_a_comment_ends_them() {
+        let command = parse_command("cd web\n&& cargo test\n--lib");
+        assert_eq!(command.cd.as_deref(), Some("web"));
+        assert_eq!(command.words, ["cargo", "test", "--lib"]);
+        assert!(command.plain);
+
+        let text = "cargo test # it's a;b\n--lib";
+        let command = parse_command(text);
+        assert_eq!(command.words, ["cargo", "test"]);
+        assert!(!command.plain);
+        assert_eq!(&text[..command.run_end], "cargo test ");
+        assert_eq!(after_first_word("\na b"), Some(" b"));
+        assert_eq!(after_first_word("# a"), None);
+    }
+
+    #[test]
+    fn a_descriptor_belongs_to_its_redirection_and_is_no_argument() {
+        for (text, run) in [
+            ("cargo test 2>log", "cargo test "),
+            ("cargo test 2>>log", "cargo test "),
+            ("cargo test 1>&2", "cargo test "),
+            ("cargo test 0<in", "cargo test "),
+            ("cargo test 12>&1", "cargo test "),
+            ("cargo test 2>&1>log", "cargo test "),
+        ] {
+            let command = parse_command(text);
+            assert_eq!(command.words, ["cargo", "test"], "{text}");
+            assert_eq!(&text[..command.run_end], run, "{text}");
+            assert!(!command.plain, "{text}");
+        }
+        assert_eq!(words("cargo test 2 >log"), ["cargo", "test", "2"]);
+        assert_eq!(words("cargo test a2>log"), ["cargo", "test", "a2"]);
+        let config = GatesConfig::default();
+        for (command, narrowed) in [
+            ("cargo nextest run 2>log", false),
+            ("cargo nextest run 2 >log", true),
+        ] {
+            let recognised = recognise(command, &config).expect("recognised");
+            assert_eq!(names_tests(&recognised, false), narrowed, "{command}");
+        }
+    }
+
+    #[test]
+    fn a_heredoc_is_named_by_the_whole_word_after_its_operator() {
+        for (text, delimiter) in [
+            ("<<E; a", Some(("E", false))),
+            ("<<-E", Some(("E", true))),
+            ("<< 'A B' c", Some(("A B", false))),
+            ("<<A\\ \"B\"'C'", Some(("A BC", false))),
+            ("<<''", None),
+            ("<<\nE", None),
+            ("<<2>f", None),
+        ] {
+            let read = heredoc_delimiter(text);
+            let read = read.as_ref().map(|(word, dash)| (word.as_str(), *dash));
+            assert_eq!(read, delimiter, "{text:?}");
+        }
+    }
+
+    #[test]
     fn the_text_after_the_first_word_starts_where_the_shell_ends_the_word() {
         for (text, after) in [
             ("a b", Some(" b")),
@@ -1810,6 +2075,10 @@ Error: expect(received).toBe(expected)\n\n  2 failed\n    \
         assert_eq!(
             at("cargo test --lib 2>&1 | tail -n 5").as_deref(),
             Some("cargo test --lib --no-fail-fast 2>&1 | tail -n 5")
+        );
+        assert_eq!(
+            at("cargo test --lib 2>log | tail -n 5").as_deref(),
+            Some("cargo test --lib --no-fail-fast 2>log | tail -n 5")
         );
         assert_eq!(at("cargo nextest run --no-fail-fast"), None);
     }

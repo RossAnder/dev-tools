@@ -273,6 +273,90 @@ fn list_in_glob_filters_prior() {
     assert_eq!(err["kind"], "validation");
 }
 
+#[test]
+fn a_field_the_role_never_prints_is_refused_with_the_roles_that_do() {
+    let repo = Repo::new();
+    let refused = |args: &[&str]| -> String {
+        let out = repo.review(args).failure();
+        let err = parse_json_error_envelope(&String::from_utf8_lossy(&out.get_output().stderr));
+        assert_eq!(err["kind"], "validation", "{args:?}: {err}");
+        err["message"].as_str().unwrap().to_string()
+    };
+
+    let edit_roles = "--for verifier, checker, implementer, audit";
+    for args in [
+        &["list", "--select", "id,instances"][..],
+        &["list", "--count-by", "instances"],
+        &["list", "--lens", "no-such-lens", "--select", "id,instances"],
+        &["list", "--where-missing", "instances", "--count"],
+        &[
+            "show",
+            "F2",
+            "--for",
+            "orchestrator",
+            "--select",
+            "instances.0",
+        ],
+    ] {
+        let message = refused(args);
+        assert!(message.contains("`instances`"), "{args:?}: {message}");
+        assert!(message.contains(edit_roles), "{args:?}: {message}");
+    }
+
+    for args in [
+        &["list", "--for", "implementer", "--where-in", "status=open"][..],
+        &[
+            "show",
+            "F1",
+            "--for",
+            "implementer",
+            "--where",
+            "status=open",
+        ],
+    ] {
+        let message = refused(args);
+        assert!(message.contains("`status`"), "{message}");
+        assert!(
+            message.contains("--for finder, orchestrator, report"),
+            "{message}"
+        );
+    }
+}
+
+#[test]
+fn a_field_the_role_prints_on_some_rows_is_accepted() {
+    let repo = Repo::new();
+    let absent = repo.json(&["list", "--select", "id,owner"]);
+    assert_eq!(
+        ids(&absent["findings"]),
+        ["F1", "F2", "F3", "F5", "F6"],
+        "{absent}"
+    );
+    assert!(absent["findings"][0].get("owner").is_none(), "{absent}");
+
+    repo.json(&["list", "--select", "id,failure_scenario"]);
+    repo.json(&["list", "--for", "verifier", "--select", "id,instances"]);
+
+    // `evidence` here is a key of the counts, not a field of the rows.
+    with_blocked_rows(&repo);
+    let counts = repo.json(&["list", "--count-by", "blocked_on", "--select", "evidence"]);
+    assert_eq!(counts["evidence"], 1, "{counts}");
+
+    // A name outside the finding fields keeps the shared unknown-path rules.
+    repo.json(&["list", "--select", "id,no_such_field"]);
+    repo.review(&["list", "--select", "no_such_field"])
+        .failure();
+}
+
+#[test]
+fn a_cell_field_is_accepted_when_the_ids_name_a_cell() {
+    let repo = Repo::new();
+    let cell = repo.json(&["show", "C1", "--for", "finder", "--select", "id,slice"]);
+    assert_eq!(ids(&cell["items"]), ["C1"], "{cell}");
+    let both = repo.json(&["show", "F1,C1", "--for", "report", "--select", "id,agent"]);
+    assert_eq!(ids(&both["items"]), ["F1", "C1"], "{both}");
+}
+
 /// Three blocked defects beside the fixture: F7 a legacy `needs-plan` row in
 /// another run, F8 blocked on evidence, F9 blocked on design.
 fn with_blocked_rows(repo: &Repo) {

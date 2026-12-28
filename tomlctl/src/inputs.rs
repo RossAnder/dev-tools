@@ -24,8 +24,8 @@ use crate::errors::refusal as invalid;
 use crate::flow::validate_slug;
 use crate::integrity::{IntegrityOpts, hex_lower};
 use crate::io::{
-    OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional,
-    relativise_under, schema_seed,
+    LAST_UPDATED, OnMissing, ensure_process_root, item_id, items_array_mut, mutate_doc_conditional,
+    relativise_under, restamp_today, schema_seed,
 };
 use crate::items::{check_row_keys, items_next_id_in, row_err, row_string};
 use crate::layout::INPUTS_STORE;
@@ -555,7 +555,6 @@ fn write(
     ensure_process_root(root)?;
     let path = path(root);
     let now = crate::time::now_toml_datetime()?;
-    let today = crate::time::today_toml_date()?;
     let mut touched = Vec::new();
     let on_missing = OnMissing::Create(schema_seed()?);
     mutate_doc_conditional(&path, false, integrity, on_missing, |doc| {
@@ -567,9 +566,7 @@ fn write(
             validate(find(items_array_mut(doc, ARRAY)?, id)?)
                 .with_context(|| format!("{id} would be invalid"))?;
         }
-        if let Some(table) = doc.as_table_mut() {
-            table.insert("last_updated".into(), TomlValue::Datetime(today));
-        }
+        restamp_today(doc, LAST_UPDATED)?;
         Ok(true)
     })?;
     Ok(touched)

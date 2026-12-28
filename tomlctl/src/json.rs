@@ -441,8 +441,9 @@ fn dry_run_set(
     integrity: WriteIntegrityArgs,
 ) -> Result<()> {
     // No containment guard: a dry run writes nothing.
-    let doc = verify_and_read_json_or_empty(file, &integrity)?;
+    let mut doc = verify_and_read_json_or_empty(file, &integrity)?;
     let old_value = navigate_json(&doc, path).cloned();
+    set_at_path_json(&mut doc, path, new_value.clone())?;
     emit_dry_run_envelope(file, path, "set", old_value, Some(new_value))
 }
 

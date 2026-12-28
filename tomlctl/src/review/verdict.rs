@@ -20,7 +20,7 @@ use super::fields::{self, FindingStatus, Kind, Record, Route, RowContext, SWEEPE
 use super::invalid;
 use super::store::{self, Finding, Store, Target, Verdict};
 use crate::cli::{ReviewStore, WriteIntegrityArgs, ndjson_source};
-use crate::io::{read_flag_file, read_ndjson_source, read_text_arg, repo_or_cwd_root};
+use crate::io::{read_ndjson_source, read_prose, repo_or_cwd_root};
 use crate::output::print_json_compact;
 
 // The single-verdict flags conflict with `--ndjson`, whose rows carry their
@@ -194,25 +194,21 @@ fn single(args: &ReviewVerdictArgs) -> Result<Input> {
     put("seat", args.seat.map(JsonValue::from));
     put("severity", args.severity.clone().map(JsonValue::from));
     put("citation", args.citation.clone().map(JsonValue::from));
-    let rationale = match (&args.rationale, &args.rationale_file) {
-        (Some(text), _) => Some(read_text_arg(text)?),
-        (None, Some(path)) => Some(read_flag_file(path, "rationale-file")?),
-        (None, None) => None,
-    };
-    put(
+    let rationale = read_prose(
+        VERB,
         "rationale",
-        rationale.map(|text| JsonValue::from(text.replace("\r\n", "\n").trim())),
-    );
+        args.rationale.as_deref(),
+        args.rationale_file.as_deref(),
+    )?;
+    put("rationale", rationale.map(JsonValue::from));
     put("unblocks", args.unblocks.then_some(JsonValue::Bool(true)));
-    let sketch = match (&args.fix_sketch, &args.fix_sketch_file) {
-        (Some(text), _) => Some(read_text_arg(text)?),
-        (None, Some(path)) => Some(read_flag_file(path, "fix-sketch-file")?),
-        (None, None) => None,
-    };
-    put(
-        "fix_sketch",
-        sketch.map(|text| JsonValue::from(text.replace("\r\n", "\n").trim())),
-    );
+    let sketch = read_prose(
+        VERB,
+        "fix-sketch",
+        args.fix_sketch.as_deref(),
+        args.fix_sketch_file.as_deref(),
+    )?;
+    put("fix_sketch", sketch.map(JsonValue::from));
     Ok(Input {
         line: 1,
         row,

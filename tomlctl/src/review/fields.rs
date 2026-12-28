@@ -454,6 +454,12 @@ const fn field(record: Record, name: &'static str, ty: Ty, vis: [Vis; 8]) -> Fie
 }
 
 impl FieldSpec {
+    /// Whether some row `role` reads carries the field; one it only sees
+    /// counted is on none.
+    pub(crate) fn shows(&self, role: Role) -> bool {
+        !matches!(self.vis[role as usize], Vis::No | Vis::Count)
+    }
+
     const fn kinds(mut self, kinds: KindSet) -> Self {
         self.kinds = kinds;
         self
@@ -854,6 +860,14 @@ pub(crate) fn spec(record: Record, name: &str, kind: Option<Kind>) -> Option<&'s
     FIELDS
         .iter()
         .find(|s| s.record == record && s.name == name && kind.is_none_or(|k| s.kinds.contains(k)))
+}
+
+/// Whether `role`'s projection shows `name` on any row of `record`, whatever
+/// the row's kind.
+pub(crate) fn prints(role: Role, record: Record, name: &str) -> bool {
+    FIELDS
+        .iter()
+        .any(|s| s.record == record && s.name == name && s.shows(role))
 }
 
 /// The character cap the catalogue sets on `name` of `record`. Panics when

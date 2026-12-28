@@ -8,7 +8,6 @@
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
 
 use anyhow::Result;
 use regex::Regex;
@@ -28,6 +27,7 @@ use crate::cli::PlanRunReportArgs;
 use crate::convert::one_line;
 use crate::errors::{ErrorKind, tagged_err};
 use crate::flow::tracking::{self, Mode};
+use crate::gate::runner::{self, Token};
 use crate::gates_config::{self, GatesConfig};
 use crate::io::{read_ndjson_source, repo_or_cwd_root};
 use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_string};
@@ -508,25 +508,30 @@ fn segments(command: &str) -> Vec<String> {
         .collect()
 }
 
-static SEPARATOR: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"&&|\|\||[;\n]").expect("segment separator compiles"));
-
-/// `text` split at `&&`, `||`, `;` and line breaks: each segment's byte range
-/// in `text`, and the segment less what [`audit::without_wrappers`] drops,
-/// with its whitespace collapsed. A segment that is only a `cd <dir>` is
-/// dropped whole.
+/// `text` split at each `&&`, `||`, `;` and line break that ends a command:
+/// each segment's byte range in `text`, and the segment on one line, less
+/// what [`audit::without_wrappers`] drops, with its whitespace collapsed. A
+/// segment that is only a `cd <dir>` is dropped whole.
 fn split_segments(text: &str) -> Vec<(Range<usize>, String)> {
     let mut ranges = Vec::new();
     let mut from = 0;
-    for separator in SEPARATOR.find_iter(text) {
-        ranges.push(from..separator.start());
-        from = separator.end();
+    for token in runner::lex(text) {
+        let (start, end) = match token {
+            Token::Break { start } => (start, start + 1),
+            Token::Op { text, start, end } if matches!(text.as_str(), "&&" | "||" | ";") => {
+                (start, end)
+            }
+            _ => continue,
+        };
+        ranges.push(from..start);
+        from = end;
     }
     ranges.push(from..text.len());
     ranges
         .into_iter()
         .filter_map(|range| {
-            let command = audit::without_wrappers(&text[range.clone()]);
+            let line = text[range.clone()].replace("\\\n", "");
+            let command = audit::without_wrappers(&line);
             let words: Vec<&str> = command.split_whitespace().collect();
             let is_cd = words.first() == Some(&"cd") && words.len() <= 2;
             (!words.is_empty() && !is_cd).then(|| (range, words.join(" ")))
@@ -839,6 +844,44 @@ mod tests {
                 "rg -n '1 << 20' tomlctl/src\ncargo build --manifest-path tomlctl/Cargo.toml",
                 "echo $((1<<3))\ncargo build --manifest-path tomlctl/Cargo.toml",
             ],
+        );
+    }
+
+    #[test]
+    fn a_command_is_cut_only_where_a_separator_ends_one() {
+        for (command, cut) in [
+            (
+                "a 'b;c' && d \"e||f\ng\" || h; i\nj",
+                &["a 'b;c'", "d \"e||f g\"", "h", "i", "j"][..],
+            ),
+            ("a | b |& c & d", &["a | b |& c & d"]),
+            ("cd web && a; cd 'b'", &["a"]),
+            ("a \\\n  -b\nc", &["a -b", "c"]),
+            ("# don't; a\nb", &["# don't", "a", "b"]),
+            (
+                "find . -exec a {} \\; && b",
+                &["find . -exec a {} \\;", "b"],
+            ),
+            ("a 2>&1; b 2>c", &["a 2>&1", "b 2>c"]),
+        ] {
+            let segments = split_segments(command);
+            let read: Vec<&str> = segments.iter().map(|(_, seg)| seg.as_str()).collect();
+            assert_eq!(read, cut, "{command:?}");
+        }
+        let command = "a 'b;c' && d;e";
+        let ranges = split_segments(command).into_iter().map(|(range, _)| range);
+        let spans: Vec<&str> = ranges.map(|range| &command[range]).collect();
+        assert_eq!(spans, ["a 'b;c' ", " d", "e"]);
+
+        judge(
+            &["cargo build -p a"],
+            &[],
+            &[
+                "rg 'x; cargo' src",
+                "cargo build -p a --features 'x;y'",
+                "cargo clippy -- -W 'a && b'",
+            ],
+            &["# don't\ncargo build", "bash -c 'ls; cargo build'"],
         );
     }
 

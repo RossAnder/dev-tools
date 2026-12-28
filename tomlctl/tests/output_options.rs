@@ -20,8 +20,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::common;
 use common::{
-    TASKS_SLUG, cli, git_available, git_command, sandbox, seed_ledger_in, stage_tasks_flow,
-    write_tasks_store,
+    TASKS_SLUG, cli, git_available, git_command, implement_runs_dir, sandbox, seed_ledger_in,
+    stage_tasks_flow, write_tasks_store,
 };
 
 const LEDGER: &str = ".claude/rows.toml";
@@ -2820,6 +2820,38 @@ fn a_compact_read_fails_a_bad_get() {
         assert!(out.stdout.is_empty(), "`{what}` printed to stdout");
         let err: Value = serde_json::from_str(stderr.trim()).unwrap();
         assert_eq!(err["error"]["kind"], "validation", "`{what}`: {err}");
+    }
+}
+
+/// A verb that prints a report and writes a file shapes the report first, so
+/// a refused output option leaves the file alone.
+#[test]
+fn a_bad_select_leaves_the_written_file_alone() {
+    let fx = fixture();
+    let report = fx.root.join(REVIEW_REPORT);
+    let feed = implement_runs_dir(&fx.root, PLAN_SLUG).join("progress.json");
+    let out = report.to_str().unwrap();
+    let calls: [(&[&str], &Path); 2] = [
+        (
+            &["review", "report", "--slug", S, "--run", "U1", "--out", out],
+            &report,
+        ),
+        (&["plan", "progress", "--slug", PLAN_SLUG], &feed),
+    ];
+    for (argv, written) in calls {
+        fs::create_dir_all(written.parent().unwrap()).unwrap();
+        fs::write(written, "before\n").unwrap();
+        let out = cli(&fx.root)
+            .args(argv)
+            .args(["--select", "nope"])
+            .output()
+            .unwrap();
+        let what = argv.join(" ");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success(), "`{what}`: stderr {stderr}");
+        assert!(out.stdout.is_empty(), "`{what}` printed to stdout");
+        let kept = fs::read_to_string(written).unwrap();
+        assert_eq!(kept, "before\n", "`{what}`");
     }
 }
 

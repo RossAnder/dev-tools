@@ -14,7 +14,7 @@ use regex::Regex;
 use serde_json::{Value as JsonValue, json};
 
 use crate::convert::one_line;
-use crate::gate::runner::{self, Recognised};
+use crate::gate::runner::{self, Nesting, Recognised, Token};
 use crate::gates_config::{self, GatesConfig, Tier};
 use crate::io::{repo_or_cwd_root, slashed_display};
 
@@ -745,108 +745,61 @@ struct Word {
 
 /// The simple commands of `text`, each as its words: split at an unquoted
 /// newline, `;`, `&`, `|`, `(` or `)`. The word an unquoted `<` or `>` names
-/// is kept, marked with its [`Redirect`]; a word of digits glued to the
-/// operator is the descriptor it redirects and is left out, and any other
-/// word glued to it is an ordinary word.
+/// is kept, marked with its [`Redirect`].
 fn simple_commands(text: &str) -> Vec<Vec<Word>> {
     let mut out = Vec::new();
     let mut words: Vec<Word> = Vec::new();
-    let mut word = String::new();
-    let mut start: Option<usize> = None;
     let mut redirect: Option<Redirect> = None;
-    let mut chars = text.char_indices().peekable();
-    let flush = |words: &mut Vec<Word>,
-                 word: &mut String,
-                 start: &mut Option<usize>,
-                 redirect: &mut Option<Redirect>,
-                 end: usize| {
-        if let Some(at) = start.take() {
-            words.push(Word {
-                text: std::mem::take(word),
-                start: at,
+    for token in runner::lex(text) {
+        match token {
+            Token::Word {
+                text: word,
+                start,
                 end,
-                redirect: redirect.take(),
-            });
-        }
-    };
-    while let Some((at, c)) = chars.next() {
-        match c {
-            ' ' | '\t' | '\r' => flush(&mut words, &mut word, &mut start, &mut redirect, at),
-            '\n' | ';' | '&' | '|' | '(' | ')' => {
-                flush(&mut words, &mut word, &mut start, &mut redirect, at);
+                ..
+            } => {
+                let end = end.unwrap_or(text.len());
+                match words.last_mut() {
+                    // Only the `1` of a `2>&1` can have a word right after it,
+                    // and the shell reads the two as one target.
+                    Some(last) if last.end == start => {
+                        last.text.push_str(&word);
+                        last.end = end;
+                    }
+                    // A lone backslash ending the text escapes nothing.
+                    _ if &text[start..end] == "\\" => {}
+                    _ => words.push(Word {
+                        text: word,
+                        start,
+                        end,
+                        redirect: redirect.take(),
+                    }),
+                }
+            }
+            Token::Op { text: op, .. } if op == "#" => {}
+            Token::Op { text: op, end, .. } if op.contains(['<', '>']) => {
+                redirect = match op.as_str() {
+                    "<" | "<>" => Some(Redirect::Read),
+                    "2>&1" => {
+                        words.push(Word {
+                            text: "1".to_owned(),
+                            start: end - 1,
+                            end,
+                            redirect: Some(Redirect::Other),
+                        });
+                        None
+                    }
+                    _ => Some(Redirect::Other),
+                };
+            }
+            Token::Op { .. } | Token::Break { .. } => {
                 redirect = None;
-                if !words.is_empty() {
-                    out.push(std::mem::take(&mut words));
-                }
-            }
-            '<' | '>' => {
-                if !word.is_empty() && word.chars().all(|d| d.is_ascii_digit()) {
-                    word.clear();
-                    start = None;
-                } else {
-                    flush(&mut words, &mut word, &mut start, &mut redirect, at);
-                }
-                redirect = Some(if c == '<' {
-                    match chars.peek().map(|&(_, n)| n) {
-                        Some('<') => {
-                            chars.next();
-                            chars.next_if(|&(_, n)| n == '<' || n == '-');
-                            Redirect::Other
-                        }
-                        Some('&') => {
-                            chars.next();
-                            Redirect::Other
-                        }
-                        Some('>') => {
-                            chars.next();
-                            Redirect::Read
-                        }
-                        _ => Redirect::Read,
-                    }
-                } else {
-                    chars.next_if(|&(_, n)| n == '>' || n == '|');
-                    chars.next_if(|&(_, n)| n == '&');
-                    Redirect::Other
-                });
-            }
-            '\'' => {
-                start.get_or_insert(at);
-                for (_, q) in chars.by_ref() {
-                    if q == '\'' {
-                        break;
-                    }
-                    word.push(q);
-                }
-            }
-            '"' => {
-                start.get_or_insert(at);
-                while let Some((_, q)) = chars.next() {
-                    match q {
-                        '"' => break,
-                        '\\' => runner::quoted_backslash(&mut chars, &mut word),
-                        _ => word.push(q),
-                    }
-                }
-            }
-            '\\' => {
-                if runner::unquoted_continuation(&mut chars) {
-                    continue;
-                }
-                if let Some((_, n)) = chars.next() {
-                    start.get_or_insert(at);
-                    word.push(n);
-                }
-            }
-            _ => {
-                start.get_or_insert(at);
-                word.push(c);
+                out.push(std::mem::take(&mut words));
             }
         }
     }
-    flush(&mut words, &mut word, &mut start, &mut redirect, text.len());
-    if !words.is_empty() {
-        out.push(words);
-    }
+    out.push(words);
+    out.retain(|words| !words.is_empty());
     out
 }
 
@@ -1302,6 +1255,10 @@ pub(crate) fn without_heredoc_bodies(command: &str) -> String {
     let mut logical: Vec<&str> = Vec::new();
     let mut start = 0;
     let mut groups: Vec<usize> = Vec::new();
+    let mut nesting = Nesting::default();
+    // The heredocs whose bodies wait for the end of a quote the line leaves
+    // open.
+    let mut opened: Vec<(String, bool, bool)> = Vec::new();
     for line in command.lines() {
         if let Some((delimiter, dash, keep)) = pending.front() {
             let end = if *dash {
@@ -1336,11 +1293,21 @@ pub(crate) fn without_heredoc_bodies(command: &str) -> String {
         if !line.trim_end_matches('\r').ends_with('\\') {
             start = logical.len();
         }
-        pending.extend(
-            heredoc_delimiters(line)
+        let line = format!("{line}\n");
+        opened.extend(
+            nesting
+                .read(&line)
+                .heredocs
                 .into_iter()
-                .map(|(delimiter, dash)| (delimiter, dash, keep)),
+                .filter_map(|at| runner::heredoc_delimiter(&line[at..]))
+                .map(|(delimiter, dash)| (delimiter, dash, false)),
         );
+        for (_, _, kept) in &mut opened {
+            *kept |= keep;
+        }
+        if !nesting.quoted() {
+            pending.extend(opened.drain(..));
+        }
     }
     if !removed {
         return command.to_string();
@@ -1349,37 +1316,6 @@ pub(crate) fn without_heredoc_bodies(command: &str) -> String {
         out.extend(dropped);
     }
     out.join("\n")
-}
-
-/// Each `<<WORD`, `<<-WORD`, `<<'WORD'` or `<<"WORD"` on the line, in order,
-/// with whether it is the tab-stripping `<<-` form. A `<<<` here-string is none.
-fn heredoc_delimiters(line: &str) -> Vec<(String, bool)> {
-    let mut out = Vec::new();
-    let mut rest = line;
-    while let Some(at) = rest.find("<<") {
-        let after = &rest[at + 2..];
-        if let Some(string) = after.strip_prefix('<') {
-            rest = string;
-            continue;
-        }
-        let (dash, after) = match after.strip_prefix('-') {
-            Some(after) => (true, after),
-            None => (false, after),
-        };
-        let after = after.trim_start();
-        let end = after
-            .find(|c: char| c.is_whitespace() || ";&|<>()".contains(c))
-            .unwrap_or(after.len());
-        let delimiter: String = after[..end]
-            .chars()
-            .filter(|c| !matches!(c, '\'' | '"' | '\\'))
-            .collect();
-        if !delimiter.is_empty() {
-            out.push((delimiter, dash));
-        }
-        rest = &after[end..];
-    }
-    out
 }
 
 /// Each `{ }` and `( )` group mark on `line`, in order, `true` for an opener:
@@ -1718,6 +1654,7 @@ mod tests {
             "cargo nextest run -E 'package(tomlctl)'",
             "cargo test --lib -- --skip x",
             "cargo test --test it",
+            "cargo nextest run 2>log",
             "npx vitest run --shard 1/2",
             "pytest tests -m unit",
             "dotnet test --filter-not-class A",
@@ -2125,6 +2062,159 @@ mod tests {
             json!([{"agent": "agent-d4", "tool": "Bash", "path": ".claude/flows/f"}])
         );
         assert!(audit(dir.path(), Some(r), &[], &[], &["$X/a".into()], &[]).is_err());
+    }
+
+    /// The simple commands of `text`, ` / ` between them, each word as
+    /// `text@start-end`, after `r:` when it is a file an input redirection
+    /// reads and `o:` when another redirection names it.
+    fn read(text: &str) -> String {
+        let word = |word: &Word| {
+            let mark = match word.redirect {
+                None => "",
+                Some(Redirect::Read) => "r:",
+                Some(Redirect::Other) => "o:",
+            };
+            format!("{mark}{}@{}-{}", word.text, word.start, word.end)
+        };
+        simple_commands(text)
+            .iter()
+            .map(|words| words.iter().map(word).collect::<Vec<_>>().join(" "))
+            .collect::<Vec<_>>()
+            .join(" / ")
+    }
+
+    #[test]
+    fn a_command_is_read_into_words_with_their_spans_and_redirections() {
+        for (command, words) in [
+            ("", ""),
+            ("a  b\tc\r", "a@0-1 b@3-4 c@5-6"),
+            // Quotes, closed and open.
+            ("a 'b c'd \"e f\"", "a@0-1 b cd@2-8 e f@9-14"),
+            ("a '' \"\"", "a@0-1 @2-4 @5-7"),
+            ("a 'b;c", "a@0-1 b;c@2-6"),
+            ("a \"b;c", "a@0-1 b;c@2-6"),
+            ("a 'b\nc'", "a@0-1 b\nc@2-7"),
+            // A backslash, outside quotes and inside.
+            (r"a\ b \;c", "a b@0-4 ;c@5-8"),
+            (r#""a\b\"\\\$""#, r#"a\b"\$@0-11"#),
+            (r"'a\' b", r"a\@0-4 b@5-6"),
+            (r"a b\", "a@0-1 b@2-4"),
+            (r"a \", "a@0-1"),
+            // A continued line.
+            ("a \\\n b", "a@0-1 b@5-6"),
+            ("a\\\nb c", "ab@0-4 c@5-6"),
+            ("\"a\\\nb\"", "ab@0-6"),
+            ("a 2\\\n>b", "a@0-1 o:b@6-7"),
+            // Each operator that ends a command.
+            (
+                "a;b&c&&d|e||f\ng",
+                "a@0-1 / b@2-3 / c@4-5 / d@7-8 / e@9-10 / f@12-13 / g@14-15",
+            ),
+            ("a|&b ;; c", "a@0-1 / b@3-4 / c@8-9"),
+            ("(a b)c", "a@1-2 b@3-4 / c@5-6"),
+            // Each redirection, without a descriptor, with one, and glued to
+            // a word that is none.
+            ("a <b", "a@0-1 r:b@3-4"),
+            ("a 3< b c", "a@0-1 r:b@5-6 c@7-8"),
+            ("a <>b", "a@0-1 r:b@4-5"),
+            ("a 3<>b", "a@0-1 r:b@5-6"),
+            ("a <&3", "a@0-1 o:3@4-5"),
+            ("a 4<&3 b", "a@0-1 o:3@5-6 b@7-8"),
+            ("a >b", "a@0-1 o:b@3-4"),
+            ("a 2>b", "a@0-1 o:b@4-5"),
+            ("a '2'>b", "a@0-1 o:b@6-7"),
+            ("a 2 >b", "a@0-1 2@2-3 o:b@5-6"),
+            ("a2>b", "a2@0-2 o:b@3-4"),
+            ("a >>b", "a@0-1 o:b@4-5"),
+            ("a 2>>b", "a@0-1 o:b@5-6"),
+            ("a >|b", "a@0-1 o:b@4-5"),
+            ("a 2>|b", "a@0-1 o:b@5-6"),
+            ("a >&b", "a@0-1 o:b@4-5"),
+            ("a 1>&2 b", "a@0-1 o:2@5-6 b@7-8"),
+            ("a 2>&1", "a@0-1 o:1@5-6"),
+            ("a 2>&1 b", "a@0-1 o:1@5-6 b@7-8"),
+            ("a 2>&1|b", "a@0-1 o:1@5-6 / b@7-8"),
+            ("a 2>&12 b", "a@0-1 o:12@5-7 b@8-9"),
+            ("a 2>&1>b", "a@0-1 o:b@7-8"),
+            ("a &>b", "a@0-1 / o:b@4-5"),
+            ("a &>>b c", "a@0-1 / o:b@5-6 c@7-8"),
+            ("a >(b) <(c)", "a@0-1 / b@4-5 / c@9-10"),
+            ("a >\nb", "a@0-1 / b@4-5"),
+            // Here-documents and here-strings.
+            ("a <<E\nb", "a@0-1 o:E@4-5 / b@6-7"),
+            ("a <<-'E' b", "a@0-1 o:E@5-8 b@9-10"),
+            ("a <<< b c", "a@0-1 o:b@6-7 c@8-9"),
+            // A comment's words are read, and so are the lines after it.
+            ("# a;b\nc d", "#@0-1 a@2-3 / b@4-5 / c@6-7 d@8-9"),
+            ("a #b c\nd", "a@0-1 #b@2-4 c@5-6 / d@7-8"),
+            ("a#b", "a#b@0-3"),
+            // Its quotes and backslashes are plain, up to the line break.
+            ("# don't\nc d", "#@0-1 don't@2-7 / c@8-9 d@10-11"),
+            ("a # \"b c\\\nd", "a@0-1 #@2-3 \"b@4-6 c\\@7-9 / d@10-11"),
+            ("(a)# b's\nc", "a@1-2 / #@3-4 b's@5-8 / c@9-10"),
+            // A `#` that opens no comment leaves them their meaning.
+            ("a 2>&1#; 'b c'", "a@0-1 o:1#@5-7 / b c@9-14"),
+            ("a $(b)#; 'c d'", "a@0-1 $@2-3 / b@4-5 / #@6-7 / c d@9-14"),
+            (
+                "a \"$(b \"c # d\")\"; 'e f'",
+                "a@0-1 $(b c@2-9 #@10-11 d)@12-16 / e f@18-23",
+            ),
+            ("a `b # c`; 'd e'", "a@0-1 `b@2-4 #@5-6 c`@7-9 / d e@11-16"),
+            ("a $'b\\'c # d'", "a@0-1 $b\\c@2-8 #@9-10 d@11-13"),
+            // What the shell would expand is kept as written.
+            ("a *.rs ~/{b,c} $D", "a@0-1 *.rs@2-6 ~/{b,c}@7-14 $D@15-17"),
+            ("a=$(b c) d", "a=$@0-3 / b@4-5 c@6-7 / d@9-10"),
+            ("a \"$(b c)\" `d`", "a@0-1 $(b c)@2-10 `d`@11-14"),
+        ] {
+            assert_eq!(read(command), words, "{command:?}");
+        }
+    }
+
+    #[test]
+    fn a_heredoc_starts_at_an_unquoted_operator_and_ends_at_its_whole_delimiter() {
+        for (command, read) in [
+            (
+                "cat <<'A B' > n\ncargo build\nA B\nls",
+                "cat <<'A B' > n\nls",
+            ),
+            ("cat <<A\\ B\ncargo build\nA B", "cat <<A\\ B"),
+            ("cat 0<<-E\ncargo build\n\tE\nls", "cat 0<<-E\nls"),
+            (
+                "x \"$(cat <<'E'\ncargo build \"it's\nE\n)\"\nls",
+                "x \"$(cat <<'E'\n)\"\nls",
+            ),
+            ("cat <<E 'a\nb'\ncargo build\nE", "cat <<E 'a\nb'"),
+        ] {
+            assert_eq!(without_heredoc_bodies(command), read, "{command}");
+        }
+        for command in [
+            "grep '<<EOF' n.md\ncargo build\nEOF",
+            "grep \"a\n<<EOF\" n.md\ncargo build\nEOF",
+            "grep x <<<EOF\ncargo build\nEOF",
+            "# don't <<EOF\ncargo build\nEOF",
+            "bash <<'A B'\ncargo build\nA B",
+            "cat <<E | bash -s 'a\nb'\ncargo build\nE",
+            "cat <<E 'a\nb' | bash\ncargo build\nE",
+        ] {
+            let read = without_heredoc_bodies(command);
+            assert!(read.contains("\ncargo build"), "{command}");
+        }
+    }
+
+    #[test]
+    fn a_command_below_a_comment_with_an_apostrophe_is_judged() {
+        let root = tempfile::tempdir().unwrap();
+        for command in [
+            "# don't\ncp -r . /tmp/x",
+            "ls # it's\ncp -r . /tmp/x",
+            "# a \\\ncp -r . /tmp/x",
+            // No comment, so the quotes around `cp` still come off.
+            "ls \"$(echo \"a # b\")\"; \"cp\" -r . /tmp/x",
+            "ls `ls # a`; \"cp\" -r . /tmp/x",
+            "ls 2>&1#; \"cp\" -r . /tmp/x",
+        ] {
+            assert!(tree_copy(command, root.path()).is_some(), "{command}");
+        }
     }
 
     #[test]

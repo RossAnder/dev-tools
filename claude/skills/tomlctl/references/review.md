@@ -157,6 +157,8 @@ A flow-mode finding's `target` shows in every role but `checker` and `backlog`; 
 
 `finder`, `verifier` and `checker` reports also carry `references`, the absolute paths of the `review-method` worked examples (`finding-kinds`, `verifying`, `plan-records`). A cell takes `finder`, `orchestrator` or `report` only.
 
+A `--select`, `--where*` or `--count-by` that names a finding field the role never prints fails `kind=validation`, even when no finding matches, and the error lists the roles that print it: `instances` under `orchestrator`, `status` under `implementer`. A field the role prints only on some findings passes, and is left out of the rows without it. A name that is no finding field follows [Unknown paths](output-options.md).
+
 ## Routing
 
 `add` computes each finding's `route`; agents never choose it.

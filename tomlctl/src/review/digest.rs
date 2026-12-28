@@ -25,7 +25,7 @@ use super::store::{self, Cell, Finding, Row, Run, Store, Target, Verdict, View, 
 use crate::cli::{ReadIntegrityArgs, ReviewStore};
 use crate::convert::one_line;
 use crate::io::{atomic_write, relativise, repo_or_cwd_root};
-use crate::output::print_json_line;
+use crate::output::{print_json_line, print_json_line_after};
 
 #[derive(Args)]
 pub(crate) struct ReviewDigestArgs {
@@ -272,13 +272,11 @@ pub(crate) fn report(target: &Target, args: ReviewReportArgs) -> Result<()> {
     let root = repo_or_cwd_root()?;
     let (markdown, counts) = render(&stored, run);
     store::guard_run_write(&args.out, args.allow_outside)?;
-    atomic_write(&args.out, markdown.as_bytes())?;
-    // The markdown is a pure function of the store, so a retry after a
-    // shaping failure rewrites the same bytes; a read verb's printer fits.
-    print_json_line(&json!({
+    let line = json!({
         "path": relativise(&root, &args.out),
         "counts": counts,
-    }))
+    });
+    print_json_line_after(&line, || atomic_write(&args.out, markdown.as_bytes()))
 }
 
 fn cell_of<'s>(store: &'s Store, finding: &Finding) -> Option<&'s Cell> {

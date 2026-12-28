@@ -330,6 +330,17 @@ fn no_checks_outcome_an_empty_list_records_no_checks_and_exits_zero() {
 }
 
 #[test]
+fn a_bad_select_still_prints_the_result_of_passing_checks() {
+    let Some(repo) = repo(NO_ACCEPT) else {
+        return;
+    };
+    let done = repo.check(1, &["--select", "nope"]);
+    assert_eq!(done.code, Some(0), "{}{}", done.stdout, done.stderr);
+    assert_eq!(done.report()["task"], json!(1), "{}", done.stderr);
+    assert!(done.stderr.contains("nope"), "no warning: {}", done.stderr);
+}
+
+#[test]
 fn lint_a_failure_is_reported_and_fails_the_call() {
     let Some(repo) = repo(NO_ACCEPT) else {
         return;

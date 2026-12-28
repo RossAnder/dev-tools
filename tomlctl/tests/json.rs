@@ -298,6 +298,45 @@ fn json_set_creates_a_missing_file_under_verify_integrity() {
     assert_eq!(fs::read_to_string(&target).unwrap(), "{");
 }
 
+/// The `kind` and `message` a refused `json <call[0]> <target> <call[1..]>`
+/// reports.
+fn json_refusal(
+    root: &Path,
+    target: &Path,
+    call: &[&str],
+) -> (serde_json::Value, serde_json::Value) {
+    let out = Command::cargo_bin("tomlctl")
+        .unwrap()
+        .env("TOMLCTL_ROOT", root)
+        .env("TOMLCTL_LOCK_TIMEOUT", "5")
+        .args(["--error-format=json", "json", call[0]])
+        .arg(target)
+        .args(&call[1..])
+        .write_stdin("")
+        .assert()
+        .failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+    let err = parse_json_error_envelope(&stderr);
+    (err["kind"].clone(), err["message"].clone())
+}
+
+#[test]
+fn json_set_dry_run_refuses_a_path_the_live_write_cannot_set() {
+    let (_dir, root) = fresh_tempdir();
+    let target = root.join(".claude").join("x.json");
+    let before = r#"{"a":[1]}"#;
+    fs::write(&target, before).unwrap();
+
+    for path in ["a.1", "a.word", "a.1.b", "a.word.b"] {
+        let call = ["set", path, "--json", "2"];
+        let live = json_refusal(&root, &target, &call);
+        let rehearsed = json_refusal(&root, &target, &[&call[..], &["--dry-run"]].concat());
+        assert_eq!(rehearsed, live, "{path}");
+        assert_eq!(fs::read_to_string(&target).unwrap(), before);
+        assert!(!sidecar_for(&target).exists());
+    }
+}
+
 #[test]
 fn json_dry_runs_refuse_a_sidecar_mismatch_as_the_live_write_does() {
     let (_dir, root) = fresh_tempdir();
@@ -306,24 +345,12 @@ fn json_dry_runs_refuse_a_sidecar_mismatch_as_the_live_write_does() {
     fs::write(&target, r#"{"a":1}"#).unwrap();
     let stale = format!("{}  x.json\n", "0".repeat(64));
     fs::write(&sidecar, &stale).unwrap();
-    let refusal = |call: &[&str]| {
-        let out = Command::cargo_bin("tomlctl")
-            .unwrap()
-            .env("TOMLCTL_ROOT", &root)
-            .env("TOMLCTL_LOCK_TIMEOUT", "5")
-            .args(["--error-format=json", "json", call[0]])
-            .arg(&target)
-            .args(&call[1..])
-            .arg("--verify-integrity")
-            .write_stdin("")
-            .assert()
-            .failure();
-        let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
-        let err = parse_json_error_envelope(&stderr);
-        (err["kind"].clone(), err["message"].clone())
-    };
+    let refusal = |call: &[&str]| json_refusal(&root, &target, call);
 
-    let calls: [&[&str]; 2] = [&["set", "a", "--json", "2"], &["unset", "a"]];
+    let calls: [&[&str]; 2] = [
+        &["set", "a", "--json", "2", "--verify-integrity"],
+        &["unset", "a", "--verify-integrity"],
+    ];
     for call in calls {
         let live = refusal(call);
         assert_eq!(live.0.as_str(), Some("integrity"), "{call:?}");
