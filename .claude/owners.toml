@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-28
-last_id = 255
+last_id = 266
 
 [[owners]]
 id = "O1"
@@ -40,8 +40,15 @@ paths = [
     "tomlctl/src/ledgers.rs",
     "tomlctl/src/inputs.rs",
     "tomlctl/src/flow/active.rs",
+    "xtask/src/migrate/report.rs",
+    "xtask/src/migrate/discard.rs",
+    "tomlctl/src/migrate_support.rs",
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/plan/emit.rs",
+    "xtask/src/migrate/rewrite.rs",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F356"
+source = ".claude/flows/reuse-before-copy/review.toml F581"
 added = 2026-12-22
 
 [[owners]]
@@ -2150,8 +2157,9 @@ owner = "tomlctl/src/generated.rs"
 paths = [
     "tomlctl/src/ui_capture.rs",
     "tomlctl/src/gates_config.rs",
+    "tomlctl/src/design/mod.rs",
 ]
-source = "reuse-before-copy task the-gates-config-matches-its-paths-through-pathglobs"
+source = ".claude/flows/reuse-before-copy/review.toml F578"
 added = 2026-12-28
 
 [[owners]]
@@ -2271,7 +2279,7 @@ paths = [
     "xtask/src/migrate/apply.rs",
     "xtask/src/migrate_transcripts.rs",
 ]
-source = "reuse-before-copy task the-status-read-takes-its-paths-literally-and-the-migration-takes-a-sidecars-name-from-integrityrs"
+source = ".claude/flows/reuse-before-copy/review.toml F579"
 added = 2026-12-28
 
 [[owners]]
@@ -2892,8 +2900,13 @@ paths = [
     "tomlctl/src/backlog/seen.rs",
     "tomlctl/src/backlog/focus.rs",
     "tomlctl/src/backlog/triage.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/agents/schema.rs",
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/tasks/schema.rs",
 ]
-source = "reuse-before-copy task stamp-the-backlog-and-check-a-new-folders-place-through-iors"
+source = ".claude/flows/reuse-before-copy/review.toml F576"
 added = 2026-12-28
 
 [[owners]]
@@ -3173,8 +3186,12 @@ paths = [
     "claude/skills/review-lenses/methods/trace.md",
     "claude/skills/review-lenses/lenses/plan-grounding.md",
     "claude/skills/review-lenses/lenses/contrarian.md",
+    "claude/skills/review-method/references/finding-kinds.md",
+    "claude/skills/review-lenses/lenses/security.md",
+    "claude/skills/review-lenses/lenses/interaction.md",
+    "claude/skills/review-lenses/lenses/intent-fidelity.md",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F163"
+source = ".claude/flows/reuse-before-copy/review.toml F587"
 added = 2026-12-28
 
 [[owners]]
@@ -3835,8 +3852,10 @@ paths = [
     "tomlctl/src/plan/check.rs",
     "tomlctl/src/plan/target.rs",
     "tomlctl/src/review/apply.rs",
+    "tomlctl/src/plan/approve.rs",
+    "tomlctl/src/review/tier.rs",
 ]
-source = "reuse-before-copy task one-rule-for-which-design-file-may-be-read"
+source = ".claude/flows/reuse-before-copy/review.toml F577"
 added = 2026-12-28
 
 [[owners]]
@@ -3857,4 +3876,91 @@ paths = [
     "tomlctl/src/agents/record.rs",
 ]
 source = ".claude/flows/reuse-before-copy/review.toml F608"
+added = 2026-12-28
+
+[[owners]]
+id = "O256"
+concern = "the column a commit message's body wraps at"
+owner = "claude/skills/commit-conventions/SKILL.md"
+source = "reuse-before-copy task name-the-bodys-wrap-column-once-in-the-commit-skill"
+added = 2026-12-28
+
+[[owners]]
+id = "O257"
+concern = "whether a repository holds flow data"
+owner = "tomlctl/src/layout.rs"
+paths = ["xtask/src/migrate/discover.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F560"
+added = 2026-12-28
+
+[[owners]]
+id = "O258"
+concern = "the command a wrapped shell command runs"
+owner = "tomlctl/src/agents/audit.rs"
+paths = ["tomlctl/src/agents/audit.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F564"
+added = 2026-12-28
+
+[[owners]]
+id = "O259"
+concern = "repo-relative path glob matching"
+owner = "tomlctl/src/generated.rs"
+paths = ["tomlctl/src/plan/check.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F567"
+added = 2026-12-28
+
+[[owners]]
+id = "O260"
+concern = "what a plan-executor cell may read"
+owner = "claude/skills/review-lenses/methods/dry-run.md"
+paths = ["claude/skills/review-method/references/plan-records.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F588"
+added = 2026-12-28
+
+[[owners]]
+id = "O261"
+concern = "severity of an accept check that cannot run"
+owner = "claude/skills/review-lenses/checks/two-control-probe.md"
+paths = ["claude/skills/review-lenses/lenses/plan-executor.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F589"
+added = 2026-12-28
+
+[[owners]]
+id = "O262"
+concern = "settling an unstamped milestone at re-entry"
+owner = "claude/skills/implement-engine/references/finish-reentry.md"
+paths = ["claude/skills/implement-engine/references/finish-reentry.md"]
+source = ".claude/flows/reuse-before-copy/review.toml F592"
+added = 2026-12-28
+
+[[owners]]
+id = "O263"
+concern = "the refusal of an id no row holds"
+owner = "tomlctl/src/items/mod.rs"
+paths = ["tomlctl/src/items/mod.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F600"
+added = 2026-12-28
+
+[[owners]]
+id = "O264"
+concern = "flag vocabularies `capabilities` reports"
+owner = "tomlctl/src/capabilities.rs"
+paths = ["tomlctl/src/capabilities.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F601"
+added = 2026-12-28
+
+[[owners]]
+id = "O265"
+concern = "the path part of a site with a line position"
+owner = "tomlctl/src/convert.rs"
+paths = ["tomlctl/src/review/fields.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F614"
+added = 2026-12-28
+
+[[owners]]
+id = "O266"
+concern = "where a double-quoted shell string ends"
+owner = "tomlctl/src/gate/runner/mod.rs"
+paths = ["tomlctl/src/gate/runner/mod.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F616"
 added = 2026-12-28

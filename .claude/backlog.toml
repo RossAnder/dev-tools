@@ -24073,7 +24073,7 @@ seen_count = 1
 fingerprints = ["af672f247c22a1d2"]
 origin = "plan"
 flow = "reuse-before-copy"
-problem = '`Nesting` ends a substitution at the `)` of a `case` pattern, takes `"$((true); cp -r . /tmp/x)"` for arithmetic, and does not undo doubled escapes inside backquotes. A copy after any of these is hidden. The shift in `$((1 << n))` is read as a heredoc, which only costs a false report. No worker has been seen writing one; they came from generated commands (2026-12-28). B-f5388a83 fixes the two commoner forms and leaves these.'
+problem = '`Nesting` ends a substitution at the `)` of a `case` pattern, takes `"$((true); cp -r . /tmp/x)"` for arithmetic, and does not undo doubled escapes inside backquotes. A copy after any of these is hidden. No worker has been seen writing one; they came from generated commands (2026-12-28). B-f5388a83 fixed the two commoner forms and left these. Whether to repair them by hand waits on B-598cd1ec.'
 base_sha = "9522599a4111975897aa3d54f4f1c1ffaf98670d"
 evidence = [
     "tomlctl/src/gate/runner/mod.rs",
@@ -24091,7 +24091,7 @@ kind = "defect"
 summary = "The command guard and audit miss a tree copy or a barred search after a shell keyword or xargs, as in { cp -r . /tmp/x; }"
 area = "tomlctl/src/agents/audit.rs"
 tags = ["agents-guard"]
-status = "open"
+status = "resolved"
 created = 2026-12-28T14:53:47Z
 last_seen = 2026-12-28T14:53:47Z
 seen_count = 1
@@ -24106,6 +24106,8 @@ need = "ready"
 proposal = "Let `is_lead` take the words of `RUNS_NEXT`, which `runs_unlicensed` already skips, and drop that second list."
 value = "The guard then denies a copy written in a group, a condition or a loop, which is an ordinary way to write one."
 settled_by = "`agents guard` denying the two forms above."
+resolved = 2026-12-28
+resolution = "Fixed by task 210 of reuse-before-copy: `command_at` in tomlctl/src/agents/audit.rs walks past the `LEADS` table, which holds the shell keywords and `xargs` beside the wrappers, and `is_lead` and `RUNS_NEXT` are gone. Run on the installed binary on 2026-12-28, `agents guard` denies `{ cp -r . /tmp/x; }`, `if true; then cp -r . /tmp/x; fi` and `echo a | xargs -I {} cp -r . /tmp/x`."
 
 [[backlog]]
 id = "B-6064961d"
@@ -24358,3 +24360,177 @@ related = ["B-17ebea68"]
 need = "ready"
 proposal = "Do it together with B-17ebea68, through one private function that takes the test on a role and returns the names as `a, b or c`, and change the two role lists that test asserts. The task's edit is in .implement-runs/reuse-before-copy/cleanup-4-task-206.patch, a git-ignored folder, and lacks only the change to the test."
 value = "One command gives the same advice in one wording."
+
+[[backlog]]
+id = "B-598cd1ec"
+kind = "direction"
+summary = "The command guard rests on a hand-written bash reader that keeps needing repairs and still misses ordinary forms"
+area = "tomlctl/src/gate/runner"
+tags = [
+    "guard",
+    "agents-guard",
+]
+status = "open"
+created = 2026-12-28T16:25:27Z
+last_seen = 2026-12-28T17:31:35Z
+seen_count = 3
+fingerprints = [
+    "598cd1ec746e659b",
+    "f29210095d558961",
+    "d399d542e44f5b2d",
+]
+origin = "review"
+flow = "reuse-before-copy"
+problem = "The lexer, its nesting reader and the audit's walk over scripts are growing into a bash parser: d1b9f676, 5fc55d39, 12ba64b5 and b135f590 each repaired them, and a review of those commits found seven more misreadings, which milestone apply-4 of reuse-before-copy repaired as the last hand repairs before this choice (the user, 2026-12-28). That milestone's own workers and its duplicate check then found three more. A `cd` in backquotes, in a pipeline or in the background still moves the directory of the commands after it, so ``x=`ls; cd docs`; cp -r . /tmp/x`` is allowed. A valued option at the end of a cluster hides the command, so `sudo -nu ci cp -r . /tmp/x` is allowed. And `group_marks` finds `( )` by splitting raw text, so a bracket inside quotes opens a group, which costs a false report. B-af672f24 holds three rarer ones. The guard fails open and the audit runs behind it, so this is a cost of upkeep, not a hole."
+base_sha = "398e6b5a9ff158dfb273361ab471b1a416980051"
+evidence = [
+    "tomlctl/src/gate/runner/mod.rs:1369",
+    "tomlctl/src/agents/audit.rs:593",
+    "tomlctl/src/agents/audit.rs:1664",
+    "tomlctl/src/agents/audit.rs",
+]
+related = [
+    "B-af672f24",
+    "B-ba781e06",
+]
+need = "decision"
+proposal = "Choose before the next repair. Either parse once with a bash grammar and walk its simple commands (tree-sitter-bash, or the pure-Rust brush-parser), with a fallback for text it refuses; or stop repairing, say in agents.md that the guard is a net for plain slips, and close B-af672f24."
+value = "Ends a run of repairs that each review extends. The parser is a medium piece of work: a new dependency to audit (tree-sitter-bash needs a C compiler, brush-parser brings several crates) and moving the gate runner, the audit and the run report to its tree. Stopping costs one paragraph."
+settled_by = "Counting how often the misread forms occur in real transcripts, and what share a grammar reads correctly."
+
+[[backlog]]
+id = "B-3999e1fb"
+kind = "debt"
+summary = "The path of .claude/settings.json is spelled out in four modules, so the file the migration edits and the one it backs up are named apart"
+area = "tomlctl/src/layout.rs"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-28T17:21:35Z
+last_seen = 2026-12-28T17:21:35Z
+seen_count = 1
+fingerprints = ["3999e1fbe2e69b06"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`SETTINGS` in xtask/src/migrate/mod.rs names the file the migration backs up and reports, while `read_settings` in tomlctl/src/migrate_support.rs joins the path of the file it edits by hand. `legacy_tracked` in tomlctl/src/flow/tracking.rs joins it again and `SETTINGS_FILES` in tomlctl/src/plan/holders.rs holds it as a literal. All four agree today."
+base_sha = "398e6b5a9ff158dfb273361ab471b1a416980051"
+evidence = [
+    "xtask/src/migrate/mod.rs:88",
+    "tomlctl/src/migrate_support.rs:259",
+    "tomlctl/src/flow/tracking.rs:437",
+    "tomlctl/src/plan/holders.rs:83",
+]
+need = "ready"
+proposal = "Add a public constant for the path to tomlctl/src/layout.rs, beside `REGISTRY_STORE`, and use it at the four sites; delete `SETTINGS` from the xtask module."
+value = "The migration cannot come to edit one file and back up another."
+
+[[backlog]]
+id = "B-448699b8"
+kind = "debt"
+summary = "The outcomes plan run finish takes are typed as text beside the RunOutcome enum that owns the words"
+area = "tomlctl/src/plan/records.rs"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-28T17:21:35Z
+last_seen = 2026-12-28T17:21:35Z
+seen_count = 1
+fingerprints = ["448699b852b0321f"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`FINISH_OUTCOMES` in tomlctl/src/plan/records.rs lists `ok`, `errors`, `stopped` and `failed` as text, which `capabilities` needs as a constant. A word renamed in `RunOutcome` would then be refused by `plan run finish` with no compile error; the list it replaced was built from the enum's variants."
+base_sha = "398e6b5a9ff158dfb273361ab471b1a416980051"
+evidence = [
+    "tomlctl/src/plan/records.rs:32",
+    "tomlctl/src/plan/schema.rs:201",
+]
+need = "ready"
+proposal = "Make `as_str` a `const fn` in the `vocabulary!` macro of tomlctl/src/plan/schema.rs and build `FINISH_OUTCOMES` from the variants, as `RunOutcome::Ok.as_str()` and so on."
+value = "The enum stays the one place the words are written."
+
+[[backlog]]
+id = "B-d821d678"
+kind = "debt"
+summary = "A plan worker's task check never compiles xtask's test code, so a broken xtask test shows only at the milestone's gate"
+area = ".claude/gates.toml"
+tags = ["worker-check"]
+status = "open"
+created = 2026-12-28T17:31:35Z
+last_seen = 2026-12-28T17:31:35Z
+seen_count = 1
+fingerprints = ["d821d6782ea41715"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "The clippy form in .claude/gates.toml is `cargo clippy --workspace --locked`, with no `--all-targets`, and no `files` form runs xtask's tests. On 2026-12-28 a worker's check passed while a test in xtask/src/migrate/apply.rs did not compile; the worker found it only by running the crate's tests by hand."
+base_sha = "398e6b5a9ff158dfb273361ab471b1a416980051"
+evidence = [".claude/gates.toml:39"]
+need = "ready"
+proposal = "Give the `cargo nextest run --manifest-path xtask/Cargo.toml` gate a `[[gate]]` entry whose `files` form runs it for `xtask/**/*.rs`. The suite takes under a second once built. Adding `--all-targets` to the clippy form would cover every crate, at the cost of a slower check for every task."
+value = "A broken xtask test is found by the worker that broke it, not by a failed gate round."
+
+[[backlog]]
+id = "B-1ab4dd9f"
+kind = "defect"
+summary = "The task check reports a compile failure in a sibling's file as the worker's own when a rustc note points into a file the task holds"
+area = "tomlctl/src/plan/task_check.rs"
+tags = ["worker-check"]
+status = "open"
+created = 2026-12-28T17:31:35Z
+last_seen = 2026-12-28T17:31:35Z
+seen_count = 1
+fingerprints = ["1ab4dd9f5d8e033a"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "`is_noise` takes every path a failed command names. When all of rustc's errors are in a file another worker is editing, but a `note: similarly named function` line points into a file this task holds, the outcome is `fail` and not `noise`, so the worker is told that a neighbour's half-finished edit is its own failure. Seen once, 2026-12-28; the check passed when run again after the neighbour finished."
+base_sha = "398e6b5a9ff158dfb273361ab471b1a416980051"
+evidence = ["tomlctl/src/plan/task_check.rs"]
+need = "ready"
+proposal = "Take a rustc diagnostic's path from the location of its `error`, not from the notes under it."
+value = "Workers running side by side stop chasing each other's unfinished edits."
+
+[[backlog]]
+id = "B-b9979469"
+kind = "defect"
+summary = "The plan progress case of a_bad_select_leaves_the_written_file_alone fails before it shapes a report, so it passes whatever the verb does"
+area = "tomlctl/tests/output_options.rs"
+tags = [
+    "vacuous-test",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-28T17:31:35Z
+last_seen = 2026-12-28T17:31:35Z
+seen_count = 1
+fingerprints = ["b9979469a9fdcaf4"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "The test runs `plan progress --slug <PLAN_SLUG> --select nope` on `fixture()`, which holds no plan.toml for that slug, so the verb fails on the missing plan. The case would pass even if a refused output option overwrote the progress feed."
+base_sha = "398e6b5a9ff158dfb273361ab471b1a416980051"
+evidence = ["tomlctl/tests/output_options.rs:2829"]
+need = "ready"
+proposal = "Call `open_plan(&fx.root, PLAN_SLUG)` in the test, as `a_failed_write_prints_no_report` below it does, and assert that stderr names the refused selection."
+value = "The test then guards what its name says."
+
+[[backlog]]
+id = "B-630fbd10"
+kind = "defect"
+summary = "plan emit commit-paths --for work lists a store a row holds, such as .claude/owners.toml, without its .sha256 sidecar"
+area = "tomlctl/src/plan/commit_paths.rs"
+tags = ["integrity"]
+status = "open"
+created = 2026-12-28T17:32:38Z
+last_seen = 2026-12-28T17:32:38Z
+seen_count = 1
+fingerprints = ["630fbd10166bcaba"]
+origin = "implement"
+flow = "reuse-before-copy"
+problem = "When a task's `files` name a store tomlctl writes, the two commit lists split it from its sidecar. `--for work` lists the store without the sidecar. `--for flow`, read after the milestone commit, then lists the sidecar without the store when the store was written again since, as `review reconcile` writes the owner record, because it leaves out every path a row's `files` hold. The commit hook compares only a sidecar whose store is staged beside it, so it passes both commits, and each holds a store its checksum does not match. Met at milestone apply-4 of reuse-before-copy, where both lists were completed by hand."
+base_sha = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+evidence = ["tomlctl/src/plan/commit_paths.rs"]
+need = "ready"
+proposal = "In `--for work`, add the changed sidecar of each path the list holds, through `sidecar_name`, as `flow_scope` does. In `--for flow`, leave out the work's paths only while a row of the milestone carries no commit: once every row is stamped, a path of the flow's scope that still reads changed was written after the milestone commit and belongs in this list."
+value = "Every commit can be checked out with its stores and checksums in agreement."

@@ -428,6 +428,11 @@ ref = "say-once-when-the-gates-config-is-read-as-committed"
 file = "claude/skills/tomlctl/references/gates-config.md"
 note = "(owns: when the gates config is read as committed)"
 
+[[file_notes]]
+ref = "name-the-bodys-wrap-column-once-in-the-commit-skill"
+file = "claude/skills/commit-conventions/SKILL.md"
+note = "(owns: the column a commit message's body wraps at)"
+
 [[backlog_links]]
 ref = "give-the-plan-check-classes-a-page-of-their-own"
 closes = ["B-14c96cf2"]
@@ -1625,6 +1630,266 @@ settles = []
 ref = "rate-a-check-that-cannot-see-its-tasks-change-by-the-one-severity-rule"
 store = ".claude/flows/reuse-before-copy/review.toml"
 fixes = ["F161"]
+settles = []
+
+[[finding_links]]
+ref = "backlog-edit-remove-tag-of-an-absent-tag-on-an-untagged-row-drops-tags-and-reports-the-row-changed"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F559"]
+settles = []
+
+[[finding_links]]
+ref = "a-repository-whose-only-flow-data-is-a-repo-level-store-is-refused-by-tomlctl-and-never-found-by-the-migration-it-is-told-to-run-and-5-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F560",
+    "F576",
+    "F580",
+    "F581",
+    "F603",
+    "F621",
+]
+settles = []
+
+[[finding_links]]
+ref = "nestingread-takes-the-shift-inside-or-for-a-heredoc-so-a-later-real-heredoc-body-is-read-as-commands-and-6-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F561",
+    "F562",
+    "F563",
+    "F564",
+    "F615",
+    "F616",
+    "F626",
+]
+settles = []
+
+[[finding_links]]
+ref = "json-setunset-dry-run-verify-integrity-checks-the-sidecar-with-no-lock-so-a-concurrent-write-makes-it-report-a-false-mismatch"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F566"]
+settles = []
+
+[[finding_links]]
+ref = "plan-check-warns-that-a-new-extensionless-file-such-as-makefile-is-under-the-ui-capture-paths-when-a-glob-starts-with"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F567"]
+settles = []
+
+[[finding_links]]
+ref = "no-test-pins-the-ledger-line-of-the-reproduce-prompts-for-a-slug-store-so-dropping-it-passes-all-107-workflow-tests-and-2-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F568",
+    "F569",
+    "F570",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-blank-value-refusals-added-for-design-and-a-looks-task-have-no-case-in-the-visual-scripts-bad-args-table"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F571"]
+settles = []
+
+[[finding_links]]
+ref = "no-test-drives-the-index-rebuild-after-an-update-that-unsets-id-only-an-update-that-changes-the-id-is-covered-and-2-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F572",
+    "F600",
+    "F602",
+]
+settles = []
+
+[[finding_links]]
+ref = "no-test-pins-that-a-report-is-printed-only-once-its-file-is-written-the-other-half-of-print_json_line_afters-contract-and-1-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F573",
+    "F623",
+]
+settles = []
+
+[[finding_links]]
+ref = "remove_then_list_shows_zero_entries-repeats-a-case-of-the-new-every_row_of_a_flow_goes_whichever_verb_drops_it-under-a-name-it-contradicts-and-2-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F574",
+    "F586",
+    "F598",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-two-design_dir-constants-became-one-in-authoredrs-but-plan-approve-and-the-review-tier-still-write-design-themselves"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F577"]
+settles = []
+
+[[finding_links]]
+ref = "two-config-readers-still-trim-a-glob-themselves-beside-path_glob-and-the-design-homes-copy-no-longer-matches-what-path_glob-trims"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F578"]
+settles = []
+
+[[finding_links]]
+ref = "flow_scope-names-one-sidecar-through-the-new-sidecar_name-and-the-registrys-by-building-a-path-and-turning-it-back-into-text-and-1-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F579",
+    "F601",
+]
+settles = []
+
+[[finding_links]]
+ref = "help-of-plan-run-report-ndjson-says-no-source-means-no-entries-which-include-disproves-and-joins-that-clause-to-the-for-stdin-and-1-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F582",
+    "F613",
+]
+settles = []
+
+[[finding_links]]
+ref = "claimsby_row-has-no-caller-and-two-allowdead_code-keep-the-compiler-from-saying-so-for-it-and-the-whole-module"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F583"]
+settles = []
+
+[[finding_links]]
+ref = "the-doc-comment-on-tail_lines-describes-a-run-directory-it-belonged-to-a-constant-since-removed"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F584"]
+settles = []
+
+[[finding_links]]
+ref = "flowmd-says-the-review-verbs-give-not_found-for-an-unknown-id-but-the-writing-ones-give-validation-as-reviewmd-says-and-1-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F585",
+    "F606",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-worked-coverage-note-and-three-lenses-still-ask-for-named-items-in-the-note-which-the-review-method-skill-limits-to-counts"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F587"]
+settles = []
+
+[[finding_links]]
+ref = "plan-recordsmd-bars-the-flows-notes-outright-where-the-dry-run-method-now-lets-a-plan-executor-cell-read-one-its-tasks-detail-names"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F588"]
+settles = []
+
+[[finding_links]]
+ref = "a-wrong-flag-in-an-accept-check-is-minor-by-one-line-of-the-plan-executor-lens-and-critical-by-another-and-by-two-control-probe"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F589"]
+settles = []
+
+[[finding_links]]
+ref = "the-verifiers-body-names-two-kinds-of-batch-minor-defects-and-cleanup-rows-plan-runs-also-send-it-defect-and-reverify-batches"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F590"]
+settles = []
+
+[[finding_links]]
+ref = "elaboratemd-says-the-fan-out-check-lets-another-sessions-flow-store-commit-through-it-fails-on-one-that-holds-ownerstoml-or-inputstoml"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F591"]
+settles = []
+
+[[finding_links]]
+ref = "re-entry-forbids-the-full-gate-list-for-any-accepted-gate-even-when-rows-were-added-after-the-accepted-run"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F592"]
+settles = []
+
+[[finding_links]]
+ref = "step-5s-one-line-m-values-cannot-carry-two-footers-in-one-block-or-a-body-wrapped-at-72-which-steps-3-and-4-require-and-2-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F593",
+    "F594",
+    "F596",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-inputs-contract-calls-retiring-an-unneeded-question-the-one-case-for-handle-its-own-writer-table-now-adds-the-implement-release"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F595"]
+settles = []
+
+[[finding_links]]
+ref = "the-recovery-note-says-the-re-run-guard-catches-a-halt-mid-phase-the-guard-reads-only-the-claudemd-block-which-phase-5-writes-last"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F597"]
+settles = []
+
+[[finding_links]]
+ref = "the-out-of-bounds-error-tells-the-user-to-run-tomlctl-get-file-path-parent-but-get-has-no-path-flag-and-2-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F599",
+    "F605",
+    "F608",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-module-doc-lists-iors-and-itemsmodrs-as-the-users-of-the-env-lock-and-gaterun_listrs-now-takes-it-too"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F604"]
+settles = []
+
+[[finding_links]]
+ref = "a-comment-heads-the-items-apply-capability-entries-but-the-verb-and-its-entries-are-gone"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F607"]
+settles = []
+
+[[finding_links]]
+ref = "backlog-triage-id-mode-dry-run-writes-the-store-the-flag-is-accepted-without-ndjson-and-then-dropped-and-1-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = [
+    "F611",
+    "F612",
+]
+settles = []
+
+[[finding_links]]
+ref = "review-add-accepts-srcbrs12-in-fix_files-and-review-schedule-mints-a-task-that-owns-a-file-of-that-name"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F614"]
+settles = []
+
+[[finding_links]]
+ref = "the-doc-of-lookwhy-says-the-users-own-words-the-pages-now-say-it-may-be-the-picked-options-label"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F622"]
+settles = []
+
+[[finding_links]]
+ref = "agent-wavesmd-knows-a-refused-launch-by-args-missing-but-a-bad-store-is-now-refused-with-other-words"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F624"]
+settles = []
+
+[[finding_links]]
+ref = "tasks-show-is-documented-and-tested-with-a-taskrefacceptance-target-a-form-no-record-has-any-more"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F625"]
+settles = []
+
+[[finding_links]]
+ref = "the-owner-record-grew-from-48-to-253-entries-in-this-flow-so-the-forty-shown-hide-most-of-tomlctls-general-helpers-from-a-worker"
+store = ".claude/flows/reuse-before-copy/review.toml"
+fixes = ["F627"]
 settles = []
 
 [[specs]]
@@ -12169,6 +12434,1388 @@ positive = ""
 writes_build = false
 run_by = "worker"
 
+[[specs]]
+ref = "backlog-edit-remove-tag-of-an-absent-tag-on-an-untagged-row-drops-tags-and-reports-the-row-changed"
+outcome = "F559: the failure no longer happens: A captured item with no tags is stored with `tags = []`. `tomlctl backlog edit <id> --remove-tag nope` (or an ndjson row with `remove_tags`) gives an Amend with an empty `add` and a non-empty `remove`, so the `Amend::default()` guard does not skip it. The empty result goes to `set_string_array`, which removes the `tags` key: the call prints `changed: true`, restamps `last_updated` and rewrites the tracked store for an edit that removed nothing."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F559's anchor holds"
+check = "tomlctl review anchor F559 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-repository-whose-only-flow-data-is-a-repo-level-store-is-refused-by-tomlctl-and-never-found-by-the-migration-it-is-told-to-run-and-5-more"
+outcome = """
+F560: the failure no longer happens: A git repository holds .claude/backlog.toml (or inputs, owners or active-flow.toml, or .claude/review/<scope>.toml) from before the layout stamp and no .claude/flows/. Every tomlctl store access fails with `run cargo xtask migrate <folder> ... then again with --apply`. That command reports `0 flow-using repositories`, exits 0 and writes no stamp, with --apply too, so the store stays locked and the named remedy never clears it.
+F576: the change is made: LAST_UPDATED became the shared name of the stores' date key, but six modules still spell `last_updated` out
+F580: the change is made: The migration now takes its store names from layout.rs, except the registry, the inputs store and the settings file, still spelled out in classify.rs
+F581: the change is made: layout.rs builds a flow's folder for every caller, but the folder of flow-less reviews is still joined by hand in twelve places
+F603: the change is made: The tasks and plan store names are still taken by position from `SNAPSHOT_INPUTS`, though `layout` now names both files
+F621: the change is made: Two field docs of GateCommand still give the base-rerun rules that plan-store.md dropped in this range"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that tomlctl/src/layout.rs, tomlctl/src/io.rs may be improved for all its users; name in your note what they will see changed.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/layout.rs: whether a repository holds flow data",
+    "extend tomlctl/src/io.rs: stamping a store's last_updated",
+    "extend tomlctl/src/layout.rs: repo-level store paths",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F560's anchor holds"
+check = "tomlctl review anchor F560 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F576's anchor holds"
+check = "tomlctl review anchor F576 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F580's anchor holds"
+check = "tomlctl review anchor F580 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F581's anchor holds"
+check = "tomlctl review anchor F581 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F603's anchor holds"
+check = "tomlctl review anchor F603 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F621's anchor holds"
+check = "tomlctl review anchor F621 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "nestingread-takes-the-shift-inside-or-for-a-heredoc-so-a-later-real-heredoc-body-is-read-as-commands-and-6-more"
+outcome = """
+F561: the failure no longer happens: Bash command `n=$((1 << 4))`, then `cat > n.md <<EOF`, `cp -r . /tmp/x`, `EOF`. The shift is recorded in Marks.heredocs with delimiter `4`, which no line ends, so without_heredoc_bodies stops reading lines, removes nothing, and tree_copy judges the file content. `agents guard` denies a harmless call and `agents audit` prints a false row. With `1 * 4` in place of `1 << 4` the same call is allowed.
+F562: the failure no longer happens: Bash command `bash a.sh && cat > n.md <<EOF`, `don't`, `EOF`, `cp -r . /tmp/x`. names_shell sees `bash`, so the body is kept; the apostrophe opens a quote in `lex` that never closes, and the rest of the text, the copy included, becomes one word. `agents guard` allows the tree copy, or an `rg x .claude` in its place, and the audit reports nothing. With `do not` in the body, or with `ls` for `bash a.sh`, the copy is denied.
+F563: the failure no longer happens: `(cd docs && ls); cp -r . /tmp/x` or `d=$(cd docs && pwd); cp -r . /tmp/x` at the repository root: the shell copies the root, but read_script reads the `cp` in docs/, which is no tree, so `agents guard` allows it. The reverse is denied wrongly: in tomlctl/ with `--read-prefix .claude/`, `r=$(cd .. && pwd); rg x` is judged as a search of the root. The quoted form `d="$(cd docs && pwd)"` is read correctly in both cases.
+F564: the failure no longer happens: `timeout -s KILL 60 cp -r . /tmp/x`, `sudo -u ci cp -r . /tmp/x` or `env -u CI cp -r . /tmp/x`: is_lead takes the option but not its value, so `KILL`, `ci` or `CI` is read as the command and copies_tree returns false. `agents guard` allows the copy. bash_searches, shell_script and from_name stop at the same word, so `timeout -s KILL 60 rg x .claude` and a wrapped `bash -c '...'` pass too.
+F615: the failure no longer happens: A Bash call such as `python3 -c '<script>'` whose quoted script runs over many lines: `start` now stays put while a quote is open, and each line joins `logical[start..]` and lexes it again in `names_shell`. Measured on the installed binary: 500 lines 0.31 s, 1,000 lines 0.97 s, 2,000 lines (83 KB) 4.0 s, 4,000 lines 15.7 s, and 7.7 s for 2,000 lines with --read-prefix, which strips twice. The same text as a heredoc body takes 0.00 s. The hook delays the call that long, and `agents audit` pays it per command.
+F616: the failure no longer happens: `git commit -m "$(printf "don't")" && cp -r . /tmp/x` is allowed: lex closes the string at the quote after `printf `, reads `don` as bare text and the apostrophe as a quote that never closes, so the `cp` becomes part of one word. `x="$(rg "it's" docs)"; rg key` likewise passes `--read-prefix secret/`. The other way, the harmless `git commit -m "$(printf "%s" "a (b; cp -r . /tmp/x)")"` is denied, since the inner quoted text is split as commands.
+F626: the change is made: The guard lets a tree copy or barred search through when it follows `then`, `do`, `{` or `!`"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that tomlctl/src/agents/audit.rs, tomlctl/src/gate/runner/mod.rs may be improved for all its users; name in your note what they will see changed.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+precedent = [
+    "extend tomlctl/src/agents/audit.rs: the command a wrapped shell command runs",
+    "extend tomlctl/src/gate/runner/mod.rs: where a double-quoted shell string ends",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F561's anchor holds"
+check = "tomlctl review anchor F561 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F562's anchor holds"
+check = "tomlctl review anchor F562 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F563's anchor holds"
+check = "tomlctl review anchor F563 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F564's anchor holds"
+check = "tomlctl review anchor F564 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F615's anchor holds"
+check = "tomlctl review anchor F615 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F616's anchor holds"
+check = "tomlctl review anchor F616 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F626's anchor holds"
+check = "tomlctl review anchor F626 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "json-setunset-dry-run-verify-integrity-checks-the-sidecar-with-no-lock-so-a-concurrent-write-makes-it-report-a-false-mismatch"
+outcome = "F566: the failure no longer happens: A live `json set` writes the file and then its sidecar under the exclusive lock. A `json set --dry-run --verify-integrity` (or `unset`) that reads between the two writes compares the new file with the old sidecar and exits 1 with `integrity check failed ... expected X, actual Y`, though nothing is damaged. Run in a loop beside live writes, 7 of 405 dry runs failed this way; `json get --verify-integrity` in the same race failed 0 of 295."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+    "Add a test beside its neighbours in an existing file; a new test file would need its `mod` line in tests/it.rs (CLAUDE.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F566's anchor holds"
+check = "tomlctl review anchor F566 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "plan-check-warns-that-a-new-extensionless-file-such-as-makefile-is-under-the-ui-capture-paths-when-a-glob-starts-with"
+outcome = """F567: the failure no longer happens: The capture config has `paths = ["**/*.vue"]` and a row's `files` is `Makefile`, which the row will create. PathGlobs::touches reads an absent path with no extension as a guessed folder, and folder_holds lets a leading `**` fit any folder, so plan check reports `plan/ui-milestone-no-states`: "its rows edit `Makefile`, under the `paths` of `.claude/ui-capture.toml`". The warning goes once the file exists. `.gitignore`, `Dockerfile` or `bin/tool` do the same, and ui_findings loses its exemption for such a row."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that tomlctl/src/generated.rs may be improved for all its users; name in your note what they will see changed.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+    "Add a test beside its neighbours in an existing file; a new test file would need its `mod` line in tests/it.rs (CLAUDE.md)",
+]
+precedent = ["extend tomlctl/src/generated.rs: repo-relative path glob matching"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F567's anchor holds"
+check = "tomlctl review anchor F567 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "no-test-pins-the-ledger-line-of-the-reproduce-prompts-for-a-slug-store-so-dropping-it-passes-all-107-workflow-tests-and-2-more"
+outcome = """
+F568: the change is made: No test pins the `ledger:` line of the reproduce prompts for a slug store, so dropping it passes all 107 workflow tests
+F569: the change is made: No test pins what plan-review's re-verify prompts ask for, so a batch told to return one verdict object would pass
+F570: the change is made: No test refuses a bad `milestone` in reproduce mode, whose check now also refuses an underscore"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F568's anchor holds"
+check = "tomlctl review anchor F568 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F569's anchor holds"
+check = "tomlctl review anchor F569 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F570's anchor holds"
+check = "tomlctl review anchor F570 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-blank-value-refusals-added-for-design-and-a-looks-task-have-no-case-in-the-visual-scripts-bad-args-table"
+outcome = "F571: the change is made: The blank-value refusals added for `design` and a look's `task` have no case in the visual script's bad-args table"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F571's anchor holds"
+check = "tomlctl review anchor F571 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "no-test-drives-the-index-rebuild-after-an-update-that-unsets-id-only-an-update-that-changes-the-id-is-covered-and-2-more"
+outcome = """
+F572: the change is made: No test drives the index rebuild after an update that unsets `id`; only an update that changes the id is covered
+F600: the failure no longer happens: `tomlctl items get b.toml B9 --array backlog`, on a store whose rows sit in `[[backlog]]`, says to run `tomlctl items list <file> --pluck id` to see the available ids. That command reads `[[items]]`, prints `[]` and exits 0, so the reader concludes the store has no rows, though `--array backlog` lists B1.
+F602: the change is made: The add and remove ops, `no_remove` and `StalePolicy::Abort` serve `items apply`, a verb that is gone; only tests reach them"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that tomlctl/src/items/mod.rs may be improved for all its users; name in your note what they will see changed.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+    "Add a test beside its neighbours in an existing file; a new test file would need its `mod` line in tests/it.rs (CLAUDE.md)",
+]
+precedent = ["extend tomlctl/src/items/mod.rs: the refusal of an id no row holds"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "F602's removed text is gone from its edit target"
+check = "tomlctl review anchor F602 --slug reuse-before-copy --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "F572's anchor holds"
+check = "tomlctl review anchor F572 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F600's anchor holds"
+check = "tomlctl review anchor F600 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F602's anchor holds"
+check = "tomlctl review anchor F602 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "no-test-pins-that-a-report-is-printed-only-once-its-file-is-written-the-other-half-of-print_json_line_afters-contract-and-1-more"
+outcome = """
+F573: the change is made: No test pins that a report is printed only once its file is written, the other half of `print_json_line_after`'s contract
+F623: the change is made: The fixture's doc says `agents audit` reports a recursive grep by default, which it does not"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+    "Add a test beside its neighbours in an existing file; a new test file would need its `mod` line in tests/it.rs (CLAUDE.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F573's anchor holds"
+check = "tomlctl review anchor F573 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F623's anchor holds"
+check = "tomlctl review anchor F623 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "remove_then_list_shows_zero_entries-repeats-a-case-of-the-new-every_row_of_a_flow_goes_whichever_verb_drops_it-under-a-name-it-contradicts-and-2-more"
+outcome = """
+F574: the change is made: remove_then_list_shows_zero_entries repeats a case of the new every_row_of_a_flow_goes_whichever_verb_drops_it, under a name it contradicts
+F586: the change is made: write.md says a verb takes --dry-run only where its flag table lists it, but json set/unset and flow active remove/touch take it with no table
+F598: the failure no longer happens: In a repo with no `.claude/active-flow.toml`, `tomlctl flow active add --slug demo --no-create` exits 0 and writes the registry, its sidecar and the layout stamp, where the flag's own help promises a `kind=not_found` refusal and no file. `flow active remove --slug demo --no-create` also leaves a new empty registry. A script using the flag to catch a wrong root is told it succeeded."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+    "Add a test beside its neighbours in an existing file; a new test file would need its `mod` line in tests/it.rs (CLAUDE.md)",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "F574's removed text is gone from its edit target"
+check = "tomlctl review anchor F574 --slug reuse-before-copy --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F574's anchor holds"
+check = "tomlctl review anchor F574 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F586's anchor holds"
+check = "tomlctl review anchor F586 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F598's anchor holds"
+check = "tomlctl review anchor F598 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-two-design_dir-constants-became-one-in-authoredrs-but-plan-approve-and-the-review-tier-still-write-design-themselves"
+outcome = "F577: the change is made: The two DESIGN_DIR constants became one in authored.rs, but plan approve and the review tier still write `design/` themselves"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that tomlctl/src/plan/authored.rs may be improved for all its users; name in your note what they will see changed.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/plan/authored.rs: which design file may be read"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F577's anchor holds"
+check = "tomlctl review anchor F577 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "two-config-readers-still-trim-a-glob-themselves-beside-path_glob-and-the-design-homes-copy-no-longer-matches-what-path_glob-trims"
+outcome = "F578: the change is made: Two config readers still trim a glob themselves beside path_glob, and the design home's copy no longer matches what path_glob trims"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = ["call tomlctl/src/generated.rs: matching repo-relative path globs from a config"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F578's anchor holds"
+check = "tomlctl review anchor F578 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "flow_scope-names-one-sidecar-through-the-new-sidecar_name-and-the-registrys-by-building-a-path-and-turning-it-back-into-text-and-1-more"
+outcome = """
+F579: the change is made: flow_scope names one sidecar through the new sidecar_name and the registry's by building a path and turning it back into text
+F601: the change is made: `capabilities` reports six flags with a closed vocabulary as plain strings, the new `plan duplicates --for` among them"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that tomlctl/src/capabilities.rs may be improved for all its users; name in your note what they will see changed.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "call tomlctl/src/integrity.rs: the sidecar file's name",
+    "extend tomlctl/src/capabilities.rs: flag vocabularies `capabilities` reports",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F579's anchor holds"
+check = "tomlctl review anchor F579 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F601's anchor holds"
+check = "tomlctl review anchor F601 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "help-of-plan-run-report-ndjson-says-no-source-means-no-entries-which-include-disproves-and-joins-that-clause-to-the-for-stdin-and-1-more"
+outcome = """
+F582: the change is made: Help of `plan run report --ndjson` says no source means no entries, which `--include` disproves, and joins that clause to the `-` for stdin
+F613: the failure no longer happens: `review run start --slug s --command review --family code --depth standard --base HEAD~20 --unreviewed` exits 0 and mints a run over all of HEAD~20..HEAD, although the caller asked to leave out reviewed work. `unreviewed` only `requires = "flow_bounds"`, which clap waives because `flow_bounds` conflicts with the `--base` present, and start() reads `args.unreviewed` only inside `if args.flow_bounds`. The run id is spent and nothing in the output says the flag was dropped."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+    "Add a test beside its neighbours in an existing file; a new test file would need its `mod` line in tests/it.rs (CLAUDE.md)",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F582's anchor holds"
+check = "tomlctl review anchor F582 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F613's anchor holds"
+check = "tomlctl review anchor F613 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "claimsby_row-has-no-caller-and-two-allowdead_code-keep-the-compiler-from-saying-so-for-it-and-the-whole-module"
+outcome = "F583: the change is made: `Claims::by_row` has no caller, and two `allow(dead_code)` keep the compiler from saying so for it and the whole module"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "F583's removed text is gone from its edit target"
+check = "tomlctl review anchor F583 --slug reuse-before-copy --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "F583's anchor holds"
+check = "tomlctl review anchor F583 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-doc-comment-on-tail_lines-describes-a-run-directory-it-belonged-to-a-constant-since-removed"
+outcome = "F584: the change is made: The doc comment on `TAIL_LINES` describes a run directory: it belonged to a constant since removed"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "F584's removed text is gone from its edit target"
+check = "tomlctl review anchor F584 --slug reuse-before-copy --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "F584's anchor holds"
+check = "tomlctl review anchor F584 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "flowmd-says-the-review-verbs-give-not_found-for-an-unknown-id-but-the-writing-ones-give-validation-as-reviewmd-says-and-1-more"
+outcome = """
+F585: the change is made: flow.md says the review verbs give `not_found` for an unknown id, but the writing ones give `validation`, as review.md says
+F606: the change is made: The error-kind table still names `items.rs`, a file that no longer exists, for flag-mutex violations"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F585's anchor holds"
+check = "tomlctl review anchor F585 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F606's anchor holds"
+check = "tomlctl review anchor F606 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-worked-coverage-note-and-three-lenses-still-ask-for-named-items-in-the-note-which-the-review-method-skill-limits-to-counts"
+outcome = "F587: the change is made: The worked coverage note and three lenses still ask for named items in the note, which the review-method skill limits to counts"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+precedent = ["call claude/skills/review-method/SKILL.md: coverage note contents"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F587's anchor holds"
+check = "tomlctl review anchor F587 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "plan-recordsmd-bars-the-flows-notes-outright-where-the-dry-run-method-now-lets-a-plan-executor-cell-read-one-its-tasks-detail-names"
+outcome = "F588: the change is made: plan-records.md bars the flow's notes outright, where the dry-run method now lets a plan-executor cell read one its task's detail names"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+precedent = ["call claude/skills/review-lenses/methods/dry-run.md: what a plan-executor cell may read"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F588's anchor holds"
+check = "tomlctl review anchor F588 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-wrong-flag-in-an-accept-check-is-minor-by-one-line-of-the-plan-executor-lens-and-critical-by-another-and-by-two-control-probe"
+outcome = "F589: the change is made: A wrong flag in an accept check is minor by one line of the plan-executor lens and critical by another and by two-control-probe"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+]
+precedent = ["call claude/skills/review-lenses/checks/two-control-probe.md: severity of an accept check that cannot run"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F589's anchor holds"
+check = "tomlctl review anchor F589 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-verifiers-body-names-two-kinds-of-batch-minor-defects-and-cleanup-rows-plan-runs-also-send-it-defect-and-reverify-batches"
+outcome = "F590: the change is made: The verifier's body names two kinds of batch, minor defects and cleanup rows; plan runs also send it defect and reverify batches"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F590's anchor holds"
+check = "tomlctl review anchor F590 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "elaboratemd-says-the-fan-out-check-lets-another-sessions-flow-store-commit-through-it-fails-on-one-that-holds-ownerstoml-or-inputstoml"
+outcome = "F591: the failure no longer happens: Session A runs /implement; session B elaborates a deferred milestone and builds the excludes as the page lists them. During B's cold read, A commits a milestone with an `(owns: ...)` row, or relays a worker's question. A's flow-store commit takes `.claude/owners.toml` or `.claude/inputs.toml` with its sidecar. Neither is in the page's exclude list nor tolerated by the script, so the check prints `head changed`, exits 1, and the elaboration stops on a false injection alarm."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F591's anchor holds"
+check = "tomlctl review anchor F591 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "re-entry-forbids-the-full-gate-list-for-any-accepted-gate-even-when-rows-were-added-after-the-accepted-run"
+outcome = """F592: the failure no longer happens: The user accepts a surface milestone's failed last gate round, then answers `change` at the finished look. The look rows are done and the session ends before their gate. On re-entry a `[[gate_accept]]` still names the last round and `plan next` names `gate`, since rows were added after that run. The page says the milestone "owes a held run", settled "never by the full list", so the changed code is never put through the full list that gate.md asks for after such rows."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that claude/skills/implement-engine/references/finish-reentry.md may be improved for all its users; name in your note what they will see changed.",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+precedent = ["extend claude/skills/implement-engine/references/finish-reentry.md: settling an unstamped milestone at re-entry"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F592's anchor holds"
+check = "tomlctl review anchor F592 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "step-5s-one-line-m-values-cannot-carry-two-footers-in-one-block-or-a-body-wrapped-at-72-which-steps-3-and-4-require-and-2-more"
+outcome = """
+F593: the failure no longer happens: A commit has the footers `Refs: #12` and `Closes: #13`. Step 5 gives each `-m` a single line with no newline, so each footer becomes its own paragraph and git reads only the last as a trailer: `%(trailers)` prints `Closes: #13` alone. A body line over 72 characters has the same trouble: the Step 4 checklist says to fix it, and Step 5 forbids the newline that would. `/commit` met both through its heredoc until it was routed to Step 5.
+F594: the failure no longer happens: A repo's only commitlint config is `.commitlintrc` with no extension, or `.commitlintrc.js`, `.cjs`, `.mjs`, `.ts`, `.cts` or `.mts`. Section 2 looks for `.commitlintrc.{json,yml,yaml}` and `commitlint.config.*` only, so the skill and the config runbook, which now walks that same list, find no commitlint, ignore its `type-enum` and `scope-enum`, and go on to infer the dialect from the log or the default types.
+F596: the change is made: The skill and detection.md say log inference can yield `custom`; detection.md's classifier table and the runbook say it never does"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F593's anchor holds"
+check = "tomlctl review anchor F593 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F594's anchor holds"
+check = "tomlctl review anchor F594 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F596's anchor holds"
+check = "tomlctl review anchor F596 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-inputs-contract-calls-retiring-an-unneeded-question-the-one-case-for-handle-its-own-writer-table-now-adds-the-implement-release"
+outcome = "F595: the change is made: The inputs contract calls retiring an unneeded question the one case for `handle`; its own writer table now adds the /implement release"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F595's anchor holds"
+check = "tomlctl review anchor F595 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-recovery-note-says-the-re-run-guard-catches-a-halt-mid-phase-the-guard-reads-only-the-claudemd-block-which-phase-5-writes-last"
+outcome = "F597: the change is made: The recovery note says the re-run guard catches a halt mid-phase; the guard reads only the CLAUDE.md block, which Phase 5 writes last"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F597's anchor holds"
+check = "tomlctl review anchor F597 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-out-of-bounds-error-tells-the-user-to-run-tomlctl-get-file-path-parent-but-get-has-no-path-flag-and-2-more"
+outcome = """
+F599: the failure no longer happens: `tomlctl set <file> items.4.id 3` on a one-row array fails with 'use `tomlctl get <file> --path <parent>` to inspect array length first'. Running that command exits 2 with "unexpected argument '--path' found", since `get` takes the path as its second positional.
+F605: the change is made: The doc of `parse_typed_value` says a date is compared by its display text, but the query engine now compares it with `cmp_datetime`
+F608: the failure no longer happens: A worker on a backlog file runs `plan view --for worker --task 159` and reads "reading a store row's string field: owned by `tomlctl/src/io.rs`". io.rs holds no such reader: `item_str` and `str_field` are in convert.rs, as D22 says. The worker looks in the wrong file, then adds a second reader in the home the user rejected or writes its own. O126 does the same for the closed status, which is in flow/schema.rs and not in layout.rs."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F599's anchor holds"
+check = "tomlctl review anchor F599 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F605's anchor holds"
+check = "tomlctl review anchor F605 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F608's anchor holds"
+check = "tomlctl review anchor F608 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-module-doc-lists-iors-and-itemsmodrs-as-the-users-of-the-env-lock-and-gaterun_listrs-now-takes-it-too"
+outcome = "F604: the change is made: The module doc lists `io.rs` and `items/mod.rs` as the users of the env lock, and `gate/run_list.rs` now takes it too"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F604's anchor holds"
+check = "tomlctl review anchor F604 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "a-comment-heads-the-items-apply-capability-entries-but-the-verb-and-its-entries-are-gone"
+outcome = "F607: the change is made: A comment heads the `items apply` capability entries, but the verb and its entries are gone"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "F607's removed text is gone from its edit target"
+check = "tomlctl review anchor F607 --slug reuse-before-copy --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "F607's anchor holds"
+check = "tomlctl review anchor F607 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "backlog-triage-id-mode-dry-run-writes-the-store-the-flag-is-accepted-without-ndjson-and-then-dropped-and-1-more"
+outcome = """
+F611: the failure no longer happens: `tomlctl backlog triage B-db172449 --take --dry-run` exits 0, prints the plain envelope with no `dry_run` key, and rewrites .claude/backlog.toml with `taken` stamped. `dry_run` only `requires = "ndjson"`, and clap waives a missing requirement when the required arg conflicts with one that is present; `ndjson` conflicts with `ids` and every mode flag, so the check never fires in the flag form. The flag-form dispatch arm then binds `dry_run: _`. A caller previewing a dismiss or resolve performs it.
+F612: the failure no longer happens: A batch row {"id":"B-1","promote":"nosuch"} fails with `no flow ... or pass --external`; rerun with --external, it fails with the same words. A row promoting into a flow at `complete` says `pass --allow-closed to promote into it`; rerun with --allow-closed, same refusal. Both flags only `requires = "promote"`, which clap waives because `promote` conflicts with `ndjson`, and dispatch_batch calls promotion_target(.., false, false), so the remedy the error names can never work."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+    "Add a test beside its neighbours in an existing file; a new test file would need its `mod` line in tests/it.rs (CLAUDE.md)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F611's anchor holds"
+check = "tomlctl review anchor F611 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs.premises]]
+claim = "F612's anchor holds"
+check = "tomlctl review anchor F612 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "review-add-accepts-srcbrs12-in-fix_files-and-review-schedule-mints-a-task-that-owns-a-file-of-that-name"
+outcome = 'F614: the failure no longer happens: A finder writes `fix_files: ["src/b.rs:12"]` and `owner: "src/a.rs:2"`, the `path:line` form it uses in `evidence` and may use in `instances`. PathForm::Path checks only absolute, `..` and backslash forms, so the row lands. `review schedule` then gives the task `files: ["src/a.rs", "src/b.rs:12"]`, marks the second `(new)`, and the worker holds no claim on src/b.rs, the file the fix needs. edited_paths strips a position from `instances` alone.'
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+    "Add a test beside its neighbours in an existing file; a new test file would need its `mod` line in tests/it.rs (CLAUDE.md)",
+]
+precedent = ["call tomlctl/src/convert.rs: the path part of a site with a line position"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F614's anchor holds"
+check = "tomlctl review anchor F614 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-doc-of-lookwhy-says-the-users-own-words-the-pages-now-say-it-may-be-the-picked-options-label"
+outcome = "F622: the change is made: The doc of Look::why says the user's own words; the pages now say it may be the picked option's label"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F622's anchor holds"
+check = "tomlctl review anchor F622 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "agent-wavesmd-knows-a-refused-launch-by-args-missing-but-a-bad-store-is-now-refused-with-other-words"
+outcome = "F624: the change is made: agent-waves.md knows a refused launch by `args missing …`, but a bad store is now refused with other words"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F624's anchor holds"
+check = "tomlctl review anchor F624 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "tasks-show-is-documented-and-tested-with-a-taskrefacceptance-target-a-form-no-record-has-any-more"
+outcome = "F625: the change is made: `tasks show` is documented and tested with a `task:<ref>.acceptance` target, a form no record has any more"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+    "Add a test beside its neighbours in an existing file; a new test file would need its `mod` line in tests/it.rs (CLAUDE.md)",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F625's anchor holds"
+check = "tomlctl review anchor F625 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "the-owner-record-grew-from-48-to-253-entries-in-this-flow-so-the-forty-shown-hide-most-of-tomlctls-general-helpers-from-a-worker"
+outcome = "F627: the change is made: The owner record grew from 48 to 253 entries in this flow, so the forty shown hide most of tomlctl's general helpers from a worker"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+    "Add a test beside its neighbours in an existing file; a new test file would need its `mod` line in tests/it.rs (CLAUDE.md)",
+    "A fenced `tomlctl` command takes single-token placeholders, `<store-flag>` and never `<store flag>` (CLAUDE.md)",
+    "No reference page may pass 600 lines (skill_references_under_line_ceiling in tomlctl/src/cli/dispatch/tests/skills.rs)",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every finding this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow reuse-before-copy --milestone apply-4 --slug reuse-before-copy --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F627's anchor holds"
+check = "tomlctl review anchor F627 --slug reuse-before-copy"
+at = "base"
+
+[specs.premises.probe]
+at = "398e6b5a9ff158dfb273361ab471b1a416980051"
+neg_rc = 0
+verdict = "holds"
+
+[[specs]]
+ref = "name-the-bodys-wrap-column-once-in-the-commit-skill"
+outcome = "Every line of the commit skill that says where a body wraps names the project's body_wrap_at, and the default is stated once"
+constraints = [
+    "No present user of either wording is left worse off; name in the note what a reader will see changed",
+    "Change nothing else in the skill, the subject's length limits included",
+]
+precedent = ["extend claude/skills/commit-conventions/SKILL.md::Step 5: Execute the commit"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "No line gives a bare 72 as the column a body wraps at"
+check = "! grep -nE 'wrap(ped)? at 72' claude/skills/commit-conventions/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "drop-the-document-no-dry-run-reads-from-mutationplan"
+outcome = "MutationPlan holds only what the dry-run envelope prints, and a build of the workspace prints no dead-code warning for it"
+constraints = [
+    "The dry-run output of `backlog add` and `backlog add-many` stays byte for byte the same",
+    "Add no `allow(dead_code)`",
+    "A comment says only what the signature cannot, and none names a finding id, a task, a review round or an agent (.claude/rules/documentation.md)",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "MutationPlan no longer holds the document"
+check = "! awk '/struct MutationPlan/,/^}/' tomlctl/src/items/mod.rs | grep -q new_doc"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The preview of a backlog add takes no document"
+check = "! grep -A3 'fn preview_plan' tomlctl/src/backlog/add.rs | grep -q new_doc"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl and glimpse can hold and show what the new rules need: why a task was added is read in one place, every duplicate a check names is stored and counted, a precedent says call, extend or follow, and a worker sees what it can use"
@@ -12429,6 +14076,26 @@ defer_reason = ""
 external_gates = ["cargo xtask install"]
 ui = false
 support = "cleanup"
+
+[[milestones]]
+id = "apply-4"
+rationale = "Fix the 61 findings picked at the review of milestones apply-2 to cleanup-4 (run U6)"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run fmt-xtask",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo doc --manifest-path tomlctl/Cargo.toml --lib --no-deps --document-private-items",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path xtask/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "apply"
 
 [[changes]]
 at = 2026-12-27T21:48:50Z
@@ -21723,6 +23390,383 @@ new = ""
 actor = "orchestrator"
 reason = "taken out at the gate: a test asserts the wording task 206 changed, and tasks 196 and 206 edited the same file; edits saved in cleanup-4-task-206.patch, items B-17ebea68 and B-bbac2531"
 
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "milestone:apply-4"
+field = "*"
+old = ""
+new = "Fix the 61 findings picked at the review of milestones apply-2 to cleanup-4 (run U6)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F559,F560,F561,F562,F563,F564,F566,F567,F568,F569,F570,F571,F572,F573,F574,F576,F577,F578,F579,F580,F581,F582,F583,F584,F585,F586,F587,F588,F589,F590,F591,F592,F593,F594,F595,F596,F597,F598,F599,F600,F601,F602,F603,F604,F605,F606,F607,F608,F611,F612,F613,F614,F615,F616,F621,F622,F623,F624,F625,F626,F627"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "backlog-edit-remove-tag-of-an-absent-tag-on-an-untagged-row-drops-tags-and-reports-the-row-changed"
+field = "*"
+old = ""
+new = "`backlog edit --remove-tag` of an absent tag on an untagged row drops `tags = []` and reports the row changed"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F559"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "a-repository-whose-only-flow-data-is-a-repo-level-store-is-refused-by-tomlctl-and-never-found-by-the-migration-it-is-told-to-run-and-5-more"
+field = "*"
+old = ""
+new = "A repository whose only flow data is a repo-level store is refused by tomlctl and never found by the migration it is told to run (and 5 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F560, F576, F580, F581, F603, F621"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "nestingread-takes-the-shift-inside-or-for-a-heredoc-so-a-later-real-heredoc-body-is-read-as-commands-and-6-more"
+field = "*"
+old = ""
+new = "Nesting::read takes the `<<` shift inside `$(( ))` or `(( ))` for a heredoc, so a later real heredoc body is read as commands (and 6 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F561, F562, F563, F564, F615, F616, F626"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "json-setunset-dry-run-verify-integrity-checks-the-sidecar-with-no-lock-so-a-concurrent-write-makes-it-report-a-false-mismatch"
+field = "*"
+old = ""
+new = "json set/unset --dry-run --verify-integrity checks the sidecar with no lock, so a concurrent write makes it report a false mismatch"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F566"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "plan-check-warns-that-a-new-extensionless-file-such-as-makefile-is-under-the-ui-capture-paths-when-a-glob-starts-with"
+field = "*"
+old = ""
+new = "plan check warns that a new extensionless file such as Makefile is under the UI capture paths when a glob starts with **"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F567"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "no-test-pins-the-ledger-line-of-the-reproduce-prompts-for-a-slug-store-so-dropping-it-passes-all-107-workflow-tests-and-2-more"
+field = "*"
+old = ""
+new = "No test pins the `ledger:` line of the reproduce prompts for a slug store, so dropping it passes all 107 workflow tests (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F568, F569, F570"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "the-blank-value-refusals-added-for-design-and-a-looks-task-have-no-case-in-the-visual-scripts-bad-args-table"
+field = "*"
+old = ""
+new = "The blank-value refusals added for `design` and a look's `task` have no case in the visual script's bad-args table"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F571"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "no-test-drives-the-index-rebuild-after-an-update-that-unsets-id-only-an-update-that-changes-the-id-is-covered-and-2-more"
+field = "*"
+old = ""
+new = "No test drives the index rebuild after an update that unsets `id`; only an update that changes the id is covered (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F572, F600, F602"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "no-test-pins-that-a-report-is-printed-only-once-its-file-is-written-the-other-half-of-print_json_line_afters-contract-and-1-more"
+field = "*"
+old = ""
+new = "No test pins that a report is printed only once its file is written, the other half of `print_json_line_after`'s contract (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F573, F623"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "remove_then_list_shows_zero_entries-repeats-a-case-of-the-new-every_row_of_a_flow_goes_whichever_verb_drops_it-under-a-name-it-contradicts-and-2-more"
+field = "*"
+old = ""
+new = "remove_then_list_shows_zero_entries repeats a case of the new every_row_of_a_flow_goes_whichever_verb_drops_it, under a name it contradicts (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F574, F586, F598"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "the-two-design_dir-constants-became-one-in-authoredrs-but-plan-approve-and-the-review-tier-still-write-design-themselves"
+field = "*"
+old = ""
+new = "The two DESIGN_DIR constants became one in authored.rs, but plan approve and the review tier still write `design/` themselves"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F577"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "two-config-readers-still-trim-a-glob-themselves-beside-path_glob-and-the-design-homes-copy-no-longer-matches-what-path_glob-trims"
+field = "*"
+old = ""
+new = "Two config readers still trim a glob themselves beside path_glob, and the design home's copy no longer matches what path_glob trims"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F578"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "flow_scope-names-one-sidecar-through-the-new-sidecar_name-and-the-registrys-by-building-a-path-and-turning-it-back-into-text-and-1-more"
+field = "*"
+old = ""
+new = "flow_scope names one sidecar through the new sidecar_name and the registry's by building a path and turning it back into text (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F579, F601"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "help-of-plan-run-report-ndjson-says-no-source-means-no-entries-which-include-disproves-and-joins-that-clause-to-the-for-stdin-and-1-more"
+field = "*"
+old = ""
+new = "Help of `plan run report --ndjson` says no source means no entries, which `--include` disproves, and joins that clause to the `-` for stdin (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F582, F613"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "claimsby_row-has-no-caller-and-two-allowdead_code-keep-the-compiler-from-saying-so-for-it-and-the-whole-module"
+field = "*"
+old = ""
+new = "`Claims::by_row` has no caller, and two `allow(dead_code)` keep the compiler from saying so for it and the whole module"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F583"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "the-doc-comment-on-tail_lines-describes-a-run-directory-it-belonged-to-a-constant-since-removed"
+field = "*"
+old = ""
+new = "The doc comment on `TAIL_LINES` describes a run directory: it belonged to a constant since removed"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F584"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "flowmd-says-the-review-verbs-give-not_found-for-an-unknown-id-but-the-writing-ones-give-validation-as-reviewmd-says-and-1-more"
+field = "*"
+old = ""
+new = "flow.md says the review verbs give `not_found` for an unknown id, but the writing ones give `validation`, as review.md says (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F585, F606"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "the-worked-coverage-note-and-three-lenses-still-ask-for-named-items-in-the-note-which-the-review-method-skill-limits-to-counts"
+field = "*"
+old = ""
+new = "The worked coverage note and three lenses still ask for named items in the note, which the review-method skill limits to counts"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F587"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "plan-recordsmd-bars-the-flows-notes-outright-where-the-dry-run-method-now-lets-a-plan-executor-cell-read-one-its-tasks-detail-names"
+field = "*"
+old = ""
+new = "plan-records.md bars the flow's notes outright, where the dry-run method now lets a plan-executor cell read one its task's detail names"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F588"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "a-wrong-flag-in-an-accept-check-is-minor-by-one-line-of-the-plan-executor-lens-and-critical-by-another-and-by-two-control-probe"
+field = "*"
+old = ""
+new = "A wrong flag in an accept check is minor by one line of the plan-executor lens and critical by another and by two-control-probe"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F589"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "the-verifiers-body-names-two-kinds-of-batch-minor-defects-and-cleanup-rows-plan-runs-also-send-it-defect-and-reverify-batches"
+field = "*"
+old = ""
+new = "The verifier's body names two kinds of batch, minor defects and cleanup rows; plan runs also send it defect and reverify batches"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F590"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "elaboratemd-says-the-fan-out-check-lets-another-sessions-flow-store-commit-through-it-fails-on-one-that-holds-ownerstoml-or-inputstoml"
+field = "*"
+old = ""
+new = "elaborate.md says the fan-out check lets another session's flow-store commit through; it fails on one that holds owners.toml or inputs.toml"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F591"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "re-entry-forbids-the-full-gate-list-for-any-accepted-gate-even-when-rows-were-added-after-the-accepted-run"
+field = "*"
+old = ""
+new = "Re-entry forbids the full gate list for any accepted gate, even when rows were added after the accepted run"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F592"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "step-5s-one-line-m-values-cannot-carry-two-footers-in-one-block-or-a-body-wrapped-at-72-which-steps-3-and-4-require-and-2-more"
+field = "*"
+old = ""
+new = "Step 5's one-line `-m` values cannot carry two footers in one block or a body wrapped at 72, which Steps 3 and 4 require (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F593, F594, F596"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "the-inputs-contract-calls-retiring-an-unneeded-question-the-one-case-for-handle-its-own-writer-table-now-adds-the-implement-release"
+field = "*"
+old = ""
+new = "The inputs contract calls retiring an unneeded question the one case for `handle`; its own writer table now adds the /implement release"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F595"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "the-recovery-note-says-the-re-run-guard-catches-a-halt-mid-phase-the-guard-reads-only-the-claudemd-block-which-phase-5-writes-last"
+field = "*"
+old = ""
+new = "The recovery note says the re-run guard catches a halt mid-phase; the guard reads only the CLAUDE.md block, which Phase 5 writes last"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F597"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "the-out-of-bounds-error-tells-the-user-to-run-tomlctl-get-file-path-parent-but-get-has-no-path-flag-and-2-more"
+field = "*"
+old = ""
+new = "The out-of-bounds error tells the user to run `tomlctl get <file> --path <parent>`, but `get` has no `--path` flag (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F599, F605, F608"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "the-module-doc-lists-iors-and-itemsmodrs-as-the-users-of-the-env-lock-and-gaterun_listrs-now-takes-it-too"
+field = "*"
+old = ""
+new = "The module doc lists `io.rs` and `items/mod.rs` as the users of the env lock, and `gate/run_list.rs` now takes it too"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F604"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "a-comment-heads-the-items-apply-capability-entries-but-the-verb-and-its-entries-are-gone"
+field = "*"
+old = ""
+new = "A comment heads the `items apply` capability entries, but the verb and its entries are gone"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F607"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "backlog-triage-id-mode-dry-run-writes-the-store-the-flag-is-accepted-without-ndjson-and-then-dropped-and-1-more"
+field = "*"
+old = ""
+new = "`backlog triage <id> <mode> --dry-run` writes the store: the flag is accepted without --ndjson and then dropped (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F611, F612"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "review-add-accepts-srcbrs12-in-fix_files-and-review-schedule-mints-a-task-that-owns-a-file-of-that-name"
+field = "*"
+old = ""
+new = "`review add` accepts `src/b.rs:12` in `fix_files`, and `review schedule` mints a task that owns a file of that name"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F614"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "the-doc-of-lookwhy-says-the-users-own-words-the-pages-now-say-it-may-be-the-picked-options-label"
+field = "*"
+old = ""
+new = "The doc of Look::why says the user's own words; the pages now say it may be the picked option's label"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F622"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "agent-wavesmd-knows-a-refused-launch-by-args-missing-but-a-bad-store-is-now-refused-with-other-words"
+field = "*"
+old = ""
+new = "agent-waves.md knows a refused launch by `args missing …`, but a bad store is now refused with other words"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F624"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "tasks-show-is-documented-and-tested-with-a-taskrefacceptance-target-a-form-no-record-has-any-more"
+field = "*"
+old = ""
+new = "`tasks show` is documented and tested with a `task:<ref>.acceptance` target, a form no record has any more"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F625"
+
+[[changes]]
+at = 2026-12-28T16:59:11Z
+ref = "the-owner-record-grew-from-48-to-253-entries-in-this-flow-so-the-forty-shown-hide-most-of-tomlctls-general-helpers-from-a-worker"
+field = "*"
+old = ""
+new = "The owner record grew from 48 to 253 entries in this flow, so the forty shown hide most of tomlctl's general helpers from a worker"
+actor = "orchestrator"
+reason = "apply .claude/flows/reuse-before-copy/review.toml: F627"
+
+[[changes]]
+at = 2026-12-28T17:14:35Z
+ref = "the-out-of-bounds-error-tells-the-user-to-run-tomlctl-get-file-path-parent-but-get-has-no-path-flag-and-2-more"
+field = "detail"
+old = """
+F599:
+Fix: In the message of `set_at_path`, write `tomlctl get <file> <parent>` in place of `tomlctl get <file> --path <parent>`, and give the array's length as the final-segment branch below it does (`len {}`). Correct the same command in the doc comment of the test `error_message_partial_enum_array_oob_suggests_discovery_command`, and have that test assert the message holds no `--path`.
+Failure scenario: `tomlctl set <file> items.4.id 3` on a one-row array fails with 'use `tomlctl get <file> --path <parent>` to inspect array length first'. Running that command exits 2 with "unexpected argument '--path' found", since `get` takes the path as its second positional.
+
+F605:
+Edit (change): Replace with: `/// * `@date:YYYY-MM-DD` / `@datetime:…` → JSON string, as written once it
+///   parses; the query engine compares it by `cmp_datetime`.` The function returns the text unchanged, so it is not normalised either.
+Old text: /// * `@date:YYYY-MM-DD` / `@datetime:…` → JSON string (normalised ISO form —
+///   the query engine compares this against TOML `Datetime::to_string()`).
+
+F608:
+Fix: Correct both entries through the verb, never by hand. With `tomlctl owners add`, record the concern "reading a store row's string field" with owner tomlctl/src/convert.rs and O94's paths, which keeps its id. Remove O126 with `tomlctl owners remove O126` and add "the file name of a flow's context file" with owner tomlctl/src/layout.rs and O126's paths; O101 already names flow/schema.rs for the status. Both came from the `owner` of F297 and F410, which `review reconcile` records as the finding gives it even where a decision moved the home, so check the entries of any other finding whose task cites D22.
+Failure scenario: A worker on a backlog file runs `plan view --for worker --task 159` and reads "reading a store row's string field: owned by `tomlctl/src/io.rs`". io.rs holds no such reader: `item_str` and `str_field` are in convert.rs, as D22 says. The worker looks in the wrong file, then adds a second reader in the home the user rejected or writes its own. O126 does the same for the closed status, which is in flow/schema.rs and not in layout.rs."""
+new = """
+F599:
+Fix: In the message of `set_at_path`, write `tomlctl get <file> <parent>` in place of `tomlctl get <file> --path <parent>`, and give the array's length as the final-segment branch below it does (`len {}`). Correct the same command in the doc comment of the test `error_message_partial_enum_array_oob_suggests_discovery_command`, and have that test assert the message holds no `--path`.
+Failure scenario: `tomlctl set <file> items.4.id 3` on a one-row array fails with 'use `tomlctl get <file> --path <parent>` to inspect array length first'. Running that command exits 2 with "unexpected argument '--path' found", since `get` takes the path as its second positional.
+
+F605:
+Edit (change): Replace with: `/// * `@date:YYYY-MM-DD` / `@datetime:…` → JSON string, as written once it
+///   parses; the query engine compares it by `cmp_datetime`.` The function returns the text unchanged, so it is not normalised either.
+Old text: /// * `@date:YYYY-MM-DD` / `@datetime:…` → JSON string (normalised ISO form —
+///   the query engine compares this against TOML `Datetime::to_string()`).
+
+F608:
+Not this task's to do: the orchestrator corrects the owner record with `tomlctl owners add` and `tomlctl owners remove` (O94, O126) and checks the entries of every other finding whose task cites D22, before the reproduce check.
+Failure scenario: A worker on a backlog file runs `plan view --for worker --task 159` and reads "reading a store row's string field: owned by `tomlctl/src/io.rs`". io.rs holds no such reader: `item_str` and `str_field` are in convert.rs, as D22 says. The worker looks in the wrong file, then adds a second reader in the home the user rejected or writes its own. O126 does the same for the closed status, which is in flow/schema.rs and not in layout.rs."""
+actor = "orchestrator"
+reason = "granted amend Q19: a plan worker may run no owners write verb, so the F608 corrections to the owner record are the orchestrator's"
+
+[[changes]]
+at = 2026-12-28T17:21:35Z
+ref = "name-the-bodys-wrap-column-once-in-the-commit-skill"
+field = "*"
+old = ""
+new = "Name the body's wrap column once in the commit skill"
+actor = "orchestrator"
+reason = "duplicates apply-4: SKILL.md:146 wraps a body at the project's body_wrap_at while SKILL.md:103 and :133 still say 72; :146 is the better, since it honours the setting; the home is claude/skills/commit-conventions/SKILL.md"
+
+[[changes]]
+at = 2026-12-28T17:21:35Z
+ref = "drop-the-document-no-dry-run-reads-from-mutationplan"
+field = "*"
+old = ""
+new = "Drop the document no dry run reads from MutationPlan"
+actor = "orchestrator"
+reason = "task-221.md: the edits of task 215 left MutationPlan::new_doc read by nothing, so every build of tomlctl prints a dead-code warning"
+
 [[items]]
 id = 1
 ref = "give-the-plan-check-classes-a-page-of-their-own"
@@ -28615,3 +30659,943 @@ action = ""
 detail = ""
 agent = "plan-worker-lite"
 commit = "aec99cc1aa6a50e831955ed10097d25b462bcd04"
+
+[[items]]
+id = 208
+ref = "backlog-edit-remove-tag-of-an-absent-tag-on-an-untagged-row-drops-tags-and-reports-the-row-changed"
+title = "`backlog edit --remove-tag` of an absent tag on an untagged row drops `tags = []` and reports the row changed"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["tomlctl/src/backlog/edit.rs"]
+needs = []
+coupling = []
+action = "F559: `backlog edit --remove-tag` of an absent tag on an untagged row drops `tags = []` and reports the row changed"
+detail = """
+F559:
+Fix: In `apply_to_row`, judge whether the amendment changed the list, not whether the Amend is empty: build `entries` from `held.iter().cloned()` chained with the additions, apply the removals, and call `set_string_array` only when `entries != held`. That covers the `Amend::default()` skip, so drop that early `continue` and keep its comment's reason on the new condition. Add a test beside the existing amend tests in the same file: a row with `tags = []` given `remove_tags: ["nope"]` comes back `changed: false` with the row unchanged.
+Failure scenario: A captured item with no tags is stored with `tags = []`. `tomlctl backlog edit <id> --remove-tag nope` (or an ndjson row with `remove_tags`) gives an Amend with an empty `add` and a non-empty `remove`, so the `Amend::default()` guard does not skip it. The empty result goes to `set_string_array`, which removes the `tags` key: the call prints `changed: true`, restamps `last_updated` and rewrites the tracked store for an edit that removed nothing."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 209
+ref = "a-repository-whose-only-flow-data-is-a-repo-level-store-is-refused-by-tomlctl-and-never-found-by-the-migration-it-is-told-to-run-and-5-more"
+title = "A repository whose only flow data is a repo-level store is refused by tomlctl and never found by the migration it is told to run (and 5 more)"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "xtask/src/migrate/discover.rs",
+    "tomlctl/src/layout.rs",
+    "CLAUDE.md",
+    "tomlctl/src/io.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/agents/schema.rs",
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "xtask/src/migrate/classify.rs",
+    "xtask/src/migrate/report.rs",
+    "xtask/src/migrate/discard.rs",
+    "xtask/src/migrate/apply.rs",
+    "xtask/src/migrate/mod.rs",
+    "tomlctl/src/migrate_support.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "xtask/src/migrate/rewrite.rs",
+]
+needs = []
+coupling = []
+action = """
+F560: A repository whose only flow data is a repo-level store is refused by tomlctl and never found by the migration it is told to run
+F576: LAST_UPDATED became the shared name of the stores' date key, but six modules still spell `last_updated` out
+F580: The migration now takes its store names from layout.rs, except the registry, the inputs store and the settings file, still spelled out in classify.rs
+F581: layout.rs builds a flow's folder for every caller, but the folder of flow-less reviews is still joined by hand in twelve places
+F603: The tasks and plan store names are still taken by position from `SNAPSHOT_INPUTS`, though `layout` now names both files
+F621: Two field docs of GateCommand still give the base-rerun rules that plan-store.md dropped in this range"""
+detail = """
+F560:
+Fix: Make `holds_flow_data` in tomlctl/src/layout.rs `pub` and call it from `flow_using`: true when `layout::holds_flow_data(dir)`, when `layout::flows_dir(dir)` is a directory, or when the old review scope directory is there. Discovery then finds every repository `require_migrated` refuses; classify and apply already handle one with no flows and write the stamp. Update the module doc and `flow_using`'s doc, and the sentence in CLAUDE.md saying what `cargo xtask migrate` finds. Add a test in discover.rs that a work tree holding only .claude/backlog.toml is found; the existing test with an empty .claude/review/ keeps passing, since an empty directory is not flow data.
+Failure scenario: A git repository holds .claude/backlog.toml (or inputs, owners or active-flow.toml, or .claude/review/<scope>.toml) from before the layout stamp and no .claude/flows/. Every tomlctl store access fails with `run cargo xtask migrate <folder> ... then again with --apply`. That command reports `0 flow-using repositories`, exits 0 and writes no stamp, with --apply too, so the store stays locked and the named remedy never clears it.
+
+F576:
+Edit (change): Use io::LAST_UPDATED for the key in schema_seed, in lane.rs (drop UNSTAMPED_KEY and use the constant) and in the from_toml and to_toml of plan/schema.rs, agents/schema.rs, review/store.rs and tasks/schema.rs. Leave DATE_KEYS and its matches! in convert.rs: they list the names of many fields.
+Old text: table.insert("last_updated".to_string(), TomlValue::Datetime(today));
+Instances: tomlctl/src/plan/lane.rs, tomlctl/src/plan/schema.rs, tomlctl/src/agents/schema.rs, tomlctl/src/review/store.rs, tomlctl/src/tasks/schema.rs
+
+F580:
+Edit (change): Make REGISTRY_STORE and INPUTS_STORE in layout.rs `pub` and use them for `registry` and `inputs` in discard_repo_level and in the messages of report.rs and discard.rs. Move apply.rs's SETTINGS constant to migrate/mod.rs and use it for `settings` in discard_repo_level and in the same two message files.
+Old text: let registry = ".claude/active-flow.toml";
+Instances: xtask/src/migrate/report.rs, xtask/src/migrate/discard.rs, xtask/src/migrate/apply.rs
+
+F581:
+Edit (change): Add to layout.rs, beside flow_dir and flow_rel, `review_scope_rel()` giving `.claude/review` and `review_scope_dir(root)` joining it to the root. Use them in review_store_path, layout::holds_flow_data, review/store.rs, review/stats.rs, plan/emit.rs (scope_review_prefix), flow/tracking.rs (patterns) and the migration's apply.rs, classify.rs and rewrite.rs. The old `review-v2` name stays in the migration.
+Old text: .join(".claude")
+                .join(REVIEW_SCOPE_DIR)
+Instances: tomlctl/src/layout.rs, tomlctl/src/review/store.rs, tomlctl/src/review/stats.rs, tomlctl/src/plan/emit.rs, tomlctl/src/flow/tracking.rs, xtask/src/migrate/apply.rs, xtask/src/migrate/classify.rs, xtask/src/migrate/rewrite.rs
+
+F603:
+Edit (change): Use `crate::layout::TASKS_FILE` in `tasks_store_path`, and `crate::layout::PLAN_FILE` in place of `crate::SNAPSHOT_INPUTS[2]` in `plan_store_path`. The array lists the files a snapshot hashes, so reordering it would silently point the migration at another store.
+Old text: Ok(flow_dir(root, slug)?.join(crate::SNAPSHOT_INPUTS[0]))
+
+F621:
+Edit (change): On `base`: "`skip` when the command names only target paths new in the working tree, or its log names only repo paths new there, so it gets no base rerun; omitted while empty." On `base_checked`, ten lines up: "A rerun at the milestone's base has settled the command. Written only when true."
+Old text: /// `skip` when the failure names only paths absent at `HEAD`, so it gets
+    /// no base rerun; omitted while empty."""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 210
+ref = "nestingread-takes-the-shift-inside-or-for-a-heredoc-so-a-later-real-heredoc-body-is-read-as-commands-and-6-more"
+title = "Nesting::read takes the `<<` shift inside `$(( ))` or `(( ))` for a heredoc, so a later real heredoc body is read as commands (and 6 more)"
+effort = "M"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/agents/audit.rs",
+    "claude/skills/tomlctl/references/agents.md",
+    "tomlctl/src/agents/guard.rs",
+]
+needs = []
+coupling = []
+action = """
+F561: Nesting::read takes the `<<` shift inside `$(( ))` or `(( ))` for a heredoc, so a later real heredoc body is read as commands
+F562: A file-content heredoc body kept for a shell mention hides every later command when it holds one apostrophe
+F563: A `cd` inside `( )` or an unquoted `$( )` moves the directory of every command after it
+F564: A wrapper option with a word value, such as `timeout -s KILL` or `sudo -u ci`, hides the copy, search or script after it
+F615: Every line of a multi-line quoted argument re-reads all the lines before it, so the guard takes 4 s on a 2,000-line command
+F616: `lex` ends a double-quoted string at the first quote inside its `$( )`, so an apostrophe there hides every later command from the guard
+F626: The guard lets a tree copy or barred search through when it follows `then`, `do`, `{` or `!`"""
+detail = '''
+F561:
+Fix: In `Nesting::read`, bind the innermost bracket in the `<<` arm and add the guard the `#` arm already has: `(inside, b'<') if next == Some(b'<') && inside != Some(Arithmetic)`. The `<` then falls to the arm that only clears `in_word`. Say in the `Arithmetic` variant's comment that a `<<` there starts no heredoc. Add to the audit tests a `$((1 << 4))` and a `((n = 1<<4))` line above a file-content heredoc, each losing its body.
+Failure scenario: Bash command `n=$((1 << 4))`, then `cat > n.md <<EOF`, `cp -r . /tmp/x`, `EOF`. The shift is recorded in Marks.heredocs with delimiter `4`, which no line ends, so without_heredoc_bodies stops reading lines, removes nothing, and tree_copy judges the file content. `agents guard` denies a harmless call and `agents audit` prints a false row. With `1 * 4` in place of `1 << 4` the same call is allowed.
+
+F562:
+Fix: In `without_heredoc_bodies`, gather a kept body's lines until its delimiter instead of pushing each to `out`. Then read the body with a fresh `Nesting` after passing it through `without_heredoc_bodies` itself, so a heredoc inside a real script loses its file content. If `line_goes_on()` says the body ends inside a quote, it is no complete script: drop it as file content, else push it. Keep today's restore of an unterminated body. Correct the `names_shell` comment, which says a mention `hides nothing`. Test the scenario, and `bash <<'EOF'` holding `cat <<X` / `don't` / `X` before an outer `cp -r . /tmp/x`.
+Failure scenario: Bash command `bash a.sh && cat > n.md <<EOF`, `don't`, `EOF`, `cp -r . /tmp/x`. names_shell sees `bash`, so the body is kept; the apostrophe opens a quote in `lex` that never closes, and the rest of the text, the copy included, becomes one word. `agents guard` allows the tree copy, or an `rg x .claude` in its place, and the audit reports nothing. With `do not` in the body, or with `ls` for `bash a.sh`, the copy is denied.
+
+F563:
+Fix: Scope `base` to its bracket. Have `simple_commands` give, with each simple command, the `(` and `)` operators passed since the one before; it sees them as `Token::Op` and drops them now. In `read_script` keep a stack: push `base.clone()` at `(`, restore it at `)`, and ignore a `)` with nothing open, as in a `case` pattern. Extend the `commands_run` comment and the paragraph on relative paths in agents.md: a `cd` in a subshell ends with it. Test the subshell, `$( )` and `<( )` forms, and a `cd` after a closed subshell.
+Failure scenario: `(cd docs && ls); cp -r . /tmp/x` or `d=$(cd docs && pwd); cp -r . /tmp/x` at the repository root: the shell copies the root, but read_script reads the `cp` in docs/, which is no tree, so `agents guard` allows it. The reverse is denied wrongly: in tomlctl/ with `--read-prefix .claude/`, `r=$(cd .. && pwd); rg x` is judged as a search of the root. The quoted form `d="$(cd docs && pwd)"` is read correctly in both cases.
+
+F564:
+Fix: Give audit.rs one function that returns the index of the word a simple command runs, walking wrappers and taking each one's valued options with their values. Keep one table of valued options per wrapper: `timeout` -k/-s/--kill-after/--signal, `nice` -n/--adjustment, `env` -u/--unset/-C/--chdir, `sudo` and `doas` -u, `sudo` -g/-h/-p. Read `without_wrappers`' `skip_options` lists from that table. Call it from bash_searches, copies_tree, shell_script and from_name in place of their is_lead scans. Test each command of the scenario.
+Failure scenario: `timeout -s KILL 60 cp -r . /tmp/x`, `sudo -u ci cp -r . /tmp/x` or `env -u CI cp -r . /tmp/x`: is_lead takes the option but not its value, so `KILL`, `ci` or `CI` is read as the command and copies_tree returns false. `agents guard` allows the copy. bash_searches, shell_script and from_name stop at the same word, so `timeout -s KILL 60 rg x .claude` and a wrapped `bash -c '...'` pass too.
+
+F615:
+Fix: Work out whether a shell is named once per logical command and only when it opened a heredoc: in the `!nesting.line_goes_on()` branch, when `opened` is not empty, call `names_shell(&logical[start..].join("\n"))` and use the answer for every heredoc in `opened`. Drop the per-line `keep` and the flag held in `opened`. Keep the `start.min(opened)` group handling as it is. Add a test that a long quoted argument with no heredoc comes back unchanged, and one that a shell named on a later joined line still keeps the body.
+Failure scenario: A Bash call such as `python3 -c '<script>'` whose quoted script runs over many lines: `start` now stays put while a quote is open, and each line joins `logical[start..]` and lexes it again in `names_shell`. Measured on the installed binary: 500 lines 0.31 s, 1,000 lines 0.97 s, 2,000 lines (83 KB) 4.0 s, 4,000 lines 15.7 s, and 7.7 s for 2,000 lines with --read-prefix, which strips twice. The same text as a heredoc body takes 0.00 s. The hook delays the call that long, and `agents audit` pays it per command.
+
+F616:
+Fix: In `lex`'s double-quote arm, end the string where the shell does. `Nesting::read` already tracks this: have it also mark the end offset of each outermost `Double`, and let the arm run to that offset, keeping what a `$( )`, `${ }` or backquote inside holds as written. What a substitution runs is still read through `Marks::substitutions`. Correct the `Nesting` doc comment that says `lex` takes the string as one piece, and the expected words of the nested-quote rows in the audit's word-span test. Add the three commands above as guard tests.
+Failure scenario: `git commit -m "$(printf "don't")" && cp -r . /tmp/x` is allowed: lex closes the string at the quote after `printf `, reads `don` as bare text and the apostrophe as a quote that never closes, so the `cp` becomes part of one word. `x="$(rg "it's" docs)"; rg key` likewise passes `--read-prefix secret/`. The other way, the harmless `git commit -m "$(printf "%s" "a (b; cp -r . /tmp/x)")"` is denied, since the inner quoted text is split as commands.
+
+F626:
+Edit (change): Have `is_lead` take the RUNS_NEXT words too and drop the second check in `from_name`, so copies_tree, bash_searches, shell_script and from_name read one list. Test that a tree copy, a barred search and a `bash -c` copy are denied after `{`, `then`, `do`, `!` and `xargs`, and that `echo then cp -r . /tmp/x` is still allowed. In agents.md add these words to the ones a copy may follow, and say that `eval` is still not read. This is the proposal of backlog item B-ba781e06.
+Old text: const RUNS_NEXT: &[&str] = &[
+    "!", "{", "if", "then", "elif", "else", "while", "until", "do", "xargs",
+];'''
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 211
+ref = "json-setunset-dry-run-verify-integrity-checks-the-sidecar-with-no-lock-so-a-concurrent-write-makes-it-report-a-false-mismatch"
+title = "json set/unset --dry-run --verify-integrity checks the sidecar with no lock, so a concurrent write makes it report a false mismatch"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/json.rs",
+    "tomlctl/tests/json.rs",
+]
+needs = []
+coupling = []
+action = "F566: json set/unset --dry-run --verify-integrity checks the sidecar with no lock, so a concurrent write makes it report a false mismatch"
+detail = """
+F566:
+Fix: In dry_run_set and dry_run_unset, call verify_and_read_json_or_empty inside `with_shared_lock(file, ..)` when `integrity.verify_integrity` is set, and call it directly otherwise, the policy handle_get already follows in this file. Put that in one small helper both dry runs call. Leave mutate_json alone: it already holds the exclusive lock, and taking the shared lock inside it would contend with itself. Add a test that a dry run with --verify-integrity waits for, or times out on, a held exclusive lock.
+Failure scenario: A live `json set` writes the file and then its sidecar under the exclusive lock. A `json set --dry-run --verify-integrity` (or `unset`) that reads between the two writes compares the new file with the old sidecar and exits 1 with `integrity check failed ... expected X, actual Y`, though nothing is damaged. Run in a loop beside live writes, 7 of 405 dry runs failed this way; `json get --verify-integrity` in the same race failed 0 of 295."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 212
+ref = "plan-check-warns-that-a-new-extensionless-file-such-as-makefile-is-under-the-ui-capture-paths-when-a-glob-starts-with"
+title = "plan check warns that a new extensionless file such as Makefile is under the UI capture paths when a glob starts with **"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/generated.rs",
+    "tomlctl/tests/plan_check.rs",
+]
+needs = []
+coupling = []
+action = "F567: plan check warns that a new extensionless file such as Makefile is under the UI capture paths when a glob starts with **"
+detail = """
+F567:
+Fix: Judge the UI rows by a match that opens a folder only when it is known to be one: add a method on PathGlobs beside `touches` that takes the folder branch only for PathKind::Folder (a trailing slash or a directory on disk), not PathKind::GuessedFolder, sharing the body with `touches`. Call it at both UI sites in check.rs, ui_scope_findings and the `capture_paths` test in ui_findings. Keep `touches` as it is for generators and owners. Add cases to check_ui_a_milestone_editing_capture_paths_with_no_states_warns: `Makefile` under `**/*.vue` raises nothing, `web/` under `web/*.vue` still warns.
+Failure scenario: The capture config has `paths = ["**/*.vue"]` and a row's `files` is `Makefile`, which the row will create. PathGlobs::touches reads an absent path with no extension as a guessed folder, and folder_holds lets a leading `**` fit any folder, so plan check reports `plan/ui-milestone-no-states`: "its rows edit `Makefile`, under the `paths` of `.claude/ui-capture.toml`". The warning goes once the file exists. `.gitignore`, `Dockerfile` or `bin/tool` do the same, and ui_findings loses its exemption for such a row."""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 213
+ref = "no-test-pins-the-ledger-line-of-the-reproduce-prompts-for-a-slug-store-so-dropping-it-passes-all-107-workflow-tests-and-2-more"
+title = "No test pins the `ledger:` line of the reproduce prompts for a slug store, so dropping it passes all 107 workflow tests (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["claude/workflows/tests/harness.test.mjs"]
+needs = []
+coupling = []
+action = """
+F568: No test pins the `ledger:` line of the reproduce prompts for a slug store, so dropping it passes all 107 workflow tests
+F569: No test pins what plan-review's re-verify prompts ask for, so a batch told to return one verdict object would pass
+F570: No test refuses a bad `milestone` in reproduce mode, whose check now also refuses an underscore"""
+detail = '''
+F568:
+Edit (add): After this test add one that runs review-pipeline with reproduceArgs over a verifier unit { task: 'fix-a', files: ['a.rs'], findings: ['F1'] } and a checker unit { task: 'fix-b', files: ['b.rs'], findings: ['F2'], route: 'checker' } under reproduceResponder({ F2: 'gone' }), and asserts that there are two calls and that each prompt starts with the line `ledger: .claude/flows/demo/review.toml` (the LEDGER constant further down the file). Agent correlation reads that line at column 0. The present test only checks that a scope store has no such line, which also holds when no prompt ever has it.
+Old text: assert.equal(lineOf(calls[0].prompt, 'ledger') || null, null)
+
+F569:
+Edit (add): After this line add `assert.match(batch.prompt, /Return one verdict-return object per finding under `verdicts`\.$/m)` and `assert.match(single.prompt, /Return the verdict-return object\.$/m)`. The prompt now comes from the shared verifierAsk, and the new test of its wording covers review-pipeline alone, so plan-review can stop passing `batch` unseen.
+Old text: assert.match(batch.prompt, /^batch: reverify-1$/m)
+
+F570:
+Edit (add): Beside the reproduce tests add one that runs review-pipeline with { ...reproduceArgs([{ task: 'fix-a', files: ['a.rs'], findings: ['F1'] }]), milestone: 'fix_1' } under a responder that throws, and asserts that no agent was called and that an error starts with `milestone "fix_1" does not match `. The mode moved from its own pattern, which took `_`, to the shared MILESTONE_ID, and no test fails when the check is removed.
+Old text: const reproduceArgs = (units) => ({'''
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 214
+ref = "the-blank-value-refusals-added-for-design-and-a-looks-task-have-no-case-in-the-visual-scripts-bad-args-table"
+title = "The blank-value refusals added for `design` and a look's `task` have no case in the visual script's bad-args table"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["claude/workflows/tests/visual.test.mjs"]
+needs = []
+coupling = []
+action = "F571: The blank-value refusals added for `design` and a look's `task` have no case in the visual script's bad-args table"
+detail = """
+F571:
+Edit (add): After this line add the cases `[{ design: '  ' }, 'design '],` and `[{ looks: [{ task: ' ', accept: 0, behaviour: 'x', states: ['wide'] }] }, 'looks[0].task '],`. Both checks moved from a pattern that took a value of spaces to `oneLine`, which refuses it, and only `capture_dir` and `describe` got a case.
+Old text: [{ design: undefined }, 'design '],"""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 215
+ref = "no-test-drives-the-index-rebuild-after-an-update-that-unsets-id-only-an-update-that-changes-the-id-is-covered-and-2-more"
+title = "No test drives the index rebuild after an update that unsets `id`; only an update that changes the id is covered (and 2 more)"
+effort = "M"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/items/mod.rs",
+    "tomlctl/tests/items_get_ids.rs",
+    "tomlctl/src/ledgers.rs",
+]
+needs = []
+coupling = []
+action = """
+F572: No test drives the index rebuild after an update that unsets `id`; only an update that changes the id is covered
+F600: An unknown id under `items get --array <name>` suggests an `items list` command without `--array`, which lists nothing
+F602: The add and remove ops, `no_remove` and `StalePolicy::Abort` serve `items apply`, a verb that is gone; only tests reach them"""
+detail = """
+F572:
+Edit (add): In this file's tests, beside a_batch_reaches_the_rows_after_an_update_that_changed_an_id, add one over doc_with_a_repeated_id() through apply_with_and_without_the_index with the ops update R2 {"status":"fixed"} with unset ["id"], update R2 {"status":"wontfix"}, update R4 {"status":"deferred"}. Read items_array(&doc, "items") directly, since ids_and_statuses unwraps every id, and assert that row 1 has no id and status `fixed`, row 3 is `wontfix` and row 4 is `deferred`. Without this clause the stale index sends the second op to row 1 and the batch fails with `id-index drift`, while one op at a time succeeds.
+Old text: || unset.iter().any(|key| key == "id");
+
+F600:
+Fix: Build the refusal in one private helper of `items/mod.rs` that takes the array name and the id and adds ` --array <name>` to the suggested command when the name is not `items`. Use it in `items_get_from`, `items_get_from_json` and the other sites of the same text in that file (`apply_op`, `update_at_index`, `items_remove_from`), which all hold `array_name`. Add a case with `--array` to `tests/items_get_ids.rs`.
+Failure scenario: `tomlctl items get b.toml B9 --array backlog`, on a store whose rows sit in `[[backlog]]`, says to run `tomlctl items list <file> --pluck id` to see the available ids. That command reads `[[items]]`, prints `[]` and exits 0, so the reader concludes the store has no rows, though `--array backlog` lists B1.
+
+F602:
+Edit (remove): The one production caller, `ledgers::write_guarded`, builds only `update` ops and passes `no_remove = true` with `StalePolicy::Skip`. Reduce the pipeline to that: a function in `items/mod.rs` taking typed row edits (id, set, unset, expect) that updates or skips each and returns the new document, the ids updated and the `StaleOp`s. Drop the `add` and `remove` arms, `reject_add_expect`, `missing_json_err`, the `no_remove` gate, `StalePolicy`, `GuardedPlan`, the messages naming `--ops`, `--no-remove` and `--on-stale`, the test-only wrappers and `items_remove_from`, with the tests of those. Have `write_guarded` pass its `RowEdit`s. Keep `items_add_value_to` and `MutationPlan`, which other callers use.
+Old text: fn apply_op(
+    doc: &mut TomlValue,
+    op: JsonValue,
+    array_name: &str,
+    index: Option<&mut IdIndex>,"""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 216
+ref = "no-test-pins-that-a-report-is-printed-only-once-its-file-is-written-the-other-half-of-print_json_line_afters-contract-and-1-more"
+title = "No test pins that a report is printed only once its file is written, the other half of `print_json_line_after`'s contract (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["tomlctl/tests/output_options.rs"]
+needs = []
+coupling = []
+action = """
+F573: No test pins that a report is printed only once its file is written, the other half of `print_json_line_after`'s contract
+F623: The fixture's doc says `agents audit` reports a recursive grep by default, which it does not"""
+detail = """
+F573:
+Edit (add): After this test add one on the same fixture that makes a directory at implement_runs_dir(&fx.root, PLAN_SLUG).join("progress.json"), runs `plan progress --slug PLAN_SLUG`, and asserts a failure exit, an empty stdout and a stderr naming progress.json. The new helper in output.rs serves `plan progress`, `review report` and the three `plan emit gate-list --run-dir` forms, and printing before the write would hand a caller a path that does not exist with every test passing.
+Old text: fn a_bad_select_leaves_the_written_file_alone() {
+
+F623:
+Edit (change): Change the doc to "A launch's transcript directory: one agent ran a whole-crate test, which `agents audit` reports by default, and a recursive grep, which it does not."
+Old text: /// recursive grep, both of which `agents audit` reports by default."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 217
+ref = "remove_then_list_shows_zero_entries-repeats-a-case-of-the-new-every_row_of_a_flow_goes_whichever_verb_drops_it-under-a-name-it-contradicts-and-2-more"
+title = "remove_then_list_shows_zero_entries repeats a case of the new every_row_of_a_flow_goes_whichever_verb_drops_it, under a name it contradicts (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/tests/flow_active.rs",
+    "claude/skills/tomlctl/references/write.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/src/flow/active.rs",
+]
+needs = []
+coupling = []
+action = """
+F574: remove_then_list_shows_zero_entries repeats a case of the new every_row_of_a_flow_goes_whichever_verb_drops_it, under a name it contradicts
+F586: write.md says a verb takes --dry-run only where its flag table lists it, but json set/unset and flow active remove/touch take it with no table
+F598: `flow active add`, `remove` and `touch` take `--no-create` and still create a missing registry"""
+detail = """
+F574:
+Edit (remove): Delete the test with its doc comment. It checks that `flow active remove --slug x` drops x and leaves y. every_row_of_a_flow_goes_whichever_verb_drops_it makes the same assertion for the same verb, over a registry holding x twice, and also reads `removed`. remove_of_an_absent_slug_leaves_registry_and_sidecar_untouched still covers a remove after an `add`. No coverage is given up, and the name says zero entries where the test asserts one.
+Old text: fn remove_then_list_shows_zero_entries() {
+
+F586:
+Edit (change): In write.md, write: "`set`, `set-json`, `json set`, `json unset` and `flow active add`, `remove` and `touch` take `--dry-run`; another write verb takes it only where its own flag table lists it." In capabilities.md's `strict_read` / `dry_run` row, replace "`set` and `set-json` among them" with "and on the verbs [Dry-run](write.md#dry-run) names".
+Old text: `set` and `set-json` take `--dry-run`; another write verb takes it only where its own flag table lists it.
+Instances: claude/skills/tomlctl/references/capabilities.md
+
+F598:
+Fix: In `active.rs` add a helper that, when `integrity.no_create` is set and the registry file is missing, returns a `NotFound` error tagged with the file, and call it in `add`, `remove` and `touch` before their dry-run branches. Leave `mutate_active` seeding a missing registry: `plan open`, `plan close` and `plan approve` pass their own flags through `upsert_entry` and `deregister`, and a refusal there would stop them after `context.toml` was written. Add a case per verb to `tests/flow_active.rs`, and say in write.md that `flow active` honours the flag.
+Failure scenario: In a repo with no `.claude/active-flow.toml`, `tomlctl flow active add --slug demo --no-create` exits 0 and writes the registry, its sidecar and the layout stamp, where the flag's own help promises a `kind=not_found` refusal and no file. `flow active remove --slug demo --no-create` also leaves a new empty registry. A script using the flag to catch a wrong root is told it succeeded."""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 218
+ref = "the-two-design_dir-constants-became-one-in-authoredrs-but-plan-approve-and-the-review-tier-still-write-design-themselves"
+title = "The two DESIGN_DIR constants became one in authored.rs, but plan approve and the review tier still write `design/` themselves"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/plan/approve.rs",
+    "tomlctl/src/review/tier.rs",
+    "tomlctl/src/plan/authored.rs",
+]
+needs = []
+coupling = []
+action = "F577: The two DESIGN_DIR constants became one in authored.rs, but plan approve and the review tier still write `design/` themselves"
+detail = """
+F577:
+Edit (change): Make DESIGN_DIR in plan/authored.rs pub(crate). Write COMMITTED_AUTHORED as [BRIEF_FILE, DESIGN_DIR], and in named_paths of review/tier.rs test file.starts_with(DESIGN_DIR).
+Old text: const COMMITTED_AUTHORED: [&str; 2] = [BRIEF_FILE, "design/"];
+Instances: tomlctl/src/review/tier.rs"""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 219
+ref = "two-config-readers-still-trim-a-glob-themselves-beside-path_glob-and-the-design-homes-copy-no-longer-matches-what-path_glob-trims"
+title = "Two config readers still trim a glob themselves beside path_glob, and the design home's copy no longer matches what path_glob trims"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/gates_config.rs",
+    "tomlctl/src/design/mod.rs",
+]
+needs = []
+coupling = []
+action = "F578: Two config readers still trim a glob themselves beside path_glob, and the design home's copy no longer matches what path_glob trims"
+detail = """
+F578:
+Edit (change): In parse_gate keep the `paths` strings as written, since PathGlobs::new trims them through path_glob and the field's comment says `as written`. In design/mod.rs, take PathGlob's length from the parsed glob's own text (`glob.glob()`) in PathGlob::new instead of trimming `./` again. path_glob now also drops a closing `/`, so today `src/ui/` counts as longer than the same glob `src/ui`, and area_for picks the later area where its comment promises the first on a tie.
+Old text: .map(|glob| glob.trim_start_matches("./").to_string())
+Instances: tomlctl/src/design/mod.rs"""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 220
+ref = "flow_scope-names-one-sidecar-through-the-new-sidecar_name-and-the-registrys-by-building-a-path-and-turning-it-back-into-text-and-1-more"
+title = "flow_scope names one sidecar through the new sidecar_name and the registry's by building a path and turning it back into text (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/plan/commit_paths.rs",
+    "tomlctl/src/capabilities.rs",
+    "tomlctl/src/plan/mod.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/records.rs",
+    "tomlctl/src/plan/page.rs",
+]
+needs = []
+coupling = []
+action = """
+F579: flow_scope names one sidecar through the new sidecar_name and the registry's by building a path and turning it back into text
+F601: `capabilities` reports six flags with a closed vocabulary as plain strings, the new `plan duplicates --for` among them"""
+detail = """
+F579:
+Edit (change): Replace `registry` and `registry_paths` with `let registry_paths = [sidecar_name(REGISTRY_STORE), REGISTRY_STORE.to_string()];`, the spelling FlowPaths::exempt_stores already uses for these entries. Import REGISTRY_STORE from crate::layout and drop the imports of active_flow_path and sidecar_path, which nothing else in the file uses.
+Old text: [sidecar_path(&registry), registry].map(|path| canonical_path(&path.to_string_lossy()));
+
+F601:
+Edit (add): Add rows for the flags a verb checks after parsing: `inputs list` `kind` (`&crate::inputs::KINDS`) and `ledger` (`&crate::inputs::LEDGERS`), `plan duplicates` `for_role`, `plan run finish` `outcome`, `plan page` `kind` and `plan emit commit-paths` `for_commit`. The last four have no shared constant: give each verb's module one that its check and its refusal read, re-exported from `plan/mod.rs` as `VIEW_ROLES` is. Take each clap id from the flag's struct. Add the matching branches to `scoped_enum_values_match_their_validators`.
+Old text: ("plan view", "for_role", crate::plan::VIEW_ROLES),"""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 221
+ref = "help-of-plan-run-report-ndjson-says-no-source-means-no-entries-which-include-disproves-and-joins-that-clause-to-the-for-stdin-and-1-more"
+title = "Help of `plan run report --ndjson` says no source means no entries, which `--include` disproves, and joins that clause to the `-` for stdin (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/cli/types/plan.rs",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/tests/review_runs.rs",
+    "tomlctl/tests/plan_run_records.rs",
+]
+needs = []
+coupling = []
+action = """
+F582: Help of `plan run report --ndjson` says no source means no entries, which `--include` disproves, and joins that clause to the `-` for stdin
+F613: `review run start --base <rev> --unreviewed` starts a run over the whole range instead of being refused"""
+detail = """
+F582:
+Edit (change): Replace the literal with "Entries besides those `--include` builds, one row per entry (kind, task, text, ref, path, needs_person), an audit row naming `ref` or `text`", so the text `ndjson_source!` appends after `: ` follows what the rows are. In `PlanRunDuplicatesArgs::ndjson` in the same file, the same joined clause reads `not needed when the block is empty: `-` for stdin`: move it forward, as "One {n, outcome, tasks, item, why} row per duplicate in the note, none when its block is empty, `n` its place in the note, from 1, and outcome fixed|deferred|dropped|left". In claude/skills/tomlctl/references/plan-run.md, the `--ndjson` row of the `plan run report` table gives the default as `none: the report has no entries`: write `none: only the entries --include builds`.
+Old text: One row per entry (kind, task, text, ref, path, needs_person), an audit row naming `ref` or `text`; absent, the report has no entries
+
+F613:
+Fix: Add `conflicts_with_all = ["base", "head"]` to `unreviewed`, beside its `requires`. The same gap is in PlanRunGateArgs::json (cli/types/plan.rs, `requires = "accept"`): `plan run gate --round 0 --ndjson <rows> --json <x>` parses and drops the acceptance payload, so give `json` a conflict with `ndjson` and `blocks`. Test both refusals in tests/review_runs.rs and tests/plan_run_records.rs.
+Failure scenario: `review run start --slug s --command review --family code --depth standard --base HEAD~20 --unreviewed` exits 0 and mints a run over all of HEAD~20..HEAD, although the caller asked to leave out reviewed work. `unreviewed` only `requires = "flow_bounds"`, which clap waives because `flow_bounds` conflicts with the `--base` present, and start() reads `args.unreviewed` only inside `if args.flow_bounds`. The run id is spent and nothing in the output says the flag was dropped."""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 222
+ref = "claimsby_row-has-no-caller-and-two-allowdead_code-keep-the-compiler-from-saying-so-for-it-and-the-whole-module"
+title = "`Claims::by_row` has no caller, and two `allow(dead_code)` keep the compiler from saying so for it and the whole module"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["tomlctl/src/plan/claims.rs"]
+needs = []
+coupling = []
+action = "F583: `Claims::by_row` has no caller, and two `allow(dead_code)` keep the compiler from saying so for it and the whole module"
+detail = """
+F583:
+Edit (remove): Delete `by_row` with its doc comment and its `#[allow(dead_code)]`. Delete the module's `#![allow(dead_code)]` line and the blank line after it, since every other item has a caller outside the module. Drop `BTreeMap` from the `std::collections` import, which only `by_row` used.
+Old text: /// Row entries grouped by the row that holds them.
+    #[allow(dead_code)]
+    pub(crate) fn by_row(&self) -> BTreeMap<u32, Vec<String>> {
+        let mut map: BTreeMap<u32, Vec<String>> = BTreeMap::new();
+        for (id, entry) in &self.entries {
+            map.entry(*id).or_default().push(entry.clone());
+        }
+        map
+    }"""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 223
+ref = "the-doc-comment-on-tail_lines-describes-a-run-directory-it-belonged-to-a-constant-since-removed"
+title = "The doc comment on `TAIL_LINES` describes a run directory: it belonged to a constant since removed"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["tomlctl/src/plan/gate/record.rs"]
+needs = []
+coupling = []
+action = "F584: The doc comment on `TAIL_LINES` describes a run directory: it belonged to a constant since removed"
+detail = """
+F584:
+Edit (remove): Delete the line. `TAIL_LINES` and `TAIL_BYTES` are explained by the doc of `tail`, which names both.
+Old text: /// The repo-root directory implement gives each gate run's `run_dir` under."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 224
+ref = "flowmd-says-the-review-verbs-give-not_found-for-an-unknown-id-but-the-writing-ones-give-validation-as-reviewmd-says-and-1-more"
+title = "flow.md says the review verbs give `not_found` for an unknown id, but the writing ones give `validation`, as review.md says (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["claude/skills/tomlctl/references/flow.md"]
+needs = []
+coupling = []
+action = """
+F585: flow.md says the review verbs give `not_found` for an unknown id, but the writing ones give `validation`, as review.md says
+F606: The error-kind table still names `items.rs`, a file that no longer exists, for flag-mutex violations"""
+detail = """
+F585:
+Edit (change): Replace the quoted clause with: "and the `tasks` and `backlog` verbs, and the review reads `show`, `anchor` and `reproduce-status`, for an unknown id; the writing review verbs refuse one as `validation`".
+Old text: and the `tasks`, `backlog` and `review` verbs for an unknown id.
+
+F606:
+Edit (change): Replace with: `query.rs` — flag-mutex violations; `items/mod.rs` — a malformed id prefix or a row that brings its own `id`;
+Old text: `query.rs` / `items.rs` — flag-mutex violations;"""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 225
+ref = "the-worked-coverage-note-and-three-lenses-still-ask-for-named-items-in-the-note-which-the-review-method-skill-limits-to-counts"
+title = "The worked coverage note and three lenses still ask for named items in the note, which the review-method skill limits to counts"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "claude/skills/review-method/references/finding-kinds.md",
+    "claude/skills/review-lenses/lenses/security.md",
+    "claude/skills/review-lenses/lenses/interaction.md",
+    "claude/skills/review-lenses/lenses/intent-fidelity.md",
+]
+needs = []
+coupling = []
+action = "F587: The worked coverage note and three lenses still ask for named items in the note, which the review-method skill limits to counts"
+detail = """
+F587:
+Edit (change): Example: "2 files read in full; 5 checks and searches run; 1 site ruled out." security.md, More than five defects: "keep the five with the most direct vector, and give the number left out in the coverage note". interaction.md, Defect rubric: "leave it to the ui-visual lens and count it in the coverage note". intent-fidelity.md: a criterion out of reach is counted in the coverage note as out of reach; a divergence the user approved goes in the rule-out file with the approval as its reason.
+Old text: Read in full: src/store/merge.rs, src/store/io.rs. correctness: traced apply_rows for 4 batch sizes, all clean. type-design: 1 grep of `String` ids in store/, clean. Covered.
+Instances: claude/skills/review-lenses/lenses/security.md, claude/skills/review-lenses/lenses/interaction.md, claude/skills/review-lenses/lenses/intent-fidelity.md"""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 226
+ref = "plan-recordsmd-bars-the-flows-notes-outright-where-the-dry-run-method-now-lets-a-plan-executor-cell-read-one-its-tasks-detail-names"
+title = "plan-records.md bars the flow's notes outright, where the dry-run method now lets a plan-executor cell read one its task's detail names"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["claude/skills/review-method/references/plan-records.md"]
+needs = []
+coupling = []
+action = "F588: plan-records.md bars the flow's notes outright, where the dry-run method now lets a plan-executor cell read one its task's detail names"
+detail = """
+F588:
+Edit (change): Add after the quoted sentence: "The one exception is a `plan-executor` cell, which may read a note its task's detail names, as step 1 of the `dry-run` method says."
+Old text: Never read `docs/flows/<slug>/notes/`. They are the planner's investigation, and a finding has to stand on the plan as written."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 227
+ref = "a-wrong-flag-in-an-accept-check-is-minor-by-one-line-of-the-plan-executor-lens-and-critical-by-another-and-by-two-control-probe"
+title = "A wrong flag in an accept check is minor by one line of the plan-executor lens and critical by another and by two-control-probe"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["claude/skills/review-lenses/lenses/plan-executor.md"]
+needs = []
+coupling = []
+action = "F589: A wrong flag in an accept check is minor by one line of the plan-executor lens and critical by another and by two-control-probe"
+detail = """
+F589:
+Edit (change): Limit the minor case to prose: replace "a stale flag spelling with an obvious correction" with "a stale flag spelling in the action or detail with an obvious correction", so a wrong flag in an accept check falls under the `critical` line alone.
+Old text: a stale flag spelling with an obvious correction"""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 228
+ref = "the-verifiers-body-names-two-kinds-of-batch-minor-defects-and-cleanup-rows-plan-runs-also-send-it-defect-and-reverify-batches"
+title = "The verifier's body names two kinds of batch, minor defects and cleanup rows; plan runs also send it defect and reverify batches"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["claude/agents/review-verifier.md"]
+needs = []
+coupling = []
+action = "F590: The verifier's body names two kinds of batch, minor defects and cleanup rows; plan runs also send it defect and reverify batches"
+detail = """
+F590:
+Edit (change): Retitle the paragraph `**Batches.**` and add after its second sentence: "On a plan run the critical and major defects of one cell, and the findings an audit sends back to be verified again, may come as a batch too." In the frontmatter description, replace "a batch of minor defects from one cell" with "a batch from one cell or a plan reverify".
+Old text: **Minor batch.** At quick and standard depth the minor defects of one cell come to you together. At every depth the cleanup rows of one cell routed to you come as a batch of their own."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 229
+ref = "elaboratemd-says-the-fan-out-check-lets-another-sessions-flow-store-commit-through-it-fails-on-one-that-holds-ownerstoml-or-inputstoml"
+title = "elaborate.md says the fan-out check lets another session's flow-store commit through; it fails on one that holds owners.toml or inputs.toml"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["claude/skills/plan-engine/references/elaborate.md"]
+needs = []
+coupling = []
+action = "F591: elaborate.md says the fan-out check lets another session's flow-store commit through; it fails on one that holds owners.toml or inputs.toml"
+detail = """
+F591:
+Fix: In "The excludes" of elaborate.md, add `.claude/owners.toml` and `.claude/inputs.toml`, each with its `.sha256`, to what that session may write, so they are passed as `--exclude`: the script then leaves them out of the status and diff captures and tolerates them in a HEAD move. Name them in the `--exclude` arguments of the snapshot and check examples too. The sentence that the check lets the flow-store commit through is then true. No script change is needed.
+Failure scenario: Session A runs /implement; session B elaborates a deferred milestone and builds the excludes as the page lists them. During B's cold read, A commits a milestone with an `(owns: ...)` row, or relays a worker's question. A's flow-store commit takes `.claude/owners.toml` or `.claude/inputs.toml` with its sidecar. Neither is in the page's exclude list nor tolerated by the script, so the check prints `head changed`, exits 1, and the elaboration stops on a false injection alarm."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 230
+ref = "re-entry-forbids-the-full-gate-list-for-any-accepted-gate-even-when-rows-were-added-after-the-accepted-run"
+title = "Re-entry forbids the full gate list for any accepted gate, even when rows were added after the accepted run"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/references/gate.md",
+]
+needs = []
+coupling = []
+action = "F592: Re-entry forbids the full gate list for any accepted gate, even when rows were added after the accepted run"
+detail = """
+F592:
+Fix: In finish-reentry.md, limit the held-run rule to an accepted run with no row of the milestone added after it, and send every other accepted milestone for which `plan next` names `gate` to the full list, by gate.md step 7. In reentry.md, "Unstamped milestones", replace the second copy of this rule ("is never gated again ... never by the full list") with a link to finish-reentry.md, "Stamping on re-entry". In gate.md, "An owing run at re-entry", give the accepted-run case the same "no row of the milestone was added after it" condition the passing case has.
+Failure scenario: The user accepts a surface milestone's failed last gate round, then answers `change` at the finished look. The look rows are done and the session ends before their gate. On re-entry a `[[gate_accept]]` still names the last round and `plan next` names `gate`, since rows were added after that run. The page says the milestone "owes a held run", settled "never by the full list", so the changed code is never put through the full list that gate.md asks for after such rows."""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 231
+ref = "step-5s-one-line-m-values-cannot-carry-two-footers-in-one-block-or-a-body-wrapped-at-72-which-steps-3-and-4-require-and-2-more"
+title = "Step 5's one-line `-m` values cannot carry two footers in one block or a body wrapped at 72, which Steps 3 and 4 require (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "claude/skills/commit-conventions/SKILL.md",
+    "claude/skills/commit-conventions/references/detection.md",
+]
+needs = []
+coupling = []
+action = """
+F593: Step 5's one-line `-m` values cannot carry two footers in one block or a body wrapped at 72, which Steps 3 and 4 require
+F594: detection.md misses seven commitlint config names, and the runbook's `.commitlintrc*` listing that caught them is gone
+F596: The skill and detection.md say log inference can yield `custom`; detection.md's classifier table and the runbook say it never does"""
+detail = """
+F593:
+Fix: In Step 5, allow a newline inside a single-quoted value, which bash and PowerShell both pass through and which needs no heredoc or sentinel. Say that a body paragraph is wrapped at the project's `body_wrap_at` inside its own `-m`, and that all footers go together in the last `-m`, one per line. Replace "Keep each `-m` value a single line with no embedded newlines" and its reason, and show an example with two footers. Keep the ban on heredocs, here-strings and `-F`.
+Failure scenario: A commit has the footers `Refs: #12` and `Closes: #13`. Step 5 gives each `-m` a single line with no newline, so each footer becomes its own paragraph and git reads only the last as a trailer: `%(trailers)` prints `Closes: #13` alone. A body line over 72 characters has the same trouble: the Step 4 checklist says to fix it, and Step 5 forbids the newline that would. `/commit` met both through its heredoc until it was routed to Step 5.
+
+F594:
+Fix: In detection.md 2.1, change the heading `.commitlintrc.{json,yml,yaml}` to `.commitlintrc` / `.commitlintrc.{json,yml,yaml}`, saying that the file with no extension is JSON or YAML. Add `.commitlintrc.{js,cjs,mjs,ts,cts,mts}` to the heading of the `commitlint.config.{js,cjs,mjs,ts,cts,mts}` entry, whose static read and eval rules fit it.
+Failure scenario: A repo's only commitlint config is `.commitlintrc` with no extension, or `.commitlintrc.js`, `.cjs`, `.mjs`, `.ts`, `.cts` or `.mts`. Section 2 looks for `.commitlintrc.{json,yml,yaml}` and `commitlint.config.*` only, so the skill and the config runbook, which now walks that same list, find no commitlint, ignore its `type-enum` and `scope-enum`, and go on to infer the dialect from the log or the default types.
+
+F596:
+Edit (change): In SKILL.md, change the set to `{conventional-commits, gitmoji, plain}`. In detection.md section 5, change "classify each subject line into exactly one of four dialects via the regexes below" to "classify each subject line into exactly one of three dialects via the regexes below"; the table's `custom` row already says it is not an inference output.
+Old text: classify the last 50 commits into `{conventional-commits, gitmoji, plain, custom}`
+Instances: claude/skills/commit-conventions/references/detection.md"""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 232
+ref = "the-inputs-contract-calls-retiring-an-unneeded-question-the-one-case-for-handle-its-own-writer-table-now-adds-the-implement-release"
+title = "The inputs contract calls retiring an unneeded question the one case for `handle`; its own writer table now adds the /implement release"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["claude/skills/flow-contract-user-inputs/SKILL.md"]
+needs = []
+coupling = []
+action = "F595: The inputs contract calls retiring an unneeded question the one case for `handle`; its own writer table now adds the /implement release"
+detail = """
+F595:
+Edit (change): Replace the sentence with: "When a later run no longer needs an open question, the orchestrator may retire it with `handle` and a note saying why. The `/implement` orchestrator also releases a `plan` question it stops asking, in the same run (the `implement-engine` skill's `references/questions.md`, "Releasing a question"). A carrier handles a `question` in no other case."
+Old text: the orchestrator may retire it with `handle` and a note saying why — that is the one case where a carrier handles a `question`."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 233
+ref = "the-recovery-note-says-the-re-run-guard-catches-a-halt-mid-phase-the-guard-reads-only-the-claudemd-block-which-phase-5-writes-last"
+title = "The recovery note says the re-run guard catches a halt mid-phase; the guard reads only the CLAUDE.md block, which Phase 5 writes last"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["claude/commands/test-bootstrap.md"]
+needs = []
+coupling = []
+action = "F597: The recovery note says the re-run guard catches a halt mid-phase; the guard reads only the CLAUDE.md block, which Phase 5 writes last"
+detail = """
+F597:
+Edit (change): Replace the sentence with: "A halt before Phase 5 has written the `CLAUDE.md` block leaves nothing for the **Re-run guard** to find, so a re-run starts from Phase 1 and Phase 4's per-file idempotency rules handle the files already written. Once the block is there, the guard offers its options."
+Old text: A halt mid-phase is caught by the **Re-run guard**, which sees the partial state and offers its options."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 234
+ref = "the-out-of-bounds-error-tells-the-user-to-run-tomlctl-get-file-path-parent-but-get-has-no-path-flag-and-2-more"
+title = "The out-of-bounds error tells the user to run `tomlctl get <file> --path <parent>`, but `get` has no `--path` flag (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/convert.rs",
+    ".claude/owners.toml",
+]
+needs = []
+coupling = []
+action = """
+F599: The out-of-bounds error tells the user to run `tomlctl get <file> --path <parent>`, but `get` has no `--path` flag
+F605: The doc of `parse_typed_value` says a date is compared by its display text, but the query engine now compares it with `cmp_datetime`
+F608: The owner record sends workers to io.rs for a row's string reader and to layout.rs for a flow's closed status, the homes D22 turned down"""
+detail = """
+F599:
+Fix: In the message of `set_at_path`, write `tomlctl get <file> <parent>` in place of `tomlctl get <file> --path <parent>`, and give the array's length as the final-segment branch below it does (`len {}`). Correct the same command in the doc comment of the test `error_message_partial_enum_array_oob_suggests_discovery_command`, and have that test assert the message holds no `--path`.
+Failure scenario: `tomlctl set <file> items.4.id 3` on a one-row array fails with 'use `tomlctl get <file> --path <parent>` to inspect array length first'. Running that command exits 2 with "unexpected argument '--path' found", since `get` takes the path as its second positional.
+
+F605:
+Edit (change): Replace with: `/// * `@date:YYYY-MM-DD` / `@datetime:…` → JSON string, as written once it
+///   parses; the query engine compares it by `cmp_datetime`.` The function returns the text unchanged, so it is not normalised either.
+Old text: /// * `@date:YYYY-MM-DD` / `@datetime:…` → JSON string (normalised ISO form —
+///   the query engine compares this against TOML `Datetime::to_string()`).
+
+F608:
+Not this task's to do: the orchestrator corrects the owner record with `tomlctl owners add` and `tomlctl owners remove` (O94, O126) and checks the entries of every other finding whose task cites D22, before the reproduce check.
+Failure scenario: A worker on a backlog file runs `plan view --for worker --task 159` and reads "reading a store row's string field: owned by `tomlctl/src/io.rs`". io.rs holds no such reader: `item_str` and `str_field` are in convert.rs, as D22 says. The worker looks in the wrong file, then adds a second reader in the home the user rejected or writes its own. O126 does the same for the closed status, which is in flow/schema.rs and not in layout.rs."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 235
+ref = "the-module-doc-lists-iors-and-itemsmodrs-as-the-users-of-the-env-lock-and-gaterun_listrs-now-takes-it-too"
+title = "The module doc lists `io.rs` and `items/mod.rs` as the users of the env lock, and `gate/run_list.rs` now takes it too"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["tomlctl/src/test_support.rs"]
+needs = []
+coupling = []
+action = "F604: The module doc lists `io.rs` and `items/mod.rs` as the users of the env lock, and `gate/run_list.rs` now takes it too"
+detail = """
+F604:
+Edit (change): Replace with: `//! Tests in any library module share it through a single
+//! `OnceLock<Mutex<()>>` anchored here.` A list of users goes stale with each new one.
+Old text: //! Tests in any library module (today `io.rs` and `items/mod.rs`) share it
+//! through a single `OnceLock<Mutex<()>>` anchored here."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 236
+ref = "a-comment-heads-the-items-apply-capability-entries-but-the-verb-and-its-entries-are-gone"
+title = "A comment heads the `items apply` capability entries, but the verb and its entries are gone"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["tomlctl/src/cli/types/mod.rs"]
+needs = []
+coupling = []
+action = "F607: A comment heads the `items apply` capability entries, but the verb and its entries are gone"
+detail = """
+F607:
+Edit (remove): Delete the line. The next line is the comment of the `sweep` entry, so it heads nothing.
+Old text: // Per-op `expect` precondition and `--on-stale` on `items apply`."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 237
+ref = "backlog-triage-id-mode-dry-run-writes-the-store-the-flag-is-accepted-without-ndjson-and-then-dropped-and-1-more"
+title = "`backlog triage <id> <mode> --dry-run` writes the store: the flag is accepted without --ndjson and then dropped (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/cli/types/backlog.rs",
+    "tomlctl/tests/backlog_write.rs",
+    "tomlctl/src/backlog/triage.rs",
+]
+needs = []
+coupling = []
+action = """
+F611: `backlog triage <id> <mode> --dry-run` writes the store: the flag is accepted without --ndjson and then dropped
+F612: `backlog triage --ndjson` tells the caller to pass --external or --allow-closed, then accepts and ignores both flags"""
+detail = """
+F611:
+Fix: In BacklogOp::Triage give `dry_run` `conflicts_with_all = ["ids", "id"]` beside its `requires = "ndjson"`, so clap refuses it in the flag form, which is what backlog.md and backlog-edit.md already promise (`accepted only with --ndjson`). Add a test in tests/backlog_write.rs beside triage_ndjson_dry_run_writes_nothing: `triage <id> --take --dry-run` fails and leaves the store and sidecar unchanged.
+Failure scenario: `tomlctl backlog triage B-db172449 --take --dry-run` exits 0, prints the plain envelope with no `dry_run` key, and rewrites .claude/backlog.toml with `taken` stamped. `dry_run` only `requires = "ndjson"`, and clap waives a missing requirement when the required arg conflicts with one that is present; `ndjson` conflicts with `ids` and every mode flag, so the check never fires in the flag form. The flag-form dispatch arm then binds `dry_run: _`. A caller previewing a dismiss or resolve performs it.
+
+F612:
+Fix: Give `external` and `allow_closed` `conflicts_with_all = ["ndjson", "dismiss", "resolve", "reopen", "take", "park"]`, so they are refused wherever `--promote` is absent. In backlog/triage.rs let promotion_target know it serves a batch row and word its two refusals for one: for an unknown flow, spell the value `external:<REF>`; for a closed flow, promote that item with `--promote --to <slug> --allow-closed` in a call of its own. Test both messages and both refused flags in tests/backlog_write.rs.
+Failure scenario: A batch row {"id":"B-1","promote":"nosuch"} fails with `no flow ... or pass --external`; rerun with --external, it fails with the same words. A row promoting into a flow at `complete` says `pass --allow-closed to promote into it`; rerun with --allow-closed, same refusal. Both flags only `requires = "promote"`, which clap waives because `promote` conflicts with `ndjson`, and dispatch_batch calls promotion_target(.., false, false), so the remedy the error names can never work."""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 238
+ref = "review-add-accepts-srcbrs12-in-fix_files-and-review-schedule-mints-a-task-that-owns-a-file-of-that-name"
+title = "`review add` accepts `src/b.rs:12` in `fix_files`, and `review schedule` mints a task that owns a file of that name"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/review/fields.rs",
+    "tomlctl/tests/review_add.rs",
+    "tomlctl/src/review/schema_out.rs",
+]
+needs = []
+coupling = []
+action = "F614: `review add` accepts `src/b.rs:12` in `fix_files`, and `review schedule` mints a task that owns a file of that name"
+detail = """
+F614:
+Fix: Split the path forms: keep `instances` on a form that allows a position (PathForm::Site, checked through site_path as citation_path is), and under PathForm::Path refuse a text that `convert::site_path` shortens, worded `names a position; give the path alone`. That covers `file`, `target_file`, `fix_files` and `owner`. schema_out.rs, which describes PathForm::Path fields, needs the new form too. Extend the unit tests in fields.rs: a position in each of the four is refused, one in `instances` still passes.
+Failure scenario: A finder writes `fix_files: ["src/b.rs:12"]` and `owner: "src/a.rs:2"`, the `path:line` form it uses in `evidence` and may use in `instances`. PathForm::Path checks only absolute, `..` and backslash forms, so the row lands. `review schedule` then gives the task `files: ["src/a.rs", "src/b.rs:12"]`, marks the second `(new)`, and the worker holds no claim on src/b.rs, the file the fix needs. edited_paths strips a position from `instances` alone."""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 239
+ref = "the-doc-of-lookwhy-says-the-users-own-words-the-pages-now-say-it-may-be-the-picked-options-label"
+title = "The doc of Look::why says the user's own words; the pages now say it may be the picked option's label"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["tomlctl/src/plan/schema_look.rs"]
+needs = []
+coupling = []
+action = "F622: The doc of Look::why says the user's own words; the pages now say it may be the picked option's label"
+detail = """
+F622:
+Edit (change): Replace the line with "/// The user's own words, or the picked option's label when they wrote none."
+Old text: /// The user's own words."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 240
+ref = "agent-wavesmd-knows-a-refused-launch-by-args-missing-but-a-bad-store-is-now-refused-with-other-words"
+title = "agent-waves.md knows a refused launch by `args missing …`, but a bad store is now refused with other words"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["claude/skills/review-engine/references/agent-waves.md"]
+needs = []
+coupling = []
+action = "F624: agent-waves.md knows a refused launch by `args missing …`, but a bad store is now refused with other words"
+detail = """
+F624:
+Edit (change): Replace "whose `errors` show that no cell launched (`args missing …`)" with "whose `errors` end `no agent launched`", the words every refusal of the script ends with and the other engine pages already look for.
+Old text: or with an index whose `errors` show that no cell launched (`args missing …`)."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 241
+ref = "tasks-show-is-documented-and-tested-with-a-taskrefacceptance-target-a-form-no-record-has-any-more"
+title = "`tasks show` is documented and tested with a `task:<ref>.acceptance` target, a form no record has any more"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "claude/skills/tomlctl/references/tasks.md",
+    "tomlctl/src/tasks/show.rs",
+    "tomlctl/tests/tasks_read.rs",
+]
+needs = []
+coupling = []
+action = "F625: `tasks show` is documented and tested with a `task:<ref>.acceptance` target, a form no record has any more"
+detail = """
+F625:
+Edit (change): tasks.md: "also taken as `task:<ref>` or as a target below it, such as `task:<ref>.spec.accept[0]`". show.rs, doc of `resolve_keys`: "taken as `task:<ref>` or any target below it too". tasks_read.rs, the doc of `a_ref_prints_the_same_object_as_its_id`: "or in a target form such as `task:<ref>.spec.accept[0]`". In both tests use `.spec.accept[0]` in place of `.acceptance`. The parser needs no change, since it cuts the key at its first dot.
+Old text: any other is a ref, also taken as `task:<ref>` or `task:<ref>.acceptance`.
+Instances: tomlctl/src/tasks/show.rs, tomlctl/tests/tasks_read.rs"""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 242
+ref = "the-owner-record-grew-from-48-to-253-entries-in-this-flow-so-the-forty-shown-hide-most-of-tomlctls-general-helpers-from-a-worker"
+title = "The owner record grew from 48 to 253 entries in this flow, so the forty shown hide most of tomlctl's general helpers from a worker"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/plan/view/usable.rs",
+    "tomlctl/tests/plan_view.rs",
+    "claude/skills/tomlctl/references/owners.md",
+    "claude/skills/tomlctl/references/plan.md",
+]
+needs = []
+coupling = []
+action = "F627: The owner record grew from 48 to 253 entries in this flow, so the forty shown hide most of tomlctl's general helpers from a worker"
+detail = """
+F627:
+Edit (change): Print one entry per owner file with its concerns joined, as D12 now says: first the owners lying directly in a `src` folder, then the rest nearest first as today. Leave out a Markdown page unless the row holds a file under the same top-level folder. `entry` cuts at 200 characters and the longest file's concerns pass 500, so carry them on in a further entry for the same file rather than cut any. `MOST_OWNERS` and the last line count files. Update the tests of `near` and of the section in plan_view.rs, and the reader paragraphs of owners.md and plan.md.
+Old text: pub(crate) fn near<'a>(entries: &'a [Owner], files: &[String]) -> Vec<&'a Owner> {"""
+agent = "plan-worker-deep"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 243
+ref = "name-the-bodys-wrap-column-once-in-the-commit-skill"
+title = "Name the body's wrap column once in the commit skill"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = ["claude/skills/commit-conventions/SKILL.md"]
+needs = [231]
+coupling = []
+action = "Make every line of the commit skill that names the column a body wraps at give the one answer Step 5 gives: the project's `body_wrap_at`, 72 by default."
+detail = """
+Step 4's Body section says `wrap at 72` and the checklist says `wrapped at 72`, while Step 5 says to wrap at the project's `body_wrap_at` (default 72). A project that sets another column is told two things by one file.
+
+State the rule in full once, in the Body section, where a drafter meets it first, as `wrap at the project's body_wrap_at (default 72)` with the setting in code font. The checklist line and Step 5 then name `body_wrap_at` without repeating the default. Leave the subject's 72 characters alone: that is a different limit."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
+
+[[items]]
+id = 244
+ref = "drop-the-document-no-dry-run-reads-from-mutationplan"
+title = "Drop the document no dry run reads from MutationPlan"
+effort = "S"
+status = "done"
+milestone = "apply-4"
+files = [
+    "tomlctl/src/items/mod.rs",
+    "tomlctl/src/backlog/add.rs",
+    "tomlctl/src/backlog/add_many.rs",
+    "tomlctl/src/output.rs",
+]
+needs = [215]
+coupling = []
+action = "Remove the `new_doc` field from `MutationPlan` in tomlctl/src/items/mod.rs, the parameter of `preview_plan` that fills it, and its value in the two tests of tomlctl/src/output.rs that build the struct."
+detail = """
+`MutationPlan` now serves only the dry-run envelope, which reads the ids it lists. Its last readers went when the op pipeline became typed row edits, and the compiler says so on every build.
+
+- items/mod.rs: remove the field and correct the struct's doc comment, which still says the plan carries the mutated document for the caller to store. `EditedRows` keeps its own `new_doc`, which `ledgers.rs` stores.
+- backlog/add.rs: `preview_plan` loses its `new_doc` parameter. Its two callers are in add.rs and add_many.rs; each still mutates its local `doc` to work out the outcomes.
+- output.rs: the two tests that build a `MutationPlan` lose the field, and the comment about it goes with it.
+
+The plan struct of backlog/compact.rs has a `new_doc` of its own that is read; leave it alone."""
+agent = "plan-worker-lite"
+commit = "ae94dff1f7249c2ec9bc7e53ac128a0db85a414c"
