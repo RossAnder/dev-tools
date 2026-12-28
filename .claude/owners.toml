@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-28
-last_id = 153
+last_id = 160
 
 [[owners]]
 id = "O1"
@@ -177,8 +177,9 @@ paths = [
     "glimpse/src/view/details.rs",
     "glimpse/src/view/inbox.rs",
     "glimpse/src/transcript.rs",
+    "glimpse/src/view/items.rs",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F244"
+source = ".claude/flows/reuse-before-copy/review.toml F525"
 added = 2026-12-22
 
 [[owners]]
@@ -1648,8 +1649,9 @@ paths = [
     "tomlctl/src/plan/gate/record.rs",
     "tomlctl/src/tasks/update.rs",
     "tomlctl/src/backlog/evidence_ops.rs",
+    "xtask/src/migrate/classify.rs",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F349"
+source = ".claude/flows/reuse-before-copy/review.toml F528"
 added = 2026-12-28
 
 [[owners]]
@@ -1770,7 +1772,7 @@ paths = [
     "tomlctl/src/plan/gate/list.rs",
     "tomlctl/tests/backlog_write.rs",
 ]
-source = "reuse-before-copy task read-a-continued-line-and-a-wrappers-name-by-the-runners-own-rules"
+source = "reuse-before-copy task the-audit-reads-the-end-of-a-shell-word-through-the-gate-runners-own-reader"
 added = 2026-12-28
 
 [[owners]]
@@ -1906,8 +1908,12 @@ paths = [
     "tomlctl/src/flow/doctor.rs",
     "tomlctl/src/review/store.rs",
     "tomlctl/src/review/stats.rs",
+    "glimpse/src/source/scan.rs",
+    "xtask/src/migrate_transcripts.rs",
+    "xtask/src/migrate/discover.rs",
+    "xtask/src/migrate/rewrite.rs",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F292"
+source = ".claude/flows/reuse-before-copy/review.toml F548"
 added = 2026-12-28
 
 [[owners]]
@@ -1998,8 +2004,11 @@ added = 2026-12-28
 id = "O97"
 concern = "whether a path can name a file of the repository"
 owner = "tomlctl/src/plan/claims.rs"
-paths = ["tomlctl/src/plan/milestone.rs"]
-source = ".claude/flows/reuse-before-copy/review.toml F316"
+paths = [
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/plan/run_report.rs",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F534"
 added = 2026-12-28
 
 [[owners]]
@@ -2131,7 +2140,7 @@ id = "O105"
 concern = "matching repo-relative path globs from a config"
 owner = "tomlctl/src/generated.rs"
 paths = ["tomlctl/src/ui_capture.rs"]
-source = ".claude/flows/reuse-before-copy/review.toml F347"
+source = ".claude/flows/reuse-before-copy/review.toml F539"
 added = 2026-12-28
 
 [[owners]]
@@ -2726,7 +2735,7 @@ id = "O151"
 concern = "dropping a leading BOM from a text file"
 owner = "tomlctl/src/io.rs"
 paths = ["tomlctl/src/io.rs"]
-source = ".claude/flows/reuse-before-copy/review.toml F482"
+source = ".claude/flows/reuse-before-copy/review.toml F540"
 added = 2026-12-28
 
 [[owners]]
@@ -2743,4 +2752,85 @@ concern = "splitting a KEY=VALUE flag"
 owner = "tomlctl/src/fields.rs"
 paths = ["tomlctl/src/query.rs"]
 source = ".claude/flows/reuse-before-copy/review.toml F484"
+added = 2026-12-28
+
+[[owners]]
+id = "O154"
+concern = "giving back the backlog item of a removed task row"
+owner = "claude/skills/backlog-capture/references/in-a-flow.md"
+paths = [
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/implement-engine/references/area-cleanup.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+    "claude/skills/implement-engine/references/report.md",
+]
+source = "reuse-before-copy task one-page-says-how-the-backlog-item-of-a-removed-task-row-is-given-back"
+added = 2026-12-28
+
+[[owners]]
+id = "O155"
+concern = "reading a JSON value from a flag or stdin"
+owner = "tomlctl/src/io.rs"
+paths = ["tomlctl/src/backlog/add.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F518"
+added = 2026-12-28
+
+[[owners]]
+id = "O156"
+concern = "the path a site or citation names"
+owner = "tomlctl/src/convert.rs"
+paths = ["tomlctl/src/review/query.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F526"
+added = 2026-12-28
+
+[[owners]]
+id = "O157"
+concern = "stripping the wrappers and assignments before a command"
+owner = "tomlctl/src/agents/audit.rs"
+paths = ["tomlctl/src/plan/run_report.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F533"
+added = 2026-12-28
+
+[[owners]]
+id = "O158"
+concern = "refusing a malformed gates config by name"
+owner = "tomlctl/src/gates_config.rs"
+paths = ["tomlctl/src/gates_config.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F537"
+added = 2026-12-28
+
+[[owners]]
+id = "O159"
+concern = "refusing an unknown task id"
+owner = "tomlctl/src/tasks/schema.rs"
+paths = ["tomlctl/src/plan/probes.rs"]
+source = ".claude/flows/reuse-before-copy/review.toml F547"
+added = 2026-12-28
+
+[[owners]]
+id = "O160"
+concern = "the names of a flow's store files"
+owner = "tomlctl/src/layout.rs"
+paths = [
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/plan/approve.rs",
+    "tomlctl/src/plan/authored.rs",
+    "tomlctl/src/tasks/store.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "tomlctl/src/tasks/snapshot.rs",
+    "tomlctl/src/agents/schema.rs",
+    "tomlctl/src/flow/doctor.rs",
+    "tomlctl/src/flow/init.rs",
+    "tomlctl/src/io.rs",
+    "tomlctl/src/store_guard.rs",
+    "tomlctl/src/review/cells/propose.rs",
+    "tomlctl/src/review/cover.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/lib.rs",
+    "glimpse/src/source/scan.rs",
+]
+source = ".claude/flows/reuse-before-copy/review.toml F549"
 added = 2026-12-28
