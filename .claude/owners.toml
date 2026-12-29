@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-29
-last_id = 301
+last_id = 308
 
 [[owners]]
 id = "O1"
@@ -4338,8 +4338,9 @@ paths = [
     "tomlctl/src/plan/lane.rs",
     "tomlctl/src/plan/milestone.rs",
     "tomlctl/src/review/target.rs",
+    "tomlctl/src/plan/drop.rs",
 ]
-source = ".claude/flows/v2-carry-forward/review.toml F124"
+source = ".claude/flows/v2-carry-forward/review.toml F191"
 added = 2026-12-29
 
 [[owners]]
@@ -4465,7 +4466,7 @@ paths = [
     "claude/skills/tomlctl/references/capabilities.md",
     "claude/skills/flow-preflight/SKILL.md",
 ]
-source = "v2-carry-forward task give-the-user-one-account-of-the-work-left"
+source = ".claude/flows/v2-carry-forward/review.toml F189"
 added = 2026-12-29
 
 [[owners]]
@@ -4556,4 +4557,73 @@ paths = [
     "claude/skills/flow-preflight/SKILL.md",
 ]
 source = "v2-carry-forward task print-the-milestones-left-with-the-direction-and-have-the-page-read-them"
+added = 2026-12-29
+
+[[owners]]
+id = "O302"
+concern = "which paths the content digest leaves out"
+owner = "tomlctl/src/gate/run_list.rs"
+paths = ["tomlctl/src/plan/check.rs"]
+source = ".claude/flows/v2-carry-forward/review.toml F159"
+added = 2026-12-29
+
+[[owners]]
+id = "O303"
+concern = "what part of a plan a review run covers"
+owner = "tomlctl/src/review/store.rs"
+paths = ["tomlctl/src/review/stats.rs"]
+source = ".claude/flows/v2-carry-forward/review.toml F160"
+added = 2026-12-29
+
+[[owners]]
+id = "O304"
+concern = "when a backlog item is clear enough to fix without asking"
+owner = "claude/skills/backlog-capture/references/in-a-flow.md"
+paths = [
+    "claude/skills/backlog-capture/references/in-a-flow.md",
+    "claude/skills/implement-engine/references/cleanup.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/apply-engine/SKILL.md",
+]
+source = ".claude/flows/v2-carry-forward/review.toml F161"
+added = 2026-12-29
+
+[[owners]]
+id = "O305"
+concern = "whether a milestone is finished by a drop"
+owner = "tomlctl/src/tasks/schema.rs"
+paths = ["tomlctl/src/plan/probes.rs"]
+source = ".claude/flows/v2-carry-forward/review.toml F172"
+added = 2026-12-29
+
+[[owners]]
+id = "O306"
+concern = "which paths git ignores"
+owner = "tomlctl/src/backlog/evidence_ops.rs"
+paths = ["tomlctl/src/plan/check.rs"]
+source = ".claude/flows/v2-carry-forward/review.toml F173"
+added = 2026-12-29
+
+[[owners]]
+id = "O307"
+concern = "settling a finding from its verdicts"
+owner = "tomlctl/src/review/verdict.rs"
+paths = ["tomlctl/src/review/resolve.rs"]
+source = ".claude/flows/v2-carry-forward/review.toml F187"
+added = 2026-12-29
+
+[[owners]]
+id = "O308"
+concern = "the read-side integrity arguments"
+owner = "tomlctl/src/cli/types/shared.rs"
+paths = [
+    "tomlctl/src/tasks/snapshot.rs",
+    "tomlctl/src/backlog/cluster.rs",
+    "tomlctl/src/backlog/check.rs",
+    "tomlctl/src/backlog/query.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/review/store.rs",
+]
+source = ".claude/flows/v2-carry-forward/review.toml F214"
 added = 2026-12-29

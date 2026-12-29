@@ -22212,7 +22212,7 @@ kind = "debt"
 summary = "The lane check reports paths under .implement-runs when a project does not ignore that folder"
 area = "tomlctl/src/plan/lane.rs"
 tags = ["ui"]
-status = "open"
+status = "promoted"
 created = 2026-12-24T00:03:21Z
 last_seen = 2026-12-24T00:03:21Z
 seen_count = 1
@@ -22226,6 +22226,8 @@ related = ["B-e0f0f089"]
 need = "ready"
 proposal = "Exempt the run directory in the verb by the constant that names it, and take the sentence out of both references."
 value = "One rule in code in place of two in prose."
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
 
 [[backlog]]
 id = "B-85f1b6f8"
@@ -24395,7 +24397,7 @@ kind = "debt"
 summary = "7 facts the tomlctl reference pages, the README and the help still state two ways"
 area = "claude/skills/tomlctl/references"
 tags = ["duplication"]
-status = "open"
+status = "promoted"
 created = 2026-12-28T15:01:57Z
 last_seen = 2026-12-28T15:01:57Z
 seen_count = 1
@@ -24414,6 +24416,8 @@ evidence = [
 need = "ready"
 proposal = "Correct each on the page that owns it and cut the others to a link. The survey note names every copy, the better one and the home of each."
 value = "A reader gets the same answer on whichever page they open."
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
 
 [[backlog]]
 id = "B-4ebbf1a1"
@@ -25158,3 +25162,56 @@ evidence = [
 need = "ready"
 proposal = "Call the helper named, and move `per_cell_max` to catalogue.rs and `stamp_tier` to tier.rs, where every user can reach them."
 value = "A change to a limit or a rule reaches every user of it; a proposal could otherwise build cells the append refuses."
+
+[[backlog]]
+id = "B-e11a31f6"
+kind = "debt"
+summary = "Asking git which paths are ignored and reading its answer into a set is written three times, in gate/run_list.rs, backlog/evidence_ops.rs and gate/base.rs"
+area = "tomlctl/src/git_stdin.rs"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-29T09:55:29Z
+last_seen = 2026-12-29T09:55:29Z
+seen_count = 1
+fingerprints = ["e11a31f68fb440a8"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "`check_ignore` in git_stdin.rs owns the question but returns raw bytes, so `ignored_paths` in gate/run_list.rs, `ignored_set` in backlog/evidence_ops.rs and the ignored folders in gate/base.rs each split the NUL-separated answer themselves. All three agree today. What each does when git refuses differs on purpose: the evidence audit reports that there is no answer, the run list asks for each path alone, and the base tree fails."
+base_sha = "40965f5ec2485ff28681ac6880e945d500a9cc19"
+evidence = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/backlog/evidence_ops.rs",
+    "tomlctl/src/gate/base.rs",
+    "docs/flows/v2-carry-forward/notes/run/duplicates-apply-3.md",
+]
+need = "ready"
+proposal = "Add one function beside `check_ignore` that returns the ignored paths as a set of strings, or git's refusal, and have the three callers use it. Each keeps its own rule for a refusal."
+value = "A change to how the answer is read reaches every caller."
+
+[[backlog]]
+id = "B-e95e47b7"
+kind = "defect"
+summary = "The check each worker runs skips test files, so a test file that does not compile passes it and is only found by another task or the gate"
+area = ".claude/gates.toml"
+tags = ["worker-check"]
+status = "open"
+created = 2026-12-29T09:55:29Z
+last_seen = 2026-12-29T09:55:29Z
+seen_count = 1
+fingerprints = ["e95e47b7d64a09bd"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "The clippy form in .claude/gates.toml is `cargo clippy --workspace --locked`, which builds no test target. On 2026-12-29 a worker returned done with a syntax error in tomlctl/tests/plan_checkpoint.rs. All of tomlctl's integration tests are one binary, so no other task of the milestone could compile or run the tests it had written, and an extra launch was needed to repair it. A worker can find it only by running one of its own tests by hand, which the build discipline tells it not to do."
+base_sha = "40965f5ec2485ff28681ac6880e945d500a9cc19"
+evidence = [".claude/gates.toml"]
+related = [
+    "B-d821d678",
+    "B-1185b27d",
+]
+need = "ready"
+proposal = "Add `--all-targets` to that form. It covers xtask and glimpse tests too. Do not give the tomlctl nextest gate an entry of its own for this, since an entry for a nextest command stops that gate from proving narrowed accept checks (B-1185b27d)."
+value = "The worker that breaks a test file finds it, before its siblings are blocked. The price is a longer check for each task that edits Rust: the whole tomlctl crate with its tests took 13 s to lint on 2026-12-29 with `cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets`."
