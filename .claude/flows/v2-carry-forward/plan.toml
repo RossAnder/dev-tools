@@ -1215,8 +1215,9 @@ step = "checkpoint:C"
 run_id = ""
 session = "689c2b43-2877-4061-9484-b565ba63067a"
 started = 2026-12-29T06:43:29Z
-finished = ""
+finished = 2026-12-29T07:48:54Z
 skip_reason = ""
+outcome = "ok"
 
 [[run]]
 step = "implement:apply-2"
