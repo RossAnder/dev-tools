@@ -9,7 +9,7 @@ scope = []
 C = 5
 D = 28
 H = 2
-Q = 5
+Q = 7
 
 [[decision]]
 id = "D1"
@@ -1179,16 +1179,18 @@ step = "survey:tomlctl/src/plan"
 run_id = ""
 session = "689c2b43-2877-4061-9484-b565ba63067a"
 started = 2026-12-29T06:26:38Z
-finished = ""
+finished = 2026-12-29T07:52:10Z
 skip_reason = ""
+outcome = "ok"
 
 [[run]]
 step = "survey:tomlctl/src/review"
 run_id = ""
 session = "689c2b43-2877-4061-9484-b565ba63067a"
 started = 2026-12-29T06:26:38Z
-finished = ""
+finished = 2026-12-29T07:52:10Z
 skip_reason = ""
+outcome = "ok"
 
 [[run]]
 step = "implement:C"
@@ -1364,6 +1366,59 @@ milestones = "47c7df8565707c88"
 rest = "6aedb5aaeb208979"
 rows = "a22c98cdc898ca6d"
 specs = "498db93c639556e1"
+
+[[run]]
+step = "implement:cleanup-3"
+workflow = "implement-milestone"
+args_hash = "3f64a5fb9f1858084c5dc64996cd3afc7a4572747b37d1e793c27791c9ff696d"
+run_id = "wf_1d1fa8a8-832"
+session = "689c2b43-2877-4061-9484-b565ba63067a"
+started = 2026-12-29T07:52:26Z
+finished = 2026-12-29T07:56:14Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    90,
+    91,
+    92,
+]
+digest_at = 2026-12-29T07:52:17Z
+
+[run.store_digest]
+changes = "9751b1f2e40e9917"
+milestones = "6fcc1bb22a88ece0"
+rest = "c5bea03041f953b1"
+rows = "15251013f5aae72b"
+specs = "74980c1c318dafe6"
+
+[[run]]
+step = "duplicates:cleanup-3"
+run_id = ""
+session = "689c2b43-2877-4061-9484-b565ba63067a"
+started = 2026-12-29T07:56:37Z
+finished = 2026-12-29T07:59:27Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:cleanup-3"
+workflow = "implement-milestone"
+args_hash = "9d83d5c31f533a7e554ded684b1a2ff6e3c328a11e6a2c7fe9fe24326315f70b"
+run_id = "wf_42f0ed20-8bf"
+session = "689c2b43-2877-4061-9484-b565ba63067a"
+started = 2026-12-29T07:59:33Z
+finished = 2026-12-29T08:01:35Z
+skip_reason = ""
+outcome = "ok"
+tasks = [93]
+digest_at = 2026-12-29T07:59:27Z
+
+[run.store_digest]
+changes = "77f328661638c28c"
+milestones = "6fcc1bb22a88ece0"
+rest = "39d317f9a9d31333"
+rows = "14c7b0a3e5a4c0f6"
+specs = "a1c2ffc0de0191e3"
 
 [[handover]]
 id = "H1"
@@ -6032,6 +6087,279 @@ found = "tomlctl/src/git_stdin.rs check_ignore"
 did = "called"
 why = ""
 
+[[attempt]]
+task = 90
+run_id = "wf_1d1fa8a8-832"
+milestone = "cleanup-3"
+status = "done"
+summary = "one rule decides which milestone ids are taken, and `plan milestone add` refuses the rest"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/probes.rs",
+    "tomlctl/tests/plan_milestone.rs",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/plan-probes.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/gate/record.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/milestone.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/probes.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_milestone.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_milestone::an_id_the_workflows_cannot_run_is_refused$/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE "'-' [|] '_' [|] '[.]'|\"[.]_-\"" tomlctl/src/plan/gate/record.rs tomlctl/src/plan/probes.rs'''
+result = "pass"
+
+[[attempt.provides]]
+symbol = "plan::milestone::check_milestone_id"
+path = "tomlctl/src/plan/milestone.rs"
+use = "refuse a milestone id the Workflow scripts cannot run; STORED_ID_REMEDY is the advice for an id already stored"
+changed = "add, gate record and the probe script now refuse the same ids, so `.` and `_` are refused by all three"
+owns = "which characters a milestone id may hold"
+
+[[attempt.reuse]]
+need = "the rule for a milestone id"
+found = "tomlctl/src/plan/milestone.rs add, gate/record.rs check_file_safe, probes.rs gate_row_key"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 91
+run_id = "wf_1d1fa8a8-832"
+milestone = "cleanup-3"
+status = "done"
+summary = "a listed check now carries the id its run gives it, and a deferred one carries none"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/tests/plan_task_check.rs",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/task_check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_task_check.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_task_check::a_listed_check_has_the_id_its_run_gives_it$/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = """! grep -nF 'format!("c{}"' tomlctl/src/plan/task_check.rs"""
+result = "pass"
+
+[[attempt.reuse]]
+need = "the id a run gives a check"
+found = "tomlctl/src/plan/gate/run_dir.rs entry_id"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 92
+run_id = "wf_1d1fa8a8-832"
+milestone = "cleanup-3"
+status = "done"
+summary = "the audit sample and the hold on plausible cleanup settle a finding's verdict through `verdict::settle`"
+block = "present"
+files_touched = [
+    "tomlctl/src/review/digest.rs",
+    "tomlctl/src/review/select.rs",
+    "tomlctl/src/review/verdict.rs",
+    "tomlctl/src/review/resolve.rs",
+    "tomlctl/src/review/triage.rs",
+    "tomlctl/tests/review_digest.rs",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/skills/tomlctl/references/review-apply.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/digest.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/resolve.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/select.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/triage.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/verdict.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/review_digest.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_digest::digest_audit_sample_counts_the_seats_of_a_panel$/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE 'fn (judgement|latest_verdict)\b' tomlctl/src/review/digest.rs tomlctl/src/review/select.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -n 'latest non-audit verdict' claude/skills/tomlctl/references/review.md claude/skills/review-engine/references/triage-and-close.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "review::verdict::verdicts_of"
+path = "tomlctl/src/review/verdict.rs"
+use = "the verdicts on one finding in store order, as settle and tier::stamp take them"
+changed = ""
+
+[[attempt.reuse]]
+need = "a finding's standing verdict"
+found = "tomlctl/src/review/verdict.rs settle"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "who decided the standing verdict"
+found = "tomlctl/src/review/stats.rs deciding_verifier"
+did = "followed"
+why = ""
+
+[[attempt.reuse]]
+need = "the verdicts on one finding, from the store"
+found = ""
+did = "new"
+why = ""
+
+[[attempt]]
+task = 93
+run_id = "wf_42f0ed20-8bf"
+milestone = "cleanup-3"
+status = "done"
+summary = "the audit sample and the statistics sort a finding into its audit class by one function"
+block = "present"
+files_touched = [
+    "tomlctl/src/review/verdict.rs",
+    "tomlctl/src/review/digest.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/tests/review_digest.rs",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/digest.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/stats.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/verdict.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/review_digest.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_digest::digest_audit_sample_goes_by_the_verifying_call$/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nE '^(pub.* )?(fn deciding_verifier|enum AuditClass|const VERIFYING)' tomlctl/src/review/stats.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE '\bsettle\(' tomlctl/src/review/digest.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_stats::/)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "review::verdict::AuditClass"
+path = "tomlctl/src/review/verdict.rs"
+use = "sort a finding into its audit class from its kind, route and verdicts"
+changed = "the audit sample goes by the verifying side's verdict: a later orchestrator verdict no longer moves a finding to another group or out of the sample, and a finding with no verifier, panel or checker verdict is no longer sampled"
+
+[[attempt.provides]]
+symbol = "review::verdict::deciding_verifier"
+path = "tomlctl/src/review/verdict.rs"
+use = "the verifying side's decision on a finding and the verdict that decided it"
+changed = ""
+
+[[attempt.reuse]]
+need = "sort a finding into its audit class"
+found = "tomlctl/src/review/stats.rs AuditClass, deciding_verifier"
+did = "extended"
+why = ""
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -9368,6 +9696,193 @@ failed_ids = []
 log = ""
 tier = "suite"
 
+[[gate_round]]
+milestone = "cleanup-3"
+round = 0
+seq = 1
+at = 2026-12-29T08:08:40Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/digest.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/resolve.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/select.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/triage.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/verdict.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/review_digest.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_digest::digest_audit_sample_counts_the_seats_of_a_panel$/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.017s] 1 test run: 1 passed, 4382 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''! grep -nE 'fn (judgement|latest_verdict)\b' tomlctl/src/review/digest.rs tomlctl/src/review/select.rs'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -n 'latest non-audit verdict' claude/skills/tomlctl/references/review.md claude/skills/review-engine/references/triage-and-close.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 11
+summary = "Summary [  11.765s] 4383 tests run: 4383 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 25
+summary = "Summary [   0.869s] 808 tests run: 808 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 354
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[report]]
 at = 2026-12-29T05:19:09Z
 milestone = "B"
@@ -9520,6 +10035,98 @@ text = "H2 from task 29 (observe): Judge what this flow brought, after three fea
 path = ""
 needs_person = true
 
+[[report]]
+at = 2026-12-29T08:08:58Z
+milestone = "cleanup-3"
+why = "Milestone C, the fixes from its review and two cleanup rounds are committed; milestone D was kept at the checkpoint and waits for its detailed planning"
+
+[[report.entries]]
+kind = "request"
+task = 88
+text = "task 88 Q5 c1 granted: the accept check matched two write-flag literals the task does not cover; it now matches the read flags alone"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 90
+text = "task 90 Q6 p1 granted: plan-probes.md stated the milestone id rule the task replaces"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 92
+text = "task 92 Q7 p1 granted: review-apply.md named the latest verdict, the rule the task replaces"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 92
+text = "task 92 Q7 p2 granted: resolve.rs filtered a finding's verdicts as the new shared function does"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 92
+text = "task 92 Q7 p3 granted: triage.rs filtered a finding's verdicts as the new shared function does"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 81
+text = "task 81 escalated: edits made with a replacement script instead of the edit tool; the orchestrator read the diff and it holds only the intended lines"
+path = "docs/flows/v2-carry-forward/notes/run/task-81.md"
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 92
+text = "task 92 escalated: its first edits made with a replacement script instead of the edit tool; the orchestrator read the diff and it holds only the intended lines"
+path = "docs/flows/v2-carry-forward/notes/run/task-92.md"
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aa87a91e0ab87df9f: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_digest::/) | test(/^review_schedule::/) | test(/^review::verdict::/)' 2>&1 | tail -8; for f in tomlc... — allowed"
+ref = "agent-aa87a91e0ab87df9f:219bb1d3"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab455300462f8e3bb: cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_digest::digest_audit_sample/)' 2>&1 | tail -12; git diff tomlctl/src/review/digest.rs tomlctl/src/review/stats.rs; ls .implement-... — allowed"
+ref = "agent-ab455300462f8e3bb:a47baf9d"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ab455300462f8e3bb: cd /home/ross/Dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_digest::digest_audit_sample/)' 2>&1 | tail -12; git diff tomlctl/src/review/digest.rs tomlctl/src/... — allowed"
+ref = "agent-ab455300462f8e3bb:eb515215"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "handover"
+task = 29
+text = "H1 from task 29 (attended): Look at the remaining milestones of the private project's flow together, the first test the brief names. 1. In that project, start a new session and run `/plan <its flow> --elaborate <its next milestone>`. 2. Read the one account of the work left. 3. Say in your own words where it should go, before anything is drafted. The test fails if the account leaves out a milestone, or names a new page without the page it would sit beside. — when: once milestone D of this flow is committed; done when: the direction of that flow's remaining milestones is recorded in your own words"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 29
+text = "H2 from task 29 (observe): Judge what this flow brought, after three feature milestones have run on the new pages. 1. For each, run `tomlctl plan duplicates --slug <flow> --milestone <id>`: its own copies in shipped code should be at most two (S13). 2. Set the agents, stops and size of the three beside docs/flows/v2-carry-forward/notes/growth.md (S14). 3. Say what showed no benefit, and it is taken out. Backlog item B-c3b389d3 holds the wider comparison of the copy rules. — when: after three feature milestones have run on the new pages, in any flow; done when: you have said what stays and what is taken out"
+path = ""
+needs_person = true
+
 [[request]]
 id = "Q1"
 run_id = "wf_69211030-a48"
@@ -9614,6 +10221,54 @@ check = "! grep -n -A1 'ReadIntegrityArgs {' tomlctl/src/lib.rs tomlctl/src/plan
 ruling = "granted"
 by = "orchestrator"
 reason = "the two write-flag literals in lib.rs are outside the task and were there before it; the corrected check fails on both reads at HEAD and passes once they are gone, so the behaviour is still proved"
+
+[[request]]
+id = "Q6"
+run_id = "wf_1d1fa8a8-832"
+milestone = "cleanup-3"
+task = 90
+at = 2026-12-29T07:53:06Z
+status = "ruled"
+ruled_at = 2026-12-29T07:53:17Z
+applied = true
+
+[[request.paths]]
+path = "claude/skills/tomlctl/references/plan-probes.md"
+why = "its gate-probes text says a milestone holding probes may use `.` and `_` in its id; the probe script now refuses both, so that sentence must state the new rule and the drop-and-add remedy"
+ruling = "granted"
+by = "orchestrator"
+reason = "the page says a milestone id with probes may hold `.` and `_`, which this task makes untrue, and no unfinished row holds the page"
+
+[[request]]
+id = "Q7"
+run_id = "wf_1d1fa8a8-832"
+milestone = "cleanup-3"
+task = 92
+at = 2026-12-29T07:54:06Z
+status = "ruled"
+ruled_at = 2026-12-29T07:54:38Z
+applied = true
+
+[[request.paths]]
+path = "claude/skills/tomlctl/references/review-apply.md"
+why = "reuse item: its Selection bullet says the hold on a cleanup goes by the `latest verdict`; it must say the standing verdict, the rule select.rs now reads through verdict.rs::settle"
+ruling = "granted"
+by = "orchestrator"
+reason = "the Selection bullet names the latest verdict, the rule this task replaces in select.rs, and no unfinished row holds the page"
+
+[[request.paths]]
+path = "tomlctl/src/review/resolve.rs"
+why = "reuse item: stamp_tier collects a finding's verdicts with its own filter; it moves to the one collector, verdict.rs::verdicts_of, that the new readers of settle share"
+ruling = "granted"
+by = "orchestrator"
+reason = "stamp_tier filters a finding's verdicts exactly as verdicts_of does; calling it changes nothing for its users"
+
+[[request.paths]]
+path = "tomlctl/src/review/triage.rs"
+why = "reuse item: the triage apply step collects a finding's verdicts with its own filter; it moves to the same verdict.rs::verdicts_of"
+ruling = "granted"
+by = "orchestrator"
+reason = "the apply step filters a finding's verdicts exactly as verdicts_of does; calling it changes nothing for its users"
 
 [[duplicates]]
 milestone = "A"
@@ -10261,3 +10916,979 @@ outcome = "dropped"
 tasks = []
 item = ""
 why = "the copies are in tests that agree and each spells out what it reads with"
+
+[[duplicates]]
+milestone = "C"
+source = "survey"
+folder = "tomlctl/src/plan"
+note = "docs/flows/v2-carry-forward/notes/run/survey-tomlctl-src-plan.md"
+at = 2026-12-29T07:52:10Z
+
+[[duplicates.found]]
+what = "Whether a row has been worked and its edits are not committed yet"
+copies = [
+    "tomlctl/src/plan/drift.rs:390",
+    "tomlctl/src/tasks/schema.rs:581",
+]
+home = "tomlctl/src/tasks/schema.rs"
+class = "differs"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-f13c941c"
+why = ""
+
+[[duplicates.found]]
+what = "The c<n> id of a task's check"
+copies = [
+    "tomlctl/src/plan/task_check.rs:296",
+    "tomlctl/src/plan/gate/run_dir.rs:205",
+]
+home = "tomlctl/src/plan/gate/run_dir.rs"
+class = "differs"
+shipped = true
+older = true
+own = false
+outcome = "fixed"
+tasks = [91]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "Which characters a milestone id may hold"
+copies = [
+    "tomlctl/src/plan/gate/record.rs:860",
+    "tomlctl/src/plan/probes.rs:325",
+    "claude/workflows/implement-milestone.js:36",
+]
+home = "tomlctl/src/plan/milestone.rs"
+class = "differs"
+shipped = true
+older = true
+own = false
+outcome = "fixed"
+tasks = [90]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "The list of an accept entry's fields, when a written entry is compared with the stored one"
+copies = [
+    "tomlctl/src/plan/store.rs:268",
+    "tomlctl/src/tasks/show.rs:224",
+]
+home = "tomlctl/src/tasks/show.rs"
+class = "differs"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-f13c941c"
+why = ""
+
+[[duplicates.found]]
+what = "The text of the minted anchor and reproduce checks, and how a reader recognises it"
+copies = [
+    "tomlctl/src/review/schedule.rs:1140",
+    "tomlctl/src/review/schedule.rs:1201",
+    "tomlctl/src/review/schedule.rs:1209",
+    "tomlctl/src/plan/emit.rs:55",
+    "tomlctl/src/plan/check.rs:781",
+    "tomlctl/src/plan/task_check.rs:544",
+]
+home = "tomlctl/src/review/schedule.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-ec2ffc64"
+why = ""
+
+[[duplicates.found]]
+what = "A milestone's implement runs that were not skipped"
+copies = [
+    "tomlctl/src/plan/checkpoint.rs:198",
+    "tomlctl/src/plan/checkpoint.rs:236",
+    "tomlctl/src/plan/emit.rs:1063",
+    "tomlctl/src/plan/run_report.rs:205",
+]
+home = "tomlctl/src/plan/checkpoint.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-f13c941c"
+why = ""
+
+[[duplicates.found]]
+what = "The accept entry a task and an index name"
+copies = [
+    "tomlctl/src/plan/gate/list.rs:495",
+    "tomlctl/src/plan/gate/list.rs:763",
+    "tomlctl/src/plan/gate/record.rs:653",
+    "tomlctl/src/plan/run_visual.rs:204",
+    "tomlctl/src/review/tier.rs:262",
+]
+home = "tomlctl/src/tasks/schema.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-5622b394"
+why = ""
+
+[[duplicates.found]]
+what = "Whether a whole-value review edit is already made, stale or to be written"
+copies = [
+    "tomlctl/src/tasks/update.rs:1668",
+    "tomlctl/src/plan/records.rs:511",
+    "tomlctl/src/plan/milestone.rs:1363",
+]
+home = "tomlctl/src/tasks/update.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-f13c941c"
+why = ""
+
+[[duplicates.found]]
+what = "The changed paths and the milestone's work, read from git status"
+copies = [
+    "tomlctl/src/plan/commit_paths.rs:60",
+    "tomlctl/src/plan/commit_paths.rs:112",
+]
+home = "tomlctl/src/plan/commit_paths.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-f13c941c"
+why = ""
+
+[[duplicates.found]]
+what = "What a review target points at"
+copies = [
+    "tomlctl/src/plan/store.rs:249",
+    "tomlctl/src/plan/approve.rs:190",
+    "tomlctl/src/plan/target.rs:76",
+]
+home = "tomlctl/src/plan/target.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-f13c941c"
+why = ""
+
+[[duplicates.found]]
+what = "The git status read and its entries"
+copies = [
+    "tomlctl/src/plan/approve.rs:436",
+    "tomlctl/src/plan/worktree.rs:23",
+]
+home = "tomlctl/src/plan/worktree.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-f13c941c"
+why = ""
+
+[[duplicates.found]]
+what = "Whether a rev names a commit in the repository"
+copies = [
+    "tomlctl/src/plan/drift.rs:75",
+    "tomlctl/src/git_stdin.rs:121",
+]
+home = "tomlctl/src/git_stdin.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-f13c941c"
+why = ""
+
+[[duplicates.found]]
+what = "The words for a finding's kind and severity"
+copies = [
+    "tomlctl/src/plan/store.rs:313",
+    "tomlctl/src/review/fields.rs:55",
+]
+home = "tomlctl/src/review/fields.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-f13c941c"
+why = ""
+
+[[duplicates.found]]
+what = "The last gate run of a round"
+copies = [
+    "tomlctl/src/plan/checkpoint.rs:416",
+    "tomlctl/src/plan/gate/list.rs:603",
+]
+home = "tomlctl/src/plan/gate/list.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-f13c941c"
+why = ""
+
+[[duplicates.found]]
+what = "Reading a word from a fixed list in an NDJSON row, and refusing an unknown one"
+copies = [
+    "tomlctl/src/plan/run_report.rs:621",
+    "tomlctl/src/plan/records.rs:137",
+]
+home = "tomlctl/src/plan/records.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-f13c941c"
+why = ""
+
+[[duplicates]]
+milestone = "C"
+source = "survey"
+folder = "tomlctl/src/review"
+note = "docs/flows/v2-carry-forward/notes/run/survey-tomlctl-src-review.md"
+at = 2026-12-29T07:52:10Z
+
+[[duplicates.found]]
+what = "which verdict a finding stands on: the shared rule counts a panel's seats, the audit sample and the hold on plausible cleanup take the last row"
+copies = [
+    "tomlctl/src/review/verdict.rs:588",
+    "tomlctl/src/review/digest.rs:388",
+    "tomlctl/src/review/select.rs:135",
+]
+home = "tomlctl/src/review/verdict.rs"
+class = "differs"
+shipped = true
+older = true
+own = false
+outcome = "fixed"
+tasks = [92]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "looking up a finding, cell or run by id and refusing an unknown one: validation from some verbs, not_found from others"
+copies = [
+    "tomlctl/src/review/store.rs:1533",
+    "tomlctl/src/review/add.rs:245",
+    "tomlctl/src/review/cover.rs:219",
+    "tomlctl/src/review/escalation.rs:416",
+    "tomlctl/src/review/settle.rs:301",
+    "tomlctl/src/review/anchor.rs:64",
+    "tomlctl/src/review/reproduce.rs:340",
+    "tomlctl/src/review/facade.rs:22",
+    "tomlctl/src/review/query.rs:229",
+    "tomlctl/src/review/query.rs:287",
+    "tomlctl/src/review/select.rs:169",
+    "tomlctl/src/review/triage.rs:1003",
+]
+home = "tomlctl/src/review/store.rs"
+class = "differs"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1d0029b2"
+why = ""
+
+[[duplicates.found]]
+what = "opening the task store of a named flow and refusing a flow that has none: validation from two verbs, not_found from the third"
+copies = [
+    "tomlctl/src/review/bounds.rs:55",
+    "tomlctl/src/review/reconcile.rs:90",
+    "tomlctl/src/review/reproduce.rs:385",
+]
+home = "tomlctl/src/tasks/store.rs"
+class = "differs"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1d0029b2"
+why = ""
+
+[[duplicates.found]]
+what = "whether a run may use a catalogue entry (not deprecated, not disabled, serves the family): the mechanical-lens list keeps deprecated lenses"
+copies = [
+    "tomlctl/src/review/catalogue.rs:1242",
+    "tomlctl/src/review/catalogue.rs:713",
+    "tomlctl/src/review/catalogue.rs:961",
+    "tomlctl/src/review/cells/mod.rs:414",
+    "tomlctl/src/review/cells/mod.rs:498",
+]
+home = "tomlctl/src/review/catalogue.rs"
+class = "differs"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "whether a cell concern is a lens, a probe or a check: review stats leaves out probes only, so a check gets a row in the per-lens table"
+copies = [
+    "tomlctl/src/review/catalogue.rs:1283",
+    "tomlctl/src/review/stats.rs:109",
+    "tomlctl/src/review/stats.rs:668",
+    "tomlctl/src/review/stats.rs:677",
+    "tomlctl/src/review/stats.rs:718",
+    "tomlctl/src/review/fields.rs:1032",
+]
+home = "tomlctl/src/review/catalogue.rs"
+class = "differs"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "how a glob in a project config is read: a star stops at a slash and case is folded in one place, neither in the review's configs"
+copies = [
+    "tomlctl/src/generated.rs:95",
+    "tomlctl/src/review/fields.rs:1417",
+    "tomlctl/src/review/survey.rs:356",
+    "tomlctl/src/review/catalogue.rs:1764",
+    "tomlctl/src/review/catalogue.rs:2076",
+]
+home = "tomlctl/src/generated.rs"
+class = "differs"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-62ebe0e5"
+why = ""
+
+[[duplicates.found]]
+what = "which stored forms of proposal_at can be read: the digest prints any text, settle counts one that does not parse as missing"
+copies = [
+    "tomlctl/src/review/digest.rs:256",
+    "tomlctl/src/review/settle.rs:383",
+]
+home = "tomlctl/src/review/settle.rs"
+class = "differs"
+shipped = true
+older = true
+own = false
+outcome = "dropped"
+tasks = []
+item = ""
+why = "only a hand edit writes a date the two read differently, since the verb stores a native one"
+
+[[duplicates.found]]
+what = "which paths are tests: two equal glob lists the review reads, and a looser substring test in the change-size figure"
+copies = [
+    "claude/skills/review-lenses/vocabulary.toml:699",
+    "claude/skills/review-lenses/vocabulary.toml:161",
+    "tomlctl/src/plan/change_size.rs:136",
+]
+home = "claude/skills/review-lenses/vocabulary.toml"
+class = "differs"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "how many concerns a cell may hold: two or three lenses by depth, and three checks"
+copies = [
+    "tomlctl/src/review/catalogue.rs:895",
+    "tomlctl/src/review/cells/mod.rs:58",
+    "tomlctl/src/review/catalogue.rs:868",
+    "tomlctl/src/review/cells/propose.rs:445",
+    "tomlctl/src/review/cells/propose.rs:776",
+    "tomlctl/src/review/cells/propose.rs:814",
+    "tomlctl/src/review/fields.rs:599",
+]
+home = "tomlctl/src/review/catalogue.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-9203379d"
+why = ""
+
+[[duplicates.found]]
+what = "the bookkeeping fields a minted finding row carries: run, cell, seen_in, family, anchor, related, status, first_seen"
+copies = [
+    "tomlctl/src/review/add.rs:718",
+    "tomlctl/src/review/triage.rs:1203",
+]
+home = "tomlctl/src/review/add.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "whether a finding_links entry ties a finding of this review store to a task"
+copies = [
+    "tomlctl/src/review/reconcile.rs:240",
+    "tomlctl/src/review/reconcile.rs:264",
+    "tomlctl/src/review/reconcile.rs:287",
+    "tomlctl/src/review/schedule.rs:1302",
+    "tomlctl/src/plan/next.rs:366",
+]
+home = "tomlctl/src/tasks/schema.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "whether a review store belongs to a flow, and to one that holds a plan.toml"
+copies = [
+    "tomlctl/src/review/cells/mod.rs:421",
+    "tomlctl/src/review/add.rs:433",
+    "tomlctl/src/review/add.rs:450",
+    "tomlctl/src/review/query.rs:542",
+    "tomlctl/src/review/runs.rs:452",
+    "tomlctl/src/review/cells/propose.rs:220",
+]
+home = "tomlctl/src/review/store.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "what an unchanged, stale or refused judgement does to a conversion's outcome, before the lock and again inside it"
+copies = [
+    "tomlctl/src/review/triage.rs:862",
+    "tomlctl/src/review/triage.rs:928",
+]
+home = "tomlctl/src/review/triage.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-62ebe0e5"
+why = ""
+
+[[duplicates.found]]
+what = "which file kinds a judgement lens reads: its kinds, or code when it names none"
+copies = [
+    "tomlctl/src/review/cells/slicing.rs:168",
+    "tomlctl/src/review/cells/propose.rs:94",
+]
+home = "tomlctl/src/review/cells/slicing.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "which runs a finding belongs to: its own, or one in its seen_in"
+copies = [
+    "tomlctl/src/review/triage.rs:523",
+    "tomlctl/src/review/digest.rs:509",
+]
+home = "tomlctl/src/review/store.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "reading a run's ceiling_overrides entries"
+copies = [
+    "tomlctl/src/review/digest.rs:937",
+    "tomlctl/src/review/stats.rs:777",
+]
+home = "tomlctl/src/review/store.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "reading a +id or -id edit into its sign and id"
+copies = [
+    "tomlctl/src/review/catalogue.rs:1007",
+    "tomlctl/src/review/catalogue.rs:990",
+    "tomlctl/src/review/catalogue.rs:1227",
+    "tomlctl/src/review/cells/propose.rs:308",
+]
+home = "tomlctl/src/review/catalogue.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "splitting git's NUL-separated paths into a list, with the listing of tracked files itself written twice"
+copies = [
+    "tomlctl/src/gate/base.rs:396",
+    "tomlctl/src/review/survey.rs:564",
+    "tomlctl/src/review/cells/mod.rs:89",
+    "tomlctl/src/review/bounds.rs:271",
+    "tomlctl/src/review/runs.rs:613",
+    "tomlctl/src/review/runs.rs:645",
+    "tomlctl/src/repo_files.rs:77",
+    "tomlctl/src/flow/tracking.rs:382",
+]
+home = "tomlctl/src/git_stdin.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "a list of words beside the enum that already holds them: finding outcomes, stats axes, sealed cell statuses"
+copies = [
+    "tomlctl/src/review/fields.rs:238",
+    "tomlctl/src/review/resolve.rs:80",
+    "tomlctl/src/review/stats.rs:121",
+    "tomlctl/src/review/stats.rs:124",
+    "tomlctl/src/review/cover.rs:69",
+    "tomlctl/src/review/schema_out.rs:311",
+]
+home = "tomlctl/src/review/fields.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "the macro that turns a closed set of words into an enum with its list, as_str and parse"
+copies = [
+    "tomlctl/src/review/fields.rs:19",
+    "tomlctl/src/plan/schema.rs:140",
+]
+home = ""
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-62ebe0e5"
+why = ""
+
+[[duplicates.found]]
+what = "the triage mode flags, listed four times over"
+copies = [
+    "tomlctl/src/review/triage.rs:100",
+    "tomlctl/src/review/triage.rs:116",
+    "tomlctl/src/review/triage.rs:134",
+    "tomlctl/src/review/triage.rs:150",
+]
+home = "tomlctl/src/review/triage.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "where the project's lens folder is"
+copies = [
+    "tomlctl/src/review/runs.rs:597",
+    "tomlctl/src/review/catalogue.rs:2150",
+]
+home = "tomlctl/src/layout.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "the sentence that says when old is required, in the refusal and in the schema"
+copies = [
+    "tomlctl/src/review/fields.rs:1016",
+    "tomlctl/src/review/schema_out.rs:157",
+]
+home = "tomlctl/src/review/fields.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "the lens a context-free cell stands in for, named by a constant and again by its text"
+copies = [
+    "tomlctl/src/review/cells/propose.rs:41",
+    "tomlctl/src/review/cells/append.rs:24",
+]
+home = "tomlctl/src/review/cells/propose.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "the clock as text in whole seconds, for a run's started and finished"
+copies = [
+    "tomlctl/src/review/runs.rs:335",
+    "tomlctl/src/review/runs.rs:945",
+]
+home = "tomlctl/src/time.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "reading a flow's task rows and walking needs: the proposal parses tasks.toml by hand, and two walks stand beside the task graph's"
+copies = [
+    "tomlctl/src/review/cells/propose.rs:226",
+    "tomlctl/src/review/cells/propose.rs:262",
+    "tomlctl/src/review/schedule.rs:774",
+    "tomlctl/src/tasks/graph.rs:265",
+]
+home = "tomlctl/src/tasks/graph.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "matching a path against a slice entry, a glob that stops at a slash or anything under a plain path"
+copies = [
+    "tomlctl/src/review/cells/mod.rs:107",
+    "tomlctl/src/review/query.rs:557",
+]
+home = "tomlctl/src/review/cells/mod.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "stamping a finding's tier from its own verdicts as it opens"
+copies = [
+    "tomlctl/src/review/resolve.rs:519",
+    "tomlctl/src/review/verdict.rs:431",
+    "tomlctl/src/review/triage.rs:815",
+]
+home = "tomlctl/src/review/tier.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-9203379d"
+why = ""
+
+[[duplicates.found]]
+what = "union-find, beside the shared module"
+copies = [
+    "tomlctl/src/review/stats.rs:1202",
+    "tomlctl/src/union_find.rs:5",
+]
+home = "tomlctl/src/union_find.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-9203379d"
+why = ""
+
+[[duplicates.found]]
+what = "counting a file's lines, an unterminated last line included"
+copies = [
+    "tomlctl/src/review/survey.rs:637",
+    "tomlctl/src/review/runs.rs:652",
+]
+home = "tomlctl/src/review/survey.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-9203379d"
+why = ""
+
+[[duplicates.found]]
+what = "reading a list of finding ids as given: trimmed, blanks and repeats dropped"
+copies = [
+    "tomlctl/src/review/mod.rs:209",
+    "tomlctl/src/review/reproduce.rs:313",
+    "tomlctl/src/review/select.rs:73",
+]
+home = "tomlctl/src/review/mod.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-62ebe0e5"
+why = ""
+
+[[duplicates.found]]
+what = "a run's highest wave"
+copies = [
+    "tomlctl/src/review/store.rs:414",
+    "tomlctl/src/review/cells/append.rs:301",
+]
+home = "tomlctl/src/review/store.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "whether a path is a folder or lies under it"
+copies = [
+    "tomlctl/src/review/catalogue.rs:1314",
+    "tomlctl/src/review/bounds.rs:487",
+    "tomlctl/src/plan/claims.rs:35",
+]
+home = "tomlctl/src/plan/claims.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-62ebe0e5"
+why = ""
+
+[[duplicates.found]]
+what = "escaping a path into a glob that matches only itself, beside globset::escape"
+copies = [
+    "tomlctl/src/review/bounds.rs:504",
+    "tomlctl/src/concern_owners.rs:247",
+]
+home = "tomlctl/src/review/bounds.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "reading a text field of a review JSON row"
+copies = [
+    "tomlctl/src/review/add.rs:312",
+    "tomlctl/src/review/tier.rs:177",
+    "tomlctl/src/review/fields.rs:1090",
+]
+home = "tomlctl/src/review/add.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "a sorted folder listing"
+copies = [
+    "tomlctl/src/io.rs:2012",
+    "tomlctl/src/review/stats.rs:272",
+]
+home = "tomlctl/src/io.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates.found]]
+what = "refusing a flag value outside its closed list, one copy with the family names typed out"
+copies = [
+    "tomlctl/src/review/query.rs:347",
+    "tomlctl/src/review/catalogue_cmd.rs:72",
+    "tomlctl/src/review/stats.rs:174",
+    "tomlctl/src/review/schema_out.rs:42",
+    "tomlctl/src/review/triage.rs:433",
+    "tomlctl/src/review/settle.rs:174",
+    "tomlctl/src/review/reproduce.rs:305",
+]
+home = "tomlctl/src/review/fields.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-1550491b"
+why = ""
+
+[[duplicates]]
+milestone = "cleanup-3"
+source = "check"
+folder = ""
+note = "docs/flows/v2-carry-forward/notes/run/duplicates-cleanup-3.md"
+at = 2026-12-29T07:59:27Z
+
+[[duplicates.found]]
+what = "which class of the audit sample a finding belongs to (standing defect, refuted defect, checker-decided cleanup), from its settled verdict and who decided it"
+copies = [
+    "tomlctl/src/review/digest.rs:414",
+    "tomlctl/src/review/digest.rs:427",
+    "tomlctl/src/review/stats.rs:355",
+    "tomlctl/src/review/stats.rs:400",
+]
+home = "tomlctl/src/review/verdict.rs"
+class = "differs"
+shipped = true
+older = true
+own = true
+outcome = "fixed"
+tasks = [93]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "stamping a finding's tier from its own verdicts as it opens"
+copies = [
+    "tomlctl/src/review/resolve.rs:519",
+    "tomlctl/src/review/verdict.rs:426",
+    "tomlctl/src/review/triage.rs:812",
+]
+home = "tomlctl/src/review/tier.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = false
+outcome = "deferred"
+tasks = []
+item = "B-9203379d"
+why = ""
+
+[[duplicates.found]]
+what = "numbering a task's checks: the ones left to the gate are skipped and the rest counted in order"
+copies = [
+    "tomlctl/src/plan/task_check.rs:298",
+    "tomlctl/src/plan/task_check.rs:328",
+]
+home = "tomlctl/src/plan/task_check.rs"
+class = "other"
+shipped = true
+older = true
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "both walks stand in one function and share the rule and the id form, and a test compares what they give"

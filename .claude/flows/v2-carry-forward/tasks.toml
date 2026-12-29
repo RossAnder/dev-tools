@@ -117,6 +117,21 @@ ref = "say-why-a-git-run-fed-on-stdin-failed-in-one-place"
 file = "tomlctl/src/git_stdin.rs"
 note = "(owns: running git against one repository)"
 
+[[file_notes]]
+ref = "refuse-a-milestone-id-the-workflows-cannot-run-when-it-is-added"
+file = "tomlctl/src/plan/milestone.rs"
+note = "(owns: which characters a milestone id may hold)"
+
+[[file_notes]]
+ref = "read-a-findings-standing-verdict-by-the-shared-rule-in-the-audit-sample"
+file = "tomlctl/src/review/verdict.rs"
+note = "(owns: which verdict a finding stands on)"
+
+[[file_notes]]
+ref = "sort-a-finding-into-its-audit-class-in-one-place"
+file = "tomlctl/src/review/verdict.rs"
+note = "(owns: which verdict a finding stands on)"
+
 [[backlog_links]]
 ref = "run-a-granted-correction-to-an-accept-check-in-the-workers-own-check"
 closes = []
@@ -203,6 +218,21 @@ refs = []
 [[backlog_links]]
 ref = "build-the-unverified-read-flags-in-one-place"
 closes = ["B-df32fcc1"]
+refs = []
+
+[[backlog_links]]
+ref = "refuse-a-milestone-id-the-workflows-cannot-run-when-it-is-added"
+closes = ["B-735e8b0b"]
+refs = []
+
+[[backlog_links]]
+ref = "give-a-listed-check-the-id-its-run-gives-it"
+closes = ["B-0b079ba3"]
+refs = []
+
+[[backlog_links]]
+ref = "read-a-findings-standing-verdict-by-the-shared-rule-in-the-audit-sample"
+closes = ["B-8a8cbbfd"]
 refs = []
 
 [[finding_links]]
@@ -3973,6 +4003,144 @@ positive = ""
 writes_build = true
 run_by = "worker"
 
+[[specs]]
+ref = "refuse-a-milestone-id-the-workflows-cannot-run-when-it-is-added"
+outcome = "An id that no milestone Workflow would run is refused when the milestone is added, and one function holds the rule for the crate"
+constraints = [
+    "Touch no file outside this task's files.",
+    "No present user of any of the copies is left worse off: every id the Workflows take is still taken everywhere. Name in the note each message that reads differently.",
+    "`plan milestone update` and `drop` still work on a stored milestone whose id the rule refuses.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/plan/milestone.rs::add: the check on the id that is there now"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "`plan milestone add` refuses `v1.2`, `a_b`, `-a` and a blank id, stores nothing, and takes `cleanup-3`"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_milestone::an_id_the_workflows_cannot_run_is_refused$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Neither the gate record nor the probes keep a rule of their own"
+check = '''! grep -nE "'-' [|] '_' [|] '[.]'|\"[.]_-\"" tomlctl/src/plan/gate/record.rs tomlctl/src/plan/probes.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "give-a-listed-check-the-id-its-run-gives-it"
+outcome = "A check listed by `plan task-check --list` carries the id its run gives it, and one left to the gate carries none"
+constraints = [
+    "Touch no file outside this task's files.",
+    "The other keys of a listed check, and what a run does and records, stay as they are.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["call tomlctl/src/plan/gate/run_dir.rs::entry_id: the id a run gives a check"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "With a deferred check listed before others, the listed ids equal the ids in the result, and the deferred one has none"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_task_check::a_listed_check_has_the_id_its_run_gives_it$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The module makes no id of its own"
+check = """! grep -nF 'format!("c{}"' tomlctl/src/plan/task_check.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "read-a-findings-standing-verdict-by-the-shared-rule-in-the-audit-sample"
+outcome = "The audit sample and the hold on plausible cleanup read a finding's verdict by the rule every other verb uses"
+constraints = [
+    "Touch no file outside this task's files.",
+    "For a finding that never went to a panel and has no `unsettled` verdict, the sample and the hold are what they were.",
+    "The sample still leaves out the audit's own verdicts.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "call tomlctl/src/review/verdict.rs::settle: the shared rule",
+    "follow tomlctl/src/review/stats.rs::deciding_verifier: how the deciding verdict is taken from it",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "A defect a panel refuted two to one, its last vote confirming it, is sampled as refuted"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_digest::digest_audit_sample_counts_the_seats_of_a_panel$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Neither reader keeps a rule of its own"
+check = '''! grep -nE 'fn (judgement|latest_verdict)\b' tomlctl/src/review/digest.rs tomlctl/src/review/select.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Both pages describe the rule the code uses"
+check = "! grep -n 'latest non-audit verdict' claude/skills/tomlctl/references/review.md claude/skills/review-engine/references/triage-and-close.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "sort-a-finding-into-its-audit-class-in-one-place"
+outcome = "The audit sample and the statistics sort a finding into the same class by one function"
+constraints = [
+    "Touch no file outside this task's files.",
+    "No present user of either copy is left worse off; name in the note what a sample shows differently.",
+    "`review stats` prints what it printed before.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/review/verdict.rs::settle: the classes and the deciding verdict go beside the rule they rest on"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "A defect the verifier confirmed and the orchestrator refuted afterwards is sampled as a confirmed defect"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_digest::digest_audit_sample_goes_by_the_verifying_call$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The statistics keep no copy of the classes or of the deciding verdict"
+check = "! grep -nE '^(pub.* )?(fn deciding_verifier|enum AuditClass|const VERIFYING)' tomlctl/src/review/stats.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The digest settles no finding by itself"
+check = '''! grep -nE '\bsettle\(' tomlctl/src/review/digest.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The statistics print what they printed before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_stats::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl records and shows what tasks share: the function an owner entry names, the unfinished tasks beside a worker, a corrected check a worker can run, minted tasks that name what they build on, which copies a milestone wrote itself, and how large its change is"
@@ -4170,6 +4338,29 @@ verdict = "holds"
 at = "1a71294bf8ba3528ae2ef0f78e961b6da80d0571"
 
 [[milestones]]
+id = "cleanup-3"
+rationale = "Three copies in the plan and review folders that already disagree are folded into one each: the characters of a milestone id, the id of a listed check, and the verdict a finding stands on"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "cleanup"
+
+[[milestones.gate_probes]]
+gate = "cargo xtask install"
+probe = "cargo xtask --help 2>&1 | grep -q 'usage: cargo xtask install'"
+verdict = "holds"
+at = "2d5f3d5bf703e74757d17c5a05bd108d185e7b44"
+
+[[milestones]]
 id = "D"
 rationale = "The user reads one account of the work left and answers in their own words; extending what exists is the default from the first cut; an interview adds to the request and never replaces it; riskier later milestones get a small review; small debts and picked backlog items are fixed inside the flow; architecture is judged at every checkpoint; and the four low-value checks are gone"
 gates = [
@@ -4184,6 +4375,7 @@ after = [
     "C",
     "apply-2",
     "cleanup-2",
+    "cleanup-3",
 ]
 external_gates = ["bash scripts/link-claude.sh"]
 ui = false
@@ -5830,6 +6022,78 @@ old = ""
 new = "Say why a git run fed on stdin failed in one place"
 actor = "orchestrator"
 reason = "duplicates cleanup-2: check_ignore in git_stdin.rs, remove_cached in flow/tracking.rs, the blob read in review/survey.rs and git_fed in gate/base.rs each say how a git run fed on stdin failed, and remove_cached reports a failed write before git's own error; `ignored` in gates_config.rs reads the exits of git check-ignore again; check_ignore is the better of both, since it reads the status first and takes any number of paths; the home is git_stdin.rs"
+
+[[changes]]
+at = 2026-12-29T07:52:04Z
+ref = "milestone:cleanup-3"
+field = "*"
+old = ""
+new = "Three copies in the plan and review folders that already disagree are folded into one each: the characters of a milestone id, the id of a listed check, and the verdict a finding stands on"
+actor = "orchestrator"
+reason = "cleanup: B-735e8b0b,B-0b079ba3,B-8a8cbbfd"
+
+[[changes]]
+at = 2026-12-29T07:52:04Z
+ref = "milestone:D"
+field = "after"
+old = '["C","apply-2","cleanup-2"]'
+new = '["C","apply-2","cleanup-2","cleanup-3"]'
+actor = "orchestrator"
+reason = "cleanup: B-735e8b0b,B-0b079ba3,B-8a8cbbfd"
+
+[[changes]]
+at = 2026-12-29T07:52:04Z
+ref = "refuse-a-milestone-id-the-workflows-cannot-run-when-it-is-added"
+field = "*"
+old = ""
+new = "Refuse a milestone id the Workflows cannot run when it is added"
+actor = "orchestrator"
+reason = "cleanup: copies in tomlctl/src/plan: check_file_safe in plan/gate/record.rs, gate_row_key in plan/probes.rs and MILESTONE_ID in the Workflow scripts disagree on the characters of a milestone id, and plan milestone add checks none; the scripts' rule is the better, since an id it refuses cannot run; the home is plan/milestone.rs"
+
+[[changes]]
+at = 2026-12-29T07:52:04Z
+ref = "give-a-listed-check-the-id-its-run-gives-it"
+field = "*"
+old = ""
+new = "Give a listed check the id its run gives it"
+actor = "orchestrator"
+reason = "cleanup: copies in tomlctl/src/plan: the c<n> id of a check is made in plan/task_check.rs and by entry_id in plan/gate/run_dir.rs, and the list counts the deferred checks, which a run leaves out; entry_id is the better, since the scripts and logs are named by it; the home is plan/gate/run_dir.rs"
+
+[[changes]]
+at = 2026-12-29T07:52:04Z
+ref = "read-a-findings-standing-verdict-by-the-shared-rule-in-the-audit-sample"
+field = "*"
+old = ""
+new = "Read a finding's standing verdict by the shared rule in the audit sample"
+actor = "orchestrator"
+reason = "cleanup: copies in tomlctl/src/review: judgement in review/digest.rs and latest_verdict in review/select.rs take a finding's last verdict row, where settle in review/verdict.rs counts a panel's seats and skips an unsettled row; settle is the better, since the verdict, resolve and stats verbs read it; the home is review/verdict.rs"
+
+[[changes]]
+at = 2026-12-29T07:56:36Z
+ref = "refuse-a-milestone-id-the-workflows-cannot-run-when-it-is-added"
+field = "files"
+old = '["tomlctl/src/plan/milestone.rs","tomlctl/src/plan/gate/record.rs","tomlctl/src/plan/probes.rs","tomlctl/tests/plan_milestone.rs","claude/skills/tomlctl/references/plan-milestone.md"]'
+new = '["tomlctl/src/plan/milestone.rs","tomlctl/src/plan/gate/record.rs","tomlctl/src/plan/probes.rs","tomlctl/tests/plan_milestone.rs","claude/skills/tomlctl/references/plan-milestone.md","claude/skills/tomlctl/references/plan-probes.md"]'
+actor = "orchestrator"
+reason = "granted scope Q6: plan-probes.md said a milestone holding probes may use `.` and `_` in its id, which the task makes untrue"
+
+[[changes]]
+at = 2026-12-29T07:56:36Z
+ref = "read-a-findings-standing-verdict-by-the-shared-rule-in-the-audit-sample"
+field = "files"
+old = '["tomlctl/src/review/digest.rs","tomlctl/src/review/select.rs","tomlctl/src/review/verdict.rs","tomlctl/tests/review_digest.rs","claude/skills/tomlctl/references/review.md","claude/skills/review-engine/references/triage-and-close.md"]'
+new = '["tomlctl/src/review/digest.rs","tomlctl/src/review/select.rs","tomlctl/src/review/verdict.rs","tomlctl/tests/review_digest.rs","claude/skills/tomlctl/references/review.md","claude/skills/review-engine/references/triage-and-close.md","claude/skills/tomlctl/references/review-apply.md","tomlctl/src/review/resolve.rs","tomlctl/src/review/triage.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q7: review-apply.md named the latest verdict for the hold on a cleanup; resolve.rs and triage.rs each collected a finding's verdicts with a filter of their own and now call verdicts_of"
+
+[[changes]]
+at = 2026-12-29T07:59:26Z
+ref = "sort-a-finding-into-its-audit-class-in-one-place"
+field = "*"
+old = ""
+new = "Sort a finding into its audit class in one place"
+actor = "orchestrator"
+reason = "duplicates cleanup-3: audit_sample in review/digest.rs and deciding_verifier with AuditClass in review/stats.rs each sort a finding into confirmed defect, refuted defect or checked cleanup, and the sample counts a verdict of the orchestrator, which the statistics leave out; stats is the better, since it names the classes and counts only the calls an audit can overturn; the home is review/verdict.rs"
 
 [[items]]
 id = 1
@@ -8169,3 +8433,113 @@ detail = """
 `ignored` in gates_config.rs has one caller, `load_at_head`, and returns a `String` error that names the config's path: keep the path in it."""
 agent = "plan-worker-deep"
 commit = "5929327bffc8ddb1b342003af037ba6eb485c151"
+
+[[items]]
+id = 90
+ref = "refuse-a-milestone-id-the-workflows-cannot-run-when-it-is-added"
+title = "Refuse a milestone id the Workflows cannot run when it is added"
+effort = "S"
+status = "done"
+milestone = "cleanup-3"
+files = [
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/probes.rs",
+    "tomlctl/tests/plan_milestone.rs",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/plan-probes.md",
+]
+needs = []
+coupling = []
+action = "Add one function to tomlctl/src/plan/milestone.rs that refuses a milestone id which is not an ASCII letter or digit followed by ASCII letters, digits and `-`. Call it in `add` in place of the check that the id is not empty, and in place of `check_file_safe` in tomlctl/src/plan/gate/record.rs and of the rule in `gate_row_key` in tomlctl/src/plan/probes.rs."
+detail = """
+`plan milestone add` stores an id such as `v1.2`, the plan is approved, and every milestone Workflow then refuses it: `MILESTONE_ID` in claude/workflows/implement-milestone.js and four more scripts is `^[A-Za-z0-9][A-Za-z0-9-]*$`. The scripts cannot call the crate and keep their copy, so name in the function's comment that the two must agree.
+
+`add` trims the id first and keeps doing so. The refusal names the id and what an id may hold, and is `kind=validation` with `arg` as the other refusals of `add` have it.
+
+A stored id with a `.` or a `_` could never launch, so the gate record and the probe script may refuse it too. Their refusals then also say what to do: drop the milestone with `plan milestone drop` and add it again under another id.
+
+The `--id` row of `plan milestone add` in plan-milestone.md says what is refused."""
+agent = "plan-worker-lite"
+commit = "403c1034e7cf5c438910ed2edae4fc246a561d61"
+
+[[items]]
+id = 91
+ref = "give-a-listed-check-the-id-its-run-gives-it"
+title = "Give a listed check the id its run gives it"
+effort = "S"
+status = "done"
+milestone = "cleanup-3"
+files = [
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/tests/plan_task_check.rs",
+    "claude/skills/tomlctl/references/plan-task-check.md",
+]
+needs = []
+coupling = []
+action = "In `run` of tomlctl/src/plan/task_check.rs, give the checks `--list` prints their ids through `run_dir::entry_id`, counting only those the call would run, and print no `id` on a check it would leave to the gate."
+detail = """
+The list numbers every check in order, while a run writes and numbers only the checks it runs and records a deferred one with no `id`. After a deferred check, every listed id is one too high.
+
+`entry_id` is already visible to this module. A deferred check in the list has `deferred_to_gate: true` and then no `id`, as its result has. The `--list` row of plan-task-check.md says so. `an_entry_left_to_the_gate_by_a_grant_without_a_command_fails_nothing` in the tests shows how a deferred check is set up."""
+agent = "plan-worker-lite"
+commit = "403c1034e7cf5c438910ed2edae4fc246a561d61"
+
+[[items]]
+id = 92
+ref = "read-a-findings-standing-verdict-by-the-shared-rule-in-the-audit-sample"
+title = "Read a finding's standing verdict by the shared rule in the audit sample"
+effort = "S"
+status = "done"
+milestone = "cleanup-3"
+files = [
+    "tomlctl/src/review/digest.rs",
+    "tomlctl/src/review/select.rs",
+    "tomlctl/src/review/verdict.rs",
+    "tomlctl/tests/review_digest.rs",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+    "claude/skills/tomlctl/references/review-apply.md",
+    "tomlctl/src/review/resolve.rs",
+    "tomlctl/src/review/triage.rs",
+]
+needs = []
+coupling = []
+action = "Have `audit_sample` in tomlctl/src/review/digest.rs and the hold on a plausible cleanup in tomlctl/src/review/select.rs read the standing verdict through `settle` of tomlctl/src/review/verdict.rs, and remove `judgement` and `latest_verdict`."
+detail = """
+A defect a panel refuted two to one, whose last vote confirmed it, is sampled today as a confirmed defect. `review stats` settles the same finding by its seats, so the audit of it is then counted under a refuted one.
+
+`audit_sample` leaves out the audit's own verdicts, so that an overturn does not reshuffle the sample it was drawn from: pass that as the `counts` argument of `settle`. It also reads who decided, `by == "checker"`: take that from the deciding verdict, as `deciding_verifier` in review/stats.rs does. The hold in select.rs counts every verdict, as `latest_verdict` does.
+
+`settle` names in its comment the verbs that share it: add these two readers. "Latest non-audit verdict" in review.md and in triage-and-close.md becomes the standing verdict, by the majority of its seats for a panel, the audit's own left out."""
+agent = "plan-worker-deep"
+commit = "403c1034e7cf5c438910ed2edae4fc246a561d61"
+
+[[items]]
+id = 93
+ref = "sort-a-finding-into-its-audit-class-in-one-place"
+title = "Sort a finding into its audit class in one place"
+effort = "S"
+status = "done"
+milestone = "cleanup-3"
+files = [
+    "tomlctl/src/review/verdict.rs",
+    "tomlctl/src/review/digest.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/tests/review_digest.rs",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+]
+needs = [92]
+coupling = []
+action = "Move `VERIFYING`, `deciding_verifier` and `AuditClass` from tomlctl/src/review/stats.rs to tomlctl/src/review/verdict.rs, beside `settle`, and have `audit_sample` in tomlctl/src/review/digest.rs pick its three groups by that class."
+detail = """
+An audit tests the calls the verifying side made. When a verifier confirmed a defect and the orchestrator refuted it afterwards, by `review settle --refute` or a verdict of its own, the sample offers it today as a refuted defect, and `review stats` counts the audit of it under `confirmed_defect`. After this task the sample goes by the verifier's call too.
+
+`audit_sample` keeps what the class does not say: which statuses it leaves out, that a refuted critical is not sampled, and the pick from a sweeper cell. Its `judged` closure goes.
+
+`cited` in tomlctl/src/review/tier.rs also settles over some authors, without checkers, for another question: leave it.
+
+review.md and triage-and-close.md say that the sample goes by the standing verdict with the audit's own left out. Say instead that it goes by the verdict of the verifier, the panel or the checker, by the majority of its seats for a panel."""
+agent = "plan-worker-lite"
+commit = "403c1034e7cf5c438910ed2edae4fc246a561d61"

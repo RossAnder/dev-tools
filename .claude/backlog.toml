@@ -23796,14 +23796,17 @@ value = "The next change to each rule reaches every user of it."
 [[backlog]]
 id = "B-f13c941c"
 kind = "debt"
-summary = "9 surveyed copies left in the plan verbs, 3 of them said to behave differently already"
+summary = "19 surveyed copies left in the plan verbs, 5 of them said to behave differently already"
 area = "tomlctl/src/plan"
 tags = ["duplication"]
 status = "open"
 created = 2026-12-28T12:43:49Z
 last_seen = 2026-12-28T12:43:49Z
 seen_count = 1
-fingerprints = ["f13c941c13b70756"]
+fingerprints = [
+    "f13c941c13b70756",
+    "6f97d9dd0dae0d24",
+]
 origin = "implement"
 flow = "reuse-before-copy"
 problem = """
@@ -23816,9 +23819,24 @@ The folder survey of tomlctl/src/plan (2026-12-28) named these beside the ones f
 - (rule-twice) Whether a required section of the brief is empty: plan/check.rs:426, plan/view.rs:1299; home plan/check.rs
 - (passed-over) The names tasks.toml and plan.toml, spelt out beside constants that already hold them: lib.rs:85, plan/store.rs:32, plan/progress.rs:28, plan/approve.rs:40, tasks/store.rs:74, tasks/remove.rs:81, flow/init.rs:180, flow/doctor.rs:297, flow/doctor.rs:298, agents/guard.rs:142, backlog/reconcile.rs:619, review/cells/propose.rs:222, review/cover.rs:145, review/runs.rs:419, store_guard.rs:166, store_guard.rs:169, io.rs:861, io.rs:862, io.rs:913; home layout.rs
 - (passed-over) The stored mark of a failure no base rerun can answer: plan/gate/list.rs:33, plan/gate/record.rs:333; home plan/schema.rs
-- (passed-over) The key a milestone goes by in the change trail and in a review target: tasks/schema.rs:74, plan/lane.rs:183, plan/milestone.rs:45, plan/target.rs:152, plan/target.rs:238, review/target.rs:47; home tasks/schema.rs"""
+
+A second survey (2026-12-29, docs/flows/v2-carry-forward/notes/run/survey-tomlctl-src-plan.md) adds these, with the better copy and the home named there. Its claims were not checked one by one:
+- (differs) Whether a row's edits are in the tree and not committed: plan/drift.rs takes a row any agent worked, `is_started` in tasks/schema.rs only one a plan worker did, so `plan drift` and the lane check answer differently for a row the orchestrator did. Settle that case first
+- (differs) The fields of an accept entry when a written one is compared with the stored one: `entry_matches` in plan/store.rs leaves out `expected_s`, which `accept_json` in tasks/show.rs has
+- (rule-twice) The implement runs of a milestone that were not skipped: twice in plan/checkpoint.rs, plan/emit.rs, plan/run_report.rs; home plan/checkpoint.rs
+- (rule-twice) Whether a whole-value review edit is made, stale or to be written: tasks/update.rs, plan/records.rs, plan/milestone.rs; home tasks/update.rs
+- (rule-twice) The changed paths and the work of a milestone: twice in plan/commit_paths.rs
+- (passed-over) What a review target points at: plan/store.rs and plan/approve.rs, beside `parse` in plan/target.rs
+- (passed-over) The git status read: plan/approve.rs, beside `git_status` in plan/worktree.rs
+- (passed-over) Whether a rev names a commit: plan/drift.rs, beside `commit_of` in git_stdin.rs
+- (passed-over) The words for the kind and severity of a finding: plan/store.rs, beside review/fields.rs
+- (passed-over) The last gate run of a round: plan/checkpoint.rs, beside `latest_run` in plan/gate/list.rs
+- (passed-over) Reading a word from a fixed list in an NDJSON row: plan/run_report.rs, beside `vocab_value` in plan/records.rs"""
 base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
-evidence = ["docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-plan.md"]
+evidence = [
+    "docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-plan.md",
+    "docs/flows/v2-carry-forward/notes/run/survey-tomlctl-src-plan.md",
+]
 need = "investigation"
 proposal = """
 Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not. The three said to differ were read on 2026-12-28:
@@ -23830,14 +23848,17 @@ value = "The next change to each rule reaches every user of it."
 [[backlog]]
 id = "B-1550491b"
 kind = "debt"
-summary = "11 surveyed copies left in the review verbs, 1 of them said to behave differently already"
+summary = "22 surveyed copies left in the review verbs, 3 of them said to behave differently already"
 area = "tomlctl/src/review"
 tags = ["duplication"]
 status = "open"
 created = 2026-12-28T12:43:49Z
 last_seen = 2026-12-28T12:43:49Z
 seen_count = 1
-fingerprints = ["1550491b4bf043e9"]
+fingerprints = [
+    "1550491b4bf043e9",
+    "7c893066ae71e6fa",
+]
 origin = "implement"
 flow = "reuse-before-copy"
 problem = """
@@ -23852,9 +23873,25 @@ The folder survey of tomlctl/src/review (2026-12-28) named these beside the ones
 - (rule-twice) a list of words beside the enum that already holds them: finding outcomes, stats axes, sealed cell statuses: review/fields.rs:238, review/resolve.rs:80, review/stats.rs:121, review/stats.rs:124, review/cover.rs:68, review/schema_out.rs:306; home review/fields.rs
 - (rule-twice) the lens a context-free cell stands in for, named by a constant and again by its text: review/cells/propose.rs:40, review/cells/append.rs:24; home review/cells/propose.rs
 - (rule-twice) the sentence that says when old is required, in the refusal and in the schema: review/fields.rs:997, review/schema_out.rs:152; home review/fields.rs
-- (passed-over) five small helpers written out where one exists: the clock as text, a sorted folder listing, a run's highest wave, a repository file read with LF endings, a path without its ./ and closing slash: review/runs.rs:304, review/runs.rs:911, time.rs:74, review/stats.rs:273, io.rs:1989, review/cells/append.rs:301, review/store.rs:387, review/query.rs:544, review/add.rs:670, review/cells/mod.rs:287, review/cells/mod.rs:230; home none named"""
+- (passed-over) five small helpers written out where one exists: the clock as text, a sorted folder listing, a run's highest wave, a repository file read with LF endings, a path without its ./ and closing slash: review/runs.rs:304, review/runs.rs:911, time.rs:74, review/stats.rs:273, io.rs:1989, review/cells/append.rs:301, review/store.rs:387, review/query.rs:544, review/add.rs:670, review/cells/mod.rs:287, review/cells/mod.rs:230; home none named
+
+A second survey (2026-12-29, docs/flows/v2-carry-forward/notes/run/survey-tomlctl-src-review.md) adds these, with the better copy and the home named there. Its claims were not checked one by one:
+- (differs) Whether a run may use a catalogue entry: `mechanical_lenses` in review/catalogue.rs keeps a deprecated lens, which `check_usable` refuses. No shipped lens is deprecated today; the condition is also in `attach_facets` and twice in review/cells/mod.rs
+- (differs) Which paths are tests: two equal lists in the vocabulary of the lens catalogue, and a looser test of the path in plan/change_size.rs
+- (rule-twice) The bookkeeping fields of a minted finding row: review/add.rs, review/triage.rs; home review/add.rs
+- (rule-twice) Which runs a finding belongs to: review/triage.rs, review/digest.rs; home review/store.rs
+- (rule-twice) The triage mode flags, listed four times in review/triage.rs
+- (rule-twice) Where the project's lens folder is: review/runs.rs, review/catalogue.rs; home layout.rs
+- (passed-over) Reading a flow's task rows and walking their needs: review/cells/propose.rs, review/schedule.rs; home tasks/graph.rs
+- (passed-over) Matching a path against a slice entry: review/query.rs, beside `PathSet` in review/cells/mod.rs
+- (passed-over) Escaping a path into a glob that matches only itself: review/bounds.rs, beside `globset::escape`. A path holding both a bracket and a brace does not match itself today
+- (passed-over) Reading a text field of a review row: review/tier.rs, review/fields.rs, beside `str_of` in review/add.rs
+- (passed-over) Refusing a flag value outside its closed list: seven places, one with the family names typed out; home review/fields.rs"""
 base_sha = "93e2ca77bf4c0b4251575aa6727bb713c31252f0"
-evidence = ["docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-review.md"]
+evidence = [
+    "docs/flows/reuse-before-copy/notes/run/survey-tomlctl-src-review.md",
+    "docs/flows/v2-carry-forward/notes/run/survey-tomlctl-src-review.md",
+]
 need = "investigation"
 proposal = "Read each against the code, fix it by shared-code.md when it holds, and drop it when it does not. The one said to differ was read on 2026-12-28 and holds: `by_lens` in review/stats.rs leaves out `probe:` concerns only, where `is_lens_concern` in review/catalogue.rs leaves out `check:` ones too, so a check gets a row in the per-lens table. Whether that row is wanted is not settled. The other ten are not checked."
 value = "The next change to each rule reaches every user of it."
@@ -24301,7 +24338,7 @@ kind = "defect"
 summary = "plan milestone add stores an id such as v1.2 that every milestone Workflow then refuses"
 area = "tomlctl/src/plan/milestone.rs"
 tags = ["duplication"]
-status = "open"
+status = "resolved"
 created = 2026-12-28T15:01:57Z
 last_seen = 2026-12-28T15:01:57Z
 seen_count = 1
@@ -24319,6 +24356,13 @@ evidence = [
 need = "ready"
 proposal = "Check the scripts' rule in `add`, and have the gate record and the probes call that check. Say what happens to a stored id that already holds `.` or `_`."
 value = "The refusal comes when the milestone is made, not after its plan is approved."
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks refuse-a-milestone-id-the-workflows-cannot-run-when-it-is-added)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["refuse-a-milestone-id-the-workflows-cannot-run-when-it-is-added"]
+resolved_commits = ["403c1034e7cf5c438910ed2edae4fc246a561d61"]
 
 [[backlog]]
 id = "B-376a7b41"
@@ -24947,3 +24991,165 @@ resolution = "resolved by flow `v2-carry-forward` (tasks clear-the-four-lint-war
 resolved_flow = "v2-carry-forward"
 resolved_tasks = ["clear-the-four-lint-warnings-of-the-review-module"]
 resolved_commits = ["5929327bffc8ddb1b342003af037ba6eb485c151"]
+
+[[backlog]]
+id = "B-0b079ba3"
+kind = "defect"
+summary = "plan task-check --list numbers the checks it would leave to the gate, so every later id is one the run never gives"
+area = "tomlctl/src/plan/task_check.rs"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "resolved"
+created = 2026-12-29T07:51:21Z
+last_seen = 2026-12-29T07:51:21Z
+seen_count = 1
+fingerprints = ["0b079ba3c8ab4739"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "The list numbers all checks, the deferred ones included. The run writes and numbers only the checks it runs, through `entry_id` in plan/gate/run_dir.rs, and records a deferred check with no id. After a deferred check each listed id is one higher than the id its script, its log and its result carry."
+base_sha = "2d5f3d5bf703e74757d17c5a05bd108d185e7b44"
+evidence = [
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/plan/gate/run_dir.rs",
+    "docs/flows/v2-carry-forward/notes/run/survey-tomlctl-src-plan.md",
+]
+need = "ready"
+proposal = "Give the listed checks that would run their ids through `entry_id`, in order, and a deferred one no id, as the result does."
+value = "A worker or a person who looks up a listed check by its id finds the right log."
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks give-a-listed-check-the-id-its-run-gives-it)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["give-a-listed-check-the-id-its-run-gives-it"]
+resolved_commits = ["403c1034e7cf5c438910ed2edae4fc246a561d61"]
+
+[[backlog]]
+id = "B-8a8cbbfd"
+kind = "defect"
+summary = "The audit sample of a review reads a panel finding by its last vote, where every other reader counts the seats"
+area = "tomlctl/src/review/digest.rs"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "resolved"
+created = 2026-12-29T07:51:21Z
+last_seen = 2026-12-29T07:51:21Z
+seen_count = 1
+fingerprints = ["8a8cbbfd84a32391"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "`judgement` in review/digest.rs and `latest_verdict` in review/select.rs take the last verdict row of a finding, while `settle` in review/verdict.rs, the rule of the verdict, resolve and stats verbs, counts each panel seat's latest vote and skips `unsettled`. A defect a panel refuted two to one, whose last vote confirmed it, is sampled as a confirmed defect, and the statistics then count its audit as a refuted one."
+base_sha = "2d5f3d5bf703e74757d17c5a05bd108d185e7b44"
+evidence = [
+    "tomlctl/src/review/digest.rs",
+    "tomlctl/src/review/select.rs",
+    "tomlctl/src/review/verdict.rs",
+    "docs/flows/v2-carry-forward/notes/run/survey-tomlctl-src-review.md",
+]
+need = "ready"
+proposal = "Have both readers call `settle`, the audit sample leaving out the audit's own verdicts, and say so in review.md and in the triage page of the review engine."
+value = "The sample the audit reads and the figures drawn from it agree on what was refuted."
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks read-a-findings-standing-verdict-by-the-shared-rule-in-the-audit-sample)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["read-a-findings-standing-verdict-by-the-shared-rule-in-the-audit-sample"]
+resolved_commits = ["403c1034e7cf5c438910ed2edae4fc246a561d61"]
+
+[[backlog]]
+id = "B-ec2ffc64"
+kind = "debt"
+summary = "The text of the checks review schedule mints is recognised by separate literals in three plan files"
+area = "tomlctl/src/review/schedule.rs"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-29T07:51:21Z
+last_seen = 2026-12-29T07:51:21Z
+seen_count = 1
+fingerprints = ["ec2ffc6454133023"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "review/schedule.rs builds the anchor and reproduce checks of a fix row in three places. plan/emit.rs, plan/check.rs and plan/task_check.rs each recognise them by a literal of their own. A change to the wording would compile and leave the readers matching nothing: a started row's own anchor would read as a false premise, a removal would be probed twice, and a task check would run the reproduce check that has to wait for the gate."
+base_sha = "2d5f3d5bf703e74757d17c5a05bd108d185e7b44"
+evidence = [
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "docs/flows/v2-carry-forward/notes/run/survey-tomlctl-src-plan.md",
+]
+need = "ready"
+proposal = "Keep the texts and one function that recognises each beside them in review/schedule.rs, and have the three readers call it. `is_reproduce_status` in plan/task_check.rs is the best reader, since it compares words and not a prefix with exact spaces."
+value = "A change to the wording reaches every reader, or fails to compile."
+
+[[backlog]]
+id = "B-5622b394"
+kind = "debt"
+summary = "Finding the accept entry a task and an index name is spelled out five times"
+area = "tomlctl/src/tasks/schema.rs"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-29T07:51:21Z
+last_seen = 2026-12-29T07:51:21Z
+seen_count = 1
+fingerprints = ["5622b39493ac10b8"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "Row, then spec, then entry by index is written out twice in plan/gate/list.rs and once each in plan/gate/record.rs, plan/run_visual.rs and review/tier.rs. The five agree today."
+base_sha = "2d5f3d5bf703e74757d17c5a05bd108d185e7b44"
+evidence = [
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/run_visual.rs",
+    "tomlctl/src/review/tier.rs",
+    "docs/flows/v2-carry-forward/notes/run/survey-tomlctl-src-plan.md",
+]
+need = "ready"
+proposal = "One method of the task `Store` in tasks/schema.rs that takes a task id and an index. `accept_of_source` in plan/gate/list.rs, the only copy with a name, calls it after parsing its source; review/tier.rs starts from a ref and uses the second half."
+value = "The next change to how a check is addressed reaches every reader."
+
+[[backlog]]
+id = "B-9203379d"
+kind = "debt"
+summary = "Four small helpers of the review module are written out again where a shared one exists"
+area = "tomlctl/src/review"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-29T07:51:21Z
+last_seen = 2026-12-29T07:51:21Z
+seen_count = 1
+fingerprints = ["9203379d33ce5712"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = """
+Each pair agrees today, and each fix is a call in place of a copy:
+- how many concerns a cell may hold: `per_cell_max` in cells/mod.rs, written out in catalogue.rs and cells/propose.rs
+- stamping the tier of a finding that opens: `stamp_tier` in resolve.rs, again in verdict.rs and triage.rs; the home is tier.rs
+- union-find: src/union_find.rs, again in stats.rs; the shared one does not depend on the order of the links
+- counting the lines of a file: `line_count` in survey.rs, again in runs.rs"""
+base_sha = "2d5f3d5bf703e74757d17c5a05bd108d185e7b44"
+evidence = [
+    "tomlctl/src/review/cells/mod.rs",
+    "tomlctl/src/review/catalogue.rs",
+    "tomlctl/src/review/resolve.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/union_find.rs",
+    "docs/flows/v2-carry-forward/notes/run/survey-tomlctl-src-review.md",
+]
+need = "ready"
+proposal = "Call the helper named, and move `per_cell_max` to catalogue.rs and `stamp_tier` to tier.rs, where every user can reach them."
+value = "A change to a limit or a rule reaches every user of it; a proposal could otherwise build cells the append refuses."

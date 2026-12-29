@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-29
-last_id = 293
+last_id = 295
 
 [[owners]]
 id = "O1"
@@ -4410,4 +4410,38 @@ paths = [
     "tomlctl/src/gates_config.rs",
 ]
 source = "v2-carry-forward task ask-git-which-paths-are-ignored-in-one-place"
+added = 2026-12-29
+
+[[owners]]
+id = "O294"
+concern = "which characters a milestone id may hold"
+owner = "tomlctl/src/plan/milestone.rs"
+symbol = "plan::milestone::check_milestone_id"
+paths = [
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/probes.rs",
+    "tomlctl/tests/plan_milestone.rs",
+    "claude/skills/tomlctl/references/plan-milestone.md",
+    "claude/skills/tomlctl/references/plan-probes.md",
+]
+source = "v2-carry-forward task refuse-a-milestone-id-the-workflows-cannot-run-when-it-is-added"
+added = 2026-12-29
+
+[[owners]]
+id = "O295"
+concern = "which verdict a finding stands on"
+owner = "tomlctl/src/review/verdict.rs"
+symbol = "review::verdict::verdicts_of"
+paths = [
+    "tomlctl/src/review/digest.rs",
+    "tomlctl/src/review/select.rs",
+    "tomlctl/tests/review_digest.rs",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/skills/review-engine/references/triage-and-close.md",
+    "claude/skills/tomlctl/references/review-apply.md",
+    "tomlctl/src/review/resolve.rs",
+    "tomlctl/src/review/triage.rs",
+    "tomlctl/src/review/stats.rs",
+]
+source = "v2-carry-forward task sort-a-finding-into-its-audit-class-in-one-place"
 added = 2026-12-29
