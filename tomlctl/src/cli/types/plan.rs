@@ -96,8 +96,9 @@ pub(crate) enum PlanOp {
     Next(PlanNextArgs),
 
     /// The facts a checkpoint between milestones rests on: what no review has
-    /// covered, what builds on it, how it ran, what it raised and what is
-    /// left. Writes nothing and recommends nothing.
+    /// covered, what builds on it, how it ran, what it raised, what is left,
+    /// and what has changed since the user last agreed the direction. Writes
+    /// nothing and recommends nothing.
     Checkpoint(PlanCheckpointArgs),
 
     /// What each milestone's duplicate check found, what became of it, what it
@@ -146,8 +147,8 @@ pub(crate) enum PlanEmitOp {
     /// The milestone gate's command list: its gates, then the accept checks a
     /// gate runs, with each check left out and why.
     GateList(PlanEmitGateListArgs),
-    /// The reproduce check's launch args, one per review store the
-    /// milestone's finding links name.
+    /// The reproduce check's launch args, one per review store holding a defect
+    /// the milestone's rows fix. A cleanup is never reproduced.
     ReproduceUnits(PlanEmitReproduceUnitsArgs),
     /// Whether the latest run of a milestone stayed in its lane: uncommitted
     /// paths no started row holds, and task-store writes beyond a worker's
@@ -447,7 +448,7 @@ pub(crate) struct PlanRunStartArgs {
     #[arg(
         long = "step",
         value_name = "STEP",
-        help = "The flow step being run; `review` is the one value read elsewhere, matched exactly by plan stage and plan gate"
+        help = "The flow step being run; other plan verbs read `review`, `direction` and the `<kind>:<id>` names, such as `implement:<id>` and `checkpoint:<id>`, so spell them exactly"
     )]
     pub(crate) step: String,
     #[arg(
@@ -545,7 +546,7 @@ pub(crate) struct PlanRunSkipArgs {
     #[arg(
         long = "step",
         value_name = "STEP",
-        help = "The flow step not run; `review` is the one value read elsewhere, matched exactly by plan stage and plan gate"
+        help = "The flow step not run; other plan verbs read `review`, `direction` and the `<kind>:<id>` names, such as `implement:<id>` and `checkpoint:<id>`, so spell them exactly"
     )]
     pub(crate) step: String,
     #[arg(long = "reason", value_name = "TEXT", help = "Why it was not run")]

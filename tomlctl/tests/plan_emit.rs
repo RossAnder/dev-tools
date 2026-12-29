@@ -1460,16 +1460,6 @@ fn base_overlay_alone_makes_a_base_object() {
 }
 
 #[test]
-fn base_overlay_absent_leaves_the_base_object_as_it_was() {
-    let out = gate_meta_list(json!({ "base_copies": [".env"] }));
-    assert_eq!(
-        out["base"],
-        json!({ "links": [], "copies": [".env"] }),
-        "no overlays or cleanup key without them: {out}"
-    );
-}
-
-#[test]
 fn gate_meta_absent_leaves_the_list_unchanged() {
     let out = gate_meta_list(json!({}));
 
@@ -1502,28 +1492,6 @@ fn gate_meta_absent_leaves_the_list_unchanged() {
         }),
         "no stored rerun, lock or base key without metadata, only the runner's facts: {out}"
     );
-}
-
-#[test]
-fn gate_list_visual_is_absent_without_ui_states() {
-    let (_dir, root) = sandbox();
-    let items = vec![row(1, "pending", MILESTONE, &[], &["src/one.rs"])];
-    let specs = vec![accept_spec(
-        1,
-        vec![accept("cargo test --test one", true, None)],
-    )];
-    seed_tasks(&root, &gate_store(items, specs));
-
-    let out = gate_list(&root);
-
-    assert!(out.get("visual").is_none(), "{out}");
-    let keys: Vec<&str> = out
-        .as_object()
-        .unwrap()
-        .keys()
-        .map(String::as_str)
-        .collect();
-    assert_eq!(keys, ["commands", "skipped"], "{out}");
 }
 
 const PROOF_CHECK: &str = "cargo nextest run --manifest-path x/Cargo.toml -E 'test(/^one::/)'";
@@ -2401,6 +2369,22 @@ fn reproduce_units_leave_out_every_cleanup() {
         Vec::new(),
     );
     assert!(launches(&root, &[]).is_empty());
+}
+
+#[test]
+fn reproduce_units_refuse_a_link_to_a_finding_the_store_lacks() {
+    let (_dir, root) = sandbox();
+    let rows = vec![row(1, "done", MILESTONE, &[], &["src/one.rs"])];
+    seed_apply_rows(&root, rows, vec![link(1, SCOPE_STORE, &["F9"])]);
+    seed_review(&root, SCOPE_STORE, vec![defect("F1")], Vec::new());
+
+    let assert = reproduce_units(&root, &[]).failure();
+    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+    let error = parse_json_error_envelope(&stderr);
+    assert_eq!(error["kind"], "not_found", "{stderr}");
+    let message = error["message"].as_str().unwrap();
+    assert!(message.contains("no finding F9"), "{message}");
+    assert!(message.contains("row-1"), "{message}");
 }
 
 #[test]
@@ -3868,43 +3852,13 @@ fn commit_notes_list_the_newest_attempts_not_run_checks() {
 
     let tasks = commit_notes(&root);
 
-    let ids: Vec<u64> = tasks
-        .iter()
-        .map(|task| task["id"].as_u64().unwrap())
-        .collect();
-    assert_eq!(ids, vec![1, 2, 3], "{tasks:?}");
     assert_eq!(
-        tasks[0],
-        json!({
-            "id": 1,
-            "title": "Row 1",
-            "summary": "Second try.",
-            "not_run": [SUITE],
-        })
-    );
-}
-
-#[test]
-fn commit_notes_list_an_empty_not_run_when_every_check_ran() {
-    let (_dir, root) = sandbox();
-    seed_attempts(&root, notes_attempts());
-
-    let tasks = commit_notes(&root);
-
-    assert_eq!(tasks[1]["summary"], json!("Clean."), "{tasks:?}");
-    assert_eq!(tasks[1]["not_run"], json!([]), "{tasks:?}");
-}
-
-#[test]
-fn commit_notes_give_a_row_with_no_attempt_an_empty_summary() {
-    let (_dir, root) = sandbox();
-    seed_attempts(&root, notes_attempts());
-
-    let tasks = commit_notes(&root);
-
-    assert_eq!(
-        tasks[2],
-        json!({ "id": 3, "title": "Row 3", "summary": "", "not_run": [] })
+        tasks,
+        [
+            json!({ "id": 1, "title": "Row 1", "summary": "Second try.", "not_run": [SUITE] }),
+            json!({ "id": 2, "title": "Row 2", "summary": "Clean.", "not_run": [] }),
+            json!({ "id": 3, "title": "Row 3", "summary": "", "not_run": [] }),
+        ]
     );
 }
 

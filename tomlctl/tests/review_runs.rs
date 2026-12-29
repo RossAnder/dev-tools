@@ -986,6 +986,23 @@ impl Repo {
         let store: toml::Value = toml::from_str(&fs::read_to_string(path).unwrap()).unwrap();
         store["runs"][index].clone()
     }
+
+    fn digest_keys(&self, index: usize) -> Vec<String> {
+        let run = self.flow_run(index);
+        let digest = run["plan_digest"].as_table().expect("a digest");
+        digest.keys().cloned().collect()
+    }
+
+    /// The targets `review recheck-targets --milestone` prints for the flow.
+    fn milestone_targets(&self, id: &str) -> Vec<String> {
+        let out = self
+            .tomlctl()
+            .args(["review", "recheck-targets", "--slug", FLOW])
+            .args(["--milestone", id])
+            .assert()
+            .success();
+        serde_json::from_value(printed(&out)["targets"].clone()).expect("a list of targets")
+    }
 }
 
 #[test]
@@ -1060,24 +1077,13 @@ fn recheck_milestone_digests_the_targets_printed_for_it() {
          [[milestones]]\nid = \"B\"\nrationale = \"the tuning\"\n"
     );
     fs::write(common::flow_tasks_path(&repo.root, FLOW), later).unwrap();
-    let out = repo
-        .tomlctl()
-        .args(["review", "recheck-targets", "--slug", FLOW])
-        .args(["--milestone", "B"])
-        .assert()
-        .success();
-    let targets = printed(&out)["targets"].clone();
+    let targets = repo.milestone_targets("B");
 
     repo.start_on_flow("plan", &["recheck_milestone=B"])
         .success();
-    let run = repo.flow_run(0);
-    let digest: Vec<&String> = run["plan_digest"]
-        .as_table()
-        .expect("a digest")
-        .keys()
-        .collect();
-    assert_eq!(json!(digest), targets);
-    assert!(digest.iter().any(|key| *key == "task:later.action"));
+    let digest = repo.digest_keys(0);
+    assert_eq!(digest, targets);
+    assert!(digest.iter().any(|key| key == "task:later.action"));
     assert!(!digest.iter().any(|key| key.contains("add-guard")));
 
     let out = repo
@@ -1198,6 +1204,15 @@ fn removing_a_last_surface_is_in_the_delta_until_a_run_covering_it_finishes() {
         assert_eq!(delta(), json!(["milestone:A.surfaces"]), "{set:?}");
         review(&[]);
     }
+
+    remove();
+    let targets = repo.milestone_targets("A");
+    assert!(
+        targets.iter().any(|key| key == "milestone:A.surfaces"),
+        "{targets:?}"
+    );
+    review(&["recheck_milestone=A"]);
+    assert_eq!(repo.digest_keys(1 + 2 * clearing.len()), targets);
 }
 
 /// A cell's run id, slice, status and whether it is sealed.

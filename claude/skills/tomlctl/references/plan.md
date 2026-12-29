@@ -85,8 +85,9 @@ allow rule can pre-approve: verbs write `.claude/flows/<slug>/`, and agents auth
 `context.toml`'s `plan_path` is `docs/flows/<slug>/brief.md`. `set` and `set-json` refuse `plan.toml` as a verb-owned store.
 
 A required brief section is found by its title, at any heading level, slugged by the
-[ref rule](tasks-store.md#ref-derivation). It counts as filled by anything but blank lines,
-sub-headings and HTML comments. The brief's digest is SHA-256 with CRLF folded to LF, so line endings
+[ref rule](tasks-store.md#ref-derivation). A heading inside Request, any before the last Intent
+heading, opens no section. A section counts as filled by anything but blank lines, sub-headings and
+HTML comments. The brief's digest is SHA-256 with CRLF folded to LF, so line endings
 alone never read as a change to intent, while a lone CR is content.
 
 A citation is `design/<file>.md#<anchor>`, relative to `docs/flows/<slug>/`, the anchor being a

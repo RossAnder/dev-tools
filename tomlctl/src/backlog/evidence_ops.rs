@@ -435,7 +435,7 @@ fn drop_box_ignored(dir: &Path) -> Option<bool> {
 /// One child process for the whole walk, fed NUL-separated repo-relative
 /// paths. Exit 1 means "none matched an ignore rule" rather than a failure;
 /// 128 (and a spawn error) means git could not answer at all.
-fn ignored_set(root: &Path, paths: &[PathBuf]) -> Option<BTreeSet<PathBuf>> {
+pub(crate) fn ignored_set(root: &Path, paths: &[PathBuf]) -> Option<BTreeSet<PathBuf>> {
     if paths.is_empty() {
         return Some(BTreeSet::new());
     }

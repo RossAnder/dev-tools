@@ -60,7 +60,7 @@ The exemption covers those paths and their sidecars only. Any other path under `
 
 ## Reproduce check
 
-Runs from [drain.md](drain.md), step 6, when every row of the milestone is `done` and at least one row's link carries `fixes`, before the gate ([gate.md](gate.md), step 7). A milestone where no row fixes a finding skips it and goes on by [drain.md](drain.md), step 6. The gate proves the build; this step asks of each fixed finding whether the failure or cleanup it describes can still occur in the working tree, so a passing gate is not the only evidence a finding is gone.
+Runs from [drain.md](drain.md), step 6, when every row of the milestone is `done` and a row of the milestone fixes a defect, before the gate ([gate.md](gate.md), step 7). A milestone where no row fixes a defect skips it and goes on by [drain.md](drain.md), step 6. The gate proves the build; this step asks of each fixed defect whether its failure can still occur in the working tree, so a passing gate is not the only evidence a finding is gone.
 
 The first pass may have the duplicate check beside it: when `tomlctl plan next --slug <slug>` lists `duplicates` under `beside`, dispatch that check by [duplicate-check.md](duplicate-check.md), section 3, in the same turn as the pass's first launch, once the launch is recorded. The fix rows of both then wait until both are read, and go in one launch.
 
@@ -129,7 +129,7 @@ Read the store, never the return: the return says what the checker or verifier m
 tomlctl review reproduce-status --flow <slug> --milestone <id> <store-flag> --expect gone
 ```
 
-It prints `{ok, expect, findings: [{id, matches, verdict, flow, milestone, round, by}]}`, one entry per finding the milestone's rows fix in that store, with `verdict` the current reproduction: `gone`, `reproduces`, `unsettled`, or `null` with none. It exits 1 whenever any finding is not `gone`; that is an answer, not a failure, and every finding is still listed. A scope store takes `--scope <scope>` in place of `--slug <slug>` in the commands below. Act on each finding by its `verdict`:
+It prints `{ok, expect, findings: [{id, matches, verdict, flow, milestone, round, by}]}`, one entry per defect the milestone's rows fix in that store, with `verdict` the current reproduction: `gone`, `reproduces`, `unsettled`, or `null` with none. It exits 1 whenever any finding is not `gone`; that is an answer, not a failure, and every finding is still listed. A scope store takes `--scope <scope>` in place of `--slug <slug>` in the commands below. Act on each finding by its `verdict`:
 
 | Current reproduction | The engine does |
 |---|---|
@@ -159,7 +159,7 @@ A finding that still reproduces gets one fix task in this milestone, minted with
 - `spec.accept` holds one entry, the milestone-wide one `review schedule` gives every fix row of the milestone, byte for byte, so the gate list keeps it once:
 
   ```toml
-  behaviour = "every finding this milestone fixes no longer reproduces"
+  behaviour = "every defect this milestone fixes no longer reproduces"
   check = "tomlctl review reproduce-status --flow <slug> --milestone <id> <store-flag> --expect gone"
   kind = "forward"
   run_by = "gate"
@@ -180,7 +180,7 @@ tomlctl items list .claude/flows/<slug>/tasks.toml --array changes --where-prefi
 
 The highest `<n>` printed is the rounds spent. A check that still finds a finding reproducing after round 2 mints nothing: go on from [finish.md](finish.md), step 8, without the gate or the commit, leave the milestone uncommitted, and report it in `needs_human` with each finding, its store, its latest citation and the round count. The fix rows stay `done` and their edits stay in place for the user.
 
-A milestone cannot reach its commit with a finding outstanding: the gate runs only once this check leaves no finding `reproduces` or unsettled, and the one milestone-wide accept check every fix row carries, `review reproduce-status --flow <slug> --milestone <id> <store-flag> --expect gone`, covers every finding the milestone's rows fix in that store and fails the gate if any is not `gone`. One such check runs per store the milestone links.
+A milestone cannot reach its commit with a finding outstanding: the gate runs only once this check leaves no finding `reproduces` or unsettled, and the one milestone-wide accept check every fix row carries, `review reproduce-status --flow <slug> --milestone <id> <store-flag> --expect gone`, covers every defect the milestone's rows fix in that store and fails the gate if any is not `gone`. One such check runs per store the milestone links.
 
 ## Settle drain
 

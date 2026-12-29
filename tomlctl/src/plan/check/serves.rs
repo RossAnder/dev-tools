@@ -19,7 +19,7 @@ use crate::tasks::slug::derive_ref;
 const CRITERIA_SECTION: &str = "Success criteria";
 
 pub(super) fn serves_findings(brief: &str, tasks: &Store, approved: bool) -> Vec<Finding> {
-    let outline = Outline::of(brief);
+    let outline = Outline::of_brief(brief);
     let Some((_, section)) = outline.section(&derive_ref(CRITERIA_SECTION)) else {
         return Vec::new();
     };

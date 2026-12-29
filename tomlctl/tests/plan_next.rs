@@ -562,36 +562,15 @@ fn fix_rows_of_the_next_round_once_done_give_gate() {
 }
 
 #[test]
-fn finding_links_with_no_reproduction_give_reproduce() {
+fn a_linked_finding_the_store_lacks_still_owes_reproduce() {
     let flow = Flow::new();
     flow.tasks(&tasks(
         vec![row(1, "done")],
         json!({ "finding_links": [link(1, &["F1"])] }),
     ));
     flow.plan(&approved(json!({})));
-    flow.review(vec![finding("F1", "scheduled", json!({}))], vec![]);
+    flow.review(vec![cleanup("F2")], vec![]);
     assert_step(&flow.next(), "reproduce", None);
-}
-
-#[test]
-fn a_reproduction_other_than_gone_gives_settle() {
-    let flow = Flow::new();
-    flow.tasks(&tasks(
-        vec![row(1, "done")],
-        json!({ "finding_links": [link(1, &["F1"])] }),
-    ));
-    flow.plan(&approved(json!({})));
-    flow.review(
-        vec![finding("F1", "scheduled", json!({}))],
-        vec![reproduction("F1", "reproduces")],
-    );
-    assert_step(&flow.next(), "settle", None);
-
-    flow.review(
-        vec![finding("F1", "scheduled", json!({}))],
-        vec![reproduction("F1", "gone")],
-    );
-    assert_step(&flow.next(), "gate", None);
 }
 
 #[test]

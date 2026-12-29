@@ -1663,6 +1663,14 @@ started = "2026-11-09T11:00:00Z"
 models = { verifier = "sonnet" }
 rechecks = "U1"
 
+[[runs]]
+id = "U3"
+command = "review-plan"
+family = "plan"
+depth = "quick"
+started = "2026-11-09T12:00:00Z"
+recheck_milestone = "A"
+
 [[findings]]
 id = "F1"
 run = "U1"
@@ -1791,11 +1799,13 @@ verdict = "refuted"
         assert_eq!(first["cost"], json!({"agents": 10, "minutes": 30.0}));
         let second = &out["runs"][1];
         assert_eq!(second["rechecks"], "U1");
-        assert_eq!(second["recheck_milestone"], JsonValue::Null);
+        assert_eq!(second.get("recheck_milestone"), Some(&JsonValue::Null));
         assert_eq!(second["recheck_yield"], 1);
         assert_eq!(second["tiers"], json!({"none": {"open": 1}}));
         assert_eq!(second["cost"], json!({"agents": null, "minutes": null}));
-        assert_eq!(out["total"]["runs"], 2);
+        assert_eq!(out["runs"][2]["recheck_milestone"], "A");
+        assert_eq!(out["runs"][2]["rechecks"], JsonValue::Null);
+        assert_eq!(out["total"]["runs"], 3);
         assert_eq!(out["total"]["recheck_yield"], 1);
         assert_eq!(out["total"]["growth"]["edits"], 3);
     }

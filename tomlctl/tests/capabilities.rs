@@ -262,74 +262,6 @@ fn items_list_count_distinct_emits_expected_object() {
     );
 }
 
-/// `--count-distinct` composes with `--where` — the distinct count is
-/// over the FILTERED set. Same contract as Count / CountBy.
-#[test]
-fn items_list_count_distinct_composes_with_where() {
-    // QUERY_FIXTURE open items: R1 (style), R2 (bug), R4 (perf), R6
-    // (security) → 4 distinct categories.
-    let stdout = run_list_query(&["--where", "status=open", "--count-distinct", "category"]);
-    let v: serde_json::Value = serde_json::from_str(&stdout)
-        .unwrap_or_else(|e| panic!("stdout must be JSON: {e}; stdout:\n{stdout}"));
-    assert_eq!(
-        v.get("count_distinct").and_then(|n| n.as_u64()),
-        Some(4),
-        "open items span 4 distinct categories; got stdout:\n{stdout}"
-    );
-}
-
-/// `--count-distinct` and `--pluck` both in the same call
-/// must error at clap parse time (via the `shape` ArgGroup), NOT
-/// silently collapse via the build_query priority ladder.
-#[test]
-fn count_distinct_and_pluck_are_mutex_at_parse_time() {
-    let (dir, ledger) = seed_ledger(QUERY_FIXTURE);
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .env("TOMLCTL_ROOT", dir.path())
-        .env("TOMLCTL_LOCK_TIMEOUT", "5")
-        .arg("items")
-        .arg("list")
-        .arg(&ledger)
-        .arg("--pluck")
-        .arg("id")
-        .arg("--count-distinct")
-        .arg("category")
-        .write_stdin("")
-        .assert()
-        .failure();
-    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
-    assert!(
-        stderr.contains("cannot be used with") || stderr.contains("argument cannot be used"),
-        "expected clap ArgGroup mutex error on --pluck + --count-distinct; got stderr:\n{stderr}"
-    );
-}
-
-/// `--count-distinct` + `--count` errors at clap: both belong to the one
-/// `shape` ArgGroup, not to two disjoint groups.
-#[test]
-fn count_distinct_with_count_errors_at_clap() {
-    let (dir, ledger) = seed_ledger(QUERY_FIXTURE);
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .env("TOMLCTL_ROOT", dir.path())
-        .env("TOMLCTL_LOCK_TIMEOUT", "5")
-        .arg("items")
-        .arg("list")
-        .arg(&ledger)
-        .arg("--count")
-        .arg("--count-distinct")
-        .arg("category")
-        .write_stdin("")
-        .assert()
-        .failure();
-    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
-    assert!(
-        stderr.contains("cannot be used with") || stderr.contains("argument cannot be used"),
-        "expected clap ArgGroup mutex error on --count + --count-distinct; got stderr:\n{stderr}"
-    );
-}
-
 /// `--count-distinct` + `--select` errors via `validate_query`, tagged
 /// `kind=validation`. Assert both the human-readable mutex wording and
 /// (with `--error-format json`) the structured kind tag.
@@ -1383,42 +1315,6 @@ fn items_list_count_raw_with_error_format_json_still_bare_on_happy_path() {
     );
 }
 
-/// `--strict-read` wins against `--raw`-N=0: a missing ledger must surface
-/// `kind=not_found`, NOT the "(got 0 items)" raw-validation error, because
-/// the strict-read gate fires BEFORE the query pipeline runs.
-#[test]
-fn items_list_pluck_raw_strict_read_on_missing_file_wins() {
-    let dir = tempfile::tempdir().unwrap();
-    let missing = dir.path().join(".claude").join("no-ledger.toml");
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .env("TOMLCTL_ROOT", dir.path())
-        .env("TOMLCTL_LOCK_TIMEOUT", "5")
-        .arg("--error-format")
-        .arg("json")
-        .arg("items")
-        .arg("list")
-        .arg(&missing)
-        .arg("--pluck")
-        .arg("id")
-        .arg("--raw")
-        .arg("--strict-read")
-        .write_stdin("")
-        .assert()
-        .failure();
-    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
-    let envelope: serde_json::Value = serde_json::from_str(stderr.trim())
-        .unwrap_or_else(|e| panic!("json-mode stderr must parse: {e}; stderr:\n{stderr}"));
-    assert_eq!(
-        envelope
-            .get("error")
-            .and_then(|e| e.get("kind"))
-            .and_then(|s| s.as_str()),
-        Some("not_found"),
-        "strict-read must surface kind=not_found (not raw-validation); got stderr:\n{stderr}"
-    );
-}
-
 /// `--pluck foo --raw` with N=1 boolean emits `true` / `false` bare.
 /// Covers the JsonValue::Bool arm of `emit_raw`.
 #[test]
@@ -1753,114 +1649,9 @@ fn error_format_flag_listed_in_top_level_help() {
 // (types, defaults, mutex groups) so downstream agents can introspect the CLI
 // without parsing `--help`. `build_agent_context` walks the live
 // `<Cli as CommandFactory>::command()` tree at runtime; these tests pin the
-// user-facing shape: `--count` is bool on `items list`, the shape ArgGroup
-// surfaces as a mutex_groups entry, and clap-derive flags like `--dry-run`
-// show up automatically without per-flag wiring.
+// user-facing shape: clap-derive flags like `--dry-run` show up automatically
+// without per-flag wiring.
 // ---------------------------------------------------------------------------
-
-/// `tomlctl capabilities` emits a non-empty `commands` JSON object.
-/// Pins the bare existence of the schema before any of the
-/// per-flag assertions run — a regression that wiped `commands` would
-/// fail here loudly rather than producing confusing per-flag failures.
-#[test]
-fn capabilities_emits_commands_key() {
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .arg("capabilities")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    let v: serde_json::Value = serde_json::from_str(stdout.trim()).unwrap_or_else(|e| {
-        panic!("capabilities stdout must parse as JSON: {e}; stdout:\n{stdout}")
-    });
-    let commands = v
-        .get("commands")
-        .expect("capabilities output must carry a top-level `commands` key");
-    let obj = commands
-        .as_object()
-        .expect("`commands` must be a JSON object");
-    assert!(
-        !obj.is_empty(),
-        "`commands` must be a non-empty object — clap-reflection produced 0 subcommands; raw:\n{stdout}"
-    );
-}
-
-/// `commands.items.subcommands.list.flags["--count"]` exists and has
-/// `type == "bool"`. Pins the user-facing flag-schema shape on a
-/// concrete representative flag (the `items list --count` boolean is one
-/// of the oldest agent-facing surfaces in the binary). A clap reflection
-/// regression that flipped this to "string" or "enum" would fail here.
-#[test]
-fn capabilities_commands_includes_items_list_with_count_flag() {
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .arg("capabilities")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    let v: serde_json::Value = serde_json::from_str(stdout.trim())
-        .unwrap_or_else(|e| panic!("capabilities stdout must parse as JSON: {e}"));
-
-    let count = v
-        .get("commands")
-        .and_then(|c| c.get("items"))
-        .and_then(|i| i.get("subcommands"))
-        .and_then(|s| s.get("list"))
-        .and_then(|l| l.get("flags"))
-        .and_then(|f| f.get("--count"))
-        .expect("commands.items.subcommands.list.flags['--count'] must be present");
-    assert_eq!(
-        count.get("type").and_then(|t| t.as_str()),
-        Some("bool"),
-        "`--count` must be type=bool; got: {count}"
-    );
-}
-
-/// `commands.items.subcommands.list.mutex_groups` is an array containing a
-/// group set-equal to `[count, count_by, group_by, pluck,
-/// count_distinct]` (the shape ArgGroup declared on `ItemsOp::List`). Set
-/// equality (not order-equality) — clap doesn't promise a stable ordering
-/// when emitting group members.
-#[test]
-fn capabilities_commands_includes_mutex_groups_for_items_list() {
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .arg("capabilities")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    let v: serde_json::Value = serde_json::from_str(stdout.trim())
-        .unwrap_or_else(|e| panic!("capabilities stdout must parse as JSON: {e}"));
-
-    let groups = v
-        .get("commands")
-        .and_then(|c| c.get("items"))
-        .and_then(|i| i.get("subcommands"))
-        .and_then(|s| s.get("list"))
-        .and_then(|l| l.get("mutex_groups"))
-        .and_then(|m| m.as_array())
-        .expect("commands.items.subcommands.list.mutex_groups must be an array");
-
-    let expected: std::collections::BTreeSet<&str> =
-        ["count", "count_by", "group_by", "pluck", "count_distinct"]
-            .into_iter()
-            .collect();
-    let found = groups.iter().any(|g| {
-        let names: std::collections::BTreeSet<&str> = g
-            .as_array()
-            .map(|arr| arr.iter().filter_map(|n| n.as_str()).collect())
-            .unwrap_or_default();
-        names == expected
-    });
-    assert!(
-        found,
-        "expected a mutex group with members {:?}; got groups: {:?}",
-        expected, groups
-    );
-}
 
 /// `commands.set.flags["--dry-run"]["type"]` is `"bool"`. The agent-context
 /// builder picks `--dry-run` up via clap-reflection with no per-flag

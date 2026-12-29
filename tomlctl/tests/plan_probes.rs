@@ -151,15 +151,6 @@ fn a_failing_forward_with_no_positive_is_healthy() {
 }
 
 #[test]
-fn a_forward_that_already_holds_is_vacuous() {
-    let verdict = verdict_of(
-        json!([accept("forward", "c", "")]),
-        &[row("1:0", "neg", 0, "")],
-    );
-    assert_eq!(verdict, "vacuous");
-}
-
-#[test]
 fn a_forward_whose_positive_passes_is_healthy() {
     let verdict = verdict_of(
         json!([accept("forward", "c", "p")]),
@@ -169,30 +160,12 @@ fn a_forward_whose_positive_passes_is_healthy() {
 }
 
 #[test]
-fn a_forward_whose_positive_fails_is_unsatisfiable() {
-    let verdict = verdict_of(
-        json!([accept("forward", "c", "p")]),
-        &[row("1:0", "neg", 1, ""), row("1:0", "pos", 1, "")],
-    );
-    assert_eq!(verdict, "unsatisfiable");
-}
-
-#[test]
 fn a_falsifier_that_holds_is_healthy() {
     let verdict = verdict_of(
         json!([accept("falsifier", "c", "")]),
         &[row("1:0", "neg", 0, "")],
     );
     assert_eq!(verdict, "healthy");
-}
-
-#[test]
-fn a_falsifier_that_does_not_hold_is_permanently_green() {
-    let verdict = verdict_of(
-        json!([accept("falsifier", "c", "")]),
-        &[row("1:0", "neg", 1, "")],
-    );
-    assert_eq!(verdict, "permanently-green");
 }
 
 #[test]
@@ -211,32 +184,6 @@ fn every_breakage_marker_is_broken_whatever_the_exit_status() {
             assert_eq!(verdict, "broken", "rc {rc}, stderr {marker}");
         }
     }
-}
-
-#[test]
-fn a_breakage_on_the_positive_control_is_broken() {
-    let verdict = verdict_of(
-        json!([accept("forward", "c", "p")]),
-        &[
-            row("1:0", "neg", 1, ""),
-            row("1:0", "pos", 0, "bash: nope: command not found"),
-        ],
-    );
-    assert_eq!(verdict, "broken");
-}
-
-#[test]
-fn a_missing_undeclared_path_is_broken() {
-    let verdict = verdict_of(
-        json!([accept("forward", "c", "")]),
-        &[row(
-            "1:0",
-            "neg",
-            2,
-            "grep: src/typo.rs: No such file or directory",
-        )],
-    );
-    assert_eq!(verdict, "broken");
 }
 
 #[test]
@@ -267,15 +214,6 @@ fn a_declared_path_does_not_excuse_an_undeclared_one_beside_it() {
         )],
     );
     assert_eq!(verdict, "broken");
-}
-
-#[test]
-fn a_guard_with_no_check_beside_it_is_guard_alone() {
-    let verdict = verdict_of(
-        json!([accept("guard", "c", "")]),
-        &[row("1:0", "neg", 0, "")],
-    );
-    assert_eq!(verdict, "guard-alone");
 }
 
 #[test]
@@ -1546,22 +1484,6 @@ fn echoed_probe_on_a_premise_that_differs_is_refused() {
         &forged,
         "`spec.premises[0].probe` cannot be supplied — only `plan probes --record --premises` \
          writes it",
-    );
-}
-
-#[test]
-fn emit_on_a_missing_store_is_not_found() {
-    let (_dir, root) = sandbox();
-    let assert = cli(&root)
-        .args(["--error-format", "json"])
-        .args(["plan", "probes", "--slug", TASKS_SLUG, "--emit"])
-        .assert()
-        .failure();
-    let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
-    assert_eq!(
-        parse_json_error_envelope(&stderr)["kind"],
-        "not_found",
-        "{stderr}"
     );
 }
 

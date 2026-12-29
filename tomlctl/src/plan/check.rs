@@ -8,8 +8,8 @@
 //! `plan/gate-no-files-form`, `plan/gate-stops-early`, `plan/gate-unrecognised`,
 //! `plan/generated-output-unheld`, `plan/handover-blocks-done`, `plan/milestone-no-gate`,
 //! `plan/milestone-order-unqualified`, `plan/milestone-unserved`,
-//! `plan/needs-gate-effect`, `plan/precedent-no-use`, `plan/probe-absent`, `plan/proof-unreadable`,
-//! `plan/spec-git-index`, `plan/spec-no-precedent`, `plan/surface-many-must-haves`,
+//! `plan/needs-gate-effect`, `plan/precedent-no-use`, `plan/premise-untracked-path`,
+//! `plan/probe-absent`, `plan/proof-unreadable`, `plan/spec-git-index`, `plan/spec-no-precedent`, `plan/surface-many-must-haves`,
 //! `plan/surface-part-no-why`, `plan/surface-passage-dead`, `plan/ui-accept-structural`,
 //! `plan/ui-capture-missing`, `plan/ui-describe-missing`, `plan/ui-describe-unknown` and
 //! `plan/ui-milestone-no-states`, and `plan/file-only-chain` and `plan/milestone-width` are info; every other class
@@ -17,7 +17,7 @@
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 
 use anyhow::Result;
 use serde_json::json;
@@ -26,13 +26,15 @@ use super::claims::{FlowPaths, overlaps, owns_folded};
 use super::origin;
 use super::schema::{Bind, Contract, Decision, Handover, PlanStore, Provenance};
 use super::store::{self, BRIEF_FILE, brief_digest};
+use crate::backlog::ignored_set;
 use crate::cli::{PlanCheckArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::gate::runner;
+use crate::flow::tracking::excluded;
+use crate::gate::runner::{self, Redirect, Token};
 use crate::gates_config::{self, CONFIG as GATES_CONFIG, GatesConfig, Tier};
 use crate::generated::{PathGlobs, canonical_path};
 use crate::git_stdin::git_quiet;
-use crate::io::repo_or_cwd_root;
+use crate::io::{relativise_under, repo_or_cwd_root, slashed_display};
 use crate::output::{Rows, print_report};
 use crate::tasks::backlog_refs::linked_backlog_findings;
 use crate::tasks::check::{check, exit_code};
@@ -192,6 +194,7 @@ pub(crate) fn findings(slug: &str, integrity: &ReadIntegrityArgs) -> Result<Vec<
             .filter_map(|p| premise_finding(p, &spec.r#ref, &tasks))
     }));
     let root = repo_or_cwd_root()?;
+    found.extend(untracked_premise_findings(&tasks, &root));
     found.extend(
         plan.decisions
             .iter()
@@ -293,22 +296,24 @@ pub(crate) fn design_section_in(source: &str, anchor: &str) -> Option<(usize, St
     if anchor.is_empty() {
         return None;
     }
-    let outline = Outline::of(source);
-    let (first, section) = outline.section(anchor)?;
-    let end = section
-        .iter()
-        .rposition(|line| !line.trim().is_empty())
-        .map_or(0, |last| last + 1);
-    Some((line_start(source, first), section[..end].join("\n")))
+    let (first, text) = Outline::of(source).section_text(anchor)?;
+    Some((line_start(source, first), text))
 }
 
-/// Every section of `source` headed `title`, as the byte offset its body starts
-/// at and the body itself, up to the next heading no deeper than its own. Titles
-/// match by the slug rule, so capitals, punctuation and the heading level do not
-/// count. A repeat of the title inside such a section is part of its body.
+/// The first section of `brief` headed `title`, as `design_section` reads one.
+pub(super) fn brief_section(brief: &str, title: &str) -> Option<String> {
+    let (_, text) = Outline::of_brief(brief).section_text(&derive_ref(title))?;
+    Some(text)
+}
+
+/// Every section of the brief `source` headed `title`, as the byte offset its
+/// body starts at and the body itself, up to the next heading no deeper than its
+/// own. Titles match by the slug rule, so capitals, punctuation and the heading
+/// level do not count. A repeat of the title inside such a section is part of
+/// its body.
 pub(crate) fn sections_titled<'a>(source: &'a str, title: &str) -> Vec<(usize, &'a str)> {
     let wanted = derive_ref(title);
-    let outline = Outline::of(source);
+    let outline = Outline::of_brief(source);
     let mut found = Vec::new();
     let mut open_until = 0;
     for (at, heading) in outline.headings.iter().enumerate() {
@@ -347,16 +352,30 @@ struct Outline<'a> {
 impl<'a> Outline<'a> {
     fn of(source: &'a str) -> Self {
         let lines: Vec<&str> = source.lines().collect();
-        let mut fence = FenceState::default();
-        let mut found: Vec<(usize, usize, String)> = Vec::new();
-        for (line, text) in lines.iter().enumerate() {
-            if fence.consume(text) {
-                continue;
-            }
-            if let Some((depth, title)) = atx_heading(text) {
-                found.push((line, depth, derive_ref(title)));
-            }
+        let found = titles(&lines);
+        Self::numbered(lines, found)
+    }
+
+    /// The outline of a brief. What stands under `Request` is the user's own
+    /// words, so a heading in it, any before the last `Intent`, opens no section.
+    fn of_brief(source: &'a str) -> Self {
+        let lines: Vec<&str> = source.lines().collect();
+        let mut found = titles(&lines);
+        let request = found
+            .iter()
+            .position(|(_, _, title)| *title == derive_ref(REQUEST_SECTION));
+        let intent = found
+            .iter()
+            .rposition(|(_, _, title)| *title == derive_ref("Intent"));
+        if let (Some(request), Some(intent)) = (request, intent)
+            && request < intent
+        {
+            found.drain(request + 1..intent);
         }
+        Self::numbered(lines, found)
+    }
+
+    fn numbered(lines: Vec<&'a str>, found: Vec<(usize, usize, String)>) -> Self {
         let mut slugs: Vec<String> = found.iter().map(|(_, _, slug)| slug.clone()).collect();
         dedupe_refs(&mut slugs);
         let headings = found
@@ -387,6 +406,32 @@ impl<'a> Outline<'a> {
         let first = self.headings[at].line;
         Some((first, &self.lines[first..self.section_end(at)]))
     }
+
+    /// The section LF-joined, less its trailing blank lines, with the index of
+    /// its heading line.
+    fn section_text(&self, slug: &str) -> Option<(usize, String)> {
+        let (first, section) = self.section(slug)?;
+        let end = section
+            .iter()
+            .rposition(|line| !line.trim().is_empty())
+            .map_or(0, |last| last + 1);
+        Some((first, section[..end].join("\n")))
+    }
+}
+
+/// Each heading of `lines` outside fenced blocks: its line, depth and slugged
+/// title.
+fn titles(lines: &[&str]) -> Vec<(usize, usize, String)> {
+    let mut fence = FenceState::default();
+    lines
+        .iter()
+        .enumerate()
+        .filter(|(_, text)| !fence.consume(text))
+        .filter_map(|(line, text)| {
+            let (depth, title) = atx_heading(text)?;
+            Some((line, depth, derive_ref(title)))
+        })
+        .collect()
 }
 
 /// The depth and title of an ATX heading. A closing `#` run needs no stripping,
@@ -437,7 +482,7 @@ fn strip_comments(text: &str) -> String {
 /// The brief sections that stand empty: a required one that is absent or
 /// unfilled, and `Request` only when its heading is there.
 pub(super) fn empty_sections(brief: &str) -> Vec<&'static str> {
-    let outline = Outline::of(brief);
+    let outline = Outline::of_brief(brief);
     std::iter::once(REQUEST_SECTION)
         .filter(|title| outline.section(&derive_ref(title)).is_some())
         .chain(REQUIRED_SECTIONS)
@@ -609,6 +654,121 @@ fn premise_finding(premise: &Premise, spec_ref: &str, tasks: &Store) -> Option<F
             premise.at
         ),
     ))
+}
+
+/// A verdict stands while the tree's content digest does, which no change to an
+/// ignored file, a flow store or a file outside the repository moves.
+fn untracked_premise_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
+    let mut named: Vec<(u32, usize, Vec<NamedPath>)> = Vec::new();
+    for row in &tasks.items {
+        let spec = tasks.spec_for(&row.r#ref);
+        if let Some(spec) = spec.filter(|_| row.status == Status::Pending) {
+            let premises = spec.premises.iter().enumerate();
+            named.extend(premises.map(|(at, p)| (row.id, at, named_paths(&p.check, root))));
+        }
+    }
+    // Git refuses the whole list over one path beyond a symbolic link.
+    let beyond_link = |path: &Path| {
+        let mut above = path.ancestors().skip(1);
+        above.any(|dir| root.join(dir).is_symlink())
+    };
+    let inside: Vec<PathBuf> = named
+        .iter()
+        .flat_map(|(_, _, paths)| paths)
+        .filter_map(|path| path.inside.clone())
+        .filter(|path| !beyond_link(path))
+        .collect();
+    let ignored = ignored_set(root, &inside).unwrap_or_default();
+    let left_out = |path: &NamedPath| match &path.inside {
+        Some(inside) => ignored.contains(inside) || excluded(&slashed_display(inside)),
+        None => true,
+    };
+    named
+        .into_iter()
+        .filter_map(|(id, index, paths)| {
+            let paths: BTreeSet<&str> = paths
+                .iter()
+                .filter(|path| left_out(path))
+                .map(|path| path.word.as_str())
+                .collect();
+            let paths: Vec<&str> = paths.into_iter().collect();
+            (!paths.is_empty()).then(|| Finding {
+                class: "plan/premise-untracked-path",
+                severity: WARNING,
+                ids: vec![id],
+                detail: format!(
+                    "task {id}'s `premises[{index}]` names {}, which the content digest leaves \
+                     out: its verdict stands when that changes, so record it again by hand then",
+                    quoted_list(&paths, "no path")
+                ),
+            })
+        })
+        .collect()
+}
+
+/// A word of a check that reads as a path.
+struct NamedPath {
+    word: String,
+    /// The path relative to the repository root, none when it lies outside.
+    inside: Option<PathBuf>,
+}
+
+/// The paths `check` names: each word that is no option or comment and that no
+/// redirection but one reading a file names, and the value after a word's `=`.
+fn named_paths(check: &str, root: &Path) -> Vec<NamedPath> {
+    let mut found = Vec::new();
+    let (mut comment, mut redirect) = (false, None);
+    for token in runner::lex(check) {
+        match token {
+            Token::Break { .. } => (comment, redirect) = (false, None),
+            Token::Op { text, .. } => {
+                comment |= text == "#";
+                redirect = Redirect::of(&text);
+            }
+            Token::Word { text, .. } => {
+                if redirect.take() == Some(Redirect::Other) || comment {
+                    continue;
+                }
+                let whole = (!text.starts_with('-')).then_some(text.as_str());
+                let value = text.split_once('=').map(|(_, value)| value);
+                let words = whole.into_iter().chain(value);
+                found.extend(words.filter_map(|word| named_path(word, root)));
+            }
+        }
+    }
+    found
+}
+
+/// `word` read as a path. A word holding a `\`, as a pattern does, or a `..`, or
+/// opening with the `:` of a git pathspec reads as none, nor does an absolute one
+/// whose first folder is not on this machine, such as the address `/^fn a/,/^}/p`.
+fn named_path(word: &str, root: &Path) -> Option<NamedPath> {
+    if word.starts_with(':') || word.contains('\\') || word.split('/').any(|part| part == "..") {
+        return None;
+    }
+    let path = match word.strip_prefix("~/") {
+        Some(rest) => std::env::home_dir()?.join(rest),
+        None => PathBuf::from(word),
+    };
+    let inside = if path.is_absolute() {
+        let above: Vec<&Path> = path.ancestors().collect();
+        let first = above.iter().rev().nth(1)?;
+        if !first.exists() || path.starts_with("/dev") {
+            return None;
+        }
+        relativise_under(root, &path)
+    } else {
+        Some(word.to_string())
+    };
+    let inside = match inside.map(|inside| canonical_path(&inside)) {
+        // The root itself, or a path git would refuse as outside it.
+        Some(inside) if inside.is_empty() || inside.starts_with('/') => return None,
+        inside => inside.map(PathBuf::from),
+    };
+    Some(NamedPath {
+        word: word.to_string(),
+        inside,
+    })
 }
 
 fn decision_finding(decision: &Decision, tasks: &Store, root: &Path) -> Option<Finding> {

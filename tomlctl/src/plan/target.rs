@@ -352,7 +352,7 @@ fn digest_of(plan: &PlanStore, tasks: &Store, authored: &Path) -> Result<PlanDig
     }
     if let Some(text) = brief_text(authored)? {
         for section in open::BRIEF_SECTIONS {
-            if let Some(hash) = section_digest(&text, &derive_ref(section)) {
+            if let Some(hash) = brief_section_digest(&text, section) {
                 digest.insert(RecordTarget::Brief { section }.to_string(), hash);
             }
         }
@@ -488,9 +488,7 @@ pub(crate) fn record_digest(slug: &str, key: &str) -> Result<Option<String>> {
         }
         RecordTarget::Brief { section } => {
             let authored = store::authored_dir(slug)?;
-            return Ok(
-                brief_text(&authored)?.and_then(|text| section_digest(&text, &derive_ref(section)))
-            );
+            return Ok(brief_text(&authored)?.and_then(|text| brief_section_digest(&text, section)));
         }
         RecordTarget::Design { file, anchor } => {
             let authored = store::authored_dir(slug)?;
@@ -507,6 +505,10 @@ fn hash_json(value: &JsonValue) -> String {
 
 fn section_digest(text: &str, anchor: &str) -> Option<String> {
     check::design_section_in(text, anchor).map(|(_, body)| sha256_hex_crlf_folded(body.as_bytes()))
+}
+
+fn brief_section_digest(text: &str, section: &str) -> Option<String> {
+    check::brief_section(text, section).map(|body| sha256_hex_crlf_folded(body.as_bytes()))
 }
 
 /// The brief with CRLF folded to LF, `None` when the flow has none.
@@ -580,7 +582,7 @@ pub(crate) fn review_delta(
         .filter(
             |(key, value)| match digests.iter().rev().find_map(|d| d.get(*key)) {
                 Some(reviewed) => reviewed != *value,
-                None => !covered_only && !never_digested(key, &digests),
+                None => !covered_only && !never_digested(key, finished),
             },
         )
         .map(|(key, _)| key.clone())
@@ -626,9 +628,10 @@ pub(crate) fn removed_surfaces(
 }
 
 /// Whether `key` is a handover field that some builds left out of the digest and
-/// every run in `finished` holding its handover came from one of them, so there
-/// is nothing to compare it with.
-fn never_digested(key: &str, finished: &[&PlanDigest]) -> bool {
+/// no whole-plan run in `finished` holds for any handover, so there is nothing
+/// to compare it with. A run on one milestone, or a re-check, holds the field for
+/// the handovers it covers and says nothing of the rest.
+fn never_digested(key: &str, finished: &[(PlanCover, PlanDigest)]) -> bool {
     fn handover(key: &str) -> Option<(&str, &str)> {
         key.strip_prefix("handover:")?.split_once('.')
     }
@@ -636,12 +639,15 @@ fn never_digested(key: &str, finished: &[&PlanDigest]) -> bool {
         return false;
     };
     let held = || {
-        finished
-            .iter()
-            .flat_map(|digest| digest.keys())
-            .filter_map(|key| handover(key))
+        finished.iter().flat_map(|(cover, digest)| {
+            digest
+                .keys()
+                .filter_map(|key| handover(key))
+                .map(move |(id, field)| (*cover, id, field))
+        })
     };
-    !held().any(|(_, other)| other == field) && held().any(|(other, _)| other == id)
+    !held().any(|(cover, _, other)| cover == PlanCover::Whole && other == field)
+        && held().any(|(_, other, _)| other == id)
 }
 
 #[cfg(test)]
@@ -985,14 +991,15 @@ done = false
         assert_eq!(digest_key("not a target"), "not a target");
     }
 
+    fn digest(pairs: &[(&str, &str)]) -> PlanDigest {
+        pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+            .collect()
+    }
+
     #[test]
     fn the_delta_compares_each_target_with_the_latest_run_holding_it() {
-        let digest = |pairs: &[(&str, &str)]| -> PlanDigest {
-            pairs
-                .iter()
-                .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
-                .collect()
-        };
         use PlanCover::{Milestone, Recheck, Whole};
         let delta = |current: &PlanDigest, finished: &[(PlanCover, &PlanDigest)]| {
             let finished: Vec<(PlanCover, PlanDigest)> = finished
@@ -1046,5 +1053,39 @@ done = false
             delta(&current, &[(Whole, &narrow), (Whole, &wider)]),
             ["handover:H1.blocks"]
         );
+
+        let whole = digest(&[("handover:H1.action", "1"), ("handover:H2.action", "1")]);
+        let one = digest(&[("handover:H1.action", "1"), ("handover:H1.blocks", "0")]);
+        let current = digest(&[
+            ("handover:H1.action", "1"),
+            ("handover:H1.blocks", "2"),
+            ("handover:H2.action", "1"),
+            ("handover:H2.blocks", "2"),
+        ]);
+        assert_eq!(
+            delta(&current, &[(Whole, &whole), (Milestone, &one)]),
+            ["handover:H1.blocks"],
+            "a run on one milestone says nothing of a handover it does not cover"
+        );
+    }
+
+    #[test]
+    fn a_removed_surface_is_seen_only_beside_its_own_milestone() {
+        let whole = digest(&[
+            ("milestone:A.goal", "1"),
+            ("milestone:A.surfaces", "2"),
+            ("milestone:B.goal", "3"),
+        ]);
+        let finished = [(PlanCover::Whole, whole)];
+        let removed = |current: &[(&str, &str)]| -> Vec<String> {
+            removed_surfaces(&digest(current), &finished)
+                .into_keys()
+                .collect()
+        };
+        assert_eq!(
+            removed(&[("milestone:A.goal", "1"), ("milestone:B.goal", "3")]),
+            ["milestone:A.surfaces"]
+        );
+        assert!(removed(&[("milestone:B.goal", "3")]).is_empty());
     }
 }

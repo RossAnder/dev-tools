@@ -139,7 +139,7 @@ Once `tasks add-many` has written the rows, mark their findings. The call finds 
 tomlctl review schedule <ids> --slug <slug> --flow <slug> --milestone <id>
 ```
 
-The milestone now holds an apply row, even when it held none before. So when its rows are done the reproduce check of [apply-rows.md](apply-rows.md) runs for these findings before the gate, and the reconcile at the commit resolves them. On a cleanup milestone, a row whose finding still reproduces is taken out by [area-cleanup.md](area-cleanup.md), section 6.
+The milestone now holds an apply row, even when it held none before. So when its rows are done the reproduce check of [apply-rows.md](apply-rows.md) runs before the gate for those of these findings that are defects, and the reconcile at the commit resolves them. On a cleanup milestone, a row whose finding still reproduces is taken out by [area-cleanup.md](area-cleanup.md), section 6.
 
 ### The backlog item
 
@@ -193,7 +193,7 @@ Then close the run. Closing it last means a session that ends part way leaves it
 tomlctl plan run finish --slug <slug> --step duplicates:<id> --outcome ok
 ```
 
-With a row minted, by this check or the reproduce check beside it, launch from [run-milestone.md](run-milestone.md), step 3, and drain as any others. With none, go on by [drain.md](drain.md), "When every row is done". The check runs once per milestone: its rows are proved by the ordinary gate, after the reproduce check when one fixes a finding, and never bring it back.
+With a row minted, by this check or the reproduce check beside it, launch from [run-milestone.md](run-milestone.md), step 3, and drain as any others. With none, go on by [drain.md](drain.md), "When every row is done". The check runs once per milestone: its rows are proved by the ordinary gate, after the reproduce check when one fixes a defect, and never bring it back.
 
 ## 5. A note an earlier session left
 

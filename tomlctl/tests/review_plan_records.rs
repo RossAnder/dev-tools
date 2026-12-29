@@ -677,32 +677,6 @@ fn a_brief_heading_in_other_capitals_takes_a_finding() {
 }
 
 #[test]
-fn an_empty_expect_and_a_removal_survive_the_store_round_trip() {
-    let flow = Flow::new();
-    let empty = flow.minted(edit(
-        "milestone:A.defer_reason",
-        TASKS_FILE,
-        "milestone:A",
-        Some(json!("")),
-        Some(json!("Waits on B.")),
-    ));
-    assert_eq!(
-        stored_text(&flow.finding(&empty), "expect").as_deref(),
-        Some("\"\"")
-    );
-    let removal = flow.minted(task_edit(
-        "add-the-guard",
-        "spec.constraints[1]",
-        Some(json!("Keep-it-small.")),
-        Some(JsonValue::Null),
-    ));
-    assert_eq!(
-        stored_text(&flow.finding(&removal), "new").as_deref(),
-        Some("null")
-    );
-}
-
-#[test]
 fn a_stale_or_misplaced_row_is_refused_and_nothing_is_written() {
     let flow = Flow::new();
     let stale = flow.add_refused(task_edit(

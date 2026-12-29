@@ -466,8 +466,9 @@ pub(crate) fn tree_digest(at: &Path, run_dirs: &[PathBuf]) -> Option<String> {
 
 /// The digest of what the tree at `at` holds, whatever is committed: the path
 /// and blob id of every tracked file and every untracked, unignored one as the
-/// working tree has it, leaving out every flow-store root. Committing or
-/// staging a file as it stands leaves it unchanged. None when git cannot say.
+/// working tree has it, leaving out every flow-store root. A file that cannot be
+/// read counts by its path alone. Committing or staging a file as it stands
+/// leaves it unchanged. None when git cannot say.
 pub(crate) fn content_digest(at: &Path) -> Option<String> {
     let (top, files) = dirty_listing(at)?;
     let mut ids = head_blobs(&top)?;
@@ -522,7 +523,12 @@ fn working_blobs(
             let id = hash_object(top, "--stdin", &target)?.pop()?;
             ids.insert(path, id);
         } else if meta.is_file() {
-            files.push(path);
+            // `git hash-object` gives no id at all when it cannot read one file.
+            if fs::File::open(&full).is_ok() {
+                files.push(path);
+            } else {
+                ids.insert(path, "unreadable".to_string());
+            }
         } else if full.join(".git").exists() {
             ids.insert(path, content_digest(&full)?);
         }
@@ -2244,6 +2250,28 @@ mod tests {
         git(at, &["add", "-A"]);
         git(at, &["commit", "-q", "-m", "link"]);
         assert_eq!(content_digest(at), Some(loose));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_content_digest_counts_an_unreadable_file_by_its_path() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = committed_repo("base\n");
+        let at = dir.path();
+        let without = content_digest(at);
+        let locked = at.join("locked.txt");
+        fs::write(&locked, "one\n").unwrap();
+        let readable = content_digest(at);
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+        if fs::File::open(&locked).is_ok() {
+            return;
+        }
+        let unreadable = content_digest(at);
+        assert!(unreadable.is_some());
+        assert_eq!(content_digest(at), unreadable);
+        assert_ne!(unreadable, without);
+        assert_ne!(unreadable, readable);
     }
 
     #[test]

@@ -241,7 +241,7 @@ tomlctl plan emit launch-args --slug <slug> --milestone <id> [--max-compile-para
 
 It prints `{args, args_sha256, store_digest, digest_at, after_checks, dropped}` and writes nothing. `args` is the object the Workflow takes, built from the milestone's membership rather than the frontier: every `pending` member that survives the drops below, with `executor` from its spec, `needs` narrowed to ids inside the set, `after` naming the tasks its released `after:` premises wait on, and `files` from its row. `args_sha256` is the SHA-256 of `args` as compact JSON, `max_compile_parallel` included, the digest `plan run start` records. `store_digest` is the task store's digest for the tasks in `args`, taken before the launch, and `digest_at` when it was taken; both go to `plan run start` unchanged. Never edit `args` by hand: anything wrong in `args` is fixed in the store, or in the flags, and emitted again.
 
-The call fails, naming `plan probes --emit --premises --milestone <id>`, when a premise step 3 should have checked carries no verdict recorded at the current `HEAD`: a skipped or stale premise run. Run step 3 and emit again.
+The call fails, naming `plan probes --emit --premises --milestone <id>`, when a premise step 3 should have checked carries no verdict recorded on the files as they are now: a skipped premise run, or a file edited since it. Run step 3 and emit again.
 
 **`dropped`.** Each member left out is listed once as `{id, reason}`, with the first reason that dropped it. The drain picks these up with the rest of the run:
 

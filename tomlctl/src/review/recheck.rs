@@ -1,7 +1,8 @@
 //! `review recheck-targets` — the plan targets a re-check covers. Of one run:
 //! each `applied.target` a tool or user edit wrote and each `addressed` entry
 //! an author's hand edit recorded, over the findings the run minted. Of one
-//! milestone: the records its workers are held to, read from the plan alone.
+//! milestone: the records its workers are held to, and its `surfaces` when the
+//! last surface a finished plan run digested was removed since.
 
 use std::collections::BTreeSet;
 
@@ -13,7 +14,7 @@ use toml::Value as TomlValue;
 use super::store::{self, Store, Target};
 use crate::cli::{ReadIntegrityArgs, ReviewStore};
 use crate::output::print_json_line;
-use crate::plan::target::milestone_digest;
+use crate::plan::target::{milestone_digest, removed_surfaces};
 
 #[derive(Args)]
 pub(crate) struct ReviewRecheckTargetsArgs {
@@ -31,7 +32,7 @@ pub(crate) struct ReviewRecheckTargetsArgs {
         long = "milestone",
         value_name = "ID",
         conflicts_with = "scope",
-        help = "The milestone of the --slug flow a small review covers; reads the plan, never the review store"
+        help = "The milestone of the --slug flow a small review covers; the flow needs no review store"
     )]
     pub(crate) milestone: Option<String>,
     #[command(flatten)]
@@ -44,7 +45,11 @@ impl super::Verb for ReviewRecheckTargetsArgs {
         match &self.milestone {
             // `--scope` is refused beside `--milestone`, so the key is the flow's slug.
             Some(id) => {
-                let digest = milestone_digest(&target.key, id, &self.integrity)?;
+                let mut digest = milestone_digest(&target.key, id, &self.integrity)?;
+                if target.path.is_file() {
+                    let stored = store::load(&target.path, &self.integrity)?;
+                    digest.extend(removed_surfaces(&digest, &stored.digested_plan_runs()));
+                }
                 let targets: Vec<&String> = digest.keys().collect();
                 print_json_line(&json!({"milestone": id, "targets": targets}))
             }

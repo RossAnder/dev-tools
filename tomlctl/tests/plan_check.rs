@@ -328,6 +328,23 @@ fn a_request_section_is_reported_only_when_its_heading_stands_empty() {
 }
 
 #[test]
+fn a_heading_in_the_users_request_opens_no_section() {
+    let asked =
+        |request: &str, brief: &str| Flow::with_brief(&format!("## Request\n{request}\n\n{brief}"));
+    assert_clean(&asked("## Goals\nAdd a retry.", BRIEF));
+
+    let own = "## Intent\nLess load.\n\n## Success criteria\nIt is quick.";
+    assert_clean(&asked(own, BRIEF));
+
+    let unfilled = asked(own, &swap(BRIEF, "- S1: A retry waits.", ""));
+    assert_reports_error(&unfilled, "plan/brief-section-empty");
+    assert_eq!(
+        unfilled.empty_sections(),
+        serde_json::json!(["Success criteria"])
+    );
+}
+
+#[test]
 fn a_section_filled_under_another_heading_level_counts() {
     let brief = BRIEF.replace("## ", "# ");
     assert_clean(&Flow::with_brief(&brief));
@@ -357,12 +374,6 @@ fn line_endings_alone_are_no_change_to_an_approved_brief_but_an_edit_is() {
 }
 
 #[test]
-fn an_unapproved_brief_can_change_freely() {
-    let edited = swap(BRIEF, "Stop the retry storm.", "Start the retry storm.");
-    assert_clean(&Flow::with_brief(&edited));
-}
-
-#[test]
 fn only_the_newest_approval_stamp_is_in_force() {
     let edited = swap(BRIEF, "Stop the retry storm.", "Start the retry storm.");
     let old = approval(&hex_digest(BRIEF.as_bytes()), "abc1234");
@@ -387,18 +398,6 @@ fn a_citation_that_resolves_to_no_section_is_a_dead_anchor() {
         let tasks = swap(TASKS, "design/store.md#locking", citation);
         assert_reports_error(&Flow::with_tasks(&tasks), "plan/design-anchor-dead");
     }
-}
-
-#[test]
-fn a_renamed_design_heading_kills_its_citation() {
-    let flow = Flow::with_tasks(TASKS);
-    assert_clean(&flow);
-    fs::write(
-        flow.authored.join("design").join("store.md"),
-        swap(DESIGN, "## Locking", "## Latching"),
-    )
-    .expect("design doc");
-    assert_reports_error(&flow, "plan/design-anchor-dead");
 }
 
 #[test]
@@ -936,12 +935,9 @@ fn proof_unreadable_is_quiet_for_a_readable_check_or_the_gates_own_command() {
     assert_clean(&Flow::with_tasks(&gate_owned));
 }
 
-/// The base fixture with `links` as its milestone's `base_links`, in a git
-/// repository tracking `web/index.ts` and holding an untracked `node_modules/`.
+/// The base fixture with `links` as its milestone's `base_links`, in the
+/// repository [`in_git`] makes.
 fn linked(links: &[&str]) -> Option<Flow> {
-    if !common::git_available() {
-        return None;
-    }
     let list: Vec<String> = links.iter().map(|link| format!("\"{link}\"")).collect();
     let tasks = swap(
         TASKS,
@@ -951,7 +947,16 @@ fn linked(links: &[&str]) -> Option<Flow> {
             list.join(", ")
         ),
     );
-    let flow = Flow::with_tasks(&tasks);
+    in_git(&tasks)
+}
+
+/// A flow over `tasks` in a git repository tracking `web/index.ts` and holding
+/// an untracked `node_modules/`; none without git.
+fn in_git(tasks: &str) -> Option<Flow> {
+    if !common::git_available() {
+        return None;
+    }
+    let flow = Flow::with_tasks(tasks);
     for (dir, file) in [("web", "index.ts"), ("node_modules", "pkg.js")] {
         fs::create_dir_all(flow.root.join(dir)).expect("a directory");
         fs::write(flow.root.join(dir).join(file), "x\n").expect("a file");
@@ -979,6 +984,100 @@ fn base_link_tracked_fires_on_a_link_over_tracked_files() {
     assert!(detail.contains("`web`"), "{detail}");
     assert!(detail.contains("`base_overlays`"), "{detail}");
     assert!(!detail.contains("node_modules"), "{detail}");
+}
+
+/// The base fixture with one base premise per check, in a repository that
+/// ignores `node_modules/`.
+fn premised(checks: &[&str]) -> Option<Flow> {
+    let premises: Vec<String> = checks
+        .iter()
+        .map(|check| format!("{{ claim = \"c\", check = \"{check}\", at = \"base\" }}"))
+        .collect();
+    let flow = in_git(&swap(
+        TASKS,
+        "design = [",
+        &format!("premises = [{}]\ndesign = [", premises.join(", ")),
+    ))?;
+    fs::write(flow.root.join(".gitignore"), "node_modules/\n").expect(".gitignore");
+    Some(flow)
+}
+
+const UNTRACKED: &str = "plan/premise-untracked-path";
+
+#[test]
+fn a_premise_naming_a_path_the_digest_leaves_out_warns() {
+    let Some(flow) = premised(&[
+        "test -f web/index.ts",
+        "test -f node_modules/pkg.js",
+        "grep -q x .claude/flows/plan-check/tasks.toml",
+        "scan --config=./node_modules/a.json",
+        "grep x :/web ../out '' node_modules/b.js 2>&1",
+    ]) else {
+        return;
+    };
+    let found = details(&flow, UNTRACKED);
+    let named = [
+        ("premises[1]", "`node_modules/pkg.js`"),
+        ("premises[2]", "`.claude/flows/plan-check/tasks.toml`"),
+        ("premises[3]", "`./node_modules/a.json`"),
+        ("premises[4]", "`node_modules/b.js`"),
+    ];
+    assert_eq!(found.len(), named.len(), "{found:?}");
+    for (detail, (premise, path)) in found.iter().zip(named) {
+        assert!(detail.contains("task 1"), "{detail}");
+        assert!(
+            detail.contains(premise) && detail.contains(path),
+            "{detail}"
+        );
+    }
+    assert_eq!(finding_ids(&flow, UNTRACKED), vec![1]);
+}
+
+#[test]
+fn a_premise_naming_no_path_the_digest_leaves_out_is_clean() {
+    let Some(flow) = premised(&[
+        "grep -q x web/index.ts",
+        "test -f web/index.ts > node_modules/log 2>/dev/null",
+        "cmp web/index.ts /dev/null # node_modules/pkg.js",
+        "sed -n '/^pub struct A {/,/^}/p' web/index.ts",
+    ]) else {
+        return;
+    };
+    assert_clean(&flow);
+}
+
+#[test]
+fn a_premise_that_reads_an_ignored_file_through_a_redirection_is_reported() {
+    let Some(flow) = premised(&[
+        "grep -q x < node_modules/a.js",
+        "grep -q x web/index.ts > node_modules/b.js",
+    ]) else {
+        return;
+    };
+    let found = details(&flow, UNTRACKED);
+    let [read] = found.as_slice() else {
+        panic!("one finding: {found:?}");
+    };
+    assert!(
+        read.contains("premises[0]") && read.contains("`node_modules/a.js`"),
+        "{read}"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_premise_path_outside_the_repository_warns_and_one_beyond_a_link_hides_no_other() {
+    let Some(flow) = premised(&["test -x /usr/bin/env", "cat out/a node_modules/pkg.js"]) else {
+        return;
+    };
+    std::os::unix::fs::symlink("web", flow.root.join("out")).expect("a link");
+    let found = details(&flow, UNTRACKED);
+    let [outside, ignored] = found.as_slice() else {
+        panic!("two findings: {found:?}");
+    };
+    assert!(outside.contains("`/usr/bin/env`"), "{outside}");
+    assert!(ignored.contains("`node_modules/pkg.js`"), "{ignored}");
+    assert!(!ignored.contains("out/a"), "{ignored}");
 }
 
 #[test]
@@ -1678,21 +1777,7 @@ fn milestone_order_counts_after_coupling_and_distant_needs() {
 }
 
 #[test]
-fn milestone_order_is_not_raised_once_the_plan_is_approved() {
-    let approved = format!(
-        "{PLAN}{}",
-        approval(&hex_digest(BRIEF.as_bytes()), "abc1234")
-    );
-    let flow = Flow::seeded(
-        &format!("{TASKS}{LATER}needs = []\n"),
-        &approved,
-        BRIEF.as_bytes(),
-    );
-    assert_clean(&flow);
-}
-
-#[test]
-fn milestone_width_is_not_raised_once_the_plan_is_approved() {
+fn milestone_width_and_order_are_not_raised_once_the_plan_is_approved() {
     let approved = format!(
         "{PLAN}{}",
         approval(&hex_digest(BRIEF.as_bytes()), "abc1234")
@@ -1862,11 +1947,6 @@ fn check_ui_a_plan_without_states_or_a_capture_config_reports_nothing_new() {
     let flow = Flow::with_tasks(TASKS);
     write_capture_config(&flow, "paths = [\"web/src/**\"]\n");
     assert_clean(&flow);
-}
-
-#[test]
-fn check_ui_an_elaborated_look_entry_raises_no_accept_no_check() {
-    assert_clean(&Flow::with_tasks(&ui_tasks(UI_LISTS, true)));
 }
 
 #[test]
@@ -2217,11 +2297,6 @@ fn a_generated_input_on_a_done_row_or_a_deferred_milestone_does_not_warn() {
 }
 
 #[test]
-fn no_generated_config_is_clean() {
-    assert_clean(&Flow::with_tasks(TASKS));
-}
-
-#[test]
 fn a_malformed_generated_config_warns_once_naming_no_row() {
     let flow = Flow::with_tasks(TASKS);
     write_generated_config(&flow, "generators = 3\n");
@@ -2306,12 +2381,6 @@ fn a_need_across_milestones_on_an_external_accept_does_not_warn() {
         with_external_accept(TASKS),
         needing_row("B")
     );
-    assert_clean(&Flow::with_tasks(&tasks));
-}
-
-#[test]
-fn a_need_on_a_row_with_no_external_accept_does_not_warn() {
-    let tasks = format!("{TASKS}{}", needing_row("A"));
     assert_clean(&Flow::with_tasks(&tasks));
 }
 

@@ -17,7 +17,7 @@ use crate::layout::{BRIEF_FILE, PLAN_FILE, TASKS_FILE};
 use crate::plan::claims::FlowPaths;
 use crate::plan::store::BriefPath;
 pub(super) use crate::plan::target::{RecordTarget, parse};
-use crate::tasks::schema::MILESTONE_REF_PREFIX;
+use crate::tasks::schema::milestone_ref;
 
 const PROBE_KEY: &str = "probe";
 
@@ -45,7 +45,7 @@ impl RecordTarget {
             Self::TaskField { r#ref, .. }
             | Self::SpecField { r#ref, .. }
             | Self::SpecEntry { r#ref, .. } => r#ref.clone(),
-            Self::Milestone { id, .. } => format!("{MILESTONE_REF_PREFIX}{id}"),
+            Self::Milestone { id, .. } => milestone_ref(id),
             Self::Decision { id, .. } | Self::Contract { id, .. } | Self::Handover { id, .. } => {
                 id.clone()
             }

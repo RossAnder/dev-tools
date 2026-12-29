@@ -31,6 +31,7 @@ mod seen;
 mod target;
 pub(crate) mod triage;
 
+pub(crate) use evidence_ops::ignored_set;
 pub(crate) use query::touches;
 
 // `pub(crate)` because the caller is `cli::dispatch::run`, which is not a

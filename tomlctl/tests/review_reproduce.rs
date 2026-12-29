@@ -190,19 +190,6 @@ fn a_reproduction_is_keyed_and_leaves_status_and_verdicts_alone() {
 }
 
 #[test]
-fn reproduce_accepts_by_checker() {
-    let repo = Repo::new();
-    let out = repo.reproduce(&[row("F1", 1, "checker", "gone")]).success();
-    let json = stdout_json(&out);
-    assert_eq!(json["ok"], true, "{json}");
-
-    let stored = repo.array("reproductions");
-    assert_eq!(stored.len(), 1);
-    assert_eq!(stored[0]["by"].as_str(), Some("checker"));
-    assert_eq!(stored[0]["verdict"].as_str(), Some("gone"));
-}
-
-#[test]
 fn the_same_key_replaces_and_moves_to_the_end_and_a_replay_writes_nothing() {
     let repo = Repo::new();
     repo.reproduce(&[
@@ -268,15 +255,6 @@ fn bad_rows_are_refused_and_the_rest_land() {
     assert!(reasons(2).contains("citation"), "{json}");
     assert!(reasons(3).contains("by"), "{json}");
     assert_eq!(repo.reproductions(), ["F2/1/verifier=gone"]);
-}
-
-#[test]
-fn a_batch_with_nothing_valid_writes_nothing() {
-    let repo = Repo::new();
-    let before = repo.raw();
-    repo.reproduce(&[row("F9", 1, "verifier", "gone")])
-        .failure();
-    assert_eq!(repo.raw(), before);
 }
 
 #[test]

@@ -75,6 +75,15 @@ pub(crate) const VERDICT_FAILS: &str = "fails";
 /// Opens the `[[changes]]` key of a milestone's rows, which no task's trail shares.
 pub(crate) const MILESTONE_REF_PREFIX: &str = "milestone:";
 
+/// The `[[changes]]` key of the milestone `id`.
+pub(crate) fn milestone_ref(id: &str) -> String {
+    format!("{MILESTONE_REF_PREFIX}{id}")
+}
+
+/// The trail field of a row that changed milestone. A removal writes one too,
+/// with an empty `new`.
+pub(crate) const MILESTONE_FIELD: &str = "milestone";
+
 /// The agents whose name on a row says a worker has started it.
 pub(crate) const WORKER_AGENTS: [&str; 2] = ["plan-worker-lite", "plan-worker-deep"];
 

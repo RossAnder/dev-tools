@@ -15,7 +15,7 @@ use regex::Regex;
 use serde_json::{Value as JsonValue, json};
 
 use crate::convert::one_line;
-use crate::gate::runner::{self, Nesting, Recognised, Token};
+use crate::gate::runner::{self, Nesting, Recognised, Redirect, Token};
 use crate::gates_config::{self, GatesConfig, Tier};
 use crate::io::{repo_or_cwd_root, slashed_display};
 
@@ -836,16 +836,6 @@ fn named_paths(command: &str, barred: &[Regex]) -> Vec<String> {
     out
 }
 
-/// What a redirection does with the word it names.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Redirect {
-    /// A file the command reads: `< file` or `<> file`.
-    Read,
-    /// Any other: a file written, a heredoc delimiter, a here-string or a
-    /// descriptor duplicated.
-    Other,
-}
-
 /// One shell word, quotes and escapes removed, with the byte span it was
 /// written over and the redirection that names it, if any.
 struct Word {
@@ -897,20 +887,17 @@ fn simple_commands(text: &str) -> Vec<Simple> {
                 }
             }
             Token::Op { text: op, .. } if op == "#" => {}
-            Token::Op { text: op, end, .. } if op.contains(['<', '>']) => {
-                redirect = match op.as_str() {
-                    "<" | "<>" => Some(Redirect::Read),
-                    "2>&1" => {
-                        simple.words.push(Word {
-                            text: "1".to_owned(),
-                            start: end - 1,
-                            end,
-                            redirect: Some(Redirect::Other),
-                        });
-                        None
-                    }
-                    _ => Some(Redirect::Other),
-                };
+            Token::Op { text: op, end, .. } if op == "2>&1" => {
+                simple.words.push(Word {
+                    text: "1".to_owned(),
+                    start: end - 1,
+                    end,
+                    redirect: Some(Redirect::Other),
+                });
+                redirect = None;
+            }
+            Token::Op { text: op, .. } if let Some(names) = Redirect::of(&op) => {
+                redirect = Some(names);
             }
             Token::Op { .. } | Token::Break { .. } => {
                 redirect = None;

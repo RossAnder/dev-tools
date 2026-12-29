@@ -34,10 +34,14 @@ use crate::io::{items_array, repo_or_cwd_root};
 use crate::output::print_json_line;
 use crate::review::{Family, bounds, load_review_store, resolve_review_store};
 use crate::tasks::milestones::{self, MilestoneState};
-use crate::tasks::schema::{Change, MILESTONE_REF_PREFIX, MilestoneSpec, Status, Store, TaskRow};
+use crate::tasks::schema::{
+    Change, ELABORATION_DROPPED, MILESTONE_FIELD, MILESTONE_REF_PREFIX, MilestoneSpec, Status,
+    Store, TaskRow, milestone_ref,
+};
 use crate::time::instant;
 
 const DONE: &str = "done";
+const EMPTY: &str = "empty";
 /// The states of a milestone whose tasks are still to be elaborated.
 const UNELABORATED: [&str; 2] = ["deferred", "elaborating"];
 /// The `support` words of the milestones a checkpoint's own pass adds. They
@@ -52,9 +56,6 @@ const SPEC_FIELDS: [&str; 2] = ["action", "detail"];
 /// The milestone fields that say what it is for. Its gates, its `after` and
 /// its elaboration are the engine's own bookkeeping.
 const GOAL_FIELDS: [&str; 3] = ["goal", "serves", "support"];
-/// The trail field of a row that changed milestone. A removal writes one too,
-/// with an empty `new`.
-const MILESTONE_FIELD: &str = "milestone";
 const ATTEMPT_FAILED: &str = "failed";
 const ATTEMPT_PARKED: &str = "parked";
 
@@ -273,10 +274,7 @@ fn newest_ordinary<'a>(
 ) -> Result<Option<&'a str>> {
     let mut newest: Option<(&'a str, &str)> = None;
     for state in states.iter().filter(|m| m.state == DONE) {
-        let added_by_a_pass = tasks
-            .milestone(&state.id)
-            .is_some_and(|spec| PASS_SUPPORT.contains(&spec.support.trim()));
-        if added_by_a_pass {
+        if tasks.milestone(&state.id).is_some_and(added_by_a_pass) {
             continue;
         }
         for stamp in stamps_of(tasks, &state.id).collect::<BTreeSet<_>>() {
@@ -500,7 +498,7 @@ fn direction(
         .partition(|attempt| left.follows(tasks, attempt));
     let (items, items_elsewhere): (Vec<&TomlValue>, Vec<&TomlValue>) =
         live_items(backlog, slug, Some(agreed))
-            .partition(|item| left.files().any(|file| touches(item, file)));
+            .partition(|item| left.ground_unknown || left.files().any(|file| touches(item, file)));
 
     let mut changed: Vec<JsonValue> = departures
         .iter()
@@ -526,7 +524,12 @@ fn direction(
             .iter()
             .filter_map(|spec| goal_change(plan, tasks, spec, agreed)),
     );
-    changed.extend(row_changes(plan, tasks, &left, agreed));
+    changed.extend(
+        states
+            .iter()
+            .filter_map(|state| work_gone(plan, tasks, state, agreed)),
+    );
+    changed.extend(row_changes(plan, tasks, &left.milestones, agreed));
     // The first approval opens the plan; only a later one stamps a changed brief.
     let approved = plan
         .approvals
@@ -547,11 +550,18 @@ fn direction(
     })
 }
 
+fn added_by_a_pass(spec: &MilestoneSpec) -> bool {
+    PASS_SUPPORT.contains(&spec.support.trim())
+}
+
 /// The milestones no work has begun on, neither their tasks nor an elaboration,
 /// and their rows. Those a checkpoint's own pass added are left out.
 struct WorkLeft<'a> {
     milestones: Vec<&'a MilestoneSpec>,
     rows: Vec<&'a TaskRow>,
+    /// One of the milestones holds no row yet, so nothing can be said not to
+    /// touch the work left.
+    ground_unknown: bool,
 }
 
 impl<'a> WorkLeft<'a> {
@@ -570,28 +580,37 @@ impl<'a> WorkLeft<'a> {
             .filter(|state| !state.is_finished() && !elaborating.contains(&state.id))
             .filter(|state| !begun.contains(state.id.as_str()))
             .filter_map(|state| tasks.milestone(&state.id))
-            .filter(|spec| !PASS_SUPPORT.contains(&spec.support.trim()))
+            .filter(|spec| !added_by_a_pass(spec))
             .collect();
-        let rows = tasks
+        let rows: Vec<&TaskRow> = tasks
             .items
             .iter()
             .filter(|row| milestones.iter().any(|spec| spec.id == row.milestone))
             .collect();
-        Self { milestones, rows }
+        let ground_unknown = milestones
+            .iter()
+            .any(|spec| !rows.iter().any(|row| row.milestone == spec.id));
+        Self {
+            milestones,
+            rows,
+            ground_unknown,
+        }
     }
 
     fn files(&self) -> impl Iterator<Item = &'a String> {
         self.rows.iter().flat_map(|row| &row.files)
     }
 
-    /// Whether a row left needs the attempt's task or shares a file with it.
-    /// The files the attempt touched count beside its row's, which may have
-    /// been removed since.
+    /// Whether a row left needs the attempt's task or shares a file with it, or
+    /// may yet. The files the attempt touched count beside its row's, which may
+    /// have been removed since.
     fn follows(&self, tasks: &Store, attempt: &Attempt) -> bool {
         let own = tasks.find(attempt.task).map(|row| &row.files);
-        self.rows
-            .iter()
-            .any(|row| row.needs.contains(&attempt.task))
+        self.ground_unknown
+            || self
+                .rows
+                .iter()
+                .any(|row| row.needs.contains(&attempt.task))
             || own
                 .into_iter()
                 .flatten()
@@ -621,8 +640,11 @@ fn departs(plan: &PlanStore, milestone: &str, change: &Change, since: Timestamp)
         && !plan
             .runs
             .iter()
-            // A skipped run never opened, yet has no finish to end its window.
-            .filter(|run| run.step == step && run.state() != RunState::Skipped)
+            // A skipped run never opened, and an abandoned one's finish is when
+            // it was given up, not when its work stopped.
+            .filter(|run| {
+                run.step == step && matches!(run.state(), RunState::Finished | RunState::Open)
+            })
             .any(|run| written_within(change.at.as_ref(), run))
 }
 
@@ -632,7 +654,7 @@ fn goal_change(
     spec: &MilestoneSpec,
     since: Timestamp,
 ) -> Option<JsonValue> {
-    let key = format!("{MILESTONE_REF_PREFIX}{}", spec.id);
+    let key = milestone_ref(&spec.id);
     let counts = |change: &&Change| change.r#ref == key && departs(plan, &spec.id, change, since);
     let added = add_entries(tasks).any(|change| counts(&change));
     let fields = distinct(
@@ -643,22 +665,58 @@ fn goal_change(
             .map(|change| change.field.as_str())
             .filter(|field| !added && GOAL_FIELDS.contains(field)),
     );
-    (added || !fields.is_empty()).then(|| {
-        json!({
-            "kind": "goal",
-            "milestone": spec.id,
-            "how": if added { "added" } else { "changed" },
-            "fields": fields,
-        })
+    let how = if added { "added" } else { "changed" };
+    (added || !fields.is_empty()).then(|| goal_entry(spec, how, &fields))
+}
+
+fn goal_entry(spec: &MilestoneSpec, how: &str, fields: &[&str]) -> JsonValue {
+    json!({
+        "kind": "goal",
+        "milestone": spec.id,
+        "how": how,
+        "fields": fields,
     })
 }
 
-/// What became of each row since the direction was agreed, as the milestones
-/// left see it. A row added and taken out again since is no change.
+/// The entry of a milestone whose work is gone since the direction was agreed:
+/// it was dropped, or its last row was taken out. One added since is no change.
+fn work_gone(
+    plan: &PlanStore,
+    tasks: &Store,
+    state: &MilestoneState,
+    since: Timestamp,
+) -> Option<JsonValue> {
+    let spec = tasks.milestone(&state.id)?;
+    let key = milestone_ref(&spec.id);
+    let added = add_entries(tasks).any(|c| c.r#ref == key && c.written_after(since));
+    if added || added_by_a_pass(spec) {
+        return None;
+    }
+    let how = if tasks.finished_by_drop(spec) {
+        tasks
+            .changes
+            .iter()
+            .any(|c| {
+                c.r#ref == key
+                    && c.field == "elaboration"
+                    && c.new == ELABORATION_DROPPED
+                    && departs(plan, &spec.id, c, since)
+            })
+            .then_some("dropped")
+    } else {
+        // No row is in an empty milestone, so each entry is a row taken out.
+        (state.state == EMPTY && !row_changes(plan, tasks, &[spec], since).is_empty())
+            .then_some("emptied")
+    };
+    how.map(|how| goal_entry(spec, how, &[]))
+}
+
+/// What became of each row since the direction was agreed, as `milestones` see
+/// it. A row added and taken out again since is no change.
 fn row_changes(
     plan: &PlanStore,
     tasks: &Store,
-    left: &WorkLeft<'_>,
+    milestones: &[&MilestoneSpec],
     since: Timestamp,
 ) -> Vec<JsonValue> {
     let refs = distinct(
@@ -686,7 +744,7 @@ fn row_changes(
             true => moves().next().map(|first| first.old.as_str()).or(now),
             false => None,
         };
-        for spec in &left.milestones {
+        for spec in milestones {
             let id = spec.id.as_str();
             let counts = |change: &Change| departs(plan, id, change, since);
             let is_here = now == Some(id);
@@ -831,6 +889,9 @@ mod tests {
         });
         assert!(!departs(&plan, "C", &change, since));
         assert!(departs(&plan, "B", &change, since));
+
+        plan.runs[0].outcome = Some(RunOutcome::Abandoned);
+        assert!(departs(&plan, "C", &change, since));
 
         plan.runs[0].finished = None;
         plan.runs[0].outcome = None;

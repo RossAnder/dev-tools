@@ -20,7 +20,7 @@ use crate::output::print_json_compact;
 use crate::tasks::schema::{
     BASELINE_FAIL, BASELINE_NULL_CONTROL, BASELINE_PASS, BaselineProof, Change, DEFAULT_ACTOR,
     ELABORATION_DEFERRED, ELABORATION_ELABORATED, ELABORATION_UPFRONT, GateLock, GateProbe,
-    GateRerun, MILESTONE_REF_PREFIX, MilestoneSpec, Store,
+    GateRerun, MilestoneSpec, Store, milestone_ref,
 };
 use crate::tasks::surfaces::surfaces_json;
 use crate::tasks::{
@@ -42,7 +42,7 @@ pub(super) fn change(
 ) -> Result<Change> {
     Ok(Change {
         at: Some(crate::time::now_toml_datetime()?),
-        r#ref: format!("{MILESTONE_REF_PREFIX}{id}"),
+        r#ref: milestone_ref(id),
         field: field.to_string(),
         old,
         new,

@@ -120,8 +120,8 @@ pub(crate) enum ReviewOp {
 
     /// The sorted distinct plan targets a re-check covers: with `--run`, every
     /// `applied.target` and `addressed` entry of the run's findings; with
-    /// `--milestone`, every record that milestone's workers are held to.
-    /// Writes nothing.
+    /// `--milestone`, every record that milestone's workers are held to and the
+    /// removal of its last surface since a finished plan run. Writes nothing.
     #[command(name = "recheck-targets")]
     RecheckTargets(recheck::ReviewRecheckTargetsArgs),
 

@@ -143,8 +143,14 @@ verdicts are recorded. When a file was edited while the script ran, or the captu
 the verdicts are stored without the key.
 
 The digest covers the path and blob id of every tracked file and every untracked, unignored one, as
-the working tree has it, leaving out the flow's own stores and notes. It takes in no commit, so
-committing files as they stand changes nothing. A file's mode is not part of it.
+the working tree has it, leaving out every path the exclude block of
+[`flow tracking`](flow.md#flow-tracking) covers: all of `.claude/flows/` and `docs/flows/`, the brief
+and design files of every flow included, and the repository's other flow stores, such as
+`.claude/owners.toml`. A premise that reads one of those, an ignored file or one outside the
+repository is not run again when it changes; `plan check` warns of one that names such a path, as
+[`plan/premise-untracked-path`](plan-check.md#check-classes). The digest takes in no commit, so
+committing files as they stand changes nothing. A file's mode is not part of it, and one that cannot
+be read counts by its path alone.
 
 A verdict, whatever it says, stands while its `tree` equals the digest now. A premise of a `pending`
 row that the script would check needs a run when it has no verdict, as a new or edited one has not,

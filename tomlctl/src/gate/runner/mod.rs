@@ -1362,6 +1362,29 @@ pub(crate) enum Token {
     },
 }
 
+/// What a redirection does with the word it names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Redirect {
+    /// A file the command reads: `< file` or `<> file`.
+    Read,
+    /// Any other: a file written, a heredoc delimiter, a here-string or a
+    /// descriptor duplicated.
+    Other,
+}
+
+impl Redirect {
+    /// What the operator `op` of a [`Token::Op`] does with the word after it;
+    /// `None` for one that is no redirection, and for `2>&1`, which holds its
+    /// own target.
+    pub(crate) fn of(op: &str) -> Option<Redirect> {
+        match op {
+            "2>&1" => None,
+            "<" | "<>" => Some(Redirect::Read),
+            _ => op.contains(['<', '>']).then_some(Redirect::Other),
+        }
+    }
+}
+
 /// The tool a command word names: its file name, less `.exe` or `.cmd`.
 pub(crate) fn tool_name(word: &str) -> &str {
     let base = word.rsplit(['/', '\\']).next().unwrap_or(word);

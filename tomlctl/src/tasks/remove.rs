@@ -18,7 +18,8 @@ use serde_json::json;
 
 use super::finding::{NO_TASK, task_list};
 use super::schema::{
-    Change, DEFAULT_ACTOR, Status, Store, TaskRow, normal_path, premise_target, unknown_task,
+    Change, DEFAULT_ACTOR, MILESTONE_FIELD, Status, Store, TaskRow, normal_path, premise_target,
+    unknown_task,
 };
 use super::store;
 use crate::cli::WriteIntegrityArgs;
@@ -354,7 +355,7 @@ fn retire(store: &mut Store, id: u32, force: bool, reason: Option<&str>) -> Resu
             store.changes.push(Change {
                 at,
                 r#ref: row.r#ref.clone(),
-                field: "milestone".to_string(),
+                field: MILESTONE_FIELD.to_string(),
                 old: row.milestone.clone(),
                 new: String::new(),
                 actor: DEFAULT_ACTOR.to_string(),

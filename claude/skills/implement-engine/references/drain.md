@@ -194,7 +194,7 @@ When its `reason` opens `visual <id> round `, the rows just done are a visual fi
 
 When every row of the milestone is `done`, read `tomlctl plan next --slug <slug>`, whose `step` and `beside` place the duplicate check below, and go to [gate.md](gate.md), step 7, by way of these, in order:
 
-1. **The reproduce check**, [apply-rows.md](apply-rows.md), section "Reproduce check", when a row of the milestone fixes a finding. When `beside` lists `duplicates`, the duplicate check starts in the same turn, by [duplicate-check.md](duplicate-check.md), section 3. Hold the fix rows of both until both are read, then launch them once.
+1. **The reproduce check**, [apply-rows.md](apply-rows.md), section "Reproduce check", when a row of the milestone fixes a defect. When `beside` lists `duplicates`, the duplicate check starts in the same turn, by [duplicate-check.md](duplicate-check.md), section 3. Hold the fix rows of both until both are read, then launch them once.
 2. **The settle drain**, [apply-rows.md](apply-rows.md), section "Settle drain", when a row of the milestone settles a finding.
 3. **The duplicate check**, [duplicate-check.md](duplicate-check.md), when `plan next`, read again, still names `duplicates`, as its `step` or under `beside`.
 

@@ -45,7 +45,7 @@ step to the reference it needs.
 
 | Step | Holds when |
 |---|---|
-| `premises` | A premise of a `pending` row of the milestone [needs a run](plan-probes.md#when-a-premise-verdict-stands): its verdict is missing, or a file outside the flow's own stores and notes has changed since it was recorded. An `after:<id>` premise counts once task `<id>` is `done`. |
+| `premises` | A premise of a `pending` row of the milestone [needs a run](plan-probes.md#when-a-premise-verdict-stands): its verdict is missing, or a file its digest covers has changed since it was recorded. An `after:<id>` premise counts once task `<id>` is `done`. |
 | `before` | A row is `pending`, a surface of the milestone has `replaces`, and no `before:<id>` run finished `ok` or was skipped; an open, failed or abandoned one leaves it owed. One run captures every surface that replaces a screen, on the tree as it is before the first launch. |
 | `launch` | A row is `pending`. |
 | `drain` | No row is `pending` and a row is neither `done` nor `in-progress`. |
@@ -85,16 +85,16 @@ The facts a checkpoint between milestones rests on, for the orchestrator to judg
 
 **`direction`.** `agreed` is when the newest finished run of step `direction` finished. It is `null` when the direction was never agreed; `changed` is then empty and both counts are 0. The list gives facts and no recommendation: whether an entry bears on the work left is for its reader to judge.
 
-`changed` covers the milestones left on which nothing has begun: unfinished, every row `pending` or `deferred`, no open `elaborate:<id>` run, and `support` not `settle`, `apply` or `cleanup`. Its entries come in this order:
+`changed` covers the milestones left on which nothing has begun: unfinished, every row `pending` or `deferred`, no open `elaborate:<id>` run, and `support` not `settle`, `apply` or `cleanup`. It also covers a milestone dropped, or emptied of its rows, since `agreed`, unless it was added since or has such a `support`. Its entries come in this order:
 
 | `kind` | Listed when | Keys |
 |---|---|---|
-| `departure` | A worker's attempt has deviations, its run finished after `agreed`, and a row left needs its task or shares a file with it | `milestone`, `task`, `what` (each deviation's words, a list) |
-| `item` | A live backlog item of the flow, minted since, touches a file of a row left | `id`, `summary` |
-| `goal` | The milestone was added, or its goal, `serves` or `support` changed | `milestone`, `how` (`added`, `changed`), `fields` |
+| `departure` | A worker's attempt has deviations, its run finished after `agreed`, and a row left needs its task or shares a file with it, or a milestone left holds no row yet | `milestone`, `task`, `what` (each deviation's words, a list) |
+| `item` | A live backlog item of the flow, minted since, touches a file of a row left, or a milestone left holds no row yet | `id`, `summary` |
+| `goal` | The milestone was added, dropped or emptied, or its goal, `serves` or `support` changed | `milestone`, `how` (`added`, `changed`, `dropped`, `emptied`), `fields` |
 | `row` | A row was added to the milestone, moved into it or taken out of it, or its action, detail or spec changed | `milestone`, `task` (`null` once the row is removed), `ref`, `how` (`added`, `moved`, `removed`, `changed`), `fields` |
 | `brief` | The plan was approved again, which is how a changed brief is stamped | `at` |
 
-`goal` and `row` are read from the task store's `[[changes]]`, which an approved plan keeps. A milestone that landed as planned is no entry. Neither is an edit to `needs`, `after`, files or gates, nor a change to a milestone or its rows made while its own `elaborate:<id>` run was open. `elsewhere` counts the `departures` (attempts) and `items` since `agreed` that touch nothing left.
+`goal` and `row` are read from the task store's `[[changes]]`, which an approved plan keeps. A milestone that landed as planned is no entry. Neither is an edit to `needs`, `after`, files or gates, nor a change to a milestone or its rows made while its own `elaborate:<id>` run was open; an abandoned run hides none. `elsewhere` counts the `departures` (attempts) and `items` since `agreed` that touch nothing left; both are 0 while a milestone left holds no row, since what it will touch is not known.
 
 A checkpoint is recorded as run step `checkpoint:<id>` ([`plan run`](plan-store.md)): skipped with the reason, started, finished. An open one blocks nothing, and [`plan next`](#plan-next) names it under `checkpoint`.

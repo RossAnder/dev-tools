@@ -2238,8 +2238,8 @@ impl Query {
         // `--count-distinct` sits at EQUAL precedence to the other
         // aggregation shapes — NOT as a sub-form of Pluck. The ArgGroup
         // guarantees exclusivity at parse time and the
-        // `count_distinct_and_pluck_are_mutex_at_parse_time` integration
-        // test pins that contract.
+        // `items_list_shape_flags_are_mutually_exclusive_at_parse_time`
+        // integration test pins that contract.
         let shape = if input.count {
             OutputShape::Count
         } else if let Some(f) = input.count_by.as_deref() {

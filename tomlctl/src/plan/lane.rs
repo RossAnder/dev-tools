@@ -37,7 +37,8 @@ use crate::io::{LAST_UPDATED, repo_or_cwd_root};
 use crate::layout::{DOCS_FLOWS_DIR, FLOWS_DIR, REVIEW_STORE_FILE};
 use crate::output::print_json_line;
 use crate::tasks::schema::{
-    Change, ELABORATION_DEFERRED, MILESTONE_REF_PREFIX, Status, Store, normal_path, to_toml,
+    Change, ELABORATION_DEFERRED, MILESTONE_FIELD, MILESTONE_REF_PREFIX, Status, Store,
+    milestone_ref, normal_path, to_toml,
 };
 use crate::tasks::{load_store, resolve_store_path};
 use crate::time::instant;
@@ -55,7 +56,6 @@ const SECTIONS: [(&str, &[&str]); 4] = [
     ("changes", &["changes"]),
 ];
 const REST: &str = "rest";
-const MILESTONE_FIELD: &str = "milestone";
 
 /// The store's digest by section, for a run of `step` dispatching `tasks` that
 /// started at `started`, with the `digest_at` to record when [`window_open`]
@@ -176,10 +176,6 @@ impl Deferred {
             .retain(|entry| !self.milestones.contains(&entry.id));
         store.changes.retain(|change| !self.owns(change));
     }
-}
-
-fn milestone_ref(id: &str) -> String {
-    format!("{MILESTONE_REF_PREFIX}{id}")
 }
 
 /// Each section of `store` hashed with the dispatched rows' `status` and

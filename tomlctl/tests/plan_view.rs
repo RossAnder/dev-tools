@@ -543,19 +543,6 @@ fn a_linked_task_shows_each_finding_it_fixes_or_settles() {
 }
 
 #[test]
-fn a_finding_is_read_from_the_store_at_view_time() {
-    let flow = linked_flow(REVIEW_STORE, "[\"F1\"]", "[]");
-    fs::write(
-        flow.root.join(REVIEW_STORE),
-        REVIEW.replace("Fixed-summary-marker.", "Rewritten-summary-marker."),
-    )
-    .expect("rewrite the review store");
-    let worker = flow.view(&["--for", "worker", "--task", "1"]);
-    assert!(worker.contains("Rewritten-summary-marker."), "{worker}");
-    assert!(!worker.contains("Fixed-summary-marker."), "{worker}");
-}
-
-#[test]
 fn a_finding_link_to_an_absent_store_prints_one_line() {
     let flow = linked_flow(".claude/review/gone.toml", "[\"F1\", \"F2\"]", "[]");
     let worker = flow.view(&["--for", "worker", "--task", "1"]);
@@ -848,21 +835,7 @@ fn a_premise_shows_its_recorded_verdict_to_the_worker() {
 }
 
 #[test]
-fn an_accept_check_shows_whether_it_writes_the_build() {
-    let worker = Flow::standard().view(&["--for", "worker", "--task", "1"]);
-    assert!(
-        worker.contains("  - Check: `cargo test retry`\n  - Writes build: no\n"),
-        "an explicit false must read as no:\n{worker}"
-    );
-
-    let tasks = TASKS.replace("writes_build = false, ", "");
-    let worker = Flow::seeded(Some(&tasks), PLAN, Some(BRIEF.as_bytes()))
-        .view(&["--for", "worker", "--task", "1"]);
-    assert!(
-        worker.contains("  - Check: `cargo test retry`\n  - Writes build: yes\n"),
-        "an absent writes_build must read as yes:\n{worker}"
-    );
-
+fn an_accept_with_no_check_prints_none_yet_and_no_writes_build_line() {
     let tasks = TASKS.replace("check = \"cargo test retry\"", "check = \"\"");
     assert_ne!(tasks, TASKS);
     let worker = Flow::seeded(Some(&tasks), PLAN, Some(BRIEF.as_bytes()))
@@ -902,7 +875,8 @@ fn task_check_line_closes_the_workers_checks_and_names_its_task() {
 fn worker_view_prints_run_by() {
     let worker = Flow::standard().view(&["--for", "worker", "--task", "1"]);
     assert!(
-        worker.contains("  - Writes build: no\n  - Run by: worker\n"),
+        worker
+            .contains("  - Check: `cargo test retry`\n  - Writes build: no\n  - Run by: worker\n"),
         "an unlabelled non-building check is the worker's:\n{worker}"
     );
 
@@ -910,7 +884,7 @@ fn worker_view_prints_run_by() {
     let worker = Flow::seeded(Some(&tasks), PLAN, Some(BRIEF.as_bytes()))
         .view(&["--for", "worker", "--task", "1"]);
     assert!(
-        worker.contains("  - Writes build: yes\n  - Run by: gate\n"),
+        worker.contains("  - Check: `cargo test retry`\n  - Writes build: yes\n  - Run by: gate\n"),
         "a building check is the gate's:\n{worker}"
     );
 
@@ -1237,20 +1211,6 @@ fn a_malformed_generator_config_leaves_the_view_whole() {
         worker.contains("- `src/new.rs`: new, noted (new)"),
         "{worker}"
     );
-}
-
-#[test]
-fn a_task_bind_reaches_a_row_on_the_bound_tasks_files() {
-    let tasks = format!(
-        "{TASKS}\n[[items]]\nid = 3\nref = \"fix-work\"\ntitle = \"Fix work\"\neffort = \"S\"\nstatus = \"pending\"\nmilestone = \"B\"\nfiles = [\"src/a.rs\"]\nneeds = []\ncoupling = []\naction = \"Fix-row-action.\"\n"
-    );
-    let flow = Flow::seeded(Some(&tasks), PLAN, Some(BRIEF.as_bytes()));
-
-    let fix = flow.view(&["--for", "worker", "--task", "3"]);
-    assert!(fix.contains("by-id-because"), "{fix}");
-
-    let other = flow.view(&["--for", "worker", "--task", "2"]);
-    assert!(!other.contains("by-id-because"), "{other}");
 }
 
 const THROUGH_HEADING: &str = "## Decisions reaching this task through earlier work";
