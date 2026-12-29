@@ -1,6 +1,6 @@
 schema_version = 1
-last_updated = 2026-12-28
-last_id = 278
+last_updated = 2026-12-29
+last_id = 284
 
 [[owners]]
 id = "O1"
@@ -1774,9 +1774,18 @@ paths = [
     "tomlctl/src/tasks/store.rs",
     "tomlctl/src/tasks/update.rs",
     "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/review/tier.rs",
+    "tomlctl/src/plan/target.rs",
+    "tomlctl/src/review/facade.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/tasks/backlog_refs.rs",
 ]
-source = "reuse-before-copy task refuse-a-stray-key-a-wrong-type-and-a-bad-call-in-one-set-of-words"
+source = "v2-carry-forward task keep-one-reading-of-the-reviewed-plan-digests"
 added = 2026-12-28
+symbol = "ReadIntegrityArgs::unverified"
 
 [[owners]]
 id = "O78"
@@ -4200,3 +4209,100 @@ paths = [
 ]
 source = ".claude/flows/v2-carry-forward/review.toml F102"
 added = 2026-12-28
+
+[[owners]]
+id = "O279"
+concern = "which plan runs the review delta is measured against"
+owner = "tomlctl/src/review/store.rs"
+symbol = "review::store::Store::digested_plan_runs"
+paths = [
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/cli/types/shared.rs",
+    "tomlctl/src/review/tier.rs",
+    "tomlctl/src/plan/target.rs",
+    "tomlctl/src/review/facade.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/tasks/backlog_refs.rs",
+]
+source = "v2-carry-forward task keep-one-reading-of-the-reviewed-plan-digests"
+added = 2026-12-29
+
+[[owners]]
+id = "O280"
+concern = "the text form of a plan record target"
+owner = "tomlctl/src/plan/target.rs"
+symbol = "plan::target::review_delta"
+paths = [
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/cli/types/shared.rs",
+    "tomlctl/src/review/tier.rs",
+    "tomlctl/src/review/facade.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/tasks/backlog_refs.rs",
+]
+source = "v2-carry-forward task keep-one-reading-of-the-reviewed-plan-digests"
+added = 2026-12-29
+
+[[owners]]
+id = "O281"
+concern = "whether a trail entry was written while a run was going"
+owner = "tomlctl/src/plan/lane.rs"
+symbol = "lane::written_within"
+paths = [
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/review/reproduce.rs",
+    "tomlctl/src/plan/gate/list.rs",
+]
+source = "v2-carry-forward task keep-one-test-of-when-a-trail-entry-was-written"
+added = 2026-12-29
+
+[[owners]]
+id = "O282"
+concern = "the findings a milestone's rows fix"
+owner = "tomlctl/src/tasks/schema.rs"
+symbol = "Store::fixed_findings"
+paths = [
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/review/reproduce.rs",
+    "tomlctl/src/plan/gate/list.rs",
+]
+source = "v2-carry-forward task keep-one-test-of-when-a-trail-entry-was-written"
+added = 2026-12-29
+
+[[owners]]
+id = "O283"
+concern = "reading git's ls-tree listing"
+owner = "tomlctl/src/git_stdin.rs"
+symbol = "git_stdin::tree_entries"
+paths = [
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/integrity.rs",
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/gate/run.rs",
+]
+source = "v2-carry-forward task keep-one-reader-of-gits-ls-tree-listing"
+added = 2026-12-29
+
+[[owners]]
+id = "O284"
+concern = "encoding bytes as lowercase hex"
+owner = "tomlctl/src/integrity.rs"
+paths = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/gate/run.rs",
+]
+source = "v2-carry-forward task keep-one-reader-of-gits-ls-tree-listing"
+added = 2026-12-29

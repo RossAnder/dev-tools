@@ -21942,7 +21942,7 @@ kind = "defect"
 summary = "A plan review's delta misses the removal of a milestone's last surface, so the plan can be approved without a fresh look"
 area = "tomlctl/src/plan/target.rs"
 tags = ["ui-surface"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-23T23:05:42Z
 last_seen = 2026-12-23T23:05:42Z
 seen_count = 1
@@ -21958,6 +21958,11 @@ value = "The delta is what tells the user that a plan changed after its review, 
 taken = 2026-12-29
 promoted = 2026-12-29
 promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks report-a-removed-last-surface-in-the-review-delta)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["report-a-removed-last-surface-in-the-review-delta"]
+resolved_commits = ["c9c8ba92fcb49e44265ba0950baa70133370f60d"]
 
 [[backlog]]
 id = "B-d793de7b"
@@ -24711,3 +24716,29 @@ resolution = "resolved by flow `v2-carry-forward` (tasks say-that-a-quote-in-a-f
 resolved_flow = "v2-carry-forward"
 resolved_tasks = ["say-that-a-quote-in-a-file-name-of-a-gate-form-is-escaped"]
 resolved_commits = ["8a8d8968f20f1f7d9a4bc518a1f64d1a5e725594"]
+
+[[backlog]]
+id = "B-df32fcc1"
+kind = "debt"
+summary = "Two shipped reads still write out the read integrity flags with both checks off beside the constructor that holds them"
+area = "tomlctl/src"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-29T06:35:18Z
+last_seen = 2026-12-29T06:35:18Z
+seen_count = 1
+fingerprints = ["df32fcc1755c6c92"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "The task snapshot read in tomlctl/src/lib.rs and the store read of the lane digest in tomlctl/src/plan/lane.rs build ReadIntegrityArgs with verify_integrity and strict_read both false by hand. ReadIntegrityArgs::unverified in tomlctl/src/cli/types/shared.rs holds that value for every other shipped read of this kind."
+base_sha = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
+evidence = [
+    "tomlctl/src/lib.rs",
+    "tomlctl/src/plan/lane.rs",
+]
+need = "ready"
+proposal = "Call ReadIntegrityArgs::unverified in both places."
+value = "A flag added to the read bundle is then set for these reads in one place."

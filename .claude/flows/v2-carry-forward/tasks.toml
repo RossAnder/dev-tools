@@ -47,6 +47,41 @@ ref = "print-the-owner-record-with-the-function-and-the-stale-mark-wherever-it-i
 file = "claude/skills/tomlctl/references/owners.md"
 note = "(owns: the command that lists the owner record in short form)"
 
+[[file_notes]]
+ref = "keep-one-reading-of-the-reviewed-plan-digests"
+file = "tomlctl/src/review/store.rs"
+note = "(owns: which plan runs the review delta is measured against)"
+
+[[file_notes]]
+ref = "keep-one-reading-of-the-reviewed-plan-digests"
+file = "tomlctl/src/cli/types/shared.rs"
+note = "(owns: the read and write integrity flags)"
+
+[[file_notes]]
+ref = "keep-one-reading-of-the-reviewed-plan-digests"
+file = "tomlctl/src/plan/target.rs"
+note = "(owns: the text form of a plan record target)"
+
+[[file_notes]]
+ref = "keep-one-test-of-when-a-trail-entry-was-written"
+file = "tomlctl/src/plan/lane.rs"
+note = "(owns: whether a trail entry was written while a run was going)"
+
+[[file_notes]]
+ref = "keep-one-test-of-when-a-trail-entry-was-written"
+file = "tomlctl/src/tasks/schema.rs"
+note = "(owns: the findings a milestone's rows fix)"
+
+[[file_notes]]
+ref = "keep-one-reader-of-gits-ls-tree-listing"
+file = "tomlctl/src/git_stdin.rs"
+note = "(owns: reading git's ls-tree listing)"
+
+[[file_notes]]
+ref = "keep-one-reader-of-gits-ls-tree-listing"
+file = "tomlctl/src/integrity.rs"
+note = "(owns: encoding bytes as lowercase hex)"
+
 [[backlog_links]]
 ref = "run-a-granted-correction-to-an-accept-check-in-the-workers-own-check"
 closes = []
@@ -907,7 +942,7 @@ check = """! grep -qE '"direction"|DIRECTION' tomlctl/src/plan/checkpoint.rs tom
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -917,7 +952,7 @@ check = "grep -q '^fn touches(item: &TomlValue, path: &str) -> bool' tomlctl/src
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -927,7 +962,7 @@ check = "sed -n '/^pub(crate) struct Attempt {/,/^}/p' tomlctl/src/plan/schema.r
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -978,7 +1013,7 @@ check = """grep -q 'long = "run"' tomlctl/src/review/recheck.rs && ! grep -q 'mi
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -988,7 +1023,7 @@ check = "grep -q 'state.finished_runs.push(run.id);' tomlctl/src/plan/store.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -998,7 +1033,7 @@ check = "grep -q '^fn decision_reach' tomlctl/src/plan/view.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -1078,7 +1113,7 @@ check = '''grep -q 'pub(super) const BRIEF_SECTIONS: \[&str; 6\]' tomlctl/src/pl
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -1088,7 +1123,7 @@ check = "grep -q '^fn section_has_content' tomlctl/src/plan/check.rs && grep -q 
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -1156,7 +1191,7 @@ check = "grep -q 'probe.at != head' tomlctl/src/plan/emit.rs"
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -1166,7 +1201,7 @@ check = """grep -q 'hasher.update(b"HEAD ");' tomlctl/src/gate/run_list.rs"""
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -1176,7 +1211,7 @@ check = "grep -q 'fn probe_to_toml' tomlctl/src/tasks/schema.rs && grep -q 'cons
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -1357,7 +1392,7 @@ check = "! grep -qE 'checkpoint_direction|recheck_milestone|brief_request|premis
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -2319,7 +2354,7 @@ check = "grep -q 'let mut ok = !wanted.is_empty();' tomlctl/src/review/reproduce
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -2329,7 +2364,7 @@ check = """grep -q 'u.route != null && !UNIT_ROUTES.includes(u.route)' claude/wo
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -2339,7 +2374,7 @@ check = 'test "$(git grep -lw checker_settles -- tomlctl/src glimpse/src)" = tom
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
 
@@ -2383,9 +2418,158 @@ check = "grep -q 'SURFACES if !spec.surfaces.is_empty()' tomlctl/src/plan/milest
 at = "base"
 
 [specs.premises.probe]
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 neg_rc = 0
 verdict = "holds"
+
+[[specs]]
+ref = "refuse-a-re-check-of-a-one-milestone-review"
+outcome = "No re-check can make a review of one milestone count as the review of the plan, and the help of `plan emit reproduce-units` names what it checks."
+constraints = [
+    "A run with `rechecks` naming a whole-plan review or a re-check starts, digests and counts as it does now.",
+    "The refusal writes nothing to the store.",
+]
+precedent = [
+    "extend tomlctl/src/review/runs.rs::start_digest's caller, where `recheck_milestone` beside `rechecks` is refused",
+    "extend tomlctl/tests/review_runs.rs::recheck_milestone_is_refused_where_it_names_no_milestone_of_a_plan",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "a run whose `rechecks` names a run on one milestone is refused and no run is added, while one naming a whole-plan review still starts"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_runs::rechecks_.*one_milestone/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the help of `plan emit reproduce-units --milestone` says defects"
+check = "grep -q 'The milestone whose fixed defects are checked' tomlctl/src/cli/types/plan.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs]]
+ref = "keep-one-reading-of-the-reviewed-plan-digests"
+outcome = "The runs a review delta is measured against, the unverified read and the text of a milestone target each have one version, and every command prints what it printed before."
+constraints = [
+    "No present user of any copy is left worse off; name in the note what any of them will see changed.",
+    "The review delta, the digest of a started run and the refusals of `plan approve --review ran` stay as they are for every store.",
+]
+precedent = [
+    "extend tomlctl/src/review/store.rs::plan_family",
+    "extend tomlctl/src/cli/types/shared.rs::ReadIntegrityArgs",
+    "extend tomlctl/src/plan/target.rs::parse",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "neither caller of review_delta gathers the digests itself"
+check = "! grep -n 'run.plan_cover(), run.plan_digest' tomlctl/src/review/runs.rs && ! grep -n 'digests.extend(run.plan_digest' tomlctl/src/plan/store.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "no function of its own returns the unverified read flags"
+check = '''! grep -nE 'fn (unverified_read|integrity)\(\) -> ReadIntegrityArgs' tomlctl/src/review/runs.rs tomlctl/src/review/tier.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "a milestone target is taken apart by its parser alone"
+check = """! grep -nF 'strip_suffix(".surfaces")' tomlctl/src/plan/target.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "keep-one-test-of-when-a-trail-entry-was-written"
+outcome = "When a trail entry was written and which findings a milestone's rows fix are each read by one function, and every command prints what it printed before."
+constraints = [
+    "No present user of any copy is left worse off; name in the note what any of them will see changed.",
+    "`review reproduce-status` lists a milestone's findings in row order, as now.",
+]
+precedent = [
+    "extend tomlctl/src/plan/lane.rs::written_within",
+    "extend tomlctl/src/tasks/schema.rs::milestone_refs",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "departs compares no run's finish itself"
+check = "! sed -n '/^fn departs/,/^}/p' tomlctl/src/plan/checkpoint.rs | grep -n 'run.finished'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "one test says whether an entry is later than a time"
+check = "! grep -n '^fn written_after' tomlctl/src/plan/checkpoint.rs && ! sed -n '/^fn added_after/,/^}/p' tomlctl/src/plan/next.rs | grep -n 'and_then(instant)'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "one walk of the finding links gives what a milestone's rows fix"
+check = "! grep -n '^fn fixed_findings' tomlctl/src/plan/next.rs && ! sed -n '/^fn milestone_fixes/,/^}/p' tomlctl/src/review/reproduce.rs | grep -n 'finding_links'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "keep-one-reader-of-gits-ls-tree-listing"
+outcome = "git's ls-tree listing and lowercase hex each have one reader or encoder, and every digest and name comes out as before."
+constraints = [
+    "No present user of any copy is left worse off; name in the note what any of them will see changed.",
+    "Every digest, base tree folder name and job name stays byte for byte what it was.",
+]
+precedent = [
+    "extend tomlctl/src/git_stdin.rs::numstat_files",
+    "extend tomlctl/src/integrity.rs::hex_lower",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "no caller takes an ls-tree entry apart itself"
+check = '''! grep -nF "split_once('\t')" tomlctl/src/gate/run_list.rs tomlctl/src/review/survey.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the gate module encodes no hex itself"
+check = '''! grep -nE '^fn hex\(|\{b:02x\}' tomlctl/src/gate/run_list.rs tomlctl/src/gate/base.rs tomlctl/src/gate/run.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "expect-the-empty-request-section-first-in-the-lifecycle-test"
+outcome = "The lifecycle test expects the stage blocker to name the empty `Request` section, the first of a new brief."
+constraints = [
+    "Change no shipped code: the blocker names the first empty section, and `Request` is the first section by design.",
+    "Keep the assertion on the name of a section, never loosen it to any blocker.",
+]
+precedent = ["extend tomlctl/tests/plan_lifecycle.rs::a_plan_runs_from_open_to_drift"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the lifecycle test passes"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_lifecycle::a_plan_runs_from_open_to_drift)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
 
 [[milestones]]
 id = "A"
@@ -2535,7 +2719,7 @@ serves = [
 gate = "cargo xtask install"
 probe = "cargo xtask --help 2>&1 | grep -q 'usage: cargo xtask install'"
 verdict = "holds"
-at = "338143d5625eb21cd4bb8551357154c373f23955"
+at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 
 [[milestones]]
 id = "D"
@@ -3634,6 +3818,111 @@ new = "elaborated"
 actor = "orchestrator"
 reason = "A and B are committed and reviewed; C is written out against their code: decisions D21 to D28, five rows revised and two added (59 split from 21, 60 for B-10cf453b), a cold read whose five points were applied, every premise holding and every probe healthy"
 
+[[changes]]
+at = 2026-12-29T06:18:50Z
+ref = "name-the-records-a-small-review-of-one-milestone-covers"
+field = "files"
+old = '["tomlctl/src/review/recheck.rs","tomlctl/src/plan/target.rs","tomlctl/src/plan/view.rs","tomlctl/src/plan/store.rs","tomlctl/src/review/store.rs","tomlctl/src/review/runs.rs","tomlctl/src/review/fields.rs","tomlctl/src/review/stats.rs","tomlctl/tests/review_plan_records.rs","tomlctl/tests/review_runs.rs","claude/skills/tomlctl/references/review.md","claude/skills/tomlctl/references/review-runs.md","claude/skills/tomlctl/references/plan-engine.md"]'
+new = '["tomlctl/src/review/recheck.rs","tomlctl/src/plan/target.rs","tomlctl/src/plan/view.rs","tomlctl/src/plan/store.rs","tomlctl/src/review/store.rs","tomlctl/src/review/runs.rs","tomlctl/src/review/fields.rs","tomlctl/src/review/stats.rs","tomlctl/tests/review_plan_records.rs","tomlctl/tests/review_runs.rs","claude/skills/tomlctl/references/review.md","claude/skills/tomlctl/references/review-runs.md","claude/skills/tomlctl/references/plan-engine.md","tomlctl/src/review/mod.rs","claude/skills/tomlctl/references/plan.md"]'
+actor = "orchestrator"
+reason = "granted scope Q3: the help line of `review recheck-targets` in review/mod.rs must also name --milestone; the conditions of `plan approve --review ran` in plan.md must say a finished run on one milestone does not count"
+
+[[changes]]
+at = 2026-12-29T06:19:16Z
+ref = "refuse-a-re-check-of-a-one-milestone-review"
+field = "*"
+old = ""
+new = "Refuse a re-check of a one-milestone review"
+actor = "orchestrator"
+reason = "escalation and tangential defect of task 19: a run with `rechecks` naming a finished run on one milestone has the cover Recheck, so plan_review_state counts it as a review of a plan nobody reviewed, against D24; and the tangential entry of task 59: the --milestone help of `plan emit reproduce-units` says fixed findings where only defects are checked since this milestone"
+
+[[changes]]
+at = 2026-12-29T06:26:04Z
+ref = "keep-one-reading-of-the-reviewed-plan-digests"
+field = "*"
+old = ""
+new = "Keep one reading of the reviewed plan digests"
+actor = "orchestrator"
+reason = "duplicates C: review/runs.rs start_digest and plan/store.rs plan_review_state each gather the finished plan runs' digests with their covers for review_delta, runs.rs being the better, home review/store.rs; review/runs.rs unverified_read and review/tier.rs integrity are one function, unverified_read being the better, home cli/types/shared.rs; plan/target.rs removed_surfaces takes a milestone target apart by hand beside parse, which is the better and the home"
+
+[[changes]]
+at = 2026-12-29T06:26:04Z
+ref = "keep-one-test-of-when-a-trail-entry-was-written"
+field = "*"
+old = ""
+new = "Keep one test of when a trail entry was written"
+actor = "orchestrator"
+reason = "duplicates C: plan/checkpoint.rs departs and plan/lane.rs written_within each ask whether a trail entry was written while a run was going, lane.rs being the better and the home, since it handles an open run and an unreadable start; plan/checkpoint.rs written_after and plan/next.rs added_after each ask whether an entry is later than a time, written_after being the better, home tasks/schema.rs; plan/next.rs fixed_findings and review/reproduce.rs milestone_fixes each walk the finding links for what a milestone's rows fix, fixed_findings being the better, home tasks/schema.rs"
+
+[[changes]]
+at = 2026-12-29T06:26:04Z
+ref = "keep-one-reader-of-gits-ls-tree-listing"
+field = "*"
+old = ""
+new = "Keep one reader of git's ls-tree listing"
+actor = "orchestrator"
+reason = "duplicates C: gate/run_list.rs head_blobs and review/survey.rs read_tree each take the lines of `git ls-tree -r -z` apart, head_blobs being the better, home git_stdin.rs beside numstat_files; gate/run_list.rs hex and the inline encoders in gate/base.rs and gate/run.rs repeat integrity.rs hex_lower, which is the better and the home"
+
+[[changes]]
+at = 2026-12-29T06:31:48Z
+ref = "keep-one-test-of-when-a-trail-entry-was-written"
+field = "files"
+old = '["tomlctl/src/plan/lane.rs","tomlctl/src/plan/checkpoint.rs","tomlctl/src/tasks/schema.rs","tomlctl/src/plan/next.rs","tomlctl/src/review/reproduce.rs"]'
+new = '["tomlctl/src/plan/lane.rs","tomlctl/src/plan/checkpoint.rs","tomlctl/src/tasks/schema.rs","tomlctl/src/plan/next.rs","tomlctl/src/review/reproduce.rs","tomlctl/src/plan/gate/list.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q4: reuse item: fix_rows in plan/gate/list.rs compared a trail entry's time with a gate run's by hand; its Origin::Base arm calls the kept Change::written_after instead"
+
+[[changes]]
+at = 2026-12-29T06:33:50Z
+ref = "expect-the-empty-request-section-first-in-the-lifecycle-test"
+field = "*"
+old = ""
+new = "Expect the empty Request section first in the lifecycle test"
+actor = "orchestrator"
+reason = "gate C round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails plan_lifecycle::a_plan_runs_from_open_to_drift, whose assertion expects `Non-goals` in the first stage blocker, which quotes the first empty brief section alone and now names `Request`"
+
+[[changes]]
+at = 2026-12-29T06:35:18Z
+ref = "give-the-user-one-account-of-the-work-left"
+field = "detail"
+old = "The page reads the `direction` key of `plan checkpoint`, which task 18 adds: `agreed`, the list `changed` and the counts under `elsewhere`. By D22 the planner judges which entries bear on the work left, stops the user only for one that does, and names the others in the one line. A time that is null means the direction was never agreed, so a stop is due. The page records the answer as a decision and then as a run of step `direction`, started and finished together."
+new = """
+The page reads the `direction` key of `plan checkpoint`, which task 18 adds: `agreed`, the list `changed` and the counts under `elsewhere`. By D22 the planner judges which entries bear on the work left, stops the user only for one that does, and names the others in the one line. A time that is null means the direction was never agreed, so a stop is due. The page records the answer as a decision and then as a run of step `direction`, started and finished together.
+
+An elaboration that widens the goal agrees the direction near its start and approves the plan again after its commit, so the next reading lists a `brief` entry for an approval the user has already settled. The page either recognises that entry or records the direction again after the amend."""
+actor = "orchestrator"
+reason = "carried from milestone C, the escalation of task 18: an elaboration that widens the goal leaves a `brief` entry in `direction` the user already settled in that session"
+
+[[changes]]
+at = 2026-12-29T06:35:18Z
+ref = "give-a-riskier-later-milestone-its-small-review"
+field = "detail"
+old = """
+The third way in is a mode of its own in `plan-review`. It runs the survey as `full` does, whether or not the flow was ever reviewed, so it copies no pack from an earlier run, and then composes from the `targets` tomlctl printed, at depth `quick`, by the rules `recheck` has. Its findings are triaged by section 12, An approved flow, before the milestone is flipped. A milestone has grown well past what was planned when it holds at least twice the rows it had when the plan was approved, counted from the add entries of the task store's change log; one approved with no rows counts as grown.
+
+The targets are what `review recheck-targets --slug <slug> --milestone <id>` prints, and the run is started with the field `recheck_milestone=<id>`, both of task 19. Such a run never counts as the review of the plan. Its `rechecks` is null in `review run list`, so approve.md must leave out rows with `recheck_milestone` where it tells whether the plan's one re-check is spent."""
+new = """
+The third way in is a mode of its own in `plan-review`. It runs the survey as `full` does, whether or not the flow was ever reviewed, so it copies no pack from an earlier run, and then composes from the `targets` tomlctl printed, at depth `quick`, by the rules `recheck` has. Its findings are triaged by section 12, An approved flow, before the milestone is flipped. A milestone has grown well past what was planned when it holds at least twice the rows it had when the plan was approved, counted from the add entries of the task store's change log; one approved with no rows counts as grown.
+
+The targets are what `review recheck-targets --slug <slug> --milestone <id>` prints, and the run is started with the field `recheck_milestone=<id>`, both of task 19. Such a run never counts as the review of the plan. Its `rechecks` is null in `review run list`, so approve.md must leave out rows with `recheck_milestone` where it tells whether the plan's one re-check is spent. `review run start` refuses `rechecks` naming such a run (task 61): a milestone reviewed this way is looked at again by another run with `recheck_milestone`."""
+actor = "orchestrator"
+reason = "carried from milestone C, task 61: `review run start` refuses `rechecks` naming a run on one milestone, so a small review is looked at again by another small review"
+
+[[changes]]
+at = 2026-12-29T06:35:18Z
+ref = "use-the-shorter-rechecks-and-require-the-new-keys"
+field = "detail"
+old = """
+The launch step runs the premises only when `plan next` names the step `premises`; when it names `launch`, their verdicts stand and `plan emit launch-args` takes them (task 21).
+
+Once tidy-ups leave the reproduce check, its checker half can never run, since a defect always goes to a verifier. Take it out: the Reproduce check section of review-checker.md, the checker batches of the reproduce mode in review-pipeline.js with their harness cases, and the Routes paragraph of apply-rows.md. Reproductions already stored as the checker's stay readable, and the checker keeps its part in reviews. The check apply-rows.md gives a reproduce fix row reads "every defect this milestone fixes no longer reproduces", the words task 59 has `review schedule` write."""
+new = """
+The launch step runs the premises only when `plan next` names the step `premises`; when it names `launch`, their verdicts stand and `plan emit launch-args` takes them (task 21). In run-milestone.md, "Build the args" says the call fails when a premise has no verdict recorded at the current `HEAD`. It now refuses when a file outside the flow's own changed since the verdict, whatever was committed, so reword that sentence and link "When a premise verdict stands" in plan-probes.md.
+
+Once tidy-ups leave the reproduce check, its checker half can never run, since a defect always goes to a verifier. Take it out: the Reproduce check section of review-checker.md, the checker batches of the reproduce mode in review-pipeline.js with their harness cases, and the Routes paragraph of apply-rows.md. Reproductions already stored as the checker's stay readable, and the checker keeps its part in reviews. The check apply-rows.md gives a reproduce fix row reads "every defect this milestone fixes no longer reproduces", the words task 59 has `review schedule` write."""
+actor = "orchestrator"
+reason = "carried from milestone C, the tangential entry of task 21: run-milestone.md still describes a refusal of the launch args that no longer exists"
+
 [[items]]
 id = 1
 ref = "name-the-function-in-an-owner-entry"
@@ -4078,7 +4367,7 @@ id = 18
 ref = "say-when-the-direction-was-agreed-and-what-has-changed-since"
 title = "Say when the direction was agreed and what has changed since"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/plan/checkpoint.rs",
@@ -4107,15 +4396,15 @@ A `needs` or `after` edit is never an entry, and neither is a change to a milest
 `touches` sits in a private module of the backlog group, so re-export it from backlog/mod.rs.
 
 Page `rest-of-flow.md` of milestone D (task 22) reads this key to decide whether the user is stopped, so document in plan-next.md that the list gives facts and no recommendation, and name the step `direction` in the table of run steps in plan-store.md."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"
 
 [[items]]
 id = 19
 ref = "name-the-records-a-small-review-of-one-milestone-covers"
 title = "Name the records a small review of one milestone covers"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/review/recheck.rs",
@@ -4131,6 +4420,8 @@ files = [
     "claude/skills/tomlctl/references/review.md",
     "claude/skills/tomlctl/references/review-runs.md",
     "claude/skills/tomlctl/references/plan-engine.md",
+    "tomlctl/src/review/mod.rs",
+    "claude/skills/tomlctl/references/plan.md",
 ]
 needs = [33]
 coupling = []
@@ -4143,15 +4434,15 @@ detail = """
 Such a run is not the review of the plan. In plan/store.rs `plan_review_state` leaves it out of the finished runs that let `plan approve --review ran` pass, while an unfinished one still counts as unfinished. While no finished run digested the whole plan, the changes since review hold only records some run covered; once one did, they read as now. `review run list` and `review stats --plan-outcomes` print the field beside `rechecks`.
 
 Milestone D reads this: task 25 starts the small review with these targets, and its approve.md must leave out rows with `recheck_milestone` where it tells whether the plan's one re-check is spent, since their `rechecks` is null. Say so in review-runs.md where the field is described."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"
 
 [[items]]
 id = 20
 ref = "keep-the-users-request-word-for-word-in-the-brief"
 title = "Keep the user's request word for word in the brief"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/plan/open.rs",
@@ -4189,15 +4480,15 @@ tests/plan_lifecycle.rs fills the skeleton that `plan open` writes, so its brief
 The pages that list the brief's sections gain it, each where it lists them: plan.md (the table of a flow's files), plan-check.md (the class `plan/brief-section-empty`, with the rule for an older brief), review-dispositions.md (the user tier), plan-records.md (the brief's targets and the user tier) and plan-flow.md of the review engine (user-owned targets). `/apply` opens its new flow with `plan open` too, and its page says the brief has six sections and which to fill. In apply-engine/SKILL.md, step 4, make it seven and add the first: **Request** holds what the user asked for as they gave it, the `/apply` line they typed and the ids they picked at triage. Without it that flow's brief would fail the check.
 
 Milestone D's interview page (task 24) is what fills the section; leave the plan engine's pages to it."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"
 
 [[items]]
 id = 21
 ref = "say-when-recorded-premise-verdicts-still-stand"
 title = "Say when recorded premise verdicts still stand"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/plan/probes.rs",
@@ -4235,8 +4526,8 @@ detail = """
 Milestone D's launch step (task 28) skips the premise run when `plan next` says `launch`. Until then the engine runs them before every launch, which stays right.
 
 plan-probes.md gains the line and the key, tasks-store.md the key, plan-engine.md the launch args' refusal, and plan-next.md the `premises` row of the step rules."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"
 
 [[items]]
 id = 22
@@ -4258,7 +4549,10 @@ needs = [
 ]
 coupling = []
 action = "Write the one page on the work left in a flow, and have elaboration and the checkpoint's last look both use it."
-detail = "The page reads the `direction` key of `plan checkpoint`, which task 18 adds: `agreed`, the list `changed` and the counts under `elsewhere`. By D22 the planner judges which entries bear on the work left, stops the user only for one that does, and names the others in the one line. A time that is null means the direction was never agreed, so a stop is due. The page records the answer as a decision and then as a run of step `direction`, started and finished together."
+detail = """
+The page reads the `direction` key of `plan checkpoint`, which task 18 adds: `agreed`, the list `changed` and the counts under `elsewhere`. By D22 the planner judges which entries bear on the work left, stops the user only for one that does, and names the others in the one line. A time that is null means the direction was never agreed, so a stop is due. The page records the answer as a decision and then as a run of step `direction`, started and finished together.
+
+An elaboration that widens the goal agrees the direction near its start and approves the plan again after its commit, so the next reading lists a `brief` entry for an approval the user has already settled. The page either recognises that entry or records the direction again after the amend."""
 agent = ""
 commit = ""
 
@@ -4332,7 +4626,7 @@ action = "Add a way into the plan review for one later milestone, and have elabo
 detail = """
 The third way in is a mode of its own in `plan-review`. It runs the survey as `full` does, whether or not the flow was ever reviewed, so it copies no pack from an earlier run, and then composes from the `targets` tomlctl printed, at depth `quick`, by the rules `recheck` has. Its findings are triaged by section 12, An approved flow, before the milestone is flipped. A milestone has grown well past what was planned when it holds at least twice the rows it had when the plan was approved, counted from the add entries of the task store's change log; one approved with no rows counts as grown.
 
-The targets are what `review recheck-targets --slug <slug> --milestone <id>` prints, and the run is started with the field `recheck_milestone=<id>`, both of task 19. Such a run never counts as the review of the plan. Its `rechecks` is null in `review run list`, so approve.md must leave out rows with `recheck_milestone` where it tells whether the plan's one re-check is spent."""
+The targets are what `review recheck-targets --slug <slug> --milestone <id>` prints, and the run is started with the field `recheck_milestone=<id>`, both of task 19. Such a run never counts as the review of the plan. Its `rechecks` is null in `review run list`, so approve.md must leave out rows with `recheck_milestone` where it tells whether the plan's one re-check is spent. `review run start` refuses `rechecks` naming such a run (task 61): a milestone reviewed this way is looked at again by another run with `recheck_milestone`."""
 agent = ""
 commit = ""
 
@@ -4401,7 +4695,7 @@ needs = [
 coupling = []
 action = "Have the launch skip premises tomlctl says still stand, say that the reproduce check covers defects, and add milestone C's features to pre-flight: `checkpoint_direction`, `recheck_milestone`, `brief_request`, `premises_standing` and `reproduce_defects_only`, as milestone C's last task names them."
 detail = """
-The launch step runs the premises only when `plan next` names the step `premises`; when it names `launch`, their verdicts stand and `plan emit launch-args` takes them (task 21).
+The launch step runs the premises only when `plan next` names the step `premises`; when it names `launch`, their verdicts stand and `plan emit launch-args` takes them (task 21). In run-milestone.md, "Build the args" says the call fails when a premise has no verdict recorded at the current `HEAD`. It now refuses when a file outside the flow's own changed since the verdict, whatever was committed, so reword that sentence and link "When a premise verdict stands" in plan-probes.md.
 
 Once tidy-ups leave the reproduce check, its checker half can never run, since a defect always goes to a verifier. Take it out: the Reproduce check section of review-checker.md, the checker batches of the reproduce mode in review-pipeline.js with their harness cases, and the Routes paragraph of apply-rows.md. Reproductions already stored as the checker's stay readable, and the checker keeps its part in reviews. The check apply-rows.md gives a reproduce fix row reads "every defect this milestone fixes no longer reproduces", the words task 59 has `review schedule` write."""
 agent = ""
@@ -4436,7 +4730,7 @@ id = 30
 ref = "name-the-second-halfs-keys-in-capabilities"
 title = "Name the second half's keys in capabilities"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/cli/types/mod.rs",
@@ -4456,8 +4750,8 @@ needs = [
 coupling = []
 action = "Add the features `checkpoint_direction`, `recheck_milestone`, `brief_request`, `premises_standing` and `reproduce_defects_only` to the FEATURES list, the README's sample and table, and the capabilities reference."
 detail = "One for what each of milestone C's tasks adds: `checkpoint_direction` for the `direction` key of `plan checkpoint`, `recheck_milestone` for `review recheck-targets --milestone` and the run field, `brief_request` for the brief's Request section, `premises_standing` for `plan next` and the launch args reading a verdict's `tree`, and `reproduce_defects_only` for the reproduce units and `reproduce-status --milestone`. The surface fix adds none. The pre-flight table in task 28 and the contract between them carry the same names, so a changed name changes in all three."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"
 
 [[items]]
 id = 31
@@ -5070,7 +5364,7 @@ id = 59
 ref = "leave-cleanups-out-of-the-reproduce-check"
 title = "Leave cleanups out of the reproduce check"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/review/store.rs",
@@ -5105,15 +5399,15 @@ With no cleanup among them, every unit goes to a verifier. Take out the `route` 
 The check `review schedule` writes on a fix row says "every finding this milestone fixes no longer reproduces": make it "every defect". Task 28 changes the copy in apply-rows.md.
 
 The `finding` fixtures of plan_emit.rs and plan_next.rs make every finding a cleanup by default: make them defects, and give the new cases a cleanup. The findings review_reproduce.rs seeds are defects already, so it gains only the new cases. In plan-next.md the rows `reproduce` and `settle` change, in review-apply.md the paragraph on the empty selection, and in the README the rows and the line on `reproduce-status --flow`."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"
 
 [[items]]
 id = 60
 ref = "report-a-removed-last-surface-in-the-review-delta"
 title = "Report a removed last surface in the review delta"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "C"
 files = [
     "tomlctl/src/plan/target.rs",
@@ -5130,5 +5424,147 @@ A milestone with no surface has no `milestone:<id>.surfaces` key in the plan dig
 In `review_delta` of plan/target.rs, also report a key of that form that the current digest lacks, when the current digest still holds another key of the same milestone and the latest finished run that holds the key gives it a hash other than that of JSON null. In `start_digest` of review/runs.rs, every run that covers such a key records it with the hash of JSON null, so that the run settles the change once it finishes: a full run for each such key, a re-check when the key is among those it covers, and a run on one milestone for its own milestone, beside its targets. One function in plan/target.rs finds these keys for both callers. A surface added again later then shows as changed, as now.
 
 plan-surface.md says under "After a review" that this change does not show: correct that paragraph, which then names one exception, a row's spec key `surface`."""
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"
+
+[[items]]
+id = 61
+ref = "refuse-a-re-check-of-a-one-milestone-review"
+title = "Refuse a re-check of a one-milestone review"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/tests/review_runs.rs",
+    "claude/skills/tomlctl/references/review-runs.md",
+    "tomlctl/src/cli/types/plan.rs",
+]
+needs = [60]
+coupling = []
+action = ""
+detail = """
+`review run start` takes `rechecks=<run>` through `--set`. When the run it names carries `recheck_milestone`, refuse the start as a validation error, next to the refusals of `recheck_milestone` beside `rechecks` and of `recheck_scope` without it. The message says that the named run reviewed one milestone alone, and that another run with `recheck_milestone` reviews that milestone again. A `rechecks` naming any other run, or an id the store does not hold, behaves as it does now, and `plan_review_state` and `PlanCover` stay as they are.
+
+Say it in review-runs.md, in the paragraph "A small review of one milestone".
+
+In `PlanEmitReproduceUnitsArgs`, the help of `--milestone` reads "The milestone whose fixed findings are checked"; make it "The milestone whose fixed defects are checked", since cleanups are left out of the reproduce check."""
+agent = "plan-worker-lite"
+commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"
+
+[[items]]
+id = 62
+ref = "keep-one-reading-of-the-reviewed-plan-digests"
+title = "Keep one reading of the reviewed plan digests"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/plan/store.rs",
+    "tomlctl/src/cli/types/shared.rs",
+    "tomlctl/src/review/tier.rs",
+    "tomlctl/src/plan/target.rs",
+    "tomlctl/src/review/facade.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/tasks/backlog_refs.rs",
+]
+needs = [
+    20,
+    21,
+    59,
+    61,
+]
+coupling = []
+action = ""
+detail = """
+Three things are written twice; keep one of each.
+
+1. Which runs the review delta is measured against: the finished plan-family runs that hold a `plan_digest`, in stored order, each with its cover. Put it in one method of the review store in review/store.rs, taken from the chain in `start_digest`. `start_digest` calls it, and `plan_family` hands its result to `plan_review_state`, which then builds no list of its own. When `PlanRun.plan_digest` has no reader left, take it out. `finished_runs` and `unfinished_runs` of `plan_review_state` stay as they are.
+
+2. The read integrity flags with both checks off. Make it one constructor on `ReadIntegrityArgs` in cli/types/shared.rs and drop `unverified_read` and `integrity`. Use it too for the literal with both flags false in the shipped code of the files this task holds; leave test code and the literal in plan/lane.rs, which another task holds.
+
+3. `removed_surfaces` in plan/target.rs strips `milestone:` and `.surfaces` by hand. Match the milestone target with the field `surfaces` that `parse` gives. A key `parse` refuses is no surfaces key, as now."""
+agent = "plan-worker-deep"
+commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"
+
+[[items]]
+id = 63
+ref = "keep-one-test-of-when-a-trail-entry-was-written"
+title = "Keep one test of when a trail entry was written"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/review/reproduce.rs",
+    "tomlctl/src/plan/gate/list.rs",
+]
+needs = [
+    18,
+    21,
+    32,
+    59,
+]
+coupling = []
+action = ""
+detail = """
+Three things are written twice; keep one of each.
+
+1. Whether a trail entry was written while a run was going. `departs` in plan/checkpoint.rs calls `written_within` of plan/lane.rs, made visible to its sibling modules, in place of its own comparison. `written_within` counts an open run as still going and one with an unreadable start as no window; `WorkLeft` already leaves out a milestone whose elaborate run is open, so `departs` answers as before.
+
+2. Whether a trail entry was written later than a time, an entry with no readable time counting as not. Make `written_after` a method of `Change` in tasks/schema.rs, and call it from plan/checkpoint.rs and from `added_after` in plan/next.rs. `written_since` in plan/lane.rs stays: it takes an entry of the same instant on purpose.
+
+3. The findings a milestone's rows fix, read from the finding links by review store. Move `fixed_findings` to a method of `Store` in tasks/schema.rs, beside `milestone_refs`, that walks the milestone's rows in store order and each row's links, and names each finding once. `plan next` and `milestone_fixes` in review/reproduce.rs both read it, the second for its own store. `milestone_units` in plan/emit.rs stays: it answers which row a finding belongs to."""
+agent = "plan-worker-deep"
+commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"
+
+[[items]]
+id = 64
+ref = "keep-one-reader-of-gits-ls-tree-listing"
+title = "Keep one reader of git's ls-tree listing"
+effort = "S"
+status = "done"
+milestone = "C"
+files = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/integrity.rs",
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/gate/run.rs",
+]
+needs = [
+    21,
+    33,
+]
+coupling = []
+action = ""
+detail = """
+Two things are written more than once; keep one of each.
+
+1. Taking `git ls-tree -r -z` output apart. Add one reader to git_stdin.rs beside `numstat_files`, over the listing's text, that yields for each entry its mode, blob id and path, or none for an entry it cannot read. The callers keep what they do with it: `head_blobs` takes every mode and gives up on an unreadable entry, and `read_tree` takes the modes that open with `100` and passes over an unreadable one. Each caller still runs git itself, since they handle a failure differently.
+
+2. Lowercase hex. `hex` in gate/run_list.rs goes, and its callers, with the inline encoders in gate/base.rs and gate/run.rs, call `hex_lower` of integrity.rs. The names and digests they make stay the same."""
+agent = "plan-worker-lite"
+commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"
+
+[[items]]
+id = 65
+ref = "expect-the-empty-request-section-first-in-the-lifecycle-test"
+title = "Expect the empty Request section first in the lifecycle test"
+effort = "S"
+status = "done"
+milestone = "C"
+files = ["tomlctl/tests/plan_lifecycle.rs"]
+needs = [20]
+coupling = []
+action = ""
+detail = 'In `a_plan_runs_from_open_to_drift`, the assertion right after the stage `open` report looks for `Non-goals` in the blockers. The blocker reads "plan/brief-section-empty (4): `brief.md` has no content under `Request`": it counts the empty sections and quotes the first, and a new brief opens with an empty `## Request`. Expect `Request` there. Change nothing else.'
+agent = "plan-worker-lite"
+commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"

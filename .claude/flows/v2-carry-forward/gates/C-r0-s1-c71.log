@@ -1,0 +1,27 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+────────────
+ Nextest run ID 4a0dca1f-afff-41df-b931-1cf74d4f26aa with nextest profile: default
+    Starting 4397 tests across 3 binaries
+        FAIL [   0.041s] (3186/4397) tomlctl::it plan_lifecycle::a_plan_runs_from_open_to_drift
+  stdout ───
+
+    running 1 test
+    test plan_lifecycle::a_plan_runs_from_open_to_drift ... FAILED
+
+    failures:
+
+    failures:
+        plan_lifecycle::a_plan_runs_from_open_to_drift
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2396 filtered out; finished in 0.03s
+
+  stderr ───
+
+    thread 'plan_lifecycle::a_plan_runs_from_open_to_drift' (1419834) panicked at tomlctl/tests/plan_lifecycle.rs:368:5:
+    {"stage":"open","next":"edit docs/flows/plan-lifecycle/brief.md","blockers":["plan/brief-section-empty (4): `brief.md` has no content under `Request`"],"open_runs":[],"review_delta":[]}
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [  11.603s] 4397 tests run: 4396 passed, 1 failed, 0 skipped
+        FAIL [   0.041s] (3186/4397) tomlctl::it plan_lifecycle::a_plan_runs_from_open_to_drift
+error: test run failed
