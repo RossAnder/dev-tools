@@ -29,7 +29,7 @@ use super::invalid;
 use super::reconcile::REOPEN_PREFIX;
 use super::store::{self, Cell, Finding, Store, Verdict};
 use super::tier::Tier;
-use super::verdict::{settle, settle_refute};
+use super::verdict::{AuditClass, deciding_verifier, settle_refute};
 use crate::cli::ReadIntegrityArgs;
 use crate::convert::decode_json_text;
 use crate::io::{relativise_under, repo_or_cwd_root, slashed_display};
@@ -109,8 +109,6 @@ impl super::Verb for ReviewStatsArgs {
 const PROBE_PREFIX: &str = "probe:";
 const UNTAGGED: &str = "untagged";
 const DEFAULT_EXEMPLARS: usize = 5;
-/// Verdict authors whose call is the one an audit can overturn.
-const VERIFYING: &[&str] = &["verifier", "panel", "checker"];
 
 /// The model of a run whose `models` names none for the verifying role.
 const UNKNOWN_MODEL: &str = "unknown";
@@ -350,17 +348,6 @@ fn verifier_call(route: Option<Route>, verdicts: &[&Verdict]) -> Option<bool> {
     deciding_verifier(route, verdicts).map(|(refuted, _)| refuted)
 }
 
-/// [`verifier_call`] with the verdict that decided it, the latest deciding
-/// seat on a panel.
-fn deciding_verifier<'v>(
-    route: Option<Route>,
-    verdicts: &[&'v Verdict],
-) -> Option<(bool, &'v Verdict)> {
-    let settled = settle(route, verdicts, |v| VERIFYING.contains(&v.by.as_str()))?;
-    let &last = settled.deciding.last()?;
-    Some((settled.verdict == "refuted", verdicts[last]))
-}
-
 /// Whether the latest audit verdict judged a decided verifying call, and that
 /// verdict when it overturned the call.
 fn overturn<'v>(route: Option<Route>, verdicts: &[&'v Verdict]) -> (bool, Option<&'v Verdict>) {
@@ -375,44 +362,6 @@ fn overturn<'v>(route: Option<Route>, verdicts: &[&'v Verdict]) -> (bool, Option
             (true, overturned.then_some(audit))
         }
         _ => (false, None),
-    }
-}
-
-/// The verifying call an audit judged: a defect's call by its outcome, a
-/// cleanup only when a checker decided it, since those are the classes the
-/// audit's per-class floors are read for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum AuditClass {
-    ConfirmedDefect,
-    RefutedDefect,
-    CheckedCleanup,
-    Other,
-}
-
-impl AuditClass {
-    const ALL: [Self; 4] = [
-        Self::ConfirmedDefect,
-        Self::RefutedDefect,
-        Self::CheckedCleanup,
-        Self::Other,
-    ];
-
-    fn of(kind: Kind, refuted: bool, by: &str) -> Self {
-        match kind {
-            Kind::Defect if refuted => Self::RefutedDefect,
-            Kind::Defect => Self::ConfirmedDefect,
-            Kind::Cleanup if by == "checker" => Self::CheckedCleanup,
-            _ => Self::Other,
-        }
-    }
-
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::ConfirmedDefect => "confirmed_defect",
-            Self::RefutedDefect => "refuted_defect",
-            Self::CheckedCleanup => "checked_cleanup",
-            Self::Other => "other",
-        }
     }
 }
 
@@ -434,10 +383,7 @@ impl AuditTally {
         let overturned = usize::from(overturned.is_some());
         self.audited += 1;
         self.overturned += overturned;
-        let class = deciding_verifier(finding.route, verdicts)
-            .map_or(AuditClass::Other, |(refuted, deciding)| {
-                AuditClass::of(finding.kind, refuted, &deciding.by)
-            });
+        let class = AuditClass::of(finding.kind, finding.route, verdicts);
         let slot = &mut self.classes[class as usize];
         slot.0 += 1;
         slot.1 += overturned;

@@ -426,7 +426,7 @@ fn apply_one(
         if decided == FindingStatus::Open
             && let Some(slug) = slug
         {
-            let mine: Vec<&Verdict> = store.verdicts.iter().filter(|v| v.finding == id).collect();
+            let mine = verdicts_of(&store.verdicts, id);
             // A target that does not parse leaves the tier absent; the verdict still lands.
             let _ = super::tier::stamp(&mut store.findings[index], slug, &mine);
         }
@@ -556,11 +556,7 @@ fn decide(store: &Store, index: usize, by: &str, verdict: &str) -> FindingStatus
         _ if settle_refute(finding, by, verdict) => Some(verdict),
         (_, "unsettled") => None,
         _ => {
-            let mine: Vec<&Verdict> = store
-                .verdicts
-                .iter()
-                .filter(|v| v.finding == finding.id)
-                .collect();
+            let mine = verdicts_of(&store.verdicts, &finding.id);
             settle(finding.route, &mine, |_| true).map(|s| s.verdict)
         }
     };
@@ -578,8 +574,14 @@ pub(crate) struct Settled<'v> {
     pub(crate) deciding: Vec<usize>,
 }
 
+/// The verdicts on `finding`, in the order they are stored.
+pub(super) fn verdicts_of<'v>(verdicts: &'v [Verdict], finding: &str) -> Vec<&'v Verdict> {
+    verdicts.iter().filter(|v| v.finding == finding).collect()
+}
+
 /// Settles a finding from its verdicts in store order, the one rule
-/// `review verdict`, `review resolve` and `review stats` share. A panel-routed
+/// `review verdict`, `review resolve`, `review stats`, the audit sample of
+/// `review digest` and the hold of `review schedule --all` share. A panel-routed
 /// finding settles on its panel seats alone, each by its latest vote, so
 /// copied or repeated rows never make a second seat: two non-refuted seats
 /// stand it (`confirmed` when two confirm, else `plausible`), two refuting
@@ -625,4 +627,62 @@ pub(crate) fn settle<'v>(
         verdict: latest.verdict.as_str(),
         deciding: vec![k],
     })
+}
+
+/// Verdict authors whose call is the one an audit can overturn.
+const VERIFYING: &[&str] = &["verifier", "panel", "checker"];
+
+/// The verifying side's decision on a finding, `true` when refuted, and the
+/// verdict that decided it, the latest deciding seat on a panel. It is settled
+/// by [`settle`] counting only verifying authors, so the audit never judges its
+/// own call. `None` is undecided.
+pub(super) fn deciding_verifier<'v>(
+    route: Option<Route>,
+    verdicts: &[&'v Verdict],
+) -> Option<(bool, &'v Verdict)> {
+    let settled = settle(route, verdicts, |v| VERIFYING.contains(&v.by.as_str()))?;
+    let &last = settled.deciding.last()?;
+    Some((settled.verdict == "refuted", verdicts[last]))
+}
+
+/// The verifying call an audit judges: a defect's call by its outcome, a
+/// cleanup only when a checker decided it, since those are the classes the
+/// audit's per-class floors are read for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum AuditClass {
+    ConfirmedDefect,
+    RefutedDefect,
+    CheckedCleanup,
+    Other,
+}
+
+impl AuditClass {
+    pub(super) const ALL: [Self; 4] = [
+        Self::ConfirmedDefect,
+        Self::RefutedDefect,
+        Self::CheckedCleanup,
+        Self::Other,
+    ];
+
+    /// The class of a finding of `kind` from its verdicts in store order.
+    pub(super) fn of(kind: Kind, route: Option<Route>, verdicts: &[&Verdict]) -> Self {
+        let Some((refuted, deciding)) = deciding_verifier(route, verdicts) else {
+            return Self::Other;
+        };
+        match kind {
+            Kind::Defect if refuted => Self::RefutedDefect,
+            Kind::Defect => Self::ConfirmedDefect,
+            Kind::Cleanup if deciding.by == "checker" => Self::CheckedCleanup,
+            _ => Self::Other,
+        }
+    }
+
+    pub(super) fn as_str(self) -> &'static str {
+        match self {
+            Self::ConfirmedDefect => "confirmed_defect",
+            Self::RefutedDefect => "refuted_defect",
+            Self::CheckedCleanup => "checked_cleanup",
+            Self::Other => "other",
+        }
+    }
 }

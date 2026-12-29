@@ -169,8 +169,9 @@ such as the gate's own `--dry-run`; the gate itself is never its probe.
 `--emit --gates` covers every milestone, or the one `--milestone` names, whatever its tasks' status.
 Each stored probe gets one line keyed `<milestone>:<index>`, `<index>` counting the milestone's
 `gate_probes`, with control `gate`; a blank probe gets `# skipped <milestone>:<index>: empty probe`.
-The milestone id reaches the script bare, so a milestone holding probes whose id is not ASCII
-letters, digits, `.`, `_` or `-` is refused.
+The milestone id reaches the script bare, so a milestone holding probes whose id is not an ASCII
+letter or digit followed by ASCII letters, digits and `-` is refused: drop it with
+`plan milestone drop` and add it again under another id.
 
 `--record --gates` needs a capture covering exactly the probes that script runs, each with the digest
 of the probe the store holds now; a short or extra capture, an edited probe or any row whose control

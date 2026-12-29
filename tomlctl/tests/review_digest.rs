@@ -453,6 +453,64 @@ fn digest_audit_sample_includes_plausible_defects() {
     assert_eq!(sample["refuted_defects"], json!(["F3", "F4"]), "{sample}");
 }
 
+#[test]
+fn digest_audit_sample_counts_the_seats_of_a_panel() {
+    let Some(repo) = Repo::new(&["src/a.rs"]) else {
+        return;
+    };
+    let on_panel = |id: &str, status: &str| {
+        defect(id, "C1", status, "").replace("route = \"verifier\"", "route = \"panel\"")
+    };
+    let seat = |id: &str, seat: u32, said: &str| {
+        verdict(id, "panel", said).replace("seat = 1", &format!("seat = {seat}"))
+    };
+    let mut rows = cell("C1", 1, "review-finder", "covered");
+    rows.push_str(&on_panel("F1", "refuted"));
+    rows.push_str(&seat("F1", 1, "refuted"));
+    rows.push_str(&seat("F1", 2, "refuted"));
+    rows.push_str(&seat("F1", 3, "confirmed"));
+    rows.push_str(&on_panel("F2", "open"));
+    rows.push_str(&seat("F2", 1, "confirmed"));
+    rows.push_str(&seat("F2", 2, "plausible"));
+    rows.push_str(&seat("F2", 3, "refuted"));
+    rows.push_str(&defect("F3", "C1", "refuted", ""));
+    rows.push_str(&verdict("F3", "verifier", "confirmed"));
+    rows.push_str(&verdict("F3", "audit", "refuted"));
+    repo.seed(ALL_WAIVED, &rows);
+
+    let sample = &repo.digest(&[])["audit_sample"];
+    assert_eq!(
+        sample["refuted_defects"],
+        json!(["F1"]),
+        "two refuting seats outvote the last one: {sample}"
+    );
+    assert_eq!(
+        sample["confirmed_defects"],
+        json!(["F2", "F3"]),
+        "two standing seats outvote the last one, and an audit's overturn moves nothing: {sample}"
+    );
+}
+
+#[test]
+fn digest_audit_sample_goes_by_the_verifying_call() {
+    let Some(repo) = Repo::new(&["src/a.rs"]) else {
+        return;
+    };
+    let mut rows = cell("C1", 1, "review-finder", "covered");
+    rows.push_str(&defect("F1", "C1", "refuted", ""));
+    rows.push_str(&verdict("F1", "verifier", "confirmed"));
+    rows.push_str(&verdict("F1", "orchestrator", "refuted"));
+    repo.seed(ALL_WAIVED, &rows);
+
+    let sample = &repo.digest(&[])["audit_sample"];
+    assert_eq!(
+        sample["confirmed_defects"],
+        json!(["F1"]),
+        "the verifier's call is the one sampled: {sample}"
+    );
+    assert_eq!(sample["refuted_defects"], json!([]), "{sample}");
+}
+
 fn symbol(name: &str) -> String {
     format!("symbol = \"{name}\"\n")
 }

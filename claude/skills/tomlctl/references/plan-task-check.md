@@ -23,7 +23,7 @@ tomlctl plan task-check --slug <slug> --task <id> --lock-wait-s <seconds> --budg
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
 | `--task` | id | The task whose checks run. An id no row carries is `kind=not_found`. | required |
-| `--list` | — | Print `{task, checks}`, each check's `id`, `kind`, `accept`, `command`, `build_lock`, any `fix`, and `deferred_to_gate: true` on a check the call would leave to the gate, and run nothing. | off |
+| `--list` | — | Print `{task, checks}`, each check's `id`, `kind`, `accept`, `command`, `build_lock` and any `fix`, and run nothing. The `id` is the one the call's run gives the check; a check the call would leave to the gate has `deferred_to_gate: true` and no `id`. | off |
 | `--lock-wait-s` | integer | Seconds a check may wait for the build lock before it is `not_run` with reason `lock`. | `240` |
 | `--budget-s` | integer | Seconds from the call's start past which no check runs; one still running is stopped and recorded `not_run` with reason `budget`. | `570` |
 | `--shell` | path | The shell every check runs under. | as `gate run-list` finds it |

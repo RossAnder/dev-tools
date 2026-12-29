@@ -21,7 +21,8 @@ use super::fields::{
 };
 use super::matching::{Place, rule_outs_at, same_place};
 use super::settle;
-use super::store::{self, Cell, Finding, Row, Run, Store, Target, Verdict, View, run_waves};
+use super::store::{self, Cell, Finding, Row, Run, Store, Target, View, run_waves};
+use super::verdict::{AuditClass, verdicts_of};
 use crate::cli::{ReadIntegrityArgs, ReviewStore};
 use crate::convert::one_line;
 use crate::io::{atomic_write, relativise, repo_or_cwd_root};
@@ -383,16 +384,6 @@ fn ruled_out_hits<'s>(
         .collect()
 }
 
-/// The finding's latest verdict other than an audit's, so an audit overturn
-/// does not reshuffle the sample it was drawn from.
-fn judgement<'s>(store: &'s Store, id: &str) -> Option<&'s Verdict> {
-    store
-        .verdicts
-        .iter()
-        .rev()
-        .find(|v| v.finding == id && v.by != "audit")
-}
-
 /// `k` positions spread evenly over `n` items, each at the middle of its
 /// stretch; all of them when `n <= k`.
 fn spread(n: usize, k: usize) -> Vec<usize> {
@@ -418,7 +409,6 @@ fn audit_sample(store: &Store, indices: &[usize]) -> JsonValue {
             )
         })
         .collect();
-    let judged = |f: &Finding| judgement(store, &f.id);
     let pick = |rows: &[&Finding]| -> Vec<String> {
         spread(rows.len(), SAMPLE_SIZE)
             .into_iter()
@@ -426,29 +416,20 @@ fn audit_sample(store: &Store, indices: &[usize]) -> JsonValue {
             .collect()
     };
 
-    let standing: Vec<&Finding> = settled
-        .iter()
-        .copied()
-        .filter(|f| {
-            f.kind == Kind::Defect
-                && judged(f)
-                    .is_some_and(|v| matches!(v.verdict.as_str(), "confirmed" | "plausible"))
-        })
-        .collect();
-    let refuted: Vec<&Finding> = settled
-        .iter()
-        .copied()
-        .filter(|f| {
-            f.kind == Kind::Defect
-                && judged(f).is_some_and(|v| v.verdict == "refuted")
-                && store.severity(f) != Severity::Critical.as_str()
-        })
-        .collect();
-    let checked: Vec<&Finding> = settled
-        .iter()
-        .copied()
-        .filter(|f| f.kind == Kind::Cleanup && judged(f).is_some_and(|v| v.by == "checker"))
-        .collect();
+    let in_class = |class: AuditClass| -> Vec<&Finding> {
+        settled
+            .iter()
+            .copied()
+            .filter(|f| {
+                let mine = verdicts_of(&store.verdicts, &f.id);
+                AuditClass::of(f.kind, f.route, &mine) == class
+            })
+            .collect()
+    };
+    let standing = in_class(AuditClass::ConfirmedDefect);
+    let mut refuted = in_class(AuditClass::RefutedDefect);
+    refuted.retain(|f| store.severity(f) != Severity::Critical.as_str());
+    let checked = in_class(AuditClass::CheckedCleanup);
     let from_sweeper = |f: &Finding| cell_of(store, f).is_some_and(|c| c.agent == SWEEPER);
     let swept: Vec<&Finding> = checked
         .iter()

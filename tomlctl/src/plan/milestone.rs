@@ -414,6 +414,28 @@ fn gate_probes_json(probes: &[GateProbe]) -> String {
     JsonValue::Array(pairs).to_string()
 }
 
+/// Refuses a milestone id other than an ASCII letter or digit followed by ASCII
+/// letters, digits and `-`, ending the message with `remedy`. The Workflow
+/// scripts cannot call this crate and hold their own `MILESTONE_ID` pattern,
+/// which must agree with this rule.
+pub(super) fn check_milestone_id(id: &str, remedy: &str) -> Result<()> {
+    let mut chars = id.chars();
+    let well_formed = chars.next().is_some_and(|c| c.is_ascii_alphanumeric())
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '-');
+    if well_formed {
+        Ok(())
+    } else {
+        Err(refuse(format!(
+            "milestone id `{id}` is refused: an id is an ASCII letter or digit followed by ASCII \
+             letters, digits and `-`{remedy}"
+        )))
+    }
+}
+
+/// What a refusal says to do about an id the store already holds.
+pub(super) const STORED_ID_REMEDY: &str = ". Drop the milestone with `plan milestone drop` and add \
+                                           it again under another id";
+
 /// The rule [`ui_name_well_formed`] checks, in words for a refusal.
 pub(super) const UI_NAME_RULE: &str = "lowercase letters, digits and `-`, starting with a letter or \
                                        digit, at most 64 characters";
@@ -580,9 +602,7 @@ fn before_slot(store: &Store, target: &str) -> Result<usize> {
 
 pub(super) fn add(args: PlanMilestoneAddArgs) -> Result<()> {
     let id = args.id.trim().to_string();
-    if id.is_empty() {
-        return Err(refuse("`--id` must not be empty".to_string()));
-    }
+    check_milestone_id(&id, "")?;
     let (gates, external_gates) = gates_and_marks(&args.gate, &args.external_gate);
     let gate_probes = gate_probes_for(&id, &parse_gate_probes(&args.gate_probe)?, &gates, &[])?;
     let gate_reruns = gate_reruns_for(

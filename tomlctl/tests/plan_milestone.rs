@@ -176,6 +176,30 @@ fn a_deferred_add_records_its_reason() {
 }
 
 #[test]
+fn an_id_the_workflows_cannot_run_is_refused() {
+    let (_tmp, root) = sandbox();
+    let store = seed_flow(&root, FIXTURE);
+    let before = fs::read(&store).unwrap();
+
+    for (arg, id) in [
+        ("--id=v1.2", "v1.2"),
+        ("--id=a_b", "a_b"),
+        ("--id=-a", "-a"),
+        ("--id=  ", ""),
+    ] {
+        let err = refused(&root, "add", &[arg, "--goal", "g"]);
+
+        assert_eq!(err["kind"], json!("validation"), "{err}");
+        let message = err["message"].as_str().unwrap();
+        assert!(message.contains(&format!("`{id}`")), "{message}");
+        assert!(message.contains("letters, digits and `-`"), "{message}");
+    }
+    assert_eq!(fs::read(&store).unwrap(), before);
+
+    milestone(&root, "add", &["--id", "cleanup-3", "--goal", "g"]).success();
+}
+
+#[test]
 fn a_duplicate_id_is_refused() {
     let (_tmp, root) = sandbox();
     seed_flow(&root, FIXTURE);

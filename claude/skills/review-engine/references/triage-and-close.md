@@ -16,7 +16,7 @@ tomlctl review digest --run <run> --slug <slug>
 
 - every REFUTED critical defect;
 - every contested finding;
-- the digest's `audit_sample`, chosen by position in store order: two standing defects (latest non-audit verdict CONFIRMED or PLAUSIBLE), two REFUTED non-critical defects, and two checker-decided cleanup rows, one of them from a sweeper cell when there is one. Each REFUTED slot the run cannot fill takes one more standing defect by the same rule, so a run with no refutations still samples four standing defects.
+- the digest's `audit_sample`, chosen by position in store order: two standing defects (CONFIRMED or PLAUSIBLE by the verdict of the verifier, the panel or the checker, by the majority of its seats for a panel), two REFUTED non-critical defects, and two checker-decided cleanup rows, one of them from a sweeper cell when there is one. Each REFUTED slot the run cannot fill takes one more standing defect by the same rule, so a run with no refutations still samples four standing defects.
 
 Take the indexed rows exactly as the digest lists them. Choosing your own replacements turns a sample into a selection.
 

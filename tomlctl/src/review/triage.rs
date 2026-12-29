@@ -32,6 +32,7 @@ use super::matching::{self, Site};
 use super::store::{self, Cell, Finding, Minted, Run, Store, Target, Verdict};
 use super::target;
 use super::tier::Tier;
+use super::verdict::verdicts_of;
 use crate::cli::{ItemIds, ReviewStore, WriteIntegrityArgs, ids_help, ndjson_source};
 use crate::io::{read_ndjson_source, read_prose, repo_or_cwd_root};
 use crate::output::print_json_compact;
@@ -788,8 +789,7 @@ fn dispose_all(
                     .iter_mut()
                     .find(|f| &f.id == id)
                     .expect("judge applies only to a stored finding");
-                let verdicts: Vec<&Verdict> =
-                    store.verdicts.iter().filter(|v| &v.finding == id).collect();
+                let verdicts = verdicts_of(&store.verdicts, id);
                 let from = finding.status().as_str();
                 if let Mode::Answer(answer) = mode {
                     answer_decision(finding, answer);

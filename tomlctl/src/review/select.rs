@@ -13,6 +13,7 @@ use super::catalogue::run_catalogue;
 use super::fields::{self, Family, FindingStatus, Kind, Role};
 use super::invalid;
 use super::store::{Finding, Row, Store, View};
+use super::verdict::{settle, verdicts_of};
 
 /// The findings a hand-off considers, with each finding's implementer
 /// projection, indexed as `stored.findings`.
@@ -56,14 +57,16 @@ impl Selection {
                     refused.push(json!({"finding": f.id, "reason": reason}));
                     continue;
                 }
-                let reason =
-                    if f.kind == Kind::Cleanup && latest_verdict(stored, &f.id) == "plausible" {
-                        Some("cleanup verified only plausible")
-                    } else if tests.is_test_removal(stored, f)? {
-                        Some("test removal")
-                    } else {
-                        None
-                    };
+                let mine = verdicts_of(&stored.verdicts, &f.id);
+                let only_plausible = f.kind == Kind::Cleanup
+                    && settle(f.route, &mine, |_| true).is_some_and(|s| s.verdict == "plausible");
+                let reason = if only_plausible {
+                    Some("cleanup verified only plausible")
+                } else if tests.is_test_removal(stored, f)? {
+                    Some("test removal")
+                } else {
+                    None
+                };
                 match reason {
                     Some(reason) => held.push(json!({"finding": f.id, "reason": reason})),
                     None => chosen.push(index),
@@ -129,17 +132,6 @@ pub(super) fn refusal(f: &Finding, family: Family) -> Option<String> {
         return Some("effort is large".into());
     }
     None
-}
-
-/// The finding's verdicts' latest `verdict`, or `""` when it has none.
-fn latest_verdict(stored: &Store, finding: &str) -> String {
-    stored
-        .verdicts
-        .iter()
-        .rev()
-        .find(|v| v.finding == finding)
-        .map(|v| v.verdict.clone())
-        .unwrap_or_default()
 }
 
 /// The vocabulary's `[routing]` test globs, per run, loaded only for a

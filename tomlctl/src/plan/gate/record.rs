@@ -45,6 +45,7 @@ use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_string, row_
 use crate::output::{Rows, print_json_compact, print_rows_compact};
 use crate::plan::claims::FlowPaths;
 use crate::plan::emit::load_milestone_store;
+use crate::plan::milestone::{STORED_ID_REMEDY, check_milestone_id};
 use crate::plan::run_look::{check_keys, text, text_or_empty};
 use crate::plan::schema::{
     AcceptedCommand, CommandOutcome, GateAccept, GateAcceptKind, GateCommand, GateOutcome,
@@ -104,7 +105,7 @@ pub(in crate::plan) fn run(args: PlanRunGateArgs) -> Result<()> {
         return record_accept(slug, &milestone, round, &json, &integrity);
     }
     let tasks = load_milestone_store(slug, &milestone, integrity.verify_integrity)?;
-    check_file_safe(&milestone)?;
+    check_milestone_id(&milestone, STORED_ID_REMEDY)?;
     if narrow && round == 0 {
         return Err(refusal(
             "`--narrow` records a fix round's run, and round 0 is the milestone's first full \
@@ -853,23 +854,6 @@ fn check_exact(owed: &[String], named: &[&str], after: u32) -> Result<()> {
          `plan emit gate-list --narrow {after}`",
         problems.join(" and ")
     )))
-}
-
-/// The milestone id names the kept log files, so it must not reach outside
-/// the gates directory or carry a character a file name cannot.
-fn check_file_safe(milestone: &str) -> Result<()> {
-    let safe = !milestone.is_empty()
-        && !milestone.starts_with('.')
-        && milestone
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
-    if safe {
-        Ok(())
-    } else {
-        Err(refusal(format!(
-            "`--milestone {milestone}` cannot name a gate log file: use letters, digits, `-`, `_` and `.`"
-        )))
-    }
 }
 
 /// The index of the gate run this call writes: a new one with the next `seq`,

@@ -295,12 +295,11 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
     let checks = build(&tasks, row, &sets, &config.config, &root);
 
     if list {
+        let mut run_index = 0;
         let listed: Vec<JsonValue> = checks
             .iter()
-            .enumerate()
-            .map(|(index, check)| {
+            .map(|check| {
                 let mut entry = json!({
-                    "id": format!("c{}", index + 1),
                     "kind": check.kind,
                     "accept": check.accept,
                     "command": check.entry.command,
@@ -311,6 +310,9 @@ pub(super) fn run(args: PlanTaskCheckArgs) -> Result<()> {
                 }
                 if deferral(check).is_some() {
                     entry["deferred_to_gate"] = json!(true);
+                } else {
+                    entry["id"] = json!(run_dir::entry_id(run_index));
+                    run_index += 1;
                 }
                 entry
             })

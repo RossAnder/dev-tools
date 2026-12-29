@@ -23,7 +23,7 @@ use toml::Value as TomlValue;
 use super::fields::{FindingStatus, Kind};
 use super::invalid;
 use super::store::{self, Finding, Store, Target, Verdict};
-use super::verdict::settle;
+use super::verdict::{settle, verdicts_of};
 use crate::cli::{ReviewStore, WriteIntegrityArgs};
 use crate::output::print_json_compact;
 
@@ -519,7 +519,7 @@ fn apply(
 fn stamp_tier(store: &mut Store, at: usize, slug: Option<&str>) {
     let Some(slug) = slug else { return };
     let id = store.findings[at].id.clone();
-    let mine: Vec<&Verdict> = store.verdicts.iter().filter(|v| v.finding == id).collect();
+    let mine = verdicts_of(&store.verdicts, &id);
     let _ = super::tier::stamp(&mut store.findings[at], slug, &mine);
 }
 

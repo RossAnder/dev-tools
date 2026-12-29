@@ -28,7 +28,7 @@ tomlctl plan milestone add --slug <slug> --id <id> --goal '<text>' [--gate '<com
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| `--id` | id | The milestone's id; blank is refused. | required |
+| `--id` | id | The milestone's id, trimmed: an ASCII letter or digit followed by ASCII letters, digits and `-`. Anything else, such as `v1.2`, `a_b`, a leading `-` or a blank value, is refused with `kind=validation`. | required |
 | `--goal` | text | What the milestone delivers. | required |
 | `--gate` | command, repeatable | Command that must pass at the milestone's drain. | none |
 | `--external-gate` | command, repeatable | A gate whose effect reaches outside the working tree, such as a deploy or an install. Appended to `gates` after the `--gate` commands, in the order given, and recorded in `external_gates`; a command given both as `--gate` and `--external-gate` is stored once, marked. [`plan emit gate-list`](plan-engine.md#plan-emit-gate-list) prints marked commands under `held`. | none |

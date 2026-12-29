@@ -641,6 +641,35 @@ fn an_entry_left_to_the_gate_by_a_grant_without_a_command_fails_nothing() {
 }
 
 #[test]
+fn a_listed_check_has_the_id_its_run_gives_it() {
+    let accept = r#"[{ behaviour = "long", check = "sh tools/long.sh", kind = "forward", positive = "", writes_build = false, expected_s = 1000 }, { behaviour = "own", check = "sh tools/own_test.sh", kind = "forward", positive = "", writes_build = false }]"#;
+    let Some(repo) = repo(accept) else {
+        return;
+    };
+    put(&repo.root, "tools/own_test.sh", "exit 0\n");
+    let listed = repo.check(1, &["--list"]).report();
+    let listed = listed["checks"].as_array().unwrap();
+    let done = repo.check(1, &[]);
+    assert_eq!(done.code, Some(0), "{}{}", done.stdout, done.stderr);
+    let result = repo.result(1);
+    let ran = result["checks"].as_array().unwrap();
+    assert_eq!(listed.len(), ran.len(), "{result}");
+    let deferred = listed
+        .iter()
+        .position(|c| c["deferred_to_gate"] == json!(true))
+        .unwrap();
+    assert!(deferred + 1 < listed.len(), "{listed:?}");
+    for (listed, ran) in listed.iter().zip(ran) {
+        assert_eq!(listed["command"], ran["command"]);
+        if listed["deferred_to_gate"] == json!(true) {
+            assert!(listed.get("id").is_none(), "{listed}");
+        } else {
+            assert_eq!(listed["id"], ran["id"], "{result}");
+        }
+    }
+}
+
+#[test]
 fn an_unruled_correction_or_a_denied_one_leaves_the_stored_command_running() {
     for ruling in ["open", "denied", "needs-user"] {
         let Some(repo) =

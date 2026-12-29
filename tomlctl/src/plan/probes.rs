@@ -24,6 +24,7 @@ use anyhow::Result;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
+use super::milestone::{STORED_ID_REMEDY, check_milestone_id};
 use super::store;
 use crate::cli::PlanProbesArgs;
 use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
@@ -321,19 +322,9 @@ fn gate_milestones<'a>(
 }
 
 /// A milestone id reaches the script bare, as the start of its row key, so one
-/// holding anything a shell word or a capture column could misread is refused.
+/// the milestone id rule refuses never reaches it.
 fn gate_row_key(milestone: &str, index: usize) -> Result<String> {
-    let plain = !milestone.is_empty()
-        && milestone
-            .chars()
-            .all(|ch| ch.is_ascii_alphanumeric() || "._-".contains(ch));
-    if !plain {
-        return Err(refuse(format!(
-            "milestone {} holds gate probes, and its id must be ASCII letters, digits, `.`, `_` \
-             or `-` to key a probe row",
-            quoted(milestone)
-        )));
-    }
+    check_milestone_id(milestone, STORED_ID_REMEDY)?;
     Ok(format!("{milestone}:{index}"))
 }
 
