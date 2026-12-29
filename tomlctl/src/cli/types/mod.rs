@@ -370,6 +370,11 @@ pub(crate) const FEATURES: &[&str] = &[
     "premises_standing",
     // The reproduce units and `reproduce-status --milestone` covering defects alone.
     "reproduce_defects_only",
+    // An open `directions:<milestone>` run holding up nothing after approval.
+    "directions_run",
+    // The `not_blind` key of `plan critique read` and `score`, and the `version`
+    // key of `open`.
+    "critique_not_blind",
 ];
 
 /// User-facing top-level subcommand names, as they appear in

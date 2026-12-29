@@ -145,7 +145,7 @@ The user should know the worst before they open the page. Write this in the chat
 | Say | From |
 |---|---|
 | **What blocks**: the state, the rule, must-have or break, and what it looks like | `blockers` of the critique, and the check's `breaks` that are not among them |
-| **The critic's word**, in a sentence of its own. "The critic calls it dull" is said in those words, with the bolder move it named. Not dull is said too, with what is particular to the surface. When `dull` is `null`, the critic did not judge the whole, and that is said. When `judged_on` leaves out a state the old screen had too, name the states it was judged on. When the critic had learned which screen is new, "it was not blind" is said with its word | `dull`, `bolder`, `particular`, `judged_on`, and the critics' notes, below |
+| **The critic's word**, in a sentence of its own. "The critic calls it dull" is said in those words, with the bolder move it named. Not dull is said too, with what is particular to the surface. When `dull` is `null`, the critic did not judge the whole, and that is said. When `judged_on` leaves out a state the old screen had too, name the states it was judged on. When the critic had learned which screen is new, "it was not blind" is said with its word | `dull`, `bolder`, `particular`, `judged_on`, and `not_blind`, below |
 | **Whether it is worse than before**: that the critic would rather have the old screen, when it says so of the whole, and each state that is worse, by name with the reason. That no state is, or that nothing was compared, is said too, but never "no state is worse" alone when the old screen is preferred | `against_old`, which is `worse` when the old screen is preferred, and `worse_states`, `null` when the comparison was not heard. After round 1, a state whose own `against` is `worse` is worse than the build before it, which is told as that |
 | **Each part called `forced`, `needless-new` or `wrong-job`**: the part, the one the critic would put there, and the builder's answer, or that it gave none | `parts`, and the deviation that names the part |
 | **What the builder changed from the direction** | The other `deviations` of its attempt |
@@ -159,13 +159,9 @@ The critique is the `critique.json` of the round now printed as `judged`. The bu
 tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where milestone=<id> --select task,deviations,new_patterns --lines
 ```
 
-**Was the critic blind?** Look in its notes of every round whose word you tell, the builder's own rounds included: the round `judged`, each round its word on the whole, a state or a part is `carried` from, and round 2 when you tell which version it prefers. Neither the critique nor the page shows it, and the builder's note alone does not reach the user:
+**Was the critic blind?** Look at `not_blind` in the `critique.json` of every round whose word you tell, the builder's own rounds included: the round `judged`, each round its word on the whole, a state or a part is `carried` from, and round 2 when you tell which version it prefers. The page does not show it, and the builder's note alone does not reach the user.
 
-```bash
-grep -l '^## Seen by mistake' docs/flows/<slug>/notes/run/ui-<id>-<surface>-<round>-<reading>.md
-```
-
-When it names a note, read that section, and say in the chat, with the word it bears on, that the critic was not blind and what it had learned. Its word is then worth less, and its blockers stand, since each has evidence of its own. Ask nothing about it, and start no critic again.
+For each reading it lists, read `## Seen by mistake` in the `note` it names, and say in the chat, with the word it bears on, that the critic was not blind and what it had learned. Its word is then worth less, and its blockers stand, since each has evidence of its own. Ask nothing about it, and start no critic again.
 
 **Two versions of a surface.** The user picks which lands, so tell them of both:
 

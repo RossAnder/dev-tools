@@ -894,7 +894,38 @@ fn unchanged_throughout_lays_out_no_reading() {
     let out = rig.open("2");
     assert_eq!(out["readings"], json!([]));
     assert_eq!(out["stands"], json!("1"));
+    assert_eq!(out["version"], json!("1"));
     assert!(!rig.has(&format!("{SURFACE}/round-2/key.toml")));
+}
+
+#[test]
+fn open_names_the_version_a_capture_after_the_gate_shows() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    let first = rig.open("1");
+    assert_eq!([&first["stands"], &first["version"]], [&json!(null); 2]);
+    rig.judge("1", BUILD_FIRST);
+    // Round 2 is given up for round 1, and something is there to read.
+    rig.capture("round-2", &[("s1", "two 1", ""), ("s2", "two 2", "")]);
+    let second = rig.open("2");
+    assert_eq!([&second["stands"], &second["version"]], [&json!(null); 2]);
+    rig.judge(
+        "2",
+        Say {
+            order: &["previous", "build", "before"],
+            ..BUILD_FIRST
+        },
+    );
+
+    let last = [("s1", "end 1", ""), ("s2", "one 2", "")];
+    rig.capture("final", &last);
+    rig.judge("after-0", BUILD_FIRST);
+    rig.asked_for_changes(1);
+    rig.capture("round-change-1", &last);
+    let out = rig.open("change-1");
+    assert_eq!(out["readings"], json!([]));
+    assert_eq!(out["stands"], json!("after-0"));
+    assert_eq!(out["version"], json!("1"));
 }
 
 #[test]
@@ -1122,6 +1153,74 @@ fn reread_stands_when_no_note_at_all_can_be_read() {
     let out = stdout_json(&rig.run("read", "1", &["--partial"]).success());
     assert_eq!(out["next"], json!("reread"));
     assert!(!rig.has(&format!("{SURFACE}/round-1/critique.json")));
+}
+
+/// Has the note at `path` say that its critic was not blind.
+fn see_by_mistake(root: &Path, path: &str) {
+    let path = root.join(path);
+    let told = "\n## Seen by mistake\n\nA commit subject named the new one.\n";
+    let text = fs::read_to_string(&path).unwrap() + told;
+    fs::write(path, text).unwrap();
+}
+
+#[test]
+fn read_lists_the_notes_whose_critic_was_not_blind() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    let mut blind = rig.judge("1", BUILD_FIRST);
+    assert_eq!(blind["not_blind"], json!([]));
+
+    // Words in a sentence are not the section.
+    let first = rig.root.join(Rig::note_path("1", 1));
+    let text = fs::read_to_string(&first).unwrap() + "\nNothing for ## Seen by mistake.\n";
+    fs::write(first, text).unwrap();
+    let note = Rig::note_path("1", 2);
+    see_by_mistake(&rig.root, &note);
+    let out = rig.read("1");
+    assert_eq!(out["not_blind"], json!([{ "reading": 2, "note": note }]));
+    let saved = fs::read_to_string(rig.root.join(format!("{SURFACE}/round-1/critique.json")));
+    let saved: Value = serde_json::from_str(&saved.unwrap()).unwrap();
+    assert_eq!(saved, out);
+    blind["not_blind"] = out["not_blind"].clone();
+    assert_eq!(out, blind, "nothing else of the verdict changes");
+}
+
+#[test]
+fn read_lists_a_note_that_was_not_blind_and_cannot_be_read() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    rig.open("1");
+    rig.note("1", 1, BUILD_FIRST);
+    let note = Rig::note_path("1", 2);
+    for text in [
+        &b"It reads well.\n\n## Seen by mistake\n\nA patch.\n"[..],
+        b"It reads \xff well.\n\n## Seen by mistake\n\nA patch.\n",
+    ] {
+        fs::write(rig.root.join(&note), text).unwrap();
+        let out = stdout_json(&rig.run("read", "1", &["--partial"]).success());
+        assert_eq!(column(&out["unread"], "note"), [note.as_str()]);
+        assert_eq!(out["not_blind"], json!([{ "reading": 2, "note": note }]));
+    }
+}
+
+#[test]
+fn read_lists_the_notes_on_directions_that_were_not_blind() {
+    let rig = Rig::new("settled");
+    for name in ["today", "shelf"] {
+        let folder = format!("round-directions/{name}");
+        rig.capture(&folder, &[("s1", name, ""), ("s2", name, "")]);
+    }
+    let say = Say {
+        order: &["shelf", "today"],
+        ..BUILD_FIRST
+    };
+    assert_eq!(rig.judge("directions", say)["not_blind"], json!([]));
+    let note = Rig::note_path("directions", 1);
+    see_by_mistake(&rig.root, &note);
+    assert_eq!(
+        rig.read("directions")["not_blind"],
+        json!([{ "reading": 1, "note": note }])
+    );
 }
 
 #[test]
@@ -1566,6 +1665,35 @@ fn score_counts_planted_breaks_and_clean_sides() {
     assert_eq!(out["breaks"], json!({ "named": 1, "of": 3 }));
     assert_eq!(out["clean_sides"], json!({ "blocked": 1, "of": 3 }));
     assert_eq!(out["planted"][1]["named"], json!(false));
+}
+
+#[test]
+fn score_lists_the_notes_whose_critic_was_not_blind() {
+    let rig = PairRig::new(
+        "[[answer]]\npair = \"01\"\nbetter = \"two\"\n\n\
+         [[break]]\npair = \"02\"\nbroken = \"one\"\n",
+    );
+    for (pair, broken) in [("01", ""), ("02", "one")] {
+        rig.pair(pair, broken);
+        for reading in [1, 2] {
+            rig.note(pair, reading, TWO_FIRST);
+        }
+    }
+    let mut blind = rig.score();
+    assert_eq!(blind["not_blind"], json!([]));
+    for note in ["notes/01-2.md", "notes/02-1.md"] {
+        see_by_mistake(&rig.root, note);
+    }
+    let out = rig.score();
+    assert_eq!(
+        out["not_blind"],
+        json!([
+            { "reading": 2, "note": "notes/01-2.md" },
+            { "reading": 1, "note": "notes/02-1.md" },
+        ])
+    );
+    blind["not_blind"] = out["not_blind"].clone();
+    assert_eq!(out, blind, "no count changes");
 }
 
 #[test]

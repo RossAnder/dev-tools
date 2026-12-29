@@ -871,13 +871,17 @@ fn after_approval_a_milestone_planning_run_is_listed_but_does_not_block() {
     let flow = Flow::seeded(TASKS, &plan, Some(BRIEF), None);
     start_step(&flow, "elaborate:B");
     start_step(&flow, "cold-read:B");
+    start_step(&flow, "directions:B");
     let report = assert_stage(&flow, "approved", "none");
     assert_eq!(
         report["open_runs"],
-        json!(["elaborate:B", "cold-read:B"]),
+        json!(["elaborate:B", "cold-read:B", "directions:B"]),
         "{report}"
     );
     assert_eq!(report["blockers"], json!([]), "{report}");
+
+    let next: Value = serde_json::from_str(&flow.verb(&["plan", "next"], "")).expect("JSON");
+    assert_eq!(next["settle"], json!([]), "{next}");
 }
 
 #[test]
@@ -897,12 +901,14 @@ fn after_approval_an_open_implement_run_still_blocks() {
 }
 
 #[test]
-fn before_approval_an_open_cold_read_run_still_blocks() {
-    let flow = clean(REVIEW_STORE_FINISHED);
-    start_step(&flow, "cold-read:A");
-    let report = flow.stage();
-    assert_eq!(report["next"], open_run_next("cold-read:A"), "{report}");
-    assert_eq!(report["blockers"].as_array().unwrap().len(), 1, "{report}");
+fn before_approval_an_open_milestone_planning_run_still_blocks() {
+    for step in ["cold-read:A", "directions:A"] {
+        let flow = clean(REVIEW_STORE_FINISHED);
+        start_step(&flow, step);
+        let report = flow.stage();
+        assert_eq!(report["next"], open_run_next(step), "{report}");
+        assert_eq!(report["blockers"].as_array().unwrap().len(), 1, "{report}");
+    }
 }
 
 #[test]

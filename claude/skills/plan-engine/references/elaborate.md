@@ -4,7 +4,7 @@ Elaboration writes the checks, premises and precedent of a milestone that was de
 
 The steps, in order: preconditions, with the account of the work left ([rest-of-flow.md](rest-of-flow.md)) before the run is recorded, surface and decide, revise the rows, prove while the milestone is still deferred, flip it to elaborated, then finish the run and commit. The order is the point of the procedure. `/implement` picks a milestone once it is no longer deferred, so the milestone stays deferred through the store check, the premises, the `cold-read:<id>` cold read, the small review of a risky milestone and the probes, and the flip is the last write to `tasks.toml`. No verb and no Workflow filters on deferral (several checks on its rows and gates stay silent while it is deferred, and sections 4a and 5 say what to do about each), so everything can be proved before the flip. From the flip on `/implement` may start the milestone at any moment, so never count on taking it back: sending one back is for a milestone to be reshaped, by [A milestone sent back](#a-milestone-sent-back), and only while no worker has touched it.
 
-The run rows are milestone-scoped: `elaborate:<id>` for the whole procedure and `cold-read:<id>` for its cold read. `/implement` leaves both alone, `plan stage` lists them in `open_runs` without a blocker after approval, and `plan emit schedule` reports a deferred milestone with an open `elaborate:<id>` run as `elaborating`, so another session does not start the same work. An open `checkpoint:<id>` run is `/implement`'s: leave it open through the whole procedure, since the checkpoint may be what asked for this milestone.
+The run rows are milestone-scoped: `elaborate:<id>` for the whole procedure, `cold-read:<id>` for its cold read and `directions:<id>` for each launch that draws its surfaces. `/implement` leaves all of them alone, `plan stage` lists them in `open_runs` without a blocker after approval, and `plan emit schedule` reports a deferred milestone with an open `elaborate:<id>` run as `elaborating`, so another session does not start the same work. An open `checkpoint:<id>` run is `/implement`'s: leave it open through the whole procedure, since the checkpoint may be what asked for this milestone.
 
 ## A milestone sent back
 
@@ -406,7 +406,7 @@ tomlctl plan check --slug <slug> --milestone <id>
 tomlctl plan run finish --slug <slug> --step elaborate:<id> --outcome ok
 ```
 
-Commit once, stating the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the message, and using the message it gives, staging each path by name, never the whole flow directory: `.claude/flows/<slug>/plan.toml`, `.claude/flows/<slug>/tasks.toml`, both `.sha256` sidecars, `docs/flows/<slug>/brief.md` when this elaboration changed it, every file this elaboration wrote under `docs/flows/<slug>/design/`, the `<name>.md` files and the PNG or text-grid pictures beside them included, and `docs/flows/<slug>/notes/cold-read-<id>.md`, every note an investigator lens of this elaboration wrote, `docs/flows/<slug>/notes/<lens>.md`, plus, for a milestone with surfaces, the critic's notes at `docs/flows/<slug>/notes/run/ui-<id>-<surface>-directions-<reading>.md` and the files a design session wrote for this elaboration, `.claude/design.toml` among them, plus `.claude/backlog.toml` and its sidecar when this elaboration wrote them, plus `.claude/flows/<slug>/review.toml` and its sidecar when a small review ran or was closed.
+Commit once, stating the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the message, and using the message it gives, staging each path by name, never the whole flow directory: `.claude/flows/<slug>/plan.toml`, `.claude/flows/<slug>/tasks.toml`, both `.sha256` sidecars, `docs/flows/<slug>/brief.md` when this elaboration changed it, every file this elaboration wrote under `docs/flows/<slug>/design/`, the `<name>.md` files and the PNG or text-grid pictures beside them included, and `docs/flows/<slug>/notes/cold-read-<id>.md`, every note an investigator lens of this elaboration wrote, `docs/flows/<slug>/notes/<lens>.md`, plus, for a milestone with surfaces, the critic's notes at `docs/flows/<slug>/notes/run/ui-<id>-<surface>-directions-<reading>.md` and the files a design session wrote for this elaboration, `.claude/design.toml` among them, plus `.claude/gates.toml` when this elaboration changed it, by [approve.md, step 4](approve.md#4-commit-the-plan), which says how a confirmed entry is checked and when it stays uncommitted, plus `.claude/backlog.toml` and its sidecar when this elaboration wrote them, plus `.claude/flows/<slug>/review.toml` and its sidecar when a small review ran or was closed.
 
 Before any commit by this list, run the scan of [approve.md, step 2](approve.md#2-scan-for-secrets) over exactly these paths. Bring any hit to the user, and commit only once they have settled it.
 
@@ -431,14 +431,15 @@ The amend moves `plan drift`'s baseline to this commit, so the next elaboration 
 
 ## 7. Re-entry and open runs
 
-`/plan <slug> --elaborate <id>` on a milestone the schedule reads `elaborating` finds an open `elaborate:<id>` row. Read it, and any open `cold-read:<id>` row, with `session` and `run_id`:
+`/plan <slug> --elaborate <id>` on a milestone the schedule reads `elaborating` finds an open `elaborate:<id>` row. Read it, and any open `cold-read:<id>` or `directions:<id>` row, with `session` and `run_id`:
 
 ```bash
 tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
 ```
 
-- **This session's own run** resumes where the store stands: decisions recorded, rows written, a `cold-read:<id>` row open or closed, probe verdicts recorded, the milestone's `elaboration`. Each section above re-runs safely from its start; skip what the store shows done. Directions leave no run row: read where each surface stands by [ui-directions.md, "Where you are"](ui-directions.md#where-you-are), before drawing or asking again. A `plan stage` blocker `plan/brief-changed` on a resume is this run's own brief edit when the user's yes to it is on a decision this run recorded: it is settled by section 6's amend, not by section 1's stop.
+- **This session's own run** resumes where the store stands: decisions recorded, rows written, a `cold-read:<id>` row open or closed, probe verdicts recorded, the milestone's `elaboration`. Each section above re-runs safely from its start; skip what the store shows done. Read where each surface stands by [ui-directions.md, "Where you are"](ui-directions.md#where-you-are), before drawing or asking again. A `plan stage` blocker `plan/brief-changed` on a resume is this run's own brief edit when the user's yes to it is on a decision this run recorded: it is settled by section 6's amend, not by section 1's stop.
 - **An open `cold-read:<id>` run** follows cold-read.md's "Relaunch" rule, with `<scratch>/elaborate-prove-args.json` as the args file. Because this launch's snapshot took the excludes, its fan-out check lets HEAD move through another session's milestone and flow-store commits. Otherwise abandon it with `tomlctl plan run abandon --slug <slug> --step cold-read:<id> --reason '<why>'`, delete the note unless it opens `Verdict:` and no row changed since, and launch afresh.
+- **An open `directions:<id>` run** is waited for while its launch is live in this session. A dead one of this session is abandoned as that table's section says, before the table is read.
 - **A small review** leaves no run row here, only its run in the review store. Skip the first command when `.claude/flows/<slug>/review.toml` does not exist: none has begun, and section 14's run start creates the store.
 
   ```bash
@@ -447,10 +448,10 @@ tomlctl plan view --slug <slug> --for digest --select stage_inputs.runs
   ```
 
   One with `finished` null, of a milestone still risky, is resumed, never started again, a dead session's included: `<run>` is its id and `<run-dir>` is `.review-runs/<slug>/<run>/` at the repo root. Wait for one still live in this session. Otherwise take it up at the first incomplete stage by the table in section 5 of the `review-engine` skill's `references/plan-flow.md`, and one already at triage at section 14 of its `references/plan-flow-after.md`. A finished one that started after this elaboration's own run, the open row of the second listing, is done: go on to 4d. An older one reviewed the milestone in an earlier shape and does not count.
-- **Another session's run** is never abandoned silently. Ask the user through `AskUserQuestion` whether that session is still working, with leaving it as the default. Only on the user's answer that it is dead, abandon both of its rows and start afresh from section 1:
+- **Another session's run** is never abandoned silently. Ask the user through `AskUserQuestion` whether that session is still working, with leaving it as the default. Only on the user's answer that it is dead, abandon each of its open rows and start afresh from section 1:
 
 ```bash
 tomlctl plan run abandon --slug <slug> --step elaborate:<id> --reason '<why>'
 ```
 
-A `/plan <slug>` without `--elaborate` leaves `elaborate:<id>` and `cold-read:<id>` rows alone, as `/implement` does: they belong to the session elaborating that milestone.
+A `/plan <slug>` without `--elaborate` leaves `elaborate:<id>`, `cold-read:<id>` and `directions:<id>` rows alone, as `/implement` does: they belong to the session elaborating that milestone.

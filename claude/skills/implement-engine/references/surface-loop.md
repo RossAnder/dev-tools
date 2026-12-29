@@ -127,13 +127,7 @@ tomlctl plan critique read --slug <slug> --milestone <id> --surface <surface> --
 
 You may read the critics' notes once the round is read, for what the object leaves out. Never edit one.
 
-**Was the critic blind?** Besides its line, a critic you start is handed the project's CLAUDE.md, the memory index, and the names of changed files with the subjects of the latest commits. None of the user's messages and nothing of your own task was found in what one was handed. A critic that learned all the same which candidate is new says so in its note, and `read` does not pass that on. So once the round is read, look in the note of each reading:
-
-```bash
-grep -l '^## Seen by mistake' docs/flows/<slug>/notes/run/ui-<id>-<surface>-<round>-<reading>.md
-```
-
-When it names a note, read that section. Go by `next` as before, never start a critic again for it, and say in your note that the critic of that round was not blind, and what it had learned.
+**Was the critic blind?** `not_blind` lists each reading whose critic had learned what it should not have known, such as which candidate is new. Read `## Seen by mistake` in the `note` it names. Go by `next` as before, never start a critic again for it, and say in your note that the critic of that round was not blind, and what it had learned.
 
 ## 6. Act on `next`
 
@@ -171,7 +165,7 @@ git apply -R --check <round-1-dir>/changes.patch
 
 When `open` printed no readings and you leave it at that, the tree goes back to the version whose critique stands. The pictures are the same, but the code is not, and no critic was asked about yours.
 
-1. **Find the version.** It is the round `stands` names, unless that is an `after-<n>`: a capture of a version, with no patch of its own. Then read `previous` in the `critique.json` of `round-after-<n>/`, beside your `<round-dir>`, and go on from round to round until one is not an `after-<n>`. `<version-dir>` is that round's folder.
+1. **Find the version.** It is the round `open` printed as `version`, and `<version-dir>` is that round's folder, beside your `<round-dir>`. When `version` is `null`, keep your build, as below.
 2. **Look for work that is not yours.** Compare `<version-dir>/changes.patch` with `<round-dir>/changes.patch`. Every difference should be an edit you made in this round. One that is not is another row's, such as a fix made after the version was saved, and the version's patch would lose it. Leave each such file out with `--exclude='<file>'` in every command below, with the name escaped as in step 2 of this page, and take your own edits out of it by hand.
 3. **Swap** with the four commands above, `<round-dir>` in the place of round 2 and `<version-dir>` in the place of round 1. What is said there of a command that fails holds here too.
 4. **Remove the patch of the build you gave up**, only once the last of the four has passed:
@@ -182,7 +176,7 @@ When `open` printed no readings and you leave it at that, the tree goes back to 
 
    While that patch is there, the build counts as the one that landed. Remove nothing else in the folder.
 
-When the version cannot be put back, or has no patch, the tree keeps your build and `<round-dir>/changes.patch` stays. Say so in the note. Otherwise the version is the round that landed, and the note says which round you gave up.
+When there is no version to go back to, or it cannot be put back or has no patch, the tree keeps your build and `<round-dir>/changes.patch` stays. Say so in the note. Otherwise the version is the round that landed, and the note says which round you gave up.
 
 ### Before you finish
 
@@ -222,7 +216,7 @@ In the prose, under `## The surface`:
 - each remark declined, with the reason;
 - each blocker that still stands, each state worse than before, and whether it is still called dull;
 - the design choices you made that nothing settled;
-- each round whose critic was not blind, by the look in step 5 at the notes of every round you opened, with what it had learned;
+- each round you opened whose `not_blind` names a reading, with what that critic had learned;
 - a reading that stayed unread, or that no critic ran, or that there was no capture.
 
 **When you made two versions**, the block speaks only for the one in the tree. Tell of the one that is not under a heading of its own, `## The other version`, since the user may take it and its patterns then go into the design document:
@@ -243,7 +237,7 @@ The round is read from the disk, never from memory. Take the first line that is 
 | Captures without `changes.patch`, and your files hold the version before and nothing more | Past giving the round up: see below. Never build it again |
 | Captures alone, or nothing | In step 3. With your files already edited, do not apply the direction's patch again |
 
-**A round you had given up**, or were giving up, shows in the tree. The version before is round 1 for round 2. For a `change-<n>` it is `landed` of the surface in `tomlctl plan next --slug <slug> --get surfaces` once the round's patch is gone, and while it is there the version found from `stands`: run `open` again, which reads only the pictures.
+**A round you had given up**, or were giving up, shows in the tree. The version before is round 1 for round 2. For a `change-<n>` it is `landed` of the surface in `tomlctl plan next --slug <slug> --get surfaces` once the round's patch is gone, and while it is there the `version` that `open` prints: run it again, which reads only the pictures.
 
 - To see whether your files hold that version and nothing more, save them as in step 4 to a file in the session scratchpad, never into a round's folder, and compare it with the version's `changes.patch`. They differ in nothing but another row's work.
 - **The patch is gone and they hold it**: the round is given up. Go on in step 7 at [Before you finish](#before-you-finish).

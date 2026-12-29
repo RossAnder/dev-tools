@@ -65,10 +65,13 @@ pub(super) fn run(args: &PlanCritiqueScoreArgs) -> Result<()> {
     };
 
     let mut unread = Vec::new();
+    let mut not_blind = Vec::new();
     let mut pairs = Vec::new();
     let (mut better, mut dull, mut parts) = Default::default();
     for answer in &answers {
-        let said = Said::of(&set.readings(&answer.pair)?);
+        let readings = set.readings(&answer.pair)?;
+        not_blind.extend(not_blind_in(&readings));
+        let said = Said::of(&readings);
         let agrees = said.better == Some(answer.better.as_str());
         Tally::count(&mut better, agrees);
         let marked = |tally: &mut Tally, answer: &BTreeSet<String>, said: &BTreeSet<String>| {
@@ -102,6 +105,7 @@ pub(super) fn run(args: &PlanCritiqueScoreArgs) -> Result<()> {
     let (mut named, mut blocked) = (0, 0);
     for one in &planted {
         let readings = set.readings(&one.pair)?;
+        not_blind.extend(not_blind_in(&readings));
         let found = set.blocked_sides(&one.pair, &readings)?;
         let is_named = found.standing.contains(one.broken.as_str());
         let is_clean_blocked = found.named.iter().any(|side| *side != one.broken);
@@ -125,6 +129,7 @@ pub(super) fn run(args: &PlanCritiqueScoreArgs) -> Result<()> {
             "breaks": { "named": named, "of": planted.len() },
             "clean_sides": { "blocked": blocked, "of": planted.len() },
             "unread": unread,
+            "not_blind": not_blind,
             "planted": breaks,
             "pairs": pairs,
         }),
@@ -141,10 +146,19 @@ struct Set {
 
 /// One reading of a pair, with the side behind each letter.
 struct PairReading {
+    number: u32,
     note: String,
     sides: [(char, &'static str); 2],
     states: Vec<String>,
     said: std::result::Result<Block, String>,
+    not_blind: bool,
+}
+
+fn not_blind_in(readings: &[PairReading]) -> impl Iterator<Item = JsonValue> {
+    readings
+        .iter()
+        .filter(|reading| reading.not_blind)
+        .map(|reading| json!({ "reading": reading.number, "note": reading.note }))
 }
 
 impl PairReading {
@@ -195,17 +209,19 @@ impl Set {
             .filter_map(|number| {
                 let sides = pair_sides(number)?;
                 let note = pair_note(&notes, pair, number);
-                let said = read_note(
+                let told = read_note(
                     &self.root.join(Path::new(&note)),
                     &sides.map(|(letter, _)| letter),
                     &states,
                     true,
                 );
                 Some(PairReading {
+                    number,
                     note,
                     sides,
                     states: states.clone(),
-                    said,
+                    said: told.said,
+                    not_blind: told.not_blind,
                 })
             })
             .collect())

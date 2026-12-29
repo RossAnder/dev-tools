@@ -34,6 +34,9 @@ const AMEND_APPROVAL: &str = "plan approve --amend --review <outcome>";
 
 pub(super) const ELABORATE_PREFIX: &str = "elaborate:";
 const COLD_READ_PREFIX: &str = "cold-read:";
+/// The drawing of the directions of a milestone's surfaces,
+/// `directions:<milestone>`.
+const DIRECTIONS_PREFIX: &str = "directions:";
 /// A launch of a milestone's workers, `implement:<milestone>`.
 pub(super) const IMPLEMENT_PREFIX: &str = "implement:";
 /// The check that a milestone's findings are gone, `reproduce:<milestone>`.
@@ -113,6 +116,7 @@ pub(super) fn is_milestone_scoped(step: &str) -> bool {
     [
         ELABORATE_PREFIX,
         COLD_READ_PREFIX,
+        DIRECTIONS_PREFIX,
         CHECKPOINT_PREFIX,
         SURVEY_PREFIX,
     ]

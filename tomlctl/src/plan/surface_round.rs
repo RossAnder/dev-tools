@@ -21,7 +21,7 @@ const READING: &str = "reading-";
 const AFTER: &str = "after";
 const CHANGE: &str = "change";
 /// The words a numbered round's name begins with, `-<n>` after them.
-pub(super) const NUMBERED: [&str; 2] = [CHANGE, AFTER];
+const NUMBERED: [&str; 2] = [CHANGE, AFTER];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Round {

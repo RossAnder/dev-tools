@@ -55,7 +55,8 @@ An `[[area]]` is a part of the project graded apart:
 | `passages` | one of the two | Passages of the document that are about the area. |
 
 Paths and globs are repo-relative. In a glob `*` does not cross `/`, a leading `./` is ignored and case
-is folded.
+is folded. A path may be written as it is, so `web/[slug]/a.css` names that file; see
+[when a bracket needs an escape](owners.md#owners-add).
 
 Every verb refuses the file with `kind=validation`, naming the key, on an unknown key, an unknown grade, a
 required key that is missing or blank, a value of the wrong type, two areas of one name, an area with

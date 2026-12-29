@@ -38,6 +38,8 @@ use crate::tasks::surfaces::{BY_USER, MustHave, Surface};
 use crate::ui_capture;
 
 const INFO_STRING: &str = "toml ui-critique";
+/// The heading under which a critic says what it should not have known.
+const SEEN_BY_MISTAKE: &[u8] = b"## Seen by mistake";
 
 /// The candidates of every round but the directions, whose candidates go by the
 /// names of their folders.
@@ -622,8 +624,9 @@ fn open(args: &PlanCritiqueRoundArgs) -> Result<()> {
     if is_read && !matches!(round, Round::After(_)) {
         return Err(already_read());
     }
-    let landed = Versions::before(&target.root, &paths, plan.as_ref(), round)?
-        .and_then(|versions| versions.judged);
+    let versions = Versions::before(&target.root, &paths, plan.as_ref(), round)?;
+    let version = versions.as_ref().map(|versions| versions.landed);
+    let landed = versions.and_then(|versions| versions.judged);
     if landed.is_none() {
         let first = match round {
             Round::Second => Some("round 1 is not read yet: run `plan critique read` on it"),
@@ -753,6 +756,7 @@ fn open(args: &PlanCritiqueRoundArgs) -> Result<()> {
         .filter(|reading| reading.new_states)
         .flat_map(|reading| &reading.states)
         .collect();
+    let stands = key.previous.filter(|_| lines.is_empty());
     print_rows_compact(
         &json!({
             "ok": true,
@@ -760,10 +764,8 @@ fn open(args: &PlanCritiqueRoundArgs) -> Result<()> {
             "old_screen": key.old_screen.as_str(),
             "new_states": new_states,
             "unchanged": key.unchanged,
-            "stands": key
-                .previous
-                .filter(|_| lines.is_empty())
-                .map(|round| round.to_string()),
+            "stands": stands.map(|round| round.to_string()),
+            "version": stands.and(version).map(|round| round.to_string()),
             "readings": lines,
         }),
         Rows::Field("readings"),
@@ -1024,18 +1026,38 @@ pub(super) fn joined(answers: &[Option<bool>]) -> Against {
     }
 }
 
-/// The note at `path` read as a reading of `states` under `letters`, or why it
-/// is none.
-pub(super) fn read_note(
-    path: &Path,
-    letters: &[char],
-    states: &[String],
-    compares: bool,
-) -> std::result::Result<Block, String> {
-    match fs::read_to_string(path) {
-        Ok(text) => parse_block(&text, letters, states, compares),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err("there is no note".to_string()),
-        Err(e) => Err(e.to_string()),
+/// A critic's note on one reading.
+pub(super) struct Note {
+    /// What it says, or why it is no reading.
+    pub(super) said: std::result::Result<Block, String>,
+    /// Its critic had learned what it should not have known.
+    pub(super) not_blind: bool,
+}
+
+/// The note at `path` read as a reading of `states` under `letters`.
+pub(super) fn read_note(path: &Path, letters: &[char], states: &[String], compares: bool) -> Note {
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(e) => {
+            let reason = match e.kind() {
+                std::io::ErrorKind::NotFound => "there is no note".to_string(),
+                _ => e.to_string(),
+            };
+            return Note {
+                said: Err(reason),
+                not_blind: false,
+            };
+        }
+    };
+    Note {
+        // Looked for in the bytes, so that a note nothing else can be read from
+        // still tells it.
+        not_blind: bytes
+            .split(|byte| *byte == b'\n')
+            .any(|line| line.starts_with(SEEN_BY_MISTAKE)),
+        said: std::io::read_to_string(bytes.as_slice())
+            .map_err(|e| e.to_string())
+            .and_then(|text| parse_block(&text, letters, states, compares)),
     }
 }
 
@@ -1491,15 +1513,20 @@ fn read(args: &PlanCritiqueReadArgs) -> Result<()> {
 
     let mut heard = Vec::new();
     let mut unread = Vec::new();
+    let mut not_blind = Vec::new();
     for reading in &key.readings {
         let note = paths.note(round, reading.number);
         let letters: Vec<char> = reading.letters.iter().map(|(letter, _)| *letter).collect();
-        match read_note(
+        let told = read_note(
             &target.at(&note),
             &letters,
             &reading.states,
             reading.compares(),
-        ) {
+        );
+        if told.not_blind {
+            not_blind.push(json!({ "reading": reading.number, "note": note }));
+        }
+        match told.said {
             Ok(block) => heard.push(Heard { reading, block }),
             Err(reason) => unread.push(json!({
                 "reading": reading.number,
@@ -1521,6 +1548,7 @@ fn read(args: &PlanCritiqueReadArgs) -> Result<()> {
         "round": round.to_string(),
         "old_screen": key.old_screen.as_str(),
         "unread": unread,
+        "not_blind": not_blind,
     });
     let made = match round {
         Round::Directions => read_directions(&target, &heard)?,

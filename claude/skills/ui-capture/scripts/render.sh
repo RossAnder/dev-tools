@@ -387,7 +387,7 @@ open_page() {
   work=$(mktemp -d)
   # The copies sit beside the page so its relative URLs resolve as the page's do.
   beside="$(dirname "$page")/.ui-capture-$$"
-  wrapper="$beside-$(basename "$page")"
+  wrapper="$beside-page-$(basename "$page")"
   # shellcheck disable=SC2064
   trap "rm -rf $(printf '%q %q' "$work" "$beside")-*" EXIT
 }

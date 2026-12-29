@@ -108,6 +108,8 @@ Representative entries:
 | `brief_request` | the brief's Request section and the check on an empty one ([references/plan.md](plan.md), [references/plan-check.md](plan-check.md#check-classes)) |
 | `premises_standing` | `plan next` and the launch args reading a premise verdict's `tree` ([references/plan-probes.md](plan-probes.md#when-a-premise-verdict-stands)) |
 | `reproduce_defects_only` | the reproduce units and `review reproduce-status --milestone` covering defects alone ([references/review-apply.md](review-apply.md)) |
+| `directions_run` | an open run of step `directions:<id>` holding up nothing after approval, in `plan stage` and `plan next` ([references/plan-engine.md](plan-engine.md#plan-stage)) |
+| `critique_not_blind` | the `not_blind` key of `plan critique read` and `score`, and the `version` key of `plan critique open` ([references/plan-critique.md](plan-critique.md)) |
 | `agent_context` | `tomlctl capabilities` (the `.commands` field of the JSON output) emits a per-subcommand flag schema (type/required/default/values/repeatable + mutex_groups) for runtime introspection without parsing --help prose. |
 
 ## Agent-context schema (`tomlctl capabilities` — `.commands` field)

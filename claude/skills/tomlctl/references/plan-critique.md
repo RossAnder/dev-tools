@@ -56,7 +56,7 @@ tomlctl plan critique open --slug <slug> --milestone <id> --surface <id> --round
 It prints one object whose rows are `readings`:
 
 ```json
-{"ok":true,"round":"1","old_screen":"compared","new_states":[],"unchanged":[],"stands":null,"readings":[{"reading":1,"args":"--slug x --milestone B --surface library --round 1 --reading 1"},{"reading":2,"args":"--slug x --milestone B --surface library --round 1 --reading 2"}]}
+{"ok":true,"round":"1","old_screen":"compared","new_states":[],"unchanged":[],"stands":null,"version":null,"readings":[{"reading":1,"args":"--slug x --milestone B --surface library --round 1 --reading 1"},{"reading":2,"args":"--slug x --milestone B --surface library --round 1 --reading 2"}]}
 ```
 
 `--get args` prints one line per reading, the flags `plan emit surface-args` takes for it.
@@ -67,6 +67,8 @@ It prints one object whose rows are `readings`:
 - `unchanged` are the states whose capture is the same as in the build that was to land. They are left
   out, and `read` keeps what was said of them. When that is every state, `readings` is empty, nothing is
   laid out and `stands` names the round whose critique still holds.
+- `version` is the round whose build `stands` shows: that round itself, or the one an `after-<n>`
+  captured. It is `null` whenever `stands` is.
 - `old_screen` is `compared`, `none` for a surface that replaces nothing, and `not-compared` for one
   whose old screen was never captured, which is laid out as a new surface.
 - When the pictures differ from those of an earlier `open` of the round, the notes written on it are
@@ -107,6 +109,7 @@ note at all can be read. Otherwise it prints the object below and saves it as th
 | Key | Holds |
 |---|---|
 | `old_screen`, `unread` | As above. `unread` is empty unless `--partial` left a reading out. |
+| `not_blind` | The `reading` and `note` of each note with a section `## Seen by mistake`, one under `unread` too, and `[]` for none. It changes no other key. |
 | `previous`, `unchanged` | The round this build follows, and the states carried from it. |
 | `against` | `better`, `worse` or `no-difference` beside the round before, or in round 1 beside the old screen. Readings that disagree make `no-difference`; `null` when there was nothing to compare with. |
 | `dull`, `particular`, `bolder` | Whether every reading but the further one of new states calls the build dull, and what they say of it. A build read alone is told of too. `dull` is `null` when no such reading was heard, under `--partial`. |
@@ -174,4 +177,5 @@ each with the `answer`, what the critic `said` and whether it `agrees`:
 | `breaks` | `named`: the planted breaks a reading blocked with evidence that holds. One only the capture check finds is not counted. |
 | `clean_sides` | `blocked`: the clean siblings a reading named any blocker on. |
 | `unread` | The notes that could not be read. A pair with one agrees with nothing. |
+| `not_blind` | The notes with a section `## Seen by mistake`, as `read` lists them. They are counted all the same. |
 | `planted` | Each planted break, with `named` and `clean_blocked`. |

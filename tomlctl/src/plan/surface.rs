@@ -15,7 +15,7 @@ use super::milestone::{
     ui_name_well_formed,
 };
 use super::store;
-use super::surface_round::{NUMBERED, share_a_note};
+use super::surface_round::share_a_note;
 use crate::cli::{PlanSurfaceListArgs, PlanSurfaceRemoveArgs, PlanSurfaceSetArgs};
 use crate::convert::json_to_toml;
 use crate::errors::refusal as refuse;
@@ -267,17 +267,6 @@ fn check_shape(surface: &Surface) -> Result<()> {
     if !ui_name_well_formed(id) {
         return Err(refuse(format!(
             "`{id}` is not a surface id: {UI_NAME_RULE}"
-        )));
-    }
-    // A critic's note is named by the surface, then the round, so round 1 of
-    // `x-change` and round `change-1` of `x` would be one file.
-    let ending = id
-        .rsplit_once('-')
-        .and_then(|(_, last)| NUMBERED.into_iter().find(|word| *word == last));
-    if let Some(word) = ending {
-        return Err(refuse(format!(
-            "`{id}` is not a surface id: one ending in `-{word}` would share the names of its \
-             critic's notes with the `{word}-<n>` rounds of another surface"
         )));
     }
     let needs = |what: &str, value: &str| match value.trim().is_empty() {

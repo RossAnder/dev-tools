@@ -28,7 +28,7 @@ real = "tests/samples/library.json"
 |---|---|
 | `command` | Required. The capture command, run from the repo root through the shell. The flags below are appended to it. |
 | `out` | Required. The default output directory, relative to the repo root; the visual pass builds each round's directory under it. A caller that passes `--out` overrides it. |
-| `paths` | Optional. Globs naming the UI's source files. A change touching any of them is a UI change, on any stack, beside the web and QML file globs the review vocabulary already knows. |
+| `paths` | Optional. Globs naming the UI's source files. A change touching any of them is a UI change, on any stack, beside the web and QML file globs the review vocabulary already knows. A path, here or in a `shapes` `fixture`, may be written as it is, so `web/[slug]/a.css` names that file; see [when a bracket needs an escape](../tomlctl/references/owners.md#owners-add). |
 | `controls` | Optional. The names of the capture's control states (see **Controls** below), each one the command knows. A review of a change reads this list so its lenses skip each control's planted defect; the visual pass takes its controls from the milestone, never from this key. |
 | `sizes` | Optional. `true` says the command knows `--size`. |
 | `themes` | Optional. The theme names `--theme` takes, the first being what the command captures without the flag. |

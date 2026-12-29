@@ -293,20 +293,29 @@ fn a_state_is_listed_once_per_theme_on_one_surface() {
 }
 
 #[test]
-fn id_ending_like_a_round_is_refused_with_the_reason() {
-    let (_tmp, root) = sandbox();
-    let store = seeded(&root);
-    let before = read(&store);
-    for (id, ending, round) in [
-        ("cart-change", "`-change`", "`change-<n>`"),
-        ("cart-after", "`-after`", "`after-<n>`"),
-    ] {
-        let refused = message(set(&root, &[minimal("A", id, "cart-01")]));
-        for want in [id, ending, round, "critic's notes"] {
-            assert!(refused.contains(want), "{want}: {refused}");
+fn id_ending_like_a_round_is_refused_only_beside_the_shorter_name() {
+    for id in ["cart-change", "cart-after"] {
+        let short = minimal("A", "cart", "cart-01");
+        let long = minimal("A", id, "cart-02");
+        let assert_refused = |refused: String| {
+            for want in ["`cart`", &format!("`{id}`"), "critic's notes"] {
+                assert!(refused.contains(want), "{want}: {refused}");
+            }
+        };
+        for (first, second) in [(&short, &long), (&long, &short)] {
+            let (_tmp, root) = sandbox();
+            let store = seeded(&root);
+            set(&root, std::slice::from_ref(first)).success();
+            let before = read(&store);
+            assert_refused(message(set(&root, std::slice::from_ref(second))));
+            assert_eq!(read(&store), before);
         }
+        let (_tmp, root) = sandbox();
+        let store = seeded(&root);
+        let before = read(&store);
+        assert_refused(message(set(&root, &[short, long])));
+        assert_eq!(read(&store), before);
     }
-    assert_eq!(read(&store), before);
 }
 
 #[test]
@@ -351,16 +360,6 @@ fn id_holding_a_round_word_elsewhere_is_taken() {
     .map(|id| minimal("A", id, &format!("{id}-01")));
     set(&root, &rows).success();
     assert_eq!(list(&root), json!(rows));
-}
-
-#[test]
-fn id_ending_like_a_round_is_still_read_from_a_store() {
-    let (_tmp, root) = sandbox();
-    let store = seeded(&root);
-    set(&root, &[minimal("A", "cart-old", "cart-01")]).success();
-    let held = read(&store).replace("cart-old", "cart-change");
-    seed(&root, &held);
-    assert_eq!(list(&root), json!([minimal("A", "cart-change", "cart-01")]));
 }
 
 #[test]

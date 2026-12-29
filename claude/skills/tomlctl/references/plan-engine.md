@@ -77,7 +77,7 @@ Each open row adds `open run: step <s>, started <at>` to `blockers`, ahead of th
 stages past approval can show blockers. `open_runs` lists the step of each open row in store order,
 with duplicates kept.
 
-After approval, an open run of step `elaborate:<id>` or `cold-read:<id>`, another session's milestone work, of
+After approval, an open run of step `elaborate:<id>`, `cold-read:<id>` or `directions:<id>`, another session's milestone work, of
 step `checkpoint:<id>`, which milestones may run inside, or of step `survey:<folder>`, a survey of one folder for copies that runs beside them, stays in `open_runs`, adds no `open run:` blocker and does not set `next`.
 
 On `approved`, `running` and `done`, when `brief.md` differs from the newest approval's digest, `stage`

@@ -39,19 +39,13 @@ Launch the saved Workflow `ui-judge` from the repository root with every folder 
 
 The result lists the `notes`, and under `died` every reading that left none. Launch the pairs named there once more, those alone and into the same run directory. Do this only for a critic that died, never for an answer you did not like.
 
-**Throw out a run that was not blind.** Before you score, look for the section in which a critic says what it should not have known:
-
-```bash
-grep -l '^## Seen by mistake' <run_dir>/*.md
-```
-
-When it names any note, score nothing of that run, not even the other pairs. Find what told the critic, put it right, and run the whole set again from a new session into a new run directory.
-
 ## Score it
 
 ```bash
 tomlctl plan critique score --pairs claude/skills/ui-critique/pairs --notes <run_dir>
 ```
+
+**Throw out a run that was not blind.** Look at `not_blind` before any figure. When it lists a note, no score of that run counts, not even over the other pairs. Find what told the critic, under `## Seen by mistake` in that note, put it right, and run the whole set again from a new session into a new run directory.
 
 `unread` must be empty: a pair with an unread note counts as a miss, which says nothing about the critic's eye. Then all five must hold:
 

@@ -314,7 +314,8 @@ downstream flow-command templates can feature-gate at boot without parsing
                "request_accept_check", "minted_precedent", "duplicates_own",
                "milestone_size", "checkpoint_direction", "checkpoint_work_left",
                "recheck_milestone", "brief_request", "premises_standing",
-               "reproduce_defects_only"],
+               "reproduce_defects_only", "directions_run",
+               "critique_not_blind"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "capabilities", "flow", "json",
                   "backlog", "tasks", "agents", "inputs", "owners",
@@ -626,3 +627,5 @@ Feature meanings:
 | `brief_request` | a new brief opens with `## Request`, the user's own words; `plan check` reports it when its heading stands empty, and an edit to it is the user's |
 | `premises_standing` | `plan probes --record --premises` stores the `tree` digest each verdict was taken on, and `plan next` and `plan emit launch-args` ask for a new run only of a premise whose verdict does not stand on the tree as it reads now |
 | `reproduce_defects_only` | the reproduce launches of `plan emit reproduce-units` and `review reproduce-status --flow --milestone` cover the defects a milestone fixes and never its cleanups |
+| `directions_run` | an open run of step `directions:<id>` holds up nothing after approval, in `plan stage` and `plan next` |
+| `critique_not_blind` | `plan critique read` and `score` print `not_blind`, and `plan critique open` prints `version` |

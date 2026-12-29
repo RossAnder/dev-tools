@@ -41,7 +41,7 @@ rerun_max_s = 120
 | `rerun` | no | The narrow rerun form. Without it, an entry whose `runner` has a rerun form and whose `extra_args` holds `{args}` reruns as the command, a space, then `extra_args` with `{args}` filled by that runner's rerun arguments, such as `-- --exact {ids}` for nextest; any other entry has no rerun. |
 | `files` | no | The form that checks named files only. Needs `paths`. |
 | `fix` | no | The form that applies the tool to named files only. Needs `paths`. |
-| `paths` | with `files` or `fix` | A non-empty array of globs over repo-relative paths that the `files` and `fix` forms apply to. `*` does not cross `/`, a leading `./` is ignored and case is folded. |
+| `paths` | with `files` or `fix` | A non-empty array of globs over repo-relative paths that the `files` and `fix` forms apply to. `*` does not cross `/`, a leading `./` is ignored and case is folded. A path may be written as it is, so `web/[slug]/a.css` names that file; see [when a bracket needs an escape](owners.md#owners-add). |
 | `build_lock` | no | `true` or `false`: whether the forms need the build lock, for a wrapped command whose need the runner module cannot see from its text. |
 | `transient` (in `[[gate]]`) | no | Further transient regexes for this command alone, applied after the top-level ones. |
 | `retry` | no | `0` or `1`. At `1` a failing run of the command is retried once, alone, whatever its log says, and a pass on the retry is recorded `flaky`. For a timing-sensitive command; it hides a real failure that passes on a second try, so give it to no other. |

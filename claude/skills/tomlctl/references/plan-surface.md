@@ -21,7 +21,7 @@ unknown key at any level.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `id` | name | The surface, unique in its milestone: lowercase letters, digits and `-`, starting with a letter or digit, at most 64 characters. Two surfaces may not have one path for their [critic's notes](plan-critique.md#the-critics-note): so it may not end in `-change` or `-after`, and `<milestone>-<id>` may not equal that of a surface of another milestone, nor that followed by `-change` or `-after`. Surface `list` of milestone `A-x` clashes with `x-list` of `A`. The row that builds it names it with the spec key `surface`. Required. |
+| `id` | name | The surface, unique in its milestone: lowercase letters, digits and `-`, starting with a letter or digit, at most 64 characters. Two surfaces, in one milestone or in two, may not have one path for their [critic's notes](plan-critique.md#the-critics-note): the `<milestone>-<id>` of one may not equal that of the other, nor that followed by `-change` or `-after`. So `cart` and `cart-change` clash in one milestone, and surface `list` of milestone `A-x` clashes with `x-list` of `A`. The row that builds it names it with the spec key `surface`. Required. |
 | `job` | text | What a person does on it, in one line. Required. |
 | `replaces` | boolean | `true` when it reshapes a surface the project already has. |
 | `paths` | list | The repo-relative files or globs that hold it. |
