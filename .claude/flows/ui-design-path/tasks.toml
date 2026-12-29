@@ -377,6 +377,61 @@ ref = "read-what-speaks-for-a-version-and-whether-a-look-asked-for-a-change-in-o
 file = "tomlctl/src/plan/schema_look.rs"
 note = "(owns: the user's answers on finished surfaces)"
 
+[[file_notes]]
+ref = "no-test-shows-the-finished-page-naming-a-measured-break-in-a-picture-the-critic-never-saw-and-9-more"
+file = "claude/skills/ui-capture/fixtures/faults/web/drawer-below-window.html"
+note = "(new)"
+
+[[file_notes]]
+ref = "no-test-shows-the-finished-page-naming-a-measured-break-in-a-picture-the-critic-never-saw-and-9-more"
+file = "claude/skills/ui-capture/fixtures/faults/web/dialog-below-window.html"
+note = "(new)"
+
+[[file_notes]]
+ref = "no-test-shows-the-finished-page-naming-a-measured-break-in-a-picture-the-critic-never-saw-and-9-more"
+file = "claude/skills/ui-capture/fixtures/faults/web/shell-cuts-rows.html"
+note = "(new)"
+
+[[file_notes]]
+ref = "no-test-shows-the-finished-page-naming-a-measured-break-in-a-picture-the-critic-never-saw-and-9-more"
+file = "claude/skills/ui-capture/fixtures/faults/web/tight-figure-and-slanted-heads.html"
+note = "(new)"
+
+[[file_notes]]
+ref = "no-test-shows-the-finished-page-naming-a-measured-break-in-a-picture-the-critic-never-saw-and-9-more"
+file = "claude/skills/ui-capture/fixtures/faults/web/scaled-cards.html"
+note = "(new)"
+
+[[file_notes]]
+ref = "a-label-squeezed-to-no-width-is-taken-for-a-screen-reader-text-so-its-words-over-the-neighbour-are-never-reported-and-4-more"
+file = "claude/skills/ui-capture/fixtures/faults/web/label-squeezed-to-nothing.html"
+note = "(new)"
+
+[[file_notes]]
+ref = "a-label-squeezed-to-no-width-is-taken-for-a-screen-reader-text-so-its-words-over-the-neighbour-are-never-reported-and-4-more"
+file = "claude/skills/ui-capture/fixtures/faults/web/card-pulled-over-text.html"
+note = "(new)"
+
+[[file_notes]]
+ref = "a-label-squeezed-to-no-width-is-taken-for-a-screen-reader-text-so-its-words-over-the-neighbour-are-never-reported-and-4-more"
+file = "claude/skills/ui-capture/fixtures/faults/web/deep-rows.html"
+note = "(new)"
+
+[[file_notes]]
+ref = "tell-a-position-inside-url-by-one-test"
+file = "tomlctl/src/design/looks.rs"
+note = "(owns: finding looks outside the tokens)"
+
+[[file_notes]]
+ref = "compare-two-quotes-of-a-rule-where-quotes-are-read"
+file = "tomlctl/src/design/passages.rs"
+note = "(owns: splitting a design document into passages)"
+
+[[file_notes]]
+ref = "match-a-configs-path-entry-by-one-rule"
+file = "tomlctl/src/generated.rs"
+note = "(owns: matching repo-relative path globs from a config)"
+
 [[backlog_links]]
 ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
 closes = []
@@ -396,6 +451,197 @@ refs = []
 ref = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
 closes = ["B-bcbb04d9"]
 refs = []
+
+[[finding_links]]
+ref = "after-enter-in-the-note-focus-stays-in-the-note-so-the-next-pairs-1-2-or-0-is-typed-as-a-note-and-the-pair-is-recorded-as-skipped"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = ["F192"]
+settles = []
+
+[[finding_links]]
+ref = "table-cells-use-overflow-wrap-anywhere-so-in-a-narrow-window-part-names-split-mid-word-instead-of-the-table-scrolling"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = ["F193"]
+settles = []
+
+[[finding_links]]
+ref = "surfaces-of-two-milestones-can-share-one-critics-note-path-so-opening-a-round-of-one-deletes-the-others-note-and-9-more"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = [
+    "F194",
+    "F195",
+    "F227",
+    "F201",
+    "F202",
+    "F219",
+    "F225",
+    "F234",
+    "F235",
+    "F236",
+]
+settles = []
+
+[[finding_links]]
+ref = "two-readings-that-quote-one-rule-with-other-case-or-marks-list-it-as-two-blockers-and-9-more"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = [
+    "F237",
+    "F238",
+    "F203",
+    "F263",
+    "F264",
+    "F265",
+    "F218",
+    "F220",
+    "F221",
+    "F222",
+]
+settles = []
+
+[[finding_links]]
+ref = "a-token-file-whose-path-holds-brackets-or-passes-design-check-but-is-not-exempt-from-design-looks-and-9-more"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = [
+    "F252",
+    "F223",
+    "F224",
+    "F226",
+    "F228",
+    "F229",
+    "F240",
+    "F241",
+    "F242",
+    "F243",
+]
+settles = []
+
+[[finding_links]]
+ref = "no-test-shows-the-finished-page-naming-a-measured-break-in-a-picture-the-critic-never-saw-and-9-more"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = [
+    "F244",
+    "F245",
+    "F246",
+    "F247",
+    "F250",
+    "F251",
+    "F253",
+    "F254",
+    "F255",
+    "F256",
+]
+settles = []
+
+[[finding_links]]
+ref = "a-label-squeezed-to-no-width-is-taken-for-a-screen-reader-text-so-its-words-over-the-neighbour-are-never-reported-and-4-more"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = [
+    "F257",
+    "F259",
+    "F261",
+    "F262",
+    "F260",
+]
+settles = []
+
+[[finding_links]]
+ref = "capturing-todays-screen-before-the-snapshot-makes-the-fan-out-check-fail-in-a-repo-whose-implement-runs-is-not-ignored-yet-and-3-more"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = [
+    "F196",
+    "F197",
+    "F209",
+    "F268",
+]
+settles = []
+
+[[finding_links]]
+ref = "a-doubled-slash-in-run_dir-or-a-pair-passes-the-argument-check-and-every-critic-that-wrote-its-note-is-then-reported-as-died"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = ["F198"]
+settles = []
+
+[[finding_links]]
+ref = "an-unquoted-urlhostx-is-read-as-a-line-comment-so-design-looks-drops-the-looks-after-it"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = ["F205"]
+settles = []
+
+[[finding_links]]
+ref = "a-plans-own-claudegatestoml-edit-is-in-neither-approval-commit-so-the-first-implement-stops-on-it-and-2-more"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = [
+    "F206",
+    "F212",
+    "F213",
+]
+settles = []
+
+[[finding_links]]
+ref = "elaborations-commit-list-leaves-out-the-notes-of-investigator-lenses-it-launched-and-3-more"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = [
+    "F207",
+    "F210",
+    "F211",
+    "F214",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-revisions-git-log-misses-commits-to-shared-parts-that-sit-directly-in-the-globbed-folder"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = ["F208"]
+settles = []
+
+[[finding_links]]
+ref = "the-cited-tiers-rule-omits-two-kinds-of-path-that-tomlctl-accepts-in-a-citation"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = ["F215"]
+settles = []
+
+[[finding_links]]
+ref = "a-comma-joins-two-sentences-where-the-uicapturereport-sentence-was-added-and-1-more"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = [
+    "F216",
+    "F217",
+]
+settles = []
+
+[[finding_links]]
+ref = "planmd-says-every-plan-verb-requires-slug-and-lists-too-few-read-verbs-two-forms-take-none-and-2-more"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = [
+    "F230",
+    "F231",
+    "F232",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-index-entry-for-plan-storemd-lists-six-record-kinds-and-omits-the-run-records-looks-and-duplicates-it-documents"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = ["F233"]
+settles = []
+
+[[finding_links]]
+ref = "the-other-version-step-test-repeats-the-keep-old-one-line-for-line-with-another-answer-word"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = ["F248"]
+settles = []
+
+[[finding_links]]
+ref = "a-popup-drawn-over-other-boxes-in-a-terminal-grid-is-reported-as-broken-borders"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = ["F249"]
+settles = []
+
+[[finding_links]]
+ref = "the-key-list-given-for-plan-next-leaves-out-surfaces-which-the-verb-prints-and-finished-lookmd-reads"
+store = ".claude/flows/ui-design-path/review.toml"
+fixes = ["F266"]
+settles = []
 
 [[specs]]
 ref = "test-the-web-probe-and-let-it-see-icons-and-painted-boxes"
@@ -2689,6 +2935,1411 @@ positive = ""
 writes_build = false
 run_by = "worker"
 
+[[specs]]
+ref = "after-enter-in-the-note-focus-stays-in-the-note-so-the-next-pairs-1-2-or-0-is-typed-as-a-note-and-the-pair-is-recorded-as-skipped"
+outcome = """F192: the failure no longer happens: On the specimen page the user presses 1, then n, types a note and presses Enter to go on, as the page says. The next pair shows, but the note field keeps focus. The user presses 2, then Enter. onKey ignores keys whose target is an input, so "2" goes into the new pair's note and Enter moves on. The answer line then reads `row height: skipped, note "2"`, and references/specimens.md tells the reader to treat `skipped` as no answer, so the user's choice is lost."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+]
+precedent = ["extend claude/skills/design-language/assets/specimens.html: showPicked, which both show and pick go through"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F192's anchor holds"
+check = "tomlctl review anchor F192 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "table-cells-use-overflow-wrap-anywhere-so-in-a-narrow-window-part-names-split-mid-word-instead-of-the-table-scrolling"
+outcome = "F193: the failure no longer happens: The user opens the finished page in a window about 640px wide with a new part whose job and reason fill their cells. `anywhere` lets a column shrink below its longest word, so the .table scroll box never comes into use and the name column breaks: `SegmentedC / ontrol` at 640px, and `BookShel / f` and `Boo / kCa / rd` at 420px. The part names, which the user compares with the design document, are hard to read."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "The stored example page is written by running tests/plan_page.rs::finished_page_is_the_stored_example once with PLAN_PAGE_WRITE_EXAMPLE=1. This task may run that one test by hand for it, and no other",
+]
+precedent = [
+    "follow tomlctl/src/plan/page.html: the .table rule, which already scrolls sideways when a table is too wide",
+    "call tomlctl/tests/plan_page.rs: finished_page_is_the_stored_example, which writes the stored example when PLAN_PAGE_WRITE_EXAMPLE is set",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F193's anchor holds"
+check = "tomlctl review anchor F193 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "surfaces-of-two-milestones-can-share-one-critics-note-path-so-opening-a-round-of-one-deletes-the-others-note-and-9-more"
+outcome = """
+F194: the failure no longer happens: Milestones `A` and `A-fixes` (both ids are valid, and accretion-guards holds such an id) hold surfaces `fixes-list` and `list`. `plan surface set` accepts both. `SurfacePaths::note` joins milestone, surface and round with `-`, so round 1 reading 1 of both is `docs/flows/<slug>/notes/run/ui-A-fixes-list-1-1.md`. `plan critique open` on `A-fixes`/`list` round 1 then deletes the committed note of `A`/`fixes-list`, and the critic writes the new one over that path, so the first surface's reading is lost with no message.
+F195: the failure no longer happens: With `themes = ["light","dark"]`, a surface with state `s1` and no theme plus `s1` in theme `light` is accepted, because check_states compares the raw theme (`""` against `light`). `captured_name` gives `s1` for both, as it does for `s1` in `light` and `s1` in `dark` when the config declares no `themes`. The second capture overwrites the first, and the critic gets one picture under two entries named `s1` with different `shows`. `capture check` finds `s1` present, so the missing state is never reported.
+F227: the change is made: The endings a surface id may not have restate the names of the numbered rounds, which `surface_round.rs` owns
+F201: the failure no longer happens: A surface with `replaces`: both round 2 readings order [before, build, previous] overall and call each state `none`, which judging.md allows since looks count only in the overall choice. `against` compares with `previous` alone after round 1, and `worse_states` is built from states only, so critique.json holds against=better, worse_states=[], next=done. The finished page says 'No state is clearly worse than before.' and the user lands a screen the critic finds worse than the old one, unnoticed, against S6.
+F202: the failure no longer happens: A three-state surface is called dull by both readings of round 2. After the gate one state differs, by a clock or a shared token another row changed. `open after-0` leaves the two unchanged states out, the critic sees that one state, and `dull`, `particular` and `bolder` are taken from it alone. critique.json of after-0 says dull=false and becomes `judged`, so the page and the chat tell the user 'The critic does not call this surface dull', though nobody rebuilt it and no critic saw the whole. S20 and S10 are both missed.
+F219: the change is made: Fault kinds the capture check writes are spelled again in `critique.rs`, where they decide what blocks
+F225: the change is made: Deleting a file that may already be gone is written a fourth time in `critique.rs`
+F234: the failure no longer happens: geometry.json lists `clipping` and `offscreen` for one element (`nav > a`) of state s1; the shipped probe writes one entry per kind per element. `capture check` prints both breaks, but Sorted::measured feeds each through add, which matches on state, kind BREAK and locator and finds `capture` already listed, so the second is discarded. critique.json and the finished page then name only the clipping, against the documented 'every entry under breaks blocks, named or not'.
+F235: the failure no longer happens: A surface replaces a screen whose old capture lacks state s2. Round 1 is called dull with a bolder move. After the gate only s2 changed, so round after-0 has one reading, of the new state. `read` takes `dull: true` from round 1, but told_of(&whole, ..) runs over no reading and gives `particular: []` and `bolder: []`. after-0 is now the `judged` round, so the finished page says the critic calls the surface dull and shows no bolder move, which finished-look.md tells the orchestrator to say with it.
+F236: the failure no longer happens: Round 1 of a surface with one new state has three readings. The two comparing notes stay unreadable, the third is fine, and the builder runs `plan critique read --partial` as surface-loop.md says. `whole` is empty and there is no prior, so the critique is saved with `dull: false`, `worse_states: []` and `next: done`. The finished page then says 'The critic does not call this surface dull' and 'No state is clearly worse than before', neither of which any reading judged. In a later round the same branch repeats the prior's `dull` for states that did change."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that tomlctl/src/plan/surface_round.rs, tomlctl/src/capture/mod.rs, tomlctl/src/io.rs may be improved for all its users; name in your note what they will see changed.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+    "A new finding class is a string literal on its class: field or a helper's first argument, never a const, and has its row in claude/skills/tomlctl/references/plan-check.md (CLAUDE.md)",
+    "Write the stored example page again only when a sentence on it changed. The stored example page is written by running tests/plan_page.rs::finished_page_is_the_stored_example once with PLAN_PAGE_WRITE_EXAMPLE=1. This task may run that one test by hand for it, and no other",
+]
+precedent = [
+    "call tomlctl/src/ui_capture.rs: the name a state is captured under",
+    "extend tomlctl/src/plan/surface_round.rs: the names and paths of a surface's rounds",
+    "extend tomlctl/src/capture/mod.rs: judging a capture directory",
+    "extend tomlctl/src/io.rs: deleting a file that may be gone",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F194's anchor holds"
+check = "tomlctl review anchor F194 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F195's anchor holds"
+check = "tomlctl review anchor F195 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F227's anchor holds"
+check = "tomlctl review anchor F227 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F201's anchor holds"
+check = "tomlctl review anchor F201 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F202's anchor holds"
+check = "tomlctl review anchor F202 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F219's anchor holds"
+check = "tomlctl review anchor F219 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F225's anchor holds"
+check = "tomlctl review anchor F225 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F234's anchor holds"
+check = "tomlctl review anchor F234 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F235's anchor holds"
+check = "tomlctl review anchor F235 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F236's anchor holds"
+check = "tomlctl review anchor F236 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "two-readings-that-quote-one-rule-with-other-case-or-marks-list-it-as-two-blockers-and-9-more"
+outcome = """
+F237: the failure no longer happens: Reading 1 blocks state s1 with the quote `Cards hold one thing each.` and reading 2 with `cards hold one thing each`. Both pass rule_blocks, since passages::says ignores marks and case, but add compares `evidence` by ==, so critique.json holds two blockers, each `by` one reading, and the finished page lists the same rule twice under 'What still blocks'. The type promises each blocker 'kept once with who named it', and the agreement of the two readings is lost.
+F238: the change is made: Key.previous carries a Round as free text, so an unreadable one passes as no previous round
+F203: the failure no longer happens: At one look the user lands `library` and keeps the old screen of `detail`. The row that takes `detail` out breaks the gate, and a gate-fix row edits a part `library` uses. The gate passes, `plan next` prints `commit` because no surface was answered `change`, and the recapture here covers only surfaces answered `other-version`. `library` is committed looking other than the user saw. The same rerun after a look that only landed goes back to `look` and compares every state.
+F263: the failure no longer happens: The user picks "Keep the old screen". The minted row puts the surface's files back to HEAD and deletes the new ones, its test included. The builder's row stays `done` with its accept checks, such as a test that opens a book from the list. The next full gate list re-runs a worker-owned one, since the row's files changed, and proves a gate-owned one from the suite: the test is gone, so it fails or records `no passed test matches`. The gate goes to gate-fix, which mints a row to build what the user declined.
+F264: the failure no longer happens: A surface takes the other version, and its row proves it by `git apply -R --check` on the saved patch. A gate fix row, or a `change` row from a later look, then edits a line that patch holds. The next full gate list re-runs the swap row's accept check because its files changed. The patch no longer comes off, so tier `task` fails, the suites are left `not_run`, and a fix round opens over correct code. The keep-old proof, an empty `git status` on the files, fails the same way after any later edit.
+F265: the failure no longer happens: The row that builds a surface carries `closes = ["B-1"]` for a fault of the old screen. The user keeps the old screen, a new row takes the build out, and the milestone commits. The builder's row is still `done` and stamped, so `tomlctl backlog reconcile --flow <slug> --apply` in finish.md step 10 puts B-1 in its `ready` bucket and resolves it, though nothing of the fix is in the commit.
+F218: the change is made: The page matches the critique's own words as bare strings, though `critique.rs` owns and writes them
+F220: the change is made: Finding a milestone's surface by id is written out at five sites, with its not-found message twice
+F221: the change is made: The lookup of passages `design.toml` names is written twice, and only one copy's refusal names the file
+F222: the change is made: Refusing an unknown key of a config table has a new copy in `design`, `emit` and `critique_score` beside four older ones"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that claude/skills/backlog-capture/references/in-a-flow.md, tomlctl/src/plan/critique.rs, tomlctl/src/tasks/schema.rs, tomlctl/src/design/mod.rs, tomlctl/src/config_fields.rs may be improved for all its users; name in your note what they will see changed.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+    "A new finding class is a string literal on its class: field or a helper's first argument, never a const, and has its row in claude/skills/tomlctl/references/plan-check.md (CLAUDE.md)",
+]
+precedent = [
+    "call tomlctl/src/design/passages.rs: matching a quoted rule however it is marked or cased",
+    "extend claude/skills/backlog-capture/references/in-a-flow.md: giving back backlog items a flow no longer settles",
+    "extend tomlctl/src/plan/critique.rs: the words a critique is written in",
+    "extend tomlctl/src/tasks/schema.rs: finding a milestone's surface by id",
+    "extend tomlctl/src/design/mod.rs: reading a project's design home",
+    "extend tomlctl/src/config_fields.rs: refusing an unknown key of a config table",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F237's anchor holds"
+check = "tomlctl review anchor F237 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F238's anchor holds"
+check = "tomlctl review anchor F238 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F203's anchor holds"
+check = "tomlctl review anchor F203 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F263's anchor holds"
+check = "tomlctl review anchor F263 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F264's anchor holds"
+check = "tomlctl review anchor F264 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F265's anchor holds"
+check = "tomlctl review anchor F265 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F218's anchor holds"
+check = "tomlctl review anchor F218 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F220's anchor holds"
+check = "tomlctl review anchor F220 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F221's anchor holds"
+check = "tomlctl review anchor F221 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F222's anchor holds"
+check = "tomlctl review anchor F222 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "a-token-file-whose-path-holds-brackets-or-passes-design-check-but-is-not-exempt-from-design-looks-and-9-more"
+outcome = """
+F252: the failure no longer happens: design.toml has `tokens = ["web/[theme]/tokens.css"]`, a real file. `design check` finds the file on disk by its literal path and prints ok with no problem. `design looks` matches `tokens` only as a glob, where `[theme]` is one character, so the token file is not exempt and each colour defined in it is reported as a look outside the tokens. `web//x/t.css` does the same.
+F223: the change is made: `unknown_key` checks a JSON row's keys itself instead of calling `items::unknown_keys`, and names only one stray key
+F224: the change is made: The payload's object and key check is written out in three verbs, though `run_look::object_of` does both
+F226: the change is made: The list of design grades is spelled out in a refusal, though `Grade::ALL` owns it
+F228: the change is made: `capture::measure` takes the clap args of `capture check`, so three plan modules build a CLI struct by hand
+F229: the change is made: The `dull` key is described as resting on readings that compare, but a build judged alone gets it too
+F240: the change is made: No critique test has a state with a theme or with must_fit, so neither key's path from surface to verdict is pinned
+F241: the change is made: The JSON shape ui-directions.js parses from `plan critique read --select` is pinned only by the JS rig's own model of it
+F242: the change is made: No test covers critique in a project with no design home, where every quoted rule must be refused
+F243: the change is made: The unknown-key case passes on any refusal, since the message's path always holds `answers`; a pair answered twice is untested"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that tomlctl/src/plan/run_look.rs, tomlctl/src/design/mod.rs may be improved for all its users; name in your note what they will see changed.",
+    "Task 62 changes tomlctl/src/plan/critique.rs::read_build; once it is done, check this edit against that code and return failed if the finding no longer holds.",
+    "Task 63 changes tomlctl/src/plan/page.rs::Rival::preferred; once it is done, check this edit against that code and return failed if the finding no longer holds.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+]
+precedent = [
+    "call tomlctl/src/items/ndjson.rs: refusing a stray key or a wrong type in a payload row",
+    "extend tomlctl/src/plan/run_look.rs: reading the fields of a plan verb's JSON payload",
+    "extend tomlctl/src/design/mod.rs: the design home and its grades",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F252's anchor holds"
+check = "tomlctl review anchor F252 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F223's anchor holds"
+check = "tomlctl review anchor F223 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F224's anchor holds"
+check = "tomlctl review anchor F224 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F226's anchor holds"
+check = "tomlctl review anchor F226 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F228's anchor holds"
+check = "tomlctl review anchor F228 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F229's anchor holds"
+check = "tomlctl review anchor F229 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F240's anchor holds"
+check = "tomlctl review anchor F240 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F241's anchor holds"
+check = "tomlctl review anchor F241 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F242's anchor holds"
+check = "tomlctl review anchor F242 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F243's anchor holds"
+check = "tomlctl review anchor F243 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "no-test-shows-the-finished-page-naming-a-measured-break-in-a-picture-the-critic-never-saw-and-9-more"
+outcome = """
+F244: the change is made: No test shows the finished page naming a measured break in a picture the critic never saw
+F245: the change is made: Nothing pins that a round reading only new states keeps the earlier round's dull verdict
+F246: the change is made: A design document with two "Choosing a part" headings is refused by a branch no test reaches
+F247: the change is made: No test covers `plan surface set` and `remove` refusing a dropped milestone
+F250: the failure no longer happens: The design document holds `> Nothing scrolls` / `> sideways at any width.` and a critic blocks with quote = `Nothing scrolls sideways at any width`. `key` keeps the second line's `>`, so the text reads `nothing scrolls > sideways ...` and `says` is false. `quoting` returns None, and the blocker is refused with `the design document does not hold the quoted rule`, so a screen that breaks the rule is not blocked.
+F251: the failure no longer happens: Heading `## #1 rule` is printed as `#1 rule`, but `find` strips every leading `#` and looks for `1 rule`. A heading or item of over 80 characters with no space, as Chinese or Japanese text has, is cut mid-word by `short`, and `opens_with` then refuses the cut word. `--opens <printed name>`, or the same name in `core` or `firm`, fails with not_found, and the error sends the user back to the outline that printed it.
+F253: the failure no longer happens: At 800x600, a fixed drawer 900 px tall with its Save button at 850 px, or a showModal dialog whose Accept button is past 600 px, gives an empty geometry list and content 800x600, even with --must-fit. The same happens to a page with `html, body { height: 100%; overflow: hidden }` whose rows run past the window: the row the window cuts in half and the rows below it are not reported, and content reads 800x600. pastWindow returns 0 for the bottom on every item, and a root or body clip is never applied.
+F254: the failure no longer happens: `.f { position: relative; border: 1px solid }` holding `label { position: absolute; top: -9px; background: #fff }` on a white page: the label's white ground equals the ground behind it, so visibleEdges gives it no edge of its own, and faultAt measures the label's text against the field's border. The state gets `overflow #lab :: text spills 5px past the top edge of body > div.f`, a break in `tomlctl capture check`, though the picture is right. No mark clears it, since data-capture-overlay leaves an element out of overlap and covered only.
+F255: the failure no longer happens: A statistic tile in Inter, `dd { font-size: 48px; line-height: 1 }` over `dt { font-size: 14px; line-height: 20px }`, gives `overlap #n | #l ... by 118x4`, though the glyphs stand clear in the picture. A 96 px figure in the default sans over a 12 px caption does so too. HTML table heads turned by `transform: rotate(-45deg)` report an overlap for each neighbouring pair, since isSlanted only knows svg text. Each is a break in `tomlctl capture check` on a clean screen.
+F256: the failure no longer happens: A 200 px card with `overflow: hidden` and `transform: scale(1.5)` or `zoom: 1.5`, holding two right-aligned lines that fit: both are reported as `clipping ... cut 101px at the right edge of #c`. With `transform: scale(0.5)` and a label that the card does cut, nothing is reported. clipFor adds clientWidth and clientHeight, which are layout pixels, to a getBoundingClientRect corner, which is in screen pixels, and the wrong clip also trims what the overlap and covered checks see."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that claude/skills/ui-capture/scripts/geometry-probe.js may be improved for all its users; name in your note what they will see changed.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "geometry.json keeps its four kinds; anything else a capture measures goes to capture.json (decision D11 of this flow)",
+]
+precedent = ["extend claude/skills/ui-capture/scripts/geometry-probe.js: glyph boxes of measured web text"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F244's anchor holds"
+check = "tomlctl review anchor F244 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F245's anchor holds"
+check = "tomlctl review anchor F245 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F246's anchor holds"
+check = "tomlctl review anchor F246 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F247's anchor holds"
+check = "tomlctl review anchor F247 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F250's anchor holds"
+check = "tomlctl review anchor F250 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F251's anchor holds"
+check = "tomlctl review anchor F251 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F253's anchor holds"
+check = "tomlctl review anchor F253 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F254's anchor holds"
+check = "tomlctl review anchor F254 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F255's anchor holds"
+check = "tomlctl review anchor F255 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F256's anchor holds"
+check = "tomlctl review anchor F256 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "a-label-squeezed-to-no-width-is-taken-for-a-screen-reader-text-so-its-words-over-the-neighbour-are-never-reported-and-4-more"
+outcome = """
+F257: the failure no longer happens: In a 200 px flex row, a name with `flex: 1; min-width: 0; white-space: nowrap` beside a value of `flex: none; width: 200px` is laid out 0 px wide. Its words are still drawn, on top of the value, and the two cannot be read. visuallyHidden sees a width of 1 px or less and skips the element, so geometry is empty and the state passes. With the value 160 px wide the name has 40 px and the same crossing is reported as an overlap, so the worst case is the one that passes.
+F259: the failure no longer happens: A card with `position: relative; margin-top: -32px; background: #e7e4e0` pulled over the line before it paints over that line, which is gone from the picture, and both geometry and covered are empty. checkOverlap calls a painted box that holds the whole text its ground without asking which is painted on top, and a coloured box with content is never compared in the flow. covered looks only at absolute, fixed and sticky layers. The same box moved 40 px right, hiding part of the words, is reported. The QML walker reports the like case as covered.
+F261: the failure no longer happens: Three list items, each with its label five wrappers deep, the first fitting and the other two spilling out of their boxes: both faults get the locator `div.b > div > div > div > span`. checkBounds keys its reported set on that text, so the third row's fault is dropped, and the one entry left carries a selector that also matches the first row, which is clean. A fixer who follows the locator lands on the wrong element, and fixing the reported row brings up another next round.
+F262: the failure no longer happens: An absolute picture div comes first in a holder, then a block of words with `translate: 0 0`, as Tailwind 4 and reveal animations set it. The browser paints the words over the picture, but stackingOf treats their block as plain flow content under the absolute box, so capture.json gets `covered #bg :: covers text of #t by 147x15`, a fault in `tomlctl capture check`. The same page with `transform: translate(0, 0)` is clean. establishesBlock in measure has the same gap for the clip of absolute and fixed descendants.
+F260: the failure no longer happens: A Text "Words" at 20,20 and, after it, an Image of 200x80 at 0,0: the picture hides the words and the walker returns an empty geometry and no covered. Moved to x: 40, where it hides half the words, the same Image is reported as `overlap under2 | pic2`. paintCrosses returns false once the picture holds the whole text, taking it for the text's ground without looking at the order, and coveredBy needs `opaque`, which visit sets on rectangles only."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that claude/skills/ui-capture/scripts/geometry-probe.js may be improved for all its users; name in your note what they will see changed.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+    "geometry.json keeps its four kinds; anything else a capture measures goes to capture.json (decision D11 of this flow)",
+]
+precedent = ["extend claude/skills/ui-capture/scripts/geometry-probe.js: CSS properties that make a containing block or a stacking context"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F257's anchor holds"
+check = "tomlctl review anchor F257 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F259's anchor holds"
+check = "tomlctl review anchor F259 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F261's anchor holds"
+check = "tomlctl review anchor F261 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F262's anchor holds"
+check = "tomlctl review anchor F262 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F260's anchor holds"
+check = "tomlctl review anchor F260 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "capturing-todays-screen-before-the-snapshot-makes-the-fan-out-check-fail-in-a-repo-whose-implement-runs-is-not-ignored-yet-and-3-more"
+outcome = """
+F196: the failure no longer happens: First plan in a project that tracks its flow stores, with a capture command and a surface with `replaces`: step 8 writes round-directions/today under .implement-runs/, which nothing has made self-ignoring yet. Step 9's snapshot records those files as untracked. In the launch `plan critique open` creates .implement-runs/.gitignore holding `*`, so they vanish from git status. Step 10's check then exits 1, which stops the plan although no agent strayed. When no direction is built, `open` never runs and each builder's notes.md shows up instead, with the same exit 1.
+F197: the failure no longer happens: A launch ends with a surface `unread`, or `not-read` and the round by hand fails too. Step 10 says to go on without a critic, and `plan critique read` saves no critique.json in that case. The session ends before the user answers the one stop. On resume the table's third line matches (folders of directions, no critique, no live launch), so the complete directions are set aside and two or three builders per surface are run again, for pages the user may already have looked at.
+F209: the failure no longer happens: A project graded `settled` has an `[[area]]` 'motion' with `passages` only, graded `forming`. For a surface held to a motion passage, the planner runs `tomlctl design show --path <path>`, as this line and ui-directions.md section 2 say, and gets `settled`. It then writes directions that vary in arrangement only, while the surface's worker view and the direction builder grade the same surface `forming` by its passage.
+F268: the change is made: grades.md does not say that looks count in the critic's overall choice at every grade, as judging.md now has it"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+]
+precedent = ["extend claude/skills/plan-engine/scripts/fanout-check.sh: the excludes gathered in specs, beside those of the backlog"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "The fan-out check's own cases pass"
+check = "bash claude/skills/plan-engine/scripts/fanout-check.test.sh"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.premises]]
+claim = "F196's anchor holds"
+check = "tomlctl review anchor F196 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F197's anchor holds"
+check = "tomlctl review anchor F197 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F209's anchor holds"
+check = "tomlctl review anchor F209 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F268's anchor holds"
+check = "tomlctl review anchor F268 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "a-doubled-slash-in-run_dir-or-a-pair-passes-the-argument-check-and-every-critic-that-wrote-its-note-is-then-reported-as-died"
+outcome = "F198: the failure no longer happens: run_dir `.implement-runs//critic-test/x` with all fifteen pairs: isPlainPath accepts it and the script expects `.implement-runs//critic-test/x/01-1.md`. `plan emit surface-args` folds the empty segment, so each critic writes and returns `.implement-runs/critic-test/x/01-1.md`. noteFault calls that a mismatch, so `notes` is empty and all 30 readings are under `died`, and test-set.md then has the launcher run all of them again. `pairs//01` fails the same way and also escapes the given-twice check beside `pairs/01`."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+]
+precedent = ["extend claude/workflows/ui-judge.js: isPlainPath, which both the run directory and the pairs go through"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "The critic Workflow's own tests pass"
+check = "node --test claude/workflows/tests/ui-judge.test.mjs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.premises]]
+claim = "F198's anchor holds"
+check = "tomlctl review anchor F198 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "an-unquoted-urlhostx-is-read-as-a-line-comment-so-design-looks-drops-the-looks-after-it"
+outcome = '''F205: the failure no longer happens: A .scss, .less, .vue, .svelte or .html file with `.a {\n  background: url(//cdn.x/y.png);\n  padding: 12px;\n  margin: 9px;\n}`: `(` stands before `//`, so it opens a comment and the rest of the line, `);` included, is blanked. The open `(` keeps the sheet's depth at 1, so the next `;` ends no statement and padding and margin are never reported. A colour later on the url's own line is lost too. The same rule in a .css file is reported, and so is one with `https://`.'''
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/design/looks.rs: Page::drop_comments, with the url( test that hex already makes"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F205's anchor holds"
+check = "tomlctl review anchor F205 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "a-plans-own-claudegatestoml-edit-is-in-neither-approval-commit-so-the-first-implement-stops-on-it-and-2-more"
+outcome = '''
+F206: the failure no longer happens: Design proposes a `[[gate]]` entry, the user confirms it, and write-and-prove.md has the planner write it to `.claude/gates.toml` before approval. Approval's first commit takes the flow folders and the design-session files, the second the flow store, registry and backlog, and step 7 names only design files as left over. The edit stays uncommitted and unmentioned. `/implement` then runs `lane-check --preflight`, which lists it under `out_of_lane` with no rows, and run-milestone.md step 1 stops until the user commits it.
+F212: the failure no longer happens: On Linux an investigator's note quotes `/home/<user>/repo/src/a.rs`. The scan's only home-path pattern is `C:[\\/]Users[\\/]`, so grep exits 1, the gate reports a clean scan, and the user name is committed to a public repo. The same holds for `/Users/<user>/` on macOS, and for elaborate.md's commits, which reuse this scan.
+F213: the failure no longer happens: During Surface the planner records a decision whose `evidence` quotes command output holding a token. The text is in `.claude/flows/<slug>/plan.toml`. Step 2 greps only `docs/flows/<slug>/` and the design files, so the gate says the scan is clean, and step 4 commits every path under `.claude/flows/<slug>/`. The same text written in an elaboration is caught, since elaborate.md section 6 scans exactly the paths it commits, both stores included.'''
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+]
+precedent = ["follow claude/skills/plan-engine/references/approve.md: step 4's handling of the files a design session wrote"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F206's anchor holds"
+check = "tomlctl review anchor F206 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F212's anchor holds"
+check = "tomlctl review anchor F212 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F213's anchor holds"
+check = "tomlctl review anchor F213 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "elaborations-commit-list-leaves-out-the-notes-of-investigator-lenses-it-launched-and-3-more"
+outcome = """
+F207: the failure no longer happens: Section 2, 'Outside facts', sends a fact to an investigator lens, which writes `docs/flows/<slug>/notes/<lens>.md`. Section 6 commits once from a closed list whose only planning note is `cold-read-<id>.md`, so the lens note stays untracked. `/implement`'s flow-store commit takes only `notes/run/`. Once the elaborate run is finished, `lane-check --preflight` moves the note from `elaborating` to `out_of_lane`, and the next `/implement <slug>` stops on it.
+F210: the failure no longer happens: A deferred milestone gains a row editing an input in `.claude/generated.toml` without its generated output in `files`. Section 4a's `plan check` prints nothing, since `plan/generated-output-unheld` skips deferred milestones, and the text says only `accept-no-check` and `surface-unbuilt` do. The warning first appears in section 5's check, after the flip, where only errors and `baseline-gate-unproved` are acted on. `/implement` runs the row and its worker cannot write the output.
+F211: the failure no longer happens: Milestone C is deferred and declares `--base-link vendor`, a folder HEAD holds. Prove's base dry run covers only milestones that are not deferred, and elaborate 4d lists the accept probes, the gate probes and the baseline proofs but no base declarations. C is flipped with the bad link. At its first gate failure the base rerun is refused, which is the late discovery prove.md section 4d says the dry run exists to prevent.
+F214: the change is made: The 'Before the flip' step is written after the flip command it must precede"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+]
+precedent = ["follow claude/skills/plan-engine/references/prove.md: sections 4a and 4d, the Base declarations paragraph included"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F207's anchor holds"
+check = "tomlctl review anchor F207 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F210's anchor holds"
+check = "tomlctl review anchor F210 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F211's anchor holds"
+check = "tomlctl review anchor F211 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F214's anchor holds"
+check = "tomlctl review anchor F214 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "the-revisions-git-log-misses-commits-to-shared-parts-that-sit-directly-in-the-globbed-folder"
+outcome = """F208: the failure no longer happens: design.toml has `parts = ["web/src/shared/**/*.svelte"]`, the reference's own example. The step passes it as a plain pathspec to `git log ... -- <document> <tokens> <parts>`. Neither bash without globstar nor git's default pathspec lets `/**/` match zero folders, so a commit that changed `web/src/shared/Button.svelte` is not listed. The session tells the user that the parts have not moved since `graded_on` and passes over the sign that the grade is out of date."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+]
+precedent = ["follow tomlctl/src/review/survey.rs: it passes a glob to git as a :(glob) pathspec"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F208's anchor holds"
+check = "tomlctl review anchor F208 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "the-cited-tiers-rule-omits-two-kinds-of-path-that-tomlctl-accepts-in-a-citation"
+outcome = "F215: the change is made: The cited tier's rule omits two kinds of path that tomlctl accepts in a citation"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+]
+precedent = ["follow tomlctl/src/review/tier.rs: citation_holds and named_paths, the rule this page describes"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F215's anchor holds"
+check = "tomlctl review anchor F215 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "a-comma-joins-two-sentences-where-the-uicapturereport-sentence-was-added-and-1-more"
+outcome = """
+F216: the change is made: A comma joins two sentences where the uiCaptureReport() sentence was added
+F217: the change is made: The three rules for judging a capture are written in SKILL.md and again in defects.md"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that claude/skills/ui-capture/references/defects.md may be improved for all its users; name in your note what they will see changed.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+]
+precedent = ["extend claude/skills/ui-capture/references/defects.md: rules for judging a UI capture"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "F217's removed text is gone from its edit target"
+check = "tomlctl review anchor F217 --slug ui-design-path --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "F216's anchor holds"
+check = "tomlctl review anchor F216 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F217's anchor holds"
+check = "tomlctl review anchor F217 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "planmd-says-every-plan-verb-requires-slug-and-lists-too-few-read-verbs-two-forms-take-none-and-2-more"
+outcome = """
+F230: the change is made: plan.md says every plan verb requires --slug and lists too few read verbs; two forms take none
+F231: the change is made: The flow-directory table leaves `plan surface` out of the verbs that write tasks.toml
+F232: the change is made: plan.md's Contents links the plan verbs kept on other pages but not surface, page, critique, duplicates, request, progress or drain"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Task 62 changes tomlctl/src/plan/surface.rs::ROUND_ENDINGS; once it is done, check this edit against that code and return failed if the finding no longer holds.",
+    "Task 63 changes tomlctl/src/plan/view.rs::surface_block; once it is done, check this edit against that code and return failed if the finding no longer holds.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+]
+precedent = ["follow claude/skills/tomlctl/references/plan.md: the Contents entries that link the verbs kept on other pages"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F230's anchor holds"
+check = "tomlctl review anchor F230 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F231's anchor holds"
+check = "tomlctl review anchor F231 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs.premises]]
+claim = "F232's anchor holds"
+check = "tomlctl review anchor F232 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "the-index-entry-for-plan-storemd-lists-six-record-kinds-and-omits-the-run-records-looks-and-duplicates-it-documents"
+outcome = "F233: the change is made: The index entry for plan-store.md lists six record kinds and omits the run records, looks and duplicates it documents"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+]
+precedent = ["follow claude/skills/tomlctl/references/plan-store.md: the records it documents"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F233's anchor holds"
+check = "tomlctl review anchor F233 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "the-other-version-step-test-repeats-the-keep-old-one-line-for-line-with-another-answer-word"
+outcome = "F248: the change is made: The other-version step test repeats the keep-old one line for line with another answer word"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/tests/plan_next.rs: surface_keep_old_leads_from_the_next_passed_gate_to_the_commit"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F248's anchor holds"
+check = "tomlctl review anchor F248 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "a-popup-drawn-over-other-boxes-in-a-terminal-grid-is-reported-as-broken-borders"
+outcome = "F249: the failure no longer happens: A correct TUI grid shows a cleared confirm box over two panes, with its top or bottom row on a pane's border row (`╰────╭ Delete? ──╮─────╯`) or its side against a pane's side. `check_borders` compares the popup's corner with the covered line, `meet` returns false, and `capture check` prints `border` breaks and exits 1. Every entry under `breaks` blocks the build and a text grid has no overlay mark, so the builder must move a correct popup to pass."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+]
+precedent = ["extend tomlctl/src/capture/grid.rs: check_borders, with arms and meet"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F249's anchor holds"
+check = "tomlctl review anchor F249 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "the-key-list-given-for-plan-next-leaves-out-surfaces-which-the-verb-prints-and-finished-lookmd-reads"
+outcome = "F266: the change is made: The key list given for `plan next` leaves out `surfaces`, which the verb prints and finished-look.md reads"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)",
+    "A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)",
+]
+precedent = ["follow claude/skills/tomlctl/references/plan-next.md: the keys plan next prints"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F266's anchor holds"
+check = "tomlctl review anchor F266 --slug ui-design-path"
+at = "base"
+
+[specs.premises.probe]
+at = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+neg_rc = 0
+verdict = "holds"
+tree = "09134b2b2764266afb3635f12d90157b169a03e4b91cfa3a92ee9ff715b60679"
+
+[[specs]]
+ref = "take-the-checks-of-a-declined-version-off-its-rows-when-the-other-version-is-picked"
+outcome = "The list under `Take the other version: one row per surface` says that an accept check true only of the version taken out comes off the rows that built the surface, or the gate goes on running it, and links `Checks of what the user declined`, as the lists of the other two answers do"
+constraints = [
+    "Nothing but what the outcome names may change",
+    "State the rule in one list entry and leave its steps to the section it links",
+    "Put no finding id, task ref, review round or agent name into the page (.claude/rules/documentation.md)",
+]
+precedent = ["follow claude/skills/implement-engine/references/finished-look.md: the entry of the `Change: one row per surface` list that links #checks-of-what-the-user-declined"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The list of the other version links the section on checks"
+check = '''sed -n '/^\*\*Take the other version: one row/,/^\*\*Keep the old screen: one row/p' claude/skills/implement-engine/references/finished-look.md | grep -q '(#checks-of-what-the-user-declined)''''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "show-no-fixed-probe-version-in-the-example-capturejson"
+outcome = "The example capture.json in report.md gives `probe` as `web-<n>`, the form the key's own row on that page uses, so it never falls behind the shipped script"
+constraints = ["Nothing but that one value may change"]
+precedent = ["follow claude/skills/ui-capture/references/report.md: the `probe` row of the table under the example"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The example names no fixed version"
+check = """grep -qF '"probe": "web-<n>"' claude/skills/ui-capture/references/report.md"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "tell-a-position-inside-url-by-one-test"
+outcome = "One private helper of looks.rs says whether a position stands just inside `url(`, whatever the letter case, with or without space and an opening quote before the position. drop_comments and hex both ask it, so `URL(#abc)` and `url( #abc )` are no colours, and `url(//host/x)` opens no comment"
+constraints = [
+    "No look reported today is lost but a `#` address inside a url; name in the note what changes",
+    "Cover both callers with a unit test in the same file: the upper-case and spaced forms for hex, and the present case for drop_comments",
+    "Put no finding id, task ref, review round or agent name into source, and write a comment only for what the signature cannot say (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/design/looks.rs: the url( tests of hex and Page::drop_comments"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The file tests for url( in one place"
+check = '''test "$(grep -cE '"url\("' tomlctl/src/design/looks.rs)" -eq 1'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The module's own tests pass"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- design::looks"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "compare-two-quotes-of-a-rule-where-quotes-are-read"
+outcome = "passages.rs holds the one comparison that says whether two quotes are of the same words, by the key `says` reads a quote with, and critique.rs calls it. A rule quoted by one reading with its `>` marks over two lines and by another without them gives one blocker that names both readings"
+constraints = [
+    "A quote of only part of a rule stays a blocker of its own, and two quotes that differ in case, marks or a closing full stop stay one",
+    "The marks are looked for line by line, so compare or clean the quote before it is folded to one line",
+    "What `says` accepts of a document stays as it is",
+    "Put no finding id, task ref, review round or agent name into source, and write a comment only for what the signature cannot say (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/design/passages.rs: says and the key it compares by"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "No comparison of quotes is left in the critique"
+check = "! grep -nE 'fn quotes_the_same' tomlctl/src/plan/critique.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The critique's tests pass, one with a rule quoted with and without its marks among them"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_critique::/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "match-a-configs-path-entry-by-one-rule"
+outcome = "Every project config reads a path entry by one rule kept in tomlctl/src/generated.rs: an entry matches as a glob, and also matches the path it spells out, letter case folded, so `web/[slug]/a.css` names that file in generated.toml, gates.toml, owners.toml and ui-capture.toml as it does in design.toml. PathGlob lives there, and PathGlobs matches through the same rule, a folder that holds the spelled-out path included in `touches`"
+constraints = [
+    "No present user of either matcher is left worse off: every path an entry matches today still matches, an escaped entry such as `web/[[]slug]/a.css` included; name in the note what any of them will see changed",
+    "The fixture globs of `[[shapes]]` in ui_capture.rs go through the same rule only when that needs no new option; otherwise leave them and say so in the note",
+    "owners.md says that a path may be written as it is and that an escape still works, in the one table cell that asks for the escape now",
+    "Add no parameter, variant or setting that nothing here uses",
+    "Put no finding id, task ref, review round or agent name into source or a page, and write a comment only for what the signature cannot say (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/generated.rs: PathGlobs and path_glob, with the rule PathGlob::matches of tomlctl/src/design/mod.rs holds"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "No second matching rule is left in the design module"
+check = '''! grep -nE 'struct PathGlob|== self\.literal' tomlctl/src/design/mod.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The matcher's own tests pass, one for an entry with brackets read by PathGlobs among them"
+check = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- generated::tests"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "Captures measure what a person would notice: the web probe sees inline icons and painted boxes and leaves sticky bars alone, a shared QML walker reports the same kinds, a terminal grid has its columns and borders checked, and tomlctl capture check reports faults of the capture itself and which captures did not change"
@@ -2861,6 +4512,25 @@ serves = [
 ]
 
 [[milestones]]
+id = "apply-1"
+rationale = "Fix the 71 findings the user picked at the triage of review U4, before the web proof: F192,F193,F194,F195,F196,F197,F198,F201,F202,F203,F205,F206,F207,F208,F209,F210,F211,F212,F213,F214,F215,F216,F217,F218,F219,F220,F221,F222,F223,F224,F225,F226,F227,F228,F229,F230,F231,F232,F233,F234,F235,F236,F237,F238,F240,F241,F242,F243,F244,F245,F246,F247,F248,F249,F250,F251,F252,F253,F254,F255,F256,F257,F259,F260,F261,F262,F263,F264,F265,F266,F268 from .claude/flows/ui-design-path/review.toml"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "bash claude/skills/ui-capture/fixtures/self-test.sh",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+ui = false
+support = "apply"
+
+[[milestones]]
 id = "E"
 rationale = "The path is corrected by what the web proof showed, before the QML proof runs on it"
 gates = [
@@ -2872,6 +4542,7 @@ defer_reason = "its rows are the faults the web proof shows, which nobody can na
 after = [
     "D",
     "G",
+    "apply-1",
 ]
 ui = false
 serves = [
@@ -3626,6 +5297,474 @@ old = "[33,42]"
 new = "[33,42,58]"
 actor = "orchestrator"
 reason = "task 58, minted in milestone G, edits next.rs, which this row also holds; it now stands on that edit"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "milestone:apply-1"
+field = "*"
+old = ""
+new = "Fix the 71 findings the user picked at the triage of review U4, before the web proof: F192,F193,F194,F195,F196,F197,F198,F201,F202,F203,F205,F206,F207,F208,F209,F210,F211,F212,F213,F214,F215,F216,F217,F218,F219,F220,F221,F222,F223,F224,F225,F226,F227,F228,F229,F230,F231,F232,F233,F234,F235,F236,F237,F238,F240,F241,F242,F243,F244,F245,F246,F247,F248,F249,F250,F251,F252,F253,F254,F255,F256,F257,F259,F260,F261,F262,F263,F264,F265,F266,F268 from .claude/flows/ui-design-path/review.toml"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F192,F193,F194,F195,F196,F197,F198,F201,F202,F203,F205,F206,F207,F208,F209,F210,F211,F212,F213,F214,F215,F216,F217,F218,F219,F220,F221,F222,F223,F224,F225,F226,F227,F228,F229,F230,F231,F232,F233,F234,F235,F236,F237,F238,F240,F241,F242,F243,F244,F245,F246,F247,F248,F249,F250,F251,F252,F253,F254,F255,F256,F257,F259,F260,F261,F262,F263,F264,F265,F266,F268"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "milestone:E"
+field = "after"
+old = '["D","G"]'
+new = '["D","G","apply-1"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F192,F193,F194,F195,F196,F197,F198,F201,F202,F203,F205,F206,F207,F208,F209,F210,F211,F212,F213,F214,F215,F216,F217,F218,F219,F220,F221,F222,F223,F224,F225,F226,F227,F228,F229,F230,F231,F232,F233,F234,F235,F236,F237,F238,F240,F241,F242,F243,F244,F245,F246,F247,F248,F249,F250,F251,F252,F253,F254,F255,F256,F257,F259,F260,F261,F262,F263,F264,F265,F266,F268"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "after-enter-in-the-note-focus-stays-in-the-note-so-the-next-pairs-1-2-or-0-is-typed-as-a-note-and-the-pair-is-recorded-as-skipped"
+field = "*"
+old = ""
+new = "After Enter in the note, focus stays in the note, so the next pair's 1, 2 or 0 is typed as a note and the pair is recorded as skipped"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F192"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "table-cells-use-overflow-wrap-anywhere-so-in-a-narrow-window-part-names-split-mid-word-instead-of-the-table-scrolling"
+field = "*"
+old = ""
+new = "Table cells use overflow-wrap: anywhere, so in a narrow window part names split mid-word instead of the table scrolling"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F193"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "surfaces-of-two-milestones-can-share-one-critics-note-path-so-opening-a-round-of-one-deletes-the-others-note-and-9-more"
+field = "*"
+old = ""
+new = "Surfaces of two milestones can share one critic's note path, so opening a round of one deletes the other's note (and 9 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F194, F195, F227, F201, F202, F219, F225, F234, F235, F236"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "two-readings-that-quote-one-rule-with-other-case-or-marks-list-it-as-two-blockers-and-9-more"
+field = "*"
+old = ""
+new = "Two readings that quote one rule with other case or marks list it as two blockers (and 9 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F237, F238, F203, F263, F264, F265, F218, F220, F221, F222"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "a-token-file-whose-path-holds-brackets-or-passes-design-check-but-is-not-exempt-from-design-looks-and-9-more"
+field = "*"
+old = ""
+new = "A token file whose path holds brackets or `//` passes `design check` but is not exempt from `design looks` (and 9 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F252, F223, F224, F226, F228, F229, F240, F241, F242, F243"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "no-test-shows-the-finished-page-naming-a-measured-break-in-a-picture-the-critic-never-saw-and-9-more"
+field = "*"
+old = ""
+new = "No test shows the finished page naming a measured break in a picture the critic never saw (and 9 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F244, F245, F246, F247, F250, F251, F253, F254, F255, F256"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "a-label-squeezed-to-no-width-is-taken-for-a-screen-reader-text-so-its-words-over-the-neighbour-are-never-reported-and-4-more"
+field = "*"
+old = ""
+new = "A label squeezed to no width is taken for a screen-reader text, so its words over the neighbour are never reported (and 4 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F257, F259, F261, F262, F260"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "capturing-todays-screen-before-the-snapshot-makes-the-fan-out-check-fail-in-a-repo-whose-implement-runs-is-not-ignored-yet-and-3-more"
+field = "*"
+old = ""
+new = "Capturing today's screen before the snapshot makes the fan-out check fail in a repo whose .implement-runs/ is not ignored yet (and 3 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F196, F197, F209, F268"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "a-doubled-slash-in-run_dir-or-a-pair-passes-the-argument-check-and-every-critic-that-wrote-its-note-is-then-reported-as-died"
+field = "*"
+old = ""
+new = "A doubled slash in run_dir or a pair passes the argument check, and every critic that wrote its note is then reported as died"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F198"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "an-unquoted-urlhostx-is-read-as-a-line-comment-so-design-looks-drops-the-looks-after-it"
+field = "*"
+old = ""
+new = "An unquoted url(//host/x) is read as a line comment, so `design looks` drops the looks after it"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F205"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "a-plans-own-claudegatestoml-edit-is-in-neither-approval-commit-so-the-first-implement-stops-on-it-and-2-more"
+field = "*"
+old = ""
+new = "A plan's own .claude/gates.toml edit is in neither approval commit, so the first /implement stops on it (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F206, F212, F213"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "elaborations-commit-list-leaves-out-the-notes-of-investigator-lenses-it-launched-and-3-more"
+field = "*"
+old = ""
+new = "Elaboration's commit list leaves out the notes of investigator lenses it launched (and 3 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F207, F210, F211, F214"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "the-revisions-git-log-misses-commits-to-shared-parts-that-sit-directly-in-the-globbed-folder"
+field = "*"
+old = ""
+new = "The revision's git log misses commits to shared parts that sit directly in the globbed folder"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F208"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "the-cited-tiers-rule-omits-two-kinds-of-path-that-tomlctl-accepts-in-a-citation"
+field = "*"
+old = ""
+new = "The cited tier's rule omits two kinds of path that tomlctl accepts in a citation"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F215"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "a-comma-joins-two-sentences-where-the-uicapturereport-sentence-was-added-and-1-more"
+field = "*"
+old = ""
+new = "A comma joins two sentences where the uiCaptureReport() sentence was added (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F216, F217"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "planmd-says-every-plan-verb-requires-slug-and-lists-too-few-read-verbs-two-forms-take-none-and-2-more"
+field = "*"
+old = ""
+new = "plan.md says every plan verb requires --slug and lists too few read verbs; two forms take none (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F230, F231, F232"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "the-index-entry-for-plan-storemd-lists-six-record-kinds-and-omits-the-run-records-looks-and-duplicates-it-documents"
+field = "*"
+old = ""
+new = "The index entry for plan-store.md lists six record kinds and omits the run records, looks and duplicates it documents"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F233"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "the-other-version-step-test-repeats-the-keep-old-one-line-for-line-with-another-answer-word"
+field = "*"
+old = ""
+new = "The other-version step test repeats the keep-old one line for line with another answer word"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F248"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "a-popup-drawn-over-other-boxes-in-a-terminal-grid-is-reported-as-broken-borders"
+field = "*"
+old = ""
+new = "A popup drawn over other boxes in a terminal grid is reported as broken borders"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F249"
+
+[[changes]]
+at = 2026-12-29T15:15:51Z
+ref = "the-key-list-given-for-plan-next-leaves-out-surfaces-which-the-verb-prints-and-finished-lookmd-reads"
+field = "*"
+old = ""
+new = "The key list given for `plan next` leaves out `surfaces`, which the verb prints and finished-look.md reads"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: F266"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "after-enter-in-the-note-focus-stays-in-the-note-so-the-next-pairs-1-2-or-0-is-typed-as-a-note-and-the-pair-is-recorded-as-skipped"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/skills/design-language/assets/specimens.html: showPicked, which both show and pick go through"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "table-cells-use-overflow-wrap-anywhere-so-in-a-narrow-window-part-names-split-mid-word-instead-of-the-table-scrolling"
+field = "needs"
+old = "[]"
+new = "[62]"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on; task 62 may change the example page this task rewrites, so it comes after"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "table-cells-use-overflow-wrap-anywhere-so-in-a-narrow-window-part-names-split-mid-word-instead-of-the-table-scrolling"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","Change no behaviour the finding does not name."]"""
+new = """["Touch no file outside this task's files.","Change no behaviour the finding does not name.","The stored example page is written by running tests/plan_page.rs::finished_page_is_the_stored_example once with PLAN_PAGE_WRITE_EXAMPLE=1. This task may run that one test by hand for it, and no other"]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on; task 62 may change the example page this task rewrites, so it comes after"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "table-cells-use-overflow-wrap-anywhere-so-in-a-narrow-window-part-names-split-mid-word-instead-of-the-table-scrolling"
+field = "spec.precedent"
+old = "[]"
+new = '["follow tomlctl/src/plan/page.html: the .table rule, which already scrolls sideways when a table is too wide","call tomlctl/tests/plan_page.rs: finished_page_is_the_stored_example, which writes the stored example when PLAN_PAGE_WRITE_EXAMPLE is set"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on; task 62 may change the example page this task rewrites, so it comes after"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "capturing-todays-screen-before-the-snapshot-makes-the-fan-out-check-fail-in-a-repo-whose-implement-runs-is-not-ignored-yet-and-3-more"
+field = "spec.accept"
+old = '[{"behaviour":"every defect this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'
+new = """[{"behaviour":"every defect this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"The fan-out check's own cases pass","check":"bash claude/skills/plan-engine/scripts/fanout-check.test.sh","kind":"forward","positive":"","writes_build":false,"run_by":"worker"}]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on, and adds the test of the edited script, which no gate runs"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "capturing-todays-screen-before-the-snapshot-makes-the-fan-out-check-fail-in-a-repo-whose-implement-runs-is-not-ignored-yet-and-3-more"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/skills/plan-engine/scripts/fanout-check.sh: the excludes gathered in specs, beside those of the backlog"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on, and adds the test of the edited script, which no gate runs"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "a-doubled-slash-in-run_dir-or-a-pair-passes-the-argument-check-and-every-critic-that-wrote-its-note-is-then-reported-as-died"
+field = "spec.accept"
+old = '[{"behaviour":"every defect this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"}]'
+new = """[{"behaviour":"every defect this milestone fixes no longer reproduces","check":"tomlctl review reproduce-status --flow ui-design-path --milestone apply-1 --slug ui-design-path --expect gone","kind":"forward","positive":"","writes_build":false,"run_by":"gate"},{"behaviour":"The critic Workflow's own tests pass","check":"node --test claude/workflows/tests/ui-judge.test.mjs","kind":"forward","positive":"","writes_build":false,"run_by":"worker"}]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on, and adds the test of the edited script, which no gate runs"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "a-doubled-slash-in-run_dir-or-a-pair-passes-the-argument-check-and-every-critic-that-wrote-its-note-is-then-reported-as-died"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/workflows/ui-judge.js: isPlainPath, which both the run directory and the pairs go through"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on, and adds the test of the edited script, which no gate runs"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "an-unquoted-urlhostx-is-read-as-a-line-comment-so-design-looks-drops-the-looks-after-it"
+field = "spec.precedent"
+old = "[]"
+new = '["extend tomlctl/src/design/looks.rs: Page::drop_comments, with the url( test that hex already makes"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "a-plans-own-claudegatestoml-edit-is-in-neither-approval-commit-so-the-first-implement-stops-on-it-and-2-more"
+field = "spec.precedent"
+old = "[]"
+new = """["follow claude/skills/plan-engine/references/approve.md: step 4's handling of the files a design session wrote"]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "elaborations-commit-list-leaves-out-the-notes-of-investigator-lenses-it-launched-and-3-more"
+field = "spec.precedent"
+old = "[]"
+new = '["follow claude/skills/plan-engine/references/prove.md: sections 4a and 4d, the Base declarations paragraph included"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "the-revisions-git-log-misses-commits-to-shared-parts-that-sit-directly-in-the-globbed-folder"
+field = "spec.precedent"
+old = "[]"
+new = '["follow tomlctl/src/review/survey.rs: it passes a glob to git as a :(glob) pathspec"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "the-cited-tiers-rule-omits-two-kinds-of-path-that-tomlctl-accepts-in-a-citation"
+field = "spec.precedent"
+old = "[]"
+new = '["follow tomlctl/src/review/tier.rs: citation_holds and named_paths, the rule this page describes"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "planmd-says-every-plan-verb-requires-slug-and-lists-too-few-read-verbs-two-forms-take-none-and-2-more"
+field = "spec.precedent"
+old = "[]"
+new = '["follow claude/skills/tomlctl/references/plan.md: the Contents entries that link the verbs kept on other pages"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "the-index-entry-for-plan-storemd-lists-six-record-kinds-and-omits-the-run-records-looks-and-duplicates-it-documents"
+field = "spec.precedent"
+old = "[]"
+new = '["follow claude/skills/tomlctl/references/plan-store.md: the records it documents"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "the-other-version-step-test-repeats-the-keep-old-one-line-for-line-with-another-answer-word"
+field = "spec.precedent"
+old = "[]"
+new = '["extend tomlctl/tests/plan_next.rs: surface_keep_old_leads_from_the_next_passed_gate_to_the_commit"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "a-popup-drawn-over-other-boxes-in-a-terminal-grid-is-reported-as-broken-borders"
+field = "spec.precedent"
+old = "[]"
+new = '["extend tomlctl/src/capture/grid.rs: check_borders, with arms and meet"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "the-key-list-given-for-plan-next-leaves-out-surfaces-which-the-verb-prints-and-finished-lookmd-reads"
+field = "spec.precedent"
+old = "[]"
+new = '["follow claude/skills/tomlctl/references/plan-next.md: the keys plan next prints"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: names the code the fix builds on"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "surfaces-of-two-milestones-can-share-one-critics-note-path-so-opening-a-round-of-one-deletes-the-others-note-and-9-more"
+field = "files"
+old = '["tomlctl/src/plan/surface.rs","claude/skills/tomlctl/references/plan-surface.md","tomlctl/tests/plan_surface.rs","tomlctl/src/plan/check/surfaces.rs","claude/skills/tomlctl/references/plan-check.md","claude/skills/plan-engine/references/prove.md","tomlctl/tests/plan_check.rs","tomlctl/src/plan/surface_round.rs","tomlctl/src/plan/critique.rs","tomlctl/src/plan/page.rs","claude/skills/tomlctl/references/plan-critique.md","claude/skills/implement-engine/references/finished-look.md","tomlctl/tests/plan_critique.rs","tomlctl/tests/plan_page.rs","tomlctl/src/capture/mod.rs","tomlctl/src/capture/shapes.rs","tomlctl/src/gate/run.rs","tomlctl/src/gate/run_list.rs","tomlctl/src/plan/progress.rs","tomlctl/src/io.rs"]'
+new = '["tomlctl/src/plan/surface.rs","claude/skills/tomlctl/references/plan-surface.md","tomlctl/tests/plan_surface.rs","tomlctl/src/plan/check/surfaces.rs","claude/skills/tomlctl/references/plan-check.md","claude/skills/plan-engine/references/prove.md","tomlctl/tests/plan_check.rs","tomlctl/src/plan/surface_round.rs","tomlctl/src/plan/critique.rs","tomlctl/src/plan/page.rs","claude/skills/tomlctl/references/plan-critique.md","claude/skills/implement-engine/references/finished-look.md","tomlctl/tests/plan_critique.rs","tomlctl/tests/plan_page.rs","tomlctl/src/capture/mod.rs","tomlctl/src/capture/shapes.rs","tomlctl/src/gate/run.rs","tomlctl/src/gate/run_list.rs","tomlctl/src/plan/progress.rs","tomlctl/src/io.rs","claude/skills/ui-capture/fixtures/drive/plan-page.html"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: the finished page's critic sentences change (F201, F202, F236), and a test compares the stored example of that page"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "surfaces-of-two-milestones-can-share-one-critics-note-path-so-opening-a-round-of-one-deletes-the-others-note-and-9-more"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","Change no behaviour the finding does not name, except that tomlctl/src/plan/surface_round.rs, tomlctl/src/capture/mod.rs, tomlctl/src/io.rs may be improved for all its users; name in your note what they will see changed.","Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)","A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)","A new finding class is a string literal on its class: field or a helper's first argument, never a const, and has its row in claude/skills/tomlctl/references/plan-check.md (CLAUDE.md)"]"""
+new = """["Touch no file outside this task's files.","Change no behaviour the finding does not name, except that tomlctl/src/plan/surface_round.rs, tomlctl/src/capture/mod.rs, tomlctl/src/io.rs may be improved for all its users; name in your note what they will see changed.","Put no finding id, task ref, review round or agent name into source or a page, never cite file:NN, state what the code does now rather than what it did before, and write a comment only for what the signature cannot say, in at most four lines at a declaration (.claude/rules/documentation.md)","A fenced tomlctl command takes single-token placeholders, <store-flag> and never <store flag> (CLAUDE.md)","A new finding class is a string literal on its class: field or a helper's first argument, never a const, and has its row in claude/skills/tomlctl/references/plan-check.md (CLAUDE.md)","Write the stored example page again only when a sentence on it changed. The stored example page is written by running tests/plan_page.rs::finished_page_is_the_stored_example once with PLAN_PAGE_WRITE_EXAMPLE=1. This task may run that one test by hand for it, and no other"]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: the finished page's critic sentences change (F201, F202, F236), and a test compares the stored example of that page"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "correct-the-path-by-what-the-web-proof-showed"
+field = "needs"
+old = "[25,32,55,56,59]"
+new = "[25,32,55,56,59,63,67]"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: shares files with the fixes of tasks 63, 67, which land first"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "correct-the-path-by-what-the-qml-proof-showed"
+field = "needs"
+old = "[33]"
+new = "[33,66]"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: shares files with the fixes of tasks 66, which land first"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "remove-the-old-visual-path-and-its-planted-controls"
+field = "needs"
+old = "[33,42,58]"
+new = "[33,42,58,64,74]"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: shares files with the fixes of tasks 64, 74, which land first"
+
+[[changes]]
+at = 2026-12-29T15:16:58Z
+ref = "milestone:apply-1"
+field = "ui"
+old = ""
+new = "false"
+actor = "orchestrator"
+reason = "apply .claude/flows/ui-design-path/review.toml: the rows edit measuring scripts, their test pages and one rule of two local pages; no arrangement of a screen changes"
+
+[[changes]]
+at = 2026-12-29T15:51:00Z
+ref = "take-the-checks-of-a-declined-version-off-its-rows-when-the-other-version-is-picked"
+field = "*"
+old = ""
+new = "Take the checks of a declined version off its rows when the other version is picked"
+actor = "orchestrator"
+reason = "debt apply-1: task 63: Taking the other version does not say what happens to a builder's accept check that is true only of the version taken out"
+
+[[changes]]
+at = 2026-12-29T15:51:00Z
+ref = "show-no-fixed-probe-version-in-the-example-capturejson"
+field = "*"
+old = ""
+new = "Show no fixed probe version in the example capture.json"
+actor = "orchestrator"
+reason = "debt apply-1: task 65: The example capture.json shows probe web-1, and the shipped web probe is newer"
+
+[[changes]]
+at = 2026-12-29T15:51:05Z
+ref = "correct-the-path-by-what-the-web-proof-showed"
+field = "needs"
+old = "[25,32,55,56,59,63,67]"
+new = "[25,32,55,56,59,63,67,80]"
+actor = "orchestrator"
+reason = "debt apply-1: shares finished-look.md with task 80, which lands first"
+
+[[changes]]
+at = 2026-12-29T15:56:40Z
+ref = "tell-a-position-inside-url-by-one-test"
+field = "*"
+old = ""
+new = "Tell a position inside url( by one test"
+actor = "orchestrator"
+reason = "duplicates apply-1: looks.rs drop_comments and hex each test for standing just inside url(; the first ignores letter case and space but no quote, the second ignores a quote but neither of those; neither is whole, and one helper in looks.rs takes the best of both"
+
+[[changes]]
+at = 2026-12-29T15:56:40Z
+ref = "compare-two-quotes-of-a-rule-where-quotes-are-read"
+field = "*"
+old = ""
+new = "Compare two quotes of a rule where quotes are read"
+actor = "orchestrator"
+reason = "duplicates apply-1: critique.rs quotes_the_same counts raw words, marks included, where passages.rs says compares without the marks, so one blockquoted rule quoted with and without its marks is listed twice; the key of passages.rs is the better; the home is tomlctl/src/design/passages.rs"
+
+[[changes]]
+at = 2026-12-29T15:56:40Z
+ref = "match-a-configs-path-entry-by-one-rule"
+field = "*"
+old = ""
+new = "Match a config's path entry by one rule"
+actor = "orchestrator"
+reason = "duplicates apply-1: design/mod.rs PathGlob also takes the path an entry spells out, such as web/[slug]/a.css, while generated.rs PathGlobs, which reads the other configs, takes the brackets as a class only; PathGlob is the better; the home is tomlctl/src/generated.rs"
 
 [[items]]
 id = 1
@@ -4555,6 +6694,9 @@ needs = [
     55,
     56,
     59,
+    63,
+    67,
+    80,
 ]
 coupling = []
 action = "Turn the user's words on the web proof, and the notes of its runs, into corrections."
@@ -4574,7 +6716,10 @@ files = [
     "claude/skills/ui-critique/references/judging.md",
     "claude/skills/implement-engine/references/surface-loop.md",
 ]
-needs = [33]
+needs = [
+    33,
+    66,
+]
 coupling = []
 action = "Turn the notes of the QML surface, built under a settled design, into corrections."
 detail = ""
@@ -4606,6 +6751,8 @@ needs = [
     33,
     42,
     58,
+    64,
+    74,
 ]
 coupling = []
 action = "Take out the layout mocks, the inspector, its Workflow, the visual pass and the demand for controls, and keep old stores readable."
@@ -5274,3 +7421,846 @@ action = ""
 detail = ""
 agent = "plan-worker-lite"
 commit = "700dd4f49e37662b445b6278389f90e327743822"
+
+[[items]]
+id = 60
+ref = "after-enter-in-the-note-focus-stays-in-the-note-so-the-next-pairs-1-2-or-0-is-typed-as-a-note-and-the-pair-is-recorded-as-skipped"
+title = "After Enter in the note, focus stays in the note, so the next pair's 1, 2 or 0 is typed as a note and the pair is recorded as skipped"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/skills/design-language/assets/specimens.html",
+    "claude/skills/ui-capture/fixtures/drive/specimens.js",
+]
+needs = []
+coupling = []
+action = "F192: After Enter in the note, focus stays in the note, so the next pair's 1, 2 or 0 is typed as a note and the pair is recorded as skipped"
+detail = """
+F192:
+Fix: In specimens.html, move the `next.focus({ preventScroll: true })` call and its comment `// So that Enter goes on.` from pick() to the end of showPicked(), which show() also calls, so each new pair starts with focus on Next. In fixtures/drive/specimens.js, make the flow cover it: in the inner timeout send the second pair's key to `document.activeElement` instead of `document.body` (`press('0', document.activeElement)`). With focus left in the note, that press is ignored and the answer line ends in `skipped`; the expected output in self-test.sh stays as it is.
+Failure scenario: On the specimen page the user presses 1, then n, types a note and presses Enter to go on, as the page says. The next pair shows, but the note field keeps focus. The user presses 2, then Enter. onKey ignores keys whose target is an input, so "2" goes into the new pair's note and Enter moves on. The answer line then reads `row height: skipped, note "2"`, and references/specimens.md tells the reader to treat `skipped` as no answer, so the user's choice is lost."""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 61
+ref = "table-cells-use-overflow-wrap-anywhere-so-in-a-narrow-window-part-names-split-mid-word-instead-of-the-table-scrolling"
+title = "Table cells use overflow-wrap: anywhere, so in a narrow window part names split mid-word instead of the table scrolling"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/plan/page.html",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.html",
+]
+needs = [62]
+coupling = []
+action = "F193: Table cells use overflow-wrap: anywhere, so in a narrow window part names split mid-word instead of the table scrolling"
+detail = """
+F193:
+Fix: In the `th, td` rule of page.html change `overflow-wrap: anywhere` to `overflow-wrap: break-word`, which still breaks a word too long for the 40ch cell but keeps the column at least as wide as its longest word, so `.table { overflow-x: auto }` scrolls when needed. Leave the `p, li` rule as it is. Then rewrite the stored example by running the test finished_page_is_the_stored_example once with PLAN_PAGE_WRITE_EXAMPLE=1.
+Failure scenario: The user opens the finished page in a window about 640px wide with a new part whose job and reason fill their cells. `anywhere` lets a column shrink below its longest word, so the .table scroll box never comes into use and the name column breaks: `SegmentedC / ontrol` at 640px, and `BookShel / f` and `Boo / kCa / rd` at 420px. The part names, which the user compares with the design document, are hard to read."""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 62
+ref = "surfaces-of-two-milestones-can-share-one-critics-note-path-so-opening-a-round-of-one-deletes-the-others-note-and-9-more"
+title = "Surfaces of two milestones can share one critic's note path, so opening a round of one deletes the other's note (and 9 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/plan/surface.rs",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "tomlctl/tests/plan_surface.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "claude/skills/tomlctl/references/plan-check.md",
+    "claude/skills/plan-engine/references/prove.md",
+    "tomlctl/tests/plan_check.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/page.rs",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "claude/skills/implement-engine/references/finished-look.md",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/plan_page.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/capture/shapes.rs",
+    "tomlctl/src/gate/run.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/io.rs",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.html",
+]
+needs = []
+coupling = []
+action = """
+F194: Surfaces of two milestones can share one critic's note path, so opening a round of one deletes the other's note
+F195: A surface may hold two states that are captured under one name, so one of them is never captured or judged
+F227: The endings a surface id may not have restate the names of the numbered rounds, which `surface_round.rs` owns
+F201: A round 2 build the critic ranks below the old screen overall is reported as better, with no word that the old screen won
+F202: One state that differs after the gate replaces the critic's word on the whole surface, so a surface called dull is shown as not dull
+F219: Fault kinds the capture check writes are spelled again in `critique.rs`, where they decide what blocks
+F225: Deleting a file that may already be gone is written a fourth time in `critique.rs`
+F234: A second measured break at the same locator of a state is dropped from the critique's blockers
+F235: A round that reads only new states carries `dull` from the round before but drops its `bolder` and `particular`
+F236: `read --partial` with only the new-state reading heard reports the build as not dull though no critic judged it"""
+detail = """
+F194:
+Fix: Refuse the clash in `set` in tomlctl/src/plan/surface.rs, the only verb that pairs a surface with a milestone, beside the existing ROUND_ENDINGS rule. After the rows are applied, form `<milestone>-<surface>` for every surface of every milestone in the store, and refuse a written surface whose joined name equals another's, or equals another's followed by `-change` or `-after` (milestone `A-x` with surface `change` meets round `change-1` of `A`/`x`). Name both surfaces and both milestones in the refusal and ask for another id. Widen the ROUND_ENDINGS doc comment to say the rule holds across milestones, add the rule to the `id` row of plan-surface.md, and add a case to tests/plan_surface.rs beside `id_ending_like_a_round_is_refused_with_the_reason`.
+Failure scenario: Milestones `A` and `A-fixes` (both ids are valid, and accretion-guards holds such an id) hold surfaces `fixes-list` and `list`. `plan surface set` accepts both. `SurfacePaths::note` joins milestone, surface and round with `-`, so round 1 reading 1 of both is `docs/flows/<slug>/notes/run/ui-A-fixes-list-1-1.md`. `plan critique open` on `A-fixes`/`list` round 1 then deletes the committed note of `A`/`fixes-list`, and the critic writes the new one over that path, so the first surface's reading is lost with no message.
+
+F195:
+Fix: Report it in `plan check`, since the config can be written after the surfaces. In tomlctl/src/plan/check/surfaces.rs, for each milestone neither dropped nor committed, load the config with `ui_capture::load_command(root)`. When it reads and declares a `command`, call `CaptureCommand::captured_name` on every state of a surface and raise an error-class finding, `plan/surface-state-shared`, naming the states and themes that come out under one name: give one of them another name, or declare the theme in `themes`. An unreadable config stays with the class that reports it today. Keep check_states as it is. Add the class row to plan-check.md and its remedy to the table in prove.md, and add a tests/plan_check.rs case for each of the two forms.
+Failure scenario: With `themes = ["light","dark"]`, a surface with state `s1` and no theme plus `s1` in theme `light` is accepted, because check_states compares the raw theme (`""` against `light`). `captured_name` gives `s1` for both, as it does for `s1` in `light` and `s1` in `dark` when the config declares no `themes`. The second capture overwrites the first, and the critic gets one picture under two entries named `s1` with different `shows`. `capture check` finds `s1` present, so the missing state is never reported.
+
+F227:
+Edit (change): In surface_round.rs add `const AFTER: &str = "after"` and `const CHANGE: &str = "change"` with `pub(super) const NUMBERED: [&str; 2] = [CHANGE, AFTER]`, and use the two words in `Round::parse` and its `Display`. In surface.rs drop `ROUND_ENDINGS`, moving its comment to the check, and let `check_shape` look for a word of `NUMBERED` that ends the id after a `-`. The refusal prints `-{word}` and `{word}-<n>`, as it does now.
+Old text: const ROUND_ENDINGS: [&str; 2] = ["-change", "-after"];
+
+F201:
+Fix: In `read_build`, also compute the whole-surface comparison of BUILD with BEFORE (`against(&whole, BUILD, BEFORE, ..)`) in every round whose readings show `before`, and save it under a new key such as `against_old`; when no reading compares, carry the prior critique's. Leave `keep` and `next` as they are. In page.rs `critic_word`, say 'The critic would rather have the old screen.' when it is `worse`, in place of the 'No state is clearly worse' sentence standing alone. Add the key to the table in plan-critique.md, and to the 'worse than before' row of finished-look.md step 5 so the chat tells it. Test round 2 with order [before, build, previous] and undecided states in plan_critique.rs, and its sentence in plan_page.rs.
+Failure scenario: A surface with `replaces`: both round 2 readings order [before, build, previous] overall and call each state `none`, which judging.md allows since looks count only in the overall choice. `against` compares with `previous` alone after round 1, and `worse_states` is built from states only, so critique.json holds against=better, worse_states=[], next=done. The finished page says 'No state is clearly worse than before.' and the user lands a screen the critic finds worse than the old one, unnoticed, against S6.
+
+F202:
+Fix: In `read_build`, when the round is `after-<n>` and `key.unchanged` is not empty, keep `dull`, `particular` and `bolder` of the prior critique, with the round they were first said in as `carried`, as states and parts already are; take only states, blockers, parts and remarks from the new readings. For round 2 and `change-<n>` with unchanged states keep the new word, and have page.rs `critic_word` say which states it was judged on when `unchanged` is not empty. State both rules in plan-critique.md beside the `dull` row and in finished-look.md step 3. Test in plan_critique.rs: dull round 2, one changed state in after-0 called not dull, `dull` stays true.
+Failure scenario: A three-state surface is called dull by both readings of round 2. After the gate one state differs, by a clock or a shared token another row changed. `open after-0` leaves the two unchanged states out, the critic sees that one state, and `dull`, `particular` and `bolder` are taken from it alone. critique.json of after-0 says dull=false and becomes `judged`, so the page and the chat tell the user 'The critic does not call this surface dull', though nobody rebuilt it and no critic saw the whole. S20 and S10 are both missed.
+
+F219:
+Edit (change): In capture/mod.rs add `pub(crate) const` MISSING, UNREADABLE, COVERED and DID_NOT_FIT. Use them where capture/mod.rs and capture/shapes.rs build those entries (`Report::unreadable`, `check_states`, `check_geometry`, `check_measured`, `shapes::check_shape`). In critique.rs build `FAULTS_THAT_BLOCK` from `capture::COVERED` and `capture::DID_NOT_FIT`, and test `[capture::MISSING, capture::UNREADABLE]` in `unchanged_states`. COVERED is also the key read from capture.json, so its value stays `covered`.
+Old text: const FAULTS_THAT_BLOCK: [&str; 2] = ["covered", "did-not-fit"];
+
+F225:
+Edit (change): Add `pub(crate) fn remove_if_present(path: &Path) -> Result<()>` to io.rs with the body the two gate modules share, its error naming the path. Delete `remove` here and both private `remove_if_present` functions in gate/run.rs and gate/run_list.rs, and call the io.rs one at every place. In plan/progress.rs replace the `match fs::remove_file(&path)` of the `--clear` branch with a call to it.
+Old text: fn remove(path: &Path) -> Result<()> {
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(unwritten(path, &e)),
+Instances: tomlctl/src/gate/run.rs, tomlctl/src/gate/run_list.rs, tomlctl/src/plan/progress.rs
+
+F234:
+Fix: In Sorted::measured push one blocker per report entry, skipping only an entry whose state, place and detail are all equal to one held, instead of going through add. In add, when a reading names a break, push `by` onto every held blocker with that state, kind and evidence (iter_mut().filter) rather than the first alone. Add a test beside block_on_a_measured_break_no_reading_names in tomlctl/tests/plan_critique.rs with two kinds at one locator, asserting two blockers and that a reading naming the locator is listed on both.
+Failure scenario: geometry.json lists `clipping` and `offscreen` for one element (`nav > a`) of state s1; the shipped probe writes one entry per kind per element. `capture check` prints both breaks, but Sorted::measured feeds each through add, which matches on state, kind BREAK and locator and finds `capture` already listed, so the second is discarded. critique.json and the finished page then name only the clipping, against the documented 'every entry under breaks blocks, named or not'.
+
+F235:
+Fix: In the whole.is_empty() branch of read_build take `dull`, `particular` and `bolder` together from the prior critique (its own values, cloned), and call told_of only when `whole` holds a reading. Add a test in tomlctl/tests/plan_critique.rs: before/ with s1 alone, a dull round 1 with s1 and s2, then after-0 changing s2 only, asserting that all three keys equal round 1's.
+Failure scenario: A surface replaces a screen whose old capture lacks state s2. Round 1 is called dull with a bolder move. After the gate only s2 changed, so round after-0 has one reading, of the new state. `read` takes `dull: true` from round 1, but told_of(&whole, ..) runs over no reading and gives `particular: []` and `bolder: []`. after-0 is now the `judged` round, so the finished page says the critic calls the surface dull and shows no bolder move, which finished-look.md tells the orchestrator to say with it.
+
+F236:
+Fix: In read_build tell the two causes of an empty `whole` apart: when `key.readings` holds a reading that is not new_states, the comparison was laid out and not heard, so write `dull` and `worse_states` as null; only when it holds none carry them from the prior critique. In page.rs let dull_word and critic_word print, for null, that the critic did not judge the whole, and leave out the 'No state is clearly worse' sentence. Say in plan-critique.md that both keys may be null. Cover it with a --partial test in tomlctl/tests/plan_critique.rs.
+Failure scenario: Round 1 of a surface with one new state has three readings. The two comparing notes stay unreadable, the third is fine, and the builder runs `plan critique read --partial` as surface-loop.md says. `whole` is empty and there is no prior, so the critique is saved with `dull: false`, `worse_states: []` and `next: done`. The finished page then says 'The critic does not call this surface dull' and 'No state is clearly worse than before', neither of which any reading judged. In a later round the same branch repeats the prior's `dull` for states that did change."""
+agent = "plan-worker-deep"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 63
+ref = "two-readings-that-quote-one-rule-with-other-case-or-marks-list-it-as-two-blockers-and-9-more"
+title = "Two readings that quote one rule with other case or marks list it as two blockers (and 9 more)"
+effort = "M"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/tests/plan_critique.rs",
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/implement-engine/references/gate-fix.md",
+    "claude/skills/backlog-capture/references/in-a-flow.md",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/surface.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/plan/surface_brief.rs",
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/generated.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/gates_config.rs",
+    "tomlctl/src/config_fields.rs",
+]
+needs = [62]
+coupling = []
+action = """
+F237: Two readings that quote one rule with other case or marks list it as two blockers
+F238: Key.previous carries a Round as free text, so an unreadable one passes as no previous round
+F203: A surface landed beside a kept old screen or a pick is committed unseen when a later fix changes it
+F263: Keeping the old screen leaves the builder row's accept checks in the gate, so the gate fails on behaviour the user declined
+F264: The patch and git-status proofs of swap and keep-old rows fail at the gate once a later row edits the same files
+F265: Backlog items the surface's builder row closes are resolved at the commit although the user kept the old screen
+F218: The page matches the critique's own words as bare strings, though `critique.rs` owns and writes them
+F220: Finding a milestone's surface by id is written out at five sites, with its not-found message twice
+F221: The lookup of passages `design.toml` names is written twice, and only one copy's refusal names the file
+F222: Refusing an unknown key of a config table has a new copy in `design`, `emit` and `critique_score` beside four older ones"""
+detail = """
+F237:
+Fix: Compare the evidence of two RULE blockers in Sorted::add, and in Sorted::holds, by passages::says in both directions, which already ignores marks, wrapping and case; keep the exact comparison for a BREAK locator and same_text for a MUST_HAVE. Put the comparison in one small method that both use. Add a test in tomlctl/tests/plan_critique.rs with the two spellings, asserting one blocker with both readings under `by`.
+Failure scenario: Reading 1 blocks state s1 with the quote `Cards hold one thing each.` and reading 2 with `cards hold one thing each`. Both pass rule_blocks, since passages::says ignores marks and case, but add compares `evidence` by ==, so critique.json holds two blockers, each `by` one reading, and the finished page lists the same rule twice under 'What still blocks'. The type promises each blocker 'kept once with who named it', and the agreement of the two readings is lost.
+
+F238:
+Edit (change): Make the field `previous: Option<Round>` with the doc `None with none`. In Key::to_toml write it as the round's name or an empty string; in Key::from_json read an empty string as None and any other text through Round::parse, returning None for the whole key when that fails, so `load` refuses it like every other bad field. In `open` set it with landed.map(|(round, _)| round) and print `stands` as its name when there are no readings. In read_build match on key.previous directly in place of Round::parse(&key.previous). The file format does not change.
+Old text: previous: String,
+
+F203:
+Fix: Widen this section to every surface of the milestone whose newest answer is `land` or `other-version`, whenever the newest look also kept an old screen or took another version: capture `final/` again and compare a picked surface with `round-<landed>` as now, and a landed one with `round-<judged>`, the pictures the user saw. Every state `unchanged` goes to the commit with no question; a changed one takes the look again from step 2 for that surface alone. A surface that keeps its old screen is still not looked at again. Say so in the `keep the old screen` row of 'Act on the answer', and in 'New patterns, before the commit', which today opens this section only for a pick.
+Failure scenario: At one look the user lands `library` and keeps the old screen of `detail`. The row that takes `detail` out breaks the gate, and a gate-fix row edits a part `library` uses. The gate passes, `plan next` prints `commit` because no surface was answered `change`, and the recapture here covers only surfaces answered `other-version`. `library` is committed looking other than the user saw. The same rerun after a look that only landed goes back to `look` and compares every state.
+
+F263:
+Fix: In finished-look.md, under "Keep the old screen", add a step made with the mint: read each row that built the surface with `tomlctl tasks show <n> --slug <slug> --with spec` and re-issue its `accept` through the audited update of replan.md, less every entry that is true only of the version taken out. When none is left, give it the proof the keep-old row carries, since a spec with no accept is a `plan/spec-no-accept` error. Say the same under "Change" for a builder's check the user's words make untrue: line 239 copies only the checks still true into the new row and leaves the stale ones on the old. Leave `done` and the row itself alone.
+Failure scenario: The user picks "Keep the old screen". The minted row puts the surface's files back to HEAD and deletes the new ones, its test included. The builder's row stays `done` with its accept checks, such as a test that opens a book from the list. The next full gate list re-runs a worker-owned one, since the row's files changed, and proves a gate-owned one from the suite: the test is gone, so it fails or records `no passed test matches`. The gate goes to gate-fix, which mints a row to build what the user declined.
+
+F264:
+Fix: In finished-look.md, "Putting a version in or out by its patch", add: when a row minted later (a gate fix row, or a `change` row) holds a file such a proof covers, re-issue the done row's `accept` in the same turn through the audited update of replan.md, leaving that file out, by `--exclude='<file>'` in the patch check or by dropping it from the `git status` list. When no file would be left, replace the proof with a search for what the kept version holds. Point to that rule from gate-fix.md, "Mint the milestone's own failures", at its `files` bullet.
+Failure scenario: A surface takes the other version, and its row proves it by `git apply -R --check` on the saved patch. A gate fix row, or a `change` row from a later look, then edits a line that patch holds. The next full gate list re-runs the swap row's accept check because its files changed. The patch no longer comes off, so tier `task` fails, the suites are left `not_run`, and a fix round opens over correct code. The keep-old proof, an empty `git status` on the files, fails the same way after any later edit.
+
+F265:
+Fix: In finished-look.md, under "Keep the old screen", add: before the commit, look up what the rows that built the surface close and give back each item only the screen settled, by in-a-flow.md, section 5, whose reopen command applies as it stands with the user's answer as the reason, after removing the item from the row's `closes`, so that the reconcile no longer finds it ready. Widen that section's opening, which speaks only of a removed row, to cover a row whose work was taken out.
+Failure scenario: The row that builds a surface carries `closes = ["B-1"]` for a fault of the old screen. The user keeps the old screen, a new row takes the build out, and the milestone commits. The builder's row is still `done` and stamped, so `tomlctl backlog reconcile --flow <slug> --apply` in finish.md step 10 puts B-1 in its `ready` bucket and resolves it, though nothing of the fix is in the commit.
+
+F218:
+Edit (change): In critique.rs add `pub(super) const` words beside BREAK, RULE and RIGHT for: better, worse, no-difference, compared, not-compared, forced, needless-new, wrong-job. Use them in `Against::as_str`, `OldScreen::as_str` and `PART_VERDICTS`. In page.rs import them and match on them in `Rival::preferred`, `Told::objection`, `critic_word` and `state_word` in place of the literals, as the page already does with RIGHT, NONE, RULE and MUST_HAVE. The text printed does not change.
+Old text: Some("better") => Compared::Prefers(version_name(Round::Second, self.landed)),
+            Some("worse") => Compared::Prefers(version_name(Round::First, self.landed)),
+
+F220:
+Edit (change): Add `pub(crate) fn surface(&self, id: &str) -> Option<&Surface>` to `MilestoneSpec` in tasks/schema.rs, beside `Store::milestone`. Call it in view.rs `surface_block`, emit.rs `surface_in`, run_look.rs `check_surfaces`, plan/surface.rs `remove` and check/surfaces.rs `unknown_findings`. Move the not-found refusal of `surface_in` ("milestone `..` holds no surface `..`", kind not_found) into one function beside it, as `unknown_task` stands beside `Store::find`, and use it in `surface_in` and in `remove`, which both build that text.
+Old text: let Some(surface) = milestone.and_then(|m| m.surfaces.iter().find(|s| s.id == id)) else {
+Instances: tomlctl/src/plan/emit.rs, tomlctl/src/plan/run_look.rs, tomlctl/src/plan/surface.rs, tomlctl/src/plan/check/surfaces.rs
+
+F221:
+Edit (change): Move `declared` and the `find_all` it uses from surface_brief.rs into design/mod.rs as `pub(crate)` functions, `declared` under a name such as `declared_passages` since `declared` is taken there. Give `find_all` the path to tag its refusal with, so a missing `core`, `firm` or area passage always carries `.claude/design.toml` as its file, as `design::passages` does now. Call it from `design::passages` in place of the loop over `home.core`, and from surface_brief.rs in `opening`, `held_to` and `area_passages`. The `--opens` loop keeps its own `arg` tag.
+Old text: fn declared<'a>(documents: &'a Documents, key: &str, names: &[String]) -> Result<Vec<Found<'a>>> {
+
+F222:
+Edit (change): Move `known_keys` to config_fields.rs as `pub(crate)`, with a `who` argument put in front by `said_of`. Call it from design/mod.rs, emit.rs `PairBrief::parse`, generated.rs `parse`, concern_owners.rs `entry`, and gates_config.rs `parse_gate` and `parse_runners`; the top-level check of gates_config.rs has other words and stays. In critique_score.rs let `parse_answers` take the TOML table as read, and use `known_keys`, `text` and `strings` of config_fields.rs in place of its own `text` and key checks; `sides` keeps only its test that each name is a side.
+Old text: fn known_keys(table: &Table, known: &[&str]) -> std::result::Result<(), String> {
+Instances: tomlctl/src/plan/emit.rs, tomlctl/src/plan/critique_score.rs, tomlctl/src/generated.rs, tomlctl/src/concern_owners.rs, tomlctl/src/gates_config.rs"""
+agent = "plan-worker-deep"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 64
+ref = "a-token-file-whose-path-holds-brackets-or-passes-design-check-but-is-not-exempt-from-design-looks-and-9-more"
+title = "A token file whose path holds brackets or `//` passes `design check` but is not exempt from `design looks` (and 9 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/tests/design.rs",
+    "tomlctl/src/tasks/surfaces.rs",
+    "tomlctl/src/tasks/add.rs",
+    "tomlctl/tests/plan_surface.rs",
+    "tomlctl/tests/tasks_spec_add.rs",
+    "tomlctl/src/plan/run_visual.rs",
+    "tomlctl/src/plan/request.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/capture/mod.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/plan/page.rs",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "tomlctl/tests/plan_critique.rs",
+]
+needs = [
+    62,
+    63,
+]
+coupling = []
+action = """
+F252: A token file whose path holds brackets or `//` passes `design check` but is not exempt from `design looks`
+F223: `unknown_key` checks a JSON row's keys itself instead of calling `items::unknown_keys`, and names only one stray key
+F224: The payload's object and key check is written out in three verbs, though `run_look::object_of` does both
+F226: The list of design grades is spelled out in a refusal, though `Grade::ALL` owns it
+F228: `capture::measure` takes the clap args of `capture check`, so three plan modules build a CLI struct by hand
+F229: The `dull` key is described as resting on readings that compare, but a build judged alone gets it too
+F240: No critique test has a state with a theme or with must_fit, so neither key's path from surface to verdict is pinned
+F241: The JSON shape ui-directions.js parses from `plan critique read --select` is pinned only by the JS rig's own model of it
+F242: No test covers critique in a project with no design home, where every quoted rule must be refused
+F243: The unknown-key case passes on any refusal, since the message's path always holds `answers`; a pair answered twice is untested"""
+detail = '''
+F252:
+Fix: Keep the entry's literal form in `PathGlob` (`canonical_path(text)`) and let `matches` also return true when `path` equals it, with letter case folded as the glob is. That is the rule `check` and `looks --path` already follow, a path taken as written before it is taken as a glob, and it reaches `tokens`, `parts` and area `paths` at once. Add a bracketed token file to the looks test in tests/design.rs.
+Failure scenario: design.toml has `tokens = ["web/[theme]/tokens.css"]`, a real file. `design check` finds the file on disk by its literal path and prints ok with no problem. `design looks` matches `tokens` only as a glob, where `[theme]` is one character, so the token file is not exempt and each colour defined in it is reported as a look outside the tokens. `web//x/t.css` does the same.
+
+F223:
+Edit (change): Make the closure `crate::items::unknown_keys(map, known).map(|unknown| format!("{place}: {unknown}"))`, so every stray key is named as in the other row refusals. Do the same in tasks/add.rs `SpecObject::refuse_unknown`, with `self.label` as the place. Update the tests that pin the old words "unknown field `..`": tests/plan_surface.rs (`must_have` and `mustfit`) and tests/tasks_spec_add.rs.
+Old text: let unknown = |map: &JsonMap<String, JsonValue>, known: &[&str], place: &str| {
+        map.keys()
+            .find(|key| !known.contains(&key.as_str()))
+Instances: tomlctl/src/tasks/add.rs
+
+F224:
+Edit (change): Make `object_of` in plan/run_look.rs `pub(super)`. In run_visual.rs `parse_payload` replace the `as_object` block and the `check_keys` call after it with `let object = object_of(value, "the payload", PAYLOAD_KEYS)?;`. Do the same in plan/request.rs `parse_payload`, and in plan/gate/record.rs `parse_accept` with `ACCEPT_KEYS`. The refusal then opens with "the payload" instead of "`--json`", as the others of these verbs do.
+Old text: let object = value.as_object().ok_or_else(|| {
+        refusal(format!(
+            "`--json` must be a JSON object with {}",
+Instances: tomlctl/src/plan/request.rs, tomlctl/src/plan/gate/record.rs
+
+F226:
+Edit (change): In design/mod.rs add `pub(crate) fn known() -> String` to `Grade`, returning `Self::ALL.map(Self::as_str).join(", ")`, and use it in the private `grade` function there. Here make the refusal `.ok_or_else(|| format!("`grade` must be one of {}", Grade::known()))?`.
+Old text: .ok_or("`grade` must be placeholder, forming or settled")?;
+
+F228:
+Edit (change): In capture/mod.rs add a plain struct, such as `pub(crate) struct Asked { dir, states, must_fit, against }`, and let `measure`, `check` and `check_states` take it. Build it from `CaptureCheckArgs` in `capture::dispatch` alone, as `SweepOptions` is built from the flags of `sweep`. In plan/critique.rs `Target::measure`, plan/critique_score.rs `Set::blocked_sides` and plan/page.rs `Shown::finished` build `capture::Asked` and drop the `CaptureCheckArgs` import.
+Old text: pub(crate) fn measure(root: &Path, args: &CaptureCheckArgs) -> Result<Report> {
+Instances: tomlctl/src/plan/critique.rs, tomlctl/src/plan/critique_score.rs, tomlctl/src/plan/page.rs
+
+F229:
+Edit (change): Replace the cell's text with: `Whether every reading but the further one of new states calls the build dull, and what they say of it. A build read alone is told of too. When only new states were read, dull is that of the round before and the other two are empty.` Checked against `read_build` in tomlctl/src/plan/critique.rs: `whole` filters on `!reading.new_states`, not on `Reading::compares`, which is false for one candidate, and the empty case takes `prior`'s `dull`.
+Old text: | `dull`, `particular`, `bolder` | Whether every reading that compares calls the build dull, and what they say of it. |
+
+F240:
+Edit (add): Add a test after this one. Let `Rig::with` take the `states` value, and use s1 (theme light, must_fit true) and s1 (theme dark), with `themes = ["light", "dark"]` in .claude/ui-capture.toml. Capture `s1` and `s1+dark` in round-1, both declaring size [5,1] and content [5,3] in capture.json. Note a `break` blocker with locator `did-not-fit` on each. Assert the key's states are ["s1", "s1+dark"], that the blockers' evidence is ["did-not-fit"] on s1 alone, and that the one on `s1+dark` is refused. It fails if `Target::load` stops naming states by `captured_name`, stops filling `must_fit`, or `did-not-fit` leaves `FAULTS_THAT_BLOCK`. No present fixture has either key.
+Old text: assert!(reason.contains("alignment"), "{reason}");
+
+F241:
+Edit (add): At the end of this test, run `rig.run("read", "directions", &["--select", "next,unread.*.reading,candidates.*.name"])` and assert the whole output equals `{"unread.*.reading": [], "candidates.*.name": ["shelf", "table", "today"]}`. Then delete the note of reading 2, run the same call and assert `{"next": "reread", "unread.*.reading": [2]}`. `verdictIn` in claude/workflows/ui-directions.js reads those dotted keys literally, so a `--select` that nested them would leave every surface `not-read` while the JS tests still pass.
+Old text: assert_eq!(out.get("keep"), None);
+
+F242:
+Edit (add): Add a test beside this one: `Rig::new("settled")`, `first_round()`, delete `.claude/design.toml`, then judge round 1 with a `rule` blocker quoting `Cards hold one thing each.` Assert `blockers` is empty, both entries of `refused` give a reason containing `declares no design document`, and `next` is `done`. In the same test run `plan emit surface-args` on reading 1 and assert `grade` is null, `passages` and `outline` are [], and `shared_parts` is {"rows": [], "internal": []}. Every present critique and surface-args fixture declares a design home, so none can hold this case.
+Old text: fn grade_settles_which_rules_block() {
+
+F243:
+Edit (change): Replace the case's expected text `"answers"` with ``"unknown key `answers`"``: every refusal opens with the path of answers.toml, so the present text cannot tell this reason from another. Add two cases to the same table: `[[answer]]` with a key `bettr`, expecting ``unknown key `answer.bettr` ``, and the same pair in an `[[answer]]` and a `[[break]]`, expecting `is answered twice`.
+Old text: ("[[answers]]\npair = \"01\"\n", "answers"),'''
+agent = "plan-worker-deep"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 65
+ref = "no-test-shows-the-finished-page-naming-a-measured-break-in-a-picture-the-critic-never-saw-and-9-more"
+title = "No test shows the finished page naming a measured break in a picture the critic never saw (and 9 more)"
+effort = "M"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/tests/plan_page.rs",
+    "tomlctl/tests/design.rs",
+    "tomlctl/tests/plan_surface.rs",
+    "tomlctl/src/design/passages.rs",
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "claude/skills/ui-capture/fixtures/faults/web/drawer-below-window.html",
+    "claude/skills/ui-capture/fixtures/faults/web/dialog-below-window.html",
+    "claude/skills/ui-capture/fixtures/faults/web/shell-cuts-rows.html",
+    "tomlctl/src/capture/mod.rs",
+    "claude/skills/ui-capture/fixtures/faults/web/placed-over-an-edge.html",
+    "claude/skills/ui-capture/fixtures/faults/web/tight-figure-and-slanted-heads.html",
+    "claude/skills/ui-capture/fixtures/faults/web/scaled-cards.html",
+]
+needs = [64]
+coupling = []
+action = """
+F244: No test shows the finished page naming a measured break in a picture the critic never saw
+F245: Nothing pins that a round reading only new states keeps the earlier round's dull verdict
+F246: A design document with two "Choosing a part" headings is refused by a branch no test reaches
+F247: No test covers `plan surface set` and `remove` refusing a dropped milestone
+F250: A rule wrapped inside a blockquote is not found when the critic quotes it
+F251: Some names printed by `design passages --outline` open no passage when given back
+F253: Content below the window that no scrolling reaches is reported clean: fixed drawers and dialogs, and app shells with overflow hidden
+F254: A field label set in a gap of its box's border, as outlined text fields draw it, is reported as an overflow
+F255: Overlap compares line boxes and turned boxes, not glyphs, so tight figures over captions and slanted headers read as crossing
+F256: In a scaled or zoomed box, the clip is measured in unscaled pixels, so whole text reads as cut and cut text as whole"""
+detail = '''
+F244:
+Edit (add): In this test also write `final/geometry.json` of `loans` as `{"loans-01":[{"kind":"overlap","locator":"nav > a","detail":"8x4 px"}]}`. Assert that the part of the `loans` section from `What still blocks` to `<h3>` contains `<strong>loans-01</strong>: a measured break, <code>nav &gt; a</code>: overlap: 8x4 px` and does not contain `<p>Nothing.</p>`. Without it, dropping the `unread_breaks` that `Shown::finished` passes to `blocks` tells the user nothing blocks on a screen that broke after the critique.
+Old text: assert!(section(&page, "loans").contains("Changed since the critic read it: loans-01."));
+
+F245:
+Edit (add): Add `assert!(library.contains("The critic calls the version in place dull."));` to this test. Its round 2 changes only `library-none`, a state the old screen lacks, so no reading compares the whole and `read_build` takes `dull` from round 1, where `SOUND` calls the build dull. Were that branch to give false, the page would say the critic does not call the version dull, and no test would fail.
+Old text: assert!(!library.contains("The critic prefers"));
+
+F246:
+Edit (add): Widen this test to two documents: the present table with `Avoid` for `Not for`, and `format!("{PARTS}{PARTS}")`. Both must give `[("parts", None, "Choosing a part")]`; for the second also assert the problem's detail contains `heads 2 passages`. Rename the test to say that a parts passage which gives no single table fails. It fails if `PartTable::only` starts taking the first of several tables, which would hold the shared parts against the wrong one.
+Old text: fn parts_passage_without_its_columns_fails() {
+
+F247:
+Edit (add): Add a test after this one over a store whose milestone B holds a surface and has `elaboration = "dropped"` with a `drop_reason`. Assert `surface set` of a row for B and `surface remove <id> --milestone B` both fail with a message containing `was dropped`, and that the store keeps its bytes. The other tests of this file use live milestones only, so none can hold the case.
+Old text: assert!(unknown.contains("no surface `two`"), "{unknown}");
+
+F250:
+Fix: In `says`, strip each line's leading blockquote markers (`^[ \t]*(?:>[ \t]?)+`, multi-line) from both `text` and `quote` before calling `key`. Leave `plain` alone, since names are built from single lines or joined paragraphs. Add a unit test in passages.rs with a rule wrapped over two `>` lines, quoted with and without the markers.
+Failure scenario: The design document holds `> Nothing scrolls` / `> sideways at any width.` and a critic blocks with quote = `Nothing scrolls sideways at any width`. `key` keeps the second line's `>`, so the text reads `nothing scrolls > sideways ...` and `says` is false. `quoting` returns None, and the blocker is refused with `the design document does not hold the quoted rule`, so a screen that breaks the rule is not blocked.
+
+F251:
+Fix: In `Documents::find`, also take a passage as opened when `key(&passage.name)` equals `key(name)` with `name` as given, before any `#` is stripped, and return `Miss::Nothing` for an empty `whole` only after that comparison. This covers the leading `#` and the name cut inside a word. Add both cases to the passage tests in tests/design.rs, feeding each outline name back through `--opens`.
+Failure scenario: Heading `## #1 rule` is printed as `#1 rule`, but `find` strips every leading `#` and looks for `1 rule`. A heading or item of over 80 characters with no space, as Chinese or Japanese text has, is cut mid-word by `short`, and `opens_with` then refuses the cut word. `--opens <printed name>`, or the same name in `core` or `firm`, fails with not_found, and the error sends the user back to the outline that printed it.
+
+F253:
+Fix: Let pastWindow measure the bottom when the item cannot be scrolled up: when it or an ancestor is fixed (in viewport coordinates, without adding scrollY, for the top too), and when the page itself cannot scroll because the overflow that applies to the window is hidden or clip. In measure, treat the body as a clipping box when the root sets an overflow of its own, since then the body's overflow no longer passes to the window. scrollsClear should not count the root as scrollable in that case either. Add a fault page for a fixed drawer, one for a modal dialog and one for a hidden-overflow shell, each expecting an offscreen or clipping entry, and raise PROBE_VERSION with WEB_PROBE.
+Failure scenario: At 800x600, a fixed drawer 900 px tall with its Save button at 850 px, or a showModal dialog whose Accept button is past 600 px, gives an empty geometry list and content 800x600, even with --must-fit. The same happens to a page with `html, body { height: 100%; overflow: hidden }` whose rows run past the window: the row the window cuts in half and the rows below it are not reported, and content reads 800x600. pastWindow returns 0 for the bottom on every item, and a root or body clip is never applied.
+
+F254:
+Fix: In faultAt, when the item is placed text (`lift` is set) and the placed box it stands in paints a ground of its own (hasGround, whatever the colour behind it), treat a crossed edge as design and continue, as is done for text clear of the edge. Carry the flag on the lift entry that measure pushes for an absolute element, so that text in a child of the label is covered too. Add such a field to placed-over-an-edge.html, whose list stays empty, and raise PROBE_VERSION with WEB_PROBE.
+Failure scenario: `.f { position: relative; border: 1px solid }` holding `label { position: absolute; top: -9px; background: #fff }` on a white page: the label's white ground equals the ground behind it, so visibleEdges gives it no edge of its own, and faultAt measures the label's text against the field's border. The state gets `overflow #lab :: text spills 5px past the top edge of body > div.f`, a break in `tomlctl capture check`, though the picture is right. No mark clears it, since data-capture-overlay leaves an element out of overlap and covered only.
+
+F255:
+Fix: In checkOverlap, take the crossing of two texts from inkOf(a) and inkOf(b), which coveredBy already uses, and keep the box for replaced and painted items. Work inkOf out only for pairs whose boxes cross, and once per item. Carry a slanted flag down the walk in measure, set when an element's computed transform or rotate turns it by other than a quarter, and skip two slanted texts as the svg branch does. Add a fault page with a tight figure in two font sizes and slanted heads, expecting an empty list, and raise PROBE_VERSION with WEB_PROBE.
+Failure scenario: A statistic tile in Inter, `dd { font-size: 48px; line-height: 1 }` over `dt { font-size: 14px; line-height: 20px }`, gives `overlap #n | #l ... by 118x4`, though the glyphs stand clear in the picture. A 96 px figure in the default sans over a 12 px caption does so too. HTML table heads turned by `transform: rotate(-45deg)` report an overlap for each neighbouring pair, since isSlanted only knows svg text. Each is a break in `tomlctl capture check` on a clean screen.
+
+F256:
+Fix: In clipFor, scale clientLeft, clientTop, clientWidth and clientHeight by rect.width / el.offsetWidth and rect.height / el.offsetHeight, using 1 when an offset size is 0 or absent. Do the same for the border inset in visibleEdges and for the padding noteShortened takes from the line. Add a fault page with one card scaled up that holds its text and one scaled down that cuts it, and raise PROBE_VERSION with WEB_PROBE.
+Failure scenario: A 200 px card with `overflow: hidden` and `transform: scale(1.5)` or `zoom: 1.5`, holding two right-aligned lines that fit: both are reported as `clipping ... cut 101px at the right edge of #c`. With `transform: scale(0.5)` and a label that the card does cut, nothing is reported. clipFor adds clientWidth and clientHeight, which are layout pixels, to a getBoundingClientRect corner, which is in screen pixels, and the wrong clip also trims what the overlap and covered checks see.'''
+agent = "plan-worker-deep"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 66
+ref = "a-label-squeezed-to-no-width-is-taken-for-a-screen-reader-text-so-its-words-over-the-neighbour-are-never-reported-and-4-more"
+title = "A label squeezed to no width is taken for a screen-reader text, so its words over the neighbour are never reported (and 4 more)"
+effort = "M"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/skills/ui-capture/scripts/geometry-probe.js",
+    "claude/skills/ui-capture/fixtures/faults/web/label-squeezed-to-nothing.html",
+    "tomlctl/src/capture/mod.rs",
+    "claude/skills/ui-capture/fixtures/faults/web/card-pulled-over-text.html",
+    "claude/skills/ui-capture/references/report.md",
+    "claude/skills/ui-capture/fixtures/faults/web/deep-rows.html",
+    "claude/skills/ui-capture/fixtures/faults/web/placed-without-hiding.html",
+    "claude/skills/ui-capture/scripts/geometry-walker.js",
+    "claude/skills/ui-capture/fixtures/faults/qml/tst_overlap.qml",
+]
+needs = [65]
+coupling = []
+action = """
+F257: A label squeezed to no width is taken for a screen-reader text, so its words over the neighbour are never reported
+F259: A coloured box in the flow that is painted wholly over text hides it unreported
+F261: Locators stop at five steps, so alike rows share one, and the second faulty row is dropped from the report
+F262: The translate, rotate and scale properties are not known to make a stacking context, so words over a picture read as covered
+F260: A QML picture drawn wholly over a text hides it unreported, while one over part of the text is reported"""
+detail = """
+F257:
+Fix: Call a box visually hidden for its size only when it also hides what passes its edge: on an axis where it is 1 px or less, its overflow must not be visible, or a clip or clip-path must leave nothing. A box of no size whose overflow is visible still has its text measured, while the box itself stays unmeasured. Add a fault page with the squeezed name, expecting an overlap, beside a clipped screen-reader label, and raise PROBE_VERSION with WEB_PROBE.
+Failure scenario: In a 200 px flex row, a name with `flex: 1; min-width: 0; white-space: nowrap` beside a value of `flex: none; width: 200px` is laid out 0 px wide. Its words are still drawn, on top of the value, and the two cannot be read. visuallyHidden sees a width of 1 px or less and skips the element, so geometry is empty and the state passes. With the value 160 px wide the name has 40 px and the same crossing is reported as an overlap, so the worst case is the one that passes.
+
+F259:
+Fix: In coveredBy, also take as covers the grounds and painted boxes that have no layer of their own but are positioned or make a stacking context, and use isPaintedOver to keep only those painted after the text, leaving out an ancestor of the text and a cover that isInside finds only partly over it when checkOverlap reports that pair. Widen the `covered` row of references/report.md to match. Add a fault page with a relative card and a relative empty box, each over a line, and one behind a line, and raise PROBE_VERSION with WEB_PROBE.
+Failure scenario: A card with `position: relative; margin-top: -32px; background: #e7e4e0` pulled over the line before it paints over that line, which is gone from the picture, and both geometry and covered are empty. checkOverlap calls a painted box that holds the whole text its ground without asking which is painted on top, and a coloured box with content is never compared in the flow. covered looks only at absolute, fixed and sticky layers. The same box moved 40 px right, hiding part of the words, is reported. The QML walker reports the like case as covered.
+
+F261:
+Fix: In locator, keep adding steps while the selector matches more than one element in the document, up to the body, instead of stopping at five. In checkBounds, key `reported` on the element and the kind rather than on the locator text. Add a fault page with three deep rows of which two are faulty, naming both, and raise PROBE_VERSION with WEB_PROBE.
+Failure scenario: Three list items, each with its label five wrappers deep, the first fitting and the other two spilling out of their boxes: both faults get the locator `div.b > div > div > div > span`. checkBounds keys its reported set on that text, so the third row's fault is dropped, and the one entry left carries a selector that also matches the first row, which is clean. A fixer who follows the locator lands on the wrong element, and fixing the reported row brings up another next round.
+
+F262:
+Fix: Put the property list in one helper that both establishesBlock and stackingOf call, and add translate, rotate and scale to it, and to the will-change patterns. An element that makes a context without being positioned already gets a step of z 0 from stackingOf, so nothing else changes. Add a translated block over a picture to placed-without-hiding.html, whose lists stay empty, and raise PROBE_VERSION with WEB_PROBE.
+Failure scenario: An absolute picture div comes first in a holder, then a block of words with `translate: 0 0`, as Tailwind 4 and reveal animations set it. The browser paints the words over the picture, but stackingOf treats their block as plain flow content under the absolute box, so capture.json gets `covered #bg :: covers text of #t by 147x15`, a fault in `tomlctl capture check`. The same page with `transform: translate(0, 0)` is clean. establishesBlock in measure has the same gap for the clip of absolute and fixed descendants.
+
+F260:
+Fix: In paintCrosses, excuse a box that holds the whole text only when it is painted below the text; for an image painted above it, go on to the scrollsClear and isHidden tests and report the overlap. Leave rectangles as they are, since coveredBy reports an opaque one and a see-through one is a tint. Add to tst_overlap.qml a picture over a text and one behind a text, and raise WALKER_VERSION with QML_PROBE.
+Failure scenario: A Text "Words" at 20,20 and, after it, an Image of 200x80 at 0,0: the picture hides the words and the walker returns an empty geometry and no covered. Moved to x: 40, where it hides half the words, the same Image is reported as `overlap under2 | pic2`. paintCrosses returns false once the picture holds the whole text, taking it for the text's ground without looking at the order, and coveredBy needs `opaque`, which visit sets on rectangles only."""
+agent = "plan-worker-deep"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 67
+ref = "capturing-todays-screen-before-the-snapshot-makes-the-fan-out-check-fail-in-a-repo-whose-implement-runs-is-not-ignored-yet-and-3-more"
+title = "Capturing today's screen before the snapshot makes the fan-out check fail in a repo whose .implement-runs/ is not ignored yet (and 3 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/skills/plan-engine/references/ui-directions.md",
+    "claude/skills/plan-engine/scripts/fanout-check.sh",
+    "claude/skills/plan-engine/scripts/fanout-check.test.sh",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/design-language/references/grades.md",
+]
+needs = []
+coupling = []
+action = """
+F196: Capturing today's screen before the snapshot makes the fan-out check fail in a repo whose .implement-runs/ is not ignored yet
+F197: A resumed session throws away finished directions that no critic could read, though step 10 says to go on with them
+F209: grades.md says design show --path prints the grade that holds, but it never sees an area defined by passages
+F268: grades.md does not say that looks count in the critic's overall choice at every grade, as judging.md now has it"""
+detail = """
+F196:
+Fix: In fanout-check.sh leave the run directory out of the captures: add `specs+=(":(exclude).implement-runs")` beside the backlog excludes, and name it in the script's header comment. It is git-ignored by design, and section 3 already says writes under ignored paths stay unchecked. Add the path to the list "What it leaves out" in open-and-challenge.md, section 3, and a case to fanout-check.test.sh: a file under .implement-runs/ at the snapshot, then a .gitignore holding `*` and a second file there, must pass.
+Failure scenario: First plan in a project that tracks its flow stores, with a capture command and a surface with `replaces`: step 8 writes round-directions/today under .implement-runs/, which nothing has made self-ignoring yet. Step 9's snapshot records those files as untracked. In the launch `plan critique open` creates .implement-runs/.gitignore holding `*`, so they vanish from git status. Step 10's check then exits 1, which stops the plan although no agent strayed. When no direction is built, `open` never runs and each builder's notes.md shows up instead, with the same exit 1.
+
+F197:
+Fix: Add a line to the table above that one: when `<round-dir>/key.toml` is there and critique.json is not, the directions are built and the round was laid out, so, unless the launch is still live in this session, go to step 10 and treat the surface as `not-read`: take the round by hand, and if no critic can be heard, go on to step 11 without one. Keep the present line for folders of directions with no key.toml.
+Failure scenario: A launch ends with a surface `unread`, or `not-read` and the round by hand fails too. Step 10 says to go on without a critic, and `plan critique read` saves no critique.json in that case. The session ends before the user answers the one stop. On resume the table's third line matches (folders of directions, no critique, no live launch), so the complete directions are set aside and two or three builders per surface are run again, for pages the user may already have looked at.
+
+F209:
+Fix: In grades.md, qualify the sentence: `tomlctl design show --path <path>` prints the one that holds for a file; an area named by `passages` alone matches no path, so for a surface held to one of its passages and in no area by its files, that area's grade holds, read under `declaration`. Say the same in one clause in ui-directions.md section 2, which sends the planner to that command.
+Failure scenario: A project graded `settled` has an `[[area]]` 'motion' with `passages` only, graded `forming`. For a surface held to a motion passage, the planner runs `tomlctl design show --path <path>`, as this line and ui-directions.md section 2 say, and gets `settled`. It then writes directions that vary in arrangement only, while the surface's worker view and the direction builder grade the same surface `forming` by its passage.
+
+F268:
+Edit (change): In the row `The critic asks`, make the placeholder cell read: is it clear, does it do its job, and would another arrangement or part do the job better. Looks count in the overall choice at every grade; plain looks never make a page dull. Change no other cell: the last clause holds for the placeholder alone, and the other two columns refer back to this one with `the same`, so the looks sentence reaches them too. The rule itself stays in judging.md, section 3.
+Old text: | The critic asks | is it clear, does it do its job, and would another arrangement or part do the job better | the same, and does it have the character the document describes | the same as under forming |
+Target file: claude/skills/design-language/references/grades.md"""
+agent = "plan-worker-deep"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 68
+ref = "a-doubled-slash-in-run_dir-or-a-pair-passes-the-argument-check-and-every-critic-that-wrote-its-note-is-then-reported-as-died"
+title = "A doubled slash in run_dir or a pair passes the argument check, and every critic that wrote its note is then reported as died"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/workflows/ui-judge.js",
+    "claude/workflows/tests/ui-judge.test.mjs",
+]
+needs = []
+coupling = []
+action = "F198: A doubled slash in run_dir or a pair passes the argument check, and every critic that wrote its note is then reported as died"
+detail = '''
+F198:
+Fix: Refuse an empty segment in isPlainPath: split `trimmed(path).replace(/^\//, '')` and refuse a part that is '', '.' or '..', so a leading slash still passes. Say so in the run_dir message, and add a run directory and a pair with a doubled slash to the cases of "ui-judge: args that do not fit launch nothing".
+Failure scenario: run_dir `.implement-runs//critic-test/x` with all fifteen pairs: isPlainPath accepts it and the script expects `.implement-runs//critic-test/x/01-1.md`. `plan emit surface-args` folds the empty segment, so each critic writes and returns `.implement-runs/critic-test/x/01-1.md`. noteFault calls that a mismatch, so `notes` is empty and all 30 readings are under `died`, and test-set.md then has the launcher run all of them again. `pairs//01` fails the same way and also escapes the given-twice check beside `pairs/01`.'''
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 69
+ref = "an-unquoted-urlhostx-is-read-as-a-line-comment-so-design-looks-drops-the-looks-after-it"
+title = "An unquoted url(//host/x) is read as a line comment, so `design looks` drops the looks after it"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["tomlctl/src/design/looks.rs"]
+needs = []
+coupling = []
+action = "F205: An unquoted url(//host/x) is read as a line comment, so `design looks` drops the looks after it"
+detail = '''
+F205:
+Fix: In Page::drop_comments, let `//` open no comment when the text before it, with trailing whitespace trimmed, ends with `url(` in any letter case; `hex` already makes a like test for `url(#abc)`. Keep `(` in the `apart` set for script such as `f(// note`. Add a unit test in the same file: a .scss sheet and a .vue <style> block with `background: url(//cdn.x/y.png);` followed by `padding: 12px;` must give `padding: 12px`.
+Failure scenario: A .scss, .less, .vue, .svelte or .html file with `.a {\n  background: url(//cdn.x/y.png);\n  padding: 12px;\n  margin: 9px;\n}`: `(` stands before `//`, so it opens a comment and the rest of the line, `);` included, is blanked. The open `(` keeps the sheet's depth at 1, so the next `;` ends no statement and padding and margin are never reported. A colour later on the url's own line is lost too. The same rule in a .css file is reported, and so is one with `https://`.'''
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 70
+ref = "a-plans-own-claudegatestoml-edit-is-in-neither-approval-commit-so-the-first-implement-stops-on-it-and-2-more"
+title = "A plan's own .claude/gates.toml edit is in neither approval commit, so the first /implement stops on it (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+]
+needs = []
+coupling = []
+action = '''
+F206: A plan's own .claude/gates.toml edit is in neither approval commit, so the first /implement stops on it
+F212: The approval scan promises home paths but matches only C:\Users, so Linux and macOS paths pass
+F213: The approval scan skips plan.toml and tasks.toml, which the first commit takes'''
+detail = '''
+F206:
+Fix: In approve.md step 4, treat `.claude/gates.toml` like the design-session files: when Design wrote confirmed entries, check it with `git status --short`, read its `git diff`, refuse an edit this plan did not make, and stage it by name in the first commit. Add it to the paths step 2 scans. In a `local` clone leave it uncommitted and name it in step 7's close beside the design files. In write-and-prove.md section 1, after 'Write each confirmed entry to `.claude/gates.toml` before approval', say that approval's first commit stages it.
+Failure scenario: Design proposes a `[[gate]]` entry, the user confirms it, and write-and-prove.md has the planner write it to `.claude/gates.toml` before approval. Approval's first commit takes the flow folders and the design-session files, the second the flow store, registry and backlog, and step 7 names only design files as left over. The edit stays uncommitted and unmentioned. `/implement` then runs `lane-check --preflight`, which lists it under `out_of_lane` with no rows, and run-milestone.md step 1 stops until the user commits it.
+
+F212:
+Fix: Add `/home/[^/<[:space:]]+/|/Users/[^/<[:space:]]+/` to the alternation, beside the `C:` pattern, so a real home path on any platform is reported and a `<user>` placeholder is not.
+Failure scenario: On Linux an investigator's note quotes `/home/<user>/repo/src/a.rs`. The scan's only home-path pattern is `C:[\\/]Users[\\/]`, so grep exits 1, the gate reports a clean scan, and the user name is committed to a public repo. The same holds for `/Users/<user>/` on macOS, and for elaborate.md's commits, which reuse this scan.
+
+F213:
+Fix: Add `.claude/flows/<slug>/` to the paths of the step 2 grep, and change the sentence above it to say the scan covers everything step 4 commits: both halves of the flow, and the files a design session wrote.
+Failure scenario: During Surface the planner records a decision whose `evidence` quotes command output holding a token. The text is in `.claude/flows/<slug>/plan.toml`. Step 2 greps only `docs/flows/<slug>/` and the design files, so the gate says the scan is clean, and step 4 commits every path under `.claude/flows/<slug>/`. The same text written in an elaboration is caught, since elaborate.md section 6 scans exactly the paths it commits, both stores included.'''
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 71
+ref = "elaborations-commit-list-leaves-out-the-notes-of-investigator-lenses-it-launched-and-3-more"
+title = "Elaboration's commit list leaves out the notes of investigator lenses it launched (and 3 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/plan-engine/references/elaborate.md"]
+needs = []
+coupling = []
+action = """
+F207: Elaboration's commit list leaves out the notes of investigator lenses it launched
+F210: elaborate.md names two checks as silent while deferred; the generator, proof and gate checks are silent too
+F211: No step dry-runs a deferred milestone's base links, copies and overlays
+F214: The 'Before the flip' step is written after the flip command it must precede"""
+detail = """
+F207:
+Fix: In section 6's list, after `docs/flows/<slug>/notes/cold-read-<id>.md`, add: every note an investigator lens of this elaboration wrote, `docs/flows/<slug>/notes/<lens>.md`. The scan of approve.md step 2 already runs over exactly the listed paths, so it covers them.
+Failure scenario: Section 2, 'Outside facts', sends a fact to an investigator lens, which writes `docs/flows/<slug>/notes/<lens>.md`. Section 6 commits once from a closed list whose only planning note is `cold-read-<id>.md`, so the lens note stays untracked. `/implement`'s flow-store commit takes only `notes/run/`. Once the elaborate run is finished, `lane-check --preflight` moves the note from `elaborating` to `out_of_lane`, and the next `/implement <slug>` stops on it.
+
+F210:
+Fix: In the parenthesis of the opening section, say that several checks stay silent while the milestone is deferred and that 4a and section 5 say what to do about each. In section 5, make every warning the second check reports on this milestone's rows or gates one to settle by prove.md section 4a before the commit, naming `plan/generated-output-unheld`, `plan/gate-unrecognised` and `plan/proof-unreadable` beside `plan/baseline-gate-unproved`. In 4a, have the planner read each row's `files` against `.claude/generated.toml`.
+Failure scenario: A deferred milestone gains a row editing an input in `.claude/generated.toml` without its generated output in `files`. Section 4a's `plan check` prints nothing, since `plan/generated-output-unheld` skips deferred milestones, and the text says only `accept-no-check` and `surface-unbuilt` do. The warning first appears in section 5's check, after the flip, where only errors and `baseline-gate-unproved` are acted on. `/implement` runs the row and its worker cannot write the output.
+
+F211:
+Fix: After the baseline-gate paragraph of 4d, add: when the milestone declares base links, copies or overlays, dry-run them by the **Base declarations** paragraph of prove.md section 4d, for this milestone alone, since Prove passed over it while it was deferred. Fix each refusal with `plan milestone update` and a `--reason` before the flip.
+Failure scenario: Milestone C is deferred and declares `--base-link vendor`, a folder HEAD holds. Prove's base dry run covers only milestones that are not deferred, and elaborate 4d lists the accept probes, the gate probes and the baseline proofs but no base declarations. C is flipped with the bad link. At its first gate failure the base rerun is refused, which is the late discovery prove.md section 4d says the dry run exists to prevent.
+
+F214:
+Edit (change): Move the 'Before the flip' paragraph, its `items list` command and the 'Surface each through `AskUserQuestion`' line to the top of section 5, above 'Only now, with the cold read'. End that last line at 'recorded by `plan decide`, before the flip below.' Nothing else changes. Followed top to bottom today, the milestone is already runnable when a silent one-way door is first shown to the user.
+Old text: **Before the flip**, since no approval follows an elaboration, list the decisions that are agent-assumed, one-way and never surfaced:"""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 72
+ref = "the-revisions-git-log-misses-commits-to-shared-parts-that-sit-directly-in-the-globbed-folder"
+title = "The revision's git log misses commits to shared parts that sit directly in the globbed folder"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/design-language/references/session.md"]
+needs = []
+coupling = []
+action = "F208: The revision's git log misses commits to shared parts that sit directly in the globbed folder"
+detail = """
+F208:
+Fix: Give the globs git's glob magic, quoted, one pathspec per entry: `git log --oneline --since="<graded_on> 00:00" -- <document> ':(glob)<token-or-part-entry>'`, and say in the line after it that each entry of `tokens` and `parts` is passed as its own quoted `:(glob)` pathspec.
+Failure scenario: design.toml has `parts = ["web/src/shared/**/*.svelte"]`, the reference's own example. The step passes it as a plain pathspec to `git log ... -- <document> <tokens> <parts>`. Neither bash without globstar nor git's default pathspec lets `/**/` match zero folders, so a commit that changed `web/src/shared/Button.svelte` is not listed. The session tells the user that the parts have not moved since `graded_on` and passes over the sign that the grade is out of date."""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 73
+ref = "the-cited-tiers-rule-omits-two-kinds-of-path-that-tomlctl-accepts-in-a-citation"
+title = "The cited tier's rule omits two kinds of path that tomlctl accepts in a citation"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/review-method/references/plan-records.md"]
+needs = []
+coupling = []
+action = "F215: The cited tier's rule omits two kinds of path that tomlctl accepts in a citation"
+detail = """
+F215:
+Edit (change): Replace the old text with: cites a `path:line` in the target's own file, in a path the target's value or the finding's `new` names, or in any file under `docs/flows/<slug>/`; of several citations joined by `;`, one that holds is enough. Checked against `citation_holds` and `named_paths` in tomlctl/src/review/tier.rs and the Tiers list in the tomlctl skill's references/review-dispositions.md.
+Old text: cites a `path:line` in the target's own file, or in a path the target's value names."""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 74
+ref = "a-comma-joins-two-sentences-where-the-uicapturereport-sentence-was-added-and-1-more"
+title = "A comma joins two sentences where the uiCaptureReport() sentence was added (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/skills/ui-capture/references/defects.md",
+]
+needs = []
+coupling = []
+action = """
+F216: A comma joins two sentences where the uiCaptureReport() sentence was added
+F217: The three rules for judging a capture are written in SKILL.md and again in defects.md"""
+detail = """
+F216:
+Edit (change): Replace `in the shape above, The same script's` with `in the shape above. The same script's`.
+Old text: in the shape above, The same script's `uiCaptureReport()`
+
+F217:
+Edit (remove): Delete the three bullets under 'Judging a capture' and the sentence 'Three rules hold for every answer:', and end the paragraph with: It opens with the three rules that bind every answer. In references/defects.md, add to the 'Measured geometry outranks the eye' rule the one thing only SKILL.md says: the judge may add what the image shows beyond an entry.
+Old text: - An observed defect is a fail. Never talk it down as minor, intended or acceptable in context; the person reading the verdict decides that, not the judge."""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 75
+ref = "planmd-says-every-plan-verb-requires-slug-and-lists-too-few-read-verbs-two-forms-take-none-and-2-more"
+title = "plan.md says every plan verb requires --slug and lists too few read verbs; two forms take none (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/tomlctl/references/plan.md"]
+needs = [
+    62,
+    63,
+]
+coupling = []
+action = """
+F230: plan.md says every plan verb requires --slug and lists too few read verbs; two forms take none
+F231: The flow-directory table leaves `plan surface` out of the verbs that write tasks.toml
+F232: plan.md's Contents links the plan verbs kept on other pages but not surface, page, critique, duplicates, request, progress or drain"""
+detail = """
+F230:
+Edit (change): Change the sentence to `Every verb takes a required --slug, the flow whose plan is used, but plan critique score and plan emit surface-args --pair, which read no flow; it is held to the flow init slug rule so that it cannot reach outside ...`. In the same paragraph, replace the list `plan check, view, stage, checkpoint, gate, drift and emit the read bundle` with wording that also covers `next`, `surface list`, `critique open` and `read`, `page`, `duplicates`, `progress` and `request list`, whose --help lists --verify-integrity and --strict-read.
+Old text: Every verb takes a required `--slug`, the flow whose plan is used, held to the `flow init` slug
+
+F231:
+Edit (change): In the `Written by` cell of the `tasks.toml` row, add `plan surface` after `plan milestone`. Checked against `set` and `remove` in tomlctl/src/plan/surface.rs, which write the store through `mutate_store`, and the `[[milestones]]` row of flow-contract-task-store/SKILL.md, which already names both verbs.
+Old text: | `tasks.toml` | `.claude/flows/<slug>/` | The task rows, their milestones and the side tables | `tasks` verbs, `plan milestone`, `plan probes --record`, `plan approve` |
+
+F232:
+Edit (add): After the `plan emit` entry add one entry each: `plan surface` and `plan page` (plan-surface.md), `plan critique` (plan-critique.md), `plan duplicates` (plan-duplicates.md), `plan request` (plan-request.md), and `plan progress` with `plan drain` (plan-progress.md). Add plan-progress.md to the opening paragraph's list of pages too, the only one of them it does not name.
+Old text: - [`plan emit`](#plan-emit)"""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 76
+ref = "the-index-entry-for-plan-storemd-lists-six-record-kinds-and-omits-the-run-records-looks-and-duplicates-it-documents"
+title = "The index entry for plan-store.md lists six record kinds and omits the run records, looks and duplicates it documents"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/tomlctl/SKILL.md"]
+needs = []
+coupling = []
+action = "F233: The index entry for plan-store.md lists six record kinds and omits the run records, looks and duplicates it documents"
+detail = """
+F233:
+Edit (change): Replace the list `each [[decision]], [[contract]], [[approval]], [[run]], [[handover]] and [[request]] key` with `each record's keys: decisions, contracts, approvals, runs, handovers, attempts, gate rounds and acceptances, reports, requests, visual acceptances, looks and duplicates`, so a reader looking for `[[look]]` or `[[duplicates]]` keys is sent there.
+Old text: the sample, the key order, and each `[[decision]]`, `[[contract]]`, `[[approval]]`, `[[run]]`, `[[handover]]` and `[[request]]` key."""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 77
+ref = "the-other-version-step-test-repeats-the-keep-old-one-line-for-line-with-another-answer-word"
+title = "The other-version step test repeats the keep-old one line for line with another answer word"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["tomlctl/tests/plan_next.rs"]
+needs = []
+coupling = []
+action = "F248: The other-version step test repeats the keep-old one line for line with another answer word"
+detail = """
+F248:
+Edit (change): Delete this test and run the body of `surface_keep_old_leads_from_the_next_passed_gate_to_the_commit` in `for answer in ["keep-old", "other-version"]`, passing `answer` to both `look(...)` calls and as the assertion context; rename it `surface_keep_old_or_other_version_leads_from_the_next_passed_gate_to_the_commit`. No coverage is given up: `look_step` reads only whether the look lands and whether any surface answers `change`, and each answer still goes through all four steps.
+Old text: fn surface_other_version_leads_from_the_next_passed_gate_to_the_commit() {"""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 78
+ref = "a-popup-drawn-over-other-boxes-in-a-terminal-grid-is-reported-as-broken-borders"
+title = "A popup drawn over other boxes in a terminal grid is reported as broken borders"
+effort = "M"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/capture/grid.rs",
+    "tomlctl/tests/capture_check.rs",
+    "claude/skills/tomlctl/references/capture.md",
+]
+needs = []
+coupling = []
+action = "F249: A popup drawn over other boxes in a terminal grid is reported as broken borders"
+detail = """
+F249:
+Fix: In `check_borders`, before recording a neighbour mismatch, skip it when either of the two characters is a corner of a closed box lying on top: from the corner's row and column find the other three corners at the crossing rows and columns (DOWN|RIGHT, DOWN|LEFT, UP|RIGHT, UP|LEFT by `arms`), joined by sides that may hold a title or a scrollbar. A lone wrong corner, as in the test `grid_lines_that_do_not_meet_are_a_break`, belongs to no closed box and stays a break. Add popup grids to `grid_lines_that_end_or_cross_whole_are_left_alone`, and say in the Borders bullet of capture.md that a closed box over other lines is left alone.
+Failure scenario: A correct TUI grid shows a cleared confirm box over two panes, with its top or bottom row on a pane's border row (`╰────╭ Delete? ──╮─────╯`) or its side against a pane's side. `check_borders` compares the popup's corner with the covered line, `meet` returns false, and `capture check` prints `border` breaks and exits 1. Every entry under `breaks` blocks the build and a text grid has no overlay mark, so the builder must move a correct popup to pass."""
+agent = "plan-worker-deep"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 79
+ref = "the-key-list-given-for-plan-next-leaves-out-surfaces-which-the-verb-prints-and-finished-lookmd-reads"
+title = "The key list given for `plan next` leaves out `surfaces`, which the verb prints and finished-look.md reads"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/implement-engine/references/reentry.md"]
+needs = []
+coupling = []
+action = "F266: The key list given for `plan next` leaves out `surfaces`, which the verb prints and finished-look.md reads"
+detail = """
+F266:
+Edit (change): Replace the old text with `It prints `{stage, next, settle, checkpoint, milestone, step, round, beside, surfaces}``. Checked against the installed verb's output and plan-next.md:24.
+Old text: It prints `{stage, next, settle, checkpoint, milestone, step, round, beside}`"""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 80
+ref = "take-the-checks-of-a-declined-version-off-its-rows-when-the-other-version-is-picked"
+title = "Take the checks of a declined version off its rows when the other version is picked"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/implement-engine/references/finished-look.md"]
+needs = [63]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 81
+ref = "show-no-fixed-probe-version-in-the-example-capturejson"
+title = "Show no fixed probe version in the example capture.json"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["claude/skills/ui-capture/references/report.md"]
+needs = [66]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 82
+ref = "tell-a-position-inside-url-by-one-test"
+title = "Tell a position inside url( by one test"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = ["tomlctl/src/design/looks.rs"]
+needs = [69]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 83
+ref = "compare-two-quotes-of-a-rule-where-quotes-are-read"
+title = "Compare two quotes of a rule where quotes are read"
+effort = "S"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/design/passages.rs",
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/tests/plan_critique.rs",
+]
+needs = [65]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 84
+ref = "match-a-configs-path-entry-by-one-rule"
+title = "Match a config's path entry by one rule"
+effort = "M"
+status = "done"
+milestone = "apply-1"
+files = [
+    "tomlctl/src/generated.rs",
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/design/looks.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/capture/shapes.rs",
+    "tomlctl/tests/design.rs",
+    "claude/skills/tomlctl/references/owners.md",
+]
+needs = [
+    65,
+    82,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"

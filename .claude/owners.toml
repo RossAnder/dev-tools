@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-29
-last_id = 313
+last_id = 323
 
 [[owners]]
 id = "O1"
@@ -280,8 +280,9 @@ paths = [
     "tomlctl/src/capture/compare.rs",
     "tomlctl/src/capture/shapes.rs",
     "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/plan/critique.rs",
 ]
-source = "ui-design-path task check-a-capture-directory-by-command"
+source = ".claude/flows/ui-design-path/review.toml F219"
 added = 2026-12-23
 
 [[owners]]
@@ -406,8 +407,9 @@ paths = [
     "tomlctl/src/design/passages.rs",
     "tomlctl/src/design/parts.rs",
     "tomlctl/src/design/looks.rs",
+    "tomlctl/src/plan/emit.rs",
 ]
-source = "ui-design-path task read-a-projects-design-home"
+source = ".claude/flows/ui-design-path/review.toml F226"
 added = 2026-12-23
 
 [[owners]]
@@ -449,7 +451,7 @@ paths = [
     "tomlctl/src/plan/run_note.rs",
     "claude/skills/tomlctl/references/capabilities.md",
 ]
-source = "ui-design-path task read-one-passage-of-a-long-design-document"
+source = "ui-design-path task compare-two-quotes-of-a-rule-where-quotes-are-read"
 added = 2026-12-23
 
 [[owners]]
@@ -523,8 +525,12 @@ paths = [
     "tomlctl/src/plan/critique.rs",
     "tomlctl/src/plan/run_look.rs",
     "claude/skills/tomlctl/references/capabilities.md",
+    "tomlctl/src/generated.rs",
+    "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/capture/shapes.rs",
+    "claude/skills/tomlctl/references/owners.md",
 ]
-source = "ui-design-path task find-looks-written-outside-the-tokens-and-shared-parts"
+source = "ui-design-path task tell-a-position-inside-url-by-one-test"
 added = 2026-12-23
 
 [[owners]]
@@ -629,8 +635,9 @@ paths = [
     "tomlctl/tests/plan_next.rs",
     "tomlctl/tests/plan_checkpoint.rs",
     "claude/skills/tomlctl/references/plan-next.md",
+    "tomlctl/src/plan/surface.rs",
 ]
-source = "ui-design-path task hand-a-surface-to-its-builder-and-its-critic"
+source = ".claude/flows/ui-design-path/review.toml F227"
 added = 2026-12-23
 
 [[owners]]
@@ -896,7 +903,7 @@ paths = [
     "tomlctl/src/plan/next.rs",
     "tomlctl/src/plan/view.rs",
 ]
-source = "ui-design-path task read-the-design-home-by-one-set-of-helpers"
+source = ".claude/flows/ui-design-path/review.toml F221"
 added = 2026-12-23
 
 [[owners]]
@@ -1764,8 +1771,9 @@ paths = [
     "tomlctl/src/tasks/store.rs",
     "tomlctl/src/tasks/update.rs",
     "tomlctl/src/ui_capture.rs",
+    "tomlctl/src/tasks/surfaces.rs",
 ]
-source = "reuse-before-copy task refuse-a-stray-key-a-wrong-type-and-a-bad-call-in-one-set-of-words"
+source = ".claude/flows/ui-design-path/review.toml F223"
 added = 2026-12-28
 
 [[owners]]
@@ -2183,9 +2191,14 @@ paths = [
     "tomlctl/src/ui_capture.rs",
     "tomlctl/src/gates_config.rs",
     "tomlctl/src/design/mod.rs",
+    "tomlctl/src/design/looks.rs",
+    "tomlctl/src/capture/shapes.rs",
+    "tomlctl/tests/design.rs",
+    "claude/skills/tomlctl/references/owners.md",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F578"
+source = "ui-design-path task match-a-configs-path-entry-by-one-rule"
 added = 2026-12-28
+symbol = "generated::PathGlob"
 
 [[owners]]
 id = "O106"
@@ -2424,7 +2437,7 @@ paths = [
     "tomlctl/src/plan/gate/record.rs",
     "tomlctl/src/plan/run_look.rs",
 ]
-source = ".claude/flows/v2-carry-forward/review.toml F101"
+source = ".claude/flows/ui-design-path/review.toml F224"
 added = 2026-12-28
 
 [[owners]]
@@ -4731,4 +4744,102 @@ paths = [
     "claude/agents/plan-worker-lite.md",
 ]
 source = "ui-design-path task name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+added = 2026-12-29
+
+[[owners]]
+id = "O314"
+concern = "the name a state is captured under"
+owner = "tomlctl/src/ui_capture.rs"
+paths = ["tomlctl/src/plan/surface.rs"]
+source = ".claude/flows/ui-design-path/review.toml F195"
+added = 2026-12-29
+
+[[owners]]
+id = "O315"
+concern = "rules for judging a UI capture"
+owner = "claude/skills/ui-capture/references/defects.md"
+paths = ["claude/skills/ui-capture/SKILL.md"]
+source = ".claude/flows/ui-design-path/review.toml F217"
+added = 2026-12-29
+
+[[owners]]
+id = "O316"
+concern = "the words a critique is written in"
+owner = "tomlctl/src/plan/critique.rs"
+paths = ["tomlctl/src/plan/page.rs"]
+source = ".claude/flows/ui-design-path/review.toml F218"
+added = 2026-12-29
+
+[[owners]]
+id = "O317"
+concern = "finding a milestone's surface by id"
+owner = "tomlctl/src/tasks/schema.rs"
+paths = [
+    "tomlctl/src/plan/view.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/surface.rs",
+    "tomlctl/src/plan/check/surfaces.rs",
+]
+source = ".claude/flows/ui-design-path/review.toml F220"
+added = 2026-12-29
+
+[[owners]]
+id = "O318"
+concern = "refusing an unknown key of a config table"
+owner = "tomlctl/src/config_fields.rs"
+paths = [
+    "tomlctl/src/design/mod.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/generated.rs",
+    "tomlctl/src/concern_owners.rs",
+    "tomlctl/src/gates_config.rs",
+]
+source = ".claude/flows/ui-design-path/review.toml F222"
+added = 2026-12-29
+
+[[owners]]
+id = "O319"
+concern = "deleting a file that may be gone"
+owner = "tomlctl/src/io.rs"
+paths = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/gate/run.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/plan/progress.rs",
+]
+source = ".claude/flows/ui-design-path/review.toml F225"
+added = 2026-12-29
+
+[[owners]]
+id = "O320"
+concern = "matching a quoted rule however it is marked or cased"
+owner = "tomlctl/src/design/passages.rs"
+paths = ["tomlctl/src/plan/critique.rs"]
+source = ".claude/flows/ui-design-path/review.toml F237"
+added = 2026-12-29
+
+[[owners]]
+id = "O321"
+concern = "glyph boxes of measured web text"
+owner = "claude/skills/ui-capture/scripts/geometry-probe.js"
+paths = ["claude/skills/ui-capture/scripts/geometry-probe.js"]
+source = ".claude/flows/ui-design-path/review.toml F255"
+added = 2026-12-29
+
+[[owners]]
+id = "O322"
+concern = "CSS properties that make a containing block or a stacking context"
+owner = "claude/skills/ui-capture/scripts/geometry-probe.js"
+paths = ["claude/skills/ui-capture/scripts/geometry-probe.js"]
+source = ".claude/flows/ui-design-path/review.toml F262"
+added = 2026-12-29
+
+[[owners]]
+id = "O323"
+concern = "giving back backlog items a flow no longer settles"
+owner = "claude/skills/backlog-capture/references/in-a-flow.md"
+paths = ["claude/skills/implement-engine/references/finished-look.md"]
+source = ".claude/flows/ui-design-path/review.toml F265"
 added = 2026-12-29

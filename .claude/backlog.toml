@@ -21751,7 +21751,7 @@ kind = "defect"
 summary = "render.sh cannot capture a page named host.html: the run fails saying the geometry probe returned nothing"
 area = "claude/skills/ui-capture/scripts/render.sh"
 tags = []
-status = "open"
+status = "promoted"
 created = 2026-12-23T21:32:43Z
 last_seen = 2026-12-23T21:32:43Z
 seen_count = 1
@@ -21764,6 +21764,8 @@ evidence = ["claude/skills/ui-capture/scripts/render.sh"]
 need = "ready"
 proposal = "Give the working copy a name part of its own in open_page, such as <prefix>-page-<name>, and add a page of that name to the self-test."
 value = "A project whose page is called host.html gets a misleading message and no capture."
+promoted = 2026-12-29
+promoted_to = "ui-design-path"
 
 [[backlog]]
 id = "B-5d5461d5"
@@ -22268,7 +22270,7 @@ kind = "debt"
 summary = "A run of the ui-directions Workflow cannot be recorded without holding up /implement in another session"
 area = "tomlctl/src/plan/stage.rs"
 tags = ["ui"]
-status = "open"
+status = "promoted"
 created = 2026-12-24T00:03:21Z
 last_seen = 2026-12-24T00:03:21Z
 seen_count = 1
@@ -22284,6 +22286,8 @@ evidence = [
 need = "ready"
 proposal = "Add a directions: prefix to is_milestone_scoped, then have ui-directions.md record the run's start and finish."
 value = "A session that ends during the drawing could find its run again."
+promoted = 2026-12-29
+promoted_to = "ui-design-path"
 
 [[backlog]]
 id = "B-6edf6579"
@@ -25350,7 +25354,7 @@ kind = "debt"
 summary = "`plan critique` leaves two facts for its readers to work out by hand: which readings were not blind, and which version a standing round shows"
 area = "tomlctl/src/plan/critique.rs"
 tags = ["ui"]
-status = "open"
+status = "promoted"
 created = 2026-12-29T14:02:19Z
 last_seen = 2026-12-29T14:02:19Z
 seen_count = 1
@@ -25373,6 +25377,8 @@ related = [
 need = "ready"
 proposal = "Have `read_note` find the section, and print and save a key in the critique naming the readings whose note holds it, for `plan critique score` too. Have `open` print the version beside `stands`. Then cut the grep and the walk from the four pages, and leave on each only what it does next."
 value = "The user is told that a critic was not blind because the program says so, and not because an agent remembered to look."
+promoted = 2026-12-29
+promoted_to = "ui-design-path"
 
 [[backlog]]
 id = "B-8a69c433"
@@ -25395,3 +25401,188 @@ proposal = "Let the row for the change first swap the two patches, with both nam
 value = "The answer is a natural one once two versions are shown side by side, so it can come up at the first finished look that has two."
 settled_by = "The user saying whether this should be one answer, or two looks one after the other."
 waits_on = "The web proof of ui-design-path. The user decided on 2026-12-29 to wait for it: if the proof runs into this, it becomes part of milestone E, and until then the workaround stands."
+
+[[backlog]]
+id = "B-cf2d5c5f"
+kind = "debt"
+summary = """The critic's saved verdict is untyped JSON read by string key, so a missing value reads as "not dull" or as no blocker"""
+area = "tomlctl/src/plan/critique.rs"
+tags = [
+    "ui",
+    "type-design",
+]
+status = "open"
+created = 2026-12-29T15:14:09Z
+last_seen = 2026-12-29T15:14:09Z
+seen_count = 1
+fingerprints = ["cf2d5c5fedb92268"]
+origin = "review"
+flow = "ui-design-path"
+problem = "`plan critique read` saves critique.json, and later rounds, the choice of the version that landed and the finished page read it back by literal keys: dull, keep, blockers, worse_states, against, previous. A misspelt or missing key reads as null, and each reader picks its own meaning: is_blocked takes a missing `blockers` as blocked, list_of as none, and dull_word takes a missing `dull` as not dull. The cases a critique really has, nothing compared and nothing judged, show in no type, which is how several wrong statements about a dull surface came about."
+base_sha = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+evidence = [
+    "tomlctl/src/plan/critique.rs:163",
+    "tomlctl/src/plan/page.rs",
+]
+related = ["B-e95c613e"]
+need = "ready"
+proposal = "A Critique struct with from_json and to_json beside Key, which already converts at the file boundary, and every reader in critique.rs and page.rs moved to it. The directions round needs a second shape. The file format can stay as it is. A smaller step is to put the few facts others need behind functions in critique.rs."
+value = "The next key added to the verdict cannot be read wrongly by a reader nobody thought of."
+
+[[backlog]]
+id = "B-5f67e08f"
+kind = "defect"
+summary = "The web measurer skips text inside a shadow root and text standing directly in a display: contents element"
+area = "claude/skills/ui-capture/scripts/geometry-probe.js"
+tags = ["ui"]
+status = "open"
+created = 2026-12-29T15:14:09Z
+last_seen = 2026-12-29T15:14:09Z
+seen_count = 1
+fingerprints = ["5f67e08f902cf01f"]
+origin = "review"
+flow = "ui-design-path"
+problem = "The tree walker visits the light tree only, so on a page built of web components every fault inside a component passes: the report is empty, and an empty report means clean. The same holds for text placed directly in an element with `display: contents`, web component or not. The same label in a plain span is reported."
+base_sha = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+evidence = ["claude/skills/ui-capture/scripts/geometry-probe.js:389"]
+need = "ready"
+proposal = "Walk the flattened tree: from an element with an open shadowRoot into that root, and from a slot into its assigned nodes, with the parent state looked up by that parent. Let locator, contains and closest cross the root through getRootNode().host. For display: contents, measure the element's own text nodes with the parent's clip, bounds and block; that part is small and can be done alone. Name a closed root as unmeasured in references/report.md. Add a fault page for each and raise PROBE_VERSION with WEB_PROBE."
+value = "A project that uses web components gets a measurement it can trust, and no page passes because its text was never looked at."
+
+[[backlog]]
+id = "B-a3230bf9"
+kind = "debt"
+summary = "`plan surface set` refuses two surfaces whose critic notes would share a path by two rules, one on how an id ends and one on the stored names, though the second covers the first"
+area = "tomlctl/src/plan/surface.rs"
+tags = [
+    "ui",
+    "duplication",
+]
+status = "open"
+created = 2026-12-29T15:56:40Z
+last_seen = 2026-12-29T15:56:40Z
+seen_count = 1
+fingerprints = ["a3230bf9b7ec11f7"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "check_shape refuses a surface id that ends in the word of a numbered round, such as `cart-change`, whatever else is stored. refuse_shared_note, through share_a_note in surface_round.rs, refuses two stored surfaces whose notes would clash, in whichever order they are written, and `cart-change` beside `cart` is one of its cases. The page of the verb states both rules."
+base_sha = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+evidence = [
+    "tomlctl/src/plan/surface.rs",
+    "tomlctl/src/plan/surface_round.rs",
+]
+need = "decision"
+proposal = "Drop the check on the ending with its test and its sentence in plan-surface.md, since share_a_note is the better copy and surface_round.rs the home. Or keep it on purpose as the earlier and simpler refusal, with a comment that says so."
+value = "A change to how notes are named would otherwise have to reach both rules."
+settled_by = "Whether an id such as `cart-change` should be refused before any `cart` exists."
+
+[[backlog]]
+id = "B-a64e606f"
+kind = "defect"
+summary = "A popup in a terminal grid that a second popup partly covers is not read as a closed box, so where it cuts the lines under it is still reported as a border break"
+area = "tomlctl/src/capture/grid.rs"
+tags = ["ui"]
+status = "open"
+created = 2026-12-29T16:10:51Z
+last_seen = 2026-12-29T16:10:51Z
+seen_count = 1
+fingerprints = ["a64e606f58c40c56"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "A closed box drawn over other lines is now left alone where it cuts them. The rule needs all four corners and unbroken sides, so a box that a second box partly covers has none and its cuts are still reported. A correct grid of stacked dialogs can then fail the capture check, and every break blocks a build."
+base_sha = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+evidence = ["tomlctl/src/capture/grid.rs"]
+need = "ready"
+proposal = "Find the topmost closed boxes first, blank what they cover, and look again for closed boxes among what is left, until none is found."
+value = "A terminal project with a dialog over a dialog gets a check it can pass."
+
+[[backlog]]
+id = "B-46cd0f02"
+kind = "debt"
+summary = "Elaboration's commit list does not name .claude/gates.toml, so a gate entry the user confirms while a milestone is elaborated stays uncommitted"
+area = "claude/skills/plan-engine/references/elaborate.md"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-29T16:10:51Z
+last_seen = 2026-12-29T16:10:51Z
+seen_count = 1
+fingerprints = ["46cd0f020930b75d"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "A plan's own approval now stages a gate entry the user confirmed. Section 6 of elaborate.md lists the files its one commit takes and does not name .claude/gates.toml, so an entry confirmed while a milestone is elaborated is left uncommitted, and the next /implement stops on it."
+base_sha = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+evidence = [
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/references/approve.md",
+]
+need = "ready"
+proposal = "Name .claude/gates.toml in that list, with a link to approve.md, step 4, which says how it is checked and when it stays uncommitted in a local clone. The scan runs over the listed paths, so it covers the file."
+value = "The same fault that was fixed for a first approval does not wait in the other place."
+
+[[backlog]]
+id = "B-b778aa8e"
+kind = "debt"
+summary = "The pages of generated.toml, gates.toml, design.toml and ui-capture.toml do not say that a path entry also matches the path it spells out, brackets included"
+area = "claude/skills/tomlctl/references"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-29T16:10:51Z
+last_seen = 2026-12-29T16:10:51Z
+seen_count = 1
+fingerprints = ["b778aa8ee86d9946"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "Every project config now reads a path entry as a glob and also as the path it spells out. The `paths` row of owners.md says so; the pages of the other four configs do not, so their reader escapes a bracket that needs no escape."
+base_sha = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+evidence = [
+    "claude/skills/tomlctl/references/generated.md",
+    "claude/skills/tomlctl/references/gates-config.md",
+    "claude/skills/tomlctl/references/design.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+need = "ready"
+proposal = "Say it once on each page, where the page describes its paths and globs, in the words of the `paths` row of owners.md."
+value = "One rule is told the same way wherever it holds."
+
+[[backlog]]
+id = "B-5997b0a6"
+kind = "defect"
+summary = "A config path whose brackets are no valid glob, such as web/[my-app]/a.css, is refused as a glob that does not parse until the bracket is escaped"
+area = "tomlctl/src/generated.rs"
+tags = []
+status = "open"
+created = 2026-12-29T16:10:51Z
+last_seen = 2026-12-29T16:10:51Z
+seen_count = 1
+fingerprints = ["5997b0a62d49cd90"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "An entry is first read as a glob. A range that runs backwards, such as the `y-a` in `[my-app]`, does not parse, so the config is refused although a file of that name exists. Escaping the bracket as `[[]my-app]` works around it."
+base_sha = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+evidence = ["tomlctl/src/generated.rs"]
+need = "decision"
+proposal = "Take an entry that does not parse as the path it spells out when that path exists, and refuse it as now otherwise, so that a mistyped glob is still told."
+value = "A route folder named with a hyphen can be written as it is."
+settled_by = "Whether reading a broken glob as a path hides too many typing errors."
+
+[[backlog]]
+id = "B-5a7573be"
+kind = "debt"
+summary = "The task check of a review fix row runs none of the tests in the test files the row edits, since the row's one accept check belongs to the gate"
+area = "tomlctl/src/review/schedule.rs"
+tags = []
+status = "open"
+created = 2026-12-29T16:10:51Z
+last_seen = 2026-12-29T16:10:51Z
+seen_count = 1
+fingerprints = ["5a7573be9ef44548"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "plan task-check adds a run of the test classes a task's own test files declare for `dotnet test` gates only. `review schedule` gives a fix row one accept check, which the gate runs, so for a cargo nextest project the worker's check runs no test of the files it edited. Workers then run them by hand, or the gate finds the failure later."
+base_sha = "ddf8a0a520548c7c36bcb2e1d8750895efb44589"
+evidence = ["tomlctl/src/review/schedule.rs"]
+related = ["B-c991b08d"]
+need = "decision"
+proposal = "For a nextest gate, derive one narrow run from the test files among the task's files, as the dotnet form does, such as `-E 'test(/^<module>::/)'` for a file under tests/."
+value = "A fix that breaks its own test is found by the worker that made it, not after the whole milestone has run."
+settled_by = "How long those runs take under the shared build lock with several workers at once."
