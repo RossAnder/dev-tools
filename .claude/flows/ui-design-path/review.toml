@@ -1,8 +1,8 @@
 schema_version = 3
-last_updated = 2026-12-23
+last_updated = 2026-12-29
 
 [id_high_water]
-U = 1
+U = 2
 
 [[runs]]
 id = "U1"
@@ -1425,6 +1425,689 @@ overturned = 0
 "task:write-the-pages-the-user-looks-at.spec.accept" = "7c535b926ca5a1d66f3253438bcea6dec030e18084dcede19efa8e7f6c1effc0"
 "task:write-what-else-a-web-capture-measured-to-capturejson.spec.accept" = "66cba5af34cff13a812bab1b766d12e0a8f37091758a899be6e44cecd65ce546"
 
+[[runs]]
+id = "U3"
+command = "review-plan"
+family = "plan"
+depth = "quick"
+started = "2026-12-29T13:24:29Z"
+finished = "2026-12-29T13:36:33Z"
+base = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+scope = [
+    "docs/flows/ui-design-path/brief.md",
+    "docs/flows/ui-design-path/design/*.md",
+]
+substrate = "workflow"
+agents = 21
+recheck_milestone = "G"
+
+[runs.models]
+surveyor = "haiku"
+sweeper = "haiku"
+checker = "haiku"
+finder = "opus"
+finder-cf = "opus"
+verifier = "opus"
+executor = "opus"
+lead = "opus"
+
+[runs.catalogue]
+project = ".claude/review-lenses"
+tree_sha = "aae88d63f5c1712a76f88cf789a369df9c064cc9617e753ad9c3b9ee47192406"
+config_sha = "43eed0e78dc0dd0c218061c5c3815a24759d33c893287e7aeb2feb5b593f9463"
+
+[[runs.signals]]
+name = "lang:rust"
+source = "detector"
+roots = [
+    ".",
+    "glimpse",
+    "statusline",
+    "tomlctl",
+    "xtask",
+]
+
+[[runs.signals]]
+name = "harness:claude"
+source = "detector"
+roots = [
+    "claude/agents",
+    "claude/commands",
+    "claude/skills/apply-engine",
+    "claude/skills/backlog-capture",
+    "claude/skills/backlog-clear",
+    "claude/skills/commit-conventions",
+    "claude/skills/design-language",
+    "claude/skills/dialogue",
+    "claude/skills/documentation-conventions",
+    "claude/skills/flow-contract-showcase-bundle",
+    "claude/skills/flow-contract-task-store",
+    "claude/skills/flow-contract-user-inputs",
+    "claude/skills/flow-preflight",
+    "claude/skills/implement-engine",
+    "claude/skills/plan-engine",
+    "claude/skills/research-methods",
+    "claude/skills/review-engine",
+    "claude/skills/review-lenses",
+    "claude/skills/review-method",
+    "claude/skills/test-author",
+    "claude/skills/tomlctl",
+    "claude/skills/ui-capture",
+    "claude/skills/ui-critique",
+]
+
+[[runs.signals]]
+name = "test-growth"
+source = "detector"
+roots = [
+    ".",
+    "glimpse",
+    "statusline",
+    "tomlctl",
+    "xtask",
+]
+evidence = ["lang:rust: +70484 net test lines, +57813 net production lines in 90 days"]
+
+[[runs.signals]]
+name = "test-ratio-high"
+source = "detector"
+roots = [
+    ".",
+    "glimpse",
+    "statusline",
+    "tomlctl",
+    "xtask",
+]
+evidence = ["lang:rust: 172689 test lines, 151642 production lines at HEAD"]
+
+[[runs.signals]]
+name = "doc-growth"
+source = "detector"
+roots = [
+    ".",
+    ".claude/flows/eventual-churning-sunrise",
+    ".claude/flows/federated-beaming-hollerith",
+    ".claude/flows/giggly-conjuring-brook",
+    ".claude/flows/glimpse-ux-backlog",
+    ".claude/flows/glimpse-v2-visibility",
+    ".claude/flows/harness-consolidation",
+    ".claude/flows/human-only-handovers",
+    ".claude/flows/implement-v2-run-hardening",
+    ".claude/flows/jiggly-exploring-robin",
+    ".claude/flows/mid-run-requests",
+    ".claude/flows/milestone-cadence",
+    ".claude/flows/milestones-by-dependency",
+    ".claude/flows/polymorphic-wondering-magpie",
+    ".claude/flows/review-system-v2",
+    ".claude/flows/review-system-v2/archive",
+    ".claude/flows/review-v2-cells-and-handoff",
+    ".claude/flows/review-v2-first-run-repairs",
+    ".claude/flows/shimmying-marinating-bumblebee",
+    ".claude/flows/temporal-snuggling-pnueli",
+    ".claude/flows/toasty-wobbling-stonebraker",
+    ".claude/flows/tomlctl-audit-fixes",
+    ".claude/flows/tomlctl-test-and-gate-cost",
+    ".claude/flows/twinkling-hopping-otter",
+    ".claude/flows/v2-apply",
+    ".claude/flows/v2-harness-tuning",
+    ".claude/flows/v2-planning",
+    ".claude/flows/v2-run-loop",
+    ".claude/flows/v2-soak-fixes",
+    ".claude/flows/v2-ui-fidelity",
+    ".claude/flows/v2-usage-audit-gaps",
+    ".claude/flows/v2-verify-early",
+    ".claude/flows/we-ve-just-implement-the-shimmying-kettle",
+    "claude/agents",
+    "claude/commands",
+    "claude/plugins/question-guard",
+    "claude/skills/apply-engine",
+    "claude/skills/apply-v2-engine",
+    "claude/skills/backlog-capture",
+    "claude/skills/backlog-capture/references",
+    "claude/skills/backlog-clear",
+    "claude/skills/commit-conventions",
+    "claude/skills/commit-conventions/references",
+    "claude/skills/design-language",
+    "claude/skills/design-language/references",
+    "claude/skills/dialogue",
+    "claude/skills/documentation-conventions",
+    "claude/skills/documentation-conventions/references",
+    "claude/skills/flow-contract-apply-constraints",
+    "claude/skills/flow-contract-apply-dependency-sort",
+    "claude/skills/flow-contract-apply-pipeline",
+    "claude/skills/flow-contract-apply-pipeline/references",
+    "claude/skills/flow-contract-apply-rollback-protocol",
+    "claude/skills/flow-contract-apply-vet-implement-lite",
+    "claude/skills/flow-contract-execution-record-schema",
+    "claude/skills/flow-contract-flow-context",
+    "claude/skills/flow-contract-ledger-disposition-sweep",
+    "claude/skills/flow-contract-ledger-schema",
+    "claude/skills/flow-contract-plan-output-format",
+    "claude/skills/flow-contract-plan-output-format/references",
+    "claude/skills/flow-contract-plan-restructure",
+    "claude/skills/flow-contract-plansdirectory-prompt",
+    "claude/skills/flow-contract-reconciler",
+    "claude/skills/flow-contract-showcase-bundle",
+    "claude/skills/flow-contract-task-store",
+    "claude/skills/flow-contract-user-inputs",
+    "claude/skills/flow-contract-vet-research",
+    "claude/skills/flow-preflight",
+    "claude/skills/implement-engine",
+    "claude/skills/implement-engine/references",
+    "claude/skills/implement-v2-engine",
+    "claude/skills/implement-v2-engine/references",
+    "claude/skills/plan-engine",
+    "claude/skills/plan-engine/references",
+    "claude/skills/plan-v2-engine",
+    "claude/skills/plan-v2-engine/references",
+    "claude/skills/research-methods",
+    "claude/skills/research-methods/references",
+    "claude/skills/review-engine",
+    "claude/skills/review-engine/references",
+    "claude/skills/review-lenses",
+    "claude/skills/review-lenses/checks",
+    "claude/skills/review-lenses/facets",
+    "claude/skills/review-lenses/lenses",
+    "claude/skills/review-lenses/methods",
+    "claude/skills/review-method",
+    "claude/skills/review-method/references",
+    "claude/skills/review-v2-engine",
+    "claude/skills/review-v2-engine/references",
+    "claude/skills/review-v2-lenses",
+    "claude/skills/review-v2-lenses/checks",
+    "claude/skills/review-v2-lenses/facets",
+    "claude/skills/review-v2-lenses/lenses",
+    "claude/skills/review-v2-lenses/methods",
+    "claude/skills/review-v2-method",
+    "claude/skills/review-v2-method/references",
+    "claude/skills/test-author",
+    "claude/skills/tomlctl",
+    "claude/skills/tomlctl/references",
+    "claude/skills/ui-capture",
+    "claude/skills/ui-capture/references",
+    "claude/skills/ui-critique",
+    "claude/skills/ui-critique/references",
+    "claude/skills/v2-dialogue",
+    "docs/design",
+    "docs/flows/accretion-guards",
+    "docs/flows/accretion-guards/design",
+    "docs/flows/accretion-guards/notes",
+    "docs/flows/accretion-guards/notes/run",
+    "docs/flows/backlog-batch",
+    "docs/flows/backlog-batch/notes",
+    "docs/flows/backlog-batch/notes/run",
+    "docs/flows/flow-steering",
+    "docs/flows/flow-steering/design",
+    "docs/flows/flow-steering/notes",
+    "docs/flows/flow-steering/notes/run",
+    "docs/flows/glimpse-v2-visibility",
+    "docs/flows/glimpse-v2-visibility/design",
+    "docs/flows/glimpse-v2-visibility/notes",
+    "docs/flows/glimpse-v2-visibility/notes/run",
+    "docs/flows/harness-consolidation",
+    "docs/flows/harness-consolidation/design",
+    "docs/flows/harness-consolidation/notes",
+    "docs/flows/harness-consolidation/notes/run",
+    "docs/flows/human-only-handovers",
+    "docs/flows/human-only-handovers/design",
+    "docs/flows/human-only-handovers/notes",
+    "docs/flows/human-only-handovers/notes/run",
+    "docs/flows/implement-v2-run-hardening",
+    "docs/flows/implement-v2-run-hardening/design",
+    "docs/flows/implement-v2-run-hardening/notes",
+    "docs/flows/implement-v2-run-hardening/notes/run",
+    "docs/flows/mid-run-requests",
+    "docs/flows/mid-run-requests/design",
+    "docs/flows/mid-run-requests/notes",
+    "docs/flows/mid-run-requests/notes/run",
+    "docs/flows/milestone-cadence",
+    "docs/flows/milestone-cadence/notes",
+    "docs/flows/milestone-cadence/notes/run",
+    "docs/flows/milestones-by-dependency",
+    "docs/flows/milestones-by-dependency/design",
+    "docs/flows/milestones-by-dependency/notes",
+    "docs/flows/milestones-by-dependency/notes/run",
+    "docs/flows/reuse-before-copy",
+    "docs/flows/reuse-before-copy/design",
+    "docs/flows/reuse-before-copy/notes",
+    "docs/flows/reuse-before-copy/notes/run",
+    "docs/flows/review-v2-cells-and-handoff",
+    "docs/flows/review-v2-cells-and-handoff/design",
+    "docs/flows/review-v2-cells-and-handoff/notes",
+    "docs/flows/review-v2-cells-and-handoff/notes/run",
+    "docs/flows/tomlctl-audit-fixes",
+    "docs/flows/tomlctl-audit-fixes/design",
+    "docs/flows/tomlctl-audit-fixes/notes",
+    "docs/flows/tomlctl-audit-fixes/notes/run",
+    "docs/flows/tomlctl-test-and-gate-cost",
+    "docs/flows/tomlctl-test-and-gate-cost/design",
+    "docs/flows/tomlctl-test-and-gate-cost/notes",
+    "docs/flows/tomlctl-test-and-gate-cost/notes/run",
+    "docs/flows/trustworthy-flow-runs",
+    "docs/flows/trustworthy-flow-runs/design",
+    "docs/flows/trustworthy-flow-runs/notes",
+    "docs/flows/trustworthy-flow-runs/notes/run",
+    "docs/flows/ui-design-path",
+    "docs/flows/ui-design-path/design",
+    "docs/flows/ui-design-path/notes",
+    "docs/flows/ui-design-path/notes/run",
+    "docs/flows/v2-apply",
+    "docs/flows/v2-apply/design",
+    "docs/flows/v2-apply/notes",
+    "docs/flows/v2-apply/notes/run",
+    "docs/flows/v2-carry-forward",
+    "docs/flows/v2-carry-forward/design",
+    "docs/flows/v2-carry-forward/notes",
+    "docs/flows/v2-carry-forward/notes/run",
+    "docs/flows/v2-harness-tuning",
+    "docs/flows/v2-harness-tuning/design",
+    "docs/flows/v2-harness-tuning/notes",
+    "docs/flows/v2-harness-tuning/notes/run",
+    "docs/flows/v2-run-loop",
+    "docs/flows/v2-run-loop/design",
+    "docs/flows/v2-run-loop/notes",
+    "docs/flows/v2-run-loop/notes/run",
+    "docs/flows/v2-soak-fixes",
+    "docs/flows/v2-soak-fixes/design",
+    "docs/flows/v2-soak-fixes/notes",
+    "docs/flows/v2-soak-fixes/notes/run",
+    "docs/flows/v2-ui-fidelity",
+    "docs/flows/v2-ui-fidelity/design",
+    "docs/flows/v2-ui-fidelity/notes",
+    "docs/flows/v2-ui-fidelity/notes/run",
+    "docs/flows/v2-usage-audit-gaps",
+    "docs/flows/v2-usage-audit-gaps/design",
+    "docs/flows/v2-usage-audit-gaps/notes",
+    "docs/flows/v2-usage-audit-gaps/notes/run",
+    "docs/flows/v2-verify-early",
+    "docs/flows/v2-verify-early/design",
+    "docs/flows/v2-verify-early/notes",
+    "docs/flows/v2-verify-early/notes/run",
+    "docs/flows/v2-visual-loop",
+    "docs/flows/v2-visual-loop/notes",
+    "docs/ideas",
+    "docs/ideas/consolidation",
+    "docs/plans",
+    "docs/references",
+    "glimpse",
+    "pi",
+    "statusline",
+    "themes",
+    "themes/firefox",
+    "themes/nvim",
+    "tomlctl",
+    "xtask/tests/fixtures/ready/.claude/flows/new",
+    "xtask/tests/fixtures/ready/.review-v2-runs/U1",
+    "xtask/tests/fixtures/ready/docs/plans",
+    "xtask/tests/fixtures/ready/docs/plans/archive",
+]
+
+[[runs.signals]]
+name = "backlog-cluster"
+source = "detector"
+roots = [".claude"]
+
+[[runs.signals]]
+name = "trust-boundary"
+source = "judged"
+accepted = false
+evidence = ["docs/flows/ui-design-path/design/capture-report.md"]
+
+[runs.counts]
+cells = 6
+uncovered = 0
+defect = 24
+cleanup = 0
+advisory = 0
+refuted = 0
+suppressed = 0
+
+[runs.audit]
+sampled = 4
+overturned = 0
+
+[runs.plan_digest]
+"decision:D1.binds" = "c06aa025f7d43632a707625933d95460d6895e8cfe562d03b9f51315bc38480f"
+"decision:D1.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D1.class" = "7d2a878caddd9607bc53d207b7a721b971748c3b78e5dc50f25325c50db20f2e"
+"decision:D1.decision" = "19daf2f7040bc7601020cafe6aab0b3a0b14f2173b2907b06b16679c5c2cdfef"
+"decision:D1.door" = "a9a9ad92afc3b33a8756df20beab10c0b207f19770846cdb6051277ac7346711"
+"decision:D1.evidence" = "3a4637ff23eb12b2fcf07b6577d9dce6797c8506340848b67872b879bf124c87"
+"decision:D1.if_false" = "afe2eafae810f9dc49dc126691d47d2045ab4ed594bebcbcbf98067d2c436bde"
+"decision:D1.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D1.rejected" = "fb3711f0a05fbec2d6cda5d638d8fdbf7275271d0a504551c4ca2271af0d3482"
+"decision:D1.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D1.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D1.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D1.why" = "779fcf0aac2ba65a7ef85eff5a028f7375f1d40b14793059fb8d7030937f492e"
+"decision:D14.binds" = "d7b5a9324d48ce05035221419865b1b7d539494824df69f2196e4f2311c7fe13"
+"decision:D14.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D14.class" = "7d2a878caddd9607bc53d207b7a721b971748c3b78e5dc50f25325c50db20f2e"
+"decision:D14.decision" = "a8d350648d0fa63b479e7bd4ed4e90bb46fa76b16daa38c2f91bae54b0883ad1"
+"decision:D14.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D14.evidence" = "c6875ea1b74c2751ce9fb7629f2d17bfe5113028028ad315ecc1fa2178d9c846"
+"decision:D14.if_false" = "adb6ffb5aaf061433c809b88413d801d4bc49a4b120c1e2192e6fd93aa8483c9"
+"decision:D14.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D14.rejected" = "1843b8bcf7b11b5f5b312139bb080003b12e5cb7fec84902834a8aea036e4141"
+"decision:D14.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D14.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D14.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D14.why" = "89e435b8ce6fdeab232f1af398c5b650867f113dc3bc993c91b3606003f098d4"
+"decision:D15.binds" = "ccc1225b9bbaafacaf54e31724bc3e77164b5ac26edb77e6b3318262afc1260e"
+"decision:D15.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D15.class" = "a03c02bec877784c4e171d53e7ae68796d3cbdb43a6a7c9178e7812296c50f02"
+"decision:D15.decision" = "f437983683ea89824ae45d142a85abfeed167edf64c2e403c4035f19a6a23f8c"
+"decision:D15.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D15.evidence" = "cc8bacabe06d715aea292aed121043940d7bcf497cfd50080865b15f0c06a3e7"
+"decision:D15.if_false" = "570bd6db36659b7341db8fbff2ee8da8d430545d9f13c8b98482afe59482b675"
+"decision:D15.provenance" = "6c70405c5f5a9dd0e4fa6b6057722445c04adc5c76395dd89ba0b127f1a6bfb4"
+"decision:D15.rejected" = "e7c1f201bb66f67e9563f1df6ed0d71246bc65aec89ba7ec09cb63356881837b"
+"decision:D15.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D15.surfaced" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D15.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D15.why" = "67fc1918994bfccabd150ac4a2d08df7bf828b8873b6f2826fcbc5696ef5bdfd"
+"decision:D16.binds" = "ad5d6ffd68fbfa5668ad629d01ce77a8c5a37f1d3993d21fb425a01162dbfff7"
+"decision:D16.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D16.class" = "7d2a878caddd9607bc53d207b7a721b971748c3b78e5dc50f25325c50db20f2e"
+"decision:D16.decision" = "6a42043a9068d1eca1ee0172216c0583fc29ba27537a665360c74d299f91fb9e"
+"decision:D16.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D16.evidence" = "1e93a0249f4310a34ce074060ecafa65e7d8eb4362dc7dfcb6d2c3f7d78bcedd"
+"decision:D16.if_false" = "b7915a56fa5eef615b9a383f4d7e513d72fc0e1d0916a8bef8334bdc27d73aff"
+"decision:D16.provenance" = "6c70405c5f5a9dd0e4fa6b6057722445c04adc5c76395dd89ba0b127f1a6bfb4"
+"decision:D16.rejected" = "0e59a9e5622eb207e924caebcfdde135b376e551ee324689783f27581db2554e"
+"decision:D16.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D16.surfaced" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D16.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D16.why" = "070c7e22414ef3d4dbd929598fe56edd1623407255de7c5f8e84f38f5736efab"
+"decision:D19.binds" = "738103c1d7d1491745acafc9b5f6ea7d80027670316e296e3aa243723d7e2e65"
+"decision:D19.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D19.class" = "e2b8a16992f3b4abd911db369c6d0efd723ebab1cd87a62b854796cdcfa6c42b"
+"decision:D19.decision" = "3d4c052502af4e973038e65252f911abfe63eb41bdff7b4e524975bbbe5cbe09"
+"decision:D19.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D19.evidence" = "2dc54d9a46888fa8989bd508f102d7000fa3da343095571cb3b555374222ff26"
+"decision:D19.if_false" = "abf1ac73b9b09db353ff6ac756dd12e36102b6659a49e74278262b099d653057"
+"decision:D19.provenance" = "6c70405c5f5a9dd0e4fa6b6057722445c04adc5c76395dd89ba0b127f1a6bfb4"
+"decision:D19.rejected" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"decision:D19.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D19.surfaced" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D19.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D19.why" = "29f98891c18df2fd39ad50cbd28637f4f8ead614b7031d5db248bbdbe97f30f8"
+"decision:D2.binds" = "b0db9ac894482660d250cd2d360fd6203ce838c91566ca436744f548cff2ba42"
+"decision:D2.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D2.class" = "a03c02bec877784c4e171d53e7ae68796d3cbdb43a6a7c9178e7812296c50f02"
+"decision:D2.decision" = "d134565a29566d8c46b5d6558261bbd757fe6bc92341de307f1b90ae855b7080"
+"decision:D2.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D2.evidence" = "c7c5aa45a8675c77cf861dfe9cadbc728be0a1f32c070e7252bc998288bae07a"
+"decision:D2.if_false" = "8beb266533d4633672f9c2382a9e22ef05de7728a6cb921d36572897e327c853"
+"decision:D2.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D2.rejected" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"decision:D2.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D2.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D2.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D2.why" = "5b3d1a870ba0d670014e4b4084b8186ef84d3348fbe5fe8a70c6029472bf5f28"
+"decision:D20.binds" = "bc9ae52a9342133bf79e25a069e6eca4240defcb7a5c8ab475824402fcfb2854"
+"decision:D20.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D20.class" = "e2b8a16992f3b4abd911db369c6d0efd723ebab1cd87a62b854796cdcfa6c42b"
+"decision:D20.decision" = "158ddc69621ecc5340df33632c9b867bc0dea4cd267335c098867e00887b26d4"
+"decision:D20.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D20.evidence" = "4b1a6a428a017fcad2724bcb1960609e42e07664e8b1b115d2bcc166745bd28e"
+"decision:D20.if_false" = "2f60f3e914b4d3b1c877e63c1260ce0da88567821b057210936c1b50257ea336"
+"decision:D20.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D20.rejected" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"decision:D20.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D20.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D20.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D20.why" = "aabcb6e1bff8a5d1e28bedf48d1f702404a0e42302846140c0e7763d079550f0"
+"decision:D24.binds" = "e58caa9ec35ce8ac616a6b5075683d97da9a18c85883a63027e4d018decec1b9"
+"decision:D24.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D24.class" = "e2b8a16992f3b4abd911db369c6d0efd723ebab1cd87a62b854796cdcfa6c42b"
+"decision:D24.decision" = "c0f1ae789d238f526edb248f0147f9f516b90f40a14f0624e1a05f23699471e0"
+"decision:D24.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D24.evidence" = "c6744cb836596aa180655d45ed74603c60813e6fa8c494828859a95a8b75efcf"
+"decision:D24.if_false" = "aecf46862e927d95038301fc9aaddd2fd67b8d4d21346e8d273e12e174fd1aed"
+"decision:D24.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D24.rejected" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"decision:D24.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D24.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D24.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D24.why" = "3d03fd23bad82da4a9f62c0586a03c9d85623b41d62221c2499f7a05e330cc4a"
+"decision:D25.binds" = "f225e3fb0d51603e50e5d36d4ff28f19f0a7b2cae02851842169a0270b5699a5"
+"decision:D25.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D25.class" = "a03c02bec877784c4e171d53e7ae68796d3cbdb43a6a7c9178e7812296c50f02"
+"decision:D25.decision" = "dcaafd0bcd0bced8d97ec39250bb3863c5910a2eb6a27fbef861283bf931856e"
+"decision:D25.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D25.evidence" = "00ad07bdcaea8363f4a08532112813b8266d9f717adc068aa4ea5e40eaf87059"
+"decision:D25.if_false" = "bffca62c6ecb02e58df6b9f09cf7016f7660cc6d90b53bf8ab7f766f1f4648e9"
+"decision:D25.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D25.rejected" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"decision:D25.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D25.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D25.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D25.why" = "2a2d42b175ff25a3c7cace09570a5cf3a3729035709ad1b10b4d715b88f91686"
+"decision:D26.binds" = "c28e42d96b947502d9ff5405e01a869aeeff5aec51e2bca638f1b3bf1fe4cf30"
+"decision:D26.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D26.class" = "e2b8a16992f3b4abd911db369c6d0efd723ebab1cd87a62b854796cdcfa6c42b"
+"decision:D26.decision" = "370402fecd95061d3107f4f9830ec6b579566978b39f26f42df5a67adaf5be7e"
+"decision:D26.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D26.evidence" = "9e68c78e6aecdfab44cdb13e77a7feb5323624b4bcf31c6795df431fc1536fa4"
+"decision:D26.if_false" = "8a8a616acfabf1081e9342616d9ed8088dc0e2851ce5ab27c142208b8e8339e6"
+"decision:D26.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D26.rejected" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"decision:D26.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D26.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D26.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D26.why" = "2a5198ed9fe0b1951af05d32d520f54fbaf4b199da6962dfc179766eec874366"
+"decision:D27.binds" = "23bf4d8570cbe7dfe441942921b0073a449075fa1526d07286392f8faf8ff50a"
+"decision:D27.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D27.class" = "7d2a878caddd9607bc53d207b7a721b971748c3b78e5dc50f25325c50db20f2e"
+"decision:D27.decision" = "9d3c01e06ca1ca83eba611fa2ac34d768a4f856adb879ed93d861bcc168b3b84"
+"decision:D27.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D27.evidence" = "f46238a261ca78f4357be23c55d959e3a63c42a1373e760437ada821eae348a2"
+"decision:D27.if_false" = "3718f433799a02b288109ddf80f949df70eb8ea183f47586d08f637d9164495f"
+"decision:D27.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D27.rejected" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"decision:D27.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D27.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D27.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D27.why" = "276383f22adbfd708802eba07f32462796b9152a6a21d7d8b42e5bf1b38b1118"
+"decision:D28.binds" = "f60a94664084ecfab6d3b82c7f0e4dbf16c5ad566c42fb1424067a11900c799a"
+"decision:D28.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D28.class" = "0afc75935d8f29003564553e23ae9809bb1e19451a1810d18a56273d89112b67"
+"decision:D28.decision" = "b18c11b2a8d45bf909a5840297e608e77004e7f106e16c8606beb0759b00228d"
+"decision:D28.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D28.evidence" = "462c60d3dbf5bea696536fe4f7f424ad5101d738440b414ecb24cd1791fe7e3e"
+"decision:D28.if_false" = "853511c46e609db680b5f5296f9c74f02c684c994beebdf44922f42b86fd9cd9"
+"decision:D28.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D28.rejected" = "85f92b0e129f551d8ecdcf0618cb17518e32c4f3b3d6d770e06ea6a8c7fb2487"
+"decision:D28.revisit_if" = "909c1c41b8d5c6d2fd702a265f84ad75626cbc4b79ec26b4a75a5b6e7954f3be"
+"decision:D28.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D28.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D28.why" = "439356aa42242c6e752d45c44ee1acfa37cbb8bcfa96cbc4cf2b88389c28cdf2"
+"decision:D3.binds" = "1d68ff5ad354bad92c3ded82f8ee5448b13aa8d563c2a604be66ee8b7582ef0a"
+"decision:D3.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D3.class" = "0afc75935d8f29003564553e23ae9809bb1e19451a1810d18a56273d89112b67"
+"decision:D3.decision" = "0327cfbabdc94649b9f28be1ad3c08f87db1f142119ecac649c9720d4af92917"
+"decision:D3.door" = "a9a9ad92afc3b33a8756df20beab10c0b207f19770846cdb6051277ac7346711"
+"decision:D3.evidence" = "7a85d45a9a21d848030a1fc52d12631b7f26a626d741803461ddd43ea1f6c452"
+"decision:D3.if_false" = "9ab41ebfde6ddb1b0b99f3b3e3756b32acb3ceda24da6f8212b5a00bc823e5e1"
+"decision:D3.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D3.rejected" = "22bc26b6c2143ba4945681c39056c8ab1b48b6494a419e9db2b6647983a7b8cf"
+"decision:D3.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D3.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D3.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D3.why" = "07ec2a226753389725ebcb697023f7f78f95177db4beaf93839e218123e83242"
+"decision:D30.binds" = "b327baeb6a2dd989dda574b049f9d237e211e91cd7a1f517ed6e251359c0a1a1"
+"decision:D30.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D30.class" = "e2b8a16992f3b4abd911db369c6d0efd723ebab1cd87a62b854796cdcfa6c42b"
+"decision:D30.decision" = "5ae0e0630564eb5c27fed54752bcd60e4bdf71583dcd470d42fecd01506b1b1b"
+"decision:D30.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D30.evidence" = "14646df612530cee272b8c8aeed25364ca2d1afa147bd617071e1ad663bd7df9"
+"decision:D30.if_false" = "9c9ce931977394ca8c74627134579593b5c681580dffeb035df828f2b25b3641"
+"decision:D30.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D30.rejected" = "fb31fc06220540d7e7c13028d7a5d37f6b8f2af3188645fa1fa7a6bf456f6daf"
+"decision:D30.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D30.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D30.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D30.why" = "9bed31fb86dbf9d790bae3b662f54cc5ec5c5a9b98dae0c19d75a047a1236729"
+"decision:D31.binds" = "0263e528231f996046c205be02e363d9f29e0e4cdba252a17baa55cf42892ed1"
+"decision:D31.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D31.class" = "7d2a878caddd9607bc53d207b7a721b971748c3b78e5dc50f25325c50db20f2e"
+"decision:D31.decision" = "e7e29e1d9b621a358fffabe4bdbb79bf965394dcf66cfa512fb81b771c04bab3"
+"decision:D31.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D31.evidence" = "39eaf578d1558fd8b0c9b3d717b58f7a4f1fa7b2d2a65d9fd41dfa8e6a8bdf2a"
+"decision:D31.if_false" = "c6a53baf3441947da77350a74acbb4bd20bb877c1e3856934a25a8ec6a14e6c5"
+"decision:D31.provenance" = "6c70405c5f5a9dd0e4fa6b6057722445c04adc5c76395dd89ba0b127f1a6bfb4"
+"decision:D31.rejected" = "adfcf1c94e894ad8079ab3fa80436696d156ea5bc0c39cb437a0e25211e6b344"
+"decision:D31.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D31.surfaced" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D31.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D31.why" = "77cf2a069fc02b3f474e28a771199606ffe1ebe6905b17228a12de60a61d00fc"
+"decision:D33.binds" = "be13c985dc38eb266be09bce32b33e62775862d82c683acb23a1a4df44e505c4"
+"decision:D33.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D33.class" = "e2b8a16992f3b4abd911db369c6d0efd723ebab1cd87a62b854796cdcfa6c42b"
+"decision:D33.decision" = "1cc4428ab33f6ddb719d6b8a9007bcb34d42193b08bf408067dfb6eb4196b477"
+"decision:D33.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D33.evidence" = "9c39f189d3c6ab3283e6da3e139c6b393e2b5b97e732bfffb7bfe0350fe0ebcf"
+"decision:D33.if_false" = "db8c9e2b5e3b1c7b6b3e44ffd191bd2bb644acef6fef15568ab971a553d6ceb0"
+"decision:D33.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D33.rejected" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"decision:D33.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D33.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D33.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D33.why" = "abaf3ecef3e29d580f96c257b889286b2a3a32d0e9e749e2352b38c8e93988c3"
+"decision:D35.binds" = "813eaf6e0e5cf79ec986ee09a54ea943d62e7541ccf24640d2f179324123e189"
+"decision:D35.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D35.class" = "0afc75935d8f29003564553e23ae9809bb1e19451a1810d18a56273d89112b67"
+"decision:D35.decision" = "3205ea63023b2abb0c8b4d589f7488a891099de8d65b04f8a8a41250b10e7557"
+"decision:D35.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D35.evidence" = "be1213c815f11ae3c420ddc506cccc36f8ab57f0841a46f8be0376a87e338db0"
+"decision:D35.if_false" = "3cb9690bf7d7541276c2f6364a0c96c17fc8f1ad06e30af1bfe1d34113f4f444"
+"decision:D35.provenance" = "6c70405c5f5a9dd0e4fa6b6057722445c04adc5c76395dd89ba0b127f1a6bfb4"
+"decision:D35.rejected" = "d8fd8931fecb211247a7ce76768d3962a95d7ed4d7dc37e29e99e84f4df96137"
+"decision:D35.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D35.surfaced" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D35.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D35.why" = "e785011210aada7cf2ea376aa7919aed0a3bbbd8b635c56418209f2a66b8cf3b"
+"decision:D4.binds" = "3d427fcbe4c9117fa93052772dcfcfdea58dfdcb09654409f17d165980854f14"
+"decision:D4.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D4.class" = "7d2a878caddd9607bc53d207b7a721b971748c3b78e5dc50f25325c50db20f2e"
+"decision:D4.decision" = "9079519f3af1227397c6e08e9283abc447fde14dd1ad7b9429ad10844dc81975"
+"decision:D4.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D4.evidence" = "45503fa250cdf7e1a38cc2e0e17c13559ee3a3c068a7ae8cdf69fac9c8d1f6ae"
+"decision:D4.if_false" = "f18dcea46332b347be170cb67621e9679c0b71dcc5b779ac2e7274e3979de827"
+"decision:D4.provenance" = "451bbc3bc28f57cde63f302c486b17ebd3c914b9d2414b662dbe724238ff0b53"
+"decision:D4.rejected" = "cb56ae314490fa314e132f6147f71517e27ae674a9dd7b9065acdab951a4a188"
+"decision:D4.revisit_if" = "7aab3114a190d61b7add5e90c9bd07faf8f5a3be567984cf6b941fda1083469d"
+"decision:D4.surfaced" = "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+"decision:D4.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D4.why" = "55b08b714d40385a29b66a339dc51fdc41ec90e8991b536f8ca7c904e60debb7"
+"decision:D5.binds" = "e12b480f6739952a4838e039a48c0442456c92d3d0a00c888540982186e9be9d"
+"decision:D5.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D5.class" = "7d2a878caddd9607bc53d207b7a721b971748c3b78e5dc50f25325c50db20f2e"
+"decision:D5.decision" = "b1e53016444210c9eabe22c07a594b3bf43b572611464fe55f005b437b737c69"
+"decision:D5.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D5.evidence" = "52b67661c43e9c01e2e80c563d6f4938359d6d8e138b9ac548976c369d5f199b"
+"decision:D5.if_false" = "99b2bb4b4dd2878887fc591153afa3f3f245355f1b2de3e835086445db4aba92"
+"decision:D5.provenance" = "6c70405c5f5a9dd0e4fa6b6057722445c04adc5c76395dd89ba0b127f1a6bfb4"
+"decision:D5.rejected" = "dd45057427f148942096846287759f43265b3fab3cec7b513d032161962fe96a"
+"decision:D5.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D5.surfaced" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D5.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D5.why" = "5c3ef25ff45392cba4917de71d2b766c75cdba7ad8c7b9ed511c4b731e09a04d"
+"decision:D6.binds" = "162609e7f9090c978c8a70ea345d999f181a9eb12b401ed70a987b3c2679955c"
+"decision:D6.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D6.class" = "a03c02bec877784c4e171d53e7ae68796d3cbdb43a6a7c9178e7812296c50f02"
+"decision:D6.decision" = "9c85bc99e3c0f07a6d02c7e18133b0106bf24a31792cea3162f1d9f5dd6dec36"
+"decision:D6.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D6.evidence" = "06b9ad30c2e1b4a2ccb1bd08f18c7c11a48c5179b79682e12de4f87a8a540847"
+"decision:D6.if_false" = "af10ade67c39027e808c3c7df03b1d4d2196f069fd8838075be949d6c781bd24"
+"decision:D6.provenance" = "6c70405c5f5a9dd0e4fa6b6057722445c04adc5c76395dd89ba0b127f1a6bfb4"
+"decision:D6.rejected" = "faa35f671b505ce223dd596d11a7a19de5e6b9b17fed369c894d7696f606919a"
+"decision:D6.revisit_if" = "0632baa9c8c9275a6291ece4a6fc20a403aa4d5d9f8cbfcd6d4c128c74bc3709"
+"decision:D6.surfaced" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D6.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D6.why" = "ef7478388b16983c6718b169690eecdec55a1ddf0c95a408f29bac46af78d688"
+"decision:D8.binds" = "43a9cbeedc81eebc859df8e9495f4456cca9f9e4ea5758723468aaf51d31eef4"
+"decision:D8.check" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D8.class" = "7d2a878caddd9607bc53d207b7a721b971748c3b78e5dc50f25325c50db20f2e"
+"decision:D8.decision" = "c1c89cc34fbdcfaf42b59761b28ab9f94f018b2896393e5a6b06b3d170ca7efa"
+"decision:D8.door" = "bd1752cd1a055f748dd000a092b941d72c7b73a0a2aed790ba2b8c41e9ff9978"
+"decision:D8.evidence" = "69c7ab8a180d1db47e73f6737e9a1b61768f97648c3458a65550e30b213f3b84"
+"decision:D8.if_false" = "6e09b3e48e91f6fc26f25049917af58c3a93bca6d4aff480a89b4d59c5884613"
+"decision:D8.provenance" = "6c70405c5f5a9dd0e4fa6b6057722445c04adc5c76395dd89ba0b127f1a6bfb4"
+"decision:D8.rejected" = "4877fa8c351b4a4e35c21ccb77e87cfb41d1455a74e01aba846962ab5388b852"
+"decision:D8.revisit_if" = "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+"decision:D8.surfaced" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D8.vetoed" = "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+"decision:D8.why" = "5a3d8c4bc4e6b0d202477796179357597df5b1c8c0c835ed6febe287f288cf23"
+"design/direction.md#milestone-g" = "551a409cee38a4cd7c1e4c580fcaa8057bd6605d3459230778b7426033d5ac10"
+"design/records.md#the-finished-look" = "5f095efc63af16ef116294dee46d82c93ff219f9bc89ff202625677d8ca0520a"
+"design/records.md#the-version-that-landed-and-the-other-one" = "ef7589252214acf5639ee3d2dbf7a2453cdd3e04b648fc59e5ef8b728e55a977"
+"milestone:G.defer_reason" = "f1eb8bd3237b45fbfd5e79f51674384a46cc5c806d931ea5c07d8dad286675f4"
+"milestone:G.elaboration" = "dd5aa1af078b77bab6e631d3d267c24c5db786f32b78ea00bd1188919596348e"
+"milestone:G.gates" = "c7b00f15cf2d0ba1b6520ded1e91c87bb0634abe67a933a698d61cfa99117299"
+"milestone:G.goal" = "0a951e8385a9ee463b565f30256d09d6322cafe9dc45ef15f134a32d5cbcae2f"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.action" = "96add52d44522573e37b7eb4d3a3235f91bdbd477a573897b4359a3bf9ac326e"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.coupling" = "17673dea3b100a600846ee04777d0c0c2379258f5b5cb1757f7a36f4956a6c41"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.detail" = "3a117f83ca943628e2d4ba41515538d87c9af0f7c3d4411ab4e068b30ebfe3c0"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.effort" = "7ab5b2d9e5bb761726f65f3c85e8236974910ab12653899a5c737e95a6f23888"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.files" = "f261e59cf3cf3bd9ffd0dca6cf53069bbcc956264341f1971b1cb3898bd351e7"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.milestone" = "aa61870c76b8f6f57889888fbf24c006487753f3139494f7790353cf5a998492"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.needs" = "4b4529e9287b9371a97f0e8ec4b5599b9cb1ca2da200af4d36a8496fb9b2d83c"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.accept" = "d6d6717ff31f5ed6f03ed7e5d069e38901ac9ec317d4f3a3b2d498860fb0bf03"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints" = "6a3896a21f4de7d3d083bfd222beb6501a69a0903e9697cc50875abdc2c982e6"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.design" = "b17c6dae4ac5f81ab4a1b20eb2ed4227d3528390c73d33201d14335ff5ad8f1d"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.executor" = "c0e875d6d80cd3d75f0e831f8b141eddfb90d0dc0f7313093fd5c77289199b5a"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.means" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.outcome" = "e9ede6d8b3bec8b0a31fef53553798b277ee8de95958f9064ce453ab34f9248b"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.precedent" = "2b8b93a26276f8f927db4c2a8c275a6318a52a2d7babc200deb59fb8ab1c00e3"
+"task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.premises" = "2c3ae7690ed52a90069dea6776997ac6aa18024bac79989f9d24307011e31e0c"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.action" = "7d15d072853ac55ec942e129bcadff7ea3b3b47de04d4d341d0f51727476e6e0"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.coupling" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.detail" = "77ee8c4a9829bc9e6dc68429fe3b3afbc169a4f2280466230d01ed990361ba9f"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.effort" = "7ab5b2d9e5bb761726f65f3c85e8236974910ab12653899a5c737e95a6f23888"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.files" = "85c895f128e7329c5fd3e4b899fb35aa98b02d5e8fe5b6f2102123004aa74a7c"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.milestone" = "aa61870c76b8f6f57889888fbf24c006487753f3139494f7790353cf5a998492"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.needs" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept" = "89138316ddb24a58e9cef12ac9e3ed23153a3d9ebdb1d7177b9decfc0bbda5cb"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.constraints" = "8f98c659e83edf4addaafb2842a03dc79e4954111e0969eb0ad83e43ed98a5f4"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.design" = "b17c6dae4ac5f81ab4a1b20eb2ed4227d3528390c73d33201d14335ff5ad8f1d"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.executor" = "c0e875d6d80cd3d75f0e831f8b141eddfb90d0dc0f7313093fd5c77289199b5a"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.means" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.outcome" = "f7d8709ee5137233621daabd275b4d022b0cad5ca5d565460fa01a8da67415bf"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.precedent" = "f117e543a21c64844ef2c821c52192a1eb91263af0ccad734e139251b910a9c2"
+"task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.premises" = "540110c02308553f0bdbac22de14783572107fffd3403f5bac190114b750fec1"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.action" = "e40f05c69803548c93e0a9574cdffd1be24d01bdb7031d19e525ab560ba5d4be"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.coupling" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.detail" = "ee6cf5f27ebb300c6c2f6855095eedc13a3784f047de4a54795cfe1a9a74fb88"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.effort" = "52bd5f3d03badf80f7ab61b0ebd226fa4b122255c1293fd4530e227c9a66a3f4"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.files" = "ae77e13159d9e2aeb9340ab8dfb5ed18e86cd9e84741495f1696b8b592383afc"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.milestone" = "aa61870c76b8f6f57889888fbf24c006487753f3139494f7790353cf5a998492"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.needs" = "236152a2723c2cb68838ca86717b51db1a1b8ff1a233ff54246054f8ca88120e"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.accept" = "0bd6237f4a1824f1ed7c995f85eb7022c72b50081926b15498c7add81276a1c0"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.constraints" = "dd75bdf3e4bd87733cf66e5cccfa0b6237e7e03c13c69596b1656cdedaf5abfa"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.design" = "4497a4e9cc305c53d1b0db932172288efbf0efa50736518c5224f9d480141d2f"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.executor" = "c0e875d6d80cd3d75f0e831f8b141eddfb90d0dc0f7313093fd5c77289199b5a"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.means" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.outcome" = "c2afc61358f87d29d8c62d413c2e9852af6b10a0f992fc2901c04cd723b70eaf"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.precedent" = "9ce4ab8e3e419ac4ba3fd748e6dd0751c9a2b7c9b77a60f37d41b37b3f3dd6dc"
+"task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.premises" = "c1b0e1099d731bdd1b4bf99f9b44632a8178b318fe23bdc3ff0930132e51158f"
+"task:show-both-versions-of-a-surface-on-the-finished-page.action" = "e464f4dc0a9affcbb41afe46bba561161794be51391838bd15b7ed378ed39eef"
+"task:show-both-versions-of-a-surface-on-the-finished-page.coupling" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"task:show-both-versions-of-a-surface-on-the-finished-page.detail" = "607fe2288b75e82a13c2a057c10109683aa522700aa1aca8c908f7e1b073ac5d"
+"task:show-both-versions-of-a-surface-on-the-finished-page.effort" = "7ab5b2d9e5bb761726f65f3c85e8236974910ab12653899a5c737e95a6f23888"
+"task:show-both-versions-of-a-surface-on-the-finished-page.files" = "8a0ef5793c88cebec6f51fce154da8de1e48e49b5cb2ab3b78d11b25d722e2d5"
+"task:show-both-versions-of-a-surface-on-the-finished-page.milestone" = "aa61870c76b8f6f57889888fbf24c006487753f3139494f7790353cf5a998492"
+"task:show-both-versions-of-a-surface-on-the-finished-page.needs" = "4b4529e9287b9371a97f0e8ec4b5599b9cb1ca2da200af4d36a8496fb9b2d83c"
+"task:show-both-versions-of-a-surface-on-the-finished-page.spec.accept" = "1dff3ea897d0098cfa102101aba3f7e16d33ec9b580a51200ff18b3a4e6116fc"
+"task:show-both-versions-of-a-surface-on-the-finished-page.spec.constraints" = "991a4471eb145cb24b728b3eec3920bef0eba4cf893664555acb1ce5f6f14228"
+"task:show-both-versions-of-a-surface-on-the-finished-page.spec.design" = "c26f265bad836b14a09301e74ff8191e6fcea851f02ca8b8e89a3f8a5d9c2da0"
+"task:show-both-versions-of-a-surface-on-the-finished-page.spec.executor" = "c0e875d6d80cd3d75f0e831f8b141eddfb90d0dc0f7313093fd5c77289199b5a"
+"task:show-both-versions-of-a-surface-on-the-finished-page.spec.means" = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"task:show-both-versions-of-a-surface-on-the-finished-page.spec.outcome" = "d1596772c32fc8890cb2531da11d0364a8c8426ca2147d1d0b0f463ec8142077"
+"task:show-both-versions-of-a-surface-on-the-finished-page.spec.precedent" = "101e2a116a96496fc7f0ed8c3deab619bddd72cea1926c7032b9e6b19b6af35c"
+"task:show-both-versions-of-a-surface-on-the-finished-page.spec.premises" = "0d15a7be00ad29922317386911fd979e5ceac360697217548bc2b8f9e0728983"
+
 [[cells]]
 id = "C1"
 run = "U1"
@@ -2127,6 +2810,264 @@ reason = "files omit references/capabilities.md for plan_critique: that table sa
 file = ".claude/flows/ui-design-path/tasks.toml"
 symbol = "let-a-builder-see-its-screen-and-answer-a-critic"
 reason = "the agents guard hook does not deny git apply: it judges tree copies and barred reads only, so guard.rs is rightly not in files"
+
+[[cells]]
+id = "C17"
+run = "U3"
+wave = 1
+slice = [
+    "docs/flows/ui-design-path/brief.md",
+    "docs/flows/ui-design-path/design/*.md",
+]
+concerns = [
+    "plan-dependencies",
+    "plan-grounding",
+    "feasibility",
+]
+question = "Milestone review of G only: are milestone G, its four pending tasks (52 to 55) and the decisions tied to them ordered, grounded in the code as it stands and buildable as specified? Findings about other milestones are out of scope unless G breaks them."
+agent = "review-finder"
+reason = "covers milestone:G, its four task targets, decision D28, D30, D31, D33, D35 and the earlier decisions tied to them (D1 to D6, D8, D14 to D16, D19, D20, D24 to D27); kept over the run's scope because records are targets"
+status = "covered"
+sealed = true
+note = "Read in full: brief, 3 design files, tasks 52 to 55, D28 to D35, next.rs, run_look.rs, schema_look.rs, save-patch.sh, finished-look.md, surface-loop.md. In part: critique.rs, page.rs, task_check.rs, the workers' shared block. The 3 edges and 1 coupling of G, E's `after` and H2 checked; 5 premises traced; 4 search patterns swept for unnamed readers. 5 sites ruled out. Only read-only commands were run."
+
+[[cells.bound]]
+concern = "plan-dependencies"
+hash = "f81c3d7a9d2cb726b616e0106ac63c2656c01362555af0adb71e3677f1d00127"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/plan-dependencies.md"
+
+[[cells.bound]]
+concern = "plan-grounding"
+hash = "fa1e6d2edcb7087148fd36422d3488425f4a0d7d0a94c8b0c4ad4804b16ff242"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/plan-grounding.md"
+methods = [
+    "sweep",
+    "trace",
+]
+
+[[cells.bound]]
+concern = "feasibility"
+hash = "86fed47249460700d18cbf809fa89b40f98f51c1e1a07c303da099207b9801ff"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/feasibility.md"
+methods = ["trace"]
+
+[[cells.ruled_out]]
+file = "docs/flows/ui-design-path/brief.md"
+symbol = "Non-goals"
+reason = "plan/brief-changed is the edit D33 records; it clears when the user approves the elaborated milestone"
+
+[[cells.ruled_out]]
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "milestone:G"
+reason = "No `after` names D, but D is committed, and E names G in its own `after`, so the order D32 sets is held"
+
+[[cells.ruled_out]]
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+reason = "Needs 54 alone: they share two files, and the order between them is stated in 54's last constraint"
+
+[[cells.ruled_out]]
+file = "docs/flows/ui-design-path/design/records.md"
+symbol = "the-version-that-landed-and-the-other-one"
+reason = "after-0 opened again after a pick is allowed by `open`, and its new `previous` is the picked version, so `judged` holds"
+
+[[cells.ruled_out]]
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+reason = "look_step already sends a look with no `change` to the commit once its row is minted, so other-version needs no new step"
+
+[[cells]]
+id = "C18"
+run = "U3"
+wave = 1
+slice = [
+    "docs/flows/ui-design-path/brief.md",
+    "docs/flows/ui-design-path/design/*.md",
+]
+concerns = [
+    "check:acceptance-contradiction",
+    "check:falsifiability",
+    "check:two-control-probe",
+]
+agent = "review-finder"
+reason = "plan-checks cell as proposed; covers the accept checks of the four milestone:G task targets"
+status = "covered"
+sealed = true
+note = "Scoped to milestone G, as the run is. Read in full: brief, 3 design files, specs of tasks 52-55 and 33-35, G's gates. 16 accept entries swept (8 by test, 8 by search), all judged by reading, since none has a stored verdict yet; every `positive` is empty. 1 break prediction judged statically, holds. 6 task pairs plus the success criteria examined for contradictions: none. The 48 done tasks' entries were not swept again. 5 sites ruled out."
+
+[[cells.bound]]
+concern = "check:acceptance-contradiction"
+hash = "4a8733a5c84eef01949464f968d8c07d1099ddd0b625eda33a88bf09e76f2c4a"
+path = "/home/ross/.claude-work/skills/review-lenses/checks/acceptance-contradiction.md"
+
+[[cells.bound]]
+concern = "check:falsifiability"
+hash = "c1e675e38f43aa4c51756f23e5abe38e7e4861c44c5ba4db933b732a254b30a7"
+path = "/home/ross/.claude-work/skills/review-lenses/checks/falsifiability.md"
+
+[[cells.bound]]
+concern = "check:two-control-probe"
+hash = "92c90c02f6c503121b8f3ce882eb952b5b5ff7f8cf60531897f25c1f8b58154c"
+path = "/home/ross/.claude-work/skills/review-lenses/checks/two-control-probe.md"
+
+[[cells.ruled_out]]
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+reason = "No stored probe on G's entries is expected: elaborate.md runs the small review before step 4d, which probes them. All were judged by reading."
+
+[[cells.ruled_out]]
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+reason = "The predicted break holds: `finished` in page.rs matches SurfaceAnswer with no wildcard arm, page.rs is in task 52's files, and glimpse never matches on it."
+
+[[cells.ruled_out]]
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "show-both-versions-of-a-surface-on-the-finished-page"
+reason = "The narrow-window constraint has no entry, but page.html's one `.side` rule stacks any number of pictures under 45rem, so a third picture needs no new rule."
+
+[[cells.ruled_out]]
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+reason = "accept[1] is only absences, but both strings stand in finished-look.md today and accept[0] demands the replacement, so it discriminates."
+
+[[cells.ruled_out]]
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+reason = "The guard on ui-critic.md and judging.md is no contradiction with task 33, which may edit judging.md: 33 needs 55, and the guard is checked only at G's gate."
+
+[[cells]]
+id = "C19"
+run = "U3"
+wave = 1
+slice = [
+    "docs/flows/ui-design-path/design/direction.md",
+    "docs/flows/ui-design-path/design/records.md",
+]
+concerns = ["plan-risk"]
+question = "Milestone review of G only: what could go wrong with how the landed version, the other version and the judged round are worked out and swapped by patch, across a pick, a change, a keep-old, a round after the gate and a look taken again?"
+agent = "review-finder"
+reason = "covers design/direction.md#milestone-g, design/records.md#the-finished-look and design/records.md#the-version-that-landed-and-the-other-one; sliced to the two design files the targets name"
+status = "covered"
+sealed = true
+note = "Read in full: direction.md, records.md, tasks 52 to 55, D24 and D28 to D35, finished-look.md, surface-loop.md, save-patch.sh; in part: brief.md, critique.rs, page.rs, next.rs, run_look.rs. Walked 11 sequences over pick, change, keep-old, unread rounds, a round after the gate and a look taken again. Ran 2 patch probes in a scratch repository. 9 defects, 3 sites ruled out. Milestone G only, as the question asks: the older parts of both files were not judged again."
+
+[[cells.bound]]
+concern = "plan-risk"
+hash = "d4a69dd4f0c3d6130626a822d10e3f1804971d117951344e23f8bc3adbc30e12"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/plan-risk.md"
+
+[[cells.ruled_out]]
+file = "docs/flows/ui-design-path/design/records.md"
+symbol = "the-version-that-landed-and-the-other-one"
+reason = "The answer counting before its row is done is stated, and the swap row reads the two names in that order, so an interrupted swap resumes at `change`."
+
+[[cells.ruled_out]]
+file = "docs/flows/ui-design-path/design/records.md"
+symbol = "the-run-directory"
+reason = "`after-<n>` reopened under the same number after a pick is overwritten with the picked version as `previous`; the name does not collide."
+
+[[cells.ruled_out]]
+file = "docs/flows/ui-design-path/design/direction.md"
+symbol = "milestone-g"
+reason = "The critic still picking what stands in the tree is recorded as D31, and the gate runs again after a pick (D30)."
+
+[[cells]]
+id = "C20"
+run = "U3"
+wave = 1
+slice = ["docs/flows/ui-design-path/design/records.md"]
+concerns = ["test-gaps"]
+question = "Milestone review of G only: which behaviours that records.md now states for the landed version, the other version, the other-version answer and the finished page would no test or accept check of tasks 52 to 55 catch if built wrongly?"
+agent = "review-finder"
+reason = "covers design/records.md#the-version-that-landed-and-the-other-one and design/records.md#the-finished-look against the four task targets; sliced to the file that states the behaviour"
+status = "covered"
+sealed = true
+note = "Read in full: records.md, brief.md, direction.md, the specs of tasks 52 to 55. Read in part: critique.rs, page.rs, next.rs, finished-look.md, surface-loop.md and the tests plan_page, plan_next, plan_critique; run_look.rs and schema_look.rs in full. Compared each statement of the two sections on versions and the finished look with 16 accept entries and the existing tests. Ran the greps of tasks 54 and 55 at base: none is met. 5 gaps raised, 4 sites ruled out. No cargo test was run."
+
+[[cells.bound]]
+concern = "test-gaps"
+hash = "5fcfee3e4cefa2be0600942d95b97571c117de9682df3be283c0141c624089dd"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/test-gaps.md"
+
+[[cells.ruled_out]]
+file = "docs/flows/ui-design-path/design/records.md"
+line = 253
+reason = "Putting the two patches the wrong way round is unchecked prose, but `git apply -R` then fails on the version not in the tree, so it cannot land unseen"
+
+[[cells.ruled_out]]
+file = "docs/flows/ui-design-path/design/records.md"
+line = 260
+reason = "A surface with one version reading as before is pinned by the existing test `finished_page_is_the_stored_example`, whose fixture has one round per surface"
+
+[[cells.ruled_out]]
+file = "docs/flows/ui-design-path/design/records.md"
+line = 218
+reason = "`surfaces` as `[]` with no round read is plain output shape with no branch a user meets; not worth an entry of its own"
+
+[[cells.ruled_out]]
+file = "docs/flows/ui-design-path/design/records.md"
+line = 255
+reason = "Commit with no second look after the swap row's gate is named by task 52 accept[3], beside the existing keep-old test"
+
+[[cells]]
+id = "C21"
+run = "U3"
+wave = 1
+slice = [
+    "docs/flows/ui-design-path/design/direction.md",
+    "docs/flows/ui-design-path/design/records.md",
+]
+concerns = ["ripple"]
+question = "Milestone review of G only: which passages elsewhere in the tree still say the critic's preference decides which version lands, or list a surface's answers without other-version, in files no task of milestone G lists?"
+agent = "review-sweeper"
+reason = "covers design/direction.md#milestone-g and design/records.md#the-finished-look: G reverses the keep-the-winner rule and adds an answer value, so stale statements outside its tasks' files are the likely miss"
+status = "covered"
+sealed = true
+note = "Diff: working-tree diff of direction.md and records.md (base..HEAD empty). Names swept: 3 (keep the winner; What the test pairs; land/change/keep-old list). Probes run: 5 tomlctl sweep calls (11, 7 and 1 phrase patterns), 1 Grep of brief.md and notes/ and design.toml. Hits read: 33 sweep hits, 3 outside milestone G's files (no stale passage). Milestone G files from tasks.toml 52-55 checked. No stale passage in a file no G task lists. Flow notes are research records, not stale claims. Zero findings."
+
+[[cells.bound]]
+concern = "ripple"
+hash = "855c99978f4d87f2aa5c921f30a672737ddb5fe6529807b22e21af96e6d8896a"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/ripple.md"
+methods = ["sweep"]
+
+[[cells]]
+id = "C22"
+run = "U3"
+wave = 1
+slice = [
+    "name-the-version-that-landed-and-the-one-the-user-may-pick-instead",
+    "show-both-versions-of-a-surface-on-the-finished-page",
+    "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches",
+    "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind",
+]
+concerns = ["plan-executor"]
+agent = "plan-executor"
+reason = "task selection replaced with the four task targets of milestone:G; the proposed four are done tasks of earlier milestones"
+status = "covered"
+sealed = true
+note = "4 tasks dry-run (52 to 55) from their worker views. 10 files read in full, among them the look, round and critique procedures, and 5 more in part. 5 stored premises confirmed. 16 accept checks judged by reading, none run. 1 scratch-repo probe of a saved patch and 1 read-only `plan emit surface-args` call. Files compared for all 4 tasks. No prior finding on the 4 refs. 3 candidates ruled out."
+
+[[cells.bound]]
+concern = "plan-executor"
+hash = "ba334378a356ebc0fa043ad254042413616c4254fcddbce4338e2239c2be4588"
+path = "/home/ross/.claude-work/skills/review-lenses/lenses/plan-executor.md"
+methods = ["dry-run"]
+
+[[cells.ruled_out]]
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+reason = "A second look after the pick's row is no gap: look_step in next.rs already leads a look with no `change` to the commit."
+
+[[cells.ruled_out]]
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+reason = "A worker that builds no surface starting a critic is deliberate: the detail gives the exact line and a constraint limits it to one."
+
+[[cells.ruled_out]]
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "show-both-versions-of-a-surface-on-the-finished-page"
+reason = "The stored example may stay untouched though it is in files: the detail has it rewritten only if the one-version page changed."
 
 [[findings]]
 id = "F1"
@@ -8652,6 +9593,1261 @@ new = """{"behaviour":"the engine, Write, elaboration and Open each reach the ne
 by = "user"
 recovered = false
 
+[[findings]]
+id = "F161"
+run = "U3"
+cell = "C20"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "test-gaps"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "show-both-versions-of-a-surface-on-the-finished-page"
+summary = "No check pins that the page's reasons come from round 2 when round 1 is the version in place"
+severity = "major"
+failure_scenario = "Round 2 is `worse` with no blocker, so `keep` is 1. The page today takes `told.whys` and the critic's word from the critique of the round that landed, here round 1, which compares round 1 with the old screen. A page that keeps doing so tells the user, as the reason to prefer one version over the other, why round 1 beat the old screen. The accept entry says only `with its reason`, so a test whose round 2 is `better`, where the landed critique is round 2's, passes."
+fix = "Have the entry ask for both cases, round 2 `better` and round 2 `worse`, and for round 2's reason in each, with the sentence that the choice is the user's."
+effort = "small"
+counter = "The detail of task 53 warns that round 2's critique is not always that of the version in the tree; an implementer who heeds it builds this right, but no check shows it."
+grade = "high"
+evidence = [
+    "docs/flows/ui-design-path/design/records.md:258: `Each state gives round 2's reason beside it`",
+    "tomlctl/src/plan/page.rs, `finished`: `critique` is that of `landed_before`, and each state's reasons are `told.whys(entry)` from it",
+    "tomlctl/src/plan/critique.rs, `keep`: round 1 is kept when round 2 is `worse` and round 1 has no blocker",
+    "task 53 accept[0]: `says which one the critic prefers with its reason`, with no case named",
+]
+target = "task:show-both-versions-of-a-surface-on-the-finished-page.spec.accept[0]"
+expect = """{"behaviour":"the finished page of a surface with another version shows, for each state, the old screen, the version in place and the other version in that order, and says which one the critic prefers with its reason","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_shows_both_versions/)'","kind":"forward","positive":"","writes_build":true}"""
+new = """{"behaviour":"the finished page of a surface with another version shows, for each state, the old screen, the version in place and the other version in that order, and says which one the critic prefers and that the choice is the user's; it gives round 2's reason beside each state both when round 2 is `better` and when it is `worse` and round 1 is the version in place","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_shows_both_versions/)'","kind":"forward","positive":"","writes_build":true}"""
+tier = "cited"
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|show-both-versions-of-a-surface-on-the-finished-page"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:show-both-versions-of-a-surface-on-the-finished-page.spec.accept",
+    "task:show-both-versions-of-a-surface-on-the-finished-page.spec.constraints",
+]
+
+[[findings]]
+id = "F162"
+run = "U3"
+cell = "C20"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "test-gaps"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "show-both-versions-of-a-surface-on-the-finished-page"
+summary = "No check covers the finished page after a pick, the only time the critic prefers the version not in place"
+severity = "major"
+failure_scenario = "Before a pick `keep` always leaves the critic's preferred version in the tree, so a page that always writes `the critic prefers the version in place` passes every check of task 53. The user takes the other version, its new capture differs, and the look is taken again: the page then says the critic prefers the version it ranked lower. Task 52 also promises that the page compares with the version the user took, but its one check on that runs `plan critique open`, not the page."
+fix = "Add an accept entry to task 53 with a stored look whose answer is `other-version`: the two versions have changed places, the comparison is with the picked one, and the preference still follows round 2's `against`. The test goes in tomlctl/tests/plan_page.rs, which the task holds."
+effort = "small"
+counter = "If the page could never be written after a pick, the case would not arise; task 54 has the look taken again when the picked version's capture changed."
+grade = "high"
+evidence = [
+    "tomlctl/src/plan/critique.rs, `keep`: round 1 only when round 2 is `worse` or blocked, else round 2",
+    "docs/flows/ui-design-path/design/records.md:225: the preference is round 2's `against`, whatever landed",
+    "task 52 constraint: after `other-version` `a round after-<n> and the finished page compare with the version the user took`; accept[4] filters `plan_critique::open_follows_the_version_the_user_took`",
+    "task 54 detail: `When one is not, the user did not see that screen, so the look is taken again`",
+]
+target = "task:show-both-versions-of-a-surface-on-the-finished-page.spec.accept[+]"
+new = """{"behaviour":"after the user took the other version and the look is taken again, the page shows the picked version as the version in place and the one passed over as the other version, compares the capture with the picked one, and still names as preferred the version round 2's `against` prefers, now the other one","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_after_a_pick/)'","kind":"forward","positive":"","writes_build":true}"""
+tier = "cited"
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|show-both-versions-of-a-surface-on-the-finished-page"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:show-both-versions-of-a-surface-on-the-finished-page.spec.accept",
+    "task:show-both-versions-of-a-surface-on-the-finished-page.spec.constraints",
+]
+
+[[findings]]
+id = "F163"
+run = "U3"
+cell = "C20"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "test-gaps"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+summary = "No check takes a second pick, or has a round `after-<n>` that does speak for the landed version"
+severity = "minor"
+failure_scenario = "A helper that asks only whether any look holds `other-version` passes: one pick swaps, and a later `land` leaves it. When the look is taken again and the user picks back, it still prints the first pick as `landed`, so the row takes the wrong patch out. In the same way a helper that always gives the landed version as `judged` passes, since the entry only rules an `after-<n>` out; each later capture is then compared with the older one and a critic is started again for a change already judged."
+fix = "Name the second pick, and the `after-<n>` that counts, one of them reached through an earlier `after-<n>`, in the entry's behaviour. Its filter already selects such cases."
+effort = "small"
+counter = "If a pick could be made only once the swap could not repeat; records.md says a look taken again can still go back to the version passed over."
+grade = "high"
+evidence = [
+    "docs/flows/ui-design-path/design/records.md:210: `Each answer other-version on the surface since then swaps the two`",
+    "docs/flows/ui-design-path/design/records.md:216: `the newest after-<n> whose previous, followed back through any earlier after-<n>, is the landed version`",
+    "task 52 accept[1] names one pick, a later `land` and an `after-<n>` read before the pick",
+    "tomlctl/tests/plan_critique.rs, `open_follows_the_round_that_was_landed`: covers after-0 for `open` with no pick",
+]
+target = "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept[1]"
+expect = """{"behaviour":"after a pick the two versions have changed places, a later `land` leaves them so, and a round `after-<n>` read before the pick is no longer what a capture is compared with","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_/)'","kind":"forward","positive":"","writes_build":true}"""
+new = """{"behaviour":"after a pick the two versions have changed places, a later `land` leaves them so, and a second pick changes them back; `judged` is the newest round `after-<n>` that goes back to the landed version, through an earlier `after-<n>` too, and one read before the pick is no longer what a capture is compared with","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_/)'","kind":"forward","positive":"","writes_build":true}"""
+tier = "cited"
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.constraints",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.detail",
+]
+
+[[findings]]
+id = "F164"
+run = "U3"
+cell = "C20"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "test-gaps"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+summary = "No check pins that a look holding `other-version` is a `change` as a whole, so the swap could be skipped"
+severity = "major"
+failure_scenario = "records.md says both that `other-version` lands a version and that a look is `land` when every surface lands. If `plan run look` counts it as landing, the look is stored as `land`, `plan next` prints `commit` at once, no row swaps the patches, and the version the user passed over is committed. The check on `plan next` would not see it: its fixture writes the look into the store itself, with `change` for any answer that is not `land`."
+fix = "Have the entry on recording the look ask that the look's own answer is `change`, and that `land` is refused beside an `other-version`."
+effort = "small"
+counter = "`parse_payload` today makes any answer but `land` a `change`, so the fault needs an edit there; nothing in the plan would fail on that edit."
+grade = "medium"
+evidence = [
+    "docs/flows/ui-design-path/design/records.md:242-243: `The row's own is land when every surface lands, else change`",
+    "docs/flows/ui-design-path/design/records.md:251: `other-version lands the version that is not in the tree`",
+    "tomlctl/src/plan/next.rs, `look_step`: a `land` newer than the gate with no row added gives no step before the commit",
+    "tomlctl/tests/plan_next.rs, `look`: builds the stored look with its own rule, past `plan run look`",
+]
+target = "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept[2]"
+expect = """{"behaviour":"a look with the answer `other-version` is recorded with the departures and new patterns it was given, and is refused without them and for a surface that has no other version","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_/)'","kind":"forward","positive":"","writes_build":true}"""
+new = """{"behaviour":"a look with the answer `other-version` is recorded with the departures and new patterns it was given and with `change` as its own answer, and is refused with `land` as its own answer, without either list, and for a surface that has no other version","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_/)'","kind":"forward","positive":"","writes_build":true}"""
+tier = "cited"
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.constraints",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.detail",
+]
+
+[[findings]]
+id = "F165"
+run = "U3"
+cell = "C20"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "test-gaps"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "Task 54's check passes with the picked version's patterns never written down and its screen never compared"
+severity = "minor"
+failure_scenario = "The worker writes the option, the answer and the swap, and leaves `New patterns, before the commit` as it is, taking only a surface whose newest answer is `land`. Every grep passes. The user takes the other version, which adds a pattern: the milestone is committed and the design document never gets it. The recapture the behaviour claims is not looked for either, so a picked version that renders differently is committed unseen."
+fix = "Look for `other-version` inside the section on new patterns, and for the words `captured again` on the page."
+effort = "small"
+counter = "The detail of task 54 names both steps, so a careful worker writes them; the check would not notice when one is left out."
+grade = "high"
+evidence = [
+    "docs/flows/ui-design-path/design/records.md:254: `The patterns of the version it lands are written into the design document as for land`",
+    "claude/skills/implement-engine/references/finished-look.md, `New patterns, before the commit`: `Take each surface whose newest answer is land`",
+    "task 54 accept[0]: five greps over the whole page, none in that section and none for a second capture",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.accept[0]"
+expect = """{"behaviour":"the finished look offers the other version, records the answer, swaps by the saved patches and compares the screen again before the commit","check":"f=claude/skills/implement-engine/references/finished-look.md; grep -q 'Take the other version' $f && grep -q 'other-version' $f && grep -q 'git apply -R' $f && grep -q -- '--exclude' $f && grep -q 'tomlctl plan next' $f","kind":"forward","positive":"","writes_build":false}"""
+new = """{"behaviour":"the finished look offers the other version, records the answer and swaps by the saved patches; before the commit the screen is `captured again` and compared with the picked version, and the new patterns of a surface answered `other-version` are written into the design document","check":"f=claude/skills/implement-engine/references/finished-look.md; grep -q 'Take the other version' $f && grep -q 'other-version' $f && grep -q 'git apply -R' $f && grep -q -- '--exclude' $f && grep -q 'tomlctl plan next' $f && grep -q 'captured again' $f && sed -n '/^## New patterns, before the commit/,/^## What is committed/p' $f | grep -q 'other-version'","kind":"forward","positive":"","writes_build":false}"""
+tier = "advisory"
+same_as = "F179"
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+outcome = "repeat"
+status = "merged"
+first_seen = 2026-12-29
+merged_into = "F179"
+
+[[findings]]
+id = "F166"
+run = "U3"
+cell = "C22"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-executor"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "Taking the new screen out by its patch also drops what an earlier row of the milestone wrote in the same file"
+severity = "major"
+failure_scenario = "Row A edits file X, then the surface row edits X. save-patch.sh saves X against HEAD, so changes.patch holds A's hunks too. The user keeps the old screen, and the minted row runs `git apply -R` on that patch as the detail says. It exits 0 and A's uncommitted work in X is gone. The detail leaves a file out of the patch only when another row changed it `since`, which A did not, so nothing reports the loss."
+fix = "Say that for the row that keeps the old screen, a file any other row of the milestone edits, before the surface's row or after it, is left out with `--exclude` and loses only the surface's own hunks by hand. The swap of two versions needs this only for a later edit, since both patches hold the earlier row's hunks."
+effort = "trivial"
+counter = "save-patch.sh saving against the state before the surface's row, not HEAD, would leave the other row's hunks out."
+grade = "high"
+evidence = [
+    'claude/skills/ui-capture/scripts/save-patch.sh:73-74 runs `git diff --binary ... HEAD -- "$@"`',
+    "scratch repo: one file with two edits, `OTHERROW` by another row and `SURFACE`; saved by save-patch.sh, `git apply -R` exits 0 and OTHERROW is gone",
+    "claude/skills/implement-engine/references/finished-look.md, Keep the old screen: a file another row edits too loses only this surface's own hunks",
+    "task detail: `Both rows fall back to hand edits for a file that another row has changed since`",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints[+]"
+new = """"The row that keeps the old screen leaves out with `--exclude` every file another row of the milestone edits, before the surface's row or after it, and takes only the surface's own hunks out of it by hand: a saved patch is taken against `HEAD`, so it holds an earlier row's hunks in the same file too.""""
+tier = "cited"
+same_as = "F171"
+related = ["F165"]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+outcome = "repeat"
+status = "merged"
+first_seen = 2026-12-29
+merged_into = "F171"
+
+[[findings]]
+id = "F167"
+run = "U3"
+cell = "C22"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-executor"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "The swap row's proof fails once its task check formats the picked version, which no task check has run over"
+severity = "major"
+failure_scenario = "The builder makes its task check only after landing, so the version left out was never formatted. The user picks it, and the row applies its patch. The row's task check first runs the formatter's fix form over those files, then the accept check `git apply -R --check <patch>`, which no longer matches a rewritten file. The worker cannot exit 0 and may not save the patch again, so the row fails. With a file left out by `--exclude`, the same proof over the whole patch fails too."
+fix = "Have the row save the picked round's patch again with save-patch.sh when the task check changed one of its files, then run the check again. Let the shared block allow that one write. Give the proof the same `--exclude` as the apply."
+effort = "small"
+counter = "A task check that ran accept checks before formatting, or a builder that ran it before saving each round, would let the proof pass."
+grade = "high"
+evidence = [
+    "plan-task-check.md:53-66: the gates' `files` and `fix` forms run first, the accept checks after",
+    "surface-loop.md:160: the task check runs once, after the round that lands is in the tree",
+    "Probe: save-patch.sh, then one formatted line, then `git apply -R --check` exits 1 with `patch does not apply`",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints[+]"
+new = """"The version a swap puts in may never have been through a task check. When the row's own check changes one of its files, the row saves that round's `changes.patch` again with `save-patch.sh` and runs the check again, and the shared block allows it that one write. A proof over a patch leaves out with `--exclude` the same files as the command that applied it.""""
+tier = "cited"
+related = ["F165"]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.accept",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.detail",
+]
+
+[[findings]]
+id = "F168"
+run = "U3"
+cell = "C22"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-executor"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "Keeping the old screen has no patch to name when no critic read the build that stands in the tree"
+severity = "minor"
+failure_scenario = "The critic cannot be started, so no round is read and `plan next` prints no entry for the surface. The user keeps the old screen, and the row is to take `landed` out by its patch, which nothing names. When only round 2 went unread, `landed` is round 1 by the rule while the tree holds round 2, so `git apply -R` on round 1's patch fails. The orchestrator has to invent which patch the row is given."
+fix = "Say that where no `landed` is printed, or its patch does not come off the tree, the row takes out the newest round whose saved patch does."
+effort = "trivial"
+counter = "A builder that puts round 1 back when round 2 goes unread, or a `landed` that also covers unread rounds, would remove the gap."
+grade = "high"
+evidence = [
+    "design/records.md, The version that landed: `one ... for each surface of the milestone it names that has a round read`",
+    "claude/skills/implement-engine/references/finished-look.md, step 3: `the builder had no critic. The surface goes to the look with none`",
+    "claude/skills/implement-engine/references/surface-loop.md, steps 4 and 5: the patch is saved before the critic is asked, and the build stands when none can be started",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints[+]"
+new = '"Where no critic read the last build, `plan next` prints no `landed` for the surface, or one that is not in the tree. The row that keeps the old screen then takes out the newest round whose `changes.patch` passes `git apply -R --check`."'
+tier = "cited"
+related = ["F165"]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "design/records.md#the-version-that-landed-and-the-other-one",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.detail",
+]
+
+[[findings]]
+id = "F169"
+run = "U3"
+cell = "C22"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-executor"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "show-both-versions-of-a-surface-on-the-finished-page"
+summary = "The page has no words for a round 2 that never compared the two versions, where `against` is null"
+severity = "minor"
+failure_scenario = "The two versions differ only in states the old screen never had. Round 2 is then laid out as one reading of the new build alone, and its critique has `against: null`. Neither version is blocked, so both are shown. The section knows only `better`, `worse` and `no-difference`, so the executor has to choose, and the likely choice tells the user that the critic sees no clear difference although it was never asked."
+fix = "Have the page say that the critic did not compare the two versions when round 2's `against` is null, and cover it in the `finished_versions_` tests."
+effort = "trivial"
+counter = "A layout that always gives round 2 a reading with both builds would make a null `against` impossible."
+grade = "high"
+evidence = [
+    "tomlctl/src/plan/critique.rs, `lay_out`: states the old screen lacks go into one reading of `alone`, which is the build only",
+    "tomlctl/src/plan/critique.rs, `against`: returns None when no reading shows both",
+    "tomlctl/src/plan/critique.rs, `keep`: with None and no blocker the round itself is kept",
+    "design/records.md: `better` is round 2, `worse` is round 1, and `no-difference` is neither",
+]
+target = "task:show-both-versions-of-a-surface-on-the-finished-page.spec.constraints[+]"
+new = """"Where round 2's `against` is null, since the two versions differ only in states the old screen never had, the page says that the critic did not compare them, and not that it sees no clear difference.""""
+tier = "cited"
+related = [
+    "F161",
+    "F162",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|show-both-versions-of-a-surface-on-the-finished-page"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:show-both-versions-of-a-surface-on-the-finished-page.spec.accept",
+    "task:show-both-versions-of-a-surface-on-the-finished-page.spec.constraints",
+]
+
+[[findings]]
+id = "F170"
+run = "U3"
+cell = "C22"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-executor"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+summary = "A builder's critic that was not blind may be told only in the builder's note, which the user never reads"
+severity = "minor"
+failure_scenario = "The detail has whoever reads the round say it `in the chat or in the builder's note`. A builder finds `## Seen by mistake` in round 2's note and writes that in its own note. At the finished look the orchestrator repeats the critic's word from `critique.json`, which does not carry the section, and step 5's sources are the critique and the attempt's deviations and patterns. The user hears the word as a blind one, against the task's outcome, while the grep checks pass."
+fix = "Have step 5 of finished-look.md look for the section in the critic's notes of every round whose word it tells, the builder's rounds included, and say it beside the critic's word."
+effort = "trivial"
+counter = "A step of the finished look that already reads the builder's prose note or the critics' notes to the user would close it; steps 1 to 6 name neither."
+grade = "medium"
+evidence = [
+    "claude/skills/implement-engine/references/finished-look.md, step 5: the word comes from `dull`, `bolder` and `particular` of the critique, the builder's part from `--select task,deviations,new_patterns`",
+    "tomlctl/src/plan/critique.rs, `read`: the stored critique holds no key for the section",
+    "task detail: `in the chat or in the builder's note`",
+]
+target = "task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.constraints[+]"
+new = """"Step 5 of finished-look.md looks for the section in the critic's notes of every round whose word it tells, the builder's own rounds included, and says it in the chat: a builder's note alone does not reach the user.""""
+tier = "cited"
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.accept",
+    "task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.constraints",
+]
+
+[[findings]]
+id = "F171"
+run = "U3"
+cell = "C17"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "feasibility"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "Keeping the old screen by `git apply -R` also takes out an earlier row's hunks in a shared file"
+severity = "major"
+failure_scenario = "Row 1 of a milestone edits a shared stylesheet, then the surface's row edits it too. `save-patch.sh` saves the file's whole difference from HEAD, so the surface's `changes.patch` holds row 1's hunks. The user keeps the old screen. The detail leaves out only a file another row changed `since`, and row 1 changed it before, so `git apply -R` applies cleanly and deletes row 1's work. The design says such a file `loses only this surface's own hunks`."
+fix = "In the detail, have the keep-old row leave out of the patch every file another row of the milestone edits, before or after the surface's own, and edit those by hand. `Since` holds only for the row that swaps two versions, whose two patches both hold the earlier hunks."
+effort = "trivial"
+counter = "If no two rows of a surface milestone could ever share a file, or save-patch.sh saved only the builder's own hunks; it diffs against HEAD and finished-look.md already has a rule for shared files."
+grade = "high"
+evidence = [
+    'claude/skills/ui-capture/scripts/save-patch.sh:73: `git diff ... HEAD -- "$@"`',
+    "Probe: two rows' edits in one file, saved with save-patch.sh, then `git apply -R`: exit 0 and 0 of the earlier row's edits left",
+    "records.md, `keep-old`: a file another row edits too loses only this surface's own hunks",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.detail"
+expect = '''"In finished-look.md:\n\n- Step 2 compares `final/` with the round `tomlctl plan next` prints as `judged` for the surface, in place of the order of rounds it spells out now.\n- Step 5 says, for a surface with another version, which one the critic prefers and why, and gives your own recommendation from the job and the design document. The critic's preference alone is no reason to recommend one.\n- Step 6 gains the option \"Take the other version\", between landing and keeping the old screen, there when `other_version` is not `null` for a surface. That makes four options, which is the most the picker takes. Its description says which surfaces, that the checks run again, and that no second look follows.\n- The answer is `other-version`, recorded with the `departures` and `new_patterns` of that version, from the builder's note.\n- It mints one row for each surface, with no `surface` key, whose `means` name two patches. Once the answer is recorded, `plan next` prints the picked version as `landed` and the one still in the tree as `other_version`. So the row runs `git apply -R` on the `changes.patch` of `other_version`, then `git apply` on that of `landed`. Its proof is `git apply -R --check` of the patch it put in.\n- The row that keeps the old screen takes `landed` out by its patch too, in place of `git show` and hand edits, which cannot bring back a picture or a font.\n- `landed` and `other_version` always name a round with a patch. `judged` may name a round `after-<n>`, which has none, so no row is given that one.\n- Both rows fall back to hand edits for a file that another row has changed since: that file is left out of the patch with `--exclude`, and the outcome names what of the other row has to stay.\n- Before the commit that follows `other-version`, `final/` is captured again and compared with the picked version by `tomlctl capture check --against`. When every state is unchanged, go on to the commit. When one is not, the user did not see that screen, so the look is taken again.\n- \"New patterns, before the commit\" takes a surface whose newest answer is `other-version` as it takes one that landed.\n\nIn surface-loop.md:\n\n- Section 6 says that the user sees both versions when nothing blocks either, so a second version is not a gamble against the first.\n- Section 7 keeps both rounds' folders as they were judged. When the task check changed a file of the version that lands, its patch is saved again, so that it still comes off the tree.\n- Section 8 has the note tell the other version's new patterns and departures under a heading of its own, since the block at its top speaks for the version in the tree.\n\nThe two agents' shared block allows `git apply` only to a task that builds a surface. It has to allow the rows above the same command, on the patches \"its means name\", in those plain words with no backticks since a check looks for them, and on nothing else."'''
+new = '''"In finished-look.md:\n\n- Step 2 compares `final/` with the round `tomlctl plan next` prints as `judged` for the surface, in place of the order of rounds it spells out now.\n- Step 5 says, for a surface with another version, which one the critic prefers and why, and gives your own recommendation from the job and the design document. The critic's preference alone is no reason to recommend one.\n- Step 6 gains the option \"Take the other version\", between landing and keeping the old screen, there when `other_version` is not `null` for a surface. That makes four options, which is the most the picker takes. Its description says which surfaces, that the checks run again, and that no second look follows.\n- The answer is `other-version`, recorded with the `departures` and `new_patterns` of that version, from the builder's note.\n- It mints one row for each surface, with no `surface` key, whose `means` name two patches. Once the answer is recorded, `plan next` prints the picked version as `landed` and the one still in the tree as `other_version`. So the row runs `git apply -R` on the `changes.patch` of `other_version`, then `git apply` on that of `landed`. Its proof is `git apply -R --check` of the patch it put in.\n- The row that keeps the old screen takes `landed` out by its patch too, in place of `git show` and hand edits, which cannot bring back a picture or a font.\n- `landed` and `other_version` always name a round with a patch. `judged` may name a round `after-<n>`, which has none, so no row is given that one.\n- A patch holds a file's whole difference from `HEAD`, the hunks of every row that edited it earlier included. So the row that swaps two versions falls back to hand edits for a file another row has changed since the patches were saved, and the row that keeps the old screen for every file another row of the milestone edits, before or after. Such a file is left out of the patch with `--exclude`, and the outcome names what of the other row has to stay.\n- Before the commit that follows `other-version`, `final/` is captured again and compared with the picked version by `tomlctl capture check --against`. When every state is unchanged, go on to the commit. When one is not, the user did not see that screen, so the look is taken again.\n- \"New patterns, before the commit\" takes a surface whose newest answer is `other-version` as it takes one that landed.\n\nIn surface-loop.md:\n\n- Section 6 says that the user sees both versions when nothing blocks either, so a second version is not a gamble against the first.\n- Section 7 keeps both rounds' folders as they were judged. When the task check changed a file of the version that lands, its patch is saved again, so that it still comes off the tree.\n- Section 8 has the note tell the other version's new patterns and departures under a heading of its own, since the block at its top speaks for the version in the tree.\n\nThe two agents' shared block allows `git apply` only to a task that builds a surface. It has to allow the rows above the same command, on the patches \"its means name\", in those plain words with no backticks since a check looks for them, and on nothing else."'''
+tier = "cited"
+related = [
+    "F165",
+    "F166",
+    "F167",
+    "F168",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.accept",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.detail",
+]
+
+[[findings]]
+id = "F172"
+run = "U3"
+cell = "C17"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "feasibility"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "The swap row's proof fails when its own task check reformats the version it put in"
+severity = "major"
+failure_scenario = "The user takes the other version in a project whose gates declare a formatter with a `fix` form. That version was saved before any task check ran on it. The swap row applies its patch and runs `plan task-check`, which runs the format form and its fix first and the accept checks after. The formatter changes a line the patch holds, so `git apply -R --check` no longer applies, the row fails its proof, and running the check again fails alike. No worker but a surface builder may save the patch again."
+fix = "Have the row prove the patch straight after putting it in, and, where the task check then changes a file, save that version's `changes.patch` again with `save-patch.sh` and run the check once more, as section 7 has the builder do. The agents' shared block must allow the row that one write too."
+effort = "small"
+counter = "If the loop ran the formatter before each round was saved, or task-check ran accept checks before the fix forms; surface-loop.md runs the task check only in step 7, after both rounds."
+grade = "high"
+evidence = [
+    "tomlctl/src/plan/task_check.rs, `build`: the list starts with `files_forms(...)`, which carries each gate's `fix`, and pushes the accept checks after it",
+    "claude/skills/implement-engine/references/surface-loop.md, step 7: the task check runs once, after the round `keep` names is in the tree",
+    "task 54 detail saves the patch again only for `the version that lands` in the builder's own task",
+    "claude/agents/plan-worker-deep.md, What you never do: saving `changes.patch` is allowed only `for a task that builds a surface`",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints[+]"
+new = """"The row that swaps versions runs `git apply -R --check` straight after it puts a version in. Where its task check then changes a file, it saves that version's `changes.patch` again with `save-patch.sh` and runs the check once more, and the agents' shared block allows it that one write.""""
+tier = "cited"
+same_as = "F167"
+related = [
+    "F165",
+    "F166",
+    "F167",
+    "F168",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+outcome = "repeat"
+status = "merged"
+first_seen = 2026-12-29
+merged_into = "F167"
+
+[[findings]]
+id = "F173"
+run = "U3"
+cell = "C17"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-grounding"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+summary = "A `land` recorded after a pick takes departures and new patterns from the version the user passed over"
+severity = "major"
+failure_scenario = "The user takes the other version. The capture after its gate differs in one state, so the look is taken again and the user lands it. The payload leaves out `new_patterns`, as finished-look.md says to, and `looked` fills it from the builder's attempt, whose block tells of the version now taken out. The newest answer is `land`, so `New patterns, before the commit` writes the passed-over version's patterns into the design document and leaves out those of the screen that lands."
+fix = "In `run_look.rs`, when the surface was picked before and the version in place is not the one the builder's note tells of, fill a missing `departures` or `new_patterns` from the look that picked it. The same helper that works out `landed` knows whether an odd number of picks stands."
+effort = "small"
+counter = "If finished-look.md told the orchestrator to give both lists on every look after a pick; task 54 asks for them on the answer `other-version` alone."
+grade = "high"
+evidence = [
+    "tomlctl/src/plan/run_look.rs:175-191: `departures` and `new_patterns` default to `attempts_building(...)`, whatever was answered before",
+    "claude/skills/implement-engine/references/finished-look.md:188: both `come from the builder's note by themselves`",
+    "design/records.md, The version that landed: `a `land` after a pick keeps the picked version`; The finished look: the note `tells of the version it left in the tree`",
+    "task 52 refuses the answer `other-version` without the lists and says nothing of a later `land`",
+]
+target = "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.constraints[+]"
+new = """"A later answer on a surface whose version in place was picked with `other-version`, given without `departures` or `new_patterns`, takes them from the look that picked that version and never from the builder's note, which tells of the version passed over.""""
+tier = "cited"
+related = [
+    "F163",
+    "F164",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.constraints",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.detail",
+]
+
+[[findings]]
+id = "F174"
+run = "U3"
+cell = "C17"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-grounding"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "The user can take the other version without being told the new patterns that go into the design document with it"
+severity = "major"
+failure_scenario = "Round 2 introduced a part `Shelf`, round 1 stands in the tree. At the look, step 5's table and the page name the new patterns and departures of the builder's block, which speaks for round 1 alone. The user takes the other version, whose option says only which surfaces, that the checks run again and that no second look follows. `Shelf` is then written into the design document although nobody named it at the look, against S16."
+fix = "Have step 5 name the other version's new patterns and departures too, from its heading in the builder's note, and have the option's description say that its new patterns go into the design document, as `Land it` already says."
+effort = "trivial"
+counter = "If another task put the other version's patterns before the user ahead of the question; task 53 adds pictures and the critic's word, and the builder's prose heading is read only when the answer is recorded."
+grade = "high"
+evidence = [
+    "docs/flows/ui-design-path/brief.md, S16: a pattern the document does not have `is named as new at the finished look, and accepting it writes it into the document`",
+    "claude/skills/implement-engine/references/finished-look.md:138: patterns are told from `new_patterns` of its attempt",
+    "task 54 detail, step 6: the description says `which surfaces, that the checks run again, and that no second look follows`",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints[+]"
+new = '''"Ahead of the question, step 5 names the other version's new patterns and departures too, from its heading in the builder's note, and the description of \"Take the other version\" says that its new patterns go into the design document."'''
+tier = "cited"
+related = [
+    "F165",
+    "F166",
+    "F167",
+    "F168",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.accept",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.detail",
+]
+
+[[findings]]
+id = "F175"
+run = "U3"
+cell = "C17"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "feasibility"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "A surface no critic read has no printed `landed`, so its keep-old row has no patch to take out"
+severity = "minor"
+failure_scenario = "The critic could not be started for a builder, a case finished-look.md takes to the look with none. No round is read, so `plan next` prints no entry for the surface. The user keeps the old screen. The row is to take `landed` out by its patch, in place of `git show` and hand edits, and nothing names one, though `round-1/changes.patch` was saved before the critic was asked. The orchestrator has to guess a round, or mints a row its worker cannot carry out."
+fix = "Say what the row uses when `surfaces` has no entry for the surface: the `changes.patch` of the newest round folder that holds one, and hand edits from `git show` where there is none."
+effort = "trivial"
+counter = "If `plan next` printed an entry for a surface with a saved patch and no critique; the design limits the entries to a surface `that has a round read`."
+grade = "high"
+evidence = [
+    "design/records.md, The version that landed: `one ... for each surface of the milestone it names that has a round read`",
+    "claude/skills/implement-engine/references/finished-look.md, step 3: `the builder had no critic. The surface goes to the look with none`",
+    "claude/skills/implement-engine/references/surface-loop.md, steps 4 and 5: the patch is saved before the critic is asked, and the build stands when none can be started",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints[+]"
+new = '"For a surface that `plan next` prints no entry for, since no critic read it, the row that keeps the old screen takes out the `changes.patch` of the newest round folder that holds one, and works by hand from `git show` where there is none."'
+tier = "cited"
+same_as = "F168"
+related = [
+    "F165",
+    "F166",
+    "F167",
+    "F168",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+outcome = "repeat"
+status = "merged"
+first_seen = 2026-12-29
+merged_into = "F168"
+
+[[findings]]
+id = "F176"
+run = "U3"
+cell = "C17"
+seen_in = ["U3"]
+family = "plan"
+kind = "cleanup"
+lens = "plan-grounding"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "The check on the finished look never tests that the screen is compared again before the commit, though its behaviour claims it"
+effort = "trivial"
+counter = "The words `captured again` standing in finished-look.md today; a search finds none."
+edit = "Add a search for the words `captured again`, which the page does not hold today, so that the step D30 rests on cannot be left out with the check passing."
+direction = "change"
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.accept[0]"
+expect = """{"behaviour":"the finished look offers the other version, records the answer, swaps by the saved patches and compares the screen again before the commit","check":"f=claude/skills/implement-engine/references/finished-look.md; grep -q 'Take the other version' $f && grep -q 'other-version' $f && grep -q 'git apply -R' $f && grep -q -- '--exclude' $f && grep -q 'tomlctl plan next' $f","kind":"forward","positive":"","writes_build":false}"""
+new = """{"behaviour":"the finished look offers the other version, records the answer, swaps by the saved patches and compares the screen again before the commit","check":"f=claude/skills/implement-engine/references/finished-look.md; grep -q 'Take the other version' $f && grep -q 'other-version' $f && grep -q 'git apply -R' $f && grep -q -- '--exclude' $f && grep -q 'tomlctl plan next' $f && grep -q 'captured again' $f","kind":"forward","positive":"","writes_build":false}"""
+tier = "advisory"
+same_as = "F179"
+related = [
+    "F165",
+    "F166",
+    "F167",
+    "F168",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+outcome = "repeat"
+status = "merged"
+first_seen = 2026-12-29
+merged_into = "F179"
+
+[[findings]]
+id = "F177"
+run = "U3"
+cell = "C18"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "check:falsifiability"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+summary = "Task 52's test filters each join several rules, so a pick undone by a later `land`, or recorded with the wrong version's patterns, lands green"
+severity = "major"
+failure_scenario = "The worker reads only `newest_answer`, so a `land` after a pick swaps the versions back, or leaves `looked`'s fallback, which records the tree version's departures and patterns for the picked one. One passing `picked_version_` test of the swap and one `look_row_other_version_` test of a recorded answer satisfy both proofs, since a proof needs one matched pass. The next look then compares and swaps the wrong patch, or the wrong pattern goes into the design document."
+fix = "Split the three filters so that each risky rule has a named test of its own: no other version where one is blocked, was the only round or a change was asked; a later `land` keeps the pick; the answer is refused without departures and patterns, and for a surface with no other version."
+effort = "small"
+counter = "The gate would have to demand more than one matched test for a prefix, or a later test in the suite would have to cover these rules already; none does today."
+grade = "high"
+evidence = [
+    "tasks show 52: accept[1] is `test(/^plan_next::picked_version_/)` for three rules, accept[2] `look_row_other_version_` for a record and two refusals",
+    "claude/skills/tomlctl/references/plan-run.md:116: a proof is `pass` when at least one passed id matches its pattern and no failed id does",
+    "tomlctl/src/plan/run_look.rs, `looked`: absent `departures` and `new_patterns` are filled from the attempts of the version in the tree",
+    "tasks show 52, detail: `newest_answer` gives the newest answer alone, so it does not settle what landed",
+]
+target = "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept"
+expect = '''[{"behaviour":"`plan next` prints for a surface with two unblocked rounds the version that landed and the other, and no other version when either round holds a blocker, when there was one round, or once the user asked for a change","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"after a pick the two versions have changed places, a later `land` leaves them so, and a round `after-<n>` read before the pick is no longer what a capture is compared with","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a look with the answer `other-version` is recorded with the departures and new patterns it was given, and is refused without them and for a surface that has no other version","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"after the user took the other version and its row is done, the gate that passes leads to the commit and not to a second look","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_other_version_leads_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a round opened after the gate follows the version the user took","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_follows_the_version_the_user_took/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the capability is declared and the implement pre-flight asks for it","check":"grep -q '\"other_version\"' tomlctl/src/cli/types/mod.rs && grep -q 'other_version' claude/skills/tomlctl/references/capabilities.md && grep '^| `implement`' claude/skills/flow-preflight/SKILL.md | grep -q 'other_version'","kind":"forward","positive":"","writes_build":false}]'''
+new = '''[{"behaviour":"`plan next` prints for a surface with two unblocked rounds the version that landed and the other","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_is_printed_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"`plan next` prints no other version when either round holds a blocker, when there was one round, or once the user asked for a change","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_is_null_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"after a pick the two versions have changed places, and a round `after-<n>` read before the pick is no longer what a capture is compared with","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_changes_places_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a `land` recorded after a pick leaves the picked version as the one that landed","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_stays_after_a_later_land/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a look with the answer `other-version` is recorded with the departures and new patterns it was given","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_is_recorded_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a look with the answer `other-version` is refused without departures and new patterns of its own, never filled from the builder's note, and for a surface that has no other version","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_is_refused_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"after the user took the other version and its row is done, the gate that passes leads to the commit and not to a second look","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_other_version_leads_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a round opened after the gate follows the version the user took","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_follows_the_version_the_user_took/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the capability is declared and the implement pre-flight asks for it","check":"grep -q '\"other_version\"' tomlctl/src/cli/types/mod.rs && grep -q 'other_version' claude/skills/tomlctl/references/capabilities.md && grep '^| `implement`' claude/skills/flow-preflight/SKILL.md | grep -q 'other_version'","kind":"forward","positive":"","writes_build":false}]'''
+tier = "cited"
+related = [
+    "F163",
+    "F164",
+    "F173",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.constraints",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.detail",
+]
+
+[[findings]]
+id = "F178"
+run = "U3"
+cell = "C18"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "check:falsifiability"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "show-both-versions-of-a-surface-on-the-finished-page"
+summary = "Task 53's second entry joins two unrelated rules in one filter, so the page can show a blocked version with no test failing"
+severity = "minor"
+failure_scenario = "The worker writes one `finished_versions_` test, for two readings that disagree, and draws round 1 or 2 from the round folders without asking the helper whether there is another version. The proof passes on that one test, and a surface whose other version was blocked shows it as a choice, which `plan run look` then refuses."
+fix = "Give the two rules one entry and one test name each."
+effort = "trivial"
+counter = "The page takes `other_version` only from task 52's helper, so a blocked version could never reach it; the outcome does not require that of the page's code."
+grade = "medium"
+evidence = [
+    "tasks show 53: accept[1] is `test(/^plan_page::finished_versions_/)` for `no clear difference` and for a blocked other version",
+    "claude/skills/tomlctl/references/plan-run.md:116: a proof is `pass` when at least one passed id matches its pattern and no failed id does",
+]
+target = "task:show-both-versions-of-a-surface-on-the-finished-page.spec.accept"
+expect = """[{"behaviour":"the finished page of a surface with another version shows, for each state, the old screen, the version in place and the other version in that order, and says which one the critic prefers with its reason","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_shows_both_versions/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the page says that the critic sees no clear difference when its two readings disagree, and shows a surface whose other version was blocked with one version","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"what the critic says is dull or a wrong part is told of each version by its name","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_tells_of_each_version/)'","kind":"forward","positive":"","writes_build":true}]"""
+new = """[{"behaviour":"the finished page of a surface with another version shows, for each state, the old screen, the version in place and the other version in that order, and says which one the critic prefers with its reason","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_shows_both_versions/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the page says that the critic sees no clear difference when its two readings disagree","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_without_a_clear_difference/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the page shows a surface whose other version was blocked with one version","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_leave_out_a_blocked_one/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"what the critic says is dull or a wrong part is told of each version by its name","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_tells_of_each_version/)'","kind":"forward","positive":"","writes_build":true}]"""
+tier = "cited"
+related = [
+    "F161",
+    "F162",
+    "F169",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|show-both-versions-of-a-surface-on-the-finished-page"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:show-both-versions-of-a-surface-on-the-finished-page.spec.accept",
+    "task:show-both-versions-of-a-surface-on-the-finished-page.spec.constraints",
+]
+
+[[findings]]
+id = "F179"
+run = "U3"
+cell = "C18"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "check:falsifiability"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "Task 54's first check claims the screen is compared again before the commit, but no clause looks for it or for the picked version's patterns"
+severity = "major"
+failure_scenario = 'The worker writes the option, the answer, the patch commands and `plan next`, and leaves out the capture after the swap and the change to "New patterns, before the commit". All five greps pass. A milestone then commits a screen nobody captured after its patch was swapped in, which D30 forbids, and the accepted pattern of a picked version is never written to the design document (S16).'
+fix = 'Add one clause that finds `capture check` in the section "Act on the answer", which has none today, and one that finds `other-version` in "New patterns, before the commit". Both sections exist by those headings. If the worker puts the capture elsewhere the clause has to follow it.'
+effort = "trivial"
+counter = "Another accept entry or gate would have to read those two sections; none of task 54's four does."
+grade = "high"
+evidence = [
+    "docs/flows/ui-design-path/design/records.md:254: `The patterns of the version it lands are written into the design document as for land`",
+    "claude/skills/implement-engine/references/finished-look.md, `New patterns, before the commit`: `Take each surface whose newest answer is land`",
+    "task 54 accept[0]: five greps over the whole page, none in that section and none for a second capture",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.accept[0]"
+expect = """{"behaviour":"the finished look offers the other version, records the answer, swaps by the saved patches and compares the screen again before the commit","check":"f=claude/skills/implement-engine/references/finished-look.md; grep -q 'Take the other version' $f && grep -q 'other-version' $f && grep -q 'git apply -R' $f && grep -q -- '--exclude' $f && grep -q 'tomlctl plan next' $f","kind":"forward","positive":"","writes_build":false}"""
+new = '''{"behaviour":"the finished look offers the other version, records the answer, swaps by the saved patches, compares the screen again before the commit under \"Act on the answer\", and writes the picked version's patterns","check":"f=claude/skills/implement-engine/references/finished-look.md; grep -q 'Take the other version' $f && grep -q 'git apply -R' $f && grep -q -- '--exclude' $f && grep -q 'tomlctl plan next' $f && awk '/^## Act on the answer/{s=1} /^## New patterns/{s=0} s' $f | grep -q 'capture check' && awk '/^## New patterns, before/{s=1;next} /^## /{s=0} s' $f | grep -q 'other-version'","kind":"forward","positive":"","writes_build":false}'''
+tier = "advisory"
+related = [
+    "F165",
+    "F166",
+    "F167",
+    "F168",
+    "F171",
+    "F172",
+    "F174",
+    "F175",
+    "F176",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.accept",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.detail",
+]
+
+[[findings]]
+id = "F180"
+run = "U3"
+cell = "C18"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "check:falsifiability"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "Task 54's check on the builder's loop passes on one sentence in section 6, with the note and the saved patch both left as they are"
+severity = "major"
+failure_scenario = "The worker adds to section 6 that the user sees both versions, so a second is no gamble against the other version. Both greps pass with sections 7 and 8 unedited. The builder's note then tells nothing of the other version, so the orchestrator has no departures or patterns to give the answer `other-version`, which is refused without them. And a patch the task check made stale fails `git apply -R`, so the picked version cannot be swapped in as saved."
+fix = "Look for `other version` inside section 8 and for the patch being saved again in what section 7 says from the task check on, where no word of it stands today."
+effort = "trivial"
+counter = "Another entry would have to read sections 7 and 8 of surface-loop.md; none does."
+grade = "high"
+evidence = [
+    "tasks show 54: accept[2] is two greps over the whole of surface-loop.md",
+    "tasks show 54, detail: sections 6, 7 and 8 each change",
+    "claude/skills/implement-engine/references/surface-loop.md, section 7: after the task check it says only to note what the critic never saw",
+    "The replacement check exits 1 on today's file and 0 on a copy with the three additions",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.accept[2]"
+expect = """{"behaviour":"the builder's loop says that the user sees both versions, and has the note tell of the other one","check":"f=claude/skills/implement-engine/references/surface-loop.md; grep -qi 'both versions' $f && grep -qi 'other version' $f","kind":"forward","positive":"","writes_build":false}"""
+new = '''{"behaviour":"the builder's loop says that the user sees both versions, section 7 has the patch of the version that lands saved again when the task check changed it, and section 8 has the note tell of the other one","check":"f=claude/skills/implement-engine/references/surface-loop.md; grep -qi 'both versions' $f && awk '/^## 7\\./{s=1} /^## 8\\./{s=0;p=0} s && /task check/{p=1} s && p' $f | grep -qi 'patch' && awk '/^## 8\\./{s=1;next} /^## When you are a restart/{s=0} s' $f | grep -qi 'other version'","kind":"forward","positive":"","writes_build":false}'''
+tier = "advisory"
+related = [
+    "F165",
+    "F166",
+    "F167",
+    "F168",
+    "F171",
+    "F172",
+    "F174",
+    "F175",
+    "F176",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.accept",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.detail",
+]
+
+[[findings]]
+id = "F181"
+run = "U3"
+cell = "C18"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "check:falsifiability"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "Task 54's check on the workers' shared block passes when the permission stands outside the block, which still forbids the swap"
+severity = "major"
+failure_scenario = "The worker writes `its means name` into the section on UI surfaces of both agent files, where `git apply` is described too, and leaves the shared block alone. Both greps pass and verify-shared-blocks.sh reports parity, since the block did not change. At the first `other-version` or `keep-old` row the block still gives `git apply` only to a task that builds a surface, so the worker refuses the command and the row fails."
+fix = "Read the phrase from inside the shared block of one file. The parity script then proves the other."
+effort = "trivial"
+counter = "verify-shared-blocks.sh would have to compare text outside the markers, or `git apply` would have to be allowed elsewhere to rows with no surface."
+grade = "high"
+evidence = [
+    "claude/agents/plan-worker-deep.md:228: `A task that builds a surface has one command more, git apply`",
+    "claude/agents/plan-worker-deep.md:73: the section outside the block that also speaks of `git apply`",
+    "On a copy with the phrase outside the block only, the stored grep exits 0 and the replacement exits 1",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.accept[3]"
+expect = """{"behaviour":"the workers' shared block lets a row that swaps versions use the patches its means name, the same in both files","check":"grep -q 'its means name' claude/agents/plan-worker-deep.md && grep -q 'its means name' claude/agents/plan-worker-lite.md && bash scripts/verify-shared-blocks.sh","kind":"forward","positive":"","writes_build":false}"""
+new = """{"behaviour":"the workers' shared block lets a row that swaps versions use the patches its means name, the same in both files","check":"awk '/SHARED-BLOCK:plan-worker-forbidden-ops START/{s=1} /SHARED-BLOCK:plan-worker-forbidden-ops END/{s=0} s' claude/agents/plan-worker-deep.md | grep -q 'its means name' && bash scripts/verify-shared-blocks.sh","kind":"forward","positive":"","writes_build":false}"""
+tier = "advisory"
+related = [
+    "F165",
+    "F166",
+    "F167",
+    "F168",
+    "F171",
+    "F172",
+    "F174",
+    "F175",
+    "F176",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.accept",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.detail",
+]
+
+[[findings]]
+id = "F182"
+run = "U3"
+cell = "C18"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "check:falsifiability"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+summary = "Task 55's check passes when the three pages look for the section and never tell the user, which is half of its outcome"
+severity = "minor"
+failure_scenario = "The worker adds to each page that the reader looks for `## Seen by mistake` in the notes, and leaves out what to say then. The entry passes, and the critic's preference reaches the user as if it had been blind, which D35 is there to prevent."
+fix = "Also look for the words the detail prescribes, `not blind`, in each of the three pages. None holds them today."
+effort = "trivial"
+counter = "A page could tell the user in other words than the ones the detail quotes, `it was not blind`."
+grade = "high"
+evidence = [
+    "tasks show 55: accept[1] greps only `Seen by mistake`",
+    """tasks show 55, detail: the critic's word is told with "it was not blind"""",
+    "rg `not blind` over the three pages: no match",
+    "plan.toml D35: whoever started it looks for the section and says so with its word",
+]
+target = "task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.accept[1]"
+expect = """{"behaviour":"each of the three pages that start a critic on real work has its reader look for the section","check":"grep -q 'Seen by mistake' claude/skills/plan-engine/references/ui-directions.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/finished-look.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/surface-loop.md","kind":"forward","positive":"","writes_build":false}"""
+new = """{"behaviour":"each of the three pages that start a critic on real work has its reader look for the section and say that the critic was not blind","check":"grep -q 'Seen by mistake' claude/skills/plan-engine/references/ui-directions.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/finished-look.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/surface-loop.md && grep -q 'not blind' claude/skills/plan-engine/references/ui-directions.md && grep -q 'not blind' claude/skills/implement-engine/references/finished-look.md && grep -q 'not blind' claude/skills/implement-engine/references/surface-loop.md","kind":"forward","positive":"","writes_build":false}"""
+tier = "advisory"
+related = ["F170"]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.accept",
+    "task:say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind.spec.constraints",
+]
+
+[[findings]]
+id = "F183"
+run = "U3"
+cell = "C19"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-risk"
+route = "verifier"
+file = "docs/flows/ui-design-path/design/records.md"
+symbol = "the-version-that-landed-and-the-other-one"
+summary = "`landed` counts only read rounds, so a build left in the tree with no critique is named wrongly"
+severity = "major"
+failure_scenario = "Round 1 is read with `next = bolder`; round 2 is built and saved, but both its readings stay unread, so the builder leaves round 2 in the tree. No critique.json exists for round 2, so the rule prints `landed = 1`. The user keeps the old screen: the row runs `git apply -R` on round 1's patch, which is not what the tree holds, and it fails or leaves round 2's hunks behind. An unread `change-<n>` does the same."
+fix = "Let a version count once its patch is saved: the newest `change-<n>` with a patch, or before any change round 2 when it is saved and unread, else the round `keep` names. `other_version` still needs both rounds read, so it is null here. `judged` stays a read round. Give task 52 a case for an unread round 2 and an unread change round."
+effort = "small"
+counter = "A step that makes a builder put round 1 back when round 2 stays unread; surface-loop.md says the build stands as captured."
+grade = "high"
+evidence = [
+    "surface-loop.md:122-124: when no critic was heard, go on; `Your build stands as captured`",
+    "tomlctl/src/plan/critique.rs:1357: `read` returns `reread` before it writes critique.json",
+    "records.md, the bullet `What landed`: `the newest change-<n> of the surface that is read`",
+]
+target = "design/records.md#the-version-that-landed-and-the-other-one"
+expect = '"It is the newest `change-<n>` of the surface that is read, or before any change the one of\n  rounds 1 and 2 that `keep` of the newest of them names."'
+new = '"A version counts once its `changes.patch` is saved, read or not, since a build no\n  critic read still stands in the tree. It is the newest `change-<n>` of the surface, or before any change round 2 when it\n  is saved and unread, else the one of rounds 1 and 2 that `keep` of the newest read one names."'
+tier = "advisory"
+anchor = "plan|docs/flows/ui-design-path/design/records.md|the-version-that-landed-and-the-other-one"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "design/records.md#the-version-that-landed-and-the-other-one",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.detail",
+]
+
+[[findings]]
+id = "F184"
+run = "U3"
+cell = "C19"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-risk"
+route = "verifier"
+file = "docs/flows/ui-design-path/design/records.md"
+symbol = "the-version-that-landed-and-the-other-one"
+summary = "A surface no critic ever read is left out of `surfaces`, so keeping its old screen has no patch to take out"
+severity = "minor"
+failure_scenario = "The critic cannot be started, or every reading of round 1 stays unread twice, so the surface has a saved patch and no round read. `plan next` prints no entry for it. The user picks `Keep the old screen`; the row is to run `git apply -R` on the patch of `landed`, which is not printed, and the old way by `git show` is removed from the page. The orchestrator has no named version to give the row."
+fix = "Print an entry for each surface with a round saved, with `judged` null where no round is read. Task 52's detail, which says `[]` where no surface has a round read, changes with it, and finished-look.md leaves `--against` out when `judged` is null."
+effort = "small"
+counter = "A line in task 54 that names the patch for a surface missing from `surfaces`; its detail has none."
+grade = "high"
+evidence = [
+    "records.md: `for each surface of the milestone it names that has a round read`",
+    "surface-loop.md:124: with no critic the build stands and there is no further round",
+    "task 54 detail: the row that keeps the old screen takes `landed` out by its patch, in place of `git show` and hand edits",
+]
+target = "design/records.md#the-version-that-landed-and-the-other-one"
+expect = """"that has a round read, by the rounds' names, with `other_version` `null` where there is none.""""
+new = '''"that has a version saved, by the rounds' names, with `other_version` `null` where there is none and `judged` `null` where\n  no round is read."'''
+tier = "cited"
+anchor = "plan|docs/flows/ui-design-path/design/records.md|the-version-that-landed-and-the-other-one"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "design/records.md#the-version-that-landed-and-the-other-one",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.detail",
+]
+
+[[findings]]
+id = "F185"
+run = "U3"
+cell = "C19"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-risk"
+route = "verifier"
+file = "docs/flows/ui-design-path/design/records.md"
+symbol = "the-version-that-landed-and-the-other-one"
+summary = "A surface answered `keep-old` still has an other version, though neither version is in the tree"
+severity = "major"
+failure_scenario = "Two surfaces: the user keeps the old `detail`, whose rounds 1 and 2 were both clean, and asks for a change of `library`. At the next look `detail` still has a non-null `other_version`, so step 6 offers `Take the other version` for a surface the page says needs no answer. If it is picked, `plan run look` accepts it and the row runs `git apply -R` on a patch that is no longer in the tree, which fails."
+fix = "Rule the other version out while the surface's newest answer is `keep-old`. Task 52 adds the case to its `other_version_` tests, and `plan run look` then refuses the answer by the rule it already has."
+effort = "trivial"
+counter = "A rule elsewhere that leaves a kept-old surface out of `surfaces` or of step 6; neither the design nor tasks 52 and 54 has one."
+grade = "high"
+evidence = [
+    "records.md: the only bars are an unread round, a blocker and an answer `change`",
+    "task 54 detail: the option is there when `other_version` is not `null` for a surface",
+    "tomlctl/src/plan/page.rs:391: a kept-old surface prints `there is nothing to answer here`",
+]
+target = "design/records.md#the-version-that-landed-and-the-other-one"
+expect = '"neither critique holds a blocker, and the surface was\n  never answered `change`."'
+new = '"neither critique holds a blocker, and the surface was\n  never answered `change` and its newest answer is not `keep-old`, after which neither version is in the tree."'
+tier = "cited"
+anchor = "plan|docs/flows/ui-design-path/design/records.md|the-version-that-landed-and-the-other-one"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "design/records.md#the-version-that-landed-and-the-other-one",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.detail",
+]
+
+[[findings]]
+id = "F186"
+run = "U3"
+cell = "C19"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-risk"
+route = "verifier"
+file = "docs/flows/ui-design-path/design/records.md"
+symbol = "the-finished-look"
+summary = "A `land` after a pick records the new patterns of the version the user passed over"
+severity = "major"
+failure_scenario = "Round 2 stands in the tree with the new pattern `Shelf`; the user takes round 1. The screen after the gate differs, so the look is taken again and the user lands it. For `land`, `plan run look` fills `departures` and `new_patterns` from the builder's note, whose block speaks for round 2. The newest answer is now `land`, so `Shelf` is written into the design document although no file holds it, and round 1's own pattern is lost. The page tells round 2's departures of round 1 too."
+fix = "After a pick, take both from the newest `other-version` answer in place of the notes written before it, in `plan run look` (`looked` in run_look.rs) and on the page. Task 52 adds a case: other-version, then `land` without the two keys, keeps the picked version's patterns."
+effort = "small"
+counter = "An instruction to give both keys by hand on a `land` that follows a pick; finished-look.md says they come from the note by themselves."
+grade = "high"
+evidence = [
+    "tomlctl/src/plan/run_look.rs:184: `new_patterns.unwrap_or_else` takes them from `attempts_building`",
+    "finished-look.md:228: patterns are written for each surface whose newest answer is `land`",
+    "task 54 detail, section 8: the block at the note's top speaks for the version in the tree",
+]
+target = "design/records.md#the-finished-look"
+expect = """"- `departures` and `new_patterns` come from the builder's run note, whose block gains the key `new_patterns`.""""
+new = '''"- `departures` and `new_patterns` come from the builder's run note, whose block gains the key `new_patterns`. After a pick\n  a later `land`, and the page, take both from the newest `other-version` answer in place of the notes written before it,\n  since those speak for the version that was taken out."'''
+tier = "cited"
+related = [
+    "F49",
+    "F129",
+]
+anchor = "plan|docs/flows/ui-design-path/design/records.md|the-finished-look"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "design/records.md#the-finished-look",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.constraints",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.detail",
+]
+
+[[findings]]
+id = "F187"
+run = "U3"
+cell = "C19"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-risk"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "The swap row's proof fails whenever the formatter touches the version it put in"
+severity = "major"
+failure_scenario = "A project declares a formatter as a gate `fix` form. The builder saves round 1, builds round 2 and runs its task check only on round 2, so round 1's patch was never formatted. The user takes round 1. The swap row applies the patch and ends with its task check, which formats the files first and then runs the accept check `git apply -R --check` on that patch. The hunks no longer match, so the row fails although the swap is right."
+fix = "Have the builder's loop run the task check before each round's last capture and save, so both patches already hold what the formatter makes of them and the proof still passes after the swap row's own check."
+effort = "small"
+counter = "A project with no `fix` form, or a builder whose text is always formatted already; section 7's second save covers only the version that lands."
+grade = "high"
+evidence = [
+    "plan-task-check.md:53-66: the gates' `files` and `fix` forms run first, the accept checks after",
+    "surface-loop.md:160: the task check runs once, after the round that lands is in the tree",
+    "Probe: save-patch.sh, then one formatted line, then `git apply -R --check` exits 1 with `patch does not apply`",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints[+]"
+new = """"Both versions are kept fit to land: surface-loop.md has the builder run its task check before the last capture and save of each round, so that each round's patch holds the formatted files and `git apply -R --check` still passes after the task check of the row that swaps them.""""
+tier = "cited"
+same_as = "F167"
+related = [
+    "F165",
+    "F166",
+    "F167",
+    "F168",
+    "F171",
+    "F172",
+    "F174",
+    "F175",
+    "F176",
+    "F179",
+    "F180",
+    "F181",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+outcome = "repeat"
+status = "merged"
+first_seen = 2026-12-29
+merged_into = "F167"
+
+[[findings]]
+id = "F188"
+run = "U3"
+cell = "C19"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-risk"
+route = "verifier"
+file = ".claude/flows/ui-design-path/tasks.toml"
+symbol = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+summary = "Keeping the old screen by patch also wipes what an earlier row did in a shared file"
+severity = "major"
+failure_scenario = "Row A edits `app.css`, then the surface's row edits it too. A round's patch is the whole difference from `HEAD`, so it holds A's uncommitted hunks as well. The detail leaves out only a file another row has changed since, and A changed it before. `git apply -R` of the landed patch then takes A's work out with the surface's, `git apply` exits 0, and the milestone commits without A's edit."
+fix = "Leave out of the patch, and take by hand, every file another row of the milestone edits, whether before or after the round was saved, as the design section `The finished look` already asks for `keep-old`."
+effort = "trivial"
+counter = "A patch saved against the tree as the builder found it; save-patch.sh diffs against `HEAD`, and the milestone is uncommitted."
+grade = "high"
+evidence = [
+    'claude/skills/ui-capture/scripts/save-patch.sh:73: `git diff ... HEAD -- "$@"`',
+    "Probe: two rows' edits in one file, saved with save-patch.sh, then `git apply -R`: exit 0 and 0 of the earlier row's edits left",
+    "records.md, `keep-old`: a file another row edits too loses only this surface's own hunks",
+]
+target = "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.spec.constraints[+]"
+new = """"In the row that swaps versions and in the one that keeps the old screen, every file another row of the milestone edits is left out of the patches with `--exclude` and done by hand, whether that row changed it before or after the round was saved: a round's patch is the whole difference from `HEAD`, so it holds the other row's hunks too. This stands in place of the detail's `has changed since`.""""
+tier = "advisory"
+same_as = "F171"
+related = [
+    "F165",
+    "F166",
+    "F167",
+    "F168",
+    "F171",
+    "F172",
+    "F174",
+    "F175",
+    "F176",
+    "F179",
+    "F180",
+    "F181",
+]
+anchor = "plan|.claude/flows/ui-design-path/tasks.toml|let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+outcome = "repeat"
+status = "merged"
+first_seen = 2026-12-29
+merged_into = "F171"
+
+[[findings]]
+id = "F189"
+run = "U3"
+cell = "C19"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-risk"
+route = "verifier"
+file = "docs/flows/ui-design-path/design/records.md"
+symbol = "the-finished-look"
+summary = "Compared with `judged`, a changed screen the user put off after a pick is committed at the next run"
+severity = "minor"
+failure_scenario = "The user takes round 1; after the gate the screen differs, so the look is taken again and the critic reads it as `after-0`. The user answers `Not now`, which records nothing. At the next `/implement`, `plan next` still prints `commit`, and the new capture is compared with `judged`, which is now `after-0`. Every state is unchanged, so the milestone is committed with a screen the user put off."
+fix = "Say in the design that the capture before this commit is compared with the picked version's own round, as task 54's detail has it, never with an `after-<n>`."
+effort = "trivial"
+counter = "finished-look.md written from task 54's `compared with the picked version` alone; the design's general rule for what a capture is compared with says otherwise."
+grade = "medium"
+evidence = [
+    "records.md: what a capture is compared with is the newest `after-<n>` whose `previous` is the landed version",
+    "finished-look.md:161: `Not now` records nothing",
+    "tomlctl/src/plan/next.rs `look_step`: a look with a row minted and no surface at `change` leads to the commit",
+]
+target = "design/records.md#the-finished-look"
+expect = '"That row opens no round, and the gate that passes after it leads to the commit with no second look, as for `keep-old`."'
+new = '''"That row opens no round, and the gate that passes after it leads to the commit with no second look, as for `keep-old`.\n  Before that commit the screen is captured again and compared with the picked version's own round, never with an\n  `after-<n>`, so a changed screen the user has not answered for is shown to them again."'''
+tier = "cited"
+related = [
+    "F49",
+    "F129",
+]
+anchor = "plan|docs/flows/ui-design-path/design/records.md|the-finished-look"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "design/records.md#the-finished-look",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.constraints",
+    "task:let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches.detail",
+]
+
+[[findings]]
+id = "F190"
+run = "U3"
+cell = "C19"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-risk"
+route = "verifier"
+file = "docs/flows/ui-design-path/design/records.md"
+symbol = "the-version-that-landed-and-the-other-one"
+summary = "An `after-<n>` opened again would be judged against itself, and its standing blockers would be lost"
+severity = "minor"
+failure_scenario = "`after-0` is read and holds a blocker. A later gate changes one other state, so `after-0` is opened again. By the rule a critic asked again gets the newest `after-<n>` of the landed version beside it, which is `after-0` itself. `open` deletes its critique before `read` carries verdicts over from it, so the blocker on the unchanged state disappears and the finished look does not tell it."
+fix = "Say that the round being opened is never the one it is compared with, as `rounds_before` in critique.rs holds today, and that `judged` is a round that was read."
+effort = "trivial"
+counter = "An implementer who keeps `rounds_before` as it is and filters its result; the design text and the helper's three outputs do not ask for that."
+grade = "medium"
+evidence = [
+    "tomlctl/src/plan/critique.rs `open`: an `after-<n>` may be opened again, and line 571 removes its critique",
+    "tomlctl/src/plan/critique.rs `read_build`: blockers are carried from the critique of `key.previous`",
+    "records.md: `what a critic asked again gets beside it, is the round that judged the landed version last`",
+]
+target = "design/records.md#the-version-that-landed-and-the-other-one"
+expect = '"version, else the landed version itself."'
+new = '"version, else the landed version itself, or the newest round read before it when no critic read it. A round `after-<n>`\n  that is opened again is never compared with itself: the one before it is taken."'
+tier = "cited"
+anchor = "plan|docs/flows/ui-design-path/design/records.md|the-version-that-landed-and-the-other-one"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "design/records.md#the-version-that-landed-and-the-other-one",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.detail",
+]
+
+[[findings]]
+id = "F191"
+run = "U3"
+cell = "C19"
+seen_in = ["U3"]
+family = "plan"
+kind = "defect"
+lens = "plan-risk"
+route = "verifier"
+file = "docs/flows/ui-design-path/design/records.md"
+symbol = "the-version-that-landed-and-the-other-one"
+summary = "After a pick the version passed over is offered again although its `after-<n>` holds a blocker"
+severity = "minor"
+failure_scenario = "Round 2 lands clean, but a later row changes a shared part, and `after-0` finds a blocker on it. The user takes round 1. Round 1's screen differs after the gate too, so the look is taken again. Only the critiques of rounds 1 and 2 are asked for a blocker, so round 2 is offered as the other version with its round-2 pictures and no word of the blocker, against the rule that a blocker decides alone."
+fix = "Let a blocker in the newest `after-<n>` that judged the passed-over version rule it out as well."
+effort = "trivial"
+counter = "The pick back is captured and shown again before the commit, so the blocked screen would not land unseen; the offer still hides what is known."
+grade = "medium"
+evidence = [
+    "records.md: the other version needs only that `neither critique holds a blocker`, meaning rounds 1 and 2",
+    "records.md: `The other one is lost only to a blocker`",
+    "records.md: an `after-<n>` read before a pick speaks for the version the user passed over",
+]
+target = "design/records.md#the-version-that-landed-and-the-other-one"
+expect = '"so a look taken again can still go back to it."'
+new = '"so a look taken again can still go back to it, unless the newest `after-<n>` that judged it holds a blocker."'
+tier = "advisory"
+anchor = "plan|docs/flows/ui-design-path/design/records.md|the-version-that-landed-and-the-other-one"
+status = "resolved"
+first_seen = 2026-12-29
+resolution = "Fixed by hand in the small review of milestone G: the task rows were re-issued and the two design sections of the finished look and the two versions rewritten."
+resolved = 2026-12-29
+addressed = [
+    "design/records.md#the-version-that-landed-and-the-other-one",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.spec.accept",
+    "task:name-the-version-that-landed-and-the-one-the-user-may-pick-instead.detail",
+]
+
 [[verdicts]]
 finding = "F2"
 run = "U1"
@@ -9910,3 +12106,287 @@ by = "audit"
 verdict = "confirmed"
 citation = ".claude/flows/ui-design-path/tasks.toml:849"
 rationale = "Upheld: the filter at line 849 is a literal prefix of the look_version_ filter at line 856, whose behaviour covers the store version only, so version tests alone pass the entry on landing a blocked surface."
+
+[[verdicts]]
+finding = "F165"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "claude/skills/implement-engine/references/finished-look.md:226-228"
+rationale = "The section takes only a surface whose newest answer is `land`, and none of task 54's four accepts looks there or for a second capture, so leaving out either step passes. The detail asks for both, which makes it narrow, not absent. Ran the two added greps on today's page: `captured again` has 0 hits and `other-version` 0 in the sed range, so each fails until written; both headings of the range exist. `new` names the searched words and keeps the five old greps."
+
+[[verdicts]]
+finding = "F163"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = ".claude/flows/ui-design-path/tasks.toml:2219-2220"
+rationale = "Counter fails: task 54 retakes the look when the recapture differs, and records.md:214 lets it go back, so a second pick is reachable. None of the six accepts names one; `any(other-version)` passes them all. The `judged` half is weaker: plan_critique.rs:602 pins `after-0` as `previous` through landed_before, the helper `judged` must share, but no accept states it for `plan next` or a chain. `expect` is current; `new` restates records.md:209-217 and adds no more."
+
+[[verdicts]]
+finding = "F161"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = ".claude/flows/ui-design-path/tasks.toml:2296"
+rationale = "Counter weighed: the detail warns, but the wrong form is today's code. page.rs `finished` takes state reasons from `landed_before`'s critique, and critique.rs `keep` makes that round 1 when round 2 is `worse` and round 1 is clean; round 1's rival is the old screen. The entry says only `with its reason`, naming no case, so a fixture with round 2 `better` passes. records.md:258 asks for round 2's reason. `new` pins both cases, and its `choice is the user's` is records.md:258 too."
+
+[[verdicts]]
+finding = "F162"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = ".claude/flows/ui-design-path/tasks.toml:2296-2311"
+rationale = "Counter fails: `plan page` draws every surface of the milestone, so a picked one is shown again when another surface was answered `change`, or its own capture differs. Before a pick, `keep` lands round 1 only on `worse` or a blocker, so any preferred version is the one in place; none of the three entries has a pick, and a page hard-wired to that passes. Task 52's pick checks run `plan next` and `critique open`, not the page. `new` matches records.md:209-226."
+
+[[verdicts]]
+finding = "F164"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+severity = "minor"
+citation = ".claude/flows/ui-design-path/tasks.toml:2226"
+rationale = "The gap is real: the entry never states the look's own answer, plan_next.rs:1067 `look` derives it itself, and no other entry runs `plan run look` with `other-version`. records.md:242 with :251 (`lands the version`) can be read as `land`, and next.rs `look_step` then gives the commit. Minor, not major: run_look.rs `parse_payload` makes any answer but `land` a `change`, so a new word is right unless that line is edited, and task 52's second premise points the same way. `new` fits the design."
+
+[[verdicts]]
+finding = "F166"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "docs/flows/ui-design-path/design/records.md:248; claude/skills/implement-engine/references/finished-look.md:220; claude/skills/ui-capture/scripts/save-patch.sh:73"
+rationale = "Counter fails: save-patch.sh:73 diffs against HEAD. Scratch repo: X with OTHERROW, then SURFACE, saved by the script; `git apply -R` exits 0 and OTHERROW is gone. records.md:248 says a shared file loses only the surface's own hunks, but the detail excludes only files changed `since`. The shared-file accept search of finished-look.md would fail the row, not save the work. The swap is safe, as both patches hold the earlier hunks, so limiting the new text to keep-old is right."
+
+[[verdicts]]
+finding = "F167"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "docs/flows/ui-design-path/design/records.md:253; claude/skills/implement-engine/references/surface-loop.md:160; claude/skills/tomlctl/references/plan-task-check.md:55"
+rationale = "Counter fails: plan-task-check.md:55-66 runs fix forms before accept checks, and surface-loop.md:160 runs the check only after landing, so the other version is never formatted. Scratch repo: patch saved, file reformatted, `git apply -R --check` exits 1. With one file left out, the whole-patch proof exits 1 and passes with the same `--exclude`. The detail re-saves only the landed version's patch, and the worker block lets only surface tasks write round folders. Needs a project whose gate has a fix form."
+
+[[verdicts]]
+finding = "F176"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "claude/skills/implement-engine/references/finished-look.md:80-82"
+rationale = "Counter tested: `grep -c 'captured again'` on finished-look.md gives 0, so the added search fails today. `expect` equals the current accept[0]. None of its five strings covers the capture and compare after the swap, which D30 and the task's detail require, so that step could be left out with the check passing. The detail itself says `captured again`, so a worker following it passes. `new` adds only that search. C18's rule-out is about accept[1] and does not touch this gap."
+
+[[verdicts]]
+finding = "F168"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = ".claude/flows/ui-design-path/tasks.toml:4645-4647; docs/flows/ui-design-path/design/records.md:209-220; claude/skills/implement-engine/references/surface-loop.md:124"
+rationale = "No step puts round 1 back when round 2 goes unread: the build stands as captured. The design counts read rounds only, so `plan next` prints no entry, or round 1 while round 2 is in the tree. A scratch repo with both rounds saved by save-patch.sh and round 2 in the tree: `git apply -R --check` fails on round 1 and passes on round 2, which then leaves the tree clean. So the new rule picks the right patch. A shared file still goes by the detail's `--exclude` fallback."
+
+[[verdicts]]
+finding = "F169"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "docs/flows/ui-design-path/design/records.md:225-226; docs/flows/ui-design-path/design/records.md:257-258; tomlctl/src/plan/critique.rs:1567-1583"
+rationale = "`lay_out` puts states the old screen lacks into one reading of the build alone, and `open` drops unchanged states, so a round 2 that differs only there has no comparing reading and `against` gives None. `keep` then keeps round 2, and with no blocker both versions show. The design gives the page two sentences only, a preference or no clear difference. A `--partial` read that heard only the new states' reading gives null too; the new text's instruction is right there as well."
+
+[[verdicts]]
+finding = "F170"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = ".claude/flows/ui-design-path/tasks.toml:4692; claude/skills/implement-engine/references/finished-look.md:134-144; claude/skills/implement-engine/references/drain.md:65-72"
+rationale = "The detail lets the builder's note alone carry it. Nobody reads that prose for the user: the drain leaves a done row's note unread without deviations and never reads the critics' notes, step 5 takes the word from `critique.json` and three attempt fields, and `read_build` stores no key for the section. The orchestrator reads a round itself only in step 3, when the screen changed. The new constraint closes this at step 5 and adds no stop or question."
+
+[[verdicts]]
+finding = "F175"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = ".claude/flows/ui-design-path/tasks.toml:4645-4646"
+rationale = "Counter fails: records.md:219-220 prints an entry only for a surface with a round read. finished-look.md step 3 sends an uncritiqued one to the look, and critique.rs:495 refuses after-<n> there, so it stays without one, while loop step 4 has saved its patch before step 5. Only `landed` names the patch to take out. `new` fits: patches are against HEAD, so the newest holds the whole change. It leaves out round 2 unread after round 1 was read. C18's rule-out concerns accept[1], not this."
+
+[[verdicts]]
+finding = "F178"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "docs/flows/ui-design-path/design/records.md:212; claude/skills/tomlctl/references/plan-run.md:116"
+rationale = "Counter fails: records.md:212 and D31 make the page read the helper, but only task 52's plan_next tests check that, so page code that draws rounds 1 and 2 from their folders is caught by none of task 53's. The entry joins two rules under ^finished_versions_, and one passed id is enough for a proof. expect equals the stored accept. new splits that entry into two filters that select no test in common and leaves the others as they are. C22's rule-out is about the stored example page and does not touch this."
+
+[[verdicts]]
+finding = "F182"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "claude/skills/plan-engine/references/ui-directions.md:253; claude/agents/ui-critic.md:47"
+rationale = """The entry greps only `Seen by mistake`; the outcome and D35 also want the user told. No other entry of task 55 looks for that. Counter fails: the detail gives the words "it was not blind" in quotes, so a grep for `not blind` binds what was asked. `rg 'not blind'` over claude/ hits only ui-critic.md:47, so the new clauses are false today. expect equals accept[1], and new adds only the clause and its three greps. The rule-outs of C17 (order of 54 and 55) and C22 (one critic started) are about other points."""
+
+[[verdicts]]
+finding = "F177"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = ".claude/flows/ui-design-path/tasks.toml:2213-2227; claude/skills/tomlctl/references/plan-run.md:116"
+rationale = "Counter fails: emit gate-list for G gives one proof per prefix, plan-run.md:116 passes it on one matched id, and no existing test covers a pick. The rules lost are easy to miss: newest_answer (schema_look.rs:88) gives only the last answer, and `looked` (run_look.rs:177) fills departures from the tree version's attempts. Both rule-outs concern the commit step, not these rules. The detail warns of both, but no check would fail. `new` matches records.md:209-213 and :251-253."
+
+[[verdicts]]
+finding = "F179"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "claude/skills/implement-engine/references/finished-look.md:228; claude/skills/implement-engine/references/finished-look.md:89"
+rationale = "Ran both checks on scratch copies. With the option and patch commands but no capture after the swap and New patterns unedited, the stored check exits 0 and `new` exits 1; with both added, `new` exits 0; on today's file both exit 1. Line 228 takes only surfaces answered `land`, and the last `capture check` is at :89, before the question. No other entry of task 54 reads either section. `new` names the section it searches, so a correct edit is not failed by surprise."
+
+[[verdicts]]
+finding = "F180"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "claude/skills/implement-engine/references/surface-loop.md:160-191"
+rationale = "Ran both checks on scratch copies. One sentence in section 6 naming `both versions` and `the other version` makes the stored check exit 0 with sections 7 and 8 untouched; `new` exits 1 there, 0 once both are edited, and 1 today. Line 160 has a late correction only noted, so the landed version's patch goes stale, and section 8 has no place for the other version, whose departures records.md:251-253 requires. No other entry of task 54 reads this file."
+
+[[verdicts]]
+finding = "F181"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "claude/agents/plan-worker-deep.md:228; claude/agents/plan-worker-deep.md:73"
+rationale = "Ran both checks on scratch copies. With `its means name` added at :73, outside the block, the stored check exits 0 and `new` exits 1; with it inside the block `new` exits 0. The block at :228 gives `git apply` only to a task that builds a surface, and the swap rows carry no surface key. verify-shared-blocks.sh compares only text between markers. Reading one file in `new` is enough: shared-blocks.toml:72 lists both agents, so parity covers the lite one."
+
+[[verdicts]]
+finding = "F171"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = ".claude/flows/ui-design-path/tasks.toml:4647; docs/flows/ui-design-path/design/records.md:248"
+rationale = "Counter fails: save-patch.sh diffs against HEAD. Scratch repo: file with ROW1 then SURFACE edits, saved by the script; `git apply -R` exits 0 and ROW1 is gone. records.md:248 has a shared file lose only the surface's hunks; the detail excludes only files changed `since`. `expect` is current and `new` alters that one bullet; the swap may keep `since`, as both patches hold the earlier hunks. The ruled_out entry is about accept[1], not this. Same fault as F166: apply one of the two."
+
+[[verdicts]]
+finding = "F172"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = ".claude/flows/ui-design-path/tasks.toml:4644; claude/skills/implement-engine/references/surface-loop.md:160"
+rationale = "Counter fails: surface-loop.md:160 runs the task check only after landing, so the other version was never formatted, and task_check.rs `build` lists files forms, with their fix, before accept checks. Scratch repo: patch saved, a patched line reformatted, `git apply -R --check` exits 1. The detail re-saves only the landing version's patch in the builder's task. `new` lets the row save again and recheck. ruled_out is about accept[1], not this. Same fault as F167, whose text also covers `--exclude`: apply one."
+
+[[verdicts]]
+finding = "F173"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+severity = "minor"
+citation = ".claude/flows/ui-design-path/tasks.toml:4581; docs/flows/ui-design-path/design/records.md:211"
+rationale = "run_look.rs `looked` defaults both lists to the builder's attempts whatever was answered before, finished-look.md:188 says to leave them out, and task 54 gives them only on `other-version`. So a `land` after a pick stores the passed-over version's. The ruled_out entries concern probes, page.rs and look_step, not this. Minor: it needs a pick, a later look, and versions whose patterns differ. `new` fixes it; a second `other-version` without lists must still be refused, as accept[2] says."
+
+[[verdicts]]
+finding = "F174"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = ".claude/flows/ui-design-path/tasks.toml:4642; docs/flows/ui-design-path/brief.md:81"
+rationale = "Counter checked: no task names them earlier. Task 53 and records.md:256 add pictures, preference and dull, particular or wrong parts, not patterns; page.rs lists patterns from the builder's attempts, and finished-look.md:138 does too. The detail's step 5 adds only the preference, and the option's description omits patterns, yet the pick writes them into the document. S16 wants each named at the look. `new` uses the note heading section 8 already adds. ruled_out is about accept[1], not this."
+
+[[verdicts]]
+finding = "F184"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "docs/flows/ui-design-path/design/records.md:218-220"
+rationale = "surface-loop.md:124 lets a build stand with no critic, its patch saved, and finished-look.md:116 still takes it to the look, so `Keep the old screen` is offered. Task 54 then needs `landed`, which is not printed, and drops `git show`. C17's rule-out is about `after-0`, not this. `new` works only with F183's, since `landed` as defined needs a read round, and task 52's detail still says `[]` where no round is read: change that clause too."
+
+[[verdicts]]
+finding = "F189"
+run = "U3"
+by = "verifier"
+verdict = "plausible"
+citation = "docs/flows/ui-design-path/design/records.md:215-217"
+rationale = "The two records disagree. Task 54 compares with the picked version, and a version is never an `after-<n>`, so by that text alone the screen is shown again. But this rule says any capture is compared with the newest `after-<n>`, and task 54's own step 2 uses `judged`. With that, `Not now` records nothing (finished-look.md:161), look_step still gives the commit, and every state is unchanged. Which one the worker follows is open; `new` settles it and changes nothing else."
+
+[[verdicts]]
+finding = "F190"
+run = "U3"
+by = "verifier"
+verdict = "plausible"
+citation = "docs/flows/ui-design-path/design/records.md:215-217"
+rationale = "Read as written, `after-0` opened again is its own `judged`; `open` then removes its critique (critique.rs:571), so read_build has no prior and carries no blocker. Today's `rounds_before` leaves the opened round out, and task 52 extends `landed_before`, so a worker who keeps the `round` argument avoids it. No test in plan_critique.rs opens a read `after-<n>` again, so nothing would catch it. C17's rule-out covers only the first reopening after a pick. `new` states what the code does."
+
+[[verdicts]]
+finding = "F191"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "claude/skills/implement-engine/references/finished-look.md:107-111"
+rationale = "The rule bars only blockers in the critiques of rounds 1 and 2, so round 2 is offered. C17's rule-out is about `judged`, not this. But `new` does not fix the scenario: a pick is no `change`, so the second look opens `after-0` again, and `open` removes the critique that held the blocker (critique.rs:571) before the question is asked. It helps only when another surface was answered `change`. The blocker has to be kept elsewhere, such as in the look's row. Cited outside the target so that `new` is not applied."
+
+[[verdicts]]
+finding = "F183"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+severity = "minor"
+citation = "claude/skills/implement-engine/references/surface-loop.md:122-124"
+rationale = "No step puts round 1 back, and probe: `git apply -R` of round 1 on round 2's tree exits 1. Minor: every reading of the round must stay unread twice. `new` should not land as written. Line 123: when round 2 changes no state it is saved, stays unread, and round 1 is landed, so `read or not` names 2 wrongly. `judged` would also become a round no critic read, so step 2 finds all unchanged and opens no after-<n>. A fix must except the `stands` case and keep `judged` a read round. ruled_out is about `previous`, not this."
+
+[[verdicts]]
+finding = "F185"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "docs/flows/ui-design-path/design/records.md:212-215"
+rationale = "Counter fails: the bars are an unread round, a blocker and `change`, and line 211 says any other answer leaves the two as they are, so `keep-old` keeps an other version. Task 54 offers the option wherever `other_version` is not null, with no limit to surfaces of this look, and run_look.rs `check_surfaces` takes any surface of the milestone. `new` nulls only `other_version`; `landed` still prints, which the row that keeps the old screen needs. ruled_out is about `after-0` after a pick, not this."
+
+[[verdicts]]
+finding = "F186"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+severity = "minor"
+citation = "docs/flows/ui-design-path/design/records.md:244"
+rationale = "run_look.rs `looked` fills both keys from `attempts_building`, which takes only rows naming the surface. The swap row has no `surface` key, so the note stays round 2's; page.rs reads the same attempts. finished-look.md asks for `new_patterns` by hand only when the user refused one. Minor: it needs a pick, then a capture that differs, then `land`. `new` takes the pick's own lists and still lets a later `change` note speak, since it replaces only notes written before the pick."
+
+[[verdicts]]
+finding = "F187"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = ".claude/flows/ui-design-path/tasks.toml:4654"
+rationale = "Reproduced: save-patch.sh, one line reformatted, then `git apply -R --check` exits 1. plan-task-check.md runs the `fix` forms before accept checks, and the builder's one task check comes after the landing round is in place, so the other patch is never formatted; this line re-saves only the one that lands. Workers are told never to format by hand, so the trigger is ordinary. `new` fits: the task holds surface-loop.md and no worker rule bars an earlier call. ruled_out is about accept[1], not this."
+
+[[verdicts]]
+finding = "F188"
+run = "U3"
+by = "verifier"
+verdict = "confirmed"
+citation = "claude/skills/ui-capture/scripts/save-patch.sh:73"
+rationale = "Reproduced: row A's edit, then the surface's, saved; `git apply -R` exits 0 and A's edit is gone. `has changed since` misses A, against records.md `keep-old`. `new` is too wide: in the swap both patches hold A's hunks, and the probe (-R round 2, apply round 1) kept A's edit and passed the proof, so hand edits there undo the task's point. It also catches fix rows for the surface itself, which finished-look.md:220 calls no other row. Limit it to the keep-old row, those rows left out. ruled_out is about accept[1]."
+
+[[verdicts]]
+finding = "F168"
+run = "U3"
+by = "audit"
+verdict = "confirmed"
+citation = "claude/skills/implement-engine/references/surface-loop.md:124"
+rationale = "Upheld: the build stands as captured when no critic ran, while records.md:219-220 prints an entry only for a surface with a round read, so the keep-old row has no `landed` patch named."
+
+[[verdicts]]
+finding = "F169"
+run = "U3"
+by = "audit"
+verdict = "confirmed"
+citation = "tomlctl/src/plan/critique.rs:1567-1583"
+rationale = "Upheld: `against` is None when no reading shows both builds, `lay_out` gives states the old screen lacks one reading of the build alone, and records.md:225-226 and 257-258 word only a preference or no clear difference."
+
+[[verdicts]]
+finding = "F183"
+run = "U3"
+by = "audit"
+verdict = "confirmed"
+citation = "claude/skills/implement-engine/references/surface-loop.md:122-124"
+rationale = "Upheld, at the verifier's minor severity: an unheard round 2 stands in the tree with no critique, so records.md:208-209 names round 1 as landed; the verifier's objections to `new` as written also hold."
+
+[[verdicts]]
+finding = "F184"
+run = "U3"
+by = "audit"
+verdict = "confirmed"
+citation = "docs/flows/ui-design-path/design/records.md:218-220"
+rationale = "Upheld: `surfaces` is limited to a surface that has a round read, yet surface-loop.md:124 lets an unjudged build stand and finished-look.md:116 takes it to the look, where the old screen can be kept."

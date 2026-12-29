@@ -7,7 +7,7 @@ scope = []
 
 [id_high_water]
 C = 6
-D = 27
+D = 35
 H = 4
 Q = 4
 
@@ -628,6 +628,173 @@ check = ""
 surfaced = true
 vetoed = false
 
+[[decision]]
+id = "D28"
+decision = "Add milestone G, run before milestone E and before the web proof: where a builder made two versions of a surface and neither has a blocker, the finished look shows both beside the old screen, says which the critic prefers and why, and the user picks which lands."
+why = "The critic's preference is not the user's. It chose as they did on 6 of 12 test pairs in three runs, and neither a rewording of its rules nor taking the parts tables away moved it, so its preference alone must not hide a version from them."
+provenance = "user-confirmed"
+door = "two-way"
+class = "structure"
+binds = [
+    "52",
+    "53",
+    "54",
+]
+evidence = "test runs of 2026-12-29 under .implement-runs/critic-test/ (2026-12-29, -b, -c, and -d without the parts tables); the user's yes to showing both versions, and 'as planned' to the account of the work left, in the session of 2026-12-29"
+if_false = "the finished look goes back to showing the kept version alone"
+revisit_if = "the user keeps landing the version the critic prefers"
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "keep showing only the version the critic prefers"
+because = "in the test runs it preferred the other side from the user on half the pairs"
+
+[[decision.rejected]]
+option = "reword the critic's rules once more"
+because = "two rewordings moved none of its twelve overall choices"
+
+[[decision.rejected]]
+option = "ask the user at a stop of its own"
+because = "the user is stopped once after approval, for the finished look"
+
+[[decision]]
+id = "D29"
+decision = "The web proof does not wait for the critic to pass its test set. It waited for the set to be run and a failure to be told to the user, and both happened on 2026-12-29."
+why = "The user's own look at real screens is a better test than twelve invented pairs, and the critic's preference no longer decides what they see."
+provenance = "user-confirmed"
+door = "two-way"
+class = "structure"
+binds = []
+rejected = []
+evidence = "the user's yes in the session of 2026-12-29; handover H2, whose `when` never asked for a pass"
+if_false = "the web proof waits until the critic agrees with the user on 9 of 12 pairs"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D30"
+decision = "When the user picks the version that is not in the tree, one row puts its saved patch in place of the other's, the gate runs again, and the milestone goes to its commit with no second look, as when they keep the old screen. The screen is captured again after that gate, and only a screen that differs from the one they picked is shown to them again."
+why = "The user has already chosen between two screens they saw, so a second look would be a stop that asks nothing new."
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "52",
+    "54",
+]
+evidence = "the account of the work left, agreed with 'as planned' on 2026-12-29; D24, which holds the same for the old screen"
+if_false = "each pick of the other version costs the user a second look"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "leave neither version in the tree until the user answers"
+because = "the gate before the look would then have proved neither of them"
+
+[[decision]]
+id = "D31"
+decision = "`plan critique read` keeps naming the round to land in `keep` as it does now, and what landed and which other version there is are worked out by one helper beside it, which the page, `plan next`, a further critic's round and the look's record all read. The user's pick of the other is a third way a surface can be settled in a `[[look]]`, the answer `other-version`, with no new store version."
+why = "One of the two has to stand in the tree for the gate, and the critic's pick does as well as any. A store with the new word is refused by an older binary already, since it knows only three answers."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "tomlctl/src/plan/critique.rs",
+    "52",
+    "53",
+]
+evidence = "tomlctl/src/plan/critique.rs, `keep` and `landed_before`; tomlctl/src/plan/next.rs, `look_step`, which sends a look with no `change` to the commit; tomlctl/src/plan/schema_look.rs, whose vocabulary refuses an unknown word; tomlctl/src/plan/surface.rs, `parse_rows`, which refuses a key `plan surface list` would add when its row is set again"
+if_false = "`keep` changes its meaning, and every reader of a stored critique with it"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "record the pick as `change`"
+because = "a change opens a further round for the critic and a second look for the user"
+
+[[decision]]
+id = "D32"
+decision = "The work left goes in this order: milestone G, the web proof, E narrowed to what the web proof shows, the QML proof, then F as planned, with the old visual path removed once the two unfinished flows in other projects no longer need it. G also takes the backlog items B-6b2de257, B-e905b54d and B-bcbb04d9."
+why = """The user's words to the account of the work left: "as planned"."""
+provenance = "user-stated"
+door = "two-way"
+class = "structure"
+binds = []
+rejected = []
+evidence = "the session of 2026-12-29"
+if_false = ""
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D33"
+decision = "Correct the brief's non-goal on stops to: any stop for the user beyond the two looks, or a question to them that the design document or the must-haves already answer. Which of two sound versions lands is theirs to say, within the finished look."
+why = "The line now rules out the question milestone G adds, since the critic has already ranked the two versions."
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "docs/flows/ui-design-path/brief.md",
+    "53",
+    "54",
+]
+rejected = []
+evidence = "docs/flows/ui-design-path/brief.md, Non-goals, third entry; D28"
+if_false = "the brief and milestone G contradict each other"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D34"
+decision = "Milestone E asks that the critic's test set is run after the critic's last change and its score told to the user, and no longer that the critic passes it."
+why = "A pass is no longer what the path rests on, and three runs with the same score say E might never end on it."
+provenance = "user-confirmed"
+door = "two-way"
+class = "compromise"
+binds = ["33"]
+rejected = []
+evidence = "task 33, second accept entry; D28 and D29; the runs of 2026-12-29"
+if_false = "milestone E stays open until the critic agrees with the user on 9 of 12 pairs"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision]]
+id = "D35"
+decision = "Tell the user when a critic was not blind, and do not try to stop it: whoever started it looks for `## Seen by mistake` in its notes and says so with its word. Leave the critic's agent file and `judging.md` as they are."
+why = "The harness hands the critic the user's messages, and no page of ours can take them back. Since the critic's preference decides nothing alone, a leak costs a weaker word and not a wrong screen."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "claude/agents/ui-critic.md",
+    "claude/skills/ui-critique/references/test-set.md",
+    "55",
+]
+evidence = "transcripts of 2026-12-29: a critic of the `ui-judge` Workflow was handed the one message that launched it, the project's CLAUDE.md and the memory index; a critic started from the conversation through the `ui-critique` skill was handed every message of the user in that session, their answers to questions included. claude/agents/ui-critic.md, Stay blind, already has it write that section"
+if_false = "the critic is started by a Workflow of its own from a fresh message, or its agent file changes and the whole test set is run again"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "tell the critic in its agent file to ignore the user's messages"
+because = "a change there calls for the whole test set again, and an instruction to ignore what was read is no proof that it was"
+
 [[contract]]
 id = "C1"
 kind = "interface"
@@ -1066,6 +1233,35 @@ started = 2026-12-24T00:03:51Z
 finished = ""
 skip_reason = "Decided by the orchestrator: the user asked for the flow to run without questions. Every gate passed first time, and one review over milestones A to D, with the handovers it would inform, is recommended to the user in the closing report"
 
+[[run]]
+step = "direction"
+run_id = ""
+session = "984171c1-e4b6-4386-8718-db99a0f75d27"
+started = 2026-12-29T13:17:05Z
+finished = 2026-12-29T13:17:05Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "elaborate:G"
+run_id = ""
+session = "984171c1-e4b6-4386-8718-db99a0f75d27"
+started = 2026-12-29T13:17:05Z
+finished = 2026-12-29T13:36:39Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read:G"
+workflow = "plan-prove"
+args_hash = "c4244d78f55a449f696c3fb694d456868793ff04872c861f7aae6538bb10e539"
+run_id = "wf_2b034dc5-2b2"
+session = "984171c1-e4b6-4386-8718-db99a0f75d27"
+started = 2026-12-29T13:21:06Z
+finished = 2026-12-29T13:23:25Z
+skip_reason = ""
+outcome = "ok"
+
 [[handover]]
 id = "H1"
 reason = "attended"
@@ -1090,7 +1286,7 @@ action = """
 3. Have its capture command brought up to the new contract as an ordinary task.
 4. Plan its next real UI milestone with /plan and run it with /implement.
 5. Come back here and say what was right and wrong, by stops, dullness, parts, and pixels against feel."""
-when = "After milestone D is committed, the twelve pairs are answered, and the critic has been run over the test set, scored against those answers, and any failure told to the user."
+when = "After milestone G is committed."
 done_when = "One real UI milestone of the web project has landed on this path, its captures made to the new contract with a capture.json beside them, and the user has said what they think of it."
 source_task = 32
 done = false

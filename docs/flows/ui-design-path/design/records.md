@@ -198,6 +198,39 @@ prints `blockers`, `refused`, `against`, `dull`, `bolder`, `parts`, `remarks`, `
 - `keep` is the round to land. In round 2 it is round 1 when round 1 has no blocker standing and round 2 is `worse` or
   has one.
 
+## The version that landed and the other one
+
+A builder leaves one version or two. `keep` of the newest round says which one stands in the tree, and so goes through
+the gate. The other one is lost only to a blocker, never to the critic's preference.
+
+A **version** is a build a builder saved: round 1, round 2 or a `change-<n>`. Each has its own `changes.patch`. A round
+`after-<n>` is a capture of a version and never one itself, and has no patch.
+
+- **What landed** is a version. It counts once its `changes.patch` is saved, read or not, since a build no critic read
+  still stands in the tree. It is the newest `change-<n>` of the surface, or before any change round 2 when it is saved
+  and unread, else the one of rounds 1 and 2 that `keep` of the newest read one names. Each answer `other-version` on the
+  surface since then swaps the two, and any other answer leaves them as they are, so a `land` after a pick keeps the
+  picked version.
+- **The other version** is the one of rounds 1 and 2 that did not land. There is one only while all of these hold: both
+  rounds are read, neither critique holds a blocker, the newest `after-<n>` that judged it holds none, and the surface was
+  never answered `change` and not last answered `keep-old`, after which neither is in the tree. After a pick it is the
+  version the user passed over, so a look taken again can still go back to it.
+- **What a capture is compared with**, and what a critic asked again gets beside it, is the read round that judged the
+  landed version last: the newest `after-<n>` whose `previous`, followed back through any earlier `after-<n>`, is the
+  landed version, else the landed version itself. An `after-<n>` read before a pick speaks for the version the user passed
+  over. A round `after-<n>` that is opened again is never compared with itself: the one before it is taken, as now.
+- One helper in `tomlctl/src/plan/critique.rs` works out all three, and every reader goes through it. `tomlctl plan next`
+  prints them under `surfaces`, one `{surface, landed, other_version, judged}` for each surface of the milestone it names
+  that has a version saved, by the rounds' names, with `other_version` `null` where there is none and `judged` `null`
+  where the landed version was never read.
+
+The answer counts from the moment it is recorded. Until the row it mints is done, the tree still holds the version that is
+now printed as `other_version`.
+
+Which of the two the critic prefers is round 2's `against`: `better` is round 2, `worse` is round 1, and `no-difference`
+is neither. Where it is `null`, the versions differ only in states the old screen never had, and the critic did not
+compare them.
+
 ## The finished look
 
 `[[look]]` in `plan.toml`, written by `tomlctl plan run look`, one row for each time the user looked:
@@ -212,15 +245,30 @@ backlog = ""
 surfaces = [{ id = "library", answer = "land", word = "no longer dull; the shelf carries it", blockers = [], departures = ["filters moved into the heading"], new_patterns = ["Shelf"] }]
 ```
 
-- A surface's `answer` is `land`, `change` or `keep-old`. The row's own is `land` when every surface lands, else `change`.
-  Landing a surface with a blocker standing needs a `backlog` id.
-- `departures` and `new_patterns` come from the builder's run note, whose block gains the key `new_patterns`.
+- A surface's `answer` is `land`, `change`, `keep-old` or `other-version`. The row's own is `land` when every surface
+  lands, else `change`. Landing a surface with a blocker standing needs a `backlog` id.
+- `departures` and `new_patterns` come from the builder's run note, whose block gains the key `new_patterns`. After a pick
+  a later answer on the surface, and the page, take both from the look that picked the version in place, since the
+  builder's note speaks for the version that was taken out.
 - `plan next` goes to the commit when the newest row for the milestone says `land` and is newer than its last passed
   gate. After a `change` with no row minted since, it goes to the step `change`, not back to the look.
 - `keep-old` mints one row that takes the surface's change out, since the milestone is not committed yet. A file no other
   row of the milestone edits goes back as `HEAD` has it; a file another row edits too loses only this surface's own hunks.
   That row opens no round. When no surface of the newest row was answered `change`, the gate that passes after those files
   are back leads to the commit with no second look, since the user has already chosen.
+- `other-version` picks the version that is not in the tree, and is refused for a surface that has none. It is no landing
+  yet, so a look that holds it is a `change` as a whole. The builder's note tells of the version it left in the tree, so
+  this answer gives `departures` and `new_patterns` itself and is refused without them. It mints one row that takes
+  `other_version` out and puts `landed` in, as they are printed once the answer is recorded, by their saved patches. The
+  patterns of the version it lands are written into the design document as for `land`. That row opens no round, and the
+  gate that passes after it leads to the commit with no second look, as for `keep-old`. Before that commit the screen is
+  captured again and compared with the picked version's own round, never with an `after-<n>`, so a changed screen the user
+  has not answered for is shown to them again.
+- **On the page** a surface with another version shows, for every state, the old screen where there is one, the version in
+  the tree, and the other version, in that order. One sentence ahead of the pictures says which of the two the critic
+  prefers, that it sees no clear difference, or that it did not compare them, and that the choice is the user's. Each state gives round 2's reason
+  beside it. What the critic says is dull, particular or a wrong part is told of each version by its name, and a surface
+  with one version reads as it did before.
 
 ## A test pair
 

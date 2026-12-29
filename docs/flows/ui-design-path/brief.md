@@ -27,8 +27,8 @@
   or a shared part should carry it.
 - Accessibility audits. Accessibility blocks nothing here unless a project writes it into its own design document
   as a rule.
-- Any stop for the user beyond the two looks, or a question to them that the design document, the must-haves or
-  the critic already answers.
+- Any stop for the user beyond the two looks, or a question to them that the design document or the must-haves
+  already answer. Which of two sound versions lands is theirs to say, within the finished look.
 - Glimpse showing captures, directions or designs. Comparisons are shown in a local HTML page.
 - Redesigning `/review`'s visual check. It changes only where the capture contract changes under it.
 - Moving a project's existing screens onto a new design once that design settles. This flow keeps screens ready

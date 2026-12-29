@@ -24,8 +24,9 @@ Every task stays consistent with these expectations:
   the document's rules hold. An area's own grade replaces the project's for the surfaces it names.
 - **Compare, never score.** The critic says which of two is better, blind to which is new, with the order swapped on
   a second reading. An answer that changes with the order means no clear difference.
-- **One bold move, then keep the winner.** A dull surface gets one bolder version, built around one named change of
-  arrangement, emphasis or part. It competes with the version it came from, and the better one stays.
+- **One bold move, then the user picks.** A dull surface gets one bolder version, built around one named change of
+  arrangement, emphasis or part. Where a blocker stands in only one of the two, the other lands. Where none does, the
+  user sees both at the finished look, and the critic's preference is told and decides nothing.
 - **Speak in tokens and parts.** A remark or a fix names the token or the shared part. A pixel distance is never an
   instruction.
 - **Two looks.** The user is stopped at the directions, with the must-haves in the same sitting, and at the finished
@@ -83,10 +84,20 @@ when it reads well.
 New reference files, agents and Workflows stand beside the old ones and carry names of their own. A milestone holds
 either surfaces or capture states with controls, and that alone decides which path runs.
 
+## Milestone G
+
+What the test pairs showed: the critic's preference is not the user's, on about half the pairs, whatever its rules say.
+So its preference may decide which version stands in the tree while the gate runs, and may not decide what the user
+sees. Where a builder made two versions and nothing blocks either, both are shown. A blocker still decides alone.
+
+Read every task here by the same test as milestone D. The user is still stopped once, the second version adds a picture
+and not a question of its own, and the page says in one line which one the critic prefers and why. It runs before
+milestone E, so that the web proof is made on it.
+
 ## Milestone E
 
-Deferred. What the test pairs say about the critic and what the first real web milestone says about the path, turned
-into corrections before a second project depends on it.
+Deferred. What the first real web milestone says about the path, turned into corrections before a second project
+depends on it.
 
 ## Milestone F
 

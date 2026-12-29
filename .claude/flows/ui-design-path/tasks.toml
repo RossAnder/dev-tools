@@ -1,5 +1,5 @@
 schema_version = 8
-last_updated = 2026-12-24
+last_updated = 2026-12-29
 audit = true
 
 [[file_notes]]
@@ -362,10 +362,30 @@ ref = "start-the-qml-runner-and-list-the-test-pairs-in-one-place-each"
 file = "claude/skills/ui-critique/pairs/draw.sh"
 note = "(owns: drawing and listing the critic's test pairs)"
 
+[[file_notes]]
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+file = "tomlctl/src/plan/critique.rs"
+note = "(owns: which version of a surface landed and which other one there is)"
+
 [[backlog_links]]
 ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
 closes = []
 refs = ["B-d9f51ed8"]
+
+[[backlog_links]]
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+closes = ["B-6b2de257"]
+refs = []
+
+[[backlog_links]]
+ref = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+closes = ["B-e905b54d"]
+refs = []
+
+[[backlog_links]]
+ref = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+closes = ["B-bcbb04d9"]
+refs = []
 
 [[specs]]
 ref = "test-the-web-probe-and-let-it-see-icons-and-painted-boxes"
@@ -1569,8 +1589,8 @@ neg_rc = 1
 verdict = "healthy"
 
 [[specs]]
-ref = "correct-the-path-by-what-the-test-pairs-and-the-web-proof-showed"
-outcome = "What the user found wrong in the first real web milestone, and the pairs the critic missed, are corrected before a second project runs on the path."
+ref = "correct-the-path-by-what-the-web-proof-showed"
+outcome = "What the user found wrong in the first real web milestone is corrected before a second project runs on the path."
 constraints = [
     "Judge the proof by the user's words on stops, dullness, parts and pixels before any count.",
     "No correction quotes a test pair.",
@@ -1587,7 +1607,7 @@ positive = ""
 writes_build = true
 
 [[specs.accept]]
-behaviour = "the critic passes its test set after its last change"
+behaviour = "where the critic was changed, its test set has been run since and its score told to the user"
 check = ""
 kind = "forward"
 positive = ""
@@ -2164,6 +2184,368 @@ positive = ""
 writes_build = false
 run_by = "worker"
 
+[[specs]]
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+outcome = "For each surface of a milestone, `tomlctl plan next` says which version landed, which other version the user may still pick and which round judged the landed one last, by one helper that every reader uses, and `plan run look` records that the user took the other version."
+constraints = [
+    "`keep`, `next` and `against` of a stored critique keep their meaning and their values.",
+    "A store that holds none of the new answers reads and writes byte for byte as before, with no new schema version.",
+    "After the answer `other-version`, a round `after-<n>` and the finished page compare with the version the user took.",
+    "A later answer on a surface whose version in place was picked with `other-version`, given without `departures` or `new_patterns`, takes them from the look that picked that version and never from the builder's note.",
+    "A round `after-<n>` opened again keeps the blockers of the round before it, and is never compared with itself.",
+    "Change nothing in how a critique is read or what may block.",
+]
+design = [
+    "design/direction.md#milestone-g",
+    "design/records.md#the-version-that-landed-and-the-other-one",
+    "design/records.md#the-finished-look",
+]
+precedent = [
+    "extend tomlctl/src/plan/critique.rs::landed_before",
+    "call tomlctl/src/plan/critique.rs::critique_of",
+    "call tomlctl/src/plan/schema_look.rs::newest_answer",
+    "extend tomlctl/src/plan/run_look.rs::check_surfaces",
+    "extend tomlctl/tests/plan_next.rs, with `surface_keep_old_leads_from_the_next_passed_gate_to_the_commit` as the case to stand beside",
+    "extend tomlctl/tests/plan_run_records.rs, beside the `look_row_` cases",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "`plan next` prints for a surface with two unblocked rounds the version that landed and the other"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_is_printed_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "`plan next` prints no other version when either round or the newest `after-<n>` that judged it holds a blocker, when there was one round, once the user asked for a change, and while the surface was last answered `keep-old`"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_is_null_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a build that was saved and never read is what landed, for round 2 and for a round `change-<n>`"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::landed_version_counts_a_build_no_critic_read/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "after a pick the two versions have changed places, and a second pick changes them back"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_changes_places/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a `land` recorded after a pick leaves the picked version as the one that landed"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_stays_after_a_later_land/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "`judged` is the newest `after-<n>` that goes back to the landed version, through an earlier `after-<n>` too, passes over one read before the pick, and is null where the landed version was never read"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::judged_round_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a look with the answer `other-version` is recorded with the departures and new patterns it was given and with `change` as its own answer"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_is_recorded/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a look with the answer `other-version` is refused with `land` as its own answer, without departures and new patterns of its own, and for a surface that has no other version"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_is_refused/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a later answer given without departures and new patterns takes those of the look that picked the version in place"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_after_a_pick_keeps_what_was_picked/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "after the user took the other version and its row is done, the gate that passes leads to the commit and not to a second look"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_other_version_leads_/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "a round opened after the gate follows the version the user took"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_follows_the_version_the_user_took/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the capability is declared and the implement pre-flight asks for it"
+check = """grep -q '"other_version"' tomlctl/src/cli/types/mod.rs && grep -q 'other_version' claude/skills/tomlctl/references/capabilities.md && grep '^| `implement`' claude/skills/flow-preflight/SKILL.md | grep -q 'other_version'"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "the round to land is worked out by landed_before from the critiques on the disk alone"
+check = "grep -q 'pub(super) fn landed_before' tomlctl/src/plan/critique.rs && ! grep -A6 'pub(super) fn landed_before' tomlctl/src/plan/critique.rs | grep -q -i 'look'"
+at = "base"
+
+[specs.premises.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 0
+verdict = "holds"
+tree = "9a2a2e01fbb836e6a38100318628b8ac670a8537ac49c4d1368167b8aa389e38"
+
+[[specs.premises]]
+claim = "a look whose surfaces hold no `change` leads from the gate to the commit"
+check = "grep -A40 '^fn look_step' tomlctl/src/plan/next.rs | grep -q 'surface.answer == SurfaceAnswer::Change'"
+at = "base"
+
+[specs.premises.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 0
+verdict = "holds"
+tree = "9a2a2e01fbb836e6a38100318628b8ac670a8537ac49c4d1368167b8aa389e38"
+
+[[specs]]
+ref = "show-both-versions-of-a-surface-on-the-finished-page"
+outcome = "On the finished page a surface with another version shows it in every state beside the version in place and the old screen, with the critic's preference and its reasons in words, so that the user can choose between the two from the page alone."
+constraints = [
+    "A surface with one version reads as it did before.",
+    "The page says which version the critic prefers and never that one was dropped, and it asks no question: the choice is put in the chat.",
+    "The reasons for the preference are round 2's, also when round 1 is the version in place.",
+    "Where round 2's `against` is null, the page says that the critic did not compare the two versions, and not that it sees no clear difference.",
+    "After a pick, the departures and new patterns the page tells of the version in place are those of the look that picked it.",
+    "The page stays one file that loads nothing, and every text it is given is escaped.",
+    "On a narrow window the pictures stand one below the other, as they do now.",
+]
+design = [
+    "design/direction.md#milestone-g",
+    "design/records.md#the-finished-look",
+]
+precedent = [
+    "extend tomlctl/src/plan/page.rs",
+    "extend tomlctl/src/plan/page.rs::critic_word",
+    "extend tomlctl/tests/plan_page.rs, with `finished_page_shows_each_state_beside_what_it_replaces` as the case to stand beside",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the finished page of a surface with another version shows, for each state, the old screen, the version in place and the other version in that order, and says which one the critic prefers and that the choice is the user's; it gives round 2's reason beside each state both when round 2 is `better` and when it is `worse` and round 1 is the version in place"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_shows_both_versions/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "after the user took the other version and the look is taken again, the page shows the picked version as the version in place and the one passed over as the other version, compares the capture with the picked one, and still names as preferred the version round 2's `against` prefers"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_after_a_pick/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the page says that the critic sees no clear difference when its two readings disagree"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_without_a_clear_difference/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the page says that the critic did not compare two versions that differ only in states the old screen never had"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_never_compared/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "the page shows a surface whose other version was blocked with one version"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_leave_out_a_blocked_one/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.accept]]
+behaviour = "what the critic says is dull or a wrong part is told of each version by its name"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_tells_of_each_version/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+
+[[specs.premises]]
+claim = "the finished page shows the old screen and the capture after the gate, and no other build"
+check = """grep -q 'now.figure(name, "Finished"' tomlctl/src/plan/page.rs"""
+at = "base"
+
+[specs.premises.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 0
+verdict = "holds"
+tree = "9a2a2e01fbb836e6a38100318628b8ac670a8537ac49c4d1368167b8aa389e38"
+
+[[specs]]
+ref = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+outcome = "When nothing blocks either of two versions, the user is shown both in the one stop there is and picks which lands, a version is put in or taken out whole by its saved patch, pictures and fonts included, and nobody is stopped a second time for it."
+constraints = [
+    "The number of stops stays as it is, and the look stays one question for the whole milestone.",
+    "A blocker still decides alone: a surface where one stands in either version is shown and asked about as now.",
+    "The version a swap puts in may never have been through a task check. When the row's own check changes one of its files, the row saves that round's `changes.patch` again with `save-patch.sh` and runs the check again, and the shared block allows it that one write.",
+    "A proof over a patch leaves out with `--exclude` the same files as the command that applied it.",
+    "A worker still never runs `git restore`, `git checkout`, or `git apply` with `--index`, `--cached` or `--3way`.",
+    "The two agents' shared block stays the same in both files.",
+    "Change nothing in how the critic is started or what it is told: that is the next task's.",
+]
+design = [
+    "design/direction.md#milestone-g",
+    "design/records.md#the-version-that-landed-and-the-other-one",
+    "design/records.md#the-finished-look",
+]
+precedent = [
+    "extend claude/skills/implement-engine/references/finished-look.md",
+    "extend claude/skills/implement-engine/references/surface-loop.md",
+    "follow claude/skills/implement-engine/references/surface-loop.md, section 7, whose commands swap two versions already",
+    "extend claude/agents/plan-worker-deep.md",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the finished look offers the other version, records the answer, swaps by the saved patches, compares the screen again before the commit, and writes the picked version's patterns"
+check = "f=claude/skills/implement-engine/references/finished-look.md; grep -q 'Take the other version' $f && grep -q 'git apply -R' $f && grep -q -- '--exclude' $f && grep -q 'tomlctl plan next' $f && awk '/^## Act on the answer/{s=1} /^## New patterns/{s=0} s' $f | grep -q 'capture check' && awk '/^## New patterns, before/{s=1;next} /^## /{s=0} s' $f | grep -q 'other-version'"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the finished look no longer has a worker put the old screen back from `git show` alone, nor spells out the order of rounds by hand"
+check = "f=claude/skills/implement-engine/references/finished-look.md; ! grep -q 'edits by hand, since no worker may restore a file through git' $f && ! grep -q 'in the order `after-<n>`, `change-<n>`' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the builder's loop says that the user sees both versions, has the patch of the version that lands saved again when the task check changed it, and has the note tell of the other one"
+check = '''f=claude/skills/implement-engine/references/surface-loop.md; grep -qi 'both versions' $f && awk '/^## 7\./{s=1} /^## 8\./{s=0;p=0} s && /task check/{p=1} s && p' $f | grep -qi 'patch' && awk '/^## 8\./{s=1;next} /^## When you are a restart/{s=0} s' $f | grep -qi 'other version''''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the workers' shared block lets a row that swaps versions use the patches its means name, the same in both files"
+check = "awk '/SHARED-BLOCK:plan-worker-forbidden-ops START/{s=1} /SHARED-BLOCK:plan-worker-forbidden-ops END/{s=0} s' claude/agents/plan-worker-deep.md | grep -q 'its means name' && bash scripts/verify-shared-blocks.sh"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "a saved patch holds binary files, so it can bring back a picture or a font"
+check = "grep -q -- '--binary' claude/skills/ui-capture/scripts/save-patch.sh"
+at = "base"
+
+[specs.premises.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 0
+verdict = "holds"
+tree = "9a2a2e01fbb836e6a38100318628b8ac670a8537ac49c4d1368167b8aa389e38"
+
+[[specs]]
+ref = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+outcome = "Each page that starts a critic says what reaches it besides its assignment, and a critic that learned which candidate is new is told to the user as one that was not blind."
+constraints = [
+    "Leave `claude/agents/ui-critic.md` and `claude/skills/ui-critique/references/judging.md` as they are: a change there calls for the whole test set again.",
+    "Start one critic and no more. Do not run the test set, and do not open `pairs/answers.toml` or `notes/pair-answers.md`.",
+    "Step 5 of finished-look.md looks for the section in the critic's notes of every round whose word it tells, the builder's own rounds included, and says it in the chat: a builder's note alone does not reach the user.",
+    "Add no stop and no question to the user.",
+    "Quote or describe no test pair.",
+]
+design = ["design/direction.md#milestone-g"]
+precedent = [
+    "extend claude/skills/ui-critique/references/test-set.md",
+    "extend claude/skills/plan-engine/references/ui-directions.md",
+    "call claude/agents/ui-critic.md, whose section on staying blind has the critic write the heading",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the test set's page asks for a new session and throws out a run that was not blind"
+check = "f=claude/skills/ui-critique/references/test-set.md; grep -qi 'new session' $f && grep -q 'Seen by mistake' $f"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "each of the three pages that start a critic on real work has its reader look for the section and say that the critic was not blind"
+check = "grep -q 'Seen by mistake' claude/skills/plan-engine/references/ui-directions.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/finished-look.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/surface-loop.md && grep -q 'not blind' claude/skills/plan-engine/references/ui-directions.md && grep -q 'not blind' claude/skills/implement-engine/references/finished-look.md && grep -q 'not blind' claude/skills/implement-engine/references/surface-loop.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the critic's own instructions are unchanged"
+check = "git diff --quiet HEAD -- claude/agents/ui-critic.md claude/skills/ui-critique/references/judging.md"
+kind = "guard"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 0
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "the critic already writes a section when it learns which candidate is new"
+check = "grep -q '## Seen by mistake' claude/agents/ui-critic.md"
+at = "base"
+
+[specs.premises.probe]
+at = "6b29982dd8e3d5a9dfe3edc28db36da797915725"
+neg_rc = 0
+verdict = "holds"
+tree = "9a2a2e01fbb836e6a38100318628b8ac670a8537ac49c4d1368167b8aa389e38"
+
 [[milestones]]
 id = "A"
 rationale = "Captures measure what a person would notice: the web probe sees inline icons and painted boxes and leaves sticky bars alone, a shared QML walker reports the same kinds, a terminal grid has its columns and borders checked, and tomlctl capture check reports faults of the capture itself and which captures did not change"
@@ -2313,15 +2695,41 @@ verdict = "holds"
 at = "8f0eefb8c8c30a1b28e0d2a20714e32c2613adb5"
 
 [[milestones]]
+id = "G"
+rationale = "Where a builder made two versions of a surface and nothing blocks either, the user sees both at the finished look and picks which lands; the round that landed is printed, the old screen can be put back whole, and the pages that start a critic say how it stays blind"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "bash claude/skills/ui-capture/fixtures/self-test.sh",
+    "cargo xtask install",
+]
+elaboration = "elaborated"
+defer_reason = "added at the user's request of 2026-12-29: the critic's preference alone must not hide a version from them; its rows are written in this elaboration"
+external_gates = ["cargo xtask install"]
+ui = false
+serves = [
+    "S3",
+    "S19",
+    "S20",
+]
+
+[[milestones]]
 id = "E"
-rationale = "The path is corrected by what the test pairs and the web proof showed, before the QML proof runs on it"
+rationale = "The path is corrected by what the web proof showed, before the QML proof runs on it"
 gates = [
     "bash scripts/verify-shared-blocks.sh",
     "bash scripts/gate-stamp.sh run dispatch-tests",
 ]
 elaboration = "deferred"
-defer_reason = "its rows are the faults the test pairs and the web proof show, which nobody can name before both have run"
-after = ["D"]
+defer_reason = "its rows are the faults the web proof shows, which nobody can name before it has run"
+after = [
+    "D",
+    "G",
+]
 ui = false
 serves = [
     "S18",
@@ -2552,6 +2960,457 @@ old = ""
 new = "Scan the design files a plan commits, and name the two new scripts"
 actor = "orchestrator"
 reason = "replan D: the fix that has a plan's first commit take the design files left the secret scan reading the flow's folder alone, and a clone that keeps its stores local commits none of them and says nothing; the notes of 48 and 50 name both, and the two scripts missing from the capture skill's list"
+
+[[changes]]
+at = 2026-12-29T13:16:40Z
+ref = "milestone:G"
+field = "*"
+old = ""
+new = "Where a builder made two versions of a surface and nothing blocks either, the user sees both at the finished look and picks which lands; the round that landed is printed, the old screen can be put back whole, and the pages that start a critic say how it stays blind"
+actor = "orchestrator"
+reason = "added at the user's request of 2026-12-29: the critic's preference alone must not hide a version from them; its rows are written in this elaboration"
+
+[[changes]]
+at = 2026-12-29T13:16:40Z
+ref = "milestone:E"
+field = "after"
+old = '["D"]'
+new = '["D","G"]'
+actor = "orchestrator"
+reason = "added at the user's request of 2026-12-29: the critic's preference alone must not hide a version from them; its rows are written in this elaboration"
+
+[[changes]]
+at = 2026-12-29T13:16:52Z
+ref = "correct-the-path-by-what-the-web-proof-showed"
+field = "action"
+old = "Turn the critic's score, the user's answers and the notes of the web proof into corrections."
+new = "Turn the user's words on the web proof, and the notes of its runs, into corrections."
+actor = "orchestrator"
+reason = "the user agreed on 2026-12-29 that E corrects only what the web proof shows, since milestone G takes what the test pairs showed"
+
+[[changes]]
+at = 2026-12-29T13:16:52Z
+ref = "correct-the-path-by-what-the-web-proof-showed"
+field = "ref"
+old = "correct-the-path-by-what-the-test-pairs-and-the-web-proof-showed"
+new = "correct-the-path-by-what-the-web-proof-showed"
+actor = "orchestrator"
+reason = "the user agreed on 2026-12-29 that E corrects only what the web proof shows, since milestone G takes what the test pairs showed"
+
+[[changes]]
+at = 2026-12-29T13:16:52Z
+ref = "correct-the-path-by-what-the-web-proof-showed"
+field = "title"
+old = "Correct the path by what the test pairs and the web proof showed"
+new = "Correct the path by what the web proof showed"
+actor = "orchestrator"
+reason = "the user agreed on 2026-12-29 that E corrects only what the web proof shows, since milestone G takes what the test pairs showed"
+
+[[changes]]
+at = 2026-12-29T13:16:52Z
+ref = "correct-the-path-by-what-the-web-proof-showed"
+field = "spec.outcome"
+old = "What the user found wrong in the first real web milestone, and the pairs the critic missed, are corrected before a second project runs on the path."
+new = "What the user found wrong in the first real web milestone is corrected before a second project runs on the path."
+actor = "orchestrator"
+reason = "the user agreed on 2026-12-29 that E corrects only what the web proof shows, since milestone G takes what the test pairs showed"
+
+[[changes]]
+at = 2026-12-29T13:16:52Z
+ref = "milestone:E"
+field = "goal"
+old = "The path is corrected by what the test pairs and the web proof showed, before the QML proof runs on it"
+new = "The path is corrected by what the web proof showed, before the QML proof runs on it"
+actor = "orchestrator"
+reason = "the user agreed on 2026-12-29 to narrow it: milestone G takes what the test pairs showed"
+
+[[changes]]
+at = 2026-12-29T13:16:55Z
+ref = "milestone:E"
+field = "defer_reason"
+old = "its rows are the faults the test pairs and the web proof show, which nobody can name before both have run"
+new = "its rows are the faults the web proof shows, which nobody can name before it has run"
+actor = "orchestrator"
+reason = "its rows are the faults the web proof shows, which nobody can name before it has run"
+
+[[changes]]
+at = 2026-12-29T13:18:11Z
+ref = "correct-the-path-by-what-the-web-proof-showed"
+field = "spec.accept"
+old = '[{"behaviour":"each fault the user or the notes of the web proof named is corrected, or answered with a reason they accepted","check":"","kind":"forward","positive":"","writes_build":true},{"behaviour":"the critic passes its test set after its last change","check":"","kind":"forward","positive":"","writes_build":true}]'
+new = '[{"behaviour":"each fault the user or the notes of the web proof named is corrected, or answered with a reason they accepted","check":"","kind":"forward","positive":"","writes_build":true},{"behaviour":"where the critic was changed, its test set has been run since and its score told to the user","check":"","kind":"forward","positive":"","writes_build":true}]'
+actor = "orchestrator"
+reason = "the user agreed on 2026-12-29 that E asks for the critic's test set to be run and reported, not passed"
+
+[[changes]]
+at = 2026-12-29T13:20:34Z
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+field = "*"
+old = ""
+new = "Name the version that landed and the one the user may pick instead"
+actor = "orchestrator"
+reason = "follow-up milestone G, added at the user's request of 2026-12-29"
+
+[[changes]]
+at = 2026-12-29T13:20:34Z
+ref = "show-both-versions-of-a-surface-on-the-finished-page"
+field = "*"
+old = ""
+new = "Show both versions of a surface on the finished page"
+actor = "orchestrator"
+reason = "follow-up milestone G, added at the user's request of 2026-12-29"
+
+[[changes]]
+at = 2026-12-29T13:20:34Z
+ref = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+field = "*"
+old = ""
+new = "Let the user take the other version, and put versions in and out by their patches"
+actor = "orchestrator"
+reason = "follow-up milestone G, added at the user's request of 2026-12-29"
+
+[[changes]]
+at = 2026-12-29T13:20:34Z
+ref = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+field = "*"
+old = ""
+new = "Say what a critic is handed, and tell the user when it was not blind"
+actor = "orchestrator"
+reason = "follow-up milestone G, added at the user's request of 2026-12-29"
+
+[[changes]]
+at = 2026-12-29T13:20:44Z
+ref = "show-both-versions-of-a-surface-on-the-finished-page"
+field = "needs"
+old = "[]"
+new = "[52]"
+actor = "orchestrator"
+reason = "it shows what task 52 works out, and both edit page.rs"
+
+[[changes]]
+at = 2026-12-29T13:20:44Z
+ref = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+field = "coupling"
+old = "[]"
+new = "[53]"
+actor = "orchestrator"
+reason = "it names the answer and the output task 52 adds"
+
+[[changes]]
+at = 2026-12-29T13:20:44Z
+ref = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+field = "needs"
+old = "[]"
+new = "[52]"
+actor = "orchestrator"
+reason = "it names the answer and the output task 52 adds"
+
+[[changes]]
+at = 2026-12-29T13:20:44Z
+ref = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+field = "needs"
+old = "[]"
+new = "[54]"
+actor = "orchestrator"
+reason = "both edit the finished look and the builder's loop"
+
+[[changes]]
+at = 2026-12-29T13:20:44Z
+ref = "milestone:G"
+field = "ui"
+old = ""
+new = "false"
+actor = "orchestrator"
+reason = "D21 holds: the one thing it changes that a person looks at is the comparison page, a plain frame around the project's own pictures"
+
+[[changes]]
+at = 2026-12-29T13:20:51Z
+ref = "correct-the-path-by-what-the-web-proof-showed"
+field = "needs"
+old = "[25,32]"
+new = "[25,32,55]"
+actor = "orchestrator"
+reason = "milestone G edits the same pages first"
+
+[[changes]]
+at = 2026-12-29T13:24:14Z
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+field = "detail"
+old = """
+The rules are in the design section "The version that landed and the other one", and the answer in "The finished look".
+
+`landed_before` already finds the round to land from the newest critique's `keep`. It gains the user's pick, so it needs the looks. Its two callers, `plan critique open` and the finished page, both have the plan store at hand. `changes_asked` beside it reads the same looks.
+
+`plan next` gains the key `surfaces`, on every plan as its other keys are, and `[]` where the milestone it names has no surface with a round read. The rows of `plan surface list` cannot carry it: planning feeds a printed row back into `plan surface set`, which refuses an unknown key.
+
+A new word in the look's answers breaks the exhaustive match in `page.rs`. Give it its one sentence there, as the other answers have. What the page shows of the other version is the next task's.
+
+The capability is named `other_version`. Its README sample and table, its row in capabilities.md and the `implement` row of the pre-flight each carry it."""
+new = """
+The rules are in the design section "The version that landed and the other one", and the answer in "The finished look". Mind two of them:
+
+- A round `after-<n>` is a capture of a version and never a version. So `landed` and `other_version` always name a round that has a `changes.patch`, and `judged` is what the capture check and a further critic compare with.
+- A pick swaps the two versions, and a later `land` leaves them as they are. `newest_answer` gives the newest answer alone, so it does not settle what landed: read every answer the looks hold on the surface.
+
+`landed_before` finds the round to compare with from the critiques alone, by the newest one's `keep`. It gains the looks, so that an `after-<n>` read before a pick is passed over. Its two callers, `plan critique open` and the finished page, both have the plan store at hand. `changes_asked` beside it reads the same looks. A stored critique already names the round before it as `previous`.
+
+`plan next` gains the key `surfaces`, on every plan as its other keys are, and `[]` where the milestone it names has no surface with a round read. The rows of `plan surface list` cannot carry it: planning feeds a printed row back into `plan surface set`, which refuses an unknown key.
+
+A new word in the look's answers breaks the exhaustive match in `page.rs`. Give it its one sentence there, as the other answers have. What the page shows of the other version is the next task's.
+
+The capability is named `other_version`. Its README sample and table, its row in capabilities.md and the `implement` row of the pre-flight each carry it."""
+actor = "orchestrator"
+reason = "the cold read found the pick's effect on what landed unsettled, and a round after the gate taken for a version"
+
+[[changes]]
+at = 2026-12-29T13:24:14Z
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+field = "spec.outcome"
+old = "For each surface of a milestone, `tomlctl plan next` says which round landed and which other version the user may still pick, by one helper that every reader uses, and `plan run look` records that the user took the other version."
+new = "For each surface of a milestone, `tomlctl plan next` says which version landed, which other version the user may still pick and which round judged the landed one last, by one helper that every reader uses, and `plan run look` records that the user took the other version."
+actor = "orchestrator"
+reason = "the cold read found the pick's effect on what landed unsettled, and a round after the gate taken for a version"
+
+[[changes]]
+at = 2026-12-29T13:24:14Z
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+field = "spec.constraints"
+old = '["`keep`, `next` and `against` of a stored critique keep their meaning and their values.","A store that holds none of the new answers reads and writes byte for byte as before, with no new schema version.","After the answer `other-version`, a round `after-<n>` and the finished page compare with the round the user took.","Change nothing in how a critique is read or what may block."]'
+new = '["`keep`, `next` and `against` of a stored critique keep their meaning and their values.","A store that holds none of the new answers reads and writes byte for byte as before, with no new schema version.","After the answer `other-version`, a round `after-<n>` and the finished page compare with the version the user took.","Change nothing in how a critique is read or what may block."]'
+actor = "orchestrator"
+reason = "the cold read found the pick's effect on what landed unsettled, and a round after the gate taken for a version"
+
+[[changes]]
+at = 2026-12-29T13:24:14Z
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+field = "spec.accept"
+old = '''[{"behaviour":"`plan next` prints for a surface with two unblocked rounds the one that landed and the other, prints no other version when either round holds a blocker, when there was one round, or once the user asked for a change, and names the other round as landed once the user took it","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a look with the answer `other-version` is recorded with the departures and new patterns it was given, and is refused without them and for a surface that has no other version","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"after the user took the other version and its row is done, the gate that passes leads to the commit and not to a second look","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_other_version_leads_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a round opened after the gate follows the version the user took","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_follows_the_version_the_user_took/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the capability is declared and the implement pre-flight asks for it","check":"grep -q '\"other_version\"' tomlctl/src/cli/types/mod.rs && grep -q 'other_version' claude/skills/tomlctl/references/capabilities.md && grep '^| `implement`' claude/skills/flow-preflight/SKILL.md | grep -q 'other_version'","kind":"forward","positive":"","writes_build":false}]'''
+new = '''[{"behaviour":"`plan next` prints for a surface with two unblocked rounds the version that landed and the other, and no other version when either round holds a blocker, when there was one round, or once the user asked for a change","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"after a pick the two versions have changed places, a later `land` leaves them so, and a round `after-<n>` read before the pick is no longer what a capture is compared with","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a look with the answer `other-version` is recorded with the departures and new patterns it was given, and is refused without them and for a surface that has no other version","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"after the user took the other version and its row is done, the gate that passes leads to the commit and not to a second look","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_other_version_leads_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a round opened after the gate follows the version the user took","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_follows_the_version_the_user_took/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the capability is declared and the implement pre-flight asks for it","check":"grep -q '\"other_version\"' tomlctl/src/cli/types/mod.rs && grep -q 'other_version' claude/skills/tomlctl/references/capabilities.md && grep '^| `implement`' claude/skills/flow-preflight/SKILL.md | grep -q 'other_version'","kind":"forward","positive":"","writes_build":false}]'''
+actor = "orchestrator"
+reason = "the cold read found the pick's effect on what landed unsettled, and a round after the gate taken for a version"
+
+[[changes]]
+at = 2026-12-29T13:24:14Z
+ref = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+field = "detail"
+old = """
+In finished-look.md:
+
+- Step 2 takes the round that landed from `surfaces` of `tomlctl plan next`, in place of the order of rounds it spells out now.
+- Step 5 says, for a surface with another version, which one the critic prefers and why, and gives your own recommendation from the job and the design document. The critic's preference alone is no reason to recommend one.
+- Step 6 gains the option "Take the other version", between landing and keeping the old screen, there when a surface has one. That makes four options, which is the most the picker takes. Its description says which surfaces, that the checks run again, and that no second look follows.
+- The answer is `other-version`, recorded with the `departures` and `new_patterns` of that version, from the builder's note.
+- It mints one row for each surface, with no `surface` key, whose `means` name the two patches: `git apply -R` of the version in place, then `git apply` of the other. Its proof is `git apply -R --check` of the patch it put in.
+- The row that keeps the old screen takes the version in place out by its patch too, in place of `git show` and hand edits, which cannot bring back a picture or a font.
+- Both fall back to hand edits for a file that another row has changed since: that file is left out of the patch with `--exclude`, and the outcome names what of the other row has to stay.
+- Before the commit that follows `other-version`, `final/` is captured again and compared with the picked round by `tomlctl capture check --against`. When every state is unchanged, go on to the commit. When one is not, the user did not see that screen, so the look is taken again.
+
+In surface-loop.md:
+
+- Section 6 says that the user sees both versions when nothing blocks either, so a second version is not a gamble against the first.
+- Section 7 keeps both rounds' folders as they were judged. When the task check changed a file of the version that lands, its patch is saved again, so that it still comes off the tree.
+- Section 8 has the note tell the other version's new patterns and departures under a heading of its own, since the block at its top speaks for the version in the tree.
+
+The two agents' shared block allows `git apply` only to a task that builds a surface. It has to allow the rows above the same command, on the patches their `means` name and on nothing else."""
+new = """
+In finished-look.md:
+
+- Step 2 compares `final/` with the round `tomlctl plan next` prints as `judged` for the surface, in place of the order of rounds it spells out now.
+- Step 5 says, for a surface with another version, which one the critic prefers and why, and gives your own recommendation from the job and the design document. The critic's preference alone is no reason to recommend one.
+- Step 6 gains the option "Take the other version", between landing and keeping the old screen, there when `other_version` is not `null` for a surface. That makes four options, which is the most the picker takes. Its description says which surfaces, that the checks run again, and that no second look follows.
+- The answer is `other-version`, recorded with the `departures` and `new_patterns` of that version, from the builder's note.
+- It mints one row for each surface, with no `surface` key, whose `means` name two patches. Once the answer is recorded, `plan next` prints the picked version as `landed` and the one still in the tree as `other_version`. So the row runs `git apply -R` on the `changes.patch` of `other_version`, then `git apply` on that of `landed`. Its proof is `git apply -R --check` of the patch it put in.
+- The row that keeps the old screen takes `landed` out by its patch too, in place of `git show` and hand edits, which cannot bring back a picture or a font.
+- `landed` and `other_version` always name a round with a patch. `judged` may name a round `after-<n>`, which has none, so no row is given that one.
+- Both rows fall back to hand edits for a file that another row has changed since: that file is left out of the patch with `--exclude`, and the outcome names what of the other row has to stay.
+- Before the commit that follows `other-version`, `final/` is captured again and compared with the picked version by `tomlctl capture check --against`. When every state is unchanged, go on to the commit. When one is not, the user did not see that screen, so the look is taken again.
+- "New patterns, before the commit" takes a surface whose newest answer is `other-version` as it takes one that landed.
+
+In surface-loop.md:
+
+- Section 6 says that the user sees both versions when nothing blocks either, so a second version is not a gamble against the first.
+- Section 7 keeps both rounds' folders as they were judged. When the task check changed a file of the version that lands, its patch is saved again, so that it still comes off the tree.
+- Section 8 has the note tell the other version's new patterns and departures under a heading of its own, since the block at its top speaks for the version in the tree.
+
+The two agents' shared block allows `git apply` only to a task that builds a surface. It has to allow the rows above the same command, on the patches "its means name", in those plain words with no backticks since a check looks for them, and on nothing else."""
+actor = "orchestrator"
+reason = "the cold read found no patch for a round after the gate, and the picked version's patterns left out of the design document"
+
+[[changes]]
+at = 2026-12-29T13:36:27Z
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+field = "detail"
+old = """
+The rules are in the design section "The version that landed and the other one", and the answer in "The finished look". Mind two of them:
+
+- A round `after-<n>` is a capture of a version and never a version. So `landed` and `other_version` always name a round that has a `changes.patch`, and `judged` is what the capture check and a further critic compare with.
+- A pick swaps the two versions, and a later `land` leaves them as they are. `newest_answer` gives the newest answer alone, so it does not settle what landed: read every answer the looks hold on the surface.
+
+`landed_before` finds the round to compare with from the critiques alone, by the newest one's `keep`. It gains the looks, so that an `after-<n>` read before a pick is passed over. Its two callers, `plan critique open` and the finished page, both have the plan store at hand. `changes_asked` beside it reads the same looks. A stored critique already names the round before it as `previous`.
+
+`plan next` gains the key `surfaces`, on every plan as its other keys are, and `[]` where the milestone it names has no surface with a round read. The rows of `plan surface list` cannot carry it: planning feeds a printed row back into `plan surface set`, which refuses an unknown key.
+
+A new word in the look's answers breaks the exhaustive match in `page.rs`. Give it its one sentence there, as the other answers have. What the page shows of the other version is the next task's.
+
+The capability is named `other_version`. Its README sample and table, its row in capabilities.md and the `implement` row of the pre-flight each carry it."""
+new = """
+The rules are in the design section "The version that landed and the other one", and the answer in "The finished look". Mind four of them:
+
+- A round `after-<n>` is a capture of a version and never a version. So `landed` and `other_version` always name a round that has a `changes.patch`, and `judged` is what the capture check and a further critic compare with.
+- A build counts once its patch is saved, read or not, because it stands in the tree all the same.
+- Each pick swaps the two versions, and a later `land` leaves them as they are. `newest_answer` gives the newest answer alone, so it does not settle what landed: read every answer the looks hold on the surface.
+- A look that holds `other-version` is a `change` as a whole. Counted as a landing, it would lead straight to the commit with the swap never made.
+
+`landed_before` finds the round to compare with from the critiques alone, by the newest one's `keep`. It gains the looks, so that an `after-<n>` read before a pick is passed over. Its two callers, `plan critique open` and the finished page, both have the plan store at hand. `changes_asked` beside it reads the same looks. A stored critique already names the round before it as `previous`.
+
+`looked` in run_look.rs fills a missing `departures` or `new_patterns` from the builder's note. After a pick that note speaks for the version that was taken out, so both come from the look that picked.
+
+`plan next` gains the key `surfaces`, on every plan as its other keys are, and `[]` where the milestone it names has no surface with a version saved. The rows of `plan surface list` cannot carry it: planning feeds a printed row back into `plan surface set`, which refuses an unknown key.
+
+A new word in the look's answers breaks the exhaustive match in `page.rs`. Give it its one sentence there, as the other answers have. What the page shows of the other version is the next task's.
+
+The capability is named `other_version`. Its README sample and table, its row in capabilities.md and the `implement` row of the pre-flight each carry it."""
+actor = "orchestrator"
+reason = "small review U3: builds no critic read, picks undone or half recorded, and one named test for each rule"
+
+[[changes]]
+at = 2026-12-29T13:36:27Z
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+field = "effort"
+old = "M"
+new = "L"
+actor = "orchestrator"
+reason = "small review U3: builds no critic read, picks undone or half recorded, and one named test for each rule"
+
+[[changes]]
+at = 2026-12-29T13:36:27Z
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+field = "spec.constraints"
+old = '["`keep`, `next` and `against` of a stored critique keep their meaning and their values.","A store that holds none of the new answers reads and writes byte for byte as before, with no new schema version.","After the answer `other-version`, a round `after-<n>` and the finished page compare with the version the user took.","Change nothing in how a critique is read or what may block."]'
+new = """["`keep`, `next` and `against` of a stored critique keep their meaning and their values.","A store that holds none of the new answers reads and writes byte for byte as before, with no new schema version.","After the answer `other-version`, a round `after-<n>` and the finished page compare with the version the user took.","A later answer on a surface whose version in place was picked with `other-version`, given without `departures` or `new_patterns`, takes them from the look that picked that version and never from the builder's note.","A round `after-<n>` opened again keeps the blockers of the round before it, and is never compared with itself.","Change nothing in how a critique is read or what may block."]"""
+actor = "orchestrator"
+reason = "small review U3: builds no critic read, picks undone or half recorded, and one named test for each rule"
+
+[[changes]]
+at = 2026-12-29T13:36:27Z
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+field = "spec.accept"
+old = '''[{"behaviour":"`plan next` prints for a surface with two unblocked rounds the version that landed and the other, and no other version when either round holds a blocker, when there was one round, or once the user asked for a change","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"after a pick the two versions have changed places, a later `land` leaves them so, and a round `after-<n>` read before the pick is no longer what a capture is compared with","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a look with the answer `other-version` is recorded with the departures and new patterns it was given, and is refused without them and for a surface that has no other version","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"after the user took the other version and its row is done, the gate that passes leads to the commit and not to a second look","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_other_version_leads_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a round opened after the gate follows the version the user took","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_follows_the_version_the_user_took/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the capability is declared and the implement pre-flight asks for it","check":"grep -q '\"other_version\"' tomlctl/src/cli/types/mod.rs && grep -q 'other_version' claude/skills/tomlctl/references/capabilities.md && grep '^| `implement`' claude/skills/flow-preflight/SKILL.md | grep -q 'other_version'","kind":"forward","positive":"","writes_build":false}]'''
+new = '''[{"behaviour":"`plan next` prints for a surface with two unblocked rounds the version that landed and the other","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_is_printed_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"`plan next` prints no other version when either round or the newest `after-<n>` that judged it holds a blocker, when there was one round, once the user asked for a change, and while the surface was last answered `keep-old`","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_is_null_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a build that was saved and never read is what landed, for round 2 and for a round `change-<n>`","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::landed_version_counts_a_build_no_critic_read/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"after a pick the two versions have changed places, and a second pick changes them back","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_changes_places/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a `land` recorded after a pick leaves the picked version as the one that landed","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_stays_after_a_later_land/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"`judged` is the newest `after-<n>` that goes back to the landed version, through an earlier `after-<n>` too, passes over one read before the pick, and is null where the landed version was never read","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::judged_round_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a look with the answer `other-version` is recorded with the departures and new patterns it was given and with `change` as its own answer","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_is_recorded/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a look with the answer `other-version` is refused with `land` as its own answer, without departures and new patterns of its own, and for a surface that has no other version","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_is_refused/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a later answer given without departures and new patterns takes those of the look that picked the version in place","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_after_a_pick_keeps_what_was_picked/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"after the user took the other version and its row is done, the gate that passes leads to the commit and not to a second look","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_other_version_leads_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"a round opened after the gate follows the version the user took","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_follows_the_version_the_user_took/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the capability is declared and the implement pre-flight asks for it","check":"grep -q '\"other_version\"' tomlctl/src/cli/types/mod.rs && grep -q 'other_version' claude/skills/tomlctl/references/capabilities.md && grep '^| `implement`' claude/skills/flow-preflight/SKILL.md | grep -q 'other_version'","kind":"forward","positive":"","writes_build":false}]'''
+actor = "orchestrator"
+reason = "small review U3: builds no critic read, picks undone or half recorded, and one named test for each rule"
+
+[[changes]]
+at = 2026-12-29T13:36:27Z
+ref = "show-both-versions-of-a-surface-on-the-finished-page"
+field = "spec.constraints"
+old = '["A surface with one version reads as it did before.","The page says which version the critic prefers and never that one was dropped, and it asks no question: the choice is put in the chat.","The page stays one file that loads nothing, and every text it is given is escaped.","On a narrow window the pictures stand one below the other, as they do now."]'
+new = """["A surface with one version reads as it did before.","The page says which version the critic prefers and never that one was dropped, and it asks no question: the choice is put in the chat.","The reasons for the preference are round 2's, also when round 1 is the version in place.","Where round 2's `against` is null, the page says that the critic did not compare the two versions, and not that it sees no clear difference.","After a pick, the departures and new patterns the page tells of the version in place are those of the look that picked it.","The page stays one file that loads nothing, and every text it is given is escaped.","On a narrow window the pictures stand one below the other, as they do now."]"""
+actor = "orchestrator"
+reason = "small review U3: reasons taken from the wrong round, the page after a pick, and one named test for each rule"
+
+[[changes]]
+at = 2026-12-29T13:36:27Z
+ref = "show-both-versions-of-a-surface-on-the-finished-page"
+field = "spec.accept"
+old = """[{"behaviour":"the finished page of a surface with another version shows, for each state, the old screen, the version in place and the other version in that order, and says which one the critic prefers with its reason","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_shows_both_versions/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the page says that the critic sees no clear difference when its two readings disagree, and shows a surface whose other version was blocked with one version","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"what the critic says is dull or a wrong part is told of each version by its name","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_tells_of_each_version/)'","kind":"forward","positive":"","writes_build":true}]"""
+new = """[{"behaviour":"the finished page of a surface with another version shows, for each state, the old screen, the version in place and the other version in that order, and says which one the critic prefers and that the choice is the user's; it gives round 2's reason beside each state both when round 2 is `better` and when it is `worse` and round 1 is the version in place","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_shows_both_versions/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"after the user took the other version and the look is taken again, the page shows the picked version as the version in place and the one passed over as the other version, compares the capture with the picked one, and still names as preferred the version round 2's `against` prefers","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_after_a_pick/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the page says that the critic sees no clear difference when its two readings disagree","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_without_a_clear_difference/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the page says that the critic did not compare two versions that differ only in states the old screen never had","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_never_compared/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"the page shows a surface whose other version was blocked with one version","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_leave_out_a_blocked_one/)'","kind":"forward","positive":"","writes_build":true},{"behaviour":"what the critic says is dull or a wrong part is told of each version by its name","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_tells_of_each_version/)'","kind":"forward","positive":"","writes_build":true}]"""
+actor = "orchestrator"
+reason = "small review U3: reasons taken from the wrong round, the page after a pick, and one named test for each rule"
+
+[[changes]]
+at = 2026-12-29T13:36:27Z
+ref = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+field = "detail"
+old = """
+In finished-look.md:
+
+- Step 2 compares `final/` with the round `tomlctl plan next` prints as `judged` for the surface, in place of the order of rounds it spells out now.
+- Step 5 says, for a surface with another version, which one the critic prefers and why, and gives your own recommendation from the job and the design document. The critic's preference alone is no reason to recommend one.
+- Step 6 gains the option "Take the other version", between landing and keeping the old screen, there when `other_version` is not `null` for a surface. That makes four options, which is the most the picker takes. Its description says which surfaces, that the checks run again, and that no second look follows.
+- The answer is `other-version`, recorded with the `departures` and `new_patterns` of that version, from the builder's note.
+- It mints one row for each surface, with no `surface` key, whose `means` name two patches. Once the answer is recorded, `plan next` prints the picked version as `landed` and the one still in the tree as `other_version`. So the row runs `git apply -R` on the `changes.patch` of `other_version`, then `git apply` on that of `landed`. Its proof is `git apply -R --check` of the patch it put in.
+- The row that keeps the old screen takes `landed` out by its patch too, in place of `git show` and hand edits, which cannot bring back a picture or a font.
+- `landed` and `other_version` always name a round with a patch. `judged` may name a round `after-<n>`, which has none, so no row is given that one.
+- Both rows fall back to hand edits for a file that another row has changed since: that file is left out of the patch with `--exclude`, and the outcome names what of the other row has to stay.
+- Before the commit that follows `other-version`, `final/` is captured again and compared with the picked version by `tomlctl capture check --against`. When every state is unchanged, go on to the commit. When one is not, the user did not see that screen, so the look is taken again.
+- "New patterns, before the commit" takes a surface whose newest answer is `other-version` as it takes one that landed.
+
+In surface-loop.md:
+
+- Section 6 says that the user sees both versions when nothing blocks either, so a second version is not a gamble against the first.
+- Section 7 keeps both rounds' folders as they were judged. When the task check changed a file of the version that lands, its patch is saved again, so that it still comes off the tree.
+- Section 8 has the note tell the other version's new patterns and departures under a heading of its own, since the block at its top speaks for the version in the tree.
+
+The two agents' shared block allows `git apply` only to a task that builds a surface. It has to allow the rows above the same command, on the patches "its means name", in those plain words with no backticks since a check looks for them, and on nothing else."""
+new = """
+In finished-look.md:
+
+- Step 2 compares `final/` with the round `tomlctl plan next` prints as `judged` for the surface, in place of the order of rounds it spells out now, and leaves `--against` out where `judged` is `null`.
+- Step 5 says, for a surface with another version, which one the critic prefers and why, and gives your own recommendation from the job and the design document. The critic's preference alone is no reason to recommend one. It names the other version's new patterns and departures too, from their heading in the builder's note.
+- Step 6 gains the option "Take the other version", between landing and keeping the old screen, there when `other_version` is not `null` for a surface. That makes four options, which is the most the picker takes. Its description says which surfaces, that the checks run again, that no second look follows, and that its new patterns go into the design document.
+- The answer is `other-version`, recorded with the `departures` and `new_patterns` of that version. The look as a whole is then a `change`.
+- It mints one row for each surface, with no `surface` key, whose `means` name two patches. Once the answer is recorded, `plan next` prints the picked version as `landed` and the one still in the tree as `other_version`. So the row runs `git apply -R` on the `changes.patch` of `other_version`, then `git apply` on that of `landed`. Its proof is `git apply -R --check` of the patch it put in.
+- The row that keeps the old screen takes `landed` out by its patch too, in place of `git show` and hand edits, which cannot bring back a picture or a font.
+- `landed` and `other_version` always name a round with a patch. `judged` may name a round `after-<n>`, which has none, so no row is given that one.
+- A patch holds a file's whole difference from `HEAD`, the hunks of every row that edited it earlier included. So the row that swaps two versions falls back to hand edits for a file another row has changed since the patches were saved, and the row that keeps the old screen for every file another row of the milestone edits, before or after. Such a file is left out of the patch with `--exclude`, and the outcome names what of the other row has to stay.
+- Under "Act on the answer": before the commit that follows `other-version`, `final/` is captured again and compared by `tomlctl capture check --against` with the picked version's own round, never with an `after-<n>`. When every state is unchanged, go on to the commit. When one is not, the user did not see that screen, so the look is taken again.
+- "New patterns, before the commit" takes a surface whose newest answer is `other-version` as it takes one that landed.
+
+In surface-loop.md:
+
+- Section 6 says that the user sees both versions when nothing blocks either, so a second version is not a gamble against the first.
+- Section 7 keeps both rounds' folders as they were judged. When the task check changed a file of the version that lands, its patch is saved again, so that it still comes off the tree.
+- Section 8 has the note tell the other version's new patterns and departures under a heading of its own, since the block at its top speaks for the version in the tree.
+
+The two agents' shared block allows `git apply` only to a task that builds a surface. It has to allow the rows above the same command, on the patches "its means name", in those plain words with no backticks since a check looks for them, and on nothing else."""
+actor = "orchestrator"
+reason = "small review U3: hunks of earlier rows, a picked version never formatted, patterns untold before the question, and checks that look in the right section"
+
+[[changes]]
+at = 2026-12-29T13:36:27Z
+ref = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+field = "spec.constraints"
+old = """["The number of stops stays as it is, and the look stays one question for the whole milestone.","A blocker still decides alone: a surface where one stands in either version is shown and asked about as now.","A worker still never runs `git restore`, `git checkout`, or `git apply` with `--index`, `--cached` or `--3way`.","The two agents' shared block stays the same in both files.","Change nothing in how the critic is started or what it is told: that is the next task's."]"""
+new = """["The number of stops stays as it is, and the look stays one question for the whole milestone.","A blocker still decides alone: a surface where one stands in either version is shown and asked about as now.","The version a swap puts in may never have been through a task check. When the row's own check changes one of its files, the row saves that round's `changes.patch` again with `save-patch.sh` and runs the check again, and the shared block allows it that one write.","A proof over a patch leaves out with `--exclude` the same files as the command that applied it.","A worker still never runs `git restore`, `git checkout`, or `git apply` with `--index`, `--cached` or `--3way`.","The two agents' shared block stays the same in both files.","Change nothing in how the critic is started or what it is told: that is the next task's."]"""
+actor = "orchestrator"
+reason = "small review U3: hunks of earlier rows, a picked version never formatted, patterns untold before the question, and checks that look in the right section"
+
+[[changes]]
+at = 2026-12-29T13:36:27Z
+ref = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+field = "spec.accept"
+old = """[{"behaviour":"the finished look offers the other version, records the answer, swaps by the saved patches and compares the screen again before the commit","check":"f=claude/skills/implement-engine/references/finished-look.md; grep -q 'Take the other version' $f && grep -q 'other-version' $f && grep -q 'git apply -R' $f && grep -q -- '--exclude' $f && grep -q 'tomlctl plan next' $f","kind":"forward","positive":"","writes_build":false},{"behaviour":"the finished look no longer has a worker put the old screen back from `git show` alone, nor spells out the order of rounds by hand","check":"f=claude/skills/implement-engine/references/finished-look.md; ! grep -q 'edits by hand, since no worker may restore a file through git' $f && ! grep -q 'in the order `after-<n>`, `change-<n>`' $f","kind":"forward","positive":"","writes_build":false},{"behaviour":"the builder's loop says that the user sees both versions, and has the note tell of the other one","check":"f=claude/skills/implement-engine/references/surface-loop.md; grep -qi 'both versions' $f && grep -qi 'other version' $f","kind":"forward","positive":"","writes_build":false},{"behaviour":"the workers' shared block lets a row that swaps versions use the patches its means name, the same in both files","check":"grep -q 'its means name' claude/agents/plan-worker-deep.md && grep -q 'its means name' claude/agents/plan-worker-lite.md && bash scripts/verify-shared-blocks.sh","kind":"forward","positive":"","writes_build":false}]"""
+new = '''[{"behaviour":"the finished look offers the other version, records the answer, swaps by the saved patches, compares the screen again before the commit, and writes the picked version's patterns","check":"f=claude/skills/implement-engine/references/finished-look.md; grep -q 'Take the other version' $f && grep -q 'git apply -R' $f && grep -q -- '--exclude' $f && grep -q 'tomlctl plan next' $f && awk '/^## Act on the answer/{s=1} /^## New patterns/{s=0} s' $f | grep -q 'capture check' && awk '/^## New patterns, before/{s=1;next} /^## /{s=0} s' $f | grep -q 'other-version'","kind":"forward","positive":"","writes_build":false},{"behaviour":"the finished look no longer has a worker put the old screen back from `git show` alone, nor spells out the order of rounds by hand","check":"f=claude/skills/implement-engine/references/finished-look.md; ! grep -q 'edits by hand, since no worker may restore a file through git' $f && ! grep -q 'in the order `after-<n>`, `change-<n>`' $f","kind":"forward","positive":"","writes_build":false},{"behaviour":"the builder's loop says that the user sees both versions, has the patch of the version that lands saved again when the task check changed it, and has the note tell of the other one","check":"f=claude/skills/implement-engine/references/surface-loop.md; grep -qi 'both versions' $f && awk '/^## 7\\./{s=1} /^## 8\\./{s=0;p=0} s && /task check/{p=1} s && p' $f | grep -qi 'patch' && awk '/^## 8\\./{s=1;next} /^## When you are a restart/{s=0} s' $f | grep -qi 'other version'","kind":"forward","positive":"","writes_build":false},{"behaviour":"the workers' shared block lets a row that swaps versions use the patches its means name, the same in both files","check":"awk '/SHARED-BLOCK:plan-worker-forbidden-ops START/{s=1} /SHARED-BLOCK:plan-worker-forbidden-ops END/{s=0} s' claude/agents/plan-worker-deep.md | grep -q 'its means name' && bash scripts/verify-shared-blocks.sh","kind":"forward","positive":"","writes_build":false}]'''
+actor = "orchestrator"
+reason = "small review U3: hunks of earlier rows, a picked version never formatted, patterns untold before the question, and checks that look in the right section"
+
+[[changes]]
+at = 2026-12-29T13:36:27Z
+ref = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+field = "spec.constraints"
+old = '["Leave `claude/agents/ui-critic.md` and `claude/skills/ui-critique/references/judging.md` as they are: a change there calls for the whole test set again.","Start one critic and no more. Do not run the test set, and do not open `pairs/answers.toml` or `notes/pair-answers.md`.","Add no stop and no question to the user.","Quote or describe no test pair."]'
+new = """["Leave `claude/agents/ui-critic.md` and `claude/skills/ui-critique/references/judging.md` as they are: a change there calls for the whole test set again.","Start one critic and no more. Do not run the test set, and do not open `pairs/answers.toml` or `notes/pair-answers.md`.","Step 5 of finished-look.md looks for the section in the critic's notes of every round whose word it tells, the builder's own rounds included, and says it in the chat: a builder's note alone does not reach the user.","Add no stop and no question to the user.","Quote or describe no test pair."]"""
+actor = "orchestrator"
+reason = "small review U3: a builder's note alone does not reach the user, and the checks look for what is said"
+
+[[changes]]
+at = 2026-12-29T13:36:27Z
+ref = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+field = "spec.accept"
+old = """[{"behaviour":"the test set's page asks for a new session and throws out a run that was not blind","check":"f=claude/skills/ui-critique/references/test-set.md; grep -qi 'new session' $f && grep -q 'Seen by mistake' $f","kind":"forward","positive":"","writes_build":false},{"behaviour":"each of the three pages that start a critic on real work has its reader look for the section","check":"grep -q 'Seen by mistake' claude/skills/plan-engine/references/ui-directions.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/finished-look.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/surface-loop.md","kind":"forward","positive":"","writes_build":false},{"behaviour":"the critic's own instructions are unchanged","check":"git diff --quiet HEAD -- claude/agents/ui-critic.md claude/skills/ui-critique/references/judging.md","kind":"guard","positive":"","writes_build":false}]"""
+new = """[{"behaviour":"the test set's page asks for a new session and throws out a run that was not blind","check":"f=claude/skills/ui-critique/references/test-set.md; grep -qi 'new session' $f && grep -q 'Seen by mistake' $f","kind":"forward","positive":"","writes_build":false},{"behaviour":"each of the three pages that start a critic on real work has its reader look for the section and say that the critic was not blind","check":"grep -q 'Seen by mistake' claude/skills/plan-engine/references/ui-directions.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/finished-look.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/surface-loop.md && grep -q 'not blind' claude/skills/plan-engine/references/ui-directions.md && grep -q 'not blind' claude/skills/implement-engine/references/finished-look.md && grep -q 'not blind' claude/skills/implement-engine/references/surface-loop.md","kind":"forward","positive":"","writes_build":false},{"behaviour":"the critic's own instructions are unchanged","check":"git diff --quiet HEAD -- claude/agents/ui-critic.md claude/skills/ui-critique/references/judging.md","kind":"guard","positive":"","writes_build":false}]"""
+actor = "orchestrator"
+reason = "small review U3: a builder's note alone does not reach the user, and the checks look for what is said"
+
+[[changes]]
+at = 2026-12-29T13:36:38Z
+ref = "milestone:G"
+field = "elaboration"
+old = "deferred"
+new = "elaborated"
+actor = "orchestrator"
+reason = "D28 to D31, D33 and D35 decided, rows 52 to 55 written, a cold read of the four rows with its four points settled, small review U3 with 24 findings settled, every probe healthy"
 
 [[items]]
 id = 1
@@ -3464,8 +4323,8 @@ commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
 
 [[items]]
 id = 33
-ref = "correct-the-path-by-what-the-test-pairs-and-the-web-proof-showed"
-title = "Correct the path by what the test pairs and the web proof showed"
+ref = "correct-the-path-by-what-the-web-proof-showed"
+title = "Correct the path by what the web proof showed"
 effort = "M"
 status = "pending"
 milestone = "E"
@@ -3478,9 +4337,10 @@ files = [
 needs = [
     25,
     32,
+    55,
 ]
 coupling = []
-action = "Turn the critic's score, the user's answers and the notes of the web proof into corrections."
+action = "Turn the user's words on the web proof, and the notes of its runs, into corrections."
 detail = ""
 agent = ""
 commit = ""
@@ -3971,3 +4831,155 @@ detail = """
 4. ui-capture/SKILL.md, the table under References: add two rows after the one for scripts/render.sh: `scripts/qml-test.sh` with "Running a QML test or a QML capture on a machine that may have no display", and `scripts/save-patch.sh` with "Saving the changes of a built surface as a patch"."""
 agent = "plan-worker-lite"
 commit = "c4be8a742c85a73d28cb79e2afe86b53bbc86649"
+
+[[items]]
+id = 52
+ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
+title = "Name the version that landed and the one the user may pick instead"
+effort = "L"
+status = "pending"
+milestone = "G"
+files = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/plan_next.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "tomlctl/tests/capabilities.rs",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/flow-preflight/SKILL.md",
+]
+needs = []
+coupling = []
+action = "Work out in one place which version of a surface landed and which other one there is, print both from `plan next`, and let a look record that the user took the other."
+detail = """
+The rules are in the design section "The version that landed and the other one", and the answer in "The finished look". Mind four of them:
+
+- A round `after-<n>` is a capture of a version and never a version. So `landed` and `other_version` always name a round that has a `changes.patch`, and `judged` is what the capture check and a further critic compare with.
+- A build counts once its patch is saved, read or not, because it stands in the tree all the same.
+- Each pick swaps the two versions, and a later `land` leaves them as they are. `newest_answer` gives the newest answer alone, so it does not settle what landed: read every answer the looks hold on the surface.
+- A look that holds `other-version` is a `change` as a whole. Counted as a landing, it would lead straight to the commit with the swap never made.
+
+`landed_before` finds the round to compare with from the critiques alone, by the newest one's `keep`. It gains the looks, so that an `after-<n>` read before a pick is passed over. Its two callers, `plan critique open` and the finished page, both have the plan store at hand. `changes_asked` beside it reads the same looks. A stored critique already names the round before it as `previous`.
+
+`looked` in run_look.rs fills a missing `departures` or `new_patterns` from the builder's note. After a pick that note speaks for the version that was taken out, so both come from the look that picked.
+
+`plan next` gains the key `surfaces`, on every plan as its other keys are, and `[]` where the milestone it names has no surface with a version saved. The rows of `plan surface list` cannot carry it: planning feeds a printed row back into `plan surface set`, which refuses an unknown key.
+
+A new word in the look's answers breaks the exhaustive match in `page.rs`. Give it its one sentence there, as the other answers have. What the page shows of the other version is the next task's.
+
+The capability is named `other_version`. Its README sample and table, its row in capabilities.md and the `implement` row of the pre-flight each carry it."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 53
+ref = "show-both-versions-of-a-surface-on-the-finished-page"
+title = "Show both versions of a surface on the finished page"
+effort = "M"
+status = "pending"
+milestone = "G"
+files = [
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/page.html",
+    "tomlctl/tests/plan_page.rs",
+    "claude/skills/tomlctl/references/plan-surface.md",
+    "claude/skills/ui-capture/fixtures/drive/plan-page.html",
+]
+needs = [52]
+coupling = []
+action = "Give a surface that has another version a third picture in every state, and say ahead of the pictures which of the two the critic prefers and why."
+detail = """
+The design section "The finished look", under "On the page", says what is shown. The other version's pictures are in its own round's folder, which also holds captures at sizes between the declared ones: show the surface's own states only.
+
+The reasons for the preference are in round 2's critique, which is not always the critique of the version in the tree. `Told` already turns a reading's letters into the pictures they stood for.
+
+Name the two versions by what the user can see, not by a round's number: "the version in place" and "the other version".
+
+`finished_page_is_the_stored_example` writes the stored page again when it is run once with the variable it names. Do that only if the page of a surface with one version changed."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 54
+ref = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
+title = "Let the user take the other version, and put versions in and out by their patches"
+effort = "M"
+status = "pending"
+milestone = "G"
+files = [
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/implement-engine/references/surface-loop.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+]
+needs = [52]
+coupling = [53]
+action = "Write into the finished look how both versions are shown, picked, recorded and landed, and into the builder's loop that both versions are kept fit to land."
+detail = """
+In finished-look.md:
+
+- Step 2 compares `final/` with the round `tomlctl plan next` prints as `judged` for the surface, in place of the order of rounds it spells out now, and leaves `--against` out where `judged` is `null`.
+- Step 5 says, for a surface with another version, which one the critic prefers and why, and gives your own recommendation from the job and the design document. The critic's preference alone is no reason to recommend one. It names the other version's new patterns and departures too, from their heading in the builder's note.
+- Step 6 gains the option "Take the other version", between landing and keeping the old screen, there when `other_version` is not `null` for a surface. That makes four options, which is the most the picker takes. Its description says which surfaces, that the checks run again, that no second look follows, and that its new patterns go into the design document.
+- The answer is `other-version`, recorded with the `departures` and `new_patterns` of that version. The look as a whole is then a `change`.
+- It mints one row for each surface, with no `surface` key, whose `means` name two patches. Once the answer is recorded, `plan next` prints the picked version as `landed` and the one still in the tree as `other_version`. So the row runs `git apply -R` on the `changes.patch` of `other_version`, then `git apply` on that of `landed`. Its proof is `git apply -R --check` of the patch it put in.
+- The row that keeps the old screen takes `landed` out by its patch too, in place of `git show` and hand edits, which cannot bring back a picture or a font.
+- `landed` and `other_version` always name a round with a patch. `judged` may name a round `after-<n>`, which has none, so no row is given that one.
+- A patch holds a file's whole difference from `HEAD`, the hunks of every row that edited it earlier included. So the row that swaps two versions falls back to hand edits for a file another row has changed since the patches were saved, and the row that keeps the old screen for every file another row of the milestone edits, before or after. Such a file is left out of the patch with `--exclude`, and the outcome names what of the other row has to stay.
+- Under "Act on the answer": before the commit that follows `other-version`, `final/` is captured again and compared by `tomlctl capture check --against` with the picked version's own round, never with an `after-<n>`. When every state is unchanged, go on to the commit. When one is not, the user did not see that screen, so the look is taken again.
+- "New patterns, before the commit" takes a surface whose newest answer is `other-version` as it takes one that landed.
+
+In surface-loop.md:
+
+- Section 6 says that the user sees both versions when nothing blocks either, so a second version is not a gamble against the first.
+- Section 7 keeps both rounds' folders as they were judged. When the task check changed a file of the version that lands, its patch is saved again, so that it still comes off the tree.
+- Section 8 has the note tell the other version's new patterns and departures under a heading of its own, since the block at its top speaks for the version in the tree.
+
+The two agents' shared block allows `git apply` only to a task that builds a surface. It has to allow the rows above the same command, on the patches "its means name", in those plain words with no backticks since a check looks for them, and on nothing else."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 55
+ref = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
+title = "Say what a critic is handed, and tell the user when it was not blind"
+effort = "S"
+status = "pending"
+milestone = "G"
+files = [
+    "claude/skills/ui-critique/references/test-set.md",
+    "claude/skills/plan-engine/references/ui-directions.md",
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/implement-engine/references/surface-loop.md",
+]
+needs = [54]
+coupling = []
+action = "Find out what a critic started by a builder is handed, and write into each page that starts a critic how to see that it was not blind and what to say then."
+detail = """
+What is known, from transcripts of 2026-12-29:
+
+- A critic a Workflow starts is handed the one message of the user that launched the run, the project's CLAUDE.md and the memory index.
+- A critic started from the conversation through the `ui-critique` skill, as the finished look does for a round `after-<n>`, is handed every message of the user in that session, their answers to questions included.
+
+What is not known is the third way: a critic that a worker of a Workflow starts through the skill. Find it out first. Invoke `ui-critique` once with this line, and read the transcript the critic leaves under the session's `subagents` folder in the Claude config dir's `projects`:
+
+--pair claude/skills/ui-critique/pairs/14 --reading 1 --out .implement-runs/critic-test/builder-check
+
+Quote nothing of the user's messages in the note or in a page. If no transcript can be found, say so and write the pages for the worst case, that it is handed them all.
+
+Then write:
+
+- test-set.md: the set runs only from a new session, no message of which holds an answer or a score, and the memory index holds none either. A run with a `## Seen by mistake` section in any note is thrown out and run again into a new directory. A failed run no longer holds up other work: the critic's preference decides nothing alone, and the score says how much its word is worth.
+- ui-directions.md, finished-look.md and surface-loop.md: whoever reads the round looks for that section in its notes. When it is there, the critic's word is told with "it was not blind", in the chat or in the builder's note. A critic is never started again for it."""
+agent = ""
+commit = ""
