@@ -1,8 +1,8 @@
 slug = "v2-carry-forward"
 plan_path = "docs/flows/v2-carry-forward/brief.md"
-status = "in-progress"
+status = "complete"
 created = 2026-12-06
-updated = 2026-12-28
+updated = 2026-12-29
 scope = []
 branch = "main"
 

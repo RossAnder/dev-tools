@@ -25283,6 +25283,7 @@ evidence = [
     ".claude/gates.toml:34",
 ]
 related = ["B-e95e47b7"]
-need = "decision"
+need = "ready"
 proposal = "Add `--all-targets` to COMMAND[workspace-clippy] in scripts/gate-stamp.sh. The hook starts the step for source files, manifests and the lockfile only, so add tests/ to that pattern in .githooks/pre-commit if a commit of test files alone should be checked too."
 value = "A broken test file is stopped at the commit. The price is a stricter and somewhat slower hook on every commit that touches Rust, which is why it needs the user's say."
+taken = 2026-12-29
