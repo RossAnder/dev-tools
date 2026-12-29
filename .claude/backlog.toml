@@ -22124,7 +22124,7 @@ kind = "defect"
 summary = "No worker can put a binary file back when the user keeps the old screen at the finished look"
 area = "claude/skills/implement-engine/references/finished-look.md"
 tags = ["ui"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-24T00:03:21Z
 last_seen = 2026-12-24T00:03:21Z
 seen_count = 1
@@ -22142,6 +22142,11 @@ proposal = "Let the row that takes a surface out run git apply -R on that surfac
 value = "Without it, keeping the old screen can end in a failed task."
 promoted = 2026-12-29
 promoted_to = "ui-design-path"
+resolved = 2026-12-29
+resolution = "resolved by flow `ui-design-path` (tasks let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches)"
+resolved_flow = "ui-design-path"
+resolved_tasks = ["let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"]
+resolved_commits = ["700dd4f49e37662b445b6278389f90e327743822"]
 
 [[backlog]]
 id = "B-e71e0008"
@@ -22205,7 +22210,7 @@ kind = "debt"
 summary = "No verb prints which round of a surface landed, so the finished look has the orchestrator work it out by hand"
 area = "tomlctl/src/plan/critique.rs"
 tags = ["ui"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-24T00:03:21Z
 last_seen = 2026-12-24T00:03:21Z
 seen_count = 1
@@ -22223,6 +22228,11 @@ proposal = "Print the landed round for each surface from a read verb, such as pl
 value = "A round picked wrongly compares the finished screen with the wrong build."
 promoted = 2026-12-29
 promoted_to = "ui-design-path"
+resolved = 2026-12-29
+resolution = "resolved by flow `ui-design-path` (tasks name-the-version-that-landed-and-the-one-the-user-may-pick-instead)"
+resolved_flow = "ui-design-path"
+resolved_tasks = ["name-the-version-that-landed-and-the-one-the-user-may-pick-instead"]
+resolved_commits = ["700dd4f49e37662b445b6278389f90e327743822"]
 
 [[backlog]]
 id = "B-9c7b0d7f"
@@ -25312,7 +25322,7 @@ kind = "defect"
 summary = "A critic started from a conversation can be handed what the user wrote there, so it is not blind to the user's own verdicts"
 area = "claude/skills/ui-critique"
 tags = ["ui"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-29T12:11:32Z
 last_seen = 2026-12-29T12:11:32Z
 seen_count = 1
@@ -25328,3 +25338,60 @@ value = "The score is the only evidence that the critic sees what the user sees,
 settled_by = "A run of the whole set from a new session in which no note holds a Seen by mistake section."
 promoted = 2026-12-29
 promoted_to = "ui-design-path"
+resolved = 2026-12-29
+resolution = "resolved by flow `ui-design-path` (tasks say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind)"
+resolved_flow = "ui-design-path"
+resolved_tasks = ["say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"]
+resolved_commits = ["700dd4f49e37662b445b6278389f90e327743822"]
+
+[[backlog]]
+id = "B-e95c613e"
+kind = "debt"
+summary = "`plan critique` leaves two facts for its readers to work out by hand: which readings were not blind, and which version a standing round shows"
+area = "tomlctl/src/plan/critique.rs"
+tags = ["ui"]
+status = "open"
+created = 2026-12-29T14:02:19Z
+last_seen = 2026-12-29T14:02:19Z
+seen_count = 1
+fingerprints = ["e95c613efae6c352"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "A critic that learned which candidate is new says so under `## Seen by mistake` in its note. `read_note`, the one reader of those notes, ignores the section, so four pages each search the notes with grep: surface-loop.md, finished-look.md, ui-directions.md and test-set.md. A reader who skips the search tells the critic's word as blind. In the same way `plan critique open` prints under `stands` a round that can be an `after-<n>`, a capture with no patch of its own, and surface-loop.md has the builder follow `previous` from file to file to find the version, which `version_of` already does in code."
+base_sha = "885944e98903b5a4d6a97e7a41382a66e5345957"
+evidence = [
+    "tomlctl/src/plan/critique.rs",
+    "claude/skills/implement-engine/references/surface-loop.md",
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/plan-engine/references/ui-directions.md",
+    "claude/skills/ui-critique/references/test-set.md",
+]
+related = [
+    "B-6b2de257",
+    "B-bcbb04d9",
+]
+need = "ready"
+proposal = "Have `read_note` find the section, and print and save a key in the critique naming the readings whose note holds it, for `plan critique score` too. Have `open` print the version beside `stands`. Then cut the grep and the walk from the four pages, and leave on each only what it does next."
+value = "The user is told that a critic was not blind because the program says so, and not because an agent remembered to look."
+
+[[backlog]]
+id = "B-8a69c433"
+kind = "defect"
+summary = "the finished look has no way to take the other version and ask for a change to it in one answer"
+area = "claude/skills/implement-engine/references/finished-look.md"
+tags = ["ui"]
+status = "open"
+created = 2026-12-29T14:02:19Z
+last_seen = 2026-12-29T14:02:19Z
+seen_count = 1
+fingerprints = ["8a69c4332fb61644"]
+origin = "implement"
+flow = "ui-design-path"
+problem = 'A look records one answer for a surface: `other-version` takes the version that did not land, and `change` is built on the version in the tree. A user who says "the other one, but with a larger heading" fits neither. Recorded as `change`, the words are built on the version they did not want. Recorded as `other-version`, the change is lost, and that answer leads to the commit with no second look. Workaround: take the other version, let it land, and ask for the change afterwards as ordinary work.'
+base_sha = "885944e98903b5a4d6a97e7a41382a66e5345957"
+evidence = ["claude/skills/implement-engine/references/finished-look.md"]
+need = "waiting"
+proposal = "Let the row for the change first swap the two patches, with both named before the answer is recorded, and give the lists of patterns and departures by hand at the next look."
+value = "The answer is a natural one once two versions are shown side by side, so it can come up at the first finished look that has two."
+settled_by = "The user saying whether this should be one answer, or two looks one after the other."
+waits_on = "The web proof of ui-design-path. The user decided on 2026-12-29 to wait for it: if the proof runs into this, it becomes part of milestone E, and until then the workaround stands."

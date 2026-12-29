@@ -367,6 +367,16 @@ ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
 file = "tomlctl/src/plan/critique.rs"
 note = "(owns: which version of a surface landed and which other one there is)"
 
+[[file_notes]]
+ref = "read-what-speaks-for-a-version-and-whether-a-look-asked-for-a-change-in-one-place-each"
+file = "tomlctl/src/plan/run_look.rs"
+note = "(owns: recording what the user said of a finished surface)"
+
+[[file_notes]]
+ref = "read-what-speaks-for-a-version-and-whether-a-look-asked-for-a-change-in-one-place-each"
+file = "tomlctl/src/plan/schema_look.rs"
+note = "(owns: the user's answers on finished surfaces)"
+
 [[backlog_links]]
 ref = "add-the-critic-and-the-skill-a-builder-calls-it-through"
 closes = []
@@ -2546,6 +2556,139 @@ neg_rc = 0
 verdict = "holds"
 tree = "9a2a2e01fbb836e6a38100318628b8ac670a8537ac49c4d1368167b8aa389e38"
 
+[[specs]]
+ref = "take-a-build-that-is-given-up-out-of-the-tree-and-its-patch-with-it"
+outcome = "When a builder gives up a build because `plan critique open` printed no readings, the tree holds the version whose critique stands and nothing of the build given up, and that build's `changes.patch` is gone, so `tomlctl plan next` names as `landed` the version the tree holds."
+constraints = [
+    "Nothing but what the entry names may change: how a round is opened, read and landed otherwise stays as it is, and so does how the critic is started and what it is told.",
+    "The patch goes only after the last command of step 7 has proved that the tree holds the version that stands. When that version cannot be put back, the patch stays, since the tree still holds that build, and the note says so.",
+    "It holds for round 2 and for a `change-<n>` round alike. `stands` can name an `after-<n>`, which has no patch of its own: say how the builder finds the version it is a capture of.",
+    "Nothing else in the round's folder is removed. The pictures left there must not send a restarted builder back to build the round it had given up, so the table under `When you are a restart` stays true.",
+    "The shared block allows this one removal, only for the `changes.patch` of a round of the task's own surface that its loop gave up, and says so with the words `gave up`.",
+    "The two agents' shared block stays the same in both files.",
+    "Write the command in the page as `rm <round-dir>/changes.patch`.",
+]
+design = [
+    "design/direction.md#milestone-g",
+    "design/records.md#the-version-that-landed-and-the-other-one",
+]
+precedent = [
+    "extend claude/skills/implement-engine/references/surface-loop.md, steps 5 and 7",
+    "extend claude/agents/plan-worker-deep.md, the shared block plan-worker-forbidden-ops",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "the builder's loop has the patch of a build that was given up removed"
+check = "grep -qF 'rm <round-dir>/changes.patch' claude/skills/implement-engine/references/surface-loop.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the workers' shared block allows that one removal, the same in both files"
+check = "awk '/SHARED-BLOCK:plan-worker-forbidden-ops START/{s=1} /SHARED-BLOCK:plan-worker-forbidden-ops END/{s=0} s' claude/agents/plan-worker-deep.md | grep -q 'gave up' && bash scripts/verify-shared-blocks.sh"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "name-the-pick-of-the-other-version-where-the-engine-lists-what-a-finished-look-may-answer"
+outcome = "The paragraph of gate.md on a finished look that mints rows, and the Commit row of the step table in the engine's SKILL.md, each name a look that takes the other version beside the cases they already list."
+constraints = [
+    "In gate.md, only the bold opening of the paragraph that begins `A finished look that asks for a change, or keeps an old screen` changes, so that it lists three cases: asks for a change, keeps an old screen, or takes the other version.",
+    "In SKILL.md, only the clause `a look that only landed surfaces and kept old screens counts as landed once the gate has passed again` in the Commit row changes, so that it reads `a look that only landed surfaces, kept old screens or took the other version counts as landed once the gate has passed again`.",
+    "Change nothing else in either file.",
+]
+precedent = ["follow claude/skills/implement-engine/references/finished-look.md, section `Act on the answer`, which holds the three cases"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the gate page's paragraph on a finished look names the other version"
+check = '''grep -E '^\*\*A finished look that' claude/skills/implement-engine/references/gate.md | grep -q 'other version''''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the Commit row of the step table names the other version"
+check = "grep '^| Commit |' claude/skills/implement-engine/SKILL.md | grep -q 'other version'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "read-what-speaks-for-a-version-and-whether-a-look-asked-for-a-change-in-one-place-each"
+outcome = "One function of run_look.rs gives the pick and the attempts that speak for the version of a surface in place, and both the recorded look and the finished page read them from it. One method of `Look` says whether the user asked for a change of any surface, and `plan next` and the count of changes both call it."
+constraints = [
+    "Nothing a verb prints, stores or refuses changes, and the finished page reads exactly as before, a departure told twice included.",
+    "The user's last pick on a surface is looked up once for each call of the new function, not a second time to choose the attempts.",
+    "Add no parameter, variant or setting that nothing here uses, and leave no wrapper behind under the old name.",
+    "Change no test's expectation.",
+]
+precedent = [
+    "extend tomlctl/src/plan/run_look.rs::attempts_building",
+    "extend tomlctl/src/plan/schema_look.rs::Look",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the finished page no longer looks up the pick itself"
+check = "! grep -n 'last_pick' tomlctl/src/plan/page.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "no copy of the test for a change is left outside its home"
+check = "! grep -nF '.any(|surface| surface.answer == SurfaceAnswer::Change)' tomlctl/src/plan/next.rs tomlctl/src/plan/critique.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "the page, the next step, the critique and the recorded look behave as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::/) | test(/^plan_next::/) | test(/^plan_critique::/) | test(/^plan_run_records::look_/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "In run_look.rs replace `attempts_building` with one `pub(super)` function that takes the same arguments and returns the pair `(Option<&LookedSurface>, Vec<&Attempt>)`: the result of `last_pick`, and the attempts chosen as `attempts_building` chooses them now. Call it from `looked` in run_look.rs and from `Shown::noted` in page.rs, which keep mapping the pair to their own lists, and drop the imports page.rs no longer uses."
+binding = "suggested"
+detail = "The page needs the reason of each departure and where each pattern was named, so the shared part is the pair and not the finished lists."
+
+[[specs.means]]
+text = "In schema_look.rs give `Look` a `pub(super)` method that holds the test `self.surfaces.iter().any(|surface| surface.answer == SurfaceAnswer::Change)`, and call it from `look_step` in next.rs and `changes_asked` in critique.rs."
+binding = "suggested"
+detail = "It is not the same as `answer == LookAnswer::Change`, which also covers a look that only kept an old screen or took the other version, so its doc comment says that."
+
+[[specs]]
+ref = "say-what-a-worker-does-when-a-versions-patch-does-not-come-off"
+outcome = "A row that swaps two versions, or takes one out for the old screen, tells its worker what to do when the first command fails: change nothing, and return `failed` naming the files the patch no longer comes off."
+constraints = [
+    "Add one bullet to the list under `What else the means say:` in the section `Putting a version in or out by its patch`, ahead of the bullet on the third command, and change nothing else on the page.",
+    "The bullet opens `When the first command fails`, and says that a file it names was changed after the patch was saved, that nothing in the tree has changed yet, and that the worker returns `failed` naming those files and saves no patch again. It ends with what the orchestrator does then: re-specify the row with each of those files left out by `--exclude` and edited by hand, as above.",
+    "Do not send the reader to the rule of surface-loop.md for a failed first command: there the change is the builder's own, so its patch may be saved again, and here it is another row's.",
+]
+precedent = ["extend claude/skills/implement-engine/references/finished-look.md, section `Putting a version in or out by its patch`"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the section says what follows a first command that fails"
+check = "sed -n '/^### Putting a version in or out/,/^### Before the commit/p' claude/skills/implement-engine/references/finished-look.md | grep -q 'When the first command fails'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "Captures measure what a person would notice: the web probe sees inline icons and painted boxes and leaves sticky bars alone, a shared QML walker reports the same kinds, a terminal grid has its columns and borders checked, and tomlctl capture check reports faults of the capture itself and which captures did not change"
@@ -3411,6 +3554,78 @@ old = "deferred"
 new = "elaborated"
 actor = "orchestrator"
 reason = "D28 to D31, D33 and D35 decided, rows 52 to 55 written, a cold read of the four rows with its four points settled, small review U3 with 24 findings settled, every probe healthy"
+
+[[changes]]
+at = 2026-12-29T13:55:10Z
+ref = "take-a-build-that-is-given-up-out-of-the-tree-and-its-patch-with-it"
+field = "*"
+old = ""
+new = "Take a build that is given up out of the tree, and its patch with it"
+actor = "orchestrator"
+reason = "debt G: task 52: a second build with the same pictures as round 1 is given up when `open` prints `stands`, but its changes.patch stays saved and unread, so round 2 is printed as the version that landed; tasks 52 and 54 both escalated it, since a row that keeps the old screen would then take round 2's patch out of a tree that holds round 1"
+
+[[changes]]
+at = 2026-12-29T13:55:10Z
+ref = "name-the-pick-of-the-other-version-where-the-engine-lists-what-a-finished-look-may-answer"
+field = "*"
+old = ""
+new = "Name the pick of the other version where the engine lists what a finished look may answer"
+actor = "orchestrator"
+reason = "breakage this milestone caused in files no row holds, from the note of task 54: a finished look can now take the other version, and two sentences still list only a change and an old screen, so a reader may think that a pick does not come back to the gate, or does not count as landed after it"
+
+[[changes]]
+at = 2026-12-29T13:55:14Z
+ref = "correct-the-path-by-what-the-web-proof-showed"
+field = "needs"
+old = "[25,32,55]"
+new = "[25,32,55,56]"
+actor = "orchestrator"
+reason = "task 56, minted in milestone G, edits surface-loop.md, which this row also holds; it now stands on that edit"
+
+[[changes]]
+at = 2026-12-29T14:02:40Z
+ref = "read-what-speaks-for-a-version-and-whether-a-look-asked-for-a-change-in-one-place-each"
+field = "*"
+old = ""
+new = "Read what speaks for a version, and whether a look asked for a change, in one place each"
+actor = "orchestrator"
+reason = "duplicates G: `looked` in run_look.rs and `Shown::noted` in page.rs each join the last pick with the attempts that build the surface to say what speaks for the version in place, run_look.rs being the better and the home; `look_step` in next.rs and `changes_asked` in critique.rs each test whether a look asked for a change of any surface, equal copies whose home is schema_look.rs"
+
+[[changes]]
+at = 2026-12-29T14:02:40Z
+ref = "say-what-a-worker-does-when-a-versions-patch-does-not-come-off"
+field = "*"
+old = ""
+new = "Say what a worker does when a version's patch does not come off"
+actor = "orchestrator"
+reason = "duplicates G: surface-loop.md, step 7, and finished-look.md, `Putting a version in or out by its patch`, give the same four commands, and only the first says what to do when the first of them fails, so the worker of a swap row or an old-screen row has no rule for it; the home of that rule for a row the orchestrator mints is finished-look.md"
+
+[[changes]]
+at = 2026-12-29T14:02:52Z
+ref = "say-what-a-worker-does-when-a-versions-patch-does-not-come-off"
+field = "spec.constraints"
+old = """["Add one bullet to the list under `What else the means say:` in the section `Putting a version in or out by its patch`, ahead of the bullet on the third command, and change nothing else on the page.","The bullet opens `When the first command fails`, and says that a file it names was changed after the patch was saved, that nothing in the tree has changed yet, that the worker returns `failed` naming those files and saves no patch again, and that you then mint the row anew with each of them under `--exclude`.","Do not send the reader to the rule of surface-loop.md for a failed first command: there the change is the builder's own, so its patch may be saved again, and here it is another row's."]"""
+new = """["Add one bullet to the list under `What else the means say:` in the section `Putting a version in or out by its patch`, ahead of the bullet on the third command, and change nothing else on the page.","The bullet opens `When the first command fails`, and says that a file it names was changed after the patch was saved, that nothing in the tree has changed yet, and that the worker returns `failed` naming those files and saves no patch again. It ends with what the orchestrator does then: re-specify the row with each of those files left out by `--exclude` and edited by hand, as above.","Do not send the reader to the rule of surface-loop.md for a failed first command: there the change is the builder's own, so its patch may be saved again, and here it is another row's."]"""
+actor = "orchestrator"
+reason = "a failed row is re-specified by the replan and not minted anew, so the bullet must say that"
+
+[[changes]]
+at = 2026-12-29T14:02:52Z
+ref = "correct-the-path-by-what-the-web-proof-showed"
+field = "needs"
+old = "[25,32,55,56]"
+new = "[25,32,55,56,59]"
+actor = "orchestrator"
+reason = "task 59, minted in milestone G, edits finished-look.md, which this row also holds; it now stands on that edit"
+
+[[changes]]
+at = 2026-12-29T14:02:52Z
+ref = "remove-the-old-visual-path-and-its-planted-controls"
+field = "needs"
+old = "[33,42]"
+new = "[33,42,58]"
+actor = "orchestrator"
+reason = "task 58, minted in milestone G, edits next.rs, which this row also holds; it now stands on that edit"
 
 [[items]]
 id = 1
@@ -4338,6 +4553,8 @@ needs = [
     25,
     32,
     55,
+    56,
+    59,
 ]
 coupling = []
 action = "Turn the user's words on the web proof, and the notes of its runs, into corrections."
@@ -4388,6 +4605,7 @@ files = [
 needs = [
     33,
     42,
+    58,
 ]
 coupling = []
 action = "Take out the layout mocks, the inspector, its Workflow, the visual pass and the demand for controls, and keep old stores readable."
@@ -4837,7 +5055,7 @@ id = 52
 ref = "name-the-version-that-landed-and-the-one-the-user-may-pick-instead"
 title = "Name the version that landed and the one the user may pick instead"
 effort = "L"
-status = "pending"
+status = "done"
 milestone = "G"
 files = [
     "tomlctl/src/plan/critique.rs",
@@ -4878,15 +5096,15 @@ The rules are in the design section "The version that landed and the other one",
 A new word in the look's answers breaks the exhaustive match in `page.rs`. Give it its one sentence there, as the other answers have. What the page shows of the other version is the next task's.
 
 The capability is named `other_version`. Its README sample and table, its row in capabilities.md and the `implement` row of the pre-flight each carry it."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "700dd4f49e37662b445b6278389f90e327743822"
 
 [[items]]
 id = 53
 ref = "show-both-versions-of-a-surface-on-the-finished-page"
 title = "Show both versions of a surface on the finished page"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "G"
 files = [
     "tomlctl/src/plan/page.rs",
@@ -4906,15 +5124,15 @@ The reasons for the preference are in round 2's critique, which is not always th
 Name the two versions by what the user can see, not by a round's number: "the version in place" and "the other version".
 
 `finished_page_is_the_stored_example` writes the stored page again when it is run once with the variable it names. Do that only if the page of a surface with one version changed."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "700dd4f49e37662b445b6278389f90e327743822"
 
 [[items]]
 id = 54
 ref = "let-the-user-take-the-other-version-and-put-versions-in-and-out-by-their-patches"
 title = "Let the user take the other version, and put versions in and out by their patches"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "G"
 files = [
     "claude/skills/implement-engine/references/finished-look.md",
@@ -4946,15 +5164,15 @@ In surface-loop.md:
 - Section 8 has the note tell the other version's new patterns and departures under a heading of its own, since the block at its top speaks for the version in the tree.
 
 The two agents' shared block allows `git apply` only to a task that builds a surface. It has to allow the rows above the same command, on the patches "its means name", in those plain words with no backticks since a check looks for them, and on nothing else."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "700dd4f49e37662b445b6278389f90e327743822"
 
 [[items]]
 id = 55
 ref = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
 title = "Say what a critic is handed, and tell the user when it was not blind"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "G"
 files = [
     "claude/skills/ui-critique/references/test-set.md",
@@ -4981,5 +5199,78 @@ Then write:
 
 - test-set.md: the set runs only from a new session, no message of which holds an answer or a score, and the memory index holds none either. A run with a `## Seen by mistake` section in any note is thrown out and run again into a new directory. A failed run no longer holds up other work: the critic's preference decides nothing alone, and the score says how much its word is worth.
 - ui-directions.md, finished-look.md and surface-loop.md: whoever reads the round looks for that section in its notes. When it is there, the critic's word is told with "it was not blind", in the chat or in the builder's note. A critic is never started again for it."""
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "700dd4f49e37662b445b6278389f90e327743822"
+
+[[items]]
+id = 56
+ref = "take-a-build-that-is-given-up-out-of-the-tree-and-its-patch-with-it"
+title = "Take a build that is given up out of the tree, and its patch with it"
+effort = "S"
+status = "done"
+milestone = "G"
+files = [
+    "claude/skills/implement-engine/references/surface-loop.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+]
+needs = [55]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "700dd4f49e37662b445b6278389f90e327743822"
+
+[[items]]
+id = 57
+ref = "name-the-pick-of-the-other-version-where-the-engine-lists-what-a-finished-look-may-answer"
+title = "Name the pick of the other version where the engine lists what a finished look may answer"
+effort = "S"
+status = "done"
+milestone = "G"
+files = [
+    "claude/skills/implement-engine/references/gate.md",
+    "claude/skills/implement-engine/SKILL.md",
+]
+needs = [54]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "700dd4f49e37662b445b6278389f90e327743822"
+
+[[items]]
+id = 58
+ref = "read-what-speaks-for-a-version-and-whether-a-look-asked-for-a-change-in-one-place-each"
+title = "Read what speaks for a version, and whether a look asked for a change, in one place each"
+effort = "S"
+status = "done"
+milestone = "G"
+files = [
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/critique.rs",
+]
+needs = [53]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "700dd4f49e37662b445b6278389f90e327743822"
+
+[[items]]
+id = 59
+ref = "say-what-a-worker-does-when-a-versions-patch-does-not-come-off"
+title = "Say what a worker does when a version's patch does not come off"
+effort = "S"
+status = "done"
+milestone = "G"
+files = ["claude/skills/implement-engine/references/finished-look.md"]
+needs = [55]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "700dd4f49e37662b445b6278389f90e327743822"

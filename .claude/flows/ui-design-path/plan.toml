@@ -1,4 +1,4 @@
-schema_version = 9
+schema_version = 16
 last_updated = 2026-12-29
 
 [binding]
@@ -1269,6 +1269,94 @@ started = 2026-12-29T13:21:06Z
 finished = 2026-12-29T13:23:25Z
 skip_reason = ""
 outcome = "ok"
+
+[[run]]
+step = "implement:G"
+workflow = "implement-milestone"
+args_hash = "6ca86339d9aeded29f67a873e14ed9908a4c81ebb00dafb94bcf081d0c3351de"
+run_id = "wf_921f38ce-c4c"
+session = "e94506dc-cc32-4a77-ad09-3b20a40f7a6c"
+started = 2026-12-29T13:39:12Z
+finished = 2026-12-29T13:53:34Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    52,
+    53,
+    54,
+    55,
+]
+digest_at = 2026-12-29T13:38:53Z
+
+[run.store_digest]
+changes = "54ef3de687217f08"
+milestones = "be2aebb69185a0ec"
+rest = "e74e37471e9c0e40"
+rows = "937749169fb27824"
+specs = "45e60fb10936569e"
+
+[[run]]
+step = "implement:G"
+workflow = "implement-milestone"
+args_hash = "c2e09f9d1d87c486298bacce2623eddbea060126917a1441bf5442bb004c8f7d"
+run_id = "wf_9dadc69c-70c"
+session = "e94506dc-cc32-4a77-ad09-3b20a40f7a6c"
+started = 2026-12-29T13:55:23Z
+finished = 2026-12-29T13:57:38Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    56,
+    57,
+]
+digest_at = 2026-12-29T13:55:15Z
+
+[run.store_digest]
+changes = "b5bc63d9616ad5f4"
+milestones = "be2aebb69185a0ec"
+rest = "e74e37471e9c0e40"
+rows = "3dc699c5ce3da934"
+specs = "00a735d583fe2748"
+
+[[run]]
+step = "duplicates:G"
+run_id = ""
+session = "e94506dc-cc32-4a77-ad09-3b20a40f7a6c"
+started = 2026-12-29T13:57:50Z
+finished = 2026-12-29T14:02:56Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:G"
+workflow = "implement-milestone"
+args_hash = "5e083f797270b9554dcbe9ed6923ec5cff15cd07263a2590738885e696618a8c"
+run_id = "wf_622b78b6-8a7"
+session = "e94506dc-cc32-4a77-ad09-3b20a40f7a6c"
+started = 2026-12-29T14:03:05Z
+finished = 2026-12-29T14:05:00Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    58,
+    59,
+]
+digest_at = 2026-12-29T14:02:56Z
+
+[run.store_digest]
+changes = "30603a1c85b7e344"
+milestones = "be2aebb69185a0ec"
+rest = "954eccdff92d4a7e"
+rows = "bc2dc45d97cb3b88"
+specs = "9ffb4f309a5f3e36"
+
+[[run]]
+step = "checkpoint:G"
+run_id = ""
+session = "e94506dc-cc32-4a77-ad09-3b20a40f7a6c"
+started = 2026-12-29T14:16:05Z
+finished = ""
+skip_reason = ""
 
 [[handover]]
 id = "H1"
@@ -4540,6 +4628,756 @@ result = "pass"
 command = "f=claude/skills/plan-engine/references/approve.md; grep -E '^grep -rnE .*docs/flows/<slug>/ <each design file' $f >/dev/null && grep -q 'name each design file still to be committed' $f && grep -q '^| .scripts/qml-test.sh. |' claude/skills/ui-capture/SKILL.md && grep -q '^| .scripts/save-patch.sh. |' claude/skills/ui-capture/SKILL.md"
 result = "pass"
 
+[[attempt]]
+task = 52
+run_id = "wf_921f38ce-c4c"
+milestone = "G"
+status = "done"
+summary = "one helper says which version landed, which other one the user may take and what judged it, and a look can record the pick"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/README.md",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/plan_next.rs",
+    "tomlctl/tests/plan_run_records.rs",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/flow-preflight/SKILL.md",
+]
+
+[[attempt.deviations]]
+what = "a blocker in the newest after-<n> of either version hides the other one, not only a blocker in the after-<n> of the version that did not land"
+why = "the design text can be read either way; the accept check, the decision on milestone G and the next tasks' constraints all speak of either version"
+means = ""
+
+[[attempt.deviations]]
+what = "a round that is read but has no changes.patch still counts as built when a round is opened or the page is written; plan next leaves a surface out when the version that landed has no patch, and other_version needs both patches"
+why = "the page and critique tests, and any run directory without patches, hold read rounds alone, and refusing them would have changed how they are compared"
+means = ""
+
+[[attempt.deviations]]
+what = "after a pick, an answer without lists takes those of the pick and adds what the notes of rows minted for a later change say"
+why = "once a change is built on the picked version, the first builder's note still tells of the version taken out, and its patterns would have been written into the design document"
+means = ""
+
+[[attempt.deviations]]
+what = "plan critique open takes a round as already read only when it also follows the same version"
+why = "two versions can share the one picture that changed, and the critique would then have gone on speaking for the version passed over"
+means = ""
+
+[[attempt.deviations]]
+what = "tomlctl/tests/capabilities.rs is unchanged"
+why = "its tests already hold the README sample and table against the feature list, so they cover the new name; its --require case names a few features on purpose"
+means = ""
+
+[[attempt.deviations]]
+what = "the first batch of source edits in tomlctl/src was applied by a script of exact, once-only replacements and not with the Edit tool"
+why = "a slip against the worker's rule on file edits; the diff was read afterwards, holds no carriage return and only the intended changes, and every later edit went through the Edit tool"
+means = ""
+
+[[attempt.tangential]]
+kind = "defect"
+area = "claude/skills/implement-engine/references/surface-loop.md"
+summary = "a second build with the same pictures as round 1 is given up when `open` prints `stands`, but its round-2/changes.patch stays saved and unread, so round 2 is then printed as the version that landed"
+why = "plan next would name the wrong version with no judged round, and after-<n> would be refused, on a surface whose round 1 landed"
+proposal = "in step 5, where `readings` is empty and the builder goes on with the round `stands` names, have it take the build out by its patch and then remove that round's changes.patch"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/schema_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_run_records.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q '"other_version"' tomlctl/src/cli/types/mod.rs && grep -q 'other_version' claude/skills/tomlctl/references/capabilities.md && grep '^| `implement`' claude/skills/flow-preflight/SKILL.md | grep -q 'other_version'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_is_printed_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_is_null_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::landed_version_counts_a_build_no_critic_read/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_changes_places/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_stays_after_a_later_land/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::judged_round_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_is_recorded/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_is_refused/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_after_a_pick_keeps_what_was_picked/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_other_version_leads_/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_follows_the_version_the_user_took/)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "critique::Versions::now"
+path = "tomlctl/src/plan/critique.rs"
+use = "for one surface: the version that landed, the other one the user may take, and the round that judged the landed one last with its critique"
+changed = "takes the place of landed_before, and reads the looks; a landed build no critic read gives no judged round, where an older round was given"
+owns = "which version of a surface landed and which other one there is"
+
+[[attempt.provides]]
+symbol = "critique::is_saved"
+path = "tomlctl/src/plan/critique.rs"
+use = "whether a round's changes.patch is there"
+changed = ""
+
+[[attempt.provides]]
+symbol = "schema_look::last_pick"
+path = "tomlctl/src/plan/schema_look.rs"
+use = "the newest other-version answer on a surface, with the departures and new patterns of the version it took"
+changed = ""
+
+[[attempt.provides]]
+symbol = "schema_look::answers_on"
+path = "tomlctl/src/plan/schema_look.rs"
+use = "every answer of the user on a surface, oldest first"
+changed = ""
+
+[[attempt.provides]]
+symbol = "run_look::attempts_building"
+path = "tomlctl/src/plan/run_look.rs"
+use = "the attempts whose notes speak for the version of a surface in place"
+changed = "once the user took the other version, only the rows minted from a look are left"
+
+[[attempt.provides]]
+symbol = "The version that landed"
+path = "claude/skills/tomlctl/references/plan-next.md"
+use = "what landed, other_version and judged mean in the surfaces key of plan next"
+changed = ""
+
+[[attempt.reuse]]
+need = "the version that landed and the round to compare with"
+found = "tomlctl/src/plan/critique.rs landed_before"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "what was made of a round"
+found = "tomlctl/src/plan/critique.rs critique_of"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "every answer on a surface"
+found = "tomlctl/src/plan/schema_look.rs newest_answer"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "refusing an answer the milestone does not bear out"
+found = "tomlctl/src/plan/run_look.rs check_surfaces"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "whether a critique holds a blocker"
+found = "tomlctl/src/plan/critique.rs, a condition inside read_build"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "whether a row was minted from a look"
+found = "tomlctl/src/plan/origin.rs Origin::of"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 53
+run_id = "wf_921f38ce-c4c"
+milestone = "G"
+status = "done"
+summary = "the finished page shows both versions of a surface in every state, and says which one the critic prefers and that the choice is the user's"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/tests/plan_page.rs",
+    "claude/skills/tomlctl/references/plan-surface.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "page.html and the stored example plan-page.html are unchanged"
+why = "the column count is already a variable and the narrow layout already stacks the pictures, and the page of a surface with one version reads as before, so the stored example still matches"
+means = ""
+
+[[attempt.deviations]]
+what = "the sentence ahead of the pictures names the preferred version and points to the reasons beside each state, and does not repeat them"
+why = "a build's critique holds reasons for each state only, none for the whole; the pointer is left out when round 2 gave no reason"
+means = ""
+
+[[attempt.deviations]]
+what = "a state whose picture was the same in both builds is said to have been the same when the critic read them, with round 1's reason under its own reading's name"
+why = "round 2 does not judge an unchanged state, so it has no reason of its own there"
+means = ""
+
+[[attempt.deviations]]
+what = "parts the critic objects to in the other version have no column for the builder's answer"
+why = "the recorded note speaks for the version in place, so an answer from it beside the other version would be wrong"
+means = ""
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_shows_both_versions/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_after_a_pick/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_without_a_clear_difference/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_never_compared/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_leave_out_a_blocked_one/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_tells_of_each_version/)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Shown::rival, Rival"
+path = "tomlctl/src/plan/page.rs"
+use = "the other version of a surface with its pictures, its critique and round 2's, and what they say of the two"
+changed = ""
+
+[[attempt.provides]]
+symbol = "critic_word"
+path = "tomlctl/src/plan/page.rs"
+use = "the critic's word on a surface, or on one of two versions by its name"
+changed = ""
+
+[[attempt.provides]]
+symbol = "Shown::noted"
+path = "tomlctl/src/plan/page.rs"
+use = "the departures and new patterns of the version in place, from the look that picked it and the builders' notes"
+changed = "after a pick the page tells what the look recorded, where it said that no note was recorded"
+
+[[attempt.reuse]]
+need = "which version landed and which other one there is"
+found = "tomlctl/src/plan/critique.rs Versions::now"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "what the look that picked a version recorded of it"
+found = "tomlctl/src/plan/schema_look.rs last_pick"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "the notes that speak for the version in place"
+found = "tomlctl/src/plan/run_look.rs attempts_building"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "the critic's word on one version"
+found = "tomlctl/src/plan/page.rs critic_word"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "what a letter stood for, by the names of the two versions"
+found = "tomlctl/src/plan/page.rs Told"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "a version's pictures cut to the surface's own states"
+found = "tomlctl/src/plan/page.rs Shown::shots"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 54
+run_id = "wf_921f38ce-c4c"
+milestone = "G"
+status = "done"
+summary = "the finished look offers the other version, and versions go in and out by their saved patches"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/implement-engine/references/surface-loop.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+]
+
+[[attempt.deviations]]
+what = "the row that keeps the old screen also leaves out of the patch each file a fix row of the surface's own has changed since the patch was saved"
+why = "the patch no longer comes off such a file; it still goes back whole, by hand, and the proof by git status is unchanged"
+means = ""
+
+[[attempt.deviations]]
+what = "the rules both rows share stand once, in a section of their own under Act on the answer"
+why = "the swap and the old screen use the same commands, exclusions and proof, and two copies would drift"
+means = ""
+
+[[attempt.deviations]]
+what = "the pointer to the capture before the commit stands at the start of New patterns, before the commit"
+why = "finish.md, gate.md and reentry.md all send the reader to that section, so none of them had to change"
+means = ""
+
+[[attempt.deviations]]
+what = "a surface with no saved patch still has its old screen put back by hand"
+why = "a builder that could not capture saves no patch, and plan next then does not list the surface"
+means = ""
+
+[[attempt.tangential]]
+kind = "question"
+area = "claude/skills/implement-engine/references/finished-look.md"
+summary = "nothing says what to do when the user wants the other version and a change to it"
+why = "a look records one answer for a surface, and a change is built on the version in the tree, so the words would be built on the wrong one"
+proposal = "let the row for the change first swap the two patches, named before the answer is recorded, and give the lists of patterns and departures by hand at the next look"
+
+[[attempt.tangential]]
+kind = "debt"
+area = "claude/skills/implement-engine/references/gate.md"
+summary = "the paragraph on a finished look that asks for a change or keeps an old screen does not name one that takes the other version"
+why = "its rows come back to the gate in the same way, and a reader may think they do not"
+proposal = "add the third case to that sentence"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/implement-engine/references/finished-look.md; grep -q 'Take the other version' $f && grep -q 'git apply -R' $f && grep -q -- '--exclude' $f && grep -q 'tomlctl plan next' $f && awk '/^## Act on the answer/{s=1} /^## New patterns/{s=0} s' $f | grep -q 'capture check' && awk '/^## New patterns, before/{s=1;next} /^## /{s=0} s' $f | grep -q 'other-version'"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/implement-engine/references/finished-look.md; ! grep -q 'edits by hand, since no worker may restore a file through git' $f && ! grep -q 'in the order `after-<n>`, `change-<n>`' $f"
+result = "pass"
+
+[[attempt.checks]]
+command = '''f=claude/skills/implement-engine/references/surface-loop.md; grep -qi 'both versions' $f && awk '/^## 7\./{s=1} /^## 8\./{s=0;p=0} s && /task check/{p=1} s && p' $f | grep -qi 'patch' && awk '/^## 8\./{s=1;next} /^## When you are a restart/{s=0} s' $f | grep -qi 'other version''''
+result = "pass"
+
+[[attempt.checks]]
+command = "awk '/SHARED-BLOCK:plan-worker-forbidden-ops START/{s=1} /SHARED-BLOCK:plan-worker-forbidden-ops END/{s=0} s' claude/agents/plan-worker-deep.md | grep -q 'its means name' && bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Putting a version in or out by its patch"
+path = "claude/skills/implement-engine/references/finished-look.md"
+use = "how a row swaps two versions of a surface or takes one out, what it leaves out, and how it is proved"
+changed = "the old screen comes back by the patch, pictures and fonts included, and no longer by hand edits alone"
+
+[[attempt.provides]]
+symbol = "Before the commit that follows a pick"
+path = "claude/skills/implement-engine/references/finished-look.md"
+use = "the capture that shows whether the picked version still looks as the user saw it"
+changed = ""
+
+[[attempt.provides]]
+symbol = "## The other version"
+path = "claude/skills/implement-engine/references/surface-loop.md"
+use = "the heading of a builder's note that tells the patterns and departures of the version not in the tree"
+changed = ""
+
+[[attempt.reuse]]
+need = "the commands that swap two versions"
+found = "claude/skills/implement-engine/references/surface-loop.md, section 7"
+did = "followed"
+why = ""
+
+[[attempt.reuse]]
+need = "which version landed, the other one and the round to compare with"
+found = "claude/skills/tomlctl/references/plan-next.md, The version that landed"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "saving a patch again"
+found = "claude/skills/ui-capture/scripts/save-patch.sh"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 55
+run_id = "wf_921f38ce-c4c"
+milestone = "G"
+status = "done"
+summary = "each page that starts a critic says what reaches it, and has its reader tell the user when it was not blind"
+block = "present"
+files_touched = [
+    "claude/skills/ui-critique/references/test-set.md",
+    "claude/skills/plan-engine/references/ui-directions.md",
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/implement-engine/references/surface-loop.md",
+]
+
+[[attempt.deviations]]
+what = "test-set.md and ui-directions.md say that a critic a Workflow starts is often handed earlier messages of the user in the session too, not only the one that launched the run"
+why = "the transcripts of two Workflow runs of 2026-12-29 hold two and three messages of the user in the critic's request, and one run launched after a notification holds none, so the one message the task's detail names is not the rule"
+means = ""
+
+[[attempt.deviations]]
+what = "the pages also name the changed files and the latest commit subjects among what a critic is handed, and test-set.md wants no answer or score in a commit subject"
+why = "every critic transcript looked at carries the git status of the session's start"
+means = ""
+
+[[attempt.deviations]]
+what = """the look's `word` carries "it was not blind" when that was so"""
+why = "the recorded word is all a later session has of what the user was told"
+means = ""
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/plan/critique.rs"
+summary = "`plan critique read` does not pass on a `## Seen by mistake` section, so three pages each search the notes for it"
+why = "a reader who skips the search tells the critic's word as blind"
+proposal = "a key in the object `read` prints and saves, naming the readings whose note holds the section"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "f=claude/skills/ui-critique/references/test-set.md; grep -qi 'new session' $f && grep -q 'Seen by mistake' $f"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'Seen by mistake' claude/skills/plan-engine/references/ui-directions.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/finished-look.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/surface-loop.md && grep -q 'not blind' claude/skills/plan-engine/references/ui-directions.md && grep -q 'not blind' claude/skills/implement-engine/references/finished-look.md && grep -q 'not blind' claude/skills/implement-engine/references/surface-loop.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "git diff --quiet HEAD -- claude/agents/ui-critic.md claude/skills/ui-critique/references/judging.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Was the critic blind?, in step 5 of The builder's critic loop"
+path = "claude/skills/implement-engine/references/surface-loop.md"
+use = "how a builder sees from the critic's notes that it was not blind, and what its own note then says"
+changed = "a builder looks in the note of each reading after every round it reads"
+
+[[attempt.provides]]
+symbol = "Was the critic blind?, in step 5 of The finished look"
+path = "claude/skills/implement-engine/references/finished-look.md"
+use = "which rounds' notes the orchestrator looks in, and what it says in the chat"
+changed = """the critic's word is told with "it was not blind" when a note says so"""
+
+[[attempt.provides]]
+symbol = "Throw out a run that was not blind, in Testing the critic"
+path = "claude/skills/ui-critique/references/test-set.md"
+use = "what makes a run of the test set void"
+changed = "the set runs only from a new session, and a failed run holds up no other work"
+
+[[attempt.reuse]]
+need = "a way for a critic to say that it learned which candidate is new"
+found = "claude/agents/ui-critic.md, Stay blind"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "a command that reports whether a critic was blind"
+found = ""
+did = "new"
+why = ""
+
+[[attempt]]
+task = 56
+run_id = "wf_9dadc69c-70c"
+milestone = "G"
+status = "done"
+summary = "a build that is given up leaves the tree, and its patch is removed once the version that stands is proved to be back"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/surface-loop.md",
+    "claude/agents/plan-worker-deep.md",
+    "claude/agents/plan-worker-lite.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "the shared block now lets a builder use git apply on the changes.patch of its surface's rounds, where it said its own rounds"
+why = "a change-<n> builder puts back a version that an earlier task's round saved, which the old words could be read to forbid"
+means = "the shared block changes only by the one removal"
+
+[[attempt.deviations]]
+what = "a builder that gives a round up first compares the two patches, and leaves out of the swap each file another row changed since the version was saved"
+why = "a version judged as after-<n> may carry a later fix that its saved patch does not hold, and the plain swap would lose it"
+means = "the four commands of step 7 as they stand"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -qF 'rm <round-dir>/changes.patch' claude/skills/implement-engine/references/surface-loop.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "awk '/SHARED-BLOCK:plan-worker-forbidden-ops START/{s=1} /SHARED-BLOCK:plan-worker-forbidden-ops END/{s=0} s' claude/agents/plan-worker-deep.md | grep -q 'gave up' && bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "A round you give up"
+path = "claude/skills/implement-engine/references/surface-loop.md"
+use = "how a builder puts back the version whose critique stands and removes the patch of the build it gave up"
+changed = "a builder whose open printed no readings no longer leaves its build in the tree or its patch in the round's folder"
+
+[[attempt.provides]]
+symbol = "When you are a restart"
+path = "claude/skills/implement-engine/references/surface-loop.md"
+use = "how a restarted builder sees that it had given a round up, or was in the middle of it"
+changed = "captures without a patch no longer always mean step 3"
+
+[[attempt.reuse]]
+need = "swap two versions of a surface by their patches"
+found = "claude/skills/implement-engine/references/surface-loop.md step 7"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "leave another row's work out of a swap"
+found = "claude/skills/implement-engine/references/finished-look.md, Putting a version in or out by its patch"
+did = "followed"
+why = ""
+
+[[attempt]]
+task = 57
+run_id = "wf_9dadc69c-70c"
+milestone = "G"
+status = "done"
+summary = "gate.md and the Commit row now name a finished look that takes the other version"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/gate.md",
+    "claude/skills/implement-engine/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''grep -E '^\*\*A finished look that' claude/skills/implement-engine/references/gate.md | grep -q 'other version''''
+result = "pass"
+
+[[attempt.checks]]
+command = "grep '^| Commit |' claude/skills/implement-engine/SKILL.md | grep -q 'other version'"
+result = "pass"
+
+[[attempt]]
+task = 58
+run_id = "wf_622b78b6-8a7"
+milestone = "G"
+status = "done"
+summary = "one function says what speaks for a version, and one method of `Look` says whether a change was asked"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/run_look.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/src/plan/schema_look.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/plan/critique.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/schema_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -n 'last_pick' tomlctl/src/plan/page.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nF '.any(|surface| surface.answer == SurfaceAnswer::Change)' tomlctl/src/plan/next.rs tomlctl/src/plan/critique.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::/) | test(/^plan_next::/) | test(/^plan_critique::/) | test(/^plan_run_records::look_/)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "run_look::speaking_for"
+path = "tomlctl/src/plan/run_look.rs"
+use = "get the user's last pick and the attempts whose notes speak for the version of a surface in place"
+changed = "replaces attempts_building and returns the pick beside the attempts"
+
+[[attempt.provides]]
+symbol = "Look::asks_change"
+path = "tomlctl/src/plan/schema_look.rs"
+use = "tell whether a look asked for a change of any surface"
+changed = ""
+
+[[attempt.reuse]]
+need = "the pick and attempts that speak for a version"
+found = "tomlctl/src/plan/run_look.rs attempts_building"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "whether a look asked for a change"
+found = "tomlctl/src/plan/schema_look.rs Look"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 59
+run_id = "wf_622b78b6-8a7"
+milestone = "G"
+status = "done"
+summary = "the swap rows now say what a worker does when the first patch command fails"
+block = "present"
+files_touched = ["claude/skills/implement-engine/references/finished-look.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "sed -n '/^### Putting a version in or out/,/^### Before the commit/p' claude/skills/implement-engine/references/finished-look.md | grep -q 'When the first command fails'"
+result = "pass"
+
+[[attempt.reuse]]
+need = "what follows a failed first patch command in a row that moves versions"
+found = "claude/skills/implement-engine/references/finished-look.md, Putting a version in or out by its patch"
+did = "extended"
+why = ""
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -6660,6 +7498,626 @@ failed_ids = []
 log = ""
 tier = "suite"
 
+[[gate_round]]
+milestone = "G"
+round = 0
+seq = 1
+at = 2026-12-29T14:12:45Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/run_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/schema_look.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_run_records.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked --all-targets"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 58 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """grep -q '"other_version"' tomlctl/src/cli/types/mod.rs && grep -q 'other_version' claude/skills/tomlctl/references/capabilities.md && grep '^| `implement`' claude/skills/flow-preflight/SKILL.md | grep -q 'other_version'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_is_printed_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.035s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_is_null_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.046s] 2 tests run: 2 passed, 4414 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::landed_version_counts_a_build_no_critic_read/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.024s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_changes_places/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.019s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_stays_after_a_later_land/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.014s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::judged_round_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.029s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_is_recorded/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.021s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_is_refused/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.027s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_after_a_pick_keeps_what_was_picked/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.033s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_other_version_leads_/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.030s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_follows_the_version_the_user_took/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.051s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_shows_both_versions/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.070s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_after_a_pick/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.049s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_without_a_clear_difference/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.041s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_never_compared/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.040s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_leave_out_a_blocked_one/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.040s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_tells_of_each_version/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.040s] 1 test run: 1 passed, 4415 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "f=claude/skills/implement-engine/references/finished-look.md; grep -q 'Take the other version' $f && grep -q 'git apply -R' $f && grep -q -- '--exclude' $f && grep -q 'tomlctl plan next' $f && awk '/^## Act on the answer/{s=1} /^## New patterns/{s=0} s' $f | grep -q 'capture check' && awk '/^## New patterns, before/{s=1;next} /^## /{s=0} s' $f | grep -q 'other-version'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "f=claude/skills/implement-engine/references/finished-look.md; ! grep -q 'edits by hand, since no worker may restore a file through git' $f && ! grep -q 'in the order `after-<n>`, `change-<n>`' $f"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''f=claude/skills/implement-engine/references/surface-loop.md; grep -qi 'both versions' $f && awk '/^## 7\./{s=1} /^## 8\./{s=0;p=0} s && /task check/{p=1} s && p' $f | grep -qi 'patch' && awk '/^## 8\./{s=1;next} /^## When you are a restart/{s=0} s' $f | grep -qi 'other version''''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "awk '/SHARED-BLOCK:plan-worker-forbidden-ops START/{s=1} /SHARED-BLOCK:plan-worker-forbidden-ops END/{s=0} s' claude/agents/plan-worker-deep.md | grep -q 'its means name' && bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "f=claude/skills/ui-critique/references/test-set.md; grep -qi 'new session' $f && grep -q 'Seen by mistake' $f"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'Seen by mistake' claude/skills/plan-engine/references/ui-directions.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/finished-look.md && grep -q 'Seen by mistake' claude/skills/implement-engine/references/surface-loop.md && grep -q 'not blind' claude/skills/plan-engine/references/ui-directions.md && grep -q 'not blind' claude/skills/implement-engine/references/finished-look.md && grep -q 'not blind' claude/skills/implement-engine/references/surface-loop.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "git diff --quiet HEAD -- claude/agents/ui-critic.md claude/skills/ui-critique/references/judging.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 8
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+outcome = "pass"
+exit = 0
+duration_s = 25
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 58 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 12
+summary = "Summary [  11.816s] 4416 tests run: 4416 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 27
+summary = "Summary [   0.872s] 808 tests run: 808 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_is_printed_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_next::other_version_is_printed_/)"
+failed_ids = []
+log = ""
+source = "accept:52:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::other_version_is_null_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "2 passed tests match test(/^plan_next::other_version_is_null_/)"
+failed_ids = []
+log = ""
+source = "accept:52:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::landed_version_counts_a_build_no_critic_read/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_next::landed_version_counts_a_build_no_critic_read/)"
+failed_ids = []
+log = ""
+source = "accept:52:2"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_changes_places/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_next::picked_version_changes_places/)"
+failed_ids = []
+log = ""
+source = "accept:52:3"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::picked_version_stays_after_a_later_land/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_next::picked_version_stays_after_a_later_land/)"
+failed_ids = []
+log = ""
+source = "accept:52:4"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::judged_round_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_next::judged_round_/)"
+failed_ids = []
+log = ""
+source = "accept:52:5"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_is_recorded/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_run_records::look_row_other_version_is_recorded/)"
+failed_ids = []
+log = ""
+source = "accept:52:6"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_other_version_is_refused/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_run_records::look_row_other_version_is_refused/)"
+failed_ids = []
+log = ""
+source = "accept:52:7"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_run_records::look_row_after_a_pick_keeps_what_was_picked/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_run_records::look_row_after_a_pick_keeps_what_was_picked/)"
+failed_ids = []
+log = ""
+source = "accept:52:8"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_next::surface_other_version_leads_/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_next::surface_other_version_leads_/)"
+failed_ids = []
+log = ""
+source = "accept:52:9"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::open_follows_the_version_the_user_took/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_critique::open_follows_the_version_the_user_took/)"
+failed_ids = []
+log = ""
+source = "accept:52:10"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_shows_both_versions/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_page::finished_page_shows_both_versions/)"
+failed_ids = []
+log = ""
+source = "accept:53:0"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_after_a_pick/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_page::finished_page_after_a_pick/)"
+failed_ids = []
+log = ""
+source = "accept:53:1"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_without_a_clear_difference/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_page::finished_versions_without_a_clear_difference/)"
+failed_ids = []
+log = ""
+source = "accept:53:2"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_never_compared/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_page::finished_versions_never_compared/)"
+failed_ids = []
+log = ""
+source = "accept:53:3"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_versions_leave_out_a_blocked_one/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_page::finished_versions_leave_out_a_blocked_one/)"
+failed_ids = []
+log = ""
+source = "accept:53:4"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::finished_page_tells_of_each_version/)'"
+outcome = "pass"
+duration_s = 0
+summary = "1 passed tests match test(/^plan_page::finished_page_tells_of_each_version/)"
+failed_ids = []
+log = ""
+source = "accept:53:5"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 360
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[report]]
 at = 2026-12-24T00:04:04Z
 milestone = "D"
@@ -6965,3 +8423,163 @@ evidence = "claude/skills/ui-capture/fixtures/self-test.sh:70"
 ruling = "granted"
 by = "orchestrator"
 reason = "the comment at line 70 stood in test_web before this milestone and is about another step, so the check counted a line the task has no business with; anchored, it still fails while both copies stand"
+
+[[duplicates]]
+milestone = "G"
+source = "check"
+folder = ""
+note = "docs/flows/ui-design-path/notes/run/duplicates-G.md"
+at = 2026-12-29T14:02:52Z
+
+[[duplicates.found]]
+what = "the search of a critic's notes for a `## Seen by mistake` section"
+copies = [
+    "claude/skills/implement-engine/references/surface-loop.md:130",
+    "claude/skills/implement-engine/references/finished-look.md:158",
+    "claude/skills/plan-engine/references/ui-directions.md:231",
+    "claude/skills/ui-critique/references/test-set.md:42",
+]
+home = "tomlctl/src/plan/critique.rs"
+class = "other"
+shipped = false
+older = false
+own = true
+outcome = "deferred"
+tasks = []
+item = "B-e95c613e"
+why = ""
+
+[[duplicates.found]]
+what = "taking one version's patch out of the tree and putting another's in, with its proof and its recovery"
+copies = [
+    "claude/skills/implement-engine/references/surface-loop.md:160",
+    "claude/skills/implement-engine/references/finished-look.md:269",
+]
+home = "claude/skills/implement-engine/references/surface-loop.md"
+class = "differs"
+shipped = false
+older = true
+own = true
+outcome = "fixed"
+tasks = [59]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "which records tell the departures and new patterns of the version in place: the last pick, then the attempts that build the surface"
+copies = [
+    "tomlctl/src/plan/run_look.rs:207",
+    "tomlctl/src/plan/page.rs:591",
+]
+home = "tomlctl/src/plan/run_look.rs"
+class = "rule-twice"
+shipped = true
+older = false
+own = true
+outcome = "fixed"
+tasks = [58]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "following `previous` back from an `after-<n>` to the version it shows"
+copies = [
+    "tomlctl/src/plan/critique.rs:302",
+    "claude/skills/implement-engine/references/surface-loop.md:174",
+]
+home = "tomlctl/src/plan/critique.rs"
+class = "other"
+shipped = true
+older = false
+own = true
+outcome = "deferred"
+tasks = []
+item = "B-e95c613e"
+why = ""
+
+[[duplicates.found]]
+what = "what the harness hands a critic besides its assignment"
+copies = [
+    "claude/skills/implement-engine/references/surface-loop.md:130",
+    "claude/skills/implement-engine/references/finished-look.md:125",
+    "claude/skills/plan-engine/references/ui-directions.md:211",
+    "claude/skills/ui-critique/references/test-set.md:21",
+]
+home = "claude/skills/tomlctl/references/plan-critique.md"
+class = "other"
+shipped = false
+older = false
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "prose that agrees, and what reaches a critic differs by how it was started, so each page needs its own case where its reader starts one"
+
+[[duplicates.found]]
+what = "which look answers lead to the commit with no second look once the gate passes again"
+copies = [
+    "claude/skills/tomlctl/references/plan-next.md:63",
+    "claude/skills/implement-engine/SKILL.md:70",
+    "claude/skills/implement-engine/references/finished-look.md:225",
+    "claude/skills/implement-engine/references/gate.md:99",
+]
+home = "claude/skills/tomlctl/references/plan-next.md"
+class = "other"
+shipped = false
+older = true
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "prose that agrees now that the third answer is on every page, and each page is read at another step"
+
+[[duplicates.found]]
+what = "what `plan run look` asks of an `other-version` answer, that a second one undoes the first, and what the tree holds until its row is done"
+copies = [
+    "claude/skills/tomlctl/references/plan-run.md:308",
+    "claude/skills/tomlctl/references/plan-run.md:314",
+    "claude/skills/tomlctl/references/plan-next.md:86",
+    "claude/skills/implement-engine/references/finished-look.md:211",
+    "claude/skills/implement-engine/references/finished-look.md:263",
+]
+home = "claude/skills/tomlctl/references/plan-run.md"
+class = "other"
+shipped = false
+older = false
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "prose that agrees: the look's page repeats the verb's rule where a pick recorded twice would be undone in silence"
+
+[[duplicates.found]]
+what = "the test for a look that asked for a change of any surface"
+copies = [
+    "tomlctl/src/plan/critique.rs:158",
+    "tomlctl/src/plan/next.rs:498",
+]
+home = "tomlctl/src/plan/schema_look.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = false
+outcome = "fixed"
+tasks = [58]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "the test fixture that writes rounds 1 and 2 of `library` as saved and read clean"
+copies = [
+    "tomlctl/tests/plan_next.rs:1273",
+    "tomlctl/tests/plan_run_records.rs:3176",
+]
+home = "tomlctl/tests/common/mod.rs"
+class = "other"
+shipped = false
+older = false
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "two test files that agree, and each spells out its own setup"
