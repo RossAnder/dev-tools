@@ -1,0 +1,27 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+────────────
+ Nextest run ID 23fa4d1d-6ccd-4516-8550-774ff4c1ebef with nextest profile: default
+    Starting 4446 tests across 3 binaries
+        FAIL [   0.064s] (2285/4446) tomlctl::it capabilities::readme_feature_transcriptions_match_capabilities_features
+  stdout ───
+
+    running 1 test
+    test capabilities::readme_feature_transcriptions_match_capabilities_features ... FAILED
+
+    failures:
+
+    failures:
+        capabilities::readme_feature_transcriptions_match_capabilities_features
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2428 filtered out; finished in 0.06s
+
+  stderr ───
+
+    thread 'capabilities::readme_feature_transcriptions_match_capabilities_features' (3469372) panicked at tomlctl/tests/capabilities.rs:1816:9:
+    the README `capabilities` sample-output block has drifted from `tomlctl capabilities` .features — advertised but missing from the README: ["critique_not_blind", "directions_run"]; in the README but not advertised: []
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [  11.915s] 4446 tests run: 4445 passed, 1 failed, 0 skipped
+        FAIL [   0.064s] (2285/4446) tomlctl::it capabilities::readme_feature_transcriptions_match_capabilities_features
+error: test run failed

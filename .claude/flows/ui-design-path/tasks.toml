@@ -452,6 +452,34 @@ ref = "say-what-a-critic-is-handed-and-tell-the-user-when-it-was-not-blind"
 closes = ["B-bcbb04d9"]
 refs = []
 
+[[backlog_links]]
+ref = "capture-a-page-named-hosthtml"
+closes = ["B-607df667"]
+refs = []
+
+[[backlog_links]]
+ref = "judge-a-surfaces-name-by-the-notes-it-would-share-alone"
+closes = ["B-a3230bf9"]
+refs = []
+
+[[backlog_links]]
+ref = "say-on-each-config-page-that-a-path-may-be-written-as-it-is"
+closes = ["B-b778aa8e"]
+refs = []
+
+[[backlog_links]]
+ref = "record-the-run-that-draws-a-milestones-directions"
+closes = [
+    "B-85f1b6f8",
+    "B-46cd0f02",
+]
+refs = []
+
+[[backlog_links]]
+ref = "name-the-critics-that-were-not-blind-and-the-version-that-stands"
+closes = ["B-e95c613e"]
+refs = []
+
 [[finding_links]]
 ref = "after-enter-in-the-note-focus-stays-in-the-note-so-the-next-pairs-1-2-or-0-is-typed-as-a-note-and-the-pair-is-recorded-as-skipped"
 store = ".claude/flows/ui-design-path/review.toml"
@@ -4340,6 +4368,219 @@ positive = ""
 writes_build = true
 run_by = "worker"
 
+[[specs]]
+ref = "capture-a-page-named-hosthtml"
+outcome = "render.sh captures and drives a page whose file is named host.html. In open_page the working copy of the page gets a name part of its own, `$beside-page-<name>`, so that it can no longer be the host page `$beside-host.html` that load_page writes. A new test page faults/web/host.html, whose head opens like that of its siblings, holds one real fault that the probe names, so that the self-test fails when the page is not rendered"
+constraints = [
+    "Change nothing but that name: both files still begin with `$beside-` and lie beside the page, so the trap in open_page still removes them and the page's relative URLs still resolve",
+    "The self-test takes every page under faults/web/ by itself, so self-test.sh needs no edit. Run it at most once by hand, to see the new page pass; the milestone's gate runs it again",
+    "The page's title says what is in it, as each sibling's does",
+    "Put no backlog id, task ref, review round or agent name into source, and write a comment only for what the code cannot say (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend claude/skills/ui-capture/scripts/render.sh: open_page, which names the working copy, and load_page, which names the host page",
+    "follow claude/skills/ui-capture/fixtures/faults/web/long-input-value.html: how a small fault page states what the probe must report",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The working copy has a name part of its own"
+check = """grep -nF 'wrapper="$beside-page-' claude/skills/ui-capture/scripts/render.sh"""
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "A page named host.html is rendered and its fault is measured"
+check = """d=$(mktemp -d) && cp claude/skills/ui-capture/fixtures/faults/web/host.html "$d/" && bash claude/skills/ui-capture/scripts/render.sh --size 800x600 "$d/host.html" "$d/out" page >/dev/null && grep -q '"kind"' "$d/out/geometry.json" && [ "$(ls -A "$d" | wc -l)" -eq 2 ]"""
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "judge-a-surfaces-name-by-the-notes-it-would-share-alone"
+outcome = "`plan surface set` refuses a surface id ending in `-change` or `-after` only when a stored surface, or one written in the same call, would have its critic's notes at the same path. The check on the ending in check_shape goes, with its comment and its import, and refuse_shared_note, through share_a_note in surface_round.rs, is the one rule left. `cart-change` is taken while no `cart` is there, and the two are refused together in one milestone, whichever is written first and also when both come in one call"
+constraints = [
+    "share_a_note and refuse_shared_note stay as they are; NUMBERED loses its `pub(super)` when nothing outside surface_round.rs uses it any more",
+    "In tests/plan_surface.rs, id_ending_like_a_round_is_refused_with_the_reason becomes the test of the rule that is left, for `-change` and `-after`: taken alone, refused beside the shorter name in each order and in one call, with the store unchanged after a refusal and both ids in the message. id_ending_like_a_round_is_still_read_from_a_store goes, since such an id can now be written",
+    "In the `id` row of plan-surface.md, the sentence that an id may not end in those words goes, and what is left says when two surfaces clash, in the same milestone too",
+    "Name in the note any other page that still says a surface id may not end that way, and edit none that is not in your files",
+    "Put no backlog id, task ref, review round or agent name into source or a page, and write a comment only for what the signature cannot say (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/plan/surface.rs: refuse_shared_note, the one check of clashing notes, called for each row as it is written"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "No check of the ending is left beside the rule on shared notes"
+check = '''! grep -n 'NUMBERED\|is not a surface id: one ending' tomlctl/src/plan/surface.rs'''
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The surface verbs' tests pass"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_surface::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "say-on-each-config-page-that-a-path-may-be-written-as-it-is"
+outcome = "The pages of generated.toml, gates.toml, design.toml and ui-capture.toml each say once that a path may be written as it is, so that `web/[slug]/a.css` names that file, and that an escape still works, as the `paths` row of owners.md does. generated.md says it in its `inputs` row, gates-config.md in its `paths` row, design.md in the paragraph that opens `Paths and globs are repo-relative`, and the ui-capture skill in its `paths` row, with the `fixture` globs of `shapes` covered in as few words"
+constraints = [
+    "Take the words from the `paths` row of claude/skills/tomlctl/references/owners.md, shortened where the row is long, and do not edit that page",
+    "Say nothing the code does not do: PathGlob and PathGlobs in tomlctl/src/generated.rs hold the rule, and tomlctl/src/ui_capture.rs shows that `paths` and `fixture` go through it. The `report` glob of gates-config.md is another matcher, so its row stays as it is",
+    "Change no other sentence, and add no heading or section",
+    "Put no backlog id, task ref, review round or agent name into a page (.claude/rules/documentation.md)",
+]
+precedent = ["follow claude/skills/tomlctl/references/owners.md: the `paths` row, which says the rule already"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Each of the four pages says it"
+check = """for f in claude/skills/tomlctl/references/generated.md claude/skills/tomlctl/references/gates-config.md claude/skills/tomlctl/references/design.md claude/skills/ui-capture/SKILL.md; do grep -qF 'written as it is' "$f" || { echo "$f"; exit 1; }; done"""
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "record-the-run-that-draws-a-milestones-directions"
+outcome = "A launch of the ui-directions Workflow is recorded in the plan as a run of step `directions:<milestone>`, with its run id, session, start, finish and outcome, and after approval an open one holds up no /implement: `plan stage` lists it under `open_runs` with no blocker, and `plan next` does not list it under `settle`. ui-directions.md records the start in the turn of the launch and the finish on the notification, as cold-read.md does for the cold read, a launch drawn again being a new run of the same step. Besides, section 6 of elaborate.md names `.claude/gates.toml` among the paths its one commit takes, when this elaboration changed it, with a link to step 4 of approve.md, which says how a confirmed entry is checked and when it stays uncommitted"
+constraints = [
+    "In stage.rs, a prefix beside the others joins is_milestone_scoped, and nothing else changes in how a run blocks. Before approval an open run of this step blocks as every other open run does, so the open-run rule of plan-engine/SKILL.md has to say how to settle it: it is never abandoned while its launch is live in this session; a dead one is closed with `plan run abandon`, and what it left on disk is taken up by the table `Where you are` of ui-directions.md. The store and the disk still say where a surface stands, and the run row does not",
+    "Every page that lists the steps which hold up nothing, or says that directions leave no run row, is put right: plan-engine.md, plan-next.md and plan-store.md of the tomlctl references, plan-engine/SKILL.md (rule 3, Re-entry and the open-run rule), elaborate.md (its line on the run rows and its section 7), ui-directions.md, and the open-run rule of reentry.md in the implement engine, where such a run is left alone like an elaboration's",
+    "Add the capability `directions_run` to the features list in cli/types/mod.rs with a comment in the style of its neighbours, its row to capabilities.md, and its name to the `plan` row of flow-preflight/SKILL.md, and to the `implement` row too, since an older binary there would stop on such a run",
+    "In tests/plan_stage.rs, extend after_approval_a_milestone_planning_run_is_listed_but_does_not_block with the new step, and cover that before approval it still blocks",
+    "Give each page one plain sentence and move no text that is not about this. Nothing but what the two items name may change",
+    "Put no backlog id, task ref, review round or agent name into source or a page, and write a comment only for what the signature cannot say (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/plan/stage.rs: is_milestone_scoped, the one list of steps that hold up nothing after approval",
+    "follow claude/skills/plan-engine/references/cold-read.md: Launch and On the notification, how a Workflow's run is started, finished and given its outcome",
+    "follow claude/skills/plan-engine/references/approve.md: step 4, which stages the gate entries a plan confirmed",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The stage tests pass, the new step among them"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_stage::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "No page says any more that the directions leave no run row"
+check = "! grep -rniE 'directions (leave|keep) no run row|which records no run row|Record no run row|step keeps no run row' claude/skills"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The elaboration's commit names the gates config"
+check = "grep -nF '.claude/gates.toml' claude/skills/plan-engine/references/elaborate.md"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "name-the-critics-that-were-not-blind-and-the-version-that-stands"
+outcome = "`plan critique read` prints and saves in the round's critique.json, for a round of directions too, a key `not_blind` that lists `{reading, note}` for each note of the round holding the section `## Seen by mistake`, `[]` when none does, and `plan critique score` prints the same for the notes of a run over the test pairs. `plan critique open` prints beside `stands` a key `version`, the round whose build `stands` shows: that round itself, or the one an `after-<n>` captured, and `null` whenever `stands` is null. The four pages that search the notes with grep, surface-loop.md, finished-look.md, ui-directions.md and test-set.md, read `not_blind` instead, and step 1 of `A round you give up` in surface-loop.md takes the version from `version` in place of following `previous` from file to file. Each page keeps only what its reader does next"
+constraints = [
+    "The section is found in one place in critique.rs, which both verbs use, by the heading at the start of a line, as the grep finds it now. It counts in a note whose block cannot be read too, since the grep finds it there, so no run of the test set that is thrown out today passes unseen",
+    "What the critic had learned stays in its note: the pages still send their reader there for it. The verdict, `keep`, `next` and every count are the same whether a critic was blind or not",
+    "Use version_of of ReadRounds for the version; write no second walk. When it finds none, `version` is null and the page says to keep the build, as it does now for a version that cannot be put back",
+    "finished-look.md still has its reader look at every round whose word is told, through the `not_blind` of each round's critique.json. The page `plan page` writes does not change",
+    "Leave claude/agents/ui-critic.md and claude/skills/ui-critique/references/judging.md as they are: a change there calls for the whole test set again. Do not open anything under claude/skills/ui-critique/pairs/",
+    "Add the capability `critique_not_blind` to the features list in cli/types/mod.rs with a comment in the style of its neighbours, its row to capabilities.md, and its name to the `plan` and `implement` rows of flow-preflight/SKILL.md, since pages of both engines read the key",
+    "In plan-critique.md, the example of `open`, the bullets under it, the table of `read` and the part on `score` tell the new keys, each in a sentence",
+    "Cover in tests/plan_critique.rs: a note with the section and one without, a round of directions, a note whose block cannot be read under --partial, the score of a run, and `version` after a build, after an `after-<n>` and with no reading left out. Nothing but what the item names may change",
+    "Put no backlog id, task ref, review round or agent name into source or a page, and write a comment only for what the signature cannot say (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/plan/critique.rs: read_note, the one reader of a critic's note, and version_of of ReadRounds, which already finds the version an `after-<n>` shows",
+    "follow tomlctl/src/plan/critique.rs: the `unread` list of `read`, whose entries name a reading and its note",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The critique tests pass, those of the two new keys among them"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "No page searches a critic's notes by hand any more"
+check = """! grep -rnF "grep -l '^## Seen by mistake'" claude/skills"""
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The critic's own file and its rules are untouched"
+check = "git diff --quiet HEAD -- claude/agents/ui-critic.md claude/skills/ui-critique/references/judging.md"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "tell-when-a-bracket-needs-an-escape-in-one-place"
+outcome = "generated.md, gates-config.md, design.md and the ui-capture skill keep the half sentence that a path may be written as it is, so that `web/[slug]/a.css` names that file, and in place of `an escape such as [[]slug] still works` each links to the `paths` row of owners.md for when a bracket needs an escape. The full rule stands in owners.md alone"
+constraints = [
+    "Change only that sentence on each of the four pages. owners.md keeps its row as it is; it is in the files as the home",
+    "The link goes to the heading of owners.md above the table that holds the `paths` row, relative to each page, and its words say what is found there, such as `when a bracket needs an escape`",
+    "No reader is left worse off: a whole path written as it is still reads as allowed on each page",
+    "Put no backlog id, task ref, review round or agent name into a page (.claude/rules/documentation.md)",
+]
+precedent = ["extend claude/skills/tomlctl/references/owners.md: the `paths` row, the one place that says when an escape is needed"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "No page but owners.md tells the escape by itself"
+check = "! grep -nF '[[]slug]' claude/skills/tomlctl/references/generated.md claude/skills/tomlctl/references/gates-config.md claude/skills/tomlctl/references/design.md claude/skills/ui-capture/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Each of the four pages links to the rule"
+check = '''for f in claude/skills/tomlctl/references/generated.md claude/skills/tomlctl/references/gates-config.md claude/skills/tomlctl/references/design.md claude/skills/ui-capture/SKILL.md; do grep -qE 'bracket.*owners\.md#' "$f" || { echo "$f"; exit 1; }; done'''
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "list-the-two-new-features-in-the-readme"
+outcome = "tomlctl/README.md names `directions_run` and `critique_not_blind` in both places that repeat the feature list: the sample output of `tomlctl capabilities`, after `reproduce_defects_only`, and the Feature meanings table, one row each in the style of the rows around them"
+constraints = [
+    "Change nothing else in the README, and no other file. Keep the sample's line wrapping",
+    "Take what each feature means from its row in claude/skills/tomlctl/references/capabilities.md, in the README's own style",
+    "Put no backlog id, task ref, review round or agent name into the page (.claude/rules/documentation.md)",
+]
+precedent = ["follow tomlctl/README.md: the rows of `premises_standing` and `reproduce_defects_only` in the Feature meanings table"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The README and the binary list the same features"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=capabilities::readme_feature_transcriptions_match_capabilities_features)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "Captures measure what a person would notice: the web probe sees inline icons and painted boxes and leaves sticky bars alone, a shared QML walker reports the same kinds, a terminal grid has its columns and borders checked, and tomlctl capture check reports faults of the capture itself and which captures did not change"
@@ -4531,6 +4772,25 @@ ui = false
 support = "apply"
 
 [[milestones]]
+id = "cleanup-1"
+rationale = "Fix six small things the user picked or the fixes of review U4 raised, before the web proof: a page named host.html, one rule for clashing surface names, the config pages on paths, the run of the directions, the commit of a gate entry in an elaboration, and critics that were not blind"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "bash claude/skills/ui-capture/fixtures/self-test.sh",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+ui = false
+support = "cleanup"
+
+[[milestones]]
 id = "E"
 rationale = "The path is corrected by what the web proof showed, before the QML proof runs on it"
 gates = [
@@ -4543,6 +4803,7 @@ after = [
     "D",
     "G",
     "apply-1",
+    "cleanup-1",
 ]
 ui = false
 serves = [
@@ -5766,6 +6027,123 @@ new = "Match a config's path entry by one rule"
 actor = "orchestrator"
 reason = "duplicates apply-1: design/mod.rs PathGlob also takes the path an entry spells out, such as web/[slug]/a.css, while generated.rs PathGlobs, which reads the other configs, takes the brackets as a class only; PathGlob is the better; the home is tomlctl/src/generated.rs"
 
+[[changes]]
+at = 2026-12-29T16:19:22Z
+ref = "milestone:cleanup-1"
+field = "*"
+old = ""
+new = "Fix six small things the user picked or the fixes of review U4 raised, before the web proof: a page named host.html, one rule for clashing surface names, the config pages on paths, the run of the directions, the commit of a gate entry in an elaboration, and critics that were not blind"
+actor = "orchestrator"
+reason = "cleanup: B-607df667,B-e95c613e,B-85f1b6f8,B-a3230bf9,B-46cd0f02,B-b778aa8e"
+
+[[changes]]
+at = 2026-12-29T16:19:22Z
+ref = "milestone:E"
+field = "after"
+old = '["D","G","apply-1"]'
+new = '["D","G","apply-1","cleanup-1"]'
+actor = "orchestrator"
+reason = "cleanup: B-607df667,B-e95c613e,B-85f1b6f8,B-a3230bf9,B-46cd0f02,B-b778aa8e"
+
+[[changes]]
+at = 2026-12-29T16:19:41Z
+ref = "capture-a-page-named-hosthtml"
+field = "*"
+old = ""
+new = "Capture a page named host.html"
+actor = "orchestrator"
+reason = "cleanup: the user picked B-607df667 to be fixed before the web proof"
+
+[[changes]]
+at = 2026-12-29T16:19:41Z
+ref = "judge-a-surfaces-name-by-the-notes-it-would-share-alone"
+field = "*"
+old = ""
+new = "Judge a surface's name by the notes it would share alone"
+actor = "orchestrator"
+reason = "cleanup: the user picked B-a3230bf9, dropping the early check of a surface's name"
+
+[[changes]]
+at = 2026-12-29T16:19:41Z
+ref = "say-on-each-config-page-that-a-path-may-be-written-as-it-is"
+field = "*"
+old = ""
+new = "Say on each config page that a path may be written as it is"
+actor = "orchestrator"
+reason = "cleanup: B-b778aa8e, raised by the fixes of review U4 and tagged for this round"
+
+[[changes]]
+at = 2026-12-29T16:19:41Z
+ref = "record-the-run-that-draws-a-milestones-directions"
+field = "*"
+old = ""
+new = "Record the run that draws a milestone's directions"
+actor = "orchestrator"
+reason = "cleanup: the user picked B-85f1b6f8, and B-46cd0f02, tagged for this round, edits the same page"
+
+[[changes]]
+at = 2026-12-29T16:19:41Z
+ref = "name-the-critics-that-were-not-blind-and-the-version-that-stands"
+field = "*"
+old = ""
+new = "Name the critics that were not blind and the version that stands"
+actor = "orchestrator"
+reason = "cleanup: the user picked B-e95c613e to be fixed before the web proof"
+
+[[changes]]
+at = 2026-12-29T16:19:51Z
+ref = "correct-the-path-by-what-the-web-proof-showed"
+field = "needs"
+old = "[25,32,55,56,59,63,67,80]"
+new = "[25,32,55,56,59,63,67,80,89]"
+actor = "orchestrator"
+reason = "cleanup-1: tasks 88 and 89 edit pages this task corrects too"
+
+[[changes]]
+at = 2026-12-29T16:19:51Z
+ref = "remove-the-old-visual-path-and-its-planted-controls"
+field = "needs"
+old = "[33,42,58,64,74]"
+new = "[33,42,58,64,74,87]"
+actor = "orchestrator"
+reason = "cleanup-1: task 87 edits the ui-capture skill this task edits too"
+
+[[changes]]
+at = 2026-12-29T16:28:05Z
+ref = "record-the-run-that-draws-a-milestones-directions"
+field = "files"
+old = '["tomlctl/src/plan/stage.rs","tomlctl/src/cli/types/mod.rs","tomlctl/tests/plan_stage.rs","claude/skills/tomlctl/references/capabilities.md","claude/skills/tomlctl/references/plan-engine.md","claude/skills/tomlctl/references/plan-next.md","claude/skills/tomlctl/references/plan-store.md","claude/skills/flow-preflight/SKILL.md","claude/skills/plan-engine/SKILL.md","claude/skills/plan-engine/references/ui-directions.md","claude/skills/plan-engine/references/elaborate.md","claude/skills/implement-engine/references/reentry.md"]'
+new = '["tomlctl/src/plan/stage.rs","tomlctl/src/cli/types/mod.rs","tomlctl/tests/plan_stage.rs","claude/skills/tomlctl/references/capabilities.md","claude/skills/tomlctl/references/plan-engine.md","claude/skills/tomlctl/references/plan-next.md","claude/skills/tomlctl/references/plan-store.md","claude/skills/flow-preflight/SKILL.md","claude/skills/plan-engine/SKILL.md","claude/skills/plan-engine/references/ui-directions.md","claude/skills/plan-engine/references/elaborate.md","claude/skills/implement-engine/references/reentry.md","claude/skills/implement-engine/references/run-milestone.md"]'
+actor = "orchestrator"
+reason = "granted scope Q5: section 1 of the page lists the open runs /implement leaves alone, and a directions run has to join them"
+
+[[changes]]
+at = 2026-12-29T16:30:53Z
+ref = "tell-when-a-bracket-needs-an-escape-in-one-place"
+field = "*"
+old = ""
+new = "Tell when a bracket needs an escape in one place"
+actor = "orchestrator"
+reason = "duplicates cleanup-1: generated.md:21, gates-config.md:44, design.md:58 and ui-capture/SKILL.md:31 tell the rule of owners.md:52 without its exception; owners.md is the better one and the home"
+
+[[changes]]
+at = 2026-12-29T16:30:58Z
+ref = "remove-the-old-visual-path-and-its-planted-controls"
+field = "needs"
+old = "[33,42,58,64,74,87]"
+new = "[33,42,58,64,74,87,90]"
+actor = "orchestrator"
+reason = "cleanup-1: task 90 edits the ui-capture skill this task edits too"
+
+[[changes]]
+at = 2026-12-29T18:06:35Z
+ref = "list-the-two-new-features-in-the-readme"
+field = "*"
+old = ""
+new = "List the two new features in the README"
+actor = "orchestrator"
+reason = "gate cleanup-1 round 1: cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast fails capabilities::readme_feature_transcriptions_match_capabilities_features, since the README lists neither directions_run nor critique_not_blind; the user chose this repair over taking both tasks out"
+
 [[items]]
 id = 1
 ref = "test-the-web-probe-and-let-it-see-icons-and-painted-boxes"
@@ -6697,6 +7075,7 @@ needs = [
     63,
     67,
     80,
+    89,
 ]
 coupling = []
 action = "Turn the user's words on the web proof, and the notes of its runs, into corrections."
@@ -6753,6 +7132,8 @@ needs = [
     58,
     64,
     74,
+    87,
+    90,
 ]
 coupling = []
 action = "Take out the layout mocks, the inspector, its Workflow, the visual pass and the demand for controls, and keep old stores readable."
@@ -8264,3 +8645,156 @@ action = ""
 detail = ""
 agent = "plan-worker-deep"
 commit = "2300dec7d4276e45d5b808d0ea3e841a636606cc"
+
+[[items]]
+id = 85
+ref = "capture-a-page-named-hosthtml"
+title = "Capture a page named host.html"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = [
+    "claude/skills/ui-capture/scripts/render.sh",
+    "claude/skills/ui-capture/fixtures/faults/web/host.html",
+]
+needs = []
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "36465145172c78cb17314088f7a9f53a15d7fe8a"
+
+[[items]]
+id = 86
+ref = "judge-a-surfaces-name-by-the-notes-it-would-share-alone"
+title = "Judge a surface's name by the notes it would share alone"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = [
+    "tomlctl/src/plan/surface.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/tests/plan_surface.rs",
+    "claude/skills/tomlctl/references/plan-surface.md",
+]
+needs = []
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "36465145172c78cb17314088f7a9f53a15d7fe8a"
+
+[[items]]
+id = 87
+ref = "say-on-each-config-page-that-a-path-may-be-written-as-it-is"
+title = "Say on each config page that a path may be written as it is"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = [
+    "claude/skills/tomlctl/references/generated.md",
+    "claude/skills/tomlctl/references/gates-config.md",
+    "claude/skills/tomlctl/references/design.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+needs = []
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "36465145172c78cb17314088f7a9f53a15d7fe8a"
+
+[[items]]
+id = 88
+ref = "record-the-run-that-draws-a-milestones-directions"
+title = "Record the run that draws a milestone's directions"
+effort = "M"
+status = "done"
+milestone = "cleanup-1"
+files = [
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/plan_stage.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/plan-engine/references/ui-directions.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+]
+needs = []
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "36465145172c78cb17314088f7a9f53a15d7fe8a"
+
+[[items]]
+id = 89
+ref = "name-the-critics-that-were-not-blind-and-the-version-that-stands"
+title = "Name the critics that were not blind and the version that stands"
+effort = "L"
+status = "done"
+milestone = "cleanup-1"
+files = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/plan_critique.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/implement-engine/references/surface-loop.md",
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/plan-engine/references/ui-directions.md",
+    "claude/skills/ui-critique/references/test-set.md",
+]
+needs = [88]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "36465145172c78cb17314088f7a9f53a15d7fe8a"
+
+[[items]]
+id = 90
+ref = "tell-when-a-bracket-needs-an-escape-in-one-place"
+title = "Tell when a bracket needs an escape in one place"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = [
+    "claude/skills/tomlctl/references/generated.md",
+    "claude/skills/tomlctl/references/gates-config.md",
+    "claude/skills/tomlctl/references/design.md",
+    "claude/skills/ui-capture/SKILL.md",
+    "claude/skills/tomlctl/references/owners.md",
+]
+needs = [87]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "36465145172c78cb17314088f7a9f53a15d7fe8a"
+
+[[items]]
+id = 91
+ref = "list-the-two-new-features-in-the-readme"
+title = "List the two new features in the README"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = ["tomlctl/README.md"]
+needs = [
+    88,
+    89,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "36465145172c78cb17314088f7a9f53a15d7fe8a"

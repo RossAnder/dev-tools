@@ -9,7 +9,7 @@ scope = []
 C = 6
 D = 35
 H = 4
-Q = 4
+Q = 5
 
 [[decision]]
 id = "D1"
@@ -1476,6 +1476,81 @@ started = 2026-12-29T16:00:43Z
 finished = 2026-12-29T16:02:23Z
 skip_reason = ""
 outcome = "ok"
+
+[[run]]
+step = "implement:cleanup-1"
+workflow = "implement-milestone"
+args_hash = "685ad3b2f79e287e2732e7dc66986ed1808d2e021f46d3584f699ba5b4b19fc5"
+run_id = "wf_3a723d00-96c"
+session = "e94506dc-cc32-4a77-ad09-3b20a40f7a6c"
+started = 2026-12-29T16:20:03Z
+finished = 2026-12-29T16:27:54Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    85,
+    86,
+    87,
+    88,
+    89,
+]
+digest_at = 2026-12-29T16:19:52Z
+
+[run.store_digest]
+changes = "374ffb5fe4f17dce"
+milestones = "926584058e8f4887"
+rest = "4e17a1232ab57e27"
+rows = "adb09f9d2647595c"
+specs = "32c7cdb6381591f7"
+
+[[run]]
+step = "duplicates:cleanup-1"
+run_id = ""
+session = "e94506dc-cc32-4a77-ad09-3b20a40f7a6c"
+started = 2026-12-29T16:28:17Z
+finished = 2026-12-29T16:30:53Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:cleanup-1"
+workflow = "implement-milestone"
+args_hash = "881f3161ea53fe046c649d102c6c5407c087e18044c6003cd661cc39cb9da541"
+run_id = "wf_8d85d57f-e47"
+session = "e94506dc-cc32-4a77-ad09-3b20a40f7a6c"
+started = 2026-12-29T16:31:05Z
+finished = 2026-12-29T16:31:30Z
+skip_reason = ""
+outcome = "ok"
+tasks = [90]
+digest_at = 2026-12-29T16:30:59Z
+
+[run.store_digest]
+changes = "3f13d28898cbd4f5"
+milestones = "926584058e8f4887"
+rest = "4e17a1232ab57e27"
+rows = "20f07fdd5f8a340e"
+specs = "f67a64f3d9e4c3d9"
+
+[[run]]
+step = "implement:cleanup-1"
+workflow = "implement-milestone"
+args_hash = "2cb632b5fafec0e99907f1386858f6994133a1c401a9deef72051ece9c121bd2"
+run_id = "wf_c00109ab-765"
+session = "e94506dc-cc32-4a77-ad09-3b20a40f7a6c"
+started = 2026-12-29T18:06:43Z
+finished = 2026-12-29T18:06:57Z
+skip_reason = ""
+outcome = "ok"
+tasks = [91]
+digest_at = 2026-12-29T18:06:37Z
+
+[run.store_digest]
+changes = "d5032dacd465584e"
+milestones = "926584058e8f4887"
+rest = "4e17a1232ab57e27"
+rows = "2017663f3e88f90d"
+specs = "781a751ce85286f7"
 
 [[handover]]
 id = "H1"
@@ -6919,6 +6994,337 @@ found = "tomlctl/src/plan/claims.rs owns_folded"
 did = "called"
 why = ""
 
+[[attempt]]
+task = 85
+run_id = "wf_3a723d00-96c"
+milestone = "cleanup-1"
+status = "done"
+summary = "a page named host.html is now rendered and measured"
+block = "present"
+files_touched = [
+    "claude/skills/ui-capture/scripts/render.sh",
+    "claude/skills/ui-capture/fixtures/faults/web/host.html",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -nF 'wrapper="$beside-page-' claude/skills/ui-capture/scripts/render.sh"""
+result = "pass"
+
+[[attempt.checks]]
+command = """d=$(mktemp -d) && cp claude/skills/ui-capture/fixtures/faults/web/host.html "$d/" && bash claude/skills/ui-capture/scripts/render.sh --size 800x600 "$d/host.html" "$d/out" page >/dev/null && grep -q '"kind"' "$d/out/geometry.json" && [ "$(ls -A "$d" | wc -l)" -eq 2 ]"""
+result = "pass"
+
+[[attempt.reuse]]
+need = "a fault page the probe must report"
+found = "claude/skills/ui-capture/fixtures/faults/web/text-over-text.html"
+did = "followed"
+why = ""
+
+[[attempt]]
+task = 86
+run_id = "wf_3a723d00-96c"
+milestone = "cleanup-1"
+status = "done"
+summary = "a surface id ending in `-change` or `-after` is refused only when it would share its critic's notes with another surface"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/surface.rs",
+    "tomlctl/src/plan/surface_round.rs",
+    "tomlctl/tests/plan_surface.rs",
+    "claude/skills/tomlctl/references/plan-surface.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/surface_round.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_surface.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -n 'NUMBERED\|is not a surface id: one ending' tomlctl/src/plan/surface.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_surface::/)'"
+result = "pass"
+
+[[attempt.reuse]]
+need = "refusing two surfaces whose critic's notes share a path"
+found = "tomlctl/src/plan/surface.rs refuse_shared_note"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 87
+run_id = "wf_3a723d00-96c"
+milestone = "cleanup-1"
+status = "done"
+summary = "each of the four config pages says a path may be written as it is and that an escape still works"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/references/generated.md",
+    "claude/skills/tomlctl/references/gates-config.md",
+    "claude/skills/tomlctl/references/design.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """for f in claude/skills/tomlctl/references/generated.md claude/skills/tomlctl/references/gates-config.md claude/skills/tomlctl/references/design.md claude/skills/ui-capture/SKILL.md; do grep -qF 'written as it is' "$f" || { echo "$f"; exit 1; }; done"""
+result = "pass"
+
+[[attempt.reuse]]
+need = "wording that a config path may be written as it is"
+found = "claude/skills/tomlctl/references/owners.md, the paths row"
+did = "followed"
+why = ""
+
+[[attempt]]
+task = 88
+run_id = "wf_3a723d00-96c"
+milestone = "cleanup-1"
+status = "done"
+summary = "a launch of ui-directions is recorded as a run of step `directions:<milestone>`, and after approval an open one holds up nothing"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/stage.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/plan_stage.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "claude/skills/tomlctl/references/plan-store.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/plan-engine/references/ui-directions.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/stage.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_stage.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_stage::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -rniE 'directions (leave|keep) no run row|which records no run row|Record no run row|step keeps no run row' claude/skills"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -nF '.claude/gates.toml' claude/skills/plan-engine/references/elaborate.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "stage::is_milestone_scoped"
+path = "tomlctl/src/plan/stage.rs"
+use = "whether a run's step holds up no milestone after approval"
+changed = "a `directions:<milestone>` step now counts as one that holds up nothing"
+
+[[attempt.provides]]
+symbol = "directions_run"
+path = "tomlctl/src/cli/types/mod.rs"
+use = "the capability a carrier requires before it relies on a directions run not blocking"
+changed = ""
+
+[[attempt.reuse]]
+need = "the list of steps that hold up nothing after approval"
+found = "tomlctl/src/plan/stage.rs is_milestone_scoped"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "how a Workflow's run is started, finished and given its outcome"
+found = "claude/skills/plan-engine/references/cold-read.md, Launch and On the notification"
+did = "followed"
+why = ""
+
+[[attempt.reuse]]
+need = "how a confirmed gate entry is checked and when it stays uncommitted"
+found = "claude/skills/plan-engine/references/approve.md, step 4"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 89
+run_id = "wf_3a723d00-96c"
+milestone = "cleanup-1"
+status = "done"
+summary = "`plan critique read` and `score` list the notes that were not blind, and `open` names the version that stands"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/critique_score.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/plan_critique.rs",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "claude/skills/flow-preflight/SKILL.md",
+    "claude/skills/implement-engine/references/surface-loop.md",
+    "claude/skills/implement-engine/references/finished-look.md",
+    "claude/skills/plan-engine/references/ui-directions.md",
+    "claude/skills/ui-critique/references/test-set.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique_score.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = """! grep -rnF "grep -l '^## Seen by mistake'" claude/skills"""
+result = "pass"
+
+[[attempt.checks]]
+command = "git diff --quiet HEAD -- claude/agents/ui-critic.md claude/skills/ui-critique/references/judging.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "critique::Note"
+path = "tomlctl/src/plan/critique.rs"
+use = "what read_note returns: what a critic's note says, and whether its critic was not blind"
+changed = "read_note returns this in place of the bare Result, which is now its `said`"
+
+[[attempt.provides]]
+symbol = "critique_not_blind"
+path = "tomlctl/src/cli/types/mod.rs"
+use = "the capability a carrier requires before it relies on `not_blind` or `version`"
+changed = ""
+
+[[attempt.reuse]]
+need = "find a section of a critic's note"
+found = "tomlctl/src/plan/critique.rs read_note"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "the version an after-<n> shows"
+found = "tomlctl/src/plan/critique.rs Versions::before, whose `judged` is chosen by ReadRounds::version_of"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 90
+run_id = "wf_8d85d57f-e47"
+milestone = "cleanup-1"
+status = "done"
+summary = "the four config pages link to the owners.md row for when a bracket needs an escape"
+block = "present"
+files_touched = [
+    "claude/skills/tomlctl/references/generated.md",
+    "claude/skills/tomlctl/references/gates-config.md",
+    "claude/skills/tomlctl/references/design.md",
+    "claude/skills/ui-capture/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nF '[[]slug]' claude/skills/tomlctl/references/generated.md claude/skills/tomlctl/references/gates-config.md claude/skills/tomlctl/references/design.md claude/skills/ui-capture/SKILL.md"
+result = "pass"
+
+[[attempt.checks]]
+command = '''for f in claude/skills/tomlctl/references/generated.md claude/skills/tomlctl/references/gates-config.md claude/skills/tomlctl/references/design.md claude/skills/ui-capture/SKILL.md; do grep -qE 'bracket.*owners\.md#' "$f" || { echo "$f"; exit 1; }; done'''
+result = "pass"
+
+[[attempt.reuse]]
+need = "tell when a bracket in a path glob needs an escape"
+found = "claude/skills/tomlctl/references/owners.md paths row"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 91
+run_id = "wf_c00109ab-765"
+milestone = "cleanup-1"
+status = "done"
+summary = "the README lists `directions_run` and `critique_not_blind` in both feature lists"
+block = "present"
+files_touched = ["tomlctl/README.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=capabilities::readme_feature_transcriptions_match_capabilities_features)'"
+result = "pass"
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -10146,6 +10552,524 @@ failed_ids = []
 log = ""
 tier = "suite"
 
+[[gate_round]]
+milestone = "cleanup-1"
+round = 0
+seq = 1
+at = 2026-12-29T16:32:55Z
+outcome = "fail"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 58 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """for f in claude/skills/tomlctl/references/generated.md claude/skills/tomlctl/references/gates-config.md claude/skills/tomlctl/references/design.md claude/skills/ui-capture/SKILL.md; do grep -qF 'written as it is' "$f" || { echo "$f"; exit 1; }; done"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/stage.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_stage.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked --all-targets"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_stage::/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.151s] 46 tests run: 46 passed, 4400 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -rniE 'directions (leave|keep) no run row|which records no run row|Record no run row|step keeps no run row' claude/skills"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -nF '.claude/gates.toml' claude/skills/plan-engine/references/elaborate.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 3
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+outcome = "pass"
+exit = 0
+duration_s = 28
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 58 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "fail"
+exit = 100
+duration_s = 12
+summary = "Summary [  11.915s] 4446 tests run: 4445 passed, 1 failed, 0 skipped"
+failed_ids = ["capabilities::readme_feature_transcriptions_match_capabilities_features"]
+log = ".claude/flows/ui-design-path/gates/cleanup-1-r0-s1-c15.log"
+base_checked = true
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 17
+summary = "Summary [   0.866s] 808 tests run: 808 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.tree]]
+path = "claude/skills/flow-preflight/SKILL.md"
+raw = "43729c2831f6aa2f5c82fd010ea77982dda459fb77ab134b041387034c564238"
+stripped = "4de4e97810e4e9618b1f9285af64aba17301e053062ec84949d19a661325cdd3"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/finished-look.md"
+raw = "fa30a3ba24c5e6922e3873595562d53f997e68f0c6e7055e659be2d78298012b"
+stripped = "c53a257effbb09183bc2b020e69c65d7c59db1081b338469d92295a39d28f04d"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/reentry.md"
+raw = "1769ed687b56d730b183f55719e3d9dee8dcb62eb63ed47b31235347aa92e5d3"
+stripped = "c48fd5593abcf7371a791920c015dc207c59e82728657be674a610ab8138989d"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/run-milestone.md"
+raw = "bb29eeb45620610d54704e4dd98c046fc7069f535933f3c699e5a2508049865b"
+stripped = "caab0c2766790f3c78f97034c8e834fbb0ee62ce24afbc44c5d411c059d9f97d"
+
+[[gate_round.tree]]
+path = "claude/skills/implement-engine/references/surface-loop.md"
+raw = "978559abb1409a4f9aeb765320fa9e2ae0993ce932bd4e98a70ef75ba705914f"
+stripped = "308a59c523b7eb9907d141703d701e59bf8baea1d5a7a833454a0ddadd79d70f"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/SKILL.md"
+raw = "38c2e00c8a96eaa93b46956d2068b7a546917df68972144343fa52c26ea08888"
+stripped = "e54635b2f2ab33c51a7a129ed3d34b7701e8ed4b68745c4eb6a0c8ad1bc7ba37"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/references/elaborate.md"
+raw = "47ba01f863e3564c257b56f15ec8aca2af4c80b002836dad24d9d385c2c5e47c"
+stripped = "d7403c22757fd730a29f1527f21fe3fec8603e730a87cdd313eda6bc433c8ac3"
+
+[[gate_round.tree]]
+path = "claude/skills/plan-engine/references/ui-directions.md"
+raw = "6324805a2abd64abdd9dabb2cb97331747e0ec88f90d4380ad1e656609f1d192"
+stripped = "2c39aef26f7021cd332704cc265c90192b7c57a61388b3946322d9662b5cda3b"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/capabilities.md"
+raw = "f7a4f465734189d41f9be2119aac296ccb2ac396b30856a91a8c9417ad021885"
+stripped = "8fca500b0aeb76cdfc335c75c86c157a886023bbf676a7e4f9b0a33d15f6adb3"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/design.md"
+raw = "1a30f227e16e3a7090daeb624170871e7e426c164f36b1f7de64fbd02b7e0a78"
+stripped = "a4ec60f1682336b0122e135e2ecaeff5468bce4381d0c4ec654f12d1d91855a5"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/gates-config.md"
+raw = "3f38273c5beac3a35d28009b7f80d1885caf859e5055bf8d31bb205b8572e126"
+stripped = "90c4ff8df0f750c073bf5d3d533250b46029655894bd57720c3ebc373bc5329b"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/generated.md"
+raw = "5c98ade5fd08fdf120e73c033d98f61c6f0a9b79a40752485ae7aad5304ebe7e"
+stripped = "98b45712958a7ef97473d49fcb731b8961023394bde3dcc63f9ad882820220fe"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/owners.md"
+raw = "d99a3b570270402446e2bb0c1e06c997be0ac31fe67329f9fb75221ad582c464"
+stripped = "b8219472e21a2e68ea976bdb12513f423fa6545227be7d546ba1ecaf21c802eb"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-critique.md"
+raw = "ff2b9847eee857ccde6d59754d20cc3c0326fc5e3a4ad9652c67f429152f2792"
+stripped = "9b95563a42a40b97470de7196c5d134a851e2e034697ab81b25b3758bf271fd5"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-engine.md"
+raw = "8409655b434b73ce2ab15cf7f237aa5c8c8b0130a93788038c0e47ea301c7a65"
+stripped = "28f15a138c46bf5f22839901d6e4bc0ebb7b9a6218d8d00532aea6a89e518078"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-next.md"
+raw = "9941f1385a4c72c9b7d615ca411adc4a50e6f13eb1e223cfaea57a0037a15653"
+stripped = "39009522d8f1defe16631c6d428c28c27e43b209cd1073093fba7e8aad5ba09a"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-store.md"
+raw = "ed97aea3595abbf7a174a1a1c675a9363f1ec7121f7445f060e026da7b9e48df"
+stripped = "4219553e6a6b1b812eb1460a4f650306c831061c64264073c3722b85ddf4ea2a"
+
+[[gate_round.tree]]
+path = "claude/skills/tomlctl/references/plan-surface.md"
+raw = "61a088ff4fcaf67fe879365c0044548b6937b459ef188dea1b5f3805017b3a58"
+stripped = "a18286102022692baa8c9acc390b636ec82c38f04450314b72728749fab572bd"
+
+[[gate_round.tree]]
+path = "claude/skills/ui-capture/SKILL.md"
+raw = "153da1e7c974c4ef28f574cad4277386155e337043f5a2e4d4d213b00a6c03d0"
+stripped = "6204cac41222d9ebba55637b72d87138b3167ba36d09402362507656f4c306db"
+
+[[gate_round.tree]]
+path = "claude/skills/ui-capture/fixtures/faults/web/host.html"
+raw = "2e9f94727bb2905cecd6efac8ea2bf5dff4595e59286a1a8b8dcd382d5fb4aa4"
+stripped = "90a6f0624b3b5bf1cf9fa21be607769ff9ee645c3612f422f70284e0c37f4073"
+
+[[gate_round.tree]]
+path = "claude/skills/ui-capture/scripts/render.sh"
+raw = "9331faacb244039866812fdc446575403922bbf7c60ac6eeb7c4ea71d1edce20"
+stripped = "0284cd56859f3f1328784df167cc14e16bd7ff72c52c5eff46dcb88e5c1ba31c"
+
+[[gate_round.tree]]
+path = "claude/skills/ui-critique/references/test-set.md"
+raw = "1678561bccc53a270615eaf6f5d68b6e16746d5aeb474b186f0a14cb81c75a3e"
+stripped = "f6965609c8fb52fddd118cbf89aab075b282cbf748ad2766a91215f5a89af0b8"
+
+[[gate_round.tree]]
+path = "tomlctl/src/cli/types/mod.rs"
+raw = "95228657eb35cdf0c08c45ecf305c6965dc0d43b94eebd9633dbfab3b6abb4f4"
+stripped = "2a1dbf0dacc98e549dec742cd191ab427b830f9630b60fed46a7dc3e751fc540"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/critique.rs"
+raw = "cc7b2da841434b800232e3717ca058d0bc1222094fa65300b2c9d6b7297910d4"
+stripped = "1130a127d4ede2daa82c4590840a85712b8503cba6164439542de72cc9d05a2a"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/critique_score.rs"
+raw = "8d8014a53d7392da2521536c733015c359bed5649dc0c46e0e3d97bd5aef40f1"
+stripped = "7396cd20622ca0e1a6deed9109d4e16e8064e50bfc35ebe820f12fdf9e91cbb4"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/stage.rs"
+raw = "925ec04c4985d081585bcbac3dc4c18ddaf81142a622ce92cd00049f518f2c5c"
+stripped = "97d980d7d2103121efdf099c8578e59c25fa8eece892c56afa2f187ca2873ef0"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/surface.rs"
+raw = "59a35955a317969cb01e3858348444e3cf0deedc3dd5aced64fe3d09a0aa2035"
+stripped = "3a3bdb63a3e24008ba7c5ffabd9dac8551f17965ebec7b864ec074086c3494a4"
+
+[[gate_round.tree]]
+path = "tomlctl/src/plan/surface_round.rs"
+raw = "b5ad23077dbd34e29bb589083a7ce375272ca0172248f6cc90ab890394414870"
+stripped = "c14ad983d51e1d8f2366cc54bc145ef9994bc05937bcb1f86e7b5c11a76a2fbf"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_critique.rs"
+raw = "b8c7086d260f56d315e647cf0ce462a074a8e39f556f407ac364e3f7f9323885"
+stripped = "f61b351102b5cdabee747d325804bf5ad0c58941f0c791d351130e64f9411cbf"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_stage.rs"
+raw = "1a4a936419f0099a79119352a76de4d780353f82c96a29c79ccbef292a215564"
+stripped = "20bf4e75ff2b311fe9abd0aad38650dff825eb9ecd87beb303e40482da0d7216"
+
+[[gate_round.tree]]
+path = "tomlctl/tests/plan_surface.rs"
+raw = "dd8bd26630b78d6e4e2a5d0c35217c543d67af842e77c6b6c2467653df7c9587"
+stripped = "a213fbbe988d7b89e956c9567cfbc1bed2dbe05a981b73f35bb6fdb31795315c"
+
+[[gate_round]]
+milestone = "cleanup-1"
+round = 1
+seq = 1
+at = 2026-12-29T18:07:05Z
+scope = "narrow"
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -- --exact 'capabilities::readme_feature_transcriptions_match_capabilities_features'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.044s] 1 test run: 1 passed, 4445 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round]]
+milestone = "cleanup-1"
+round = 1
+seq = 2
+at = 2026-12-29T18:14:03Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 58 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """for f in claude/skills/tomlctl/references/generated.md claude/skills/tomlctl/references/gates-config.md claude/skills/tomlctl/references/design.md claude/skills/ui-capture/SKILL.md; do grep -qF 'written as it is' "$f" || { echo "$f"; exit 1; }; done"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/stage.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_stage.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked --all-targets"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_stage::/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.152s] 46 tests run: 46 passed, 4400 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -rniE 'directions (leave|keep) no run row|which records no run row|Record no run row|step keeps no run row' claude/skills"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -nF '.claude/gates.toml' claude/skills/plan-engine/references/elaborate.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+outcome = "pass"
+exit = 0
+duration_s = 28
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 58 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 12
+summary = "Summary [  11.956s] 4446 tests run: 4446 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 1
+summary = "Summary [   0.870s] 808 tests run: 808 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 351
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[report]]
 at = 2026-12-24T00:04:04Z
 milestone = "D"
@@ -10452,6 +11376,23 @@ ruling = "granted"
 by = "orchestrator"
 reason = "the comment at line 70 stood in test_web before this milestone and is about another step, so the check counted a line the task has no business with; anchored, it still fails while both copies stand"
 
+[[request]]
+id = "Q5"
+run_id = "wf_3a723d00-96c"
+milestone = "cleanup-1"
+task = 88
+at = 2026-12-29T16:23:48Z
+status = "ruled"
+ruled_at = 2026-12-29T16:24:00Z
+applied = true
+
+[[request.paths]]
+path = "claude/skills/implement-engine/references/run-milestone.md"
+why = "Section 1's paragraph on open_runs names elaborate:<id> and cold-read:<id> as runs /implement leaves alone; directions:<id> has to join them (one phrase), or the pre-flight meets an entry it has no rule for"
+ruling = "granted"
+by = "orchestrator"
+reason = "section 1 of the page lists the open runs /implement leaves alone, so a directions run needs its place there; no other running row holds the file"
+
 [[duplicates]]
 milestone = "G"
 source = "check"
@@ -10732,3 +11673,61 @@ outcome = "dropped"
 tasks = []
 item = ""
 why = "prose that agrees; a script's header is where its reader looks for what it skips"
+
+[[duplicates]]
+milestone = "cleanup-1"
+source = "check"
+folder = ""
+note = "docs/flows/ui-design-path/notes/run/duplicates-cleanup-1.md"
+at = 2026-12-29T16:30:53Z
+
+[[duplicates.found]]
+what = "The rule for writing a path with brackets in a config's path glob, and when it must be escaped"
+copies = [
+    "claude/skills/tomlctl/references/owners.md:52",
+    "claude/skills/tomlctl/references/gates-config.md:44",
+    "claude/skills/tomlctl/references/generated.md:21",
+    "claude/skills/tomlctl/references/design.md:58",
+    "claude/skills/ui-capture/SKILL.md:31",
+]
+home = "claude/skills/tomlctl/references/owners.md"
+class = "differs"
+shipped = false
+older = true
+own = true
+outcome = "fixed"
+tasks = [90]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "Finding whether a markdown note has a section under a given heading"
+copies = [
+    "tomlctl/src/plan/critique.rs:1055",
+    "tomlctl/src/plan/check.rs:295",
+]
+home = "tomlctl/src/plan/check.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the two answer different questions: the search has to catch a critic's admission however it is written, and the section reader would miss a heading with more words after it or one below an unclosed fence, so a reading that was not blind would pass as blind"
+
+[[duplicates.found]]
+what = "The `{reading, note}` row that lists a reading whose critic was not blind"
+copies = [
+    "tomlctl/src/plan/critique.rs:1527",
+    "tomlctl/src/plan/critique_score.rs:157",
+]
+home = "tomlctl/src/plan/critique.rs"
+class = "other"
+shipped = true
+older = false
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "each copy is one short line, and a shared builder would be no shorter and no easier to read"

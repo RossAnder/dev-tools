@@ -21751,7 +21751,7 @@ kind = "defect"
 summary = "render.sh cannot capture a page named host.html: the run fails saying the geometry probe returned nothing"
 area = "claude/skills/ui-capture/scripts/render.sh"
 tags = []
-status = "promoted"
+status = "resolved"
 created = 2026-12-23T21:32:43Z
 last_seen = 2026-12-23T21:32:43Z
 seen_count = 1
@@ -21766,6 +21766,11 @@ proposal = "Give the working copy a name part of its own in open_page, such as <
 value = "A project whose page is called host.html gets a misleading message and no capture."
 promoted = 2026-12-29
 promoted_to = "ui-design-path"
+resolved = 2026-12-29
+resolution = "resolved by flow `ui-design-path` (tasks capture-a-page-named-hosthtml)"
+resolved_flow = "ui-design-path"
+resolved_tasks = ["capture-a-page-named-hosthtml"]
+resolved_commits = ["36465145172c78cb17314088f7a9f53a15d7fe8a"]
 
 [[backlog]]
 id = "B-5d5461d5"
@@ -22270,7 +22275,7 @@ kind = "debt"
 summary = "A run of the ui-directions Workflow cannot be recorded without holding up /implement in another session"
 area = "tomlctl/src/plan/stage.rs"
 tags = ["ui"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-24T00:03:21Z
 last_seen = 2026-12-24T00:03:21Z
 seen_count = 1
@@ -22288,6 +22293,11 @@ proposal = "Add a directions: prefix to is_milestone_scoped, then have ui-direct
 value = "A session that ends during the drawing could find its run again."
 promoted = 2026-12-29
 promoted_to = "ui-design-path"
+resolved = 2026-12-29
+resolution = "resolved by flow `ui-design-path` (tasks record-the-run-that-draws-a-milestones-directions)"
+resolved_flow = "ui-design-path"
+resolved_tasks = ["record-the-run-that-draws-a-milestones-directions"]
+resolved_commits = ["36465145172c78cb17314088f7a9f53a15d7fe8a"]
 
 [[backlog]]
 id = "B-6edf6579"
@@ -25354,7 +25364,7 @@ kind = "debt"
 summary = "`plan critique` leaves two facts for its readers to work out by hand: which readings were not blind, and which version a standing round shows"
 area = "tomlctl/src/plan/critique.rs"
 tags = ["ui"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-29T14:02:19Z
 last_seen = 2026-12-29T14:02:19Z
 seen_count = 1
@@ -25379,6 +25389,11 @@ proposal = "Have `read_note` find the section, and print and save a key in the c
 value = "The user is told that a critic was not blind because the program says so, and not because an agent remembered to look."
 promoted = 2026-12-29
 promoted_to = "ui-design-path"
+resolved = 2026-12-29
+resolution = "resolved by flow `ui-design-path` (tasks name-the-critics-that-were-not-blind-and-the-version-that-stands)"
+resolved_flow = "ui-design-path"
+resolved_tasks = ["name-the-critics-that-were-not-blind-and-the-version-that-stands"]
+resolved_commits = ["36465145172c78cb17314088f7a9f53a15d7fe8a"]
 
 [[backlog]]
 id = "B-8a69c433"
@@ -25458,7 +25473,7 @@ tags = [
     "ui",
     "duplication",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-29T15:56:40Z
 last_seen = 2026-12-29T15:56:40Z
 seen_count = 1
@@ -25471,10 +25486,18 @@ evidence = [
     "tomlctl/src/plan/surface.rs",
     "tomlctl/src/plan/surface_round.rs",
 ]
-need = "decision"
+need = "ready"
 proposal = "Drop the check on the ending with its test and its sentence in plan-surface.md, since share_a_note is the better copy and surface_round.rs the home. Or keep it on purpose as the earlier and simpler refusal, with a comment that says so."
 value = "A change to how notes are named would otherwise have to reach both rules."
 settled_by = "Whether an id such as `cart-change` should be refused before any `cart` exists."
+taken = 2026-12-29
+promoted = 2026-12-29
+promoted_to = "ui-design-path"
+resolved = 2026-12-29
+resolution = "resolved by flow `ui-design-path` (tasks judge-a-surfaces-name-by-the-notes-it-would-share-alone)"
+resolved_flow = "ui-design-path"
+resolved_tasks = ["judge-a-surfaces-name-by-the-notes-it-would-share-alone"]
+resolved_commits = ["36465145172c78cb17314088f7a9f53a15d7fe8a"]
 
 [[backlog]]
 id = "B-a64e606f"
@@ -25502,7 +25525,7 @@ kind = "debt"
 summary = "Elaboration's commit list does not name .claude/gates.toml, so a gate entry the user confirms while a milestone is elaborated stays uncommitted"
 area = "claude/skills/plan-engine/references/elaborate.md"
 tags = ["cleanup"]
-status = "open"
+status = "resolved"
 created = 2026-12-29T16:10:51Z
 last_seen = 2026-12-29T16:10:51Z
 seen_count = 1
@@ -25518,6 +25541,13 @@ evidence = [
 need = "ready"
 proposal = "Name .claude/gates.toml in that list, with a link to approve.md, step 4, which says how it is checked and when it stays uncommitted in a local clone. The scan runs over the listed paths, so it covers the file."
 value = "The same fault that was fixed for a first approval does not wait in the other place."
+promoted = 2026-12-29
+promoted_to = "ui-design-path"
+resolved = 2026-12-29
+resolution = "resolved by flow `ui-design-path` (tasks record-the-run-that-draws-a-milestones-directions)"
+resolved_flow = "ui-design-path"
+resolved_tasks = ["record-the-run-that-draws-a-milestones-directions"]
+resolved_commits = ["36465145172c78cb17314088f7a9f53a15d7fe8a"]
 
 [[backlog]]
 id = "B-b778aa8e"
@@ -25525,7 +25555,7 @@ kind = "debt"
 summary = "The pages of generated.toml, gates.toml, design.toml and ui-capture.toml do not say that a path entry also matches the path it spells out, brackets included"
 area = "claude/skills/tomlctl/references"
 tags = ["cleanup"]
-status = "open"
+status = "resolved"
 created = 2026-12-29T16:10:51Z
 last_seen = 2026-12-29T16:10:51Z
 seen_count = 1
@@ -25543,6 +25573,13 @@ evidence = [
 need = "ready"
 proposal = "Say it once on each page, where the page describes its paths and globs, in the words of the `paths` row of owners.md."
 value = "One rule is told the same way wherever it holds."
+promoted = 2026-12-29
+promoted_to = "ui-design-path"
+resolved = 2026-12-29
+resolution = "resolved by flow `ui-design-path` (tasks say-on-each-config-page-that-a-path-may-be-written-as-it-is)"
+resolved_flow = "ui-design-path"
+resolved_tasks = ["say-on-each-config-page-that-a-path-may-be-written-as-it-is"]
+resolved_commits = ["36465145172c78cb17314088f7a9f53a15d7fe8a"]
 
 [[backlog]]
 id = "B-5997b0a6"
