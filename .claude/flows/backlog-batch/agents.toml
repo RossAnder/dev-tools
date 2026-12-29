@@ -1,0 +1,118 @@
+schema_version = 1
+last_updated = 2026-12-29
+
+[[agents]]
+id = "A1"
+harness = "claude-code"
+session_id = "1abe6923-4c73-4fdd-973b-06f2048efe74"
+agent_id = "af85d8f5c9029e32e"
+agent_type = "plan-worker-deep"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-29T12:18:31.734850637Z"
+updated_at = "2026-12-29T12:20:42.73640413Z"
+ended_at = "2026-12-29T12:20:42.73640413Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/1abe6923-4c73-4fdd-973b-06f2048efe74/subagents/workflows/wf_b787a451-616/agent-af85d8f5c9029e32e.jsonl"
+summary = ""
+context_tokens = 133405
+
+[agents.usage]
+input = 22
+cache_write = 114162
+cache_read = 813778
+output = 13989
+turns = 10
+
+[[agents.segments]]
+task_ids = [2]
+started_at = "2026-12-29T12:18:31.734850637Z"
+ended_at = "2026-12-29T12:20:42.73640413Z"
+
+[[agents]]
+id = "A2"
+harness = "claude-code"
+session_id = "1abe6923-4c73-4fdd-973b-06f2048efe74"
+agent_id = "a61743fd8e74b695f"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-29T12:18:31.743916453Z"
+updated_at = "2026-12-29T12:19:47.733360282Z"
+ended_at = "2026-12-29T12:19:47.733360282Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/1abe6923-4c73-4fdd-973b-06f2048efe74/subagents/workflows/wf_b787a451-616/agent-a61743fd8e74b695f.jsonl"
+summary = ""
+context_tokens = 106621
+
+[agents.usage]
+input = 18
+cache_write = 106354
+cache_read = 517464
+output = 7678
+turns = 8
+
+[[agents.segments]]
+task_ids = [1]
+started_at = "2026-12-29T12:18:31.743916453Z"
+ended_at = "2026-12-29T12:19:47.733360282Z"
+
+[[agents]]
+id = "A3"
+harness = "claude-code"
+session_id = "1abe6923-4c73-4fdd-973b-06f2048efe74"
+agent_id = "ad2cafce300fd95ac"
+agent_type = "plan-investigator"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-29T12:21:08.769475037Z"
+updated_at = "2026-12-29T12:22:56.579024539Z"
+ended_at = "2026-12-29T12:22:56.579024539Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/1abe6923-4c73-4fdd-973b-06f2048efe74/subagents/agent-ad2cafce300fd95ac.jsonl"
+summary = '{"id": "duplicates-cleanup-1", "verdict": "Five duplicates, none large: two rules in `tomlctl/src/plan/critique.rs` whose copies already differ (when two part names are one part, `critique.rs:1531` against `:1661`; which round a carried entry is stamped with, `:1520` against `:1541`), one repeated JSON accessor (`:1528`), and two facts in prose and tests whose older copy is now out of date.", "note": "docs/flows/backlog-batch/notes/run/duplicates-cleanup-1.md"}'
+context_tokens = 154724
+
+[agents.usage]
+input = 16
+cache_write = 154481
+cache_read = 635276
+output = 13111
+turns = 7
+
+[[agents.segments]]
+task_ids = []
+started_at = "2026-12-29T12:21:08.769475037Z"
+ended_at = "2026-12-29T12:22:56.579024539Z"
+
+[[agents]]
+id = "A4"
+harness = "claude-code"
+session_id = "1abe6923-4c73-4fdd-973b-06f2048efe74"
+agent_id = "a11fb61b7697767ff"
+agent_type = "plan-worker-lite"
+kind = "subagent"
+name = ""
+team = ""
+status = "stopped"
+started_at = "2026-12-29T12:23:52.020612836Z"
+updated_at = "2026-12-29T12:25:12.962943175Z"
+ended_at = "2026-12-29T12:25:12.962943175Z"
+transcript_path = "/home/ross/.claude-work/projects/-home-ross-Dev-dev-tools/1abe6923-4c73-4fdd-973b-06f2048efe74/subagents/workflows/wf_c4395d69-4ca/agent-a11fb61b7697767ff.jsonl"
+summary = ""
+context_tokens = 108237
+
+[agents.usage]
+input = 22
+cache_write = 89436
+cache_read = 780458
+output = 7629
+turns = 10
+
+[[agents.segments]]
+task_ids = [3]
+started_at = "2026-12-29T12:23:52.020612836Z"
+ended_at = "2026-12-29T12:25:12.962943175Z"

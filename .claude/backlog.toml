@@ -22097,7 +22097,7 @@ kind = "defect"
 summary = "The critic round after the gate drops what the earlier round said of the parts, so the finished page can miss a part called forced"
 area = "tomlctl/src/plan/critique.rs"
 tags = ["ui"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-24T00:03:21Z
 last_seen = 2026-12-24T00:03:21Z
 seen_count = 1
@@ -22112,6 +22112,11 @@ proposal = "Carry the earlier round's parts over as carry_blockers does for bloc
 value = "The user judges the finished screen from that page, and a wrong part is one of the faults they named."
 promoted = 2026-12-29
 promoted_to = "backlog-batch"
+resolved = 2026-12-29
+resolution = "resolved by flow `backlog-batch` (tasks carry-what-an-earlier-round-said-of-the-parts-into-a-round-that-judged-only-the-changed-states)"
+resolved_flow = "backlog-batch"
+resolved_tasks = ["carry-what-an-earlier-round-said-of-the-parts-into-a-round-that-judged-only-the-changed-states"]
+resolved_commits = ["c2afa115a3874eae92f44df302d1a6d94e00487e"]
 
 [[backlog]]
 id = "B-e905b54d"
@@ -22145,7 +22150,7 @@ tags = [
     "ui",
     "cleanup",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-24T00:03:21Z
 last_seen = 2026-12-24T00:03:21Z
 seen_count = 1
@@ -22160,6 +22165,11 @@ proposal = "Move the three folders to pairs/13 to pairs/15. The [[break]] entrie
 value = "The test set then measures what it claims to."
 promoted = 2026-12-29
 promoted_to = "backlog-batch"
+resolved = 2026-12-29
+resolution = "resolved by flow `backlog-batch` (tasks number-the-test-pairs-with-a-planted-fault-like-the-other-pairs)"
+resolved_flow = "backlog-batch"
+resolved_tasks = ["number-the-test-pairs-with-a-planted-fault-like-the-other-pairs"]
+resolved_commits = ["c2afa115a3874eae92f44df302d1a6d94e00487e"]
 
 [[backlog]]
 id = "B-4fe7fb59"

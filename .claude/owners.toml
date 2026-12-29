@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-29
-last_id = 311
+last_id = 312
 
 [[owners]]
 id = "O1"
@@ -4672,4 +4672,17 @@ paths = [
     "tomlctl/src/repo_files.rs",
 ]
 source = "v2-carry-forward task split-gits-nul-separated-path-lists-with-one-helper"
+added = 2026-12-29
+
+[[owners]]
+id = "O312"
+concern = "reading a field of a stored critique"
+owner = "tomlctl/src/plan/critique.rs"
+symbol = "plan::critique::text_of"
+paths = [
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/tests/plan_critique.rs",
+    "docs/flows/ui-design-path/design/records.md",
+]
+source = "backlog-batch task give-the-critique-reader-one-way-to-match-a-part-name-a-carried-round-and-read-a-field"
 added = 2026-12-29

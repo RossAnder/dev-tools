@@ -2,6 +2,11 @@ schema_version = 8
 last_updated = 2026-12-29
 audit = true
 
+[[file_notes]]
+ref = "give-the-critique-reader-one-way-to-match-a-part-name-a-carried-round-and-read-a-field"
+file = "tomlctl/src/plan/critique.rs"
+note = "(owns: reading a field of a stored critique)"
+
 [[backlog_links]]
 ref = "number-the-test-pairs-with-a-planted-fault-like-the-other-pairs"
 closes = ["B-e71e0008"]
@@ -165,6 +170,56 @@ at = "e5e05da9c4d6c9b729575da38d0257679bb0da74"
 neg_rc = 1
 verdict = "healthy"
 
+[[specs]]
+ref = "give-the-critique-reader-one-way-to-match-a-part-name-a-carried-round-and-read-a-field"
+outcome = "In critique.rs two part names are matched one way, a carried entry always names the round it was first said in, and one helper reads a string field; the design record says that parts are carried too"
+constraints = [
+    "`carry_parts` compares part names exactly, as `parts_of`, `Block::wrong_parts` and the scorer do. Do not make those looser: that would change what counts as a wrong part, and so the verdict",
+    "`carry_blockers` keeps an earlier `round-<r>` that the entry's `by` already holds, and otherwise names the round of the critique it reads, as today. A blocker carried once reads as it does today",
+    "Move `text_of` and `list_of` from page.rs to critique.rs as `pub(super)`, unchanged, and import them in page.rs; the two closures in `carry_blockers` and `carry_parts` go, and both functions call the helpers",
+    "In records.md change only the bullet that says what `read` carries over for a state that did not change, so that it names the parts as plan-critique.md does",
+    "No present user of any of these is left worse off, and nothing else changes; name in the note what a reader of critique.json sees differently",
+    "No comment, test name or string names a backlog id, task or review round (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/plan/critique.rs::carry_blockers and carry_parts",
+    "extend tomlctl/src/plan/page.rs::text_of and list_of, moved as they are",
+    "extend tomlctl/tests/plan_critique.rs beside unchanged_states_keep_the_blockers_of_the_round_before",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "One helper reads a string field, one comparison matches part names, and no copy is left"
+check = '''c=tomlctl/src/plan/critique.rs; p=tomlctl/src/plan/page.rs; grep -q 'pub(super) fn text_of' $c && grep -q 'pub(super) fn list_of' $c && ! grep -nE '^fn (text_of|list_of)' $p && ! grep -nE 'let (text|name) = \|entry' $c && ! grep -n 'same_text(part,' $c'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The design record says that parts are carried"
+check = '''tr '\n' ' ' < docs/flows/ui-design-path/design/records.md | grep -qE 'and .read. carries over its earlier verdict[^.]*parts' '''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "A blocker carried through two rounds names the round that first said it"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_critique::blocker_carried_twice_names_the_round_that_first_said_it)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Every other critique and page test passes as it stands"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::/) | test(/^plan_page::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "cleanup-1"
 rationale = "The test pairs no longer tell the critic which hold a planted fault, and the finished page keeps what an earlier round said of the parts"
@@ -185,15 +240,24 @@ support = "cleanup"
 [[milestones.gate_probes]]
 gate = "cargo xtask install tomlctl"
 probe = "cargo xtask --help 2>&1 | grep -q 'usage: cargo xtask install'"
-verdict = ""
-at = ""
+verdict = "holds"
+at = "5318fce0cfdd4b423505791b90b2ac4a7fe0e1ea"
+
+[[changes]]
+at = 2026-12-29T12:23:47Z
+ref = "give-the-critique-reader-one-way-to-match-a-part-name-a-carried-round-and-read-a-field"
+field = "*"
+old = ""
+new = "Give the critique reader one way to match a part, name a carried round and read a field"
+actor = "orchestrator"
+reason = "duplicates cleanup-1: critique.rs matches part names two ways (carry_parts and parts_of), names a twice-carried entry's round two ways (carry_blockers and carried; carried is the better), and reads a string field three ways (two closures there and text_of in page.rs, the better); records.md leaves out the parts read now carries, where plan-critique.md is right; the home of the code is critique.rs"
 
 [[items]]
 id = 1
 ref = "number-the-test-pairs-with-a-planted-fault-like-the-other-pairs"
 title = "Number the test pairs with a planted fault like the other pairs"
 effort = "S"
-status = "pending"
+status = "done"
 milestone = "cleanup-1"
 files = [
     "claude/skills/ui-critique/pairs/",
@@ -205,15 +269,15 @@ needs = []
 coupling = []
 action = ""
 detail = "A critic is given the folder of the pair it judges, such as `pairs/breaks/2`, in its flags and in the path of each candidate. The folder's name tells it that one side holds a planted fault, so it finds the fault a little more easily than it should. `[[break]]` in `pairs/answers.toml` already says which pairs hold one, and which side."
-agent = ""
-commit = ""
+agent = "plan-worker-lite"
+commit = "c2afa115a3874eae92f44df302d1a6d94e00487e"
 
 [[items]]
 id = 2
 ref = "carry-what-an-earlier-round-said-of-the-parts-into-a-round-that-judged-only-the-changed-states"
 title = "Carry what an earlier round said of the parts into a round that judged only the changed states"
 effort = "M"
-status = "pending"
+status = "done"
 milestone = "cleanup-1"
 files = [
     "tomlctl/src/plan/critique.rs",
@@ -227,5 +291,28 @@ needs = []
 coupling = []
 action = ""
 detail = "When a screen changed between the builder's last round and the gate, the critic reads the changed states alone. `read_build` carries the earlier round's blockers and state verdicts over for the states that did not change, but not its `parts`, and the finished page shows the newest critique alone. So a part an earlier round called forced is missing from the page the user judges the screen by. finished-look.md works around it: it has the orchestrator read `parts` in the critique of the round before as well."
-agent = ""
-commit = ""
+agent = "plan-worker-deep"
+commit = "c2afa115a3874eae92f44df302d1a6d94e00487e"
+
+[[items]]
+id = 3
+ref = "give-the-critique-reader-one-way-to-match-a-part-name-a-carried-round-and-read-a-field"
+title = "Give the critique reader one way to match a part, name a carried round and read a field"
+effort = "S"
+status = "done"
+milestone = "cleanup-1"
+files = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/tests/plan_critique.rs",
+    "docs/flows/ui-design-path/design/records.md",
+]
+needs = [
+    1,
+    2,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "c2afa115a3874eae92f44df302d1a6d94e00487e"

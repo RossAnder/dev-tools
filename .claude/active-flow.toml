@@ -98,7 +98,3 @@ last_used = "2026-12-23T15:42:17.472154873Z"
 
 [active.binding]
 branch = "main"
-
-[[active]]
-slug = "backlog-batch"
-last_used = "2026-12-29T12:18:15.749666709Z"

@@ -1,4 +1,4 @@
-schema_version = 2
+schema_version = 16
 last_updated = 2026-12-29
 
 [[approval]]
@@ -8,3 +8,617 @@ brief_sha256 = "56f7d6aca22b3b07e86b8322b5118dbf4bc68848bb4e6c3ef93e83cdb4302a2b
 by = "user"
 review = "skipped-flag"
 reason = "the user picked these backlog items"
+
+[[run]]
+step = "implement:cleanup-1"
+workflow = "implement-milestone"
+args_hash = "ceda892a051574535d679e78c464d1dd82a3c4f81365facb3178322726e5c4d2"
+run_id = "wf_b787a451-616"
+session = "1abe6923-4c73-4fdd-973b-06f2048efe74"
+started = 2026-12-29T12:18:35Z
+finished = 2026-12-29T12:20:59Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    1,
+    2,
+]
+digest_at = 2026-12-29T12:18:27Z
+
+[run.store_digest]
+changes = "4f53cda18c2baa0c"
+milestones = "3461610f40a442c4"
+rest = "4c05e2bcb48a3ed0"
+rows = "5376a988e3b67d05"
+specs = "32b599d51ed58ac5"
+
+[[run]]
+step = "duplicates:cleanup-1"
+run_id = ""
+session = "1abe6923-4c73-4fdd-973b-06f2048efe74"
+started = 2026-12-29T12:21:08Z
+finished = 2026-12-29T12:23:47Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:cleanup-1"
+workflow = "implement-milestone"
+args_hash = "00bf3d5bd9e42f37a86b1143a7bb40830273be649e195dea2a36acda1c6b7625"
+run_id = "wf_c4395d69-4ca"
+session = "1abe6923-4c73-4fdd-973b-06f2048efe74"
+started = 2026-12-29T12:23:55Z
+finished = 2026-12-29T12:25:18Z
+skip_reason = ""
+outcome = "ok"
+tasks = [3]
+digest_at = 2026-12-29T12:23:48Z
+
+[run.store_digest]
+changes = "862a10878398b65e"
+milestones = "3461610f40a442c4"
+rest = "6d1406dd77e2447c"
+rows = "a79dd6df2f8c4fac"
+specs = "f58ffb258b9cfdd1"
+
+[[attempt]]
+task = 1
+run_id = "wf_b787a451-616"
+milestone = "cleanup-1"
+status = "done"
+summary = "the three planted pairs are now `pairs/13`, `14` and `15`, and no path a critic is given names a fault"
+block = "present"
+files_touched = [
+    "claude/skills/ui-critique/pairs/",
+    "claude/skills/ui-critique/references/test-set.md",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "docs/flows/ui-design-path/design/records.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = '''p=claude/skills/ui-critique/pairs; test ! -e $p/breaks && test "$(bash $p/draw.sh --list | cut -f1 | tr '\n' ' ')" = "01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 "'''
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -rnE 'breaks/([0-9*\[]|`)' claude/skills/ui-critique claude/skills/ui-capture docs/flows/ui-design-path/design'''
+result = "pass"
+
+[[attempt.checks]]
+command = 'p=claude/skills/ui-critique/pairs; for f in $(git ls-tree -r --name-only HEAD $p/breaks/); do r=${f#$p/breaks/}; git show "HEAD:$f" | cmp -s - "$p/$((${r%%/*} + 12))/${r#*/}" || { echo "changed or missing: $f"; exit 1; }; done'
+result = "pass"
+
+[[attempt.checks]]
+command = '''p=claude/skills/ui-critique/pairs; test "$(git show HEAD:$p/answers.toml | sed '/^\[\[break\]\]/,$d')" = "$(sed '/^\[\[break\]\]/,$d' $p/answers.toml)" && test "$(tomlctl plan critique score --pairs $p --notes .implement-runs/critic-test/none --get 'planted.*.pair' | tr '\n' ' ')" = "13 14 15 "'''
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -rqiE '^(answer|better|expected|broken)' claude/skills/ui-critique/pairs --include=brief.toml"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "broken_side"
+path = "claude/skills/ui-capture/fixtures/self-test.sh"
+use = "print the side of a test pair that answers.toml plants a break in, or nothing for an unplanted pair"
+changed = ""
+
+[[attempt.reuse]]
+need = "tell a planted pair by its [[break]] entry and read the broken side"
+found = "claude/skills/ui-capture/fixtures/self-test.sh the awk in test_pairs that reads the broken side"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 2
+run_id = "wf_b787a451-616"
+milestone = "cleanup-1"
+status = "done"
+summary = "a round that left unchanged states out keeps the parts no new reading names, and the finished page shows each under the round that said it"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/plan_page.rs",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "claude/skills/implement-engine/references/finished-look.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_critique::unchanged_states_keep_the_parts_of_the_round_before)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_page::finished_parts_carried_over_name_the_round_that_said_them)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::/) | test(/^plan_page::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -q 'it holds the parts of the changed states alone' claude/skills/implement-engine/references/finished-look.md && grep -qE '^\| .parts. \|.*carried' claude/skills/tomlctl/references/plan-critique.md'''
+result = "pass"
+
+[[attempt.provides]]
+symbol = "plan::critique::carried"
+path = "tomlctl/src/plan/critique.rs"
+use = "copy an entry of an earlier critique, stamped with the round it was first said in"
+changed = ""
+
+[[attempt.provides]]
+symbol = "plan::page::Told::round_of"
+path = "tomlctl/src/plan/page.rs"
+use = "the round a critique entry was said in, which the legend of the letters then covers"
+changed = ""
+
+[[attempt.provides]]
+symbol = "plan::page::Told::objection"
+path = "tomlctl/src/plan/page.rs"
+use = "one reading's objection to a part, made in a given round"
+changed = "takes the round it was made in; the text for a part of the shown round is the same"
+
+[[attempt.reuse]]
+need = "stamp a carried entry with its round"
+found = "tomlctl/src/plan/critique.rs states_of, inline"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "name a carried round and add it to the legend"
+found = "tomlctl/src/plan/page.rs Told::whys, inline"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "tell whether two part names are the same"
+found = "tomlctl/src/convert.rs same_text"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "carry what the round before said"
+found = "tomlctl/src/plan/critique.rs carry_blockers"
+did = "followed"
+why = ""
+
+[[attempt]]
+task = 3
+run_id = "wf_c4395d69-4ca"
+milestone = "cleanup-1"
+status = "done"
+summary = "part names are matched one way when carried, a carried blocker names the round that first said it, one helper reads a string field, and the design record says parts are carried"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/tests/plan_critique.rs",
+    "docs/flows/ui-design-path/design/records.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked --all-targets"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''c=tomlctl/src/plan/critique.rs; p=tomlctl/src/plan/page.rs; grep -q 'pub(super) fn text_of' $c && grep -q 'pub(super) fn list_of' $c && ! grep -nE '^fn (text_of|list_of)' $p && ! grep -nE 'let (text|name) = \|entry' $c && ! grep -n 'same_text(part,' $c'''
+result = "pass"
+
+[[attempt.checks]]
+command = '''tr '\n' ' ' < docs/flows/ui-design-path/design/records.md | grep -qE 'and .read. carries over its earlier verdict[^.]*parts' '''
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_critique::blocker_carried_twice_names_the_round_that_first_said_it)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::/) | test(/^plan_page::/)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "plan::critique::text_of"
+path = "tomlctl/src/plan/critique.rs"
+use = "read a string field of a stored critique, empty when absent"
+changed = ""
+owns = "reading a field of a stored critique"
+
+[[attempt.provides]]
+symbol = "plan::critique::list_of"
+path = "tomlctl/src/plan/critique.rs"
+use = "read a JSON value as a list, empty when it is none"
+changed = ""
+
+[[attempt.reuse]]
+need = "read a string field or a list of a stored critique"
+found = "tomlctl/src/plan/page.rs text_of and list_of"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "tell whether two part names are the same"
+found = "exact comparison in tomlctl/src/plan/critique.rs parts_of and wrong_parts"
+did = "followed"
+why = ""
+
+[[gate_round]]
+milestone = "cleanup-1"
+round = 0
+seq = 1
+at = 2026-12-29T12:29:28Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 58 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''p=claude/skills/ui-critique/pairs; test ! -e $p/breaks && test "$(bash $p/draw.sh --list | cut -f1 | tr '\n' ' ')" = "01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 "'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''! grep -rnE 'breaks/([0-9*\[]|`)' claude/skills/ui-critique claude/skills/ui-capture docs/flows/ui-design-path/design'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = 'p=claude/skills/ui-critique/pairs; for f in $(git ls-tree -r --name-only HEAD $p/breaks/); do r=${f#$p/breaks/}; git show "HEAD:$f" | cmp -s - "$p/$((${r%%/*} + 12))/${r#*/}" || { echo "changed or missing: $f"; exit 1; }; done'
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''p=claude/skills/ui-critique/pairs; test "$(git show HEAD:$p/answers.toml | sed '/^\[\[break\]\]/,$d')" = "$(sed '/^\[\[break\]\]/,$d' $p/answers.toml)" && test "$(tomlctl plan critique score --pairs $p --notes .implement-runs/critic-test/none --get 'planted.*.pair' | tr '\n' ' ')" = "13 14 15 "'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -rqiE '^(answer|better|expected|broken)' claude/skills/ui-critique/pairs --include=brief.toml"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_critique.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_page.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked --all-targets"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_critique::unchanged_states_keep_the_parts_of_the_round_before)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.046s] 1 test run: 1 passed, 4394 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_page::finished_parts_carried_over_name_the_round_that_said_them)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.151s] 1 test run: 1 passed, 4394 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::/) | test(/^plan_page::/)'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = "Summary [   0.278s] 46 tests run: 46 passed, 4349 skipped"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''! grep -q 'it holds the parts of the changed states alone' claude/skills/implement-engine/references/finished-look.md && grep -qE '^\| .parts. \|.*carried' claude/skills/tomlctl/references/plan-critique.md'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 4
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+outcome = "pass"
+exit = 0
+duration_s = 26
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 58 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 14
+summary = "Summary [  13.788s] 4395 tests run: 4395 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo xtask install tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 181
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[report]]
+at = 2026-12-29T12:35:01Z
+milestone = "cleanup-1"
+why = "milestone cleanup-1 committed, which finished the flow, and the user closed it"
+
+[[report.entries]]
+kind = "reconcile"
+task = 2
+text = "task 2 escalated: finished-look.md relies on the new carry of parts, so tomlctl has to be installed again; installed on this machine by the milestone's held gate"
+path = "docs/flows/backlog-batch/notes/run/task-2.md"
+needs_person = false
+
+[[duplicates]]
+milestone = "cleanup-1"
+source = "check"
+folder = ""
+note = "docs/flows/backlog-batch/notes/run/duplicates-cleanup-1.md"
+at = 2026-12-29T12:23:47Z
+
+[[duplicates.found]]
+what = "the rule for when two part names in a critique mean the same part"
+copies = [
+    "tomlctl/src/plan/critique.rs:1531",
+    "tomlctl/src/plan/critique.rs:1661",
+    "tomlctl/src/plan/critique.rs:1676",
+]
+home = "tomlctl/src/plan/critique.rs"
+class = "differs"
+shipped = true
+older = true
+own = true
+outcome = "fixed"
+tasks = [3]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "which round an entry carried over from an earlier critique is said to come from"
+copies = [
+    "tomlctl/src/plan/critique.rs:1520",
+    "tomlctl/src/plan/critique.rs:1541",
+]
+home = "tomlctl/src/plan/critique.rs"
+class = "differs"
+shipped = true
+older = true
+own = true
+outcome = "fixed"
+tasks = [3]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "reading a string key of a JSON entry, empty when it is absent"
+copies = [
+    "tomlctl/src/plan/critique.rs:1528",
+    "tomlctl/src/plan/critique.rs:1503",
+    "tomlctl/src/plan/page.rs:1244",
+]
+home = "tomlctl/src/plan/critique.rs"
+class = "passed-over"
+shipped = true
+older = true
+own = true
+outcome = "fixed"
+tasks = [3]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "what reading a round keeps of a state that did not change"
+copies = [
+    "claude/skills/tomlctl/references/plan-critique.md:115",
+    "docs/flows/ui-design-path/design/records.md:189",
+]
+home = "claude/skills/tomlctl/references/plan-critique.md"
+class = "differs"
+shipped = false
+older = true
+own = true
+outcome = "fixed"
+tasks = [3]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "the names of the folders in the critic's test set"
+copies = [
+    "claude/skills/ui-critique/references/test-set.md:33",
+    "claude/workflows/tests/ui-judge.test.mjs:11",
+    "tomlctl/src/plan/surface_round.rs:177",
+]
+home = "claude/skills/ui-critique/references/test-set.md"
+class = "differs"
+shipped = false
+older = true
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the test and the doc comment give breaks/2 as a pair in a nested folder, which the code still takes; neither reads the stored folders or tells a reader where they are"
