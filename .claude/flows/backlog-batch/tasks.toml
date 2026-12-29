@@ -1,0 +1,230 @@
+schema_version = 8
+last_updated = 2026-12-29
+
+[[backlog_links]]
+ref = "number-the-test-pairs-with-a-planted-fault-like-the-other-pairs"
+closes = ["B-e71e0008"]
+refs = []
+
+[[backlog_links]]
+ref = "carry-what-an-earlier-round-said-of-the-parts-into-a-round-that-judged-only-the-changed-states"
+closes = ["B-f06dca7f"]
+refs = []
+
+[[specs]]
+ref = "number-the-test-pairs-with-a-planted-fault-like-the-other-pairs"
+outcome = "The three pairs with a planted fault are `pairs/13`, `pairs/14` and `pairs/15`, no path a critic is given says that a pair holds a fault, and every script and page finds them under the new names"
+constraints = [
+    "Move `pairs/breaks/1` to `pairs/13`, `breaks/2` to `14` and `breaks/3` to `15` with plain `mv`, every file in them byte for byte as it is; leave no `breaks` folder behind. Never redraw a stored capture",
+    "In `answers.toml` change only the `pair` of the three `[[break]]` entries. The `[[answer]]` entries are the user's own answers and stay exactly as they are",
+    "`self-test.sh` tells a planted pair by its `[[break]]` entry in `answers.toml`, not by its number, and both functions that need to know use one way to ask. The kind of fault each one plants stays what it is: 13 overflow, 14 clipping, 15 covered. It still counts 12 pairs and 3 planted breaks, and the answer page is still not asked about the planted ones",
+    "`draw.sh` and `draw.sh --list` draw and list the pairs in number order, the planted ones last as today, with one glob",
+    "Nothing in a pair's own folder, its `brief.toml` included, says that the pair holds a fault",
+    "In `test-set.md` drop the paragraph that says the folder's name gives the fault away, since it no longer does; the rest of the page changes only where it names the folders. The `breaks` key that `plan critique score` prints keeps its name",
+    "Leave `tomlctl/src`, `tomlctl/tests` and `claude/workflows/tests` alone: there `breaks/2` is an example of a pair in a nested folder, which stays supported",
+    "Nothing but what the item names may change",
+    "No comment names a backlog id, task or round (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend claude/skills/ui-critique/pairs/draw.sh the loop over the briefs and the header's description of a pair",
+    "extend claude/skills/ui-capture/fixtures/self-test.sh test_pairs and test_answers, and the awk that reads the broken side",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The fifteen pairs are listed by number and no folder is named for its fault"
+check = '''p=claude/skills/ui-critique/pairs; test ! -e $p/breaks && test "$(bash $p/draw.sh --list | cut -f1 | tr '\n' ' ')" = "01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 "'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[specs.accept.probe]
+at = "e5e05da9c4d6c9b729575da38d0257679bb0da74"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "No script or page names the old folders"
+check = '''! grep -rnE 'breaks/([0-9*\[]|`)' claude/skills/ui-critique claude/skills/ui-capture docs/flows/ui-design-path/design'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[specs.accept.probe]
+at = "e5e05da9c4d6c9b729575da38d0257679bb0da74"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "Every moved file is byte for byte what it was"
+check = 'p=claude/skills/ui-critique/pairs; for f in $(git ls-tree -r --name-only HEAD $p/breaks/); do r=${f#$p/breaks/}; git show "HEAD:$f" | cmp -s - "$p/$((${r%%/*} + 12))/${r#*/}" || { echo "changed or missing: $f"; exit 1; }; done'
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[specs.accept.probe]
+at = "e5e05da9c4d6c9b729575da38d0257679bb0da74"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "The user's answers stand as they were, and the scorer reads three planted breaks under the new names"
+check = '''p=claude/skills/ui-critique/pairs; test "$(git show HEAD:$p/answers.toml | sed '/^\[\[break\]\]/,$d')" = "$(sed '/^\[\[break\]\]/,$d' $p/answers.toml)" && test "$(tomlctl plan critique score --pairs $p --notes .implement-runs/critic-test/none --get 'planted.*.pair' | tr '\n' ' ')" = "13 14 15 "'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[specs.accept.probe]
+at = "e5e05da9c4d6c9b729575da38d0257679bb0da74"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "No brief holds an answer"
+check = "! grep -rqiE '^(answer|better|expected|broken)' claude/skills/ui-critique/pairs --include=brief.toml"
+kind = "guard"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[specs.accept.probe]
+at = "e5e05da9c4d6c9b729575da38d0257679bb0da74"
+neg_rc = 0
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "Every pair is drawn and measured, each planted break is found on its own side, and the answer page asks about the twelve alone"
+check = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+kind = "guard"
+positive = ""
+writes_build = false
+run_by = "covered"
+covered_by = "bash claude/skills/ui-capture/fixtures/self-test.sh"
+
+[[specs]]
+ref = "carry-what-an-earlier-round-said-of-the-parts-into-a-round-that-judged-only-the-changed-states"
+outcome = "A round that left unchanged states out keeps what the round before it said of each part no new reading names, the finished page shows it under the round that said it, and finished-look.md no longer sends anyone to the earlier critique for it"
+constraints = [
+    "Carry only when the round left a state out as unchanged. A round whose every state was read anew carries no part, since its readers saw the whole surface",
+    "A part that any reading of the new round names is told by the new round alone, also where that reading calls it right",
+    "A carried entry keeps its `part`, `wrong` and `said` as they are stored and gains `carried`, the round it was said in; one that was itself carried keeps the round it names, as an entry of `states` does",
+    "`next`, `keep`, `dull`, `blockers` and every other key stay what they are today: a carried part never decides the next step",
+    "On the finished page the objection to a carried part names the round and reading that made it, and the legend of the letters covers that round, as they already do for the words carried with a state. Share that code rather than write it twice (claude/skills/implement-engine/references/shared-code.md)",
+    "A page with no carried part, the page of directions included, prints what it prints today, and the stored example page does not change",
+    "plan-critique.md says in the `parts` row what is carried and what `carried` holds. finished-look.md loses the sentence that sends the reader to the round `previous` names, and nothing else",
+    "Nothing but what the item names may change",
+    "No comment, test name or string names a backlog id, task or review round (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/plan/critique.rs::read_build where the round before is loaded and its blockers are carried",
+    "follow tomlctl/src/plan/critique.rs::carry_blockers for what is carried and when, and `states_of` for the `carried` key",
+    "extend tomlctl/src/plan/page.rs::wrong_parts and `Told`, whose `whys` already names a carried round",
+    "extend tomlctl/tests/plan_critique.rs beside unchanged_states_keep_the_blockers_of_the_round_before, with its Rig and `part`",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "With one state unchanged, a part only the earlier round named is listed with the round that said it and leaves the next step alone; a part the new round names is told by the new round; with every state changed nothing is carried"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_critique::unchanged_states_keep_the_parts_of_the_round_before)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The finished page shows the carried objection under the round and reading that made it, with that round's letters explained"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_page::finished_parts_carried_over_name_the_round_that_said_them)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The other critique and page tests pass as they stand"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_critique::/) | test(/^plan_page::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The pages say what is carried and hold no workaround"
+check = '''! grep -q 'it holds the parts of the changed states alone' claude/skills/implement-engine/references/finished-look.md && grep -qE '^\| .parts. \|.*carried' claude/skills/tomlctl/references/plan-critique.md'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[specs.accept.probe]
+at = "e5e05da9c4d6c9b729575da38d0257679bb0da74"
+neg_rc = 1
+verdict = "healthy"
+
+[[milestones]]
+id = "cleanup-1"
+rationale = "The test pairs no longer tell the critic which hold a planted fault, and the finished page keeps what an earlier round said of the parts"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "bash claude/skills/ui-capture/fixtures/self-test.sh",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo xtask install tomlctl",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install tomlctl"]
+support = "cleanup"
+
+[[milestones.gate_probes]]
+gate = "cargo xtask install tomlctl"
+probe = "cargo xtask --help 2>&1 | grep -q 'usage: cargo xtask install'"
+verdict = ""
+at = ""
+
+[[items]]
+id = 1
+ref = "number-the-test-pairs-with-a-planted-fault-like-the-other-pairs"
+title = "Number the test pairs with a planted fault like the other pairs"
+effort = "S"
+status = "pending"
+milestone = "cleanup-1"
+files = [
+    "claude/skills/ui-critique/pairs/",
+    "claude/skills/ui-critique/references/test-set.md",
+    "claude/skills/ui-capture/fixtures/self-test.sh",
+    "docs/flows/ui-design-path/design/records.md",
+]
+needs = []
+coupling = []
+action = ""
+detail = "A critic is given the folder of the pair it judges, such as `pairs/breaks/2`, in its flags and in the path of each candidate. The folder's name tells it that one side holds a planted fault, so it finds the fault a little more easily than it should. `[[break]]` in `pairs/answers.toml` already says which pairs hold one, and which side."
+agent = ""
+commit = ""
+
+[[items]]
+id = 2
+ref = "carry-what-an-earlier-round-said-of-the-parts-into-a-round-that-judged-only-the-changed-states"
+title = "Carry what an earlier round said of the parts into a round that judged only the changed states"
+effort = "M"
+status = "pending"
+milestone = "cleanup-1"
+files = [
+    "tomlctl/src/plan/critique.rs",
+    "tomlctl/src/plan/page.rs",
+    "tomlctl/tests/plan_critique.rs",
+    "tomlctl/tests/plan_page.rs",
+    "claude/skills/tomlctl/references/plan-critique.md",
+    "claude/skills/implement-engine/references/finished-look.md",
+]
+needs = []
+coupling = []
+action = ""
+detail = "When a screen changed between the builder's last round and the gate, the critic reads the changed states alone. `read_build` carries the earlier round's blockers and state verdicts over for the states that did not change, but not its `parts`, and the finished page shows the newest critique alone. So a part an earlier round called forced is missing from the page the user judges the screen by. finished-look.md works around it: it has the orchestrator read `parts` in the critique of the round before as well."
+agent = ""
+commit = ""
