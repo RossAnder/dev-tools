@@ -24,6 +24,7 @@ Say in one sentence what somebody came to this surface to do, from `job`. Then, 
 
 For each state, which candidate is better for the job, and why? Give the reason as what the person can now do, find or tell apart, not as a quality the picture has.
 
+- **How well the information comes across is the main thing that separates candidates.** A page that shows what matters, by size, place, grouping or form, so that it is taken in at a glance, beats one that is heavy with prose and has to be read through to get the same.
 - Judge each state for itself. A candidate that wins overall often loses a state, and that is worth knowing.
 - Rank all the candidates, best first, even when the top ones are close.
 - `none` is a full answer, for candidates that serve the job equally well. If you could argue it either way, it is `none`. With three or four candidates, `none` says that no two of them differ, so when one is clearly behind the rest, name the one you lean to.
@@ -32,17 +33,21 @@ For each state, which candidate is better for the job, and why? Give the reason 
 
 Which candidate would you put in front of the person who has this job?
 
-- **The job comes first.** One candidate is better when the person gets what they came for sooner or with less doubt. Being tidier, safer or more familiar is no such difference.
-- **Then character, only when `grade` is `forming` or `settled`.** Which has more of the character the document describes? Read it from the passages, Character and Liked and disliked above all, and not from your idea of a good-looking page. Between two that do the job about equally well, this decides.
-- **Under `placeholder`, or with no grade**, do not ask about character. Between two that do the job about equally well, the better arrangement or the better choice of parts decides.
+- **The job comes first.** One candidate is better when the person gets what they came for sooner or with less doubt, and how well the information comes across is the main measure of that, as in question 2. Being tidier, safer or more familiar is no such difference.
+- **Then character, only when `grade` is `forming` or `settled`.** Which has more of the character the document describes? Read it from the passages, Character and Liked and disliked above all, and not from your idea of a good-looking page. Between two that do the job about equally well, this counts next.
+- **Under `placeholder`, or with no grade**, do not ask about character. Between two that do the job about equally well, the better arrangement or the better choice of parts counts next.
+- **Looks weigh beside all of these, at every grade.** Settle them as a question of their own: which candidate would a person rather have in front of them, seen as a whole? Say in the note which it is and what makes it so. Being plainer, bolder or busier does not make a page more attractive by itself.
+  - A clear lead in looks outweighs a small lead in the points above. A lead is small when a person gets what they came for from either candidate, even if one takes a moment longer.
+  - Looks never outweigh a large one: a page on which a person would miss what they came for, take it wrongly or have to search for it, or one that goes against the character the document describes.
+  - They count only in this overall choice, not state by state, so the overall choice may differ from the states. When it does, say in the note that looks decided it.
 
-The same rule for `none` holds here.
+`none` is a full answer here too, but only when looks leave the candidates level as well. A difference you have to search for is none.
 
 ## 4. The cover test
 
 For each candidate: cover the name and the data. Could this be any app's page?
 
-Name the one thing in it that is particular to this job, in its arrangement, its emphasis or a part. A title, an accent colour or the data itself does not count. If there is no such thing, the answer is `none`, and that is a common and useful answer.
+Name the one thing in it that is particular to this job, in its arrangement, its emphasis or a part. A title, an accent colour or the data itself does not count. Nor does keeping a must-have: every candidate has to keep it, so it sets none apart. The way it is kept counts only when no other job would have it done that way. If there is no such thing, the answer is `none`, and that is a common and useful answer.
 
 A candidate is **dull** when both are true:
 
