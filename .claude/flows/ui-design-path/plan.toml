@@ -774,7 +774,7 @@ vetoed = false
 
 [[decision]]
 id = "D35"
-decision = "Tell the user when a critic was not blind, and do not try to stop it: whoever started it looks for `## Seen by mistake` in its notes and says so with its word. Leave the critic's agent file and `judging.md` as they are."
+decision = "Tell the user when a critic was not blind, and do not try to stop it: `plan critique read` and `score` name each note that holds `## Seen by mistake`, and whoever started the critic says so with its word. Leave the critic's agent file and `judging.md` as they are."
 why = "The harness hands the critic the user's messages, and no page of ours can take them back. Since the critic's preference decides nothing alone, a leak costs a weaker word and not a wrong screen."
 provenance = "agent-assumed"
 door = "two-way"
@@ -1355,8 +1355,9 @@ step = "checkpoint:G"
 run_id = ""
 session = "e94506dc-cc32-4a77-ad09-3b20a40f7a6c"
 started = 2026-12-29T14:16:05Z
-finished = ""
+finished = 2026-12-29T18:14:44Z
 skip_reason = ""
+outcome = "ok"
 
 [[run]]
 step = "implement:apply-1"
@@ -11208,6 +11209,114 @@ H2 from task 32 (attended): 1. Start a new Claude Code session in the private we
 3. Have its capture command brought up to the new contract as an ordinary task.
 4. Plan its next real UI milestone with /plan and run it with /implement.
 5. Come back here and say what was right and wrong, by stops, dullness, parts, and pixels against feel. — when: After milestone D is committed, the twelve pairs are answered, and the critic has been run over the test set, scored against those answers, and any failure told to the user.; done when: One real UI milestone of the web project has landed on this path, its captures made to the new contract with a capture.json beside them, and the user has said what they think of it."""
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 33
+text = """
+H3 from task 33 (attended): 1. Start a new Claude Code session in the private QML project.
+2. Run /design there to declare its present document as settled, naming the areas that are still open.
+3. Have its capture brought up to the new contract with the shared QML script.
+4. Plan one surface with /plan and run it with /implement.
+5. Come back here and say what was right and wrong. — when: After milestone E is committed.; done when: One surface of the QML project has landed on this path, its captures made to the new contract with a capture.json beside them, and the user has said what they think of it."""
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 31
+text = "H4 from task 31 (external): Finish or replan, in their own projects, the two unfinished flows whose UI milestones were planned with capture states and planted controls. — when: Before the old visual path is removed in milestone F.; done when: No unfinished flow in any project holds a milestone with capture states."
+path = ""
+needs_person = true
+
+[[report]]
+at = 2026-12-29T18:14:44Z
+milestone = "G"
+why = "Milestone G, the fixes of review U4 and a cleanup round are committed; the checkpoint after G is finished, and milestone E waits for the web proof"
+
+[[report.entries]]
+kind = "reconcile"
+task = 88
+text = "task 88 escalated: the /plan and /implement pre-flights require two new tomlctl features; settled by the milestone's own install"
+path = "docs/flows/ui-design-path/notes/run/task-88.md"
+needs_person = false
+
+[[report.entries]]
+kind = "request"
+task = 88
+text = "task 88 Q5 p1 granted: run-milestone.md lists the open runs /implement leaves alone, and a directions run joins them"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "gate"
+task = 0
+text = "milestone cleanup-1 gate round 0 failed one test, the README's list of features; the user chose a repair over taking tasks 88 and 89 out, and round 1 passed whole"
+path = "tomlctl/README.md"
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 85
+text = "cleanup-1: the worker of task 85 ran the capture self-test by hand twice, where its task allowed one run; read-only"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 0
+text = "apply-1: two workers of run wf_2d9e36cf-35d ran milestone gates by hand, the capture self-test three times and verify-shared-blocks.sh once; both only read the tree"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a8ae8fcbdcf66ef82: cd /home/ross/Dev/dev-tools/ && tomlctl plan task-check --slug ui-design-path --task 53; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_page::/) | test(/plan::page::/)' 2>&1 | ta... — allowed"
+ref = "agent-a8ae8fcbdcf66ef82:22c85868"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''
+agent-aa101d5309b626727: ...user.name t; printf 'a\nb\nc\n' > s.txt; head -c 300 /dev/urandom > p.png; echo x > 'q[1].txt'; git add .; git commit -qm i
+S=/home/ross/Dev/dev-tools/claude/skills/ui-capture/scripts/save-patch.sh
+ec... — breach'''
+ref = "agent-aa101d5309b626727:ca9be11c"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-afb20efd7bbfbe9e7: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast -E 'test(/^plan_(critique|page|next)::/) | test(/^plan_run_records::look_/) | test(/^capabilities::/) |... — allowed"
+ref = "agent-afb20efd7bbfbe9e7:72a226c3"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = '''
+agent-a3f22cef8a8878081: ...ve-patch.sh; mkdir -p $S/r1 $S/r2 $S/t && cd $S/t && git init -q . && printf 'a\nb\nc\n' > f && git add f && git -c user.name=x -c user.email=x@x commit -qm x
+printf 'a\nB1\nc\n' > f; bash $P ../r1/ch... — breach'''
+ref = "agent-a3f22cef8a8878081:8c50c934"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 32
+text = """
+H2 from task 32 (attended): 1. Start a new Claude Code session in the private web project, so the new agents load.
+2. Run /design there to declare its present document as a placeholder and add the part table.
+3. Have its capture command brought up to the new contract as an ordinary task.
+4. Plan its next real UI milestone with /plan and run it with /implement.
+5. Come back here and say what was right and wrong, by stops, dullness, parts, and pixels against feel. — when: After milestone G is committed.; done when: One real UI milestone of the web project has landed on this path, its captures made to the new contract with a capture.json beside them, and the user has said what they think of it."""
 path = ""
 needs_person = true
 
