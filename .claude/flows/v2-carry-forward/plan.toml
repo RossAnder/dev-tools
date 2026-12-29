@@ -7,7 +7,7 @@ scope = []
 
 [id_high_water]
 C = 5
-D = 20
+D = 28
 H = 2
 Q = 2
 
@@ -69,6 +69,7 @@ binds = [
     "22",
     "23",
     "28",
+    "59",
 ]
 evidence = "notes/what-to-remove.md: 23 of 23 keeps, 6 of 6 matches, 7 false alarms among 505 premises, 4 of 662 cleanup verdicts still standing"
 if_false = "the growth of this plan is not paid for, or a safeguard the user values is gone"
@@ -457,6 +458,176 @@ vetoed = false
 [[decision.rejected]]
 option = "Run no flow in another repository while B or D runs"
 because = "the user picked accepting the risk"
+
+[[decision]]
+id = "D21"
+decision = "Count recorded premise verdicts as standing while every file outside the flow's own stores and notes reads as it did when they were checked, whatever commits landed since; a changed file, or a premise that is new or was edited, asks for the rerun."
+why = "Approving or elaborating a plan always commits after its premises were checked, so a rule on the same commit would never skip a rerun."
+provenance = "user-confirmed"
+door = "two-way"
+class = "cost"
+binds = [
+    "21",
+    "28",
+]
+evidence = "the approval and first implement rows of every flow under .claude/flows against git, read on 2026-12-29: 84 first launches, 0 at the same commit, 24 with no file changed outside the flow's own; emit.rs refuse_stale_premises, which compares with HEAD; run_list.rs tree_digest, which hashes HEAD in"
+if_false = "the premise rerun is not taken out in practice, and one of the four removals of D3 pays for nothing"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Stand only at the same commit and tree"
+because = "in 84 first launches of the recorded flows the commit was never the same, so nothing would be skipped"
+
+[[decision]]
+id = "D22"
+decision = "Have tomlctl list the departures and new items that touch the ground of the work left, in their own words, and let the planner judge which of them bear on it; stop the user only for one that does, and name the others in the one line."
+why = "Most milestones hold a small departure, so stopping for each would stop nearly every elaboration, which S10 rules out."
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "18",
+    "22",
+]
+evidence = "the attempts and rows of every flow under .claude/flows, read on 2026-12-29: 48 milestones with later work, 36 with a departure, 32 with one whose task shares a file with a later task or is needed by it"
+if_false = "the user is stopped before two of three later milestones, or a departure that mattered is passed over by the planner"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Stop for any departure that touches the ground ahead"
+because = "32 of 48 recorded milestones with later work after them had one"
+
+[[decision]]
+id = "D23"
+decision = "Read what changed since the direction was agreed from the records that exist: departures by the end of the run that recorded them, items by their creation, goals and rows by the change trail. Count only milestones that are not started, and leave out needs and after edits, the milestones a checkpoint's own pass adds, and what an elaboration changed in its own milestone while it ran."
+why = "Each of those records already holds a time or a run, and the edits left out are the agreed direction being carried out."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "18",
+    "22",
+]
+evidence = "schema.rs Attempt, which holds a run id and no time; the change trail of this flow, whose edits to C and D between milestones were all needs and after; checkpoint.rs raised and respecified"
+if_false = "the user is stopped for the engine's own bookkeeping, or a change to the work left is missed"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Store a digest of the work left when the direction is agreed"
+because = "it says that something changed and not what, and it is one more record to keep right"
+
+[[decision]]
+id = "D24"
+decision = "Give the small review of one milestone a run field of its own, `recheck_milestone`, and never count such a run as the review of the plan: it leaves the one re-check unspent, and in a flow whose plan was never reviewed the changes since review hold only what it covered."
+why = "A run that covers one milestone would otherwise make every other record of a never reviewed plan read as changed, and let an approval say the plan was reviewed."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = [
+    "19",
+    "25",
+]
+evidence = "target.rs review_delta, where a key no finished run holds is a change; store.rs plan_review_state; approve.md, Review delta, which reads the re-check as spent from `rechecks`"
+if_false = "an amended approval asks the user to waive changes to a whole plan nobody reviewed"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Reuse `rechecks`"
+because = "it names a run that a never reviewed flow does not have, and it would spend the plan's one re-check"
+
+[[decision]]
+id = "D25"
+decision = "Take the records of one milestone from the rule the worker view uses for the decisions that bind a task, so a small review reads what the milestone's workers are held to."
+why = "One rule for what binds a task keeps the review and the workers on the same decisions."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = ["19"]
+evidence = "view.rs decision_reach"
+if_false = "a review passes over a decision its milestone departs from"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Only decisions that name a task id"
+because = "a decision bound to a file the milestone edits would be left out of its review"
+
+[[decision]]
+id = "D26"
+decision = "Store with each premise verdict a digest of the files it was checked against, leaving out the flow's own, taken when the script is emitted and kept only if it is the same when the verdict is recorded. One function says which premises need a rerun, and `plan next` and the launch args both ask it."
+why = "The stored commit cannot tell a flow-store commit from a code change, and two places already hold the rule for which premises can be checked."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = ["21"]
+evidence = "run_list.rs tree_digest and dirty_listing; probes.rs premise_skip_reason and emit.rs checkable, the pair named in B-f13c941c"
+if_false = "a launch skips a check whose code has moved, or goes on rerunning them all"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Compare the stored commit with HEAD through git"
+because = "it misses edits that were uncommitted when the premises were checked"
+
+[[decision]]
+id = "D27"
+decision = "Split the task that left out two rechecks into one for the premises and one for the reproduce check, in that order."
+why = "They share three files and no subject, and together they held 20 files."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "21",
+    "59",
+]
+evidence = "the files and accept entries of task 21 as approved"
+if_false = "one worker more than was needed"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Keep one task"
+because = "its worker would hold two unrelated changes at once"
+
+[[decision]]
+id = "D28"
+decision = "Call the brief's new section `Request`, put it first, and have `plan check` report it only where the heading stands empty."
+why = "A brief written before has no such heading, and the plan rule is that it is not reported for it."
+provenance = "agent-assumed"
+door = "two-way"
+class = "vocabulary"
+binds = [
+    "20",
+    "24",
+]
+evidence = "check.rs REQUIRED_SECTIONS and its three readers; the constraints of task 20"
+if_false = "older plans fail their check, or a new one never says its request is missing"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Add it to the four required sections"
+because = "every brief written before would then fail the check"
 
 [[contract]]
 id = "C1"
@@ -899,6 +1070,26 @@ run_id = ""
 session = "96e69f9c-fbec-4c3a-80b9-c0d73fe40a46"
 started = 2026-12-28T23:16:49Z
 finished = 2026-12-28T23:17:45Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "elaborate:C"
+run_id = ""
+session = "bfc520ab-ce6a-4025-9403-f1d47fc20b0a"
+started = 2026-12-29T05:23:11Z
+finished = 2026-12-29T05:38:12Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read:C"
+workflow = "plan-prove"
+args_hash = "053d6170e19c2a583caa352a4fd78d9845bef503222d07116aa3fc0f92d1dc84"
+run_id = "wf_a4fc7703-fee"
+session = "bfc520ab-ce6a-4025-9403-f1d47fc20b0a"
+started = 2026-12-29T05:34:17Z
+finished = 2026-12-29T05:37:17Z
 skip_reason = ""
 outcome = "ok"
 

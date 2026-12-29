@@ -1,5 +1,5 @@
 schema_version = 2
-last_updated = 2026-12-28
+last_updated = 2026-12-29
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -21942,7 +21942,7 @@ kind = "defect"
 summary = "A plan review's delta misses the removal of a milestone's last surface, so the plan can be approved without a fresh look"
 area = "tomlctl/src/plan/target.rs"
 tags = ["ui-surface"]
-status = "open"
+status = "promoted"
 created = 2026-12-23T23:05:42Z
 last_seen = 2026-12-23T23:05:42Z
 seen_count = 1
@@ -21955,6 +21955,9 @@ evidence = ["tomlctl/src/plan/target.rs"]
 need = "ready"
 proposal = "Also report a digested key the plan no longer has, for a milestone that is still stored, and test it by removing the only surface after a finished review."
 value = "The delta is what tells the user that a plan changed after its review, and removing the UI work is a change worth seeing."
+taken = 2026-12-29
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
 
 [[backlog]]
 id = "B-d793de7b"
