@@ -12,7 +12,7 @@ use toml::value::Datetime;
 use toml::{Table, Value};
 
 use crate::anchor::symbol_occurs;
-use crate::config_fields::{strings, text};
+use crate::config_fields::{known_keys, strings, text};
 use crate::convert::{distinct, json_to_toml, one_line};
 use crate::errors::refusal as invalid;
 use crate::generated::{PathGlobs, PathKind, canonical_path, path_key, path_kind};
@@ -538,9 +538,7 @@ fn entry(root: &Path, row: &Value, index: usize) -> Result<Owner, String> {
         return Err(format!("{at}: `id` must look like O1, not {id:?}"));
     }
     let who = format!("owner {id}");
-    if let Some(key) = table.keys().find(|k| !KEYS.contains(&k.as_str())) {
-        return Err(format!("{who}: unknown key `{key}`"));
-    }
+    known_keys(table, &KEYS, &who)?;
     let (row, globs) = ownership(root, table, &who)?;
     let added = match table.get("added") {
         Some(Value::Datetime(d)) if d.date.is_some() && d.time.is_none() => d.to_string(),

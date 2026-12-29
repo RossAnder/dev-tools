@@ -140,4 +140,18 @@ expect "13 write under another slug without an open run exits 1" 1 "untracked ch
 export PATH=$orig_path
 unset STUB_RUN
 
+fresh
+mkdir -p .implement-runs/s
+echo before > .implement-runs/s/today.txt
+snap "$note"
+echo '*' > .implement-runs/.gitignore
+echo after > .implement-runs/s/notes.md
+expect "14 .implement-runs/ becoming ignored after the snapshot passes" 0 - "$note"
+
+fresh
+snap "$note"
+mkdir -p .implement-runs/s
+echo after > .implement-runs/s/notes.md
+expect "15 write under an .implement-runs/ that is not ignored passes" 0 - "$note"
+
 [ "$failures" -eq 0 ]

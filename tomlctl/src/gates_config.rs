@@ -12,7 +12,7 @@ use std::path::Path;
 use regex::Regex;
 use toml::{Table, Value};
 
-use crate::config_fields::{optional_text, said_of, strings, text};
+use crate::config_fields::{known_keys, optional_text, said_of, strings, text};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::runner::ReportFormat;
 use crate::generated::{PathGlobs, canonical_path};
@@ -292,11 +292,7 @@ fn parse_gate(root: &Path, table: &Table, index: usize) -> Result<Gate, String> 
     let matcher = match_key(table, &format!("gate[{index}]"))?;
     let pattern = matcher.as_str().to_string();
     let who = format!("gate[{index}] (match {pattern:?})");
-    for key in table.keys() {
-        if !GATE_KEYS.contains(&key.as_str()) {
-            return Err(format!("{who}: unknown key `{key}`"));
-        }
-    }
+    known_keys(table, &GATE_KEYS, &who)?;
     let tier = match optional_text(table, "tier", &who)?.as_deref() {
         None => None,
         Some("cheap") => Some(Tier::Cheap),
@@ -386,11 +382,7 @@ fn parse_runners(raw: &Value, who: &str) -> Result<Vec<InnerRunner>, String> {
     for (at, item) in items.iter().enumerate() {
         let table = item.as_table().ok_or_else(shape)?;
         let here = format!("{who}: runners[{at}]");
-        for key in table.keys() {
-            if !["runner", "report", "match", "format"].contains(&key.as_str()) {
-                return Err(format!("{here}: unknown key `{key}`"));
-            }
-        }
+        known_keys(table, &["runner", "report", "match", "format"], &here)?;
         let runner = text(table, "runner", &here)?;
         if !runner
             .chars()

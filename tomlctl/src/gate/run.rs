@@ -18,6 +18,7 @@ use crate::cli::GateRunArgs;
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
 use crate::integrity::hex_lower;
 use crate::invocation::ExitWith;
+use crate::io::remove_if_present;
 use crate::output::print_json_compact;
 
 /// The exit code a timed-out command is recorded with, as `timeout(1)` uses.
@@ -241,15 +242,6 @@ fn still_running(tag: &str) -> anyhow::Error {
 fn write_exit(path: &PathBuf, code: i64, duration: u64) -> Result<()> {
     fs::write(path, format!("EXIT={code} DUR={duration}\n"))
         .with_context(|| format!("writing {}", path.display()))
-}
-
-fn remove_if_present(path: &Path) -> Result<()> {
-    match fs::remove_file(path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-            Err(e).with_context(|| format!("removing {}", path.display()))
-        }
-        _ => Ok(()),
-    }
 }
 
 /// A Windows exit code as the unsigned value `cmd` shows; a POSIX signal

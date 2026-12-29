@@ -21,7 +21,7 @@ unknown key at any level.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `id` | name | The surface, unique in its milestone: lowercase letters, digits and `-`, starting with a letter or digit, at most 64 characters. It may not end in `-change` or `-after`, which would give two surfaces the same [critic's note](plan-critique.md#the-critics-note). The row that builds it names it with the spec key `surface`. Required. |
+| `id` | name | The surface, unique in its milestone: lowercase letters, digits and `-`, starting with a letter or digit, at most 64 characters. Two surfaces may not have one path for their [critic's notes](plan-critique.md#the-critics-note): so it may not end in `-change` or `-after`, and `<milestone>-<id>` may not equal that of a surface of another milestone, nor that followed by `-change` or `-after`. Surface `list` of milestone `A-x` clashes with `x-list` of `A`. The row that builds it names it with the spec key `surface`. Required. |
 | `job` | text | What a person does on it, in one line. Required. |
 | `replaces` | boolean | `true` when it reshapes a surface the project already has. |
 | `paths` | list | The repo-relative files or globs that hold it. |
@@ -34,7 +34,8 @@ unknown key at any level.
 
 A state is captured as `<name>`, or as `<name>+<theme>` when its theme is not the first of `themes` in
 `.claude/ui-capture.toml`. So a milestone holds each
-`name` and `theme` pair once, and a `name` is on one surface only.
+`name` and `theme` pair once, and a `name` is on one surface only. Two pairs that config gives one
+name are `plan/surface-state-shared` in [`plan check`](plan-check.md).
 
 **Surfaces or capture states, never both.** `set` refuses a milestone holding `ui_states`,
 `ui_controls` or `ui_describe`, which `plan milestone update --clear-ui` empties, and `plan milestone

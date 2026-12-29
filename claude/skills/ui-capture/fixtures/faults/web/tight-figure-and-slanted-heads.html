@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tight figures over their captions and slanted table heads, whose boxes cross and glyphs do not</title>
+<script type="application/json" id="expected-geometry">[]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+.tile { margin-bottom: 24px; line-height: 1; }
+.tile div { font-size: 48px; }
+.tile p { margin: 0; font-size: 14px; }
+.tile.large div { font-size: 96px; }
+.tile.large p { font-size: 12px; }
+.heads { display: flex; margin: 96px 0 0 24px; }
+.heads span { width: 28px; white-space: nowrap; transform: rotate(-45deg); transform-origin: 0 100%; }
+.heads.by-property span { transform: none; rotate: -45deg; }
+</style>
+</head>
+<body>
+<div class="tile"><div>128</div><p>Orders this week</p></div>
+<div class="tile large"><div>64</div><p>Orders this month</p></div>
+<div class="heads"><span>January</span><span>February</span><span>September</span></div>
+<div class="heads by-property"><span>January</span><span>February</span><span>September</span></div>
+</body>
+</html>

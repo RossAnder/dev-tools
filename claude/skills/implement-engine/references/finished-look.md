@@ -19,8 +19,10 @@ The builder and its critic have done the judging by the time you arrive ([surfac
   - [6. Ask once](#6-ask-once)
 - [Record the answer](#record-the-answer)
 - [Act on the answer](#act-on-the-answer)
+  - [Checks of what the user declined](#checks-of-what-the-user-declined)
   - [Putting a version in or out by its patch](#putting-a-version-in-or-out-by-its-patch)
-  - [Before the commit that follows a pick](#before-the-commit-that-follows-a-pick)
+  - [When a later row edits a proved file](#when-a-later-row-edits-a-proved-file)
+  - [Before the commit that follows a pick or a kept screen](#before-the-commit-that-follows-a-pick-or-a-kept-screen)
 - [New patterns, before the commit](#new-patterns-before-the-commit)
 - [What is committed](#what-is-committed)
 
@@ -122,6 +124,8 @@ Invoke the `ui-critique` skill once per reading and read the round, exactly as [
 - **"no round before it is read"** means that the builder had no critic. The surface goes to the look with none.
 - **Any other refusal**, such as a capture that is not whole: go on with the critique there is, and say which states it never saw.
 
+Where some states stayed `unchanged`, this round speaks of the others alone. Its critique keeps the word on the whole surface, `dull` with its `bolder` move among it, from the round named in `carried`: tell that word, and never one of your own from the new notes. A builder's round 2 or `change-<n>` has a new word instead, on the states in `judged_on`.
+
 **This critic is the least blind of all.** Started from the conversation, it is handed every message of the user in this session, their answers to questions included, besides the project's CLAUDE.md, the memory index, and the names of changed files with the latest commit subjects. Step 5 looks for what it learned from them. Never start it again for that, and never ask the user to hold anything back.
 
 After a round is read, print `surfaces` again and go by that from here on: a blocker it found leaves `other_version` `null`.
@@ -141,8 +145,8 @@ The user should know the worst before they open the page. Write this in the chat
 | Say | From |
 |---|---|
 | **What blocks**: the state, the rule, must-have or break, and what it looks like | `blockers` of the critique, and the check's `breaks` that are not among them |
-| **The critic's word**, in a sentence of its own. "The critic calls it dull" is said in those words, with the bolder move it named. Not dull is said too, with what is particular to the surface. When the critic had learned which screen is new, "it was not blind" is said with its word | `dull`, `bolder`, `particular`, and the critics' notes, below |
-| **Whether any state is worse than before**, each by name with the reason. That none is, or that nothing was compared, is said too | `worse_states`. After round 1, a state whose own `against` is `worse` is worse than the build before it, which is told as that |
+| **The critic's word**, in a sentence of its own. "The critic calls it dull" is said in those words, with the bolder move it named. Not dull is said too, with what is particular to the surface. When `dull` is `null`, the critic did not judge the whole, and that is said. When `judged_on` leaves out a state the old screen had too, name the states it was judged on. When the critic had learned which screen is new, "it was not blind" is said with its word | `dull`, `bolder`, `particular`, `judged_on`, and the critics' notes, below |
+| **Whether it is worse than before**: that the critic would rather have the old screen, when it says so of the whole, and each state that is worse, by name with the reason. That no state is, or that nothing was compared, is said too, but never "no state is worse" alone when the old screen is preferred | `against_old`, which is `worse` when the old screen is preferred, and `worse_states`, `null` when the comparison was not heard. After round 1, a state whose own `against` is `worse` is worse than the build before it, which is told as that |
 | **Each part called `forced`, `needless-new` or `wrong-job`**: the part, the one the critic would put there, and the builder's answer, or that it gave none | `parts`, and the deviation that names the part |
 | **What the builder changed from the direction** | The other `deviations` of its attempt |
 | **Each new pattern by name**, with its job, and that landing the surface writes it into the design document | `new_patterns` of its attempt |
@@ -155,7 +159,7 @@ The critique is the `critique.json` of the round now printed as `judged`. The bu
 tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where milestone=<id> --select task,deviations,new_patterns --lines
 ```
 
-**Was the critic blind?** Look in its notes of every round whose word you tell, the builder's own rounds included: the round `judged`, each round a state or part is `carried` from, and round 2 when you tell which version it prefers. Neither the critique nor the page shows it, and the builder's note alone does not reach the user:
+**Was the critic blind?** Look in its notes of every round whose word you tell, the builder's own rounds included: the round `judged`, each round its word on the whole, a state or a part is `carried` from, and round 2 when you tell which version it prefers. Neither the critique nor the page shows it, and the builder's note alone does not reach the user:
 
 ```bash
 grep -l '^## Seen by mistake' docs/flows/<slug>/notes/run/ui-<id>-<surface>-<round>-<reading>.md
@@ -222,8 +226,8 @@ Record one look for each time the user answered, and never a second for the same
 |---|---|
 | Every surface lands | [New patterns](#new-patterns-before-the-commit), then [finish.md](finish.md), step 8 |
 | A surface is to change | One row for it, below. Launch, gate, and this look again |
-| A surface takes the other version | One row for it, below. Launch and gate; then, when no surface was to change, [the screen once more](#before-the-commit-that-follows-a-pick) and the commit, and otherwise the look, for the changed ones |
-| A surface keeps the old screen | One row for it, below. Launch and gate; then the commit when no surface was to change, and otherwise the look, for the changed ones |
+| A surface takes the other version | One row for it, below. Launch and gate; then, when no surface was to change, [the screens once more](#before-the-commit-that-follows-a-pick-or-a-kept-screen) and the commit, and otherwise the look, for the changed ones |
+| A surface keeps the old screen | One row for it, below. Launch and gate; then, when no surface was to change, [the screens of the others once more](#before-the-commit-that-follows-a-pick-or-a-kept-screen) and the commit, and otherwise the look, for the changed ones |
 
 Every row is minted with `tasks add-many`, in the shape and with the `needs` of [replan.md](replan.md), "New tasks". Its `reason` opens `look <id> round <n>: `, with `<n>` counted anew: the looks of the milestone in which any surface was answered `change`, the one just recorded included. That is 0 when this and every earlier look only landed screens, kept old ones or took other versions.
 
@@ -238,6 +242,7 @@ Then go to [run-milestone.md](run-milestone.md), step 3.
 - `spec.surface` names the surface. With the `reason`, that gives its builder the one round `change-<n>`, judged beside the `final/` the user saw.
 - `spec.outcome` holds the user's words as they said them, and nothing you make of them: no pixel value, part or layout they did not name.
 - `files` are those of the rows that built the surface, and any other file the change plainly needs, such as the tokens. `constraints`, `design`, `executor` and the checks still true of the surface are copied from the row that built it.
+- A check the user's words make untrue also comes off the rows that built the surface, or the gate goes on running it: re-issue their `accept`, as [below](#checks-of-what-the-user-declined).
 - When the words go against a must-have the surface records, bring the record in line first with `tomlctl plan surface set`, or the critic will block what the user asked for.
 
 **Take the other version: one row per surface**, which swaps the two versions.
@@ -245,6 +250,7 @@ Then go to [run-milestone.md](run-milestone.md), step 3.
 - `spec.outcome` says which version the tree holds afterwards, in words, and that nothing of the other is left.
 - `spec.means` has the worker take out the patch of `other_version` and put in that of `landed`, by the commands below.
 - `spec.accept` proves it by `git apply -R --check <surface-dir>/round-<landed>/changes.patch`, with the same `--exclude` flags as the command that put the patch in.
+- A check true only of the version taken out also comes off the rows that built the surface, or the gate goes on running it: re-issue their `accept`, as [below](#checks-of-what-the-user-declined).
 
 **Keep the old screen: one row per surface**, which takes the surface's change out again.
 
@@ -254,9 +260,24 @@ Then go to [run-milestone.md](run-milestone.md), step 3.
 
 A token or a shared part another row made for the surface stays. Say so in the report when nothing uses it now.
 
+Two things the rows that built the surface still hold are put right in the same turn as the mint:
+
+- **Their checks**, or the gate fails on what the user declined: re-issue their `accept`, as [below](#checks-of-what-the-user-declined).
+- **The backlog items they close**, or the commit resolves a fault of the old screen that is there again: give back each one that only this screen settled, by [in-a-flow.md, section 5](../../backlog-capture/references/in-a-flow.md#5-give-back-the-items-of-a-removed-row), with the user's answer as the reason.
+
+### Checks of what the user declined
+
+A row that built the surface stays `done`, and the gate still runs its `accept`. Read each such row, those of the surface's own fix rows included:
+
+```bash
+tomlctl tasks show <n> --slug <slug> --with spec
+```
+
+Where an entry is true only of what the user turned down, such as a test that goes with the screen, re-issue the row's `accept` whole without it, through "The audited update" of [replan.md](replan.md). When none is left, give the row the `accept` of the row you mint for this answer, since a spec with no accept is a `plan/spec-no-accept` error. Change nothing else on it, its status least of all.
+
 ### Putting a version in or out by its patch
 
-Both rows above are minted alike:
+The row that takes the other version and the one that keeps the old screen are minted alike:
 
 - They carry **no** `surface` key, so they run no loop and open no round.
 - `files` are those of the rows that built the surface, the ones they created included. List who else holds each, by the holder query of "New tasks".
@@ -292,23 +313,35 @@ git apply -R --check --exclude='<file>' <surface-dir>/round-<landed>/changes.pat
 
 Every accept entry has `kind = "forward"` and `run_by = "worker"`. A surface `plan next` does not list has no patch saved, so every file of the row that keeps its old screen goes back by hand. No worker can edit a picture or a font by hand: keep one that no patch can bring back out of the row and its proof, and name it to the user in the report.
 
-### Before the commit that follows a pick
+### When a later row edits a proved file
 
-Once `plan next` prints `commit`, and for each surface whose newest answer is `other-version`: the user saw that version in its round's pictures, and the row and the gate have run since. Capture `final/` again, as in [step 1](#1-capture-what-was-built), and compare it with the round of the picked version, which `plan next` prints as `landed`:
+The proof of a swap (`git apply -R --check`) or of a kept old screen (an empty `git status`) holds only until another row edits a file it covers, and the gate runs it again after that edit. So when you mint a later row that holds such a file, a gate fix row or a `change` row, re-issue the `done` row's `accept` in the same turn, through "The audited update" of [replan.md](replan.md), with that file left out: by one more `--exclude='<file>'` in the patch check, or by dropping it from the `git status` list. The same goes for any other row given that proof. When no file would be left, put in its place a search for what the kept version holds.
+
+### Before the commit that follows a pick or a kept screen
+
+This comes once `plan next` prints `commit`, when the milestone's newest look took another version or kept an old screen. The rows for that and the gate have run since the user looked, and either may have changed a screen they landed. So take every surface whose newest answer is `land` or `other-version`. One that keeps its old screen is not looked at again.
+
+Capture their `final/` again, as in [step 1](#1-capture-what-was-built), and compare each with the pictures the user saw:
 
 ```bash
-tomlctl capture check --dir <surface-dir>/final --state <state> --state <state> --against <surface-dir>/round-<landed>
+tomlctl capture check --dir <surface-dir>/final --state <state> --state <state> --against <surface-dir>/<seen>
 ```
 
-Never compare it with `judged` here, which may be an `after-<n>`. Only `unchanged` counts: the user has seen whatever else it reports.
+| Newest answer | `<seen>` |
+|---|---|
+| `other-version` | `round-<landed>`, the picked version's own round. Never `judged`, which may be an `after-<n>` |
+| `land` | `round-<judged>` |
+| `land`, with `judged` `null` or the surface not listed by `plan next` | `seen`: no round holds the pictures, so move the `final/` of the look to `<surface-dir>/seen` before you capture, in place of an older one |
+
+Only `unchanged` counts: the user has seen whatever else it reports.
 
 - **Every state is `unchanged`**: go on to the commit, and ask nothing.
-- **One is not**: that is a screen the user has not seen. Take the look again from [step 2](#2-check-it-against-what-the-critic-read), on this capture, and say first which states changed since they picked it.
+- **One is not**: that is a screen the user has not seen. Take the look again from [step 2](#2-check-it-against-what-the-critic-read) for that surface alone, on this capture, and say first which states changed since they answered.
 - **There is no capture**: leave the milestone uncommitted and report what the capture command said, as in step 2.
 
 ## New patterns, before the commit
 
-Once `plan next` prints `commit`, and before anything is staged, read the looks of the milestone. When a surface's newest answer is `other-version`, [look at its screen once more](#before-the-commit-that-follows-a-pick) before you write anything. Then take each surface whose newest answer is `land` or `other-version`, and write every name in its `new_patterns` that the design document does not hold yet. This also covers a surface that landed beside one that kept the old screen, where no further look brings you here.
+Once `plan next` prints `commit`, and before anything is staged, read the looks of the milestone. When the newest look took another version or kept an old screen, [look at the screens that land once more](#before-the-commit-that-follows-a-pick-or-a-kept-screen) before you write anything. Then take each surface whose newest answer is `land` or `other-version`, and write every name in its `new_patterns` that the design document does not hold yet. This also covers a surface that landed beside one that kept the old screen, where no further look brings you here.
 
 For each, invoke the `design-language` skill in its mode for adding one accepted pattern. Name the pattern, its job, its part and where it is used, from the builder's note, under `## The other version` for one the user picked. It asks nothing. It gives back the paths it changed: add them to both path files of the milestone's work commit ([finish.md](finish.md), step 10), since no row owns them. With no design declared there is nowhere to write a pattern; the report names it instead.
 

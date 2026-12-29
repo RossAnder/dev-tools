@@ -2,7 +2,7 @@
 
 Elaboration writes the checks, premises and precedent of a milestone that was deferred at plan time, once the milestones it stands on have built what it needs. It runs in an attended session as `/plan <slug> --elaborate <id>`, on a flow whose plan is approved or already running, and it may run while `/implement` runs another milestone of the same flow in a second session. `<slug>` is the flow, `<id>` the milestone, and `<scratch>` the session scratchpad, as in [write-and-prove.md](write-and-prove.md). Payloads are staged with the Write tool as `.toml` record files, one `[[record]]` per row.
 
-The steps, in order: preconditions, with the account of the work left ([rest-of-flow.md](rest-of-flow.md)) before the run is recorded, surface and decide, revise the rows, prove while the milestone is still deferred, flip it to elaborated, then finish the run and commit. The order is the point of the procedure. `/implement` picks a milestone once it is no longer deferred, so the milestone stays deferred through the store check, the premises, the `cold-read:<id>` cold read, the small review of a risky milestone and the probes, and the flip is the last write to `tasks.toml`. No verb and no Workflow filters on deferral (of the checks on its rows, `plan/accept-no-check` and `plan/surface-unbuilt` stay silent while it is deferred, and section 4a has you read for both), so everything can be proved before the flip. From the flip on `/implement` may start the milestone at any moment, so never count on taking it back: sending one back is for a milestone to be reshaped, by [A milestone sent back](#a-milestone-sent-back), and only while no worker has touched it.
+The steps, in order: preconditions, with the account of the work left ([rest-of-flow.md](rest-of-flow.md)) before the run is recorded, surface and decide, revise the rows, prove while the milestone is still deferred, flip it to elaborated, then finish the run and commit. The order is the point of the procedure. `/implement` picks a milestone once it is no longer deferred, so the milestone stays deferred through the store check, the premises, the `cold-read:<id>` cold read, the small review of a risky milestone and the probes, and the flip is the last write to `tasks.toml`. No verb and no Workflow filters on deferral (several checks on its rows and gates stay silent while it is deferred, and sections 4a and 5 say what to do about each), so everything can be proved before the flip. From the flip on `/implement` may start the milestone at any moment, so never count on taking it back: sending one back is for a milestone to be reshaped, by [A milestone sent back](#a-milestone-sent-back), and only while no worker has touched it.
 
 The run rows are milestone-scoped: `elaborate:<id>` for the whole procedure and `cold-read:<id>` for its cold read. `/implement` leaves both alone, `plan stage` lists them in `open_runs` without a blocker after approval, and `plan emit schedule` reports a deferred milestone with an open `elaborate:<id>` run as `elaborating`, so another session does not start the same work. An open `checkpoint:<id>` run is `/implement`'s: leave it open through the whole procedure, since the checkpoint may be what asked for this milestone.
 
@@ -270,7 +270,7 @@ The milestone is still `deferred` through every part of this section, so nothing
 tomlctl plan check --slug <slug> --milestone <id>
 ```
 
-`--milestone` reports the findings on this milestone's rows and its upstream milestones' rows, and the graph, cut and handover classes whatever they name, so another milestone's half-finished state does not refuse this one. Fix every error and re-run until none is left, except `plan/brief-changed` after a brief line this elaboration corrected, a criterion it added or a brief edit the user accepted in the small review: section 6's amend settles that one. `plan/accept-no-check` is still relaxed here because the milestone is deferred, so read each row's `accept` list yourself now: an entry with a blank `check` is an error section 5's check will report after the flip. `plan/surface-unbuilt` is relaxed in the same way, so see that each surface of the milestone is named by the spec key `surface` of exactly one row. Settle each `plan/spec-no-precedent`, `plan/precedent-no-use` and `plan/extend-outside-files` warning on this milestone's rows before going on, by [prove.md, section 4a](prove.md#4a-check-the-store).
+`--milestone` reports the findings on this milestone's rows and its upstream milestones' rows, and the graph, cut and handover classes whatever they name, so another milestone's half-finished state does not refuse this one. Fix every error and re-run until none is left, except `plan/brief-changed` after a brief line this elaboration corrected, a criterion it added or a brief edit the user accepted in the small review: section 6's amend settles that one. `plan/accept-no-check` is still relaxed here because the milestone is deferred, so read each row's `accept` list yourself now: an entry with a blank `check` is an error section 5's check will report after the flip. `plan/surface-unbuilt` is relaxed in the same way, so see that each surface of the milestone is named by the spec key `surface` of exactly one row. So is `plan/generated-output-unheld`, so read each row's `files` against `.claude/generated.toml`, where the project has one, and add each output a held input is missing. Settle each `plan/spec-no-precedent`, `plan/precedent-no-use` and `plan/extend-outside-files` warning on this milestone's rows before going on, by [prove.md, section 4a](prove.md#4a-check-the-store).
 
 ### 4b. Premises
 
@@ -379,7 +379,17 @@ Then prove this milestone's baseline gates, by the **Baseline proofs** paragraph
 tomlctl items list .claude/flows/<slug>/tasks.toml --array milestones --where id=<id> --select baseline_gates,baseline_proofs --lines
 ```
 
+When the milestone declares base links, copies or overlays, dry-run them by the **Base declarations** paragraph of [prove.md, section 4d](prove.md#4d-probes), for this milestone alone, since Prove passed over it while it was deferred. Fix each refusal with `plan milestone update` and a `--reason` before the flip.
+
 ## 5. Flip
+
+**Before the flip**, since no approval follows an elaboration, list the decisions that are agent-assumed, one-way and never surfaced:
+
+```bash
+tomlctl items list .claude/flows/<slug>/plan.toml --array decision --where provenance=agent-assumed --where door=one-way --where surfaced=false --select id --lines
+```
+
+Surface each through `AskUserQuestion`, recorded by `plan decide`, before the flip below.
 
 Only now, with the cold read and any small review closed and applied and every probe healthy, mark the milestone elaborated. It is the last write to `tasks.toml` in this procedure:
 
@@ -388,15 +398,7 @@ tomlctl plan milestone update --slug <slug> --id <id> --elaborated --reason '<wh
 tomlctl plan check --slug <slug> --milestone <id>
 ```
 
-`--reason` names what landed: the decisions, the rows added and revised, and the cold read's outcome. The check runs once more because `plan/accept-no-check` now applies to these rows. An error here, `plan/brief-changed` from this elaboration's brief edit aside, is fixed with `tasks update --ndjson`, and the entries that fix touches are probed again by 4d before the commit; the milestone is already runnable, so do this before ending the turn. A `plan/baseline-gate-unproved` warning naming this milestone is acted on the same way, though it does not fail the check: one of its baseline gates went unproved in 4d, so prove it there before the commit.
-
-**Before the flip**, since no approval follows an elaboration, list the decisions that are agent-assumed, one-way and never surfaced:
-
-```bash
-tomlctl items list .claude/flows/<slug>/plan.toml --array decision --where provenance=agent-assumed --where door=one-way --where surfaced=false --select id --lines
-```
-
-Surface each through `AskUserQuestion`, recorded by `plan decide`, before the flip command above runs.
+`--reason` names what landed: the decisions, the rows added and revised, and the cold read's outcome. The check runs once more because the checks that were silent while the milestone was deferred now apply to it. An error here, `plan/brief-changed` from this elaboration's brief edit aside, is fixed with `tasks update --ndjson`, and the entries that fix touches are probed again by 4d before the commit; the milestone is already runnable, so do this before ending the turn. Every warning this check reports on this milestone's rows or gates is settled by [prove.md, section 4a](prove.md#4a-check-the-store) before the commit, though none fails the check, `plan/generated-output-unheld`, `plan/gate-unrecognised` and `plan/proof-unreadable` among them. A `plan/baseline-gate-unproved` warning means one of its baseline gates went unproved in 4d, so prove it there.
 
 ## 6. Finish and commit
 
@@ -404,7 +406,7 @@ Surface each through `AskUserQuestion`, recorded by `plan decide`, before the fl
 tomlctl plan run finish --slug <slug> --step elaborate:<id> --outcome ok
 ```
 
-Commit once, stating the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the message, and using the message it gives, staging each path by name, never the whole flow directory: `.claude/flows/<slug>/plan.toml`, `.claude/flows/<slug>/tasks.toml`, both `.sha256` sidecars, `docs/flows/<slug>/brief.md` when this elaboration changed it, every file this elaboration wrote under `docs/flows/<slug>/design/`, the `<name>.md` files and the PNG or text-grid pictures beside them included, and `docs/flows/<slug>/notes/cold-read-<id>.md`, plus, for a milestone with surfaces, the critic's notes at `docs/flows/<slug>/notes/run/ui-<id>-<surface>-directions-<reading>.md` and the files a design session wrote for this elaboration, `.claude/design.toml` among them, plus `.claude/backlog.toml` and its sidecar when this elaboration wrote them, plus `.claude/flows/<slug>/review.toml` and its sidecar when a small review ran or was closed.
+Commit once, stating the line `ENGINE-AUTOCOMMIT: plan` in the context you hand the `commit-conventions` skill, never in the message, and using the message it gives, staging each path by name, never the whole flow directory: `.claude/flows/<slug>/plan.toml`, `.claude/flows/<slug>/tasks.toml`, both `.sha256` sidecars, `docs/flows/<slug>/brief.md` when this elaboration changed it, every file this elaboration wrote under `docs/flows/<slug>/design/`, the `<name>.md` files and the PNG or text-grid pictures beside them included, and `docs/flows/<slug>/notes/cold-read-<id>.md`, every note an investigator lens of this elaboration wrote, `docs/flows/<slug>/notes/<lens>.md`, plus, for a milestone with surfaces, the critic's notes at `docs/flows/<slug>/notes/run/ui-<id>-<surface>-directions-<reading>.md` and the files a design session wrote for this elaboration, `.claude/design.toml` among them, plus `.claude/backlog.toml` and its sidecar when this elaboration wrote them, plus `.claude/flows/<slug>/review.toml` and its sidecar when a small review ran or was closed.
 
 Before any commit by this list, run the scan of [approve.md, step 2](approve.md#2-scan-for-secrets) over exactly these paths. Bring any hit to the user, and commit only once they have settled it.
 

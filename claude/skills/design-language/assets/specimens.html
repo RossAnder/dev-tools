@@ -251,13 +251,13 @@ dialog img { display: block; max-width: none; margin: 0 auto; }
     });
     byId('neither').setAttribute('aria-pressed', String(picked === 0));
     next.textContent = picked === null ? 'Skip' : 'Next';
+    // So that Enter goes on.
+    next.focus({ preventScroll: true });
   }
 
   function pick(answer) {
     pairs[at].picked = answer;
     showPicked();
-    // So that Enter goes on.
-    next.focus({ preventScroll: true });
   }
 
   function oneLine(text) { return text.replace(/\s+/g, ' ').trim(); }

@@ -1025,7 +1025,7 @@ fn surface_block(out: &mut String, view: &Plan<'_>, row: &TaskRow, id: &str) {
     }
     out.push_str("## Surface\n\n");
     let milestone = view.tasks.milestone(&row.milestone);
-    let Some(surface) = milestone.and_then(|m| m.surfaces.iter().find(|s| s.id == id)) else {
+    let Some(surface) = milestone.and_then(|m| m.surface(id)) else {
         out.push_str(&format!(
             "_Milestone `{}` holds no surface {}._\n\n",
             row.milestone,

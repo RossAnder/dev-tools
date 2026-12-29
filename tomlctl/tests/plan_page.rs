@@ -545,8 +545,21 @@ fn finished_page_says_when_the_critic_never_saw_a_picture() {
             .join(format!("{}/round-1/critique.json", Rig::surface("library"))),
     )
     .unwrap();
+    rig.write(
+        &format!("{}/final/geometry.json", Rig::surface("loans")),
+        r#"{"loans-01":[{"kind":"overlap","locator":"nav > a","detail":"8x4 px"}]}"#,
+    );
     let page = rig.page("finished");
-    assert!(section(&page, "loans").contains("Changed since the critic read it: loans-01."));
+    let loans = section(&page, "loans");
+    assert!(loans.contains("Changed since the critic read it: loans-01."));
+    let blocks = between(loans, "What still blocks", "<h3>");
+    assert!(
+        blocks.contains(
+            "<strong>loans-01</strong>: a measured break, <code>nav &gt; a</code>: overlap: 8x4 px"
+        ),
+        "{blocks}"
+    );
+    assert!(!blocks.contains("<p>Nothing.</p>"), "{blocks}");
     let library = section(&page, "library");
     assert!(library.contains("No critic has read this surface."));
     assert!(!library.contains("<p>Nothing.</p>"));
@@ -937,6 +950,8 @@ fn finished_versions_never_compared_are_said_to_be_so() {
     ));
     assert!(!library.contains("no clear difference between"));
     assert!(!library.contains("The critic prefers"));
+    // A reading of one new state says nothing of the whole, so round 1's word stands.
+    assert!(library.contains("The critic calls the version in place dull."));
     assert!(state_of(&page, "library-02").contains("The two versions were the same here"));
     assert!(state_of(&page, "library-none").contains("did not compare the two versions here"));
 }
@@ -985,6 +1000,77 @@ fn finished_page_tells_of_each_version_by_its_name() {
     assert!(other.contains("<td>BookCard</td>"), "{other}");
     assert!(other.contains("Round 1, reading 1: a card for each line"));
     assert!(!other.contains("The builder's answer"), "{other}");
+}
+
+/// The critic's word on `library`, from `ahead` of its first state.
+fn word_of(page: &str) -> &str {
+    let library = section(page, "library");
+    &library[..library.find("<h3>").unwrap()]
+}
+
+#[test]
+fn finished_page_says_when_the_critic_would_rather_have_the_old_screen() {
+    let preference = "better = \"BEST\"\norder = [\"BEST\", \"NEXT\", \"{before}\"]";
+    let old_first = "better = \"{before}\"\norder = [\"{before}\", \"{build}\", \"{previous}\"]";
+    let undecided = "better = \"none\"\norder = [\"{before}\", \"{build}\", \"{previous}\"]";
+    let note = COMPARED
+        .replacen(preference, old_first, 1)
+        .replace(preference, undecided);
+
+    let rig = built_twice(&SECOND_GRIDS, &note, &SECOND_GRIDS);
+    let page = rig.page("finished");
+    let word = word_of(&page);
+    assert!(
+        word.contains("The critic would rather have the old screen than the version in place."),
+        "{word}"
+    );
+    // The first version, which the critic puts ahead of the old screen.
+    assert_eq!(word.matches("would rather").count(), 1, "{word}");
+    assert_eq!(word.matches("No state is clearly worse").count(), 1);
+
+    // With no patch of the first version, one version is shown.
+    let patch = format!("{}/round-1/changes.patch", Rig::surface("library"));
+    fs::remove_file(rig.root.join(patch)).unwrap();
+    let page = rig.page("finished");
+    let word = word_of(&page);
+    assert!(word.contains("The critic would rather have the old screen.<"));
+    assert!(!word.contains("No state is clearly worse"), "{word}");
+}
+
+#[test]
+fn finished_page_says_which_states_the_word_was_judged_on() {
+    let rig = Rig::finished();
+    let path = format!("{}/round-1/critique.json", Rig::surface("library"));
+    let stored = fs::read_to_string(rig.root.join(&path)).unwrap();
+    let judged = |judged_on: Value| {
+        let mut critique: Value = serde_json::from_str(&stored).unwrap();
+        critique["states"].as_array_mut().unwrap()[1]["new"] = json!(false);
+        critique["judged_on"] = judged_on;
+        rig.write(&path, critique.to_string());
+        rig.page("finished")
+    };
+    let part = judged(json!(["library-02"]));
+    assert!(word_of(&part).contains("That was judged on library-02 alone"));
+    let whole = judged(json!(["library-02", "library-none"]));
+    assert!(!word_of(&whole).contains("That was judged on"));
+}
+
+#[test]
+fn finished_page_says_when_nobody_judged_the_whole() {
+    let rig = Rig::finished();
+    let path = format!("{}/round-1/critique.json", Rig::surface("library"));
+    let stored = fs::read_to_string(rig.root.join(&path)).unwrap();
+    let mut critique: Value = serde_json::from_str(&stored).unwrap();
+    for key in ["dull", "against", "against_old", "worse_states"] {
+        critique[key] = Value::Null;
+    }
+    rig.write(&path, critique.to_string());
+    let page = rig.page("finished");
+    let word = word_of(&page);
+    assert!(word.contains("The critic did not judge the whole of this surface."));
+    for claim in ["dull", "clearly worse"] {
+        assert!(!word.contains(claim), "{claim}: {word}");
+    }
 }
 
 fn drawn() -> Rig {

@@ -6,15 +6,14 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use anyhow::Result;
-use globset::GlobMatcher;
 use regex::Regex;
 use serde_json::{Value as JsonValue, json};
 use toml::{Table, Value};
 
 use crate::cli::DesignOp;
-use crate::config_fields::{strings, text};
+use crate::config_fields::{known_keys, strings, text};
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
-use crate::generated::{canonical_path, is_folder, path_glob};
+use crate::generated::{PathGlob, canonical_path, is_folder};
 use crate::io::{path_under_root, read_optional_table, repo_or_cwd_root};
 use crate::output::{Rows, print_json, print_report};
 use crate::plan::claims::escapes;
@@ -101,6 +100,11 @@ pub(crate) enum Grade {
 impl Grade {
     const ALL: [Self; 3] = [Self::Placeholder, Self::Forming, Self::Settled];
 
+    /// Every grade by its word, for a refusal.
+    pub(crate) fn known() -> String {
+        Self::ALL.map(Self::as_str).join(", ")
+    }
+
     /// The grade [`Self::as_str`] writes as `word`.
     pub(crate) fn parse(word: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|grade| grade.as_str() == word)
@@ -140,31 +144,6 @@ pub(crate) struct Area {
     pub(crate) passages: Vec<String>,
 }
 
-/// A glob over repo-relative paths, matched with letter case folded and `*`
-/// stopping at `/`.
-pub(crate) struct PathGlob {
-    /// As written in the file.
-    pub(crate) text: String,
-    matcher: GlobMatcher,
-    /// Characters in the glob as matched, not as written.
-    length: usize,
-}
-
-impl PathGlob {
-    fn new(text: &str) -> std::result::Result<Self, String> {
-        let glob = path_glob(text).map_err(|e| e.to_string())?;
-        Ok(Self {
-            text: text.to_string(),
-            length: glob.glob().chars().count(),
-            matcher: glob.compile_matcher(),
-        })
-    }
-
-    pub(crate) fn matches(&self, path: &str) -> bool {
-        self.matcher.is_match(path)
-    }
-}
-
 impl DesignHome {
     /// The area holding for `paths`, each repo-relative and a file, a folder or
     /// a glob: the one whose matching glob is the longest over all of them, the
@@ -187,7 +166,7 @@ impl DesignHome {
                 .paths
                 .iter()
                 .filter(|glob| spellings.iter().any(|path| glob.matches(path)))
-                .map(|glob| glob.length)
+                .map(PathGlob::length)
                 .max();
             if let Some(length) = longest
                 && held.is_none_or(|(best, _)| length > best)
@@ -277,17 +256,43 @@ fn show(root: &Path, paths: &[String]) -> Result<JsonValue> {
     }))
 }
 
+/// The passages the declaration names under `key`, which a refusal gives as it
+/// is written here, after the file.
+pub(crate) fn declared_passages<'a>(
+    root: &Path,
+    documents: &'a Documents,
+    key: &str,
+    names: &[String],
+) -> Result<Vec<Found<'a>>> {
+    let source = format!("{CONFIG}: {key}");
+    find_all(documents, names, &source, Some(&root.join(CONFIG)))
+}
+
+/// The passage each of `names` means. `source` says in a refusal where the names
+/// stand, and `file` is the file they stand in, if any.
+pub(crate) fn find_all<'a>(
+    documents: &'a Documents,
+    names: &[String],
+    source: &str,
+    file: Option<&Path>,
+) -> Result<Vec<Found<'a>>> {
+    names
+        .iter()
+        .map(|name| {
+            documents.find(name).map_err(|miss| {
+                let message = format!("{source} {}", miss.told(name));
+                tagged_err(miss.kind(), file.map(Path::to_path_buf), message)
+            })
+        })
+        .collect()
+}
+
 fn passages(root: &Path, outline: bool, core: bool, opens: &[String]) -> Result<JsonValue> {
     let home = declared(root)?;
     let documents = Documents::read(root, &home)?;
     let mut found = Vec::new();
     if core {
-        for name in &home.core {
-            found.push(documents.find(name).map_err(|miss| {
-                let message = format!("{CONFIG}: `core` {}", miss.told(name));
-                tagged_err(miss.kind(), Some(root.join(CONFIG)), message)
-            })?);
-        }
+        found.extend(declared_passages(root, &documents, "`core`", &home.core)?);
     }
     for name in opens {
         found.push(documents.find(name).map_err(|miss| {
@@ -335,7 +340,7 @@ pub(crate) fn load(root: &Path) -> Result<Option<DesignHome>> {
 }
 
 fn parse(root: &Path, table: &Table) -> std::result::Result<DesignHome, String> {
-    known_keys(table, &KEYS)?;
+    known_keys(table, &KEYS, "")?;
     let document = text(table, "document", "")?;
     inside(root, "document", &document)?;
     let also = strings(table, "also", "")?;
@@ -378,7 +383,7 @@ fn parse(root: &Path, table: &Table) -> std::result::Result<DesignHome, String> 
 }
 
 fn parse_area(root: &Path, table: &Table) -> std::result::Result<Area, String> {
-    known_keys(table, &AREA_KEYS)?;
+    known_keys(table, &AREA_KEYS, "")?;
     let area = Area {
         name: text(table, "name", "")?,
         grade: grade(table)?,
@@ -390,13 +395,6 @@ fn parse_area(root: &Path, table: &Table) -> std::result::Result<Area, String> {
         return Err("needs `paths` or `passages`".to_string());
     }
     Ok(area)
-}
-
-fn known_keys(table: &Table, known: &[&str]) -> std::result::Result<(), String> {
-    match table.keys().find(|key| !known.contains(&key.as_str())) {
-        Some(key) => Err(format!("unknown key `{key}`")),
-        None => Ok(()),
-    }
 }
 
 fn globs(root: &Path, table: &Table, key: &str) -> std::result::Result<Vec<PathGlob>, String> {
@@ -420,10 +418,8 @@ fn inside(root: &Path, key: &str, path: &str) -> std::result::Result<(), String>
 
 fn grade(table: &Table) -> std::result::Result<Grade, String> {
     let given = text(table, "grade", "")?;
-    Grade::parse(&given).ok_or_else(|| {
-        let known = Grade::ALL.map(Grade::as_str).join(", ");
-        format!("unknown `grade` {given:?}; it is one of {known}")
-    })
+    Grade::parse(&given)
+        .ok_or_else(|| format!("unknown `grade` {given:?}; it is one of {}", Grade::known()))
 }
 
 fn graded_on(table: &Table) -> std::result::Result<String, String> {

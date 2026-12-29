@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A card and an empty box in the flow painted over a line, beside boxes that hide nothing</title>
+<script type="application/json" id="expected-geometry">[{"kind":"overlap","locator":"#half | #part"}]</script>
+<script type="application/json" id="expected-capture">{
+  "covered": [
+    {"locator": "#card", "detail": "covers text of #first by "},
+    {"locator": "#box", "detail": "covers text of #second by "}
+  ]
+}</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+p, .over, .under { width: 320px; margin: 0; }
+section { margin-bottom: 24px; }
+.over { position: relative; height: 32px; margin-top: -32px; background: #e7e4e0; }
+.under { height: 32px; margin-bottom: -32px; background: #d5e0f0; }
+.words { position: relative; }
+p { height: 32px; }
+#card { height: auto; padding-top: 32px; }
+#part { left: 40px; }
+#field { width: 320px; height: 32px; box-sizing: border-box; vertical-align: top; }
+#mark { position: relative; display: inline-block; width: 20px; height: 20px; margin: 6px 0 0 -28px; background: #c0513c; }
+mark { position: relative; }
+#wrapped { height: auto; }
+</style>
+</head>
+<body>
+<section><p id="first">Opening hours</p><div class="over" id="card"><b>Tickets</b></div></section>
+<section><p id="second">Closing hours</p><div class="over" id="box"></div></section>
+<section><p id="half">Hours on holidays</p><div class="over" id="part"></div></section>
+<section><div class="over" style="margin: 0 0 -32px"></div><p class="words">Words over an empty box</p></section>
+<section><div class="under"></div><p>Words over a plain box</p></section>
+<section><input id="field" value="12"><i id="mark"></i></section>
+<section><p id="wrapped">A line that is long <mark>and marked from here to a word on the next line</mark> and then goes on</p></section>
+</body>
+</html>

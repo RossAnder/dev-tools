@@ -10,7 +10,7 @@
   'use strict';
 
   // Raise it with every change to what is reported, so that a stale copy in a project shows.
-  var PROBE_VERSION = 'web-1';
+  var PROBE_VERSION = 'web-3';
 
 /*
 <!-- SHARED-BLOCK:ui-geometry-rules START -->
@@ -201,13 +201,16 @@ function reportFrom(size, content, lists, version, options) {
     return global.CSS && global.CSS.escape ? global.CSS.escape(s) : String(s).replace(/[^\w-]/g, '\\$&');
   }
 
-  function isUniqueId(el) {
-    if (!el.id) return false;
+  function matchesOne(doc, selector) {
     try {
-      return el.ownerDocument.querySelectorAll('#' + cssEscape(el.id)).length === 1;
+      return doc.querySelectorAll(selector).length === 1;
     } catch (e) {
       return false;
     }
+  }
+
+  function isUniqueId(el) {
+    return !!el.id && matchesOne(el.ownerDocument, '#' + cssEscape(el.id));
   }
 
   function segment(el) {
@@ -222,15 +225,15 @@ function reportFrom(size, content, lists, version, options) {
     return s;
   }
 
-  // A CSS selector for el: its id when unique, else up to five path segments from the nearest
-  // ancestor with a unique id, or from the body.
+  // A CSS selector for el: its id when unique, else the path to it from the nearest ancestor with a
+  // unique id, or from the body. A path of five segments or more is cut where it matches el alone.
   function locator(el) {
     if (el === el.ownerDocument.documentElement) return 'html';
     if (el === el.ownerDocument.body) return 'body';
     if (isUniqueId(el)) return '#' + cssEscape(el.id);
     var parts = [];
     var node = el;
-    while (node && node.nodeType === 1 && parts.length < 5) {
+    while (node && node.nodeType === 1 && (parts.length < 5 || !matchesOne(el.ownerDocument, parts.join(' > ')))) {
       if (node === node.ownerDocument.body) {
         parts.unshift('body');
         break;
@@ -254,10 +257,15 @@ function reportFrom(size, content, lists, version, options) {
     return el.getClientRects().length > 0;
   }
 
-  // Screen-reader-only and similar visually hidden boxes.
+  // Screen-reader-only and similar boxes, which draw neither themselves nor their text. A box squeezed
+  // to nothing is not one while its overflow shows, since its words are still drawn past its edge.
   function visuallyHidden(rect, style) {
-    if (rect.width <= 1 || rect.height <= 1) return true;
-    return style.clip && style.clip !== 'auto' && /rect\(\s*0/.test(style.clip);
+    if (/rect\(\s*0|rect\(([^,\s]+)(,?\s\1){3}\)/.test(style.clip)) return true;
+    var narrow = rect.width <= TOLERANCE;
+    var flat = rect.height <= TOLERANCE;
+    if ((narrow && clipsOrScrolls(style.overflowX)) || (flat && clipsOrScrolls(style.overflowY))) return true;
+    // On a box of no size these shapes leave nothing; one with a negative inset can reach past the box.
+    return (narrow || flat) && /^(inset\([^-]*\)|circle\(0(px|%)?\b.*\)|polygon\([0px%, ]+\))$/.test(style.clipPath);
   }
 
   function clipsOrScrolls(value) {
@@ -268,6 +276,15 @@ function reportFrom(size, content, lists, version, options) {
     return value === 'auto' || value === 'scroll' || value === 'overlay';
   }
 
+  // How many pixels of the window one layout pixel of el takes on each axis, which a transform or a
+  // zoom on it or around it changes. Client sizes and computed lengths are in layout pixels.
+  function scaleOf(el, rect) {
+    return {
+      x: el.offsetWidth ? rect.width / el.offsetWidth : 1,
+      y: el.offsetHeight ? rect.height / el.offsetHeight : 1
+    };
+  }
+
   // The visible box el gives its content: its padding box on each axis it clips or scrolls, cut
   // to the clip it sits in itself.
   function clipFor(el, rect, style, outer) {
@@ -275,13 +292,14 @@ function reportFrom(size, content, lists, version, options) {
     var right = Infinity;
     var top = -Infinity;
     var bottom = Infinity;
+    var scale = scaleOf(el, rect);
     if (clipsOrScrolls(style.overflowX)) {
-      left = rect.left + el.clientLeft;
-      right = left + el.clientWidth;
+      left = rect.left + el.clientLeft * scale.x;
+      right = left + el.clientWidth * scale.x;
     }
     if (clipsOrScrolls(style.overflowY)) {
-      top = rect.top + el.clientTop;
-      bottom = top + el.clientHeight;
+      top = rect.top + el.clientTop * scale.y;
+      bottom = top + el.clientHeight * scale.y;
     }
     var own = box(left, top, right, bottom);
     if (!outer) return own;
@@ -309,13 +327,24 @@ function reportFrom(size, content, lists, version, options) {
     return hasGround(style);
   }
 
+  // The matrix turning what stands in a box of this style, given the one around it. Null turns nothing.
+  function turnOf(style, outer, win) {
+    var own = /^-?[\d.e-]+deg$/.test(style.rotate) ? 'rotate(' + style.rotate + ')' : '';
+    if (style.transform && style.transform !== 'none') own += ' ' + style.transform;
+    if (!own) return outer;
+    var turn = new win.DOMMatrixReadOnly(own);
+    return outer ? outer.multiply(turn) : turn;
+  }
+
+  function isLevel(turn) {
+    return Math.abs(turn.b) < 0.01 && Math.abs(turn.c) < 0.01;
+  }
+
   // A slanted label's box is mostly empty corners, so two such boxes can cross while the glyphs do not.
-  function isSlanted(textEl) {
-    var m = textEl.getScreenCTM && textEl.getScreenCTM();
-    if (!m) return false;
-    var upright = Math.abs(m.b) < 0.01 && Math.abs(m.c) < 0.01;
-    var quarterTurn = Math.abs(m.a) < 0.01 && Math.abs(m.d) < 0.01;
-    return !upright && !quarterTurn;
+  function isSlanted(turn) {
+    if (!turn) return false;
+    var quarterTurn = Math.abs(turn.a) < 0.01 && Math.abs(turn.d) < 0.01;
+    return !isLevel(turn) && !quarterTurn;
   }
 
   // Adds the text el draws inside an inline svg to items, as boxes of its outermost <text>.
@@ -325,14 +354,15 @@ function reportFrom(size, content, lists, version, options) {
     var tag = tagOf(el);
     if (SVG_SKIP_TAGS[tag] || SKIP_TAGS[tag] || style.display === 'none' || parseFloat(style.opacity) === 0) return false;
     if (!mine.svgText && tag === 'TEXT') {
-      if (isSlanted(el)) return false;
+      mine.turn = el.getScreenCTM && el.getScreenCTM();
+      if (isSlanted(mine.turn)) return false;
       mine.svgText = el;
     }
     if (!mine.svgText || style.visibility !== 'visible') return true;
     var boxes = ownTextRects(el, el.ownerDocument);
     check({
       el: mine.svgText, source: el, type: 'text', rects: boxes, sides: SIDES, style: style, margins: null,
-      clip: mine.clip, bounds: mine.bounds, block: null, layer: mine.layer
+      clip: mine.clip, bounds: mine.bounds, block: null, layer: mine.layer, pinned: mine.pinned, turn: mine.turn
     });
     if (mine.marked) return true;
     for (var i = 0; i < boxes.length; i++) {
@@ -340,7 +370,7 @@ function reportFrom(size, content, lists, version, options) {
       if (seen) {
         items.push({
           el: mine.svgText, source: el, rect: seen, full: boxes[i], clip: mine.clip, style: style,
-          layer: mine.layer, svg: mine.svg, type: 'text'
+          layer: mine.layer, svg: mine.svg, type: 'text', pinned: mine.pinned, turn: mine.turn
         });
       }
     }
@@ -357,10 +387,12 @@ function reportFrom(size, content, lists, version, options) {
     var out = [];
     var viewW = doc.documentElement.clientWidth || win.innerWidth;
     var viewH = doc.documentElement.clientHeight || win.innerHeight;
-    var view = { width: viewW, height: viewH, scrollY: win.scrollY || 0 };
-    var reported = new Set();
+    // stuck: the page does not scroll to what is below the window. below: how far content that no
+    // scrolling reaches goes past the window's bottom.
+    var view = { width: viewW, height: viewH, scrollY: win.scrollY || 0, stuck: false, below: 0 };
+    var checks = [];
     function check(item) {
-      if (item.rects.length) checkBounds(item, view, reported, out);
+      if (item.rects.length) checks.push(item);
     }
 
     var docWidth = doc.documentElement.scrollWidth;
@@ -376,8 +408,9 @@ function reportFrom(size, content, lists, version, options) {
     // clips it), the same for an absolute or fixed child, whose containing block can sit above
     // those ancestors, the bounds its content is measured against, innermost first, with the same two
     // variants, the block whose lines it sits in, the colour behind it, the nearest out-of-flow or
-    // sticky ancestor (its layer), whether it is marked as a deliberate overlay, and the inline svg
-    // and the <text> it sits in.
+    // sticky ancestor (its layer), whether it is marked as a deliberate overlay, the inline svg
+    // and the <text> it sits in, the fixed ancestor that keeps it still while the page scrolls
+    // (pinned), the same for a fixed child, and the matrix that turns it.
     var info = new Map();
     var items = [];
     var grounds = [];
@@ -385,7 +418,11 @@ function reportFrom(size, content, lists, version, options) {
     var scrollers = [];
     var drawn = [];
     var rootStyle = win.getComputedStyle(doc.documentElement);
+    // The body's overflow is the window's own while the root sets none.
     var bodyScrollsWindow = rootStyle.overflowX === 'visible' && rootStyle.overflowY === 'visible';
+    var windowStyle = bodyScrollsWindow && doc.body ? win.getComputedStyle(doc.body) : rootStyle;
+    var isPageBehind = false;
+    var clippingBody = null;
     var walker = doc.createTreeWalker(scope, 1);
     var el = scope;
     while (el) {
@@ -394,7 +431,7 @@ function reportFrom(size, content, lists, version, options) {
           clip: null, absClip: null, fixedClip: null, bounds: null, absBounds: null, fixedBounds: null,
           block: null, ground: 'rgb(255, 255, 255)', layer: null, skip: false,
           marked: !!(scope.parentElement && scope.parentElement.closest('[data-capture-overlay]')),
-          svg: null, svgText: null
+          svg: null, svgText: null, pinned: null, fixedPinned: null, holdsFixed: false, turn: null
         };
       var mine = {
         clip: parentInfo.clip,
@@ -409,7 +446,11 @@ function reportFrom(size, content, lists, version, options) {
         skip: parentInfo.skip,
         marked: parentInfo.marked || el.hasAttribute('data-capture-overlay'),
         svg: parentInfo.svg,
-        svgText: parentInfo.svgText
+        svgText: parentInfo.svgText,
+        pinned: parentInfo.pinned,
+        fixedPinned: parentInfo.fixedPinned,
+        holdsFixed: parentInfo.holdsFixed,
+        turn: parentInfo.turn
       };
       info.set(el, mine);
       if (mine.skip) {
@@ -432,6 +473,7 @@ function reportFrom(size, content, lists, version, options) {
       } else if (style.position === 'fixed') {
         mine.clip = parentInfo.fixedClip;
         mine.bounds = { lift: 'free', prev: parentInfo.fixedBounds };
+        mine.pinned = mine.holdsFixed && !isTopLayer(el) ? mine.fixedPinned : el;
       } else if (tagOf(el) === 'LEGEND') {
         // A legend stands on its fieldset's border by design.
         mine.bounds = { lift: 'free', prev: parentInfo.bounds };
@@ -444,21 +486,27 @@ function reportFrom(size, content, lists, version, options) {
       var rect = el.getBoundingClientRect();
       // visibility is inherited and overridable, so a hidden box is not measured but its descendants are.
       var hidden = style.visibility !== 'visible' || visuallyHidden(rect, style);
+      // A box of no size shows nothing of itself, though its text may still be drawn.
+      var showsBox = !hidden && isLargeEnough(rect);
       var isRoot = el === doc.documentElement || el === doc.body;
       var outOfFlow = style.position === 'absolute' || style.position === 'fixed';
+      if (style.position === 'absolute' && showsBox && hasGround(style)) mine.bounds.ground = rect;
 
       var outerClip = mine.clip;
       var outerBounds = mine.bounds;
-      // The root's overflow applies to the viewport, so it clips nothing the offscreen check skips.
-      // Overflow does not apply to a non-replaced inline box, so it clips nothing.
+      // The overflow that applies to the window clips nothing the offscreen check skips.
+      var ownsWindow = el === doc.documentElement || (el === doc.body && bodyScrollsWindow);
+      // Neither overflow nor a transform applies to a non-replaced inline box.
       var replaced = REPLACED_TAGS[tagOf(el)];
-      var overflowApplies = style.display !== 'inline' || replaced;
-      var clips = !isRoot && overflowApplies &&
+      var isBox = style.display !== 'inline' || replaced;
+      if (isBox) mine.turn = turnOf(style, parentInfo.turn, win);
+      var clips = !ownsWindow && isBox &&
         (clipsOrScrolls(style.overflowX) || clipsOrScrolls(style.overflowY));
       if (clips) mine.clip = clipFor(el, rect, style, outerClip);
+      if (clips && el === doc.body) clippingBody = el;
       // The root's ground fills the window, so it has no edge to pass.
-      var edges = isRoot || hidden ? null : visibleEdges(rect, style, parentInfo.ground);
-      if (!isRoot && !replaced) mine.bounds = boundsFor(el, rect, style, clips, edges, outerBounds);
+      var edges = isRoot || !showsBox ? null : visibleEdges(el, rect, style, parentInfo.ground);
+      if (!ownsWindow && !replaced) mine.bounds = boundsFor(el, rect, style, clips, edges, outerBounds);
       if (style.backgroundImage !== 'none') mine.ground = null;
       else if (!isClear(style.backgroundColor)) mine.ground = style.backgroundColor;
       // An inline box is shortened with the line it sits in.
@@ -467,25 +515,29 @@ function reportFrom(size, content, lists, version, options) {
       // A sticky bar slides over the rows it heads, as an absolute or fixed box does.
       if (outOfFlow || style.position === 'sticky') mine.layer = el;
 
-      if (!hidden) {
+      var type = replaced ? 'replaced' : isPaintedBox(el, style) ? 'paint' : 'text';
+      if (showsBox) {
         drawn.push({ el: el, rect: rect, style: style });
-        // The body's overflow is the window's own while the root sets none.
-        if (!replaced && overflowApplies && el !== doc.documentElement && !(el === doc.body && bodyScrollsWindow) &&
-            (scrolls(style.overflowX) || scrolls(style.overflowY))) {
-          scrollers.push(el);
+        isPageBehind = isPageBehind || holdsPageBehind(el, rect, style, mine.pinned === el, view);
+        if (!replaced && clips && (scrolls(style.overflowX) || scrolls(style.overflowY))) scrollers.push(el);
+        if (!mine.marked && !isRoot && type === 'text' && hasGround(style)) {
+          // The box around a wrapped inline element takes in words before and after it on its lines.
+          var painted = isBox ? [rect] : el.getClientRects();
+          for (var p = 0; p < painted.length; p++) {
+            var ground = clipTo(painted[p], outerClip);
+            if (ground) grounds.push({ el: el, rect: ground, layer: mine.layer, type: 'ground', pinned: mine.pinned });
+          }
         }
-        if (!mine.marked && !isRoot && !replaced && hasGround(style) && !isPaintedBox(el, style)) {
-          var ground = clipTo(rect, outerClip);
-          if (ground) grounds.push({ el: el, rect: ground, layer: mine.layer, type: 'ground' });
-        }
-        var type = replaced ? 'replaced' : isPaintedBox(el, style) ? 'paint' : 'text';
+      }
+      if (showsBox || (!hidden && type === 'text')) {
         var boxes = type === 'text' ? ownTextRects(el, doc) : [rect];
         // A box's own text scrolls inside it; the box itself is cut only by its ancestors.
         var boxClip = type === 'text' ? mine.clip : outerClip;
         if (type === 'text') {
           check({
             el: el, source: el, type: type, rects: boxes, sides: SIDES, style: style, margins: null,
-            clip: mine.clip, bounds: mine.bounds, block: mine.block || el, layer: mine.layer
+            clip: mine.clip, bounds: mine.bounds, block: mine.block || el, layer: mine.layer,
+            pinned: mine.pinned, turn: mine.turn
           });
           noteShortened(boxes, mine.bounds, mine.block || el, win, shortened);
         }
@@ -498,7 +550,8 @@ function reportFrom(size, content, lists, version, options) {
               left: parseFloat(style.marginLeft), right: parseFloat(style.marginRight),
               top: parseFloat(style.marginTop), bottom: parseFloat(style.marginBottom)
             },
-            clip: outerClip, bounds: outerBounds, block: mine.block, layer: mine.layer
+            clip: outerClip, bounds: outerBounds, block: mine.block, layer: mine.layer,
+            pinned: mine.pinned, turn: mine.turn
           });
         }
         for (var b = 0; !mine.marked && b < boxes.length; b++) {
@@ -506,25 +559,15 @@ function reportFrom(size, content, lists, version, options) {
           if (seen) {
             items.push({
               el: el, source: el, rect: seen, full: boxes[b], clip: boxClip, style: style,
-              layer: mine.layer, svg: null, type: type
+              layer: mine.layer, svg: null, type: type, pinned: mine.pinned, turn: mine.turn
             });
           }
         }
       }
 
-      // A positioned box is the containing block of its absolute descendants. A box with a
-      // transform, perspective, filter, backdrop-filter, a will-change naming one of those, or
-      // paint/layout containment is also the containing block of its fixed descendants, so they
-      // share its clip from here down.
-      var willChange = style.willChange || '';
-      var contain = style.contain || '';
-      var establishesBlock =
-        (style.transform && style.transform !== 'none') ||
-        (style.perspective && style.perspective !== 'none') ||
-        (style.filter && style.filter !== 'none') ||
-        (style.backdropFilter && style.backdropFilter !== 'none') ||
-        /\b(transform|perspective|filter)\b/.test(willChange) ||
-        /\b(paint|layout|strict|content)\b/.test(contain);
+      // A positioned box is the containing block of its absolute descendants. One that holds its fixed
+      // descendants too shares its clip with them from here down.
+      var establishesBlock = holdsFixedInside(style);
       if (style.position !== 'static' || establishesBlock) {
         mine.absClip = mine.clip;
         mine.absBounds = mine.bounds;
@@ -532,6 +575,8 @@ function reportFrom(size, content, lists, version, options) {
       if (establishesBlock) {
         mine.fixedClip = mine.clip;
         mine.fixedBounds = mine.bounds;
+        mine.holdsFixed = true;
+        mine.fixedPinned = mine.pinned;
       }
       // What a replaced element draws is its own affair, save for the text of an inline svg, whose
       // labels are compared with each other and measured against the edge of the svg.
@@ -548,9 +593,14 @@ function reportFrom(size, content, lists, version, options) {
       el = walker.nextNode();
     }
 
+    // A dialog holds the page still while it is open, and what is below the window waits behind it.
+    view.stuck = /hidden|clip/.test(windowStyle.overflowY) && !isPageBehind;
+    var reported = new Map();
+    checks.forEach(function (item) { checkBounds(item, view, reported, out); });
+
     return {
       doc: doc, win: win, view: view, faults: out, info: info, items: items, grounds: grounds,
-      shortened: shortened, scrollers: scrollers, drawn: drawn
+      shortened: shortened, scrollers: scrollers, clippingBody: clippingBody, drawn: drawn
     };
   }
 
@@ -572,20 +622,21 @@ function reportFrom(size, content, lists, version, options) {
     return reportFrom([page.win.innerWidth, page.win.innerHeight], contentSize(page), lists, PROBE_VERSION, options);
   }
 
-  // The size at which nothing would scroll: the page's own, and on each axis what the inner
-  // scroller hiding the most still holds back.
+  // The size at which nothing would scroll or be out of reach below the window: the page's own, and on
+  // each axis what the inner scroller, or the body that clips, hiding the most still holds back.
   function contentSize(page) {
     var root = page.doc.documentElement;
     var hiddenX = 0;
     var hiddenY = 0;
-    page.scrollers.forEach(function (el) {
+    page.scrollers.concat(page.clippingBody || []).forEach(function (el) {
       var x = el.scrollWidth - el.clientWidth;
       var y = el.scrollHeight - el.clientHeight;
       // Both numbers are rounded, so a box that fits can differ by one.
       if (x > TOLERANCE) hiddenX = Math.max(hiddenX, x);
       if (y > TOLERANCE) hiddenY = Math.max(hiddenY, y);
     });
-    return [root.scrollWidth + hiddenX, root.scrollHeight + hiddenY];
+    var reach = page.view.height + round(page.view.below);
+    return [root.scrollWidth + hiddenX, Math.max(root.scrollHeight + hiddenY, reach)];
   }
 
   // Adds the block whose ellipsis stands for part of these text boxes.
@@ -597,8 +648,9 @@ function reportFrom(size, content, lists, version, options) {
       if (!bound.ellipsis || el !== block || !bound.sides.right || bound.sides.right.kind === 'edge') continue;
       // The ellipsis comes where the padding starts, though the text is cut only where it ends.
       var style = win.getComputedStyle(el);
-      var left = bound.sides.left.line + parseFloat(style.paddingLeft) - TOLERANCE;
-      var right = bound.sides.right.line - parseFloat(style.paddingRight) + TOLERANCE;
+      var scale = scaleOf(el, el.getBoundingClientRect()).x;
+      var left = bound.sides.left.line + parseFloat(style.paddingLeft) * scale - TOLERANCE;
+      var right = bound.sides.right.line - parseFloat(style.paddingRight) * scale + TOLERANCE;
       if (rects.some(function (r) { return r.right > right || r.left < left; })) shortened.add(el);
     }
   }
@@ -608,12 +660,31 @@ function reportFrom(size, content, lists, version, options) {
     return style.backgroundImage !== 'none' || !isClear(style.backgroundColor);
   }
 
-  function isTopLayer(el) {
+  function isTopLayer(el, states) {
     try {
-      return el.matches(':modal, :popover-open');
+      return el.matches(states || ':modal, :popover-open');
     } catch (e) {
       return false;
     }
+  }
+
+  // Whether el is a dialog, or the backdrop of one, that a person has to leave to go on with the page.
+  function holdsPageBehind(el, rect, style, isPinned, view) {
+    if (el.getAttribute('aria-modal') === 'true' || isTopLayer(el, ':modal')) return true;
+    return isPinned && hasGround(style) && style.pointerEvents !== 'none' && !(parseInt(style.zIndex, 10) < 0) &&
+      isInside(box(0, 0, view.width, view.height), rect);
+  }
+
+  function hasAny(style, names) {
+    return names.some(function (name) { return !!style[name] && style[name] !== 'none'; });
+  }
+
+  // Whether a box of this style is the containing block of its fixed descendants. Such a box always
+  // makes a stacking context too.
+  function holdsFixedInside(style) {
+    return hasAny(style, ['transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdropFilter']) ||
+      /\b(transform|translate|rotate|scale|perspective|filter)\b/.test(style.willChange || '') ||
+      /\b(paint|layout|strict|content)\b/.test(style.contain || '');
   }
 
   // Where el's in-flow content is painted, as CSS stacking orders it: one step per positioned box or
@@ -630,12 +701,9 @@ function reportFrom(size, content, lists, version, options) {
     var z = layered && style.zIndex !== 'auto' ? parseInt(style.zIndex, 10) : 0;
     var makesContext = onTop || /fixed|sticky/.test(style.position) || (layered && style.zIndex !== 'auto') ||
       parseFloat(style.opacity) < 1 || style.isolation === 'isolate' ||
-      ['transform', 'perspective', 'filter', 'backdropFilter', 'clipPath', 'maskImage'].some(function (name) {
-        return style[name] && style[name] !== 'none';
-      }) ||
+      holdsFixedInside(style) || hasAny(style, ['clipPath', 'maskImage']) ||
       (style.mixBlendMode && style.mixBlendMode !== 'normal') ||
-      /\b(transform|perspective|filter|opacity)\b/.test(style.willChange || '') ||
-      /\b(paint|layout|strict|content)\b/.test(style.contain || '');
+      /\bopacity\b/.test(style.willChange || '');
     var found = outer;
     if (positioned || makesContext) {
       var steps = outer.context.concat([{ z: onTop ? Infinity : z, el: el }]);
@@ -671,8 +739,12 @@ function reportFrom(size, content, lists, version, options) {
     return control ? { kind: 'icon', el: control, rect: item.rect } : null;
   }
 
+  // The box of what item draws, or null when none of it shows. Measured once, since every pair asks for it.
   function inkOf(item) {
-    return item.type === 'text' ? clipTo(inkRects(item.source, [item.full], item.style)[0], item.clip) : item.rect;
+    if (item.ink === undefined) {
+      item.ink = item.type === 'text' ? clipTo(inkRects(item, [item.full])[0], item.clip) : item.rect;
+    }
+    return item.ink;
   }
 
   // The box that carries one drawn box over target: the outermost layer around it that does not hold
@@ -681,6 +753,21 @@ function reportFrom(size, content, lists, version, options) {
     var cover = null;
     for (var layer = box.layer; layer && !layer.contains(target.el); layer = layer.parentElement && info.get(layer.parentElement).layer) {
       if (!cover || isInside(box.rect, layer.getBoundingClientRect())) cover = layer;
+    }
+    return cover;
+  }
+
+  // The same for a coloured box that no layer carries over target: the outermost positioned box or
+  // stacking context around it. Null for a pair checkOverlap reports, and for a target in a fixed or
+  // sticky layer of its own, which the page only scrolls past.
+  function raisedCoverOf(box, item, target, win, memo) {
+    if (box.type !== 'paint' && box.type !== 'ground') return null;
+    if (box.type === 'paint' && comparable(box, item)) return null;
+    if (item.layer && item.layer !== box.layer && win.getComputedStyle(item.layer).position !== 'absolute') return null;
+    var cover = null;
+    for (var el = box.el; el && !el.contains(target.el); el = el.parentElement) {
+      var step = stackingOf(el, win, memo).steps.slice(-1)[0];
+      if (step && step.el === el && (!cover || isInside(box.rect, el.getBoundingClientRect()))) cover = el;
     }
     return cover;
   }
@@ -701,9 +788,9 @@ function reportFrom(size, content, lists, version, options) {
       return label.contains(cover) || cover.contains(label);
     });
     if (labelled) return true;
-    // An svg has no offsetParent.
-    var holder = cover.offsetParent || cover.parentElement;
-    return position === 'absolute' && !!holder && holder !== cover.ownerDocument.body && holder.contains(target.el) &&
+    // An svg has no offsetParent, and a box in the flow is placed by its parent.
+    var holder = (position === 'absolute' && cover.offsetParent) || cover.parentElement;
+    return position !== 'fixed' && !!holder && holder !== cover.ownerDocument.body && holder.contains(target.el) &&
       isInside(cover.getBoundingClientRect(), target.rect);
   }
 
@@ -718,7 +805,7 @@ function reportFrom(size, content, lists, version, options) {
     for (var el = target.el; el; el = el.parentElement) {
       var isRoot = el === page.doc.documentElement;
       if (!isRoot && page.win.getComputedStyle(el).position === 'fixed') break;
-      if (!isRoot && page.scrollers.indexOf(el) < 0) continue;
+      if (isRoot ? page.view.stuck : page.scrollers.indexOf(el) < 0) continue;
       var top = isRoot ? page.view.scrollY : el.scrollTop;
       above += top;
       below += el.scrollHeight - el.clientHeight - top;
@@ -726,21 +813,24 @@ function reportFrom(size, content, lists, version, options) {
     return atTop ? bar.bottom - target.rect.top <= above + TOLERANCE : target.rect.bottom - bar.top <= below + TOLERANCE;
   }
 
-  // Absolute and fixed boxes that hide words or a control, one entry for each, naming what it hides most of.
+  // Absolute and fixed boxes, and coloured ones in the flow, that hide words or a control: one entry
+  // for each, naming what it hides most of.
   function coveredBy(page) {
     var memo = new Map();
     var covers = new Map();
     // Content parked out of the window can meet other parked content there, unseen.
-    var layered = page.items.concat(page.grounds).filter(function (one) { return one.layer && !whollyOut(one.rect, page.view); });
-    if (!layered.length) return [];
-    layered.forEach(function (box) { box.ink = inkOf(box); });
+    var boxes = page.items.concat(page.grounds).filter(function (one) {
+      return (one.layer || one.type === 'paint' || one.type === 'ground') && !whollyOut(one.rect, page.view, one.pinned);
+    });
+    if (!boxes.length) return [];
     page.items.forEach(function (item) {
       var target = coverTarget(item);
-      if (!target || !target.rect || whollyOut(target.rect, page.view)) return;
-      layered.forEach(function (box) {
-        var hit = box.ink && crossing(box.ink, target.rect);
+      if (!target || !target.rect || whollyOut(target.rect, page.view, item.pinned)) return;
+      boxes.forEach(function (box) {
+        var ink = inkOf(box);
+        var hit = ink && crossing(ink, target.rect);
         if (!hit) return;
-        var cover = coverOf(box, target, page.info);
+        var cover = coverOf(box, target, page.info) || raisedCoverOf(box, item, target, page.win, memo);
         if (!cover) return;
         var position = page.win.getComputedStyle(cover).position;
         if (position === 'sticky' || !hidesTarget(target, hit) || !isPaintedOver(box.el, item.el, page.win, memo)) return;
@@ -787,8 +877,9 @@ function reportFrom(size, content, lists, version, options) {
       return true;
     }
     var rect = parent.getBoundingClientRect();
-    var before = one.rect.left - rect.left - parseFloat(style.borderLeftWidth) - parseFloat(style.paddingLeft);
-    var after = rect.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight) - one.rect.right;
+    var scale = scaleOf(parent, rect).x;
+    var before = one.rect.left - rect.left - (parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft)) * scale;
+    var after = rect.right - (parseFloat(style.borderRightWidth) + parseFloat(style.paddingRight)) * scale - one.rect.right;
     return isCentred(before, after);
   }
 
@@ -834,7 +925,8 @@ function reportFrom(size, content, lists, version, options) {
 
   // The sides on which a person can see where el's box ends, each as the coordinate content must
   // not pass, or null when no side shows. A ground of the colour already behind it shows nothing.
-  function visibleEdges(rect, style, groundBehind) {
+  function visibleEdges(el, rect, style, groundBehind) {
+    var scale = scaleOf(el, rect);
     var filled = hasVisibleShadow(style) ||
       (style.backgroundImage !== 'none' && style.backgroundClip !== 'text') ||
       (!isClear(style.backgroundColor) && style.backgroundColor !== groundBehind);
@@ -847,7 +939,7 @@ function reportFrom(size, content, lists, version, options) {
       var ruled = width > 0 && !isClear(style[name + 'Color']);
       if (!ruled && !filled) return;
       edges = edges || {};
-      var inset = ruled && !collapsed ? width : 0;
+      var inset = ruled && !collapsed ? width * (side === 'left' || side === 'right' ? scale.x : scale.y) : 0;
       edges[side] = rect[side] + (side === 'left' || side === 'top' ? inset : -inset);
     });
     return edges;
@@ -884,13 +976,34 @@ function reportFrom(size, content, lists, version, options) {
     };
   }
 
-  function whollyOut(r, view) {
-    return r.right <= 0 || r.left >= view.width || r.bottom + view.scrollY <= 0;
+  function whollyOut(r, view, pinned) {
+    return r.right <= 0 || r.left >= view.width || r.bottom + (pinned ? 0 : view.scrollY) <= 0;
   }
 
-  // How far a coordinate on one side is out of the window. The page scrolls down to what is below it.
-  function pastWindow(side, at, view) {
-    return side === 'left' ? -at : side === 'right' ? at - view.width : side === 'top' ? -(at + view.scrollY) : 0;
+  // How far a coordinate on one side is out of the window. The page scrolls down to what is below
+  // it, unless a fixed box pins that or the page itself does not scroll.
+  function pastWindow(side, at, view, pinned) {
+    if (side === 'left') return -at;
+    if (side === 'right') return at - view.width;
+    if (side === 'top') return -(at + (pinned ? 0 : view.scrollY));
+    return pinned || view.stuck ? at - view.height : 0;
+  }
+
+  // Whether what is below the window waits there to be brought in, as a closed sheet does: a box
+  // around it is moved or placed wholly below, and not merely laid out in one that runs that far.
+  function isParkedBelow(item, view) {
+    var body = item.el.ownerDocument.body;
+    for (var el = item.el; el && el !== body && el.parentElement; el = el.parentElement) {
+      if (el.getBoundingClientRect().top >= view.height) {
+        var style = item.el.ownerDocument.defaultView.getComputedStyle(el);
+        if (el === item.pinned || style.transform !== 'none' || (style.translate && style.translate !== 'none')) return true;
+        var holder = el.offsetParent;
+        if (style.position === 'absolute' &&
+            (!holder || holder === body || holder.getBoundingClientRect().bottom <= view.height)) return true;
+      }
+      if (el === item.pinned) return false;
+    }
+    return false;
   }
 
   // The fault one side of one box of item has, or null. It follows the bounds outwards to the first
@@ -902,10 +1015,12 @@ function reportFrom(size, content, lists, version, options) {
     // The tip of a descender under a tightly set heading is no fault a person sees.
     var slack = isText && (side === 'top' || side === 'bottom') ? Math.max(TOLERANCE, 0.06 * (rect.bottom - rect.top)) : TOLERANCE;
     var lift = null;
+    var hasOwnGround = false;
     var spill = null;
     for (var bound = item.bounds; bound; bound = bound.prev) {
       if (bound.lift) {
         if (lift !== 'free') lift = bound.lift;
+        if (bound.ground && pastLine(side, at, bound.ground[side]) <= slack) hasOwnGround = true;
         continue;
       }
       var limit = bound.sides[side];
@@ -914,6 +1029,8 @@ function reportFrom(size, content, lists, version, options) {
       if (limit.kind === 'edge') {
         if (spill || lift === 'free' || (lift && !isText)) continue;
         if (past <= slack) return null;
+        // A placed label's own ground cuts the edge behind its words, as in the gap of a field's border.
+        if (hasOwnGround) continue;
         // Placed text standing clear of a box is a caption of it; only text across its edge spills.
         var clear = pastLine(side, rect[OPPOSITE[side]], limit.line) >= 0;
         if (lift && clear) continue;
@@ -933,14 +1050,19 @@ function reportFrom(size, content, lists, version, options) {
       }
     }
     if (spill) return spill;
-    var out = pastWindow(side, at, view);
-    return out > TOLERANCE ? { kind: 'offscreen', past: out, by: null, side: side } : null;
+    var out = pastWindow(side, at, view, item.pinned);
+    if (out <= TOLERANCE) return null;
+    if (side === 'bottom' && ((lift && item.type === 'paint') || isParkedBelow(item, view))) return null;
+    return { kind: 'offscreen', past: out, by: null, side: side };
   }
 
-  // The boxes cut down to the ink of el's own words: a line's box is taller than its glyphs, so in a
-  // tight container it passes an edge that no glyph reaches.
-  function inkRects(el, rects, style) {
+  // The boxes cut down to the ink of the item's own words: a line's box is taller than its glyphs, so in
+  // a tight container it passes an edge that no glyph reaches. Turned text keeps its boxes.
+  function inkRects(item, rects) {
+    var el = item.source;
+    var style = item.style;
     if (style.writingMode !== 'horizontal-tb') return rects;
+    if (item.turn && !(isLevel(item.turn) && item.turn.d > 0)) return rects;
     var context = el.ownerDocument.createElement('canvas').getContext('2d');
     if (!context) return rects;
     var words = '';
@@ -972,11 +1094,13 @@ function reportFrom(size, content, lists, version, options) {
 
   // The outermost ancestor out of the window on the same side, so that one wide block is one entry
   // and not one for each line in it.
-  function outermostOut(el, side, view) {
+  function outermostOut(el, side, view, pinned) {
     var body = el.ownerDocument.body;
     var found = el;
     for (var up = el.parentElement; up && up !== body && up !== el.ownerDocument.documentElement; up = up.parentElement) {
-      if (pastWindow(side, up.getBoundingClientRect()[side], view) <= TOLERANCE) break;
+      // A box around a fixed one scrolls with the page, so its top and bottom say nothing of it.
+      if (found === pinned && (side === 'top' || side === 'bottom')) break;
+      if (pastWindow(side, up.getBoundingClientRect()[side], view, pinned) <= TOLERANCE) break;
       found = up;
     }
     return found;
@@ -997,23 +1121,25 @@ function reportFrom(size, content, lists, version, options) {
   function checkBounds(item, view, reported, out) {
     if (!item.rects.some(function (r) { return isLargeEnough(clipTo(r, item.clip)); })) return;
     // Content parked wholly out of the window, by its position or by a text indent, is a hiding idiom.
-    if (item.rects.every(function (r) { return whollyOut(r, view); }) &&
-        (item.layer || !whollyOut(item.el.getBoundingClientRect(), view))) return;
+    if (item.rects.every(function (r) { return whollyOut(r, view, item.pinned); }) &&
+        (item.layer || !whollyOut(item.el.getBoundingClientRect(), view, item.pinned))) return;
 
     var faults = faultsOf(item, item.rects, view);
     if (item.type === 'text' && Object.keys(faults).length) {
-      faults = faultsOf(item, inkRects(item.source, item.rects, item.style), view);
+      faults = faultsOf(item, inkRects(item, item.rects), view);
     }
     ['overflow', 'clipping', 'offscreen'].forEach(function (kind) {
       var fault = faults[kind];
       if (!fault) return;
       var el = item.el;
-      if (kind === 'offscreen') el = outermostOut(el, fault.side, view);
-      else if (fault.clear) el = outermostSpilled(el, fault);
+      if (kind === 'offscreen') {
+        el = outermostOut(el, fault.side, view, item.pinned);
+        if (fault.side === 'bottom') view.below = Math.max(view.below, fault.past);
+      } else if (fault.clear) el = outermostSpilled(el, fault);
+      var told = reported.get(el) || [];
+      if (told.indexOf(kind) >= 0) return;
+      reported.set(el, told.concat(kind));
       var entry = { kind: kind, locator: locator(el) };
-      var key = kind + ' ' + entry.locator;
-      if (reported.has(key)) return;
-      reported.add(key);
       var place = fault.by ? locator(fault.by) : 'viewport ' + view.width + 'x' + view.height;
       entry.detail = faultText(item.type, fault.rect, fault, place);
       out.push(entry);
@@ -1028,7 +1154,7 @@ function reportFrom(size, content, lists, version, options) {
       if (a.type !== 'text' && b.type !== 'text') return false;
       return a.type === 'paint' ? !isInside(b.rect, a.rect) : !isInside(a.rect, b.rect);
     }
-    return true;
+    return !(a.type === 'text' && b.type === 'text' && isSlanted(a.turn) && isSlanted(b.turn));
   }
 
   // An element and one inside it cross only when an icon or a painted box stands on its parent's
@@ -1058,6 +1184,13 @@ function reportFrom(size, content, lists, version, options) {
         if (!comparable(a, b)) continue;
         var hit = crossing(a.rect, b.rect);
         if (!hit) continue;
+        var areWords = a.type === 'text' && b.type === 'text';
+        var boxA = areWords ? inkOf(a) : a.rect;
+        var boxB = areWords ? inkOf(b) : b.rect;
+        // Lines set tight cross though their glyphs stand clear of each other. Glyphs that meet at all
+        // are a fault once the lines cross.
+        hit = boxA && boxB && clipTo(boxA, boxB);
+        if (!hit) continue;
         if ((a.el.contains(b.el) || b.el.contains(a.el)) && !nestedFault(a, b, hit)) continue;
         var key = serial(a.el) < serial(b.el) ? serial(a.el) + ':' + serial(b.el) : serial(b.el) + ':' + serial(a.el);
         if (reported.has(key)) continue;
@@ -1065,7 +1198,7 @@ function reportFrom(size, content, lists, version, options) {
         out.push({
           kind: 'overlap',
           locator: locator(a.el) + ' | ' + locator(b.el),
-          detail: crossText(a.rect, b.rect, hit)
+          detail: crossText(boxA, boxB, hit)
         });
       }
     }

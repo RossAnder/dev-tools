@@ -109,9 +109,12 @@ note at all can be read. Otherwise it prints the object below and saves it as th
 | `old_screen`, `unread` | As above. `unread` is empty unless `--partial` left a reading out. |
 | `previous`, `unchanged` | The round this build follows, and the states carried from it. |
 | `against` | `better`, `worse` or `no-difference` beside the round before, or in round 1 beside the old screen. Readings that disagree make `no-difference`; `null` when there was nothing to compare with. |
-| `dull`, `particular`, `bolder` | Whether every reading that compares calls the build dull, and what they say of it. |
+| `dull`, `particular`, `bolder` | Whether every reading but the further one of new states calls the build dull, and what they say of it. A build read alone is told of too. `dull` is `null` when no such reading was heard, under `--partial`. |
+| `against_old` | As `against`, over the whole surface beside the old screen, in every round. It may be `worse` while no state is. |
+| `judged_on` | The states those readings showed, which the three keys above and `against_old` go by. |
+| `carried` | There only when these five keys are the word of an earlier round, which it names: see below. |
 | `states` | For each state its `name`, `against`, `new` and `why`, and `carried` with the round it was last judged in when it did not change. |
-| `worse_states` | The states where every reading prefers the old screen. |
+| `worse_states` | The states where every reading prefers the old screen. `null` when none is known and the comparison of some state was not heard. |
 | `blockers` | `state`, `kind`, `evidence`, `detail`, and `by`: `capture`, `reading-<k>`, or `round-<r>` for one carried over. |
 | `refused` | Each blocker that is none: its `candidate`, `reading` and `reason` beside what the critic gave. |
 | `parts` | Each part named, with what was `said`, and `wrong` when every reading of the same states calls it other than right. When a state is `unchanged`, each part of the round before that no new reading names is listed too, with `carried`, the round it was said in, and does not count towards `next`. |
@@ -123,6 +126,15 @@ note at all can be read. Otherwise it prints the object below and saves it as th
 clears any blocker too; `fix` when only a blocker stands. In every later round it is `stop` while a
 blocker stands. It is `done` otherwise. From the further reading of new states only blockers, parts and
 remarks are taken.
+
+The word on the whole build is `dull`, `particular`, `bolder`, `against_old` and `judged_on`, and goes by
+the round:
+
+- In an `after-<n>` with an `unchanged` state it is `carried` from the round before, since nobody rebuilt
+  the surface and no critic saw all of it. Only states, blockers, parts and remarks are taken from the
+  new readings, and `against` beside the capture before.
+- In round 2 and a `change-<n>` it is new, and `judged_on` leaves out the `unchanged` states.
+- In any round where only new states were laid out it is `carried`, since those say nothing of the whole.
 
 The `directions` round has no `keep` and no `next` but `reread`. It prints `candidates`, each with its
 `name`, `dull`, `particular`, `bolder`, `blockers` and `parts`; `orders`, each reading's `better` and

@@ -2018,6 +2018,16 @@ pub(crate) fn read_dir_sorted(dir: &Path) -> Result<Vec<fs::DirEntry>> {
     Ok(entries)
 }
 
+/// Deletes the file at `path`; one that is not there is no error.
+pub(crate) fn remove_if_present(path: &Path) -> Result<()> {
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+            Err(e).with_context(|| format!("removing {}", path.display()))
+        }
+        _ => Ok(()),
+    }
+}
+
 /// Render `path` relative to `root` using forward slashes, falling back to
 /// the absolute form when `path` is provably outside `root` — the fallback
 /// `backlog add --allow-outside` wants in a display field.

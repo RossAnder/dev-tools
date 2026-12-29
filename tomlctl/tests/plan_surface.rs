@@ -310,6 +310,34 @@ fn id_ending_like_a_round_is_refused_with_the_reason() {
 }
 
 #[test]
+fn id_sharing_its_notes_with_another_milestones_surface_is_refused() {
+    for (first, second) in [
+        (("A", "x-list"), ("A-x", "list")),
+        (("A", "x"), ("A-x", "change")),
+        (("A-x", "after"), ("A", "x")),
+    ] {
+        let (_tmp, root) = sandbox();
+        let more = "\n[[milestones]]\nid = \"A-x\"\nrationale = \"later\"\n";
+        let store = seed(&root, &format!("{STORE}{more}{ROW}"));
+        let first = minimal(first.0, first.1, "one-01");
+        let second = minimal(second.0, second.1, "two-01");
+        set(&root, std::slice::from_ref(&first)).success();
+        let before = read(&store);
+        let refused = message(set(&root, std::slice::from_ref(&second)));
+        for row in [&first, &second] {
+            for key in ["milestone", "id"] {
+                let want = format!("`{}`", row[key].as_str().unwrap());
+                assert!(refused.contains(&want), "{want}: {refused}");
+            }
+        }
+        assert!(refused.contains("critic's notes"), "{refused}");
+        assert_eq!(read(&store), before);
+        // Written again, a surface does not clash with itself.
+        set(&root, &[first]).success();
+    }
+}
+
+#[test]
 fn id_holding_a_round_word_elsewhere_is_taken() {
     let (_tmp, root) = sandbox();
     seeded(&root);
@@ -350,7 +378,10 @@ fn a_malformed_surface_is_refused_naming_its_line() {
         (with("milestone", json!("Z")), "no milestone `Z`"),
         (with("id", json!("Library")), "not a surface id"),
         (with("job", json!(" ")), "needs a `job`"),
-        (with("must_have", json!([])), "unknown field `must_have`"),
+        (
+            with("must_have", json!([])),
+            "a surface: unknown key `must_have`",
+        ),
         (with("replaces", json!("yes")), "replaces is not a boolean"),
         (with("paths", json!(["../x"])), "not a repo-relative path"),
         (
@@ -379,9 +410,9 @@ fn a_malformed_surface_is_refused_naming_its_line() {
         (
             with(
                 "states",
-                json!([{"name": "a", "shows": "x", "mustfit": true}]),
+                json!([{"name": "a", "shows": "x", "mustfit": true, "wide": 1}]),
             ),
-            "unknown field `mustfit` in a `states` entry",
+            "a `states` entry: unknown keys `mustfit`, `wide`",
         ),
         (
             with("must_haves", json!([{"text": "x", "by": "critic"}])),
@@ -465,6 +496,33 @@ fn list_narrows_to_a_milestone_and_remove_refuses_an_unknown_surface() {
         "",
     ));
     assert!(unknown.contains("no surface `two`"), "{unknown}");
+    assert_eq!(read(&store), before);
+}
+
+#[test]
+fn set_and_remove_refuse_a_dropped_milestone() {
+    let (_tmp, root) = sandbox();
+    let store = seed(
+        &root,
+        &format!(
+            "schema_version = 8\n\n[[milestones]]\nid = \"A\"\nrationale = \"a\"\n\n\
+             [[milestones]]\nid = \"B\"\nrationale = \"b\"\nelaboration = \"dropped\"\n\
+             drop_reason = \"not needed\"\nui = true\n\n\
+             [[milestones.surfaces]]\nid = \"cart\"\njob = \"pay\"\n\
+             states = [{{ name = \"cart-01\", shows = \"it\" }}]\n{ROW}"
+        ),
+    );
+    let before = read(&store);
+    for refused in [
+        message(set(&root, &[minimal("B", "cart", "cart-02")])),
+        message(plan(
+            &root,
+            &["surface", "remove", "cart", "--milestone", "B"],
+            "",
+        )),
+    ] {
+        assert!(refused.contains("was dropped"), "{refused}");
+    }
     assert_eq!(read(&store), before);
 }
 

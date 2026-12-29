@@ -129,6 +129,8 @@ test('ui-judge: args that do not fit launch nothing', async () => {
     'no run directory': argsWith({ run_dir: undefined }),
     'a run directory with a space': argsWith({ run_dir: 'my runs' }),
     'the root as run directory': argsWith({ run_dir: '/' }),
+    'a run directory with a doubled slash': argsWith({ run_dir: '.implement-runs//critic-test/first' }),
+    'a pair with a doubled slash': argsWith({ pairs: [`${PAIRS}//01`] }),
   }
   for (const [name, args] of Object.entries(cases)) {
     const r = rig()

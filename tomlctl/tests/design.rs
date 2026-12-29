@@ -470,6 +470,22 @@ fn passage_names_ignore_case_marks_and_spaces() {
 }
 
 #[test]
+fn passage_opens_by_every_name_the_outline_prints() {
+    let unspaced = "\u{8868}\u{683c}\u{7684}\u{884c}".repeat(25);
+    let (_tmp, root) = documented(&format!(
+        "## #1 rule\n\nNothing scrolls.\n\n## {unspaced}\n\n1. {unspaced}\n\n## ?\n\nOpen.\n"
+    ));
+    let printed = outline(&root);
+    assert_eq!(printed[0], "h2 #1 rule");
+    assert_eq!(printed.len(), 4);
+    for (entry, line) in printed.iter().zip([1, 5, 7, 9]) {
+        let (_, name) = entry.split_once(' ').unwrap();
+        assert_eq!(passage(&root, name)["line"], json!(line), "{name}");
+    }
+    assert_eq!(passage(&root, "### #1 rule")["line"], json!(1));
+}
+
+#[test]
 fn passage_name_opening_several_is_refused_with_the_candidates() {
     let (_tmp, root) = documented(
         "# Card\n\n## Card heads\n\n## Card feet\n\n# Notes\n\n**Notes.** One.\n\n1. Card feet hide.\n",
@@ -651,16 +667,23 @@ fn parts_missing_on_either_side_fail() {
 }
 
 #[test]
-fn parts_passage_without_its_columns_fails() {
+fn parts_passage_giving_no_single_table_fails() {
     if !git_available() {
         return;
     }
-    let table = PARTS.replace("Not for", "Avoid");
-    let (_tmp, root) = parted(&table, &[]);
-    assert_eq!(
-        problems(&root),
-        [("parts".into(), None, "Choosing a part".into())]
-    );
+    for (parts, detail) in [
+        (PARTS.replace("Not for", "Avoid"), ""),
+        (format!("{PARTS}{PARTS}"), "heads 2 passages"),
+    ] {
+        let (_tmp, root) = parted(&parts, &[]);
+        assert_eq!(
+            problems(&root),
+            [("parts".into(), None, "Choosing a part".into())]
+        );
+        let report = run(&root, &["check"], 1);
+        let told = report["problems"][0]["detail"].as_str().unwrap();
+        assert!(told.contains(detail), "{told}");
+    }
 }
 
 #[test]
@@ -727,6 +750,20 @@ fn looks_found_outside_the_tokens_and_shared_parts() {
     assert_eq!(looks(&root, &["web/**/*.svelte"]), bars);
     assert_eq!(looks(&root, &["qt/Main.qml", "qt"]), [main]);
     assert_eq!(looks(&root, &["docs"]).len(), 2);
+}
+
+#[test]
+fn looks_in_a_token_file_with_brackets_or_doubled_slashes_are_exempt() {
+    if !git_available() {
+        return;
+    }
+    let tokens = r#"tokens = ["web/[theme]/tokens.css", "web//x/t.css"]"#;
+    let home = HOME.replace(r#"tokens = ["web/tokens.css"]"#, tokens);
+    let (_tmp, root) = project(&home);
+    put(&root, "web/[theme]/tokens.css", ":root { --ink: #111; }\n");
+    put(&root, "web/x/t.css", ":root { --ink: #222; }\n");
+    put(&root, "web/y/t.css", "a { color: #333; }\n");
+    assert_eq!(looks(&root, &[]), ["web/y/t.css:1 colour #333"]);
 }
 
 #[test]

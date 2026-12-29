@@ -23,7 +23,7 @@ What a capture run writes under its `--out` directory. The web probe, the QML wa
     "covered": [{"locator": "button.help", "detail": "covers text of td.price by 24x24"}],
     "alignment": [{"locator": "ul > li:nth-child(3)", "detail": "left edge 7 px off its 4 peers"}],
     "truncated": [{"locator": "td.title", "detail": "shortened with an ellipsis"}],
-    "probe": "web-1"
+    "probe": "web-<n>"
   }
 }
 ```
@@ -35,7 +35,7 @@ What a capture run writes under its `--out` directory. The web probe, the QML wa
 | `must_fit` | Whether the state is meant to fit its window without scrolling; absent reads as `false` |
 | `theme` | The theme it was captured in; absent where the project has one theme |
 | `errors` | Every error logged while the state was reached; the capture command collects them |
-| `covered` | A fixed or absolute box lying over other content and carrying no overlay mark |
+| `covered` | A box painted over words or a control that are not its own, and carrying no overlay mark: a fixed or absolute one, or a coloured one in the flow |
 | `alignment` | One block off the left edge its three or more stacked peers share, or a number off its column |
 | `truncated` | Text the stack shortened itself, with an ellipsis |
 | `probe` | The script that measured and its version, `web-<n>` or `qml-<n>`, so a stale copy in a project shows; a grid has none |

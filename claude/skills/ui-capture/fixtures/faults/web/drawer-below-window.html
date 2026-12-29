@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A fixed drawer taller than its window in a page that scrolls, beside a closed sheet waiting below it</title>
+<script type="application/json" id="expected-geometry">[{"kind":"offscreen","locator":"#drawer"}]</script>
+<script type="application/json" id="expected-capture">{"size": [800, 600], "content": [800, 900]}</script>
+<style>
+body { margin: 0; color: #1a1a1a; font: 16px/24px sans-serif; }
+#page { height: 700px; }
+#drawer { position: fixed; top: 0; right: 0; width: 240px; height: 900px; background: #e7e4e0; }
+#save { position: absolute; top: 850px; left: 16px; }
+#sheet { position: fixed; right: 0; bottom: 0; left: 0; height: 200px; transform: translateY(100%); background: #7fb3c4; }
+</style>
+</head>
+<body>
+<div id="page">Orders
+<div id="drawer">Edit the order<button id="save">Save</button></div>
+<div id="sheet">Filters</div>
+</div>
+</body>
+</html>

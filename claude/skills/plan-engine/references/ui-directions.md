@@ -34,7 +34,8 @@ The step keeps no run row, since an open one would hold up an `/implement` runni
 |---|---|
 | Its record names a `direction`, or a `look` decision names the surface | [13](#13-the-rows), for whatever is not recorded or written yet |
 | `<round-dir>/critique.json` is there | [10](#10-read-the-result-and-remove-the-trees), for any tree left standing, then [11](#11-the-one-stop) |
-| Folders of directions in `<round-dir>`, and no critique | Wait, if the launch is still live in this session. Otherwise set them aside as in [Drawing again](#drawing-again) and start at [7](#7-the-trees) |
+| `<round-dir>/key.toml` is there, and no critique: the directions are built and laid out for the critic | Wait, if the launch is still live in this session. Otherwise [10](#10-read-the-result-and-remove-the-trees), with the surface as `not-read`: take the round by hand, and if no critic can be heard, go on to [11](#11-the-one-stop) without one |
+| Folders of directions in `<round-dir>`, with neither file | Wait, if the launch is still live in this session. Otherwise set them aside as in [Drawing again](#drawing-again) and start at [7](#7-the-trees) |
 | It is in `tomlctl plan surface list` | [7](#7-the-trees) |
 | None of these | [1](#1-which-milestones-are-ui) |
 
@@ -66,6 +67,8 @@ Ask for the grade of each surface by its files, since an area's own grade replac
 ```bash
 tomlctl design show --path <path>
 ```
+
+It matches files only: for a surface whose files are in no area, but which is held to a passage an area names under `passages`, take that area's grade from `declaration`.
 
 The grade decides what the directions may vary in: [grades.md](../../design-language/references/grades.md) has the table.
 

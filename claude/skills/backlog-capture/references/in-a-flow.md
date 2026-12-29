@@ -2,7 +2,7 @@
 
 How an orchestrator running a flow looks up the backlog items its work touches, closes the ones it
 can prove settled, sorts what the work raised, puts a direction to the user, and gives back what a
-removed task row was to close. The engine that sends you here says when; this file says how. Capture itself, the `check` gate and the field
+task row was to close when the row, or its work, is taken out. The engine that sends you here says when; this file says how. Capture itself, the `check` gate and the field
 meanings are in [SKILL.md](../SKILL.md). How to ask, when to ask and how to report are the
 [`dialogue`](../../dialogue/SKILL.md) skill's.
 
@@ -178,6 +178,11 @@ close would stay claimed by a flow that no longer does it. Do this before the re
 row can still say what it closes. `plan milestone drop` reopens the items of its rows itself and
 needs none of this.
 
+The same goes for a `done` row whose work was taken out of the tree again, as when the user keeps
+the old screen: the row stays, and the reconcile after the commit would resolve what it closes. Do
+this before that commit, reading "going" below as "its work is gone". Leave out an item that the
+part of its work still in the tree settles.
+
 Read what the row closes, `<ref>` being its `ref`. No output, or an empty list, means there is
 nothing to give back:
 
@@ -191,12 +196,16 @@ For each item, see which rows of the flow close it:
 tomlctl items list .claude/flows/<slug>/tasks.toml --array backlog_links --where-contains closes=<id> --select ref --lines
 ```
 
-When that names a row that is staying, leave the item claimed. When it names only rows that are
-going, reopen the item if it is `promoted` to this flow, with a file that says why the row went:
+For a row that stays without its work, first take the item out of its `closes`, re-issued whole
+through "The audited update" of [replan.md](../../implement-engine/references/replan.md), `[]` when
+none is left.
+
+When the rows named include one that is staying with its work, leave the item claimed. When they
+are all going, reopen the item if it is `promoted` to this flow, with a file that says why the row went:
 
 ```bash
 tomlctl backlog triage <id> --reopen --rationale-file <file> --expect-status promoted
 ```
 
-Then remove the row. When the removal is refused and the row stays after all, promote the item
+Then remove the row, unless only its work went. When the removal is refused and the row stays after all, promote the item
 again, as section 3 does.

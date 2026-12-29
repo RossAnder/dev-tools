@@ -31,7 +31,9 @@ use super::{slug, store};
 use crate::cli::WriteIntegrityArgs;
 use crate::convert::json_type_name;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::items::{check_row_keys, parse_ndjson_batch, row_err, row_ids, row_string, row_strings};
+use crate::items::{
+    check_row_keys, parse_ndjson_batch, row_err, row_ids, row_string, row_strings, unknown_keys,
+};
 
 /// One row as the caller supplies it. `effort` is still the raw flag string:
 /// the schema's vocabulary refusal is what the user should see, not clap's
@@ -537,18 +539,9 @@ impl<'a> SpecObject<'a> {
     }
 
     fn refuse_unknown(&self, accepted: &[&str]) -> Result<()> {
-        match self
-            .map
-            .keys()
-            .find(|key| !accepted.contains(&key.as_str()))
-        {
-            None => Ok(()),
-            Some(key) => Err(self.refuse(format!(
-                "unknown field `{key}` in `{}` — accepted fields are {}",
-                self.label,
-                accepted.join(", ")
-            ))),
-        }
+        unknown_keys(self.map, accepted).map_or(Ok(()), |unknown| {
+            Err(self.refuse(format!("{}: {unknown}", self.label)))
+        })
     }
 
     fn text(&self, key: &str) -> Result<Option<String>> {

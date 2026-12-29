@@ -9,8 +9,8 @@ use serde_json::{Value as JsonValue, json};
 
 use crate::design::parts::{self, NoTable, PartTable};
 use crate::design::passages::{Documents, Found};
-use crate::design::{self, Area, DesignHome, Grade};
-use crate::errors::{refusal, tagged_err};
+use crate::design::{self, Area, DesignHome, Grade, declared_passages, find_all};
+use crate::errors::refusal;
 use crate::tasks::surfaces::{BY_USER, MustHave, Surface};
 
 /// Passages every surface is held to where the document has them, whatever the
@@ -49,12 +49,12 @@ pub(super) fn held_to(root: &Path, surface: &Surface) -> Result<Option<HeldTo>> 
     let documents = Documents::read(root, &home)?;
     let Opening { own, firm, area } = opening(root, &home, &documents, surface)?;
 
-    let mut named = declared(&documents, "core", &home.core)?;
+    let mut named = declared_passages(root, &documents, "`core`", &home.core)?;
     for title in ALWAYS_READ {
         named.extend(documents.headed(title));
     }
     if let Some(area) = area {
-        named.extend(area_passages(&documents, area)?);
+        named.extend(area_passages(root, &documents, area)?);
     }
     named.extend(own);
     named.extend(&firm);
@@ -121,7 +121,7 @@ pub(super) fn rules_quoted(
     let mut lower = Vec::new();
     for area in &home.areas {
         if area.grade < grade {
-            lower.push((&area.name, area_passages(&documents, area)?));
+            lower.push((&area.name, area_passages(root, &documents, area)?));
         }
     }
     let standings = quotes
@@ -165,20 +165,15 @@ fn opening<'a>(
     surface: &Surface,
 ) -> Result<Opening<'a>> {
     let source = format!("surface `{}`: passage", surface.id);
-    let own = find_all(documents, &surface.passages, &source)?;
-    let firm = declared(documents, "firm", &home.firm)?;
+    let own = find_all(documents, &surface.passages, &source, None)?;
+    let firm = declared_passages(root, documents, "`firm`", &home.firm)?;
     let area = area_of(root, home, documents, surface, &own)?;
     Ok(Opening { own, firm, area })
 }
 
-/// The passages the declaration names under its top-level `key`.
-fn declared<'a>(documents: &'a Documents, key: &str, names: &[String]) -> Result<Vec<Found<'a>>> {
-    find_all(documents, names, &format!("{}: `{key}`", design::CONFIG))
-}
-
-fn area_passages<'a>(documents: &'a Documents, area: &Area) -> Result<Vec<Found<'a>>> {
-    let source = format!("{}: `passages` of area {:?}", design::CONFIG, area.name);
-    find_all(documents, &area.passages, &source)
+fn area_passages<'a>(root: &Path, documents: &'a Documents, area: &Area) -> Result<Vec<Found<'a>>> {
+    let key = format!("`passages` of area {:?}", area.name);
+    declared_passages(root, documents, &key, &area.passages)
 }
 
 /// The area whose grade counts for the surface, by its paths and then by its
@@ -192,12 +187,13 @@ fn area_of<'h>(
 ) -> Result<Option<&'h Area>> {
     match home.area_for(root, &surface.paths) {
         Some(area) => Ok(Some(area)),
-        None => area_by_passage(home, documents, own),
+        None => area_by_passage(root, home, documents, own),
     }
 }
 
 /// The first area one of whose passages holds one of the surface's `own`.
 fn area_by_passage<'h>(
+    root: &Path,
     home: &'h DesignHome,
     documents: &Documents,
     own: &[Found<'_>],
@@ -206,29 +202,12 @@ fn area_by_passage<'h>(
         return Ok(None);
     }
     for area in &home.areas {
-        let passages = area_passages(documents, area)?;
+        let passages = area_passages(root, documents, area)?;
         if own.iter().any(|o| passages.iter().any(|p| p.holds(o))) {
             return Ok(Some(area));
         }
     }
     Ok(None)
-}
-
-/// `source` says in a refusal where the names stand.
-fn find_all<'a>(
-    documents: &'a Documents,
-    names: &[String],
-    source: &str,
-) -> Result<Vec<Found<'a>>> {
-    names
-        .iter()
-        .map(|name| {
-            documents.find(name).map_err(|miss| {
-                let message = format!("{source} {}", miss.told(name));
-                tagged_err(miss.kind(), None, message)
-            })
-        })
-        .collect()
 }
 
 /// The parts to choose from, as `{rows, internal}`, both empty with no table.

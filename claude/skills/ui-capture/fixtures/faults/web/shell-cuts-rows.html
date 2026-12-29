@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>An app shell that never scrolls, whose rows run out of the window</title>
+<script type="application/json" id="expected-geometry">[{"kind":"clipping","locator":"#eleventh"}]</script>
+<script type="application/json" id="expected-capture">{"size": [800, 600], "content": [800, 840]}</script>
+<style>
+html, body { height: 100%; overflow: hidden; }
+body { margin: 0; color: #1a1a1a; font: 16px/56px sans-serif; }
+p { box-sizing: border-box; height: 56px; margin: 0; border-bottom: 1px solid #888; }
+</style>
+</head>
+<body>
+<p>Row 1</p><p>Row 2</p><p>Row 3</p><p>Row 4</p><p>Row 5</p><p>Row 6</p><p>Row 7</p><p>Row 8</p>
+<p>Row 9</p><p>Row 10</p><p id="eleventh">Row 11</p><p>Row 12</p><p>Row 13</p><p>Row 14</p><p>Row 15</p>
+</body>
+</html>

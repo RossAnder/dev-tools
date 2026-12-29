@@ -31,7 +31,7 @@
     press('Enter', note);
     setTimeout(function () {
       found.push(standing());
-      press('0', document.body);
+      press('0', document.activeElement);
       document.getElementById('next').click();
       found.push(document.getElementById('line').textContent);
       document.documentElement.setAttribute('data-drive', found.join('\n'));

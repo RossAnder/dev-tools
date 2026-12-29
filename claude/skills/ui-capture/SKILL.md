@@ -90,7 +90,7 @@ A run into an `--out` that already holds other states adds to it, since a furthe
 
 ## Meeting the contract per stack
 
-**Web.** Drive the app or a fixture page with Playwright or with a Chromium-family browser in headless mode, at a pinned viewport, device scale factor 1, reduced motion and a fixed colour scheme, waiting for fonts and two animation frames before the shot. Measure geometry in the same page before the shot: `scripts/geometry-probe.js` in this skill is a dependency-free browser script that reports overflow, clipping, overlap and offscreen elements in the shape above, The same script's `uiCaptureReport()` returns the state's `capture.json` object, without the `errors` the command collects itself. Mark a deliberate overlay with the `data-capture-overlay` attribute. `scripts/render.sh` renders a standalone HTML file, such as a design mock or a fixture, to a PNG, a `geometry.json` and a `capture.json` with an installed browser and nothing else.
+**Web.** Drive the app or a fixture page with Playwright or with a Chromium-family browser in headless mode, at a pinned viewport, device scale factor 1, reduced motion and a fixed colour scheme, waiting for fonts and two animation frames before the shot. Measure geometry in the same page before the shot: `scripts/geometry-probe.js` in this skill is a dependency-free browser script that reports overflow, clipping, overlap and offscreen elements in the shape above. The same script's `uiCaptureReport()` returns the state's `capture.json` object, without the `errors` the command collects itself. Mark a deliberate overlay with the `data-capture-overlay` attribute. `scripts/render.sh` renders a standalone HTML file, such as a design mock or a fixture, to a PNG, a `geometry.json` and a `capture.json` with an installed browser and nothing else.
 
 **QML and Quickshell.** Load the component or shell at a fixed window size, then save the image with `grabToImage` on the root item or with a screenshot of that fixed-size window. Keep a surface's content in an item apart from its window, and load that item: a `PanelWindow` does not load offscreen. Geometry comes from `scripts/geometry-walker.js`: its `walk(rootItem, options)` returns the state's `geometry.json` array and its `capture.json` object, without the `errors` the command collects itself. Mark a deliberate overlay with a truthy `captureOverlay` property.
 
@@ -104,11 +104,7 @@ A milestone may name some of its states as controls. A control state carries a d
 
 ## Judging a capture
 
-Every judge of a capture, whether an inspector reading the visual pass or the review lens reading a change, works through `references/defects.md`: each defect class is a yes-or-no question asked of every state. Three rules hold for every answer:
-
-- An observed defect is a fail. Never talk it down as minor, intended or acceptable in context; the person reading the verdict decides that, not the judge.
-- An answer the judge is unsure of is reported as unsure, with where to look, never rounded to a pass.
-- A `geometry.json` entry is evidence the judge reports. The judge may add what the image shows beyond it, but never clears an entry because the image looks fine.
+Every judge of a capture, whether an inspector reading the visual pass or the review lens reading a change, works through `references/defects.md`: each defect class is a yes-or-no question asked of every state. It opens with the three rules that bind every answer.
 
 ## References
 

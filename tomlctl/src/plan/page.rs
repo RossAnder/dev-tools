@@ -13,8 +13,9 @@ use anyhow::{Context, Result};
 use serde_json::{Value as JsonValue, json};
 
 use super::critique::{
-    self, BEFORE, BREAK, BUILD, Key, MUST_HAVE, PREVIOUS, RIGHT, RULE, TODAY, Versions, entry_of,
-    list_of, text_of,
+    self, BEFORE, BETTER, BREAK, BUILD, COMPARED, FORCED, Key, MUST_HAVE, NEEDLESS_NEW,
+    NO_DIFFERENCE, NOT_COMPARED, PREVIOUS, RIGHT, RULE, TODAY, Versions, WORSE, WRONG_JOB,
+    entry_of, list_of, text_of,
 };
 use super::emit::{load_milestone_store, optional_plan};
 use super::holders::run_dir;
@@ -24,7 +25,7 @@ use super::schema_look::{SurfaceAnswer, newest_answer};
 use super::surface_brief::{self, users_first};
 use super::surface_round::{Round, SurfacePaths};
 use crate::capture::{self, Entry};
-use crate::cli::{CaptureCheckArgs, PlanPageArgs, PlanTarget};
+use crate::cli::{PlanPageArgs, PlanTarget};
 use crate::convert::{base64, same_text, telling_words};
 use crate::design::passages::says;
 use crate::design::{self, looks};
@@ -445,9 +446,9 @@ impl<'a> Shown<'a> {
         let in_place = rival.as_ref().map(|_| IN_PLACE);
         let measured = capture::measure(
             root,
-            &CaptureCheckArgs {
+            &capture::Asked {
                 dir: PathBuf::from(&dir),
-                state: self.state_names(),
+                states: self.state_names(),
                 must_fit: Vec::new(),
                 against: round.map(|round| PathBuf::from(self.paths.round(round))),
             },
@@ -460,6 +461,7 @@ impl<'a> Shown<'a> {
         }
         out.push_str(&match (round, critique) {
             (Some(round), Some(critique)) => {
+                told.round_of(critique, round);
                 let changed: Vec<String> =
                     self.state_names().into_iter().filter(is_changed).collect();
                 critic_word(round, critique, &changed, in_place)
@@ -781,8 +783,8 @@ impl Rival {
     /// `told` is round 2's critique or its entry for a state.
     fn preferred(&self, told: &JsonValue) -> Compared {
         match told["against"].as_str() {
-            Some("better") => Compared::Prefers(version_name(Round::Second, self.landed)),
-            Some("worse") => Compared::Prefers(version_name(Round::First, self.landed)),
+            Some(BETTER) => Compared::Prefers(version_name(Round::Second, self.landed)),
+            Some(WORSE) => Compared::Prefers(version_name(Round::First, self.landed)),
             Some(_) => Compared::NoDifference,
             None => Compared::Never,
         }
@@ -973,9 +975,9 @@ impl<'a> Told<'a> {
     /// One reading's objection to a part, made in `round`.
     fn objection(&self, said: &JsonValue, round: Round) -> String {
         let verdict = match text_of(said, "verdict") {
-            "forced" => "forced into a use it does not fit",
-            "needless-new" => "new where a shared part would do",
-            "wrong-job" => "in the wrong job",
+            FORCED => "forced into a use it does not fit",
+            NEEDLESS_NEW => "new where a shared part would do",
+            WRONG_JOB => "in the wrong job",
             other => other,
         };
         let mut out = format!("<span class=\"mark\">{}</span>", esc(verdict));
@@ -1060,6 +1062,7 @@ fn critic_word(
     version: Option<&str>,
 ) -> String {
     let mut sentences = vec![dull_word(critique, version.unwrap_or("this surface"))];
+    sentences.extend(judged_in_part(critique));
     let rival = match round {
         Round::First => "the old screen",
         Round::Second => "the builder's first version",
@@ -1070,12 +1073,20 @@ fn critic_word(
     // Of two versions shown, the page says ahead which one is preferred.
     let is_told = version.is_some() && round == Round::Second;
     match critique["against"].as_str().filter(|_| !is_told) {
-        Some("better") => sentences.push(format!("It is better than {rival}.")),
-        Some("worse") => sentences.push(format!(
+        Some(BETTER) => sentences.push(format!("It is better than {rival}.")),
+        Some(WORSE) => sentences.push(format!(
             "<span class=\"bad\">It is worse than {rival}.</span>"
         )),
         Some(_) => sentences.push(format!("There is no clear difference from {rival}.")),
         None => {}
+    }
+    // In round 1 the comparison above is the one with the old screen.
+    let prefers_old = round != Round::First && critique["against_old"] == WORSE;
+    if prefers_old {
+        let than = version.map_or(String::new(), |version| format!(" than {version}"));
+        sentences.push(format!(
+            "<span class=\"bad\">The critic would rather have the old screen{than}.</span>"
+        ));
     }
     let worse: Vec<&str> = list_of(&critique["worse_states"])
         .iter()
@@ -1086,9 +1097,11 @@ fn critic_word(
             "<span class=\"bad\">Worse than before in {}.</span>",
             esc(&worse.join(", "))
         ));
-    } else if critique["old_screen"] == "compared" {
-        sentences.push("No state is clearly worse than before.".to_string());
-    } else if critique["old_screen"] == "not-compared" {
+    } else if critique["old_screen"] == COMPARED {
+        if !prefers_old && !critique["worse_states"].is_null() {
+            sentences.push("No state is clearly worse than before.".to_string());
+        }
+    } else if critique["old_screen"] == NOT_COMPARED {
         sentences
             .push("It was not compared with the old screen, which was not captured.".to_string());
     }
@@ -1106,11 +1119,31 @@ fn critic_word(
 }
 
 fn dull_word(entry: &JsonValue, what: &str) -> String {
-    if entry["dull"] == json!(true) {
-        format!("<span class=\"bad\">The critic calls {what} dull.</span>")
-    } else {
-        format!("The critic does not call {what} dull.")
+    match entry["dull"].as_bool() {
+        Some(true) => format!("<span class=\"bad\">The critic calls {what} dull.</span>"),
+        Some(false) => format!("The critic does not call {what} dull."),
+        None => format!("The critic did not judge the whole of {what}."),
     }
+}
+
+/// Which states the word on the whole goes by, where one the old screen had too
+/// was left out because it had not changed.
+fn judged_in_part(critique: &JsonValue) -> Option<String> {
+    let judged_on = &critique["judged_on"];
+    let is_left_out = |entry: &JsonValue| {
+        entry["new"] != json!(true) && !names_state(judged_on, text_of(entry, "name"))
+    };
+    let names: Vec<&str> = list_of(judged_on)
+        .iter()
+        .filter_map(JsonValue::as_str)
+        .collect();
+    let is_partial = !names.is_empty() && list_of(&critique["states"]).iter().any(is_left_out);
+    is_partial.then(|| {
+        format!(
+            "That was judged on {} alone, without the states that had not changed.",
+            esc(&names.join(", "))
+        )
+    })
 }
 
 /// What is particular to a candidate and what would make it bolder.
@@ -1206,8 +1239,8 @@ fn state_word(critique: &JsonValue, state: &str, round: Option<Round>) -> &'stat
     let entry = entry_of(&critique["states"], state);
     let is_against_old = round == Some(Round::First);
     match entry.and_then(|entry| entry["against"].as_str()) {
-        Some("better") if is_against_old => "Better than before",
-        Some("no-difference") if is_against_old => "No clear difference from before",
+        Some(BETTER) if is_against_old => "Better than before",
+        Some(NO_DIFFERENCE) if is_against_old => "No clear difference from before",
         _ => "",
     }
 }

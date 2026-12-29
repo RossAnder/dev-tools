@@ -6,15 +6,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
-use serde_json::{Map, Value as JsonValue, json};
+use serde_json::{Value as JsonValue, json};
+use toml::{Table, Value as TomlValue};
 
 use super::claims::escapes;
 use super::critique::{Against, Block, Grounds, NONE, joined, read_note, standings_in};
 use super::emit::{PairBrief, captured_states};
 use super::surface_round::{SIDES, pair_note, pair_sides};
 use crate::capture;
-use crate::cli::{CaptureCheckArgs, PlanCritiqueScoreArgs};
-use crate::convert::toml_to_json;
+use crate::cli::PlanCritiqueScoreArgs;
+use crate::config_fields::{known_keys, strings, text};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::generated::canonical_path;
 use crate::io::{read_toml, repo_or_cwd_root};
@@ -52,7 +53,7 @@ impl Tally {
 pub(super) fn run(args: &PlanCritiqueScoreArgs) -> Result<()> {
     let root = repo_or_cwd_root()?;
     let path = root.join(&args.pairs).join(ANSWERS);
-    let doc = toml_to_json(&read_toml(&path)?);
+    let doc = read_toml(&path)?;
     let (answers, planted) = parse_answers(&doc).map_err(|reason| {
         let message = format!("{}: {reason}", path.display());
         tagged_err(ErrorKind::Validation, Some(path.clone()), message)
@@ -214,9 +215,9 @@ impl Set {
         let brief = PairBrief::read(&self.root.join(&self.pairs).join(pair))?;
         let mut measured = BTreeMap::new();
         for side in SIDES {
-            let args = CaptureCheckArgs {
+            let asked = capture::Asked {
                 dir: PathBuf::from(self.side_dir(pair, side)),
-                state: readings.first().map_or(Vec::new(), |r| r.states.clone()),
+                states: readings.first().map_or(Vec::new(), |r| r.states.clone()),
                 must_fit: brief
                     .surface
                     .states
@@ -226,7 +227,7 @@ impl Set {
                     .collect(),
                 against: None,
             };
-            measured.insert(side.to_string(), capture::measure(&self.root, &args)?);
+            measured.insert(side.to_string(), capture::measure(&self.root, &asked)?);
         }
         let heard = || {
             readings
@@ -318,18 +319,13 @@ impl Said {
     }
 }
 
-fn parse_answers(doc: &JsonValue) -> std::result::Result<(Vec<Answer>, Vec<Planted>), String> {
-    let doc = doc.as_object().ok_or("not a table")?;
-    if let Some(key) = doc
-        .keys()
-        .find(|key| !["answer", "break"].contains(&key.as_str()))
-    {
-        return Err(format!("unknown key `{key}`"));
-    }
+fn parse_answers(doc: &TomlValue) -> std::result::Result<(Vec<Answer>, Vec<Planted>), String> {
+    let doc = doc.as_table().ok_or("not a table")?;
+    known_keys(doc, &["answer", "break"], "")?;
     let mut seen = BTreeSet::new();
-    let mut pair = |entry: &Map<String, JsonValue>| {
-        let pair = text(entry, "pair")?;
-        if pair.is_empty() || escapes(&pair).is_some() {
+    let mut pair = |entry: &Table, who: &str| {
+        let pair = text(entry, "pair", who)?;
+        if escapes(&pair).is_some() {
             return Err(format!("`{pair}` is no pair's name"));
         }
         if !seen.insert(pair.clone()) {
@@ -338,38 +334,39 @@ fn parse_answers(doc: &JsonValue) -> std::result::Result<(Vec<Answer>, Vec<Plant
         Ok(pair)
     };
     let mut answers = Vec::new();
-    for entry in entries(
+    for (who, entry) in entries(
         doc,
         "answer",
         &["pair", "better", "dull", "wrong_part", "by", "at"],
     )? {
-        let pair = pair(entry)?;
-        let better = text(entry, "better")?;
+        let pair = pair(entry, &who)?;
+        let better = text(entry, "better", &who)?;
         if better != NONE {
             side(&better, &pair)?;
         }
         answers.push(Answer {
             better,
-            dull: sides(entry, "dull", &pair)?,
-            wrong_part: sides(entry, "wrong_part", &pair)?,
+            dull: sides(strings(entry, "dull", &who)?, &pair)?,
+            wrong_part: sides(strings(entry, "wrong_part", &who)?, &pair)?,
             pair,
         });
     }
     let mut planted = Vec::new();
-    for entry in entries(doc, "break", &["pair", "broken"])? {
-        let pair = pair(entry)?;
-        let broken = text(entry, "broken")?;
+    for (who, entry) in entries(doc, "break", &["pair", "broken"])? {
+        let pair = pair(entry, &who)?;
+        let broken = text(entry, "broken", &who)?;
         side(&broken, &pair)?;
         planted.push(Planted { pair, broken });
     }
     Ok((answers, planted))
 }
 
+/// The tables of the array `key`, each with what an error calls it.
 fn entries<'a>(
-    doc: &'a Map<String, JsonValue>,
+    doc: &'a Table,
     key: &str,
     known: &[&str],
-) -> std::result::Result<Vec<&'a Map<String, JsonValue>>, String> {
+) -> std::result::Result<Vec<(String, &'a Table)>, String> {
     let wrong = || format!("`{key}` is not an array of tables");
     let Some(raw) = doc.get(key) else {
         return Ok(Vec::new());
@@ -377,22 +374,14 @@ fn entries<'a>(
     raw.as_array()
         .ok_or_else(wrong)?
         .iter()
-        .map(|entry| {
-            let entry = entry.as_object().ok_or_else(wrong)?;
-            match entry.keys().find(|key| !known.contains(&key.as_str())) {
-                Some(unknown) => Err(format!("unknown key `{key}.{unknown}`")),
-                None => Ok(entry),
-            }
+        .enumerate()
+        .map(|(index, entry)| {
+            let entry = entry.as_table().ok_or_else(wrong)?;
+            let who = format!("{key}[{index}]");
+            known_keys(entry, known, &who)?;
+            Ok((who, entry))
         })
         .collect()
-}
-
-fn text(entry: &Map<String, JsonValue>, key: &str) -> std::result::Result<String, String> {
-    entry
-        .get(key)
-        .and_then(JsonValue::as_str)
-        .map(str::to_string)
-        .ok_or_else(|| format!("an entry has no `{key}` text"))
 }
 
 fn side(given: &str, pair: &str) -> std::result::Result<(), String> {
@@ -406,22 +395,9 @@ fn side(given: &str, pair: &str) -> std::result::Result<(), String> {
     }
 }
 
-fn sides(
-    entry: &Map<String, JsonValue>,
-    key: &str,
-    pair: &str,
-) -> std::result::Result<BTreeSet<String>, String> {
-    let wrong = || format!("`{key}` of pair `{pair}` is not a list of sides");
-    let Some(raw) = entry.get(key) else {
-        return Ok(BTreeSet::new());
-    };
-    raw.as_array()
-        .ok_or_else(wrong)?
-        .iter()
-        .map(|given| {
-            let given = given.as_str().ok_or_else(wrong)?;
-            side(given, pair)?;
-            Ok(given.to_string())
-        })
-        .collect()
+fn sides(given: Vec<String>, pair: &str) -> std::result::Result<BTreeSet<String>, String> {
+    for name in &given {
+        side(name, pair)?;
+    }
+    Ok(given.into_iter().collect())
 }

@@ -6,7 +6,7 @@ Three rules bind every answer:
 
 - **An observed defect is a fail.** Report it as seen. Never talk it down as small, probably intended or acceptable in context; a judge left to grade a build generously talks itself out of what it found, and the person reading the verdict is the one who decides whether a defect matters.
 - **Unsure is an answer.** When the capture does not settle the question, answer `unsure` and say what would settle it: a crop, another state, a geometry entry. Never round unsure to `no`.
-- **Measured geometry outranks the eye.** For clipping, overflow, overlap and offscreen, a `geometry.json` entry is a `yes` even when the image looks fine, because a vision judge is near chance on those classes. An image state with no `geometry.json` key is a capture failure, not a clean state.
+- **Measured geometry outranks the eye.** For clipping, overflow, overlap and offscreen, a `geometry.json` entry is a `yes` even when the image looks fine, because a vision judge is near chance on those classes. The judge may add what the image shows beyond an entry. An image state with no `geometry.json` key is a capture failure, not a clean state.
 
 Look at the whole state first, then re-read each region you flag, or are asked about, at full size. Fine defects such as a one-pixel misalignment or a clipped descender only show close up.
 

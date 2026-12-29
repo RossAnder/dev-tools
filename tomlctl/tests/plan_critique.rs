@@ -57,17 +57,21 @@ const BUILD_FIRST: Say<'static> = Say {
 impl Rig {
     /// The surface `library`, which replaces a screen, with two states.
     fn new(grade: &str) -> Self {
-        Self::with(grade, true)
+        Self::with(grade, true, Self::two_states())
     }
 
-    fn with(grade: &str, replaces: bool) -> Self {
+    fn two_states() -> Value {
+        json!([{ "name": "s1", "shows": "no books" }, { "name": "s2", "shows": "many" }])
+    }
+
+    fn with(grade: &str, replaces: bool, states: Value) -> Self {
         let (dir, root) = sandbox();
         let surface = json!({
             "id": "library",
             "job": "find one book",
             "replaces": replaces,
             "paths": ["web/library/**"],
-            "states": [{ "name": "s1", "shows": "no books" }, { "name": "s2", "shows": "many" }],
+            "states": states,
             "must_haves": [
                 { "text": "the title stays readable", "by": "user" },
                 { "text": "a count of the books", "by": "drafter" },
@@ -338,6 +342,151 @@ fn read_tells_evidence_from_a_break() {
 }
 
 #[test]
+fn state_that_must_fit_blocks_by_its_captured_name() {
+    let states = json!([
+        { "name": "s1", "shows": "many", "theme": "light", "must_fit": true },
+        { "name": "s1", "shows": "many", "theme": "dark" },
+    ]);
+    let rig = Rig::with("settled", true, states);
+    rig.write(
+        ".claude/ui-capture.toml",
+        "themes = [\"light\", \"dark\"]\n",
+    );
+    rig.capture("before", &[("s1", "old 1", ""), ("s1+dark", "old 2", "")]);
+    rig.capture("round-1", &[("s1", "one 1", ""), ("s1+dark", "one 2", "")]);
+    let over = json!({ "size": [5, 1], "content": [5, 3] });
+    rig.write(
+        &format!("{SURFACE}/round-1/capture.json"),
+        &json!({ "s1": over, "s1+dark": over }).to_string(),
+    );
+    let extra = blocker("s1", "break", "did-not-fit") + &blocker("s1+dark", "break", "did-not-fit");
+    let out = rig.judge(
+        "1",
+        Say {
+            extra: &extra,
+            ..BUILD_FIRST
+        },
+    );
+    let shown = rig.key("1")["reading"][0]["states"].clone();
+    assert_eq!(shown, toml::Value::from(vec!["s1", "s1+dark"]));
+    assert_eq!(column(&out["blockers"], "state"), ["s1"]);
+    assert_eq!(column(&out["blockers"], "evidence"), ["did-not-fit"]);
+    // One from each of the two readings.
+    assert_eq!(column(&out["refused"], "state"), ["s1+dark", "s1+dark"]);
+}
+
+#[test]
+fn rule_quoted_with_other_case_or_marks_is_one_blocker() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    let readings = rig.open("1")["readings"].as_array().unwrap().len();
+    let whole = "Cards hold one thing each.";
+    for (reading, quote) in [(1, whole), (2, "cards **hold** one thing each")] {
+        // A part of the rule is a quote of its own.
+        let extra = blocker("s1", "rule", quote) + &blocker("s1", "rule", "one thing");
+        let say = Say {
+            extra: &extra,
+            ..BUILD_FIRST
+        };
+        rig.note("1", reading, say);
+    }
+    assert_eq!(readings, 2);
+    let out = rig.read("1");
+    assert_eq!(column(&out["blockers"], "evidence"), [whole, "one thing"]);
+    for blocker in out["blockers"].as_array().unwrap() {
+        assert_eq!(blocker["by"], json!(["reading-1", "reading-2"]));
+    }
+    assert_eq!(out["refused"], json!([]));
+}
+
+#[test]
+fn rule_quoted_with_and_without_its_quote_marks_is_one_blocker() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    rig.open("1");
+    for (reading, quote) in [
+        (1, "> Cards hold\\n> one thing each."),
+        (2, "Cards hold one thing each."),
+    ] {
+        // One word stays one word behind a mark.
+        let extra = blocker("s1", "rule", quote) + &blocker("s1", "rule", "> Cards");
+        let say = Say {
+            extra: &extra,
+            ..BUILD_FIRST
+        };
+        rig.note("1", reading, say);
+    }
+    let out = rig.read("1");
+    assert_eq!(
+        column(&out["blockers"], "evidence"),
+        ["Cards hold one thing each."]
+    );
+    assert_eq!(out["blockers"][0]["by"], json!(["reading-1", "reading-2"]));
+    assert_eq!(column(&out["refused"], "evidence"), ["> Cards", "> Cards"]);
+}
+
+#[test]
+fn rule_named_of_both_candidates_in_other_spellings_is_told_once() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    let extra = blocker("s1", "rule", "Cards hold one thing each.")
+        + &blocker("s1", "rule", "cards hold one thing each").replace("build", "before");
+    let out = rig.judge(
+        "1",
+        Say {
+            extra: &extra,
+            ..BUILD_FIRST
+        },
+    );
+    assert_eq!(column(&out["blockers"], "state"), ["s1"]);
+    assert_eq!(out["refused"], json!([]));
+}
+
+#[test]
+fn passage_the_declaration_misnames_is_refused_with_its_file() {
+    const HOME: &str = ".claude/design.toml";
+    for (held, wrong, key) in [
+        ("firm = [\"Nothing", "firm = [\"Nowhere", "`firm`"),
+        (
+            "passages = [\"Charts",
+            "passages = [\"Nowhere",
+            "`passages` of area \"charts\"",
+        ),
+    ] {
+        let rig = Rig::new("settled");
+        rig.first_round();
+        rig.judge("1", BUILD_FIRST);
+        let home = fs::read_to_string(rig.root.join(HOME)).unwrap();
+        assert!(home.contains(held), "{home}");
+        rig.write(HOME, &home.replace(held, wrong));
+
+        let refused = rig.run("read", "1", &[]).failure();
+        let stderr = String::from_utf8_lossy(&refused.get_output().stderr).to_string();
+        let envelope = parse_json_error_envelope(&stderr);
+        assert!(envelope["message"].as_str().unwrap().contains(key));
+        assert!(envelope["file"].as_str().unwrap().ends_with("design.toml"));
+    }
+}
+
+#[test]
+fn read_refuses_a_key_whose_previous_is_no_round() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    rig.judge("1", BUILD_FIRST);
+    rig.capture("round-2", &[("s1", "two 1", ""), ("s2", "one 2", "")]);
+    rig.open("2");
+    let path = format!("{SURFACE}/round-2/key.toml");
+    let key = fs::read_to_string(rig.root.join(&path)).unwrap();
+    assert!(key.contains("previous = \"1\""), "{key}");
+    rig.write(
+        &path,
+        &key.replace("previous = \"1\"", "previous = \"one\""),
+    );
+    let message = rig.refusal("read", "2");
+    assert!(message.contains("not the key of a round"), "{message}");
+}
+
+#[test]
 fn read_refuses_a_blocker_named_on_the_other_candidate_alone() {
     let rig = Rig::new("settled");
     rig.first_round();
@@ -434,7 +583,7 @@ fn read_says_when_the_old_screen_was_not_compared() {
     assert_eq!(out["old_screen"], json!("not-compared"));
     assert_eq!(out["against"], json!(null));
 
-    let new = Rig::with("settled", false);
+    let new = Rig::with("settled", false, Rig::two_states());
     new.capture("round-1", &[("s1", "one 1", ""), ("s2", "one 2", "")]);
     assert_eq!(new.judge("1", BUILD_FIRST)["old_screen"], json!("none"));
 }
@@ -482,6 +631,24 @@ fn read_prints_what_was_said_of_each_direction_and_no_next() {
     // The state today's screen lacks is shown for both directions together.
     let further = rig.letters("directions", 3);
     assert_eq!(further.keys().collect::<Vec<_>>(), ["shelf", "table"]);
+
+    // The fan-out over the directions reads these dotted keys as they stand.
+    let selected = || {
+        let select = "next,unread.*.reading,candidates.*.name";
+        stdout_json(
+            &rig.run("read", "directions", &["--select", select])
+                .success(),
+        )
+    };
+    assert_eq!(
+        selected(),
+        json!({ "unread.*.reading": [], "candidates.*.name": ["shelf", "table", "today"] })
+    );
+    fs::remove_file(rig.root.join(Rig::note_path("directions", 2))).unwrap();
+    assert_eq!(
+        selected(),
+        json!({ "next": "reread", "unread.*.reading": [2] })
+    );
 }
 
 #[test]
@@ -763,6 +930,40 @@ fn grade_settles_which_rules_block() {
     }
 }
 
+#[test]
+fn rule_without_a_design_home_blocks_nothing() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    fs::remove_file(rig.root.join(".claude/design.toml")).unwrap();
+    let extra = blocker("s1", "rule", "Cards hold one thing each.");
+    let out = rig.judge(
+        "1",
+        Say {
+            extra: &extra,
+            ..BUILD_FIRST
+        },
+    );
+    assert_eq!(out["blockers"], json!([]));
+    let reasons = column(&out["refused"], "reason");
+    assert_eq!(reasons.len(), 2, "{out}");
+    for reason in reasons {
+        assert!(reason.contains("declares no design document"), "{reason}");
+    }
+    assert_eq!(out["next"], json!("done"));
+
+    let given = cli(&rig.root)
+        .args(["plan", "emit", "surface-args", "--slug", TASKS_SLUG])
+        .args(["--milestone", "M", "--surface", "library"])
+        .args(["--round", "1", "--reading", "1"])
+        .assert()
+        .success();
+    let given = stdout_json(&given);
+    assert_eq!(given["grade"], json!(null));
+    assert_eq!(given["passages"], json!([]));
+    assert_eq!(given["outline"], json!([]));
+    assert_eq!(given["shared_parts"], json!({ "rows": [], "internal": [] }));
+}
+
 fn part(verdict: &str) -> String {
     format!(
         "\n[[part]]\ncandidate = \"{{build}}\"\npart = \"Card\"\nverdict = \"{verdict}\"\n\
@@ -997,6 +1198,156 @@ fn block_on_a_measured_break_no_reading_names() {
 }
 
 #[test]
+fn block_on_each_kind_of_break_measured_at_one_place() {
+    const TWICE: &str = r#"[{"kind":"clipping","locator":"nav > a","detail":"4 px"},
+        {"kind":"offscreen","locator":"nav > a","detail":"9 px"},
+        {"kind":"offscreen","locator":"nav > a","detail":"9 px"}]"#;
+    let rig = Rig::new("settled");
+    rig.first_round();
+    rig.capture("round-1", &[("s1", "one 1", TWICE), ("s2", "one 2", "")]);
+    rig.open("1");
+    rig.note("1", 1, BUILD_FIRST);
+    let extra = blocker("s1", "break", "nav > a");
+    rig.note(
+        "1",
+        2,
+        Say {
+            extra: &extra,
+            ..BUILD_FIRST
+        },
+    );
+    let out = rig.read("1");
+    assert_eq!(
+        column(&out["blockers"], "detail"),
+        ["clipping: 4 px", "offscreen: 9 px"]
+    );
+    for held in out["blockers"].as_array().unwrap() {
+        assert_eq!(held["by"], json!(["capture", "reading-2"]));
+    }
+}
+
+#[test]
+fn old_screen_preferred_over_the_whole_is_told_in_a_later_round() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    let first = rig.judge("1", BUILD_FIRST);
+    assert_eq!(first["against_old"], json!("better"));
+    rig.capture("round-2", &[("s1", "two 1", ""), ("s2", "two 2", "")]);
+    let undecided: &[&str] = &["none", "before", "build", "previous"];
+    let out = rig.judge(
+        "2",
+        Say {
+            order: &["before", "build", "previous"],
+            states: &[("s1", undecided), ("s2", undecided)],
+            ..BUILD_FIRST
+        },
+    );
+    assert_eq!(out["against"], json!("better"));
+    assert_eq!(out["against_old"], json!("worse"));
+    assert_eq!(out["worse_states"], json!([]));
+    assert_eq!((&out["next"], &out["keep"]), (&json!("done"), &json!("2")));
+}
+
+#[test]
+fn word_on_the_whole_outlives_a_state_that_differs_after_the_gate() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    rig.judge("1", BUILD_FIRST);
+    rig.capture("round-2", &[("s1", "two 1", ""), ("s2", "two 2", "")]);
+    let second = rig.judge(
+        "2",
+        Say {
+            dull: &["build"],
+            ..BUILD_FIRST
+        },
+    );
+    assert!(second.get("carried").is_none());
+
+    rig.capture("final", &[("s1", "end 1", ""), ("s2", "two 2", "")]);
+    let out = rig.judge(
+        "after-0",
+        Say {
+            order: &["before", "build", "previous"],
+            ..BUILD_FIRST
+        },
+    );
+    assert_eq!(out["unchanged"], json!(["s2"]));
+    for key in ["dull", "particular", "bolder", "against_old", "judged_on"] {
+        assert_eq!(out[key], second[key], "{key}");
+    }
+    assert_eq!(out["dull"], json!(true));
+    assert_eq!(out["carried"], json!("2"));
+    assert_eq!(out["worse_states"], json!(["s1"]));
+
+    rig.capture("final", &[("s1", "end 1", ""), ("s2", "end 2", "")]);
+    let out = rig.judge("after-0", BUILD_FIRST);
+    assert_eq!(out["dull"], json!(false), "every state was read again");
+    assert!(out.get("carried").is_none());
+}
+
+#[test]
+fn word_on_a_rebuilt_surface_names_the_states_it_was_judged_on() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    let first = rig.judge(
+        "1",
+        Say {
+            dull: &["build"],
+            ..BUILD_FIRST
+        },
+    );
+    assert_eq!(first["judged_on"], json!(["s1", "s2"]));
+    rig.capture("round-2", &[("s1", "two 1", ""), ("s2", "one 2", "")]);
+    let out = rig.judge("2", BUILD_FIRST);
+    assert_eq!(out["dull"], json!(false));
+    assert_eq!(out["judged_on"], json!(["s1"]));
+    assert!(out.get("carried").is_none());
+}
+
+#[test]
+fn word_on_the_whole_is_kept_when_only_a_new_state_is_read() {
+    let rig = Rig::new("settled");
+    rig.capture("before", &[("s1", "old 1", "")]);
+    rig.capture("round-1", &[("s1", "one 1", ""), ("s2", "one 2", "")]);
+    let first = rig.judge(
+        "1",
+        Say {
+            dull: &["build"],
+            ..BUILD_FIRST
+        },
+    );
+    assert_eq!(first["bolder"], json!(["build it around the shelf"]));
+    rig.capture("final", &[("s1", "one 1", ""), ("s2", "end 2", "")]);
+    let out = rig.judge("after-0", BUILD_FIRST);
+    assert_eq!(rig.key("after-0")["reading"].as_array().unwrap().len(), 1);
+    for key in ["dull", "particular", "bolder", "against_old", "judged_on"] {
+        assert_eq!(out[key], first[key], "{key}");
+    }
+    assert_eq!(out["worse_states"], json!([]));
+}
+
+#[test]
+fn word_on_the_whole_is_null_while_no_comparison_is_heard() {
+    let rig = Rig::new("settled");
+    rig.capture("before", &[("s1", "old 1", "")]);
+    rig.capture("round-1", &[("s1", "one 1", ""), ("s2", "one 2", "")]);
+    rig.open("1");
+    rig.note("1", 3, BUILD_FIRST);
+    let out = stdout_json(&rig.run("read", "1", &["--partial"]).success());
+    assert_eq!(out["unread"].as_array().unwrap().len(), 2);
+    for key in ["dull", "against_old", "worse_states"] {
+        assert_eq!(out[key], json!(null), "{key}");
+    }
+
+    // What was never judged in one round is not known in the next.
+    rig.capture("final", &[("s1", "one 1", ""), ("s2", "end 2", "")]);
+    let out = rig.judge("after-0", BUILD_FIRST);
+    for key in ["dull", "worse_states"] {
+        assert_eq!(out[key], json!(null), "{key}");
+    }
+}
+
+#[test]
 fn block_in_a_better_second_round_gives_way_to_a_clean_first() {
     let rig = Rig::new("settled");
     rig.first_round();
@@ -1223,7 +1574,24 @@ fn score_refuses_answers_it_cannot_count() {
         ("[[answer]]\npair = \"01\"\nbetter = \"left\"\n", "left"),
         ("[[answer]]\npair = \"../x\"\nbetter = \"one\"\n", "no pair"),
         ("[[break]]\npair = \"01\"\nbroken = \"none\"\n", "none"),
-        ("[[answers]]\npair = \"01\"\n", "answers"),
+        ("[[answers]]\npair = \"01\"\n", "unknown key `answers`"),
+        (
+            "[[answer]]\npair = \"01\"\nbetter = \"one\"\nworse = \"two\"\n",
+            "answer[0]: unknown key `worse`",
+        ),
+        (
+            "[[answer]]\npair = \"01\"\nbetter = \"one\"\ndull = \"two\"\n",
+            "answer[0]: `dull` must be an array",
+        ),
+        (
+            "[[break]]\npair = \"01\"\n",
+            "break[0]: `broken` is missing",
+        ),
+        (
+            "[[answer]]\npair = \"01\"\nbetter = \"one\"\n\n\
+             [[break]]\npair = \"01\"\nbroken = \"two\"\n",
+            "pair `01` is answered twice",
+        ),
     ] {
         let rig = PairRig::new(answers);
         let refused = cli(&rig.root)

@@ -31,6 +31,7 @@ use crate::cli::{
     PlanEmitCommitNotesArgs, PlanEmitGateListArgs, PlanEmitLaunchArgs, PlanEmitOp,
     PlanEmitReproduceUnitsArgs, PlanEmitSurfaceArgs, ReadIntegrityArgs,
 };
+use crate::config_fields::known_keys;
 use crate::convert::toml_to_json;
 use crate::design::Grade;
 use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
@@ -44,7 +45,7 @@ use crate::output::{print_json_line, print_json_line_after};
 use crate::review::{is_anchor_check, reproduce_state};
 use crate::tasks::schema::{
     MilestoneSpec, PREMISE_AT_BASE, Premise, RUN_BY_WORKER, Status, Store, TaskRow, VERDICT_FAILS,
-    VERDICT_HOLDS, WORKER_AGENTS, premise_target,
+    VERDICT_HOLDS, WORKER_AGENTS, premise_target, unknown_surface,
 };
 use crate::tasks::surfaces::{MustHave, Surface, SurfaceState, unknown_key};
 use crate::time::instant;
@@ -282,16 +283,8 @@ pub(super) fn parse_round(name: &str) -> Result<surface_round::Round> {
 pub(super) fn surface_in<'a>(tasks: &'a Store, milestone: &str, id: &str) -> Result<&'a Surface> {
     tasks
         .milestone(milestone)
-        .into_iter()
-        .flat_map(|spec| &spec.surfaces)
-        .find(|surface| surface.id == id)
-        .ok_or_else(|| {
-            tagged_err(
-                ErrorKind::NotFound,
-                None,
-                format!("milestone `{milestone}` holds no surface `{id}`"),
-            )
-        })
+        .and_then(|spec| spec.surface(id))
+        .ok_or_else(|| unknown_surface(milestone, id))
 }
 
 fn round_critic_args(root: &Path, args: &PlanEmitSurfaceArgs) -> Result<CriticArgs> {
@@ -443,7 +436,7 @@ impl PairBrief {
             .as_ref()
             .and_then(TomlValue::as_str)
             .and_then(Grade::parse)
-            .ok_or("`grade` must be placeholder, forming or settled")?;
+            .ok_or_else(|| format!("`grade` must be one of {}", Grade::known()))?;
         let part_table = match table.remove("parts_table") {
             None => None,
             Some(TomlValue::String(text)) => Some(text),
@@ -458,12 +451,7 @@ impl PairBrief {
                 .ok_or(PASSAGE_SHAPE)?,
             Some(_) => return Err(PASSAGE_SHAPE.to_string()),
         };
-        if let Some(key) = table
-            .keys()
-            .find(|key| !["job", "states", "must_haves"].contains(&key.as_str()))
-        {
-            return Err(format!("unknown key `{key}`"));
-        }
+        known_keys(&table, &["job", "states", "must_haves"], "")?;
         table.insert("id".to_string(), TomlValue::String("pair".to_string()));
         let row = TomlValue::Table(table);
         if let Some(problem) = toml_to_json(&row).as_object().and_then(unknown_key) {

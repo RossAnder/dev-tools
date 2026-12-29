@@ -5,10 +5,10 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};
+use globset::{Glob, GlobBuilder, GlobMatcher};
 use toml::Table;
 
-use crate::config_fields::{strings, text};
+use crate::config_fields::{known_keys, strings, text};
 use crate::io::read_optional_table;
 use crate::plan::claims::owns_folded;
 use crate::tasks::schema::normal_path;
@@ -25,11 +25,47 @@ pub(crate) struct Generator {
     pub(crate) check: String,
 }
 
-/// Repo-relative path globs, matched with letter case folded and `*` stopping
-/// at `/`.
+/// A config's path entry, as every config reads one: a glob over repo-relative
+/// paths, matched as `path_glob` says. It also matches the path it spells out,
+/// since a bracket may be part of a name, as in `[slug]`.
+#[derive(Clone, Debug)]
+pub(crate) struct PathGlob {
+    /// As written in the file.
+    pub(crate) text: String,
+    /// The `path_key` of `text`.
+    literal: String,
+    matcher: GlobMatcher,
+}
+
+impl PathGlob {
+    pub(crate) fn new(text: &str) -> Result<Self, globset::Error> {
+        Ok(PathGlob {
+            text: text.to_string(),
+            literal: path_key(text),
+            matcher: path_glob(text)?.compile_matcher(),
+        })
+    }
+
+    /// Whether the entry matches `path`, written as `canonical_path` writes it.
+    pub(crate) fn matches(&self, path: &str) -> bool {
+        self.matcher.is_match(path) || path_key(path) == self.literal
+    }
+
+    /// The glob as matched, not as written.
+    fn glob(&self) -> &str {
+        self.matcher.glob().glob()
+    }
+
+    /// Characters in the glob as matched, not as written.
+    pub(crate) fn length(&self) -> usize {
+        self.glob().chars().count()
+    }
+}
+
+/// The path entries of one config key, each matched as `PathGlob` does.
 #[derive(Clone, Debug)]
 pub(crate) struct PathGlobs {
-    set: GlobSet,
+    entries: Vec<PathGlob>,
     /// The globs as `path_glob` holds them, brace groups holding a `/`
     /// expanded, so `touches` can walk each segment by segment for a folder
     /// entry.
@@ -42,29 +78,28 @@ impl PathGlobs {
     /// Globs over paths relative to `root`. `Err` names the glob that does not
     /// parse.
     pub(crate) fn new(root: &Path, globs: &[String]) -> Result<Self, String> {
-        let mut builder = GlobSetBuilder::new();
-        let mut expanded = Vec::new();
-        for text in globs {
-            let glob = path_glob(text).map_err(|e| format!("glob {text:?}: {e}"))?;
-            expanded.extend(expand_braces(glob.glob()));
-            builder.add(glob);
-        }
-        let set = builder.build().map_err(|e| e.to_string())?;
+        let entries = globs
+            .iter()
+            .map(|text| PathGlob::new(text).map_err(|e| format!("glob {text:?}: {e}")))
+            .collect::<Result<Vec<_>, _>>()?;
         Ok(PathGlobs {
-            set,
-            globs: expanded,
+            globs: entries
+                .iter()
+                .flat_map(|entry| expand_braces(entry.glob()))
+                .collect(),
+            entries,
             root: root.to_path_buf(),
         })
     }
 
     pub(crate) fn is_empty(&self) -> bool {
-        self.set.is_empty()
+        self.entries.is_empty()
     }
 
     /// Whether a glob matches `path`, a file's path as `canonical_path` writes
     /// it. An entry that may be a folder or uncanonical is asked of `touches`.
     pub(crate) fn is_match(&self, path: &str) -> bool {
-        self.set.is_match(path)
+        self.entries.iter().any(|entry| entry.matches(path))
     }
 
     /// Whether a glob matches `entry` or, when `entry` is a folder, could
@@ -82,17 +117,17 @@ impl PathGlobs {
     fn touches_when(&self, entry: &str, opens: impl Fn(PathKind) -> bool) -> bool {
         let path = canonical_path(entry);
         // The canonical form drops the trailing slash that marks a folder.
-        self.set.is_match(&path)
+        self.is_match(&path)
             || (opens(path_kind(&self.root, &normal_path(entry)))
-                && self.globs.iter().any(|glob| folder_holds(&path, glob)))
+                && (self.globs.iter().any(|glob| folder_holds(&path, glob))
+                    || self.entries.iter().any(|e| owns_folded(&path, &e.literal))))
     }
 }
 
-/// A config's glob over repo-relative paths, as every config reads one: a
-/// leading `./` and a trailing `/` are ignored, `*` stops at `/` and letter case
-/// is folded. It matches paths as `canonical_path` writes them, which never end
-/// in the slash.
-pub(crate) fn path_glob(text: &str) -> Result<Glob, globset::Error> {
+/// The glob half of a `PathGlob`: a leading `./` and a trailing `/` are ignored,
+/// `*` stops at `/` and letter case is folded. It matches paths as
+/// `canonical_path` writes them, which never end in the slash.
+fn path_glob(text: &str) -> Result<Glob, globset::Error> {
     GlobBuilder::new(text.trim_start_matches("./").trim_end_matches('/'))
         .literal_separator(true)
         .case_insensitive(true)
@@ -154,11 +189,7 @@ fn parse(root: &Path, table: &Table) -> Result<Vec<Generator>, String> {
         if !seen.insert(id.clone()) {
             return Err(format!("{who}: duplicate id"));
         }
-        for key in table.keys() {
-            if !KEYS.contains(&key.as_str()) {
-                return Err(format!("{who}: unknown key `{key}`"));
-            }
-        }
+        known_keys(table, &KEYS, &who)?;
         let listed = |key: &str| {
             let list = strings(table, key, &who)?;
             if list.is_empty() {
@@ -392,6 +423,29 @@ check = "bun run tokens --check"
         }
         for entry in ["a//c", "src/./x.ts", "src//deep/x.rs"] {
             assert!(!globs.touches(entry), "{entry}");
+        }
+    }
+
+    #[test]
+    fn an_entry_with_brackets_matches_the_path_it_spells_out_and_its_glob() {
+        let globs = files(&["./web/[slug]//a.css", "app/[[]id]/b.css"]);
+        let globs = PathGlobs::new(Path::new("no-such-root"), &globs).unwrap();
+        for path in ["web/[slug]/a.css", "Web/[Slug]/A.css", "app/[id]/b.css"] {
+            assert!(globs.is_match(path) && globs.touches(path), "{path}");
+        }
+        for path in ["web/[slug]/b.css", "web/slug/a.css", "app/i/b.css"] {
+            assert!(!globs.is_match(path) && !globs.touches(path), "{path}");
+        }
+        for folder in ["web", "web/[slug]", "Web/[Slug]/", "app/[id]/"] {
+            assert!(globs.touches(folder), "{folder}");
+        }
+        assert!(globs.touches_unguessed("web/[slug]/"));
+        assert!(!globs.touches_unguessed("web/[slug]"));
+        assert!(!globs.touches("web/[other]/"));
+
+        let class = PathGlob::new("web/[ab]/a.css").unwrap();
+        for path in ["web/a/a.css", "web/B/a.css", "web/[ab]/a.css"] {
+            assert!(class.matches(path), "{path}");
         }
     }
 

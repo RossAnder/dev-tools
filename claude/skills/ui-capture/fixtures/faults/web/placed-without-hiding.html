@@ -20,6 +20,8 @@ body { margin: 24px 24px 72px; color: #1a1a1a; font: 16px/24px sans-serif; }
 #picture { position: absolute; z-index: -1; inset: 0; background: #d5e0f0; }
 #banner { padding: 16px; }
 #link { position: absolute; inset: 0; }
+#photo { position: absolute; inset: 0; background: #d5e0f0; }
+#moved { padding: 16px; translate: 0 0; }
 #rows p { margin: 0; }
 </style>
 </head>
@@ -29,6 +31,7 @@ body { margin: 24px 24px 72px; color: #1a1a1a; font: 16px/24px sans-serif; }
 <div class="holder"><input id="find" value="north"><svg id="glass" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/></svg></div>
 <div class="holder"><input id="name" value="Report"><label id="name-label" for="name">Name</label></div>
 <div class="holder"><div id="picture"></div><div id="banner">Words over a picture<a id="link" href="#rows"></a></div></div>
+<div class="holder"><div id="photo"></div><div id="moved">Words moved over a picture</div></div>
 <div id="rows"></div>
 <div id="bar">Three <b>unsaved</b> changes</div>
 <script>

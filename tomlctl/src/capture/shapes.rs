@@ -5,7 +5,7 @@ use std::path::Path;
 
 use serde_json::Value as JsonValue;
 
-use super::{Entry, Report, load_json};
+use super::{Entry, MISSING, Report, load_json};
 use crate::convert::json_type_name;
 use crate::io::recorded_under_root;
 use crate::repo_files::tracked_files;
@@ -38,12 +38,12 @@ fn check_shape(root: &Path, shape: &Shape, files: &[String], report: &mut Report
     // Git still lists a file deleted from the disk and not yet from the index.
     let fixtures: Vec<&String> = files
         .iter()
-        .filter(|file| shape.fixture.is_match(file) && root.join(file).is_file())
+        .filter(|file| shape.fixture.matches(file) && root.join(file).is_file())
         .collect();
     if fixtures.is_empty() {
         let detail = "no fixture matches, among the files git does not ignore";
-        let glob = shape.fixture.glob().glob();
-        report.faults.push(Entry::new("", "missing", glob, detail));
+        let glob = &shape.fixture.text;
+        report.faults.push(Entry::new("", MISSING, glob, detail));
     }
     let Some(real) = read_json(root, &shape.real, report) else {
         return;

@@ -15,21 +15,18 @@ use super::milestone::{
     ui_name_well_formed,
 };
 use super::store;
+use super::surface_round::{NUMBERED, share_a_note};
 use crate::cli::{PlanSurfaceListArgs, PlanSurfaceRemoveArgs, PlanSurfaceSetArgs};
 use crate::convert::json_to_toml;
-use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
+use crate::errors::refusal as refuse;
 use crate::io::read_ndjson_source;
 use crate::items::{parse_ndjson_batch, row_context, row_err, row_string};
 use crate::output::{Rows, print_json_compact, print_report, print_rows_compact};
-use crate::tasks::schema::{DEFAULT_ACTOR, MilestoneSpec, Store};
+use crate::tasks::schema::{DEFAULT_ACTOR, MilestoneSpec, Store, unknown_surface};
 use crate::tasks::surfaces::{MUST_HAVE_BY, PART_HOW, Surface, surfaces_json, unknown_key};
 use crate::tasks::{load_store, mutate_store, resolve_store_path};
 
 const MILESTONE_KEY: &str = "milestone";
-
-/// How no surface id may end. A critic's note is named by the surface, then the
-/// round, so round 1 of `x-change` and round `change-1` of `x` would be one file.
-const ROUND_ENDINGS: [&str; 2] = ["-change", "-after"];
 
 struct Row {
     line: usize,
@@ -66,6 +63,9 @@ pub(super) fn set(args: PlanSurfaceSetArgs) -> Result<()> {
                 "id": row.surface.id,
                 "created": slot.is_none(),
             }));
+        }
+        for row in &rows {
+            refuse_shared_note(store, row).map_err(|err| row_context(row.line, err))?;
         }
         for (index, old) in before {
             check_states(&store.milestones[index])?;
@@ -113,15 +113,8 @@ pub(super) fn remove(args: PlanSurfaceRemoveArgs) -> Result<()> {
         let index = milestone_index(store, id)?;
         let spec = &mut store.milestones[index];
         refuse_dropped(spec)?;
-        if let Some(unknown) = ids
-            .iter()
-            .find(|given| !spec.surfaces.iter().any(|surface| surface.id == **given))
-        {
-            return Err(tagged_err(
-                ErrorKind::NotFound,
-                None,
-                format!("milestone `{id}` holds no surface `{unknown}`"),
-            ));
+        if let Some(unknown) = ids.iter().find(|given| spec.surface(given).is_none()) {
+            return Err(unknown_surface(id, unknown));
         }
         let old = spec.surfaces.clone();
         spec.surfaces.retain(|surface| !ids.contains(&surface.id));
@@ -147,6 +140,29 @@ fn refuse_beside_ui_states(spec: &MilestoneSpec) -> Result<()> {
         "milestone `{}` holds capture states, so it takes no surface: empty them first with \
          `plan milestone update --clear-ui`",
         spec.id
+    )))
+}
+
+/// The names of a critic's notes join the milestone and the surface with `-`, so
+/// `A` with `x-list` and `A-x` with `list` would write over each other's.
+fn refuse_shared_note(store: &Store, row: &Row) -> Result<()> {
+    let written = (row.milestone.as_str(), row.surface.id.as_str());
+    let clash = store
+        .milestones
+        .iter()
+        .flat_map(|spec| {
+            spec.surfaces
+                .iter()
+                .map(|surface| (spec.id.as_str(), surface.id.as_str()))
+        })
+        .find(|held| *held != written && share_a_note(written, *held));
+    let Some((milestone, surface)) = clash else {
+        return Ok(());
+    };
+    Err(refuse(format!(
+        "surface `{}` of milestone `{}` would share the names of its critic's notes with surface \
+         `{surface}` of milestone `{milestone}`: give it another id",
+        written.1, written.0
     )))
 }
 
@@ -187,19 +203,25 @@ fn check_states(spec: &MilestoneSpec) -> Result<()> {
                 )));
             }
             if themes.contains(&state.theme.as_str()) {
-                let theme = match state.theme.as_str() {
-                    "" => "with no theme".to_string(),
-                    theme => format!("in theme `{theme}`"),
-                };
                 return Err(refuse(format!(
-                    "surface `{}` lists state `{}` twice {theme}",
-                    surface.id, state.name
+                    "surface `{}` lists state `{}` twice {}",
+                    surface.id,
+                    state.name,
+                    in_theme(&state.theme)
                 )));
             }
             themes.push(state.theme.as_str());
         }
     }
     Ok(())
+}
+
+/// A state's theme, as a message says it.
+pub(super) fn in_theme(theme: &str) -> String {
+    match theme {
+        "" => "with no theme".to_string(),
+        theme => format!("in theme `{theme}`"),
+    }
 }
 
 fn parse_rows(ndjson: &str) -> Result<Vec<Row>> {
@@ -247,11 +269,15 @@ fn check_shape(surface: &Surface) -> Result<()> {
             "`{id}` is not a surface id: {UI_NAME_RULE}"
         )));
     }
-    if let Some(ending) = ROUND_ENDINGS.iter().find(|ending| id.ends_with(**ending)) {
+    // A critic's note is named by the surface, then the round, so round 1 of
+    // `x-change` and round `change-1` of `x` would be one file.
+    let ending = id
+        .rsplit_once('-')
+        .and_then(|(_, last)| NUMBERED.into_iter().find(|word| *word == last));
+    if let Some(word) = ending {
         return Err(refuse(format!(
-            "`{id}` is not a surface id: one ending in `{ending}` would share the names of its \
-             critic's notes with the `{}-<n>` rounds of another surface",
-            &ending[1..]
+            "`{id}` is not a surface id: one ending in `-{word}` would share the names of its \
+             critic's notes with the `{word}-<n>` rounds of another surface"
         )));
     }
     let needs = |what: &str, value: &str| match value.trim().is_empty() {

@@ -91,7 +91,9 @@ behind one.
   declares pixels, so its grid's size is not judged. When the number of rows is wrong, no single row is
   reported.
 - **Borders.** A border that ends is left alone, as is a straight line that stops at the side of another
-  (`│───│`), and a scrollbar's thumb or arrows drawn over a border.
+  (`│───│`), and a scrollbar's thumb or arrows drawn over a border. A closed box drawn over other lines, as
+  a popup is, is left alone where its corners and plain sides hide the rest of a line. Closed means that
+  its four corners are right and joined; a title in its top or bottom and a scrollbar in a side are fine.
 - **Number columns.** Rows count as near while no empty row and no border row lies between them. A number
   that starts where every number of the column starts is not told, since the column may be aligned on the
   left (9, 10, 11, 12).

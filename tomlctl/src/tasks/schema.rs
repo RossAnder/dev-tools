@@ -523,6 +523,10 @@ impl MilestoneSpec {
         }
     }
 
+    pub(crate) fn surface(&self, id: &str) -> Option<&Surface> {
+        self.surfaces.iter().find(|surface| surface.id == id)
+    }
+
     pub(crate) fn is_deferred(&self) -> bool {
         self.elaboration == ELABORATION_DEFERRED
     }
@@ -637,6 +641,15 @@ pub(crate) fn unknown_task(id: u32) -> anyhow::Error {
         ErrorKind::NotFound,
         None,
         format!("no task {id} in the store"),
+    )
+}
+
+/// The refusal of an id [`MilestoneSpec::surface`] finds no surface for.
+pub(crate) fn unknown_surface(milestone: &str, id: &str) -> anyhow::Error {
+    tagged_err(
+        ErrorKind::NotFound,
+        None,
+        format!("milestone `{milestone}` holds no surface `{id}`"),
     )
 }
 

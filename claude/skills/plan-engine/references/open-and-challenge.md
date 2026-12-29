@@ -190,6 +190,7 @@ Every agent `/plan` launches holds Write for its one note: investigators, the ch
 - each `--exclude` path;
 - `.claude/flows/<slug>/`, because `plan run start` and `finish` write `plan.toml` inside the window;
 - the backlog store, `.claude/backlog.toml`, and its `.sha256`;
+- `.implement-runs/`, because it holds only local run files, and the `.gitignore` that hides them may first be written inside the window;
 - `.claude/flows/<other>/` and `docs/flows/<other>/` of every other slug that had an open plan run at the snapshot; the script prints those slugs.
 
 HEAD may not move, unless the snapshot took an `--exclude`. It may then move through commits that touch only the paths of the first four items and `docs/flows/<slug>/notes/run/`. A commit that touches anything else still fails the check, one in another flow's directories included.

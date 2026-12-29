@@ -132,7 +132,7 @@ fn check_surfaces(
         )));
     }
     for one in given {
-        let Some(surface) = spec.surfaces.iter().find(|surface| surface.id == one.id) else {
+        let Some(surface) = spec.surface(&one.id) else {
             let held: Vec<&str> = spec.surfaces.iter().map(|s| s.id.as_str()).collect();
             return Err(refuse(format!(
                 "milestone {milestone} holds no surface `{}`: it holds {}",
@@ -344,7 +344,8 @@ fn parse_surface(entry: &JsonValue, at: &str) -> Result<Given> {
     })
 }
 
-fn object_of<'a>(value: &'a JsonValue, at: &str, known: &[&str]) -> Result<&'a Row> {
+/// `value` as an object that holds no key but those of `known`.
+pub(super) fn object_of<'a>(value: &'a JsonValue, at: &str, known: &[&str]) -> Result<&'a Row> {
     let object = value.as_object().ok_or_else(|| {
         refuse(format!(
             "{at} must be a JSON object with {}",

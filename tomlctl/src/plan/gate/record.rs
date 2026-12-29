@@ -46,7 +46,7 @@ use crate::output::{Rows, print_json_compact, print_rows_compact};
 use crate::plan::claims::FlowPaths;
 use crate::plan::emit::load_milestone_store;
 use crate::plan::milestone::{STORED_ID_REMEDY, check_milestone_id};
-use crate::plan::run_look::{check_keys, text, text_or_empty};
+use crate::plan::run_look::{check_keys, object_of, text, text_or_empty};
 use crate::plan::schema::{
     AcceptedCommand, CommandOutcome, GateAccept, GateAcceptKind, GateCommand, GateOutcome,
     GateRound, GateScope, HELD_JUDGEMENT, PlanStore, TreeEntry,
@@ -1177,13 +1177,7 @@ const ACCEPT_KEYS: &[&str] = &["kind", "why", "backlog", "commands"];
 const ACCEPT_COMMAND_KEYS: &[&str] = &["command", "failed_ids"];
 
 fn parse_accept(value: &JsonValue) -> Result<AcceptPayload> {
-    let object = value.as_object().ok_or_else(|| {
-        refusal(format!(
-            "`--json` must be a JSON object with {}",
-            ACCEPT_KEYS.join(", ")
-        ))
-    })?;
-    check_keys(object, ACCEPT_KEYS, "the payload")?;
+    let object = object_of(value, "the payload", ACCEPT_KEYS)?;
     let raw_kind = object
         .get("kind")
         .and_then(JsonValue::as_str)

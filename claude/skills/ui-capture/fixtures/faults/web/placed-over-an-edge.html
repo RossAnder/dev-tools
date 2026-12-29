@@ -6,7 +6,7 @@
 <script type="application/json" id="expected-geometry">[]</script>
 <!-- A browser gives a fieldset 2 px side margins of its own. -->
 <script type="application/json" id="expected-capture">{
-  "alignment": [{"locator": "body > fieldset:nth-child(4)", "detail": "left edge 2 px off its 4 peers"}]
+  "alignment": [{"locator": "body > fieldset:nth-child(4)", "detail": "left edge 2 px off its 6 peers"}]
 }</script>
 <style>
 body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
@@ -19,6 +19,7 @@ body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
 fieldset { width: 200px; border: 4px solid #888; }
 h1 { width: 200px; margin: 16px 0; background: #e7e4e0; font-size: 48px; line-height: 1; }
 #hidden { position: absolute; left: -9999px; }
+.field label { position: absolute; top: -13px; left: 8px; padding: 0 4px; background: #fff; }
 #logo { width: 48px; height: 24px; background: #5a6f9e; text-indent: -9999px; }
 </style>
 </head>
@@ -31,5 +32,7 @@ h1 { width: 200px; margin: 16px 0; background: #e7e4e0; font-size: 48px; line-he
 <h1>Eighty</h1>
 <a id="hidden" href="#logo">Skip to the content</a>
 <div id="logo">Home</div>
+<div class="box field"><label>Title</label>Dune</div>
+<div class="box field"><label><span>Author</span></label>Herbert</div>
 </body>
 </html>

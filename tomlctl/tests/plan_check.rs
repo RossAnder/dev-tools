@@ -2912,6 +2912,36 @@ fn surface_with_no_states_is_an_error() {
 }
 
 #[test]
+fn surface_states_captured_under_one_name_are_an_error() {
+    let class = "plan/surface-state-shared";
+    let state = "{ name = \"library-02\", shows = \"four hundred books\" }";
+    let with = |themes: [&str; 2]| {
+        let states = themes.map(|theme| swap(state, " }", &format!(", theme = \"{theme}\" }}")));
+        swap(&surface_tasks(), state, &states.join(", "))
+    };
+    const THEMES: &str = "command = \"shoot\"\nthemes = [\"light\", \"dark\"]\n";
+    for (themes, config, said) in [
+        (["", "light"], THEMES, "`library-02` with no theme"),
+        (
+            ["light", "dark"],
+            "command = \"shoot\"\n",
+            "`library-02` in theme `dark`",
+        ),
+    ] {
+        let flow = surface_flow(&with(themes), LOOK_DECISION);
+        assert_clean(&flow);
+        write_capture_config(&flow, config);
+        assert_reports_error(&flow, class);
+        assert_eq!(finding_ids(&flow, class), vec![1]);
+        let detail = &details(&flow, class)[0];
+        assert!(detail.contains(said), "{detail}");
+    }
+    let flow = surface_flow(&with(["light", "dark"]), LOOK_DECISION);
+    write_capture_config(&flow, THEMES);
+    assert_clean(&flow);
+}
+
+#[test]
 fn surface_with_more_than_five_must_haves_by_the_user_warns() {
     let holding = |count: usize| {
         swap(

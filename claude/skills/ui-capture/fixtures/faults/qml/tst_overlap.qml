@@ -5,6 +5,10 @@ Item {
     height: 300
 
     component Label: Text { font.pixelSize: 16; text: "A label of words" }
+    component Picture: Image {
+        width: 200; height: 60
+        source: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    }
     component Fade: Rectangle {
         width: 200; height: 14
         gradient: Gradient {
@@ -57,6 +61,18 @@ Item {
         Rectangle { objectName: "menu"; x: 20; width: 200; height: 60; color: "khaki"; Label { y: 4 } }
     }
     Item {
+        id: pictureOver
+        anchors.fill: parent
+        Label { objectName: "hidden"; x: 20; y: 20 }
+        Picture { objectName: "picture" }
+    }
+    Item {
+        id: pictureBehind
+        anchors.fill: parent
+        Picture { objectName: "ground" }
+        Label { x: 20; y: 20 }
+    }
+    Item {
         id: bar
         anchors.fill: parent
         Flickable {
@@ -86,6 +102,11 @@ Item {
         function test_marked_fade() { check(marked); }
         function test_unmarked_fade() { check(unmarked, ["overlap faded | fade"]); }
         function test_panel_over_text() { check(panel, [], ["covered menu"]); }
+        function test_picture_over_text() { check(pictureOver, ["overlap hidden | picture"]); }
+        function test_picture_behind_text() {
+            compare(pictureBehind.children[0].status, Image.Ready);
+            check(pictureBehind);
+        }
         function test_bar_over_scrolling_rows() { check(bar); }
         function test_bar_over_the_last_row() {
             full.contentY = 300;

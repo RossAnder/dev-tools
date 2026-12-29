@@ -13,6 +13,7 @@ use toml::map::Map;
 
 use super::schema::{lf, lf_arr_value};
 use crate::convert::{put_text, toml_to_json};
+use crate::items::unknown_keys;
 
 /// The `by` of a must-have the user confirmed.
 pub(crate) const BY_USER: &str = "user";
@@ -231,14 +232,7 @@ pub(crate) fn unknown_key(row: &JsonMap<String, JsonValue>) -> Option<String> {
         ("parts", &PART_KEYS[..]),
     ];
     let unknown = |map: &JsonMap<String, JsonValue>, known: &[&str], place: &str| {
-        map.keys()
-            .find(|key| !known.contains(&key.as_str()))
-            .map(|key| {
-                format!(
-                    "unknown field `{key}` in {place} — accepted fields are {}",
-                    known.join(", ")
-                )
-            })
+        unknown_keys(map, known).map(|unknown| format!("{place}: {unknown}"))
     };
     unknown(row, &SURFACE_KEYS, "a surface").or_else(|| {
         nested.iter().find_map(|(list, known)| {

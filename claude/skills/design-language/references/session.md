@@ -140,8 +140,10 @@ Start from what changed since the grade was given, not from the beginning:
 tomlctl design show
 tomlctl design check
 tomlctl design passages --outline
-git log --oneline --since="<graded_on> 00:00" -- <document> <tokens> <parts>
+git log --oneline --since="<graded_on> 00:00" -- <document> ':(glob)<token-or-part-entry>'
 ```
+
+Each entry of `tokens` and `parts` is passed as its own quoted `:(glob)` pathspec.
 
 Read the document, look for new shared parts and new looks in the code, and hold what you find against the signs in [grades.md](grades.md#signs-that-a-grade-is-out-of-date). Then say in a few sentences what has moved, name the open questions that have come due, and ask what they want to work on.
 

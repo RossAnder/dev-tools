@@ -17,7 +17,7 @@ use super::stage::IMPLEMENT_PREFIX;
 use super::store;
 use crate::cli::{PlanDrainArgs, PlanProgressArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::io::{repo_or_cwd_root, slashed_display};
+use crate::io::{remove_if_present, repo_or_cwd_root, slashed_display};
 use crate::layout;
 use crate::output::{print_json_line, print_json_line_after};
 use crate::tasks::load_store;
@@ -55,11 +55,7 @@ pub(super) fn drain(args: PlanDrainArgs) -> Result<()> {
             .with_context(|| format!("writing {}", path.display()))?;
         refresh_or_warn(&root, slug);
     } else if args.clear {
-        match fs::remove_file(&path) {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e).with_context(|| format!("removing {}", path.display())),
-        }
+        remove_if_present(&path)?;
         refresh_or_warn(&root, slug);
     }
     let out = match read_drain(&root, slug) {

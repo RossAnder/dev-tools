@@ -23,15 +23,16 @@ use super::schema_look::{SurfaceAnswer, answers_on};
 use super::surface_brief::{self, Standing};
 use super::surface_round::{self, LETTERS, Round, SurfacePaths};
 use crate::capture::{self, Report, state_names};
-use crate::cli::{
-    CaptureCheckArgs, PlanCritiqueOp, PlanCritiqueReadArgs, PlanCritiqueRoundArgs, PlanTarget,
-};
+use crate::cli::{PlanCritiqueOp, PlanCritiqueReadArgs, PlanCritiqueRoundArgs, PlanTarget};
 use crate::convert::{json_to_toml, one_line, same_text, toml_to_json};
 use crate::design::{Grade, passages};
 use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
 use crate::flow::tracking::runs_root;
 use crate::integrity::hex_lower;
-use crate::io::{atomic_write, parse_toml_reason, read_dir_sorted, read_toml, repo_or_cwd_root};
+use crate::io::{
+    atomic_write, parse_toml_reason, read_dir_sorted, read_toml, remove_if_present,
+    repo_or_cwd_root,
+};
 use crate::output::{Rows, print_json_compact, print_rows_compact};
 use crate::tasks::surfaces::{BY_USER, MustHave, Surface};
 use crate::ui_capture;
@@ -46,8 +47,22 @@ pub(super) const BEFORE: &str = "before";
 pub(super) const TODAY: &str = "today";
 
 pub(super) const NONE: &str = "none";
+
+/// How one build stands against another.
+pub(super) const BETTER: &str = "better";
+pub(super) const WORSE: &str = "worse";
+pub(super) const NO_DIFFERENCE: &str = "no-difference";
+
+/// Whether the old screen was a candidate, [`NONE`] where there is none.
+pub(super) const COMPARED: &str = "compared";
+pub(super) const NOT_COMPARED: &str = "not-compared";
+
+/// What a part is called.
 pub(super) const RIGHT: &str = "right";
-const PART_VERDICTS: [&str; 4] = [RIGHT, "forced", "needless-new", "wrong-job"];
+pub(super) const FORCED: &str = "forced";
+pub(super) const NEEDLESS_NEW: &str = "needless-new";
+pub(super) const WRONG_JOB: &str = "wrong-job";
+const PART_VERDICTS: [&str; 4] = [RIGHT, FORCED, NEEDLESS_NEW, WRONG_JOB];
 const MAX_REMARKS: usize = 3;
 
 /// The three kinds of blocker.
@@ -55,7 +70,11 @@ pub(super) const BREAK: &str = "break";
 pub(super) const RULE: &str = "rule";
 pub(super) const MUST_HAVE: &str = "must-have";
 /// The faults of a capture that a surface's own code can cause.
-const FAULTS_THAT_BLOCK: [&str; 2] = ["covered", "did-not-fit"];
+const FAULTS_THAT_BLOCK: [&str; 2] = [capture::COVERED, capture::DID_NOT_FIT];
+
+/// The keys of a critique that say what the build is as a whole, and which
+/// states that was judged on.
+const WORD: [&str; 5] = ["dull", "particular", "bolder", "against_old", "judged_on"];
 
 pub(super) fn dispatch(op: PlanCritiqueOp) -> Result<()> {
     match op {
@@ -138,9 +157,9 @@ impl Target {
     fn measure(&self, dir: &str, against: Option<&str>) -> Result<Report> {
         capture::measure(
             &self.root,
-            &CaptureCheckArgs {
+            &capture::Asked {
                 dir: PathBuf::from(dir),
-                state: self.states.clone(),
+                states: self.states.clone(),
                 must_fit: self.must_fit.clone(),
                 against: against.map(PathBuf::from),
             },
@@ -474,8 +493,8 @@ fn lay_out(
 pub(super) struct Key {
     /// A digest of every file the critic was given.
     layout: String,
-    /// The round whose build this one follows, `""` with none.
-    previous: String,
+    /// The round whose build this one follows, `None` with none.
+    previous: Option<Round>,
     old_screen: OldScreen,
     unchanged: Vec<String>,
     pub(super) readings: Vec<Reading>,
@@ -494,8 +513,8 @@ impl OldScreen {
     fn as_str(self) -> &'static str {
         match self {
             OldScreen::None => NONE,
-            OldScreen::Compared => "compared",
-            OldScreen::NotCompared => "not-compared",
+            OldScreen::Compared => COMPARED,
+            OldScreen::NotCompared => NOT_COMPARED,
         }
     }
 }
@@ -521,7 +540,7 @@ impl Key {
             .collect();
         let key = json!({
             "layout": self.layout,
-            "previous": self.previous,
+            "previous": self.previous.map_or(String::new(), |round| round.to_string()),
             "old_screen": self.old_screen.as_str(),
             "unchanged": self.unchanged,
             "reading": readings,
@@ -552,7 +571,10 @@ impl Key {
         };
         Some(Self {
             layout: key["layout"].as_str()?.to_string(),
-            previous: key["previous"].as_str()?.to_string(),
+            previous: match key["previous"].as_str()? {
+                "" => None,
+                name => Some(Round::parse(name)?),
+            },
             old_screen: [OldScreen::None, OldScreen::Compared, OldScreen::NotCompared]
                 .into_iter()
                 .find(|known| Some(known.as_str()) == key["old_screen"].as_str())?,
@@ -651,7 +673,7 @@ fn open(args: &PlanCritiqueRoundArgs) -> Result<()> {
         target.slug, target.milestone, target.surface.id
     );
     let readings = lay_out(&seed, &states, &names, old.as_ref(), alone);
-    let previous = landed.map_or(String::new(), |(round, _)| round.to_string());
+    let previous = landed.map(|(round, _)| round);
 
     let mut files: Vec<(String, Vec<u8>)> = Vec::new();
     for reading in &readings {
@@ -683,8 +705,8 @@ fn open(args: &PlanCritiqueRoundArgs) -> Result<()> {
     runs_root(&target.root)?;
     // The key goes first and comes back last, so a layout cut short is never
     // taken for a whole one.
-    remove(&key_path)?;
-    remove(&target.at(&critique))?;
+    remove_if_present(&key_path)?;
+    remove_if_present(&target.at(&critique))?;
     for number in 1..=MAX_READINGS {
         let dir = target.at(&paths.reading(round, number));
         if dir.is_dir() {
@@ -692,7 +714,7 @@ fn open(args: &PlanCritiqueRoundArgs) -> Result<()> {
         }
         if !is_same {
             // A note on pictures that have since changed is no reading of these.
-            remove(&target.at(&paths.note(round, number)))?;
+            remove_if_present(&target.at(&paths.note(round, number)))?;
         }
     }
     if !key.readings.is_empty() {
@@ -738,7 +760,10 @@ fn open(args: &PlanCritiqueRoundArgs) -> Result<()> {
             "old_screen": key.old_screen.as_str(),
             "new_states": new_states,
             "unchanged": key.unchanged,
-            "stands": lines.is_empty().then_some(&key.previous),
+            "stands": key
+                .previous
+                .filter(|_| lines.is_empty())
+                .map(|round| round.to_string()),
             "readings": lines,
         }),
         Rows::Field("readings"),
@@ -755,13 +780,6 @@ fn digest(files: &[(String, Vec<u8>)]) -> String {
         hash.update(bytes);
     }
     hex_lower(&hash.finalize())
-}
-
-fn remove(path: &Path) -> Result<()> {
-    match fs::remove_file(path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(unwritten(path, &e)),
-        _ => Ok(()),
-    }
 }
 
 fn unwritten(path: &Path, e: &std::io::Error) -> anyhow::Error {
@@ -851,7 +869,7 @@ fn unchanged_states(
     let holes: Vec<String> = report
         .faults
         .iter()
-        .filter(|fault| ["missing", "unreadable"].contains(&fault.kind.as_str()))
+        .filter(|fault| [capture::MISSING, capture::UNREADABLE].contains(&fault.kind.as_str()))
         .map(|fault| format!("{} {}: {}", fault.state, fault.locator, fault.detail))
         .collect();
     if !holes.is_empty() {
@@ -985,9 +1003,9 @@ pub(super) enum Against {
 impl Against {
     fn as_str(self) -> &'static str {
         match self {
-            Against::Better => "better",
-            Against::Worse => "worse",
-            Against::NoDifference => "no-difference",
+            Against::Better => BETTER,
+            Against::Worse => WORSE,
+            Against::NoDifference => NO_DIFFERENCE,
         }
     }
 }
@@ -1194,6 +1212,20 @@ pub(super) struct Blocker {
     detail: String,
 }
 
+impl Blocker {
+    /// Whether a blocker of `kind` in `state` that rests on `evidence` is this
+    /// one, said again.
+    fn is_same(&self, state: &str, kind: &str, evidence: &str) -> bool {
+        self.state == state
+            && self.kind == kind
+            && match self.kind {
+                RULE => passages::same_quote(&self.evidence, evidence),
+                MUST_HAVE => same_text(&self.evidence, evidence),
+                _ => self.evidence == evidence.trim(),
+            }
+    }
+}
+
 /// What a named blocker is checked against.
 pub(super) struct Grounds {
     /// The capture check's report on each candidate.
@@ -1230,7 +1262,7 @@ impl Grounds {
             ),
             RULE => {
                 self.rule_blocks(&named.quote)?;
-                (RULE, one_line(&named.quote))
+                (RULE, one_line(&passages::unquoted(&named.quote)))
             }
             MUST_HAVE => (MUST_HAVE, self.must_have(&named.text)?),
             other => {
@@ -1288,7 +1320,7 @@ impl Grounds {
             .grade
             .ok_or("the project declares no design document to quote")?;
         // A single word stands somewhere in any document.
-        if quote.split_whitespace().count() < 2 {
+        if passages::unquoted(quote).split_whitespace().count() < 2 {
             return Err("a rule is quoted by its sentence, not by one word".to_string());
         }
         let standings = self
@@ -1366,7 +1398,10 @@ impl Sorted {
                 evidence: place_of(entry),
                 detail: detail_of(entry),
             };
-            sorted.add(blocker, "capture".to_string());
+            // Two kinds of break can be measured at one place.
+            if !sorted.blockers.iter().any(|(held, _)| *held == blocker) {
+                sorted.blockers.push((blocker, vec!["capture".to_string()]));
+            }
         }
         sorted
     }
@@ -1374,19 +1409,22 @@ impl Sorted {
     fn holds(&self, state: &str, kind: &str, evidence: &str) -> bool {
         self.blockers
             .iter()
-            .any(|(b, _)| b.state == state && b.kind == kind && same_text(&b.evidence, evidence))
+            .any(|(held, _)| held.is_same(state, kind, evidence))
     }
 
+    /// Adds `blocker`, or `by` to every one held that rests on the same evidence.
     fn add(&mut self, blocker: Blocker, by: String) {
-        let known = self.blockers.iter_mut().find(|(known, _)| {
-            known.state == blocker.state
-                && known.kind == blocker.kind
-                && known.evidence == blocker.evidence
-        });
-        match known {
-            Some((_, named_by)) if named_by.contains(&by) => {}
-            Some((_, named_by)) => named_by.push(by),
-            None => self.blockers.push((blocker, vec![by])),
+        let mut is_held = false;
+        for (known, named_by) in &mut self.blockers {
+            if known.is_same(&blocker.state, blocker.kind, &blocker.evidence) {
+                is_held = true;
+                if !named_by.contains(&by) {
+                    named_by.push(by.clone());
+                }
+            }
+        }
+        if !is_held {
+            self.blockers.push((blocker, vec![by]));
         }
     }
 
@@ -1531,7 +1569,7 @@ fn grounds(target: &Target, dirs: &[(&str, String)], heard: &[Heard<'_>]) -> Res
 /// The verdict on the build of a round.
 fn read_build(target: &Target, key: &Key, heard: &[Heard<'_>]) -> Result<JsonValue> {
     let round = target.round;
-    let prior = match Round::parse(&key.previous) {
+    let prior = match key.previous {
         Some(previous) => target
             .critique(previous)?
             .map(|critique| (previous, critique)),
@@ -1549,17 +1587,8 @@ fn read_build(target: &Target, key: &Key, heard: &[Heard<'_>]) -> Result<JsonVal
     } else {
         PREVIOUS
     };
-    let against = against(&whole, BUILD, rival, |block| {
-        Some((block.better, &block.order))
-    });
-    let dull = if whole.is_empty() {
-        // Nothing but new states was read, and those say nothing of the whole.
-        prior
-            .as_ref()
-            .is_some_and(|(_, critique)| critique["dull"] == json!(true))
-    } else {
-        whole.iter().all(|h| h.calls_dull(BUILD) == Some(true))
-    };
+    let against = against(&whole, BUILD, rival, overall);
+    let word = word_of(round, key, &whole, prior.as_ref());
     let mut parts = parts_of(heard, BUILD);
     let has_wrong_part = parts.iter().any(|part| part["wrong"] == json!(true));
     if let Some((previous, critique)) = &prior
@@ -1575,15 +1604,12 @@ fn read_build(target: &Target, key: &Key, heard: &[Heard<'_>]) -> Result<JsonVal
         .as_ref()
         .is_some_and(|(_, critique)| is_blocked(critique));
     let kept = keep(round, against, has_blocker, first_blocked);
-    let next = next_step(round, dull, against, has_wrong_part, has_blocker);
-    let (particular, bolder) = told_of(&whole, BUILD);
-    Ok(json!({
+    let is_dull = word["dull"] == json!(true);
+    let next = next_step(round, is_dull, against, has_wrong_part, has_blocker);
+    let mut made = json!({
         "previous": prior.map(|(round, _)| round.to_string()),
         "unchanged": key.unchanged,
         "against": against.map(Against::as_str),
-        "dull": dull,
-        "particular": particular,
-        "bolder": bolder,
         "states": states,
         "worse_states": worse_states,
         "blockers": blockers,
@@ -1592,7 +1618,46 @@ fn read_build(target: &Target, key: &Key, heard: &[Heard<'_>]) -> Result<JsonVal
         "remarks": remarks_of(heard),
         "keep": kept.to_string(),
         "next": next,
-    }))
+    });
+    if let (Some(made), JsonValue::Object(word)) = (made.as_object_mut(), word) {
+        made.extend(word);
+    }
+    Ok(made)
+}
+
+/// What the readings say of the build as a whole, less the further one of new
+/// states, under the keys of [`WORD`]. The round before keeps the last word,
+/// `carried` as a state's is, where no such reading was laid out and where a capture
+/// after the gate has states nobody rebuilt. `dull` is null when none was heard.
+fn word_of(
+    round: Round,
+    key: &Key,
+    whole: &[&Heard<'_>],
+    prior: Option<&(Round, JsonValue)>,
+) -> JsonValue {
+    let is_same_build = matches!(round, Round::After(_)) && !key.unchanged.is_empty();
+    let is_compared = key.readings.iter().any(|reading| !reading.new_states);
+    if let Some((previous, critique)) = prior
+        && (is_same_build || !is_compared)
+    {
+        let mut word = carried(critique, *previous);
+        if let Some(keys) = word.as_object_mut() {
+            keys.retain(|key, _| key == "carried" || WORD.contains(&key.as_str()));
+        }
+        return word;
+    }
+    let is_dull = || whole.iter().all(|h| h.calls_dull(BUILD) == Some(true));
+    let (particular, bolder) = told_of(whole, BUILD);
+    let judged_on = whole
+        .first()
+        .map_or(&[][..], |h| h.reading.states.as_slice());
+    json!({
+        "dull": (!whole.is_empty()).then(is_dull),
+        "particular": particular,
+        "bolder": bolder,
+        "against_old": against(whole, BUILD, BEFORE, overall).map(Against::as_str),
+        "judged_on": judged_on,
+    })
 }
 
 /// Every blocker of the build, measured or named, and what is refused. One named
@@ -1676,6 +1741,11 @@ fn carried(entry: &JsonValue, round: Round) -> JsonValue {
 
 type Preference<'a> = Option<(Option<char>, &'a Vec<char>)>;
 
+/// A reading's preference over the whole surface.
+fn overall(block: &Block) -> Preference<'_> {
+    Some((block.better, &block.order))
+}
+
 /// How `one` stands against `two` over the readings that show both, `None` when
 /// none does.
 fn against<'a>(
@@ -1695,18 +1765,20 @@ fn against<'a>(
     (!answers.is_empty()).then(|| joined(&answers))
 }
 
-/// Each state's own comparison, and the states where the old screen is better. A
-/// state left out of the round keeps what was last said of it; round 1 compares
-/// with the old screen and not with a build, so there that is no difference.
+/// Each state's own comparison, and the states where the old screen is better,
+/// `None` when none is known and some comparison went unheard. A state left out
+/// of the round keeps what was last said of it; round 1 compares with the old
+/// screen and not with a build, so there that is no difference.
 fn states_of(
     target: &Target,
     key: &Key,
     whole: &[&Heard<'_>],
     prior: Option<&(Round, JsonValue)>,
     rival: &str,
-) -> (Vec<JsonValue>, Vec<String>) {
+) -> (Vec<JsonValue>, Option<Vec<String>>) {
     let mut states = Vec::new();
     let mut worse = Vec::new();
+    let mut is_heard = true;
     for name in &target.states {
         if key.unchanged.contains(name) {
             let Some((round, critique)) = prior else {
@@ -1720,11 +1792,12 @@ fn states_of(
                 entry["against"] = json!(Against::NoDifference.as_str());
             }
             states.push(entry);
-            if critique["worse_states"]
-                .as_array()
-                .is_some_and(|listed| listed.iter().any(|state| state == name))
-            {
-                worse.push(name.clone());
+            match critique["worse_states"].as_array() {
+                Some(listed) if listed.iter().any(|state| state == name) => {
+                    worse.push(name.clone());
+                }
+                Some(_) => {}
+                None => is_heard = false,
             }
             continue;
         }
@@ -1746,6 +1819,7 @@ fn states_of(
             .readings
             .iter()
             .any(|reading| reading.new_states && reading.states.contains(name));
+        is_heard &= is_new || !whole.is_empty();
         states.push(json!({
             "name": name,
             "against": compared(rival).map(Against::as_str),
@@ -1756,7 +1830,8 @@ fn states_of(
             worse.push(name.clone());
         }
     }
-    (states, worse)
+    let is_known = is_heard || !worse.is_empty();
+    (states, is_known.then_some(worse))
 }
 
 /// What is particular to `candidate` and the bolder moves named for it, each

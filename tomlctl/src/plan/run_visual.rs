@@ -11,7 +11,7 @@ use anyhow::{Context, Result};
 use serde_json::{Value as JsonValue, json};
 
 use super::emit::load_milestone_store;
-use super::run_look::{check_keys, entries, index_of, text, text_or_empty};
+use super::run_look::{check_keys, entries, index_of, object_of, text, text_or_empty};
 use super::schema::{VisualAccept, WaivedDefect, WaivedLook};
 use super::store;
 use crate::cli::PlanRunVisualArgs;
@@ -75,13 +75,7 @@ pub(super) fn run(args: PlanRunVisualArgs) -> Result<()> {
 }
 
 fn parse_payload(value: &JsonValue) -> Result<Payload> {
-    let object = value.as_object().ok_or_else(|| {
-        refusal(format!(
-            "`--json` must be a JSON object with {}",
-            PAYLOAD_KEYS.join(", ")
-        ))
-    })?;
-    check_keys(object, PAYLOAD_KEYS, "the payload")?;
+    let object = object_of(value, "the payload", PAYLOAD_KEYS)?;
 
     let why = text(object, "why", "the payload")?;
     let backlog = text(object, "backlog", "the payload")?;

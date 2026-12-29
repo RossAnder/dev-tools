@@ -1211,58 +1211,35 @@ fn surface_step_before_is_not_owed_by_a_milestone_with_capture_states() {
 }
 
 #[test]
-fn surface_keep_old_leads_from_the_next_passed_gate_to_the_commit() {
-    let flow = Flow::new();
-    let first = gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z");
-    let second = gate_run(0, 2, "full", "pass", "2026-11-06T13:00:00Z");
-    let kept = look("2026-11-06T12:30:00Z", "keep-old", "land");
-    let plan = |gates: Value, looks: Value| {
-        flow.plan(&surface_plan(json!({ "gate_round": gates, "look": looks })));
-    };
+fn surface_keep_old_or_other_version_leads_from_the_next_passed_gate_to_the_commit() {
+    for answer in ["keep-old", "other-version"] {
+        // The test harness shows this only on failure, naming the answer that broke.
+        eprintln!("answer: {answer}");
+        let flow = Flow::new();
+        let first = gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z");
+        let second = gate_run(0, 2, "full", "pass", "2026-11-06T13:00:00Z");
+        let settled = look("2026-11-06T12:30:00Z", answer, "land");
+        let plan = |gates: Value, looks: Value| {
+            flow.plan(&surface_plan(json!({ "gate_round": gates, "look": looks })));
+        };
 
-    plan(json!([first]), json!([kept]));
-    flow.tasks(&surface_tasks(vec![row(1, "done")], json!([])));
-    assert_step(&flow.next(), "change", None);
+        plan(json!([first]), json!([settled]));
+        flow.tasks(&surface_tasks(vec![row(1, "done")], json!([])));
+        assert_step(&flow.next(), "change", None);
 
-    // No look has asked for a change yet, so its row may name round 0.
-    flow.tasks(&surface_tasks(
-        vec![row(1, "done"), row(2, "done")],
-        json!([look_row("2026-11-06T12:40:00Z", 0)]),
-    ));
-    assert_step(&flow.next(), "gate", None);
-    plan(json!([first, second]), json!([kept]));
-    assert_step(&flow.next(), "commit", None);
+        // No look has asked for a change yet, so its row may name round 0.
+        flow.tasks(&surface_tasks(
+            vec![row(1, "done"), row(2, "done")],
+            json!([look_row("2026-11-06T12:40:00Z", 0)]),
+        ));
+        assert_step(&flow.next(), "gate", None);
+        plan(json!([first, second]), json!([settled]));
+        assert_step(&flow.next(), "commit", None);
 
-    let mixed = look("2026-11-06T12:30:00Z", "keep-old", "change");
-    plan(json!([first, second]), json!([mixed]));
-    assert_step(&flow.next(), "look", None);
-}
-
-#[test]
-fn surface_other_version_leads_from_the_next_passed_gate_to_the_commit() {
-    let flow = Flow::new();
-    let first = gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z");
-    let second = gate_run(0, 2, "full", "pass", "2026-11-06T13:00:00Z");
-    let taken = look("2026-11-06T12:30:00Z", "other-version", "land");
-    let plan = |gates: Value, looks: Value| {
-        flow.plan(&surface_plan(json!({ "gate_round": gates, "look": looks })));
-    };
-
-    plan(json!([first]), json!([taken]));
-    flow.tasks(&surface_tasks(vec![row(1, "done")], json!([])));
-    assert_step(&flow.next(), "change", None);
-
-    flow.tasks(&surface_tasks(
-        vec![row(1, "done"), row(2, "done")],
-        json!([look_row("2026-11-06T12:40:00Z", 0)]),
-    ));
-    assert_step(&flow.next(), "gate", None);
-    plan(json!([first, second]), json!([taken]));
-    assert_step(&flow.next(), "commit", None);
-
-    let mixed = look("2026-11-06T12:30:00Z", "other-version", "change");
-    plan(json!([first, second]), json!([mixed]));
-    assert_step(&flow.next(), "look", None);
+        let mixed = look("2026-11-06T12:30:00Z", answer, "change");
+        plan(json!([first, second]), json!([mixed]));
+        assert_step(&flow.next(), "look", None);
+    }
 }
 
 /// A flow whose surface `library` has rounds on the disk.

@@ -1,7 +1,7 @@
-//! Reading a text or a list of texts from a table of a config file under
-//! `.claude/`. Each value is trimmed, a blank one is refused, and every error
-//! names its key after `who`, the entry the table is; an empty `who` stands
-//! for the file itself and is left out.
+//! Reading a text or a list of texts from a table of a TOML file written by
+//! hand, and refusing a key it may not hold. Each value is trimmed, a blank one
+//! is refused, and every error names its key after `who`, the entry the table
+//! is; an empty `who` stands for the file itself and is left out.
 
 use toml::{Table, Value};
 
@@ -11,6 +11,14 @@ pub(crate) fn said_of(who: &str, what: &str) -> String {
         what.to_string()
     } else {
         format!("{who}: {what}")
+    }
+}
+
+/// Refuses the first key of `table` that `known` does not list.
+pub(crate) fn known_keys(table: &Table, known: &[&str], who: &str) -> Result<(), String> {
+    match table.keys().find(|key| !known.contains(&key.as_str())) {
+        Some(key) => Err(said_of(who, &format!("unknown key `{key}`"))),
+        None => Ok(()),
     }
 }
 
@@ -81,6 +89,18 @@ mod tests {
                 strings(&table, key, "row").unwrap_err(),
                 format!("row: `{key}` must be an array of non-blank strings")
             );
+        }
+    }
+
+    #[test]
+    fn an_unknown_key_is_named_after_its_entry() {
+        let table: Table = toml::from_str("a = 1\nstray = 2").unwrap();
+        assert_eq!(known_keys(&table, &["a", "stray"], "row"), Ok(()));
+        for (who, message) in [
+            ("row", "row: unknown key `stray`"),
+            ("", "unknown key `stray`"),
+        ] {
+            assert_eq!(known_keys(&table, &["a"], who).unwrap_err(), message);
         }
     }
 

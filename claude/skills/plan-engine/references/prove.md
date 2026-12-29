@@ -23,6 +23,7 @@ It exits 1 on any error-class finding. `plan stage` names the verb that clears e
 | `plan/surface-unknown` | Correct the row's `surface`, or add the surface it names |
 | `plan/surface-unbuilt` | Name the surface in the `surface` of exactly one row. Merge two rows that both build it |
 | `plan/surface-no-states` | Give it the states worth seeing, by section 4 there |
+| `plan/surface-state-shared` | Give one of the states another name. When they differ by a theme the capture command knows and its config does not list, declare it in `themes` of `.claude/ui-capture.toml` instead |
 | `plan/surface-must-have-unconfirmed` | Bind the surface's `look` decision to the row that builds it. When the user never confirmed the must-have, set it back to `by = "drafter"`; never record a confirmation they did not give |
 | `plan/surface-many-must-haves` | Leave it when the user added them. Otherwise strike what the design document already holds, and any pixel value or arrangement the user did not ask for |
 | `plan/surface-part-no-why` | Write the reason, from the picked direction's `notes.md` or the document's "Choosing a part" |

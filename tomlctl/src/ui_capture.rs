@@ -3,11 +3,9 @@
 
 use std::path::Path;
 
-use globset::GlobMatcher;
-
 use crate::config_fields::{strings, text};
 use crate::errors::refusal;
-use crate::generated::{PathGlobs, path_glob};
+use crate::generated::{PathGlob, PathGlobs};
 use crate::io::read_optional_table;
 
 pub(crate) const CONFIG: &str = ".claude/ui-capture.toml";
@@ -22,8 +20,7 @@ pub(crate) fn load_paths(root: &Path) -> Result<PathGlobs, String> {
 
 /// One `[[shapes]]` entry: the fixtures standing in for one kind of real data.
 pub(crate) struct Shape {
-    /// Matches repo-relative paths.
-    pub(crate) fixture: GlobMatcher,
+    pub(crate) fixture: PathGlob,
     /// The repo-relative path of one sample of the real data.
     pub(crate) real: String,
 }
@@ -46,10 +43,9 @@ pub(crate) fn load_shapes(root: &Path) -> Result<Vec<Shape>, String> {
             let entry = entry.as_table().ok_or_else(wrong)?;
             let who = format!("shapes[{index}]");
             let fixture = text(entry, "fixture", &who)?;
-            let glob =
-                path_glob(&fixture).map_err(|e| format!("{who}: `fixture` {fixture:?}: {e}"))?;
             Ok(Shape {
-                fixture: glob.compile_matcher(),
+                fixture: PathGlob::new(&fixture)
+                    .map_err(|e| format!("{who}: `fixture` {fixture:?}: {e}"))?,
                 real: text(entry, "real", &who)?,
             })
         })
@@ -127,6 +123,6 @@ mod tests {
         let paths = load_paths(root).unwrap();
         assert!(paths.is_match("web/App.vue") && paths.is_match("Web/App.vue"));
         assert!(!paths.is_match("api/App.vue"));
-        assert!(load_shapes(root).unwrap()[0].fixture.is_match("Web/a.json"));
+        assert!(load_shapes(root).unwrap()[0].fixture.matches("Web/a.json"));
     }
 }

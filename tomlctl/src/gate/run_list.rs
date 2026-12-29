@@ -46,7 +46,7 @@ use crate::gates_config::SETUP_TIER;
 use crate::git_stdin::{git_at, git_quiet, ignored_of, nul_split, output_with_input, tree_entries};
 use crate::integrity::hex_lower;
 use crate::invocation::ExitWith;
-use crate::io::slashed_display;
+use crate::io::{remove_if_present, slashed_display};
 use crate::output::print_json_compact;
 
 const BLOCKS: &str = "blocks.txt";
@@ -2062,15 +2062,6 @@ fn rerun_is_flaky(code: i64, failed: &[String], rerun: &LogFacts) -> bool {
         return rerun.passed_any;
     }
     failed.iter().all(|id| rerun.passed.contains(id))
-}
-
-fn remove_if_present(path: &Path) -> Result<()> {
-    match fs::remove_file(path) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-            Err(e).with_context(|| format!("removing {}", path.display()))
-        }
-        _ => Ok(()),
-    }
 }
 
 /// Whether the runner was asked to stop, so the command it runs is ended

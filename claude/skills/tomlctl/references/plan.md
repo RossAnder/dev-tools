@@ -9,7 +9,8 @@ verdicts, is [plan-probes.md](plan-probes.md), the `plan check` classes are
 the `plan run` leaves that record a milestone's run are [plan-run.md](plan-run.md), `plan milestone` is
 [plan-milestone.md](plan-milestone.md), `plan surface` and `plan page` are
 [plan-surface.md](plan-surface.md), `plan critique` is [plan-critique.md](plan-critique.md),
-`plan task-check` is [plan-task-check.md](plan-task-check.md) and `plan request` is [plan-request.md](plan-request.md). The shape of `plan.toml` and what its fields mean
+`plan task-check` is [plan-task-check.md](plan-task-check.md), `plan request` is [plan-request.md](plan-request.md)
+and `plan progress` and `plan drain` are [plan-progress.md](plan-progress.md). The shape of `plan.toml` and what its fields mean
 are [plan-store.md](plan-store.md). The side tables a plan adds to `tasks.toml` (`[[specs]]`,
 `[[milestones]]`, `[[changes]]`, `audit`) are [tasks-store.md](tasks-store.md), and the row keys that fill
 them are [`tasks add-many`](tasks-write.md#tasks-add-many). Which verb a carrier reaches for at which
@@ -43,11 +44,19 @@ step is owned by the [`plan-engine` skill](../../plan-engine/SKILL.md).
 - [`plan checkpoint`](plan-next.md#plan-checkpoint)
 - [`plan drift`](plan-engine.md#plan-drift)
 - [`plan emit`](#plan-emit)
+- [`plan surface`](plan-surface.md)
+- [`plan page`](plan-surface.md#plan-page)
+- [`plan critique`](plan-critique.md)
+- [`plan duplicates`](plan-duplicates.md#plan-duplicates)
+- [`plan request`](plan-request.md)
+- [`plan progress`](plan-progress.md#plan-progress) and [`plan drain`](plan-progress.md#plan-drain)
 
-Every verb takes a required `--slug`, the flow whose plan is used, held to the `flow init` slug
+Every verb takes a required `--slug`, the flow whose plan is used, but `plan critique score` and
+`plan emit surface-args --pair`, which read no flow; it is held to the `flow init` slug
 rule so that it cannot reach outside `.claude/flows/` or `docs/flows/`. The writers carry the shared write bundle
 (`--allow-outside`, `--no-create`, `--no-write-integrity`, `--strict-integrity`,
-`--verify-integrity`), and `plan check`, `view`, `stage`, `checkpoint`, `gate`, `drift` and `emit` the read bundle
+`--verify-integrity`), and `plan check`, `view`, `task-check`, `stage`, `checkpoint`, `gate`, `drift`, `emit`,
+`next`, `surface list`, `critique open` and `read`, `page`, `duplicates`, `progress` and `request list` the read bundle
 (`--verify-integrity`, `--strict-read`). Neither is repeated in the tables below. Only `plan open`
 creates a `plan.toml`, because its presence is what makes a directory under `.claude/flows/` a planned flow. `plan decide`, `contract`,
 `handover set|done|reopen`, every `plan run` leaf, `milestone add|update|drop` and `approve` refuse a flow without
@@ -79,7 +88,7 @@ allow rule can pre-approve: verbs write `.claude/flows/<slug>/`, and agents auth
 | `design/*.md` | `docs/flows/<slug>/` | Prose a task cites as `design/x.md#anchor` | authored |
 | `notes/*.md` | `docs/flows/<slug>/` | Evidence; `plan open --from` writes `notes/backlog-<id>.md` | authored |
 | `plan.toml` | `.claude/flows/<slug>/` | Binding, decisions, contracts, approvals, runs, handovers | the `plan` verbs only |
-| `tasks.toml` | `.claude/flows/<slug>/` | The task rows, their milestones and the side tables | `tasks` verbs, `plan milestone`, `plan probes --record`, `plan approve` |
+| `tasks.toml` | `.claude/flows/<slug>/` | The task rows, their milestones and the side tables | `tasks` verbs, `plan milestone`, `plan surface`, `plan probes --record`, `plan approve` |
 
 `context.toml`'s `plan_path` is `docs/flows/<slug>/brief.md`. `set` and `set-json` refuse `plan.toml` as a verb-owned store.
 

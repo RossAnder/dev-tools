@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A modal dialog running out of its window, over a long page it keeps from scrolling</title>
+<script type="application/json" id="expected-geometry">[{"kind":"offscreen","locator":"#terms"}]</script>
+<script type="application/json" id="expected-capture">{"size": [800, 600], "content": [800, 960]}</script>
+<style>
+body { margin: 0; overflow: hidden; color: #1a1a1a; font: 16px/24px sans-serif; }
+#page { height: 960px; }
+#page p { margin: 0; padding-top: 900px; }
+#terms { top: 40px; width: 320px; height: 700px; max-height: none; margin: 0 auto; padding: 0; border: 1px solid #888; }
+#terms div { height: 660px; }
+</style>
+</head>
+<body>
+<div id="page"><p>The last order</p></div>
+<dialog id="terms"><div>Terms of sale</div><button>Accept</button></dialog>
+<script>
+document.getElementById('terms').showModal();
+document.activeElement.blur();
+</script>
+</body>
+</html>

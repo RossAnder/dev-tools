@@ -23,15 +23,34 @@ mod shapes;
 const GEOMETRY: &str = "geometry.json";
 const CAPTURE: &str = "capture.json";
 
+/// The kinds of fault a critique goes by.
+pub(crate) const MISSING: &str = "missing";
+pub(crate) const UNREADABLE: &str = "unreadable";
+/// The key `capture.json` lists them under too.
+pub(crate) const COVERED: &str = "covered";
+pub(crate) const DID_NOT_FIT: &str = "did-not-fit";
+
 /// What the shipped `geometry-probe.js` and `geometry-walker.js` write as
 /// `probe`: raised with each script's own version.
-const WEB_PROBE: &str = "web-1";
-const QML_PROBE: &str = "qml-1";
+const WEB_PROBE: &str = "web-3";
+const QML_PROBE: &str = "qml-2";
 
 pub(crate) fn dispatch(op: CaptureOp) -> Result<()> {
     match op {
         CaptureOp::Check(args) => {
-            let report = check(&repo_or_cwd_root()?, &args)?;
+            let CaptureCheckArgs {
+                dir,
+                state,
+                must_fit,
+                against,
+            } = args;
+            let asked = Asked {
+                dir,
+                states: state,
+                must_fit,
+                against,
+            };
+            let report = check(&repo_or_cwd_root()?, &asked)?;
             print_json(&report.to_json())?;
             if !report.ok() {
                 return Err(crate::invocation::ExitWith(1).into());
@@ -39,6 +58,17 @@ pub(crate) fn dispatch(op: CaptureOp) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// What to judge. A relative directory is taken from the repository root.
+pub(crate) struct Asked {
+    pub(crate) dir: PathBuf,
+    /// By captured name; with none, every state found is judged.
+    pub(crate) states: Vec<String>,
+    /// Judged beside `states`, whatever `capture.json` says of their fit.
+    pub(crate) must_fit: Vec<String>,
+    /// An earlier capture to compare with.
+    pub(crate) against: Option<PathBuf>,
 }
 
 /// One line of the report. `state` is empty when the whole capture is meant,
@@ -102,7 +132,7 @@ impl Report {
 
     fn unreadable(&mut self, state: &str, file: &str, detail: impl Into<String>) {
         self.faults
-            .push(Entry::new(state, "unreadable", file, detail));
+            .push(Entry::new(state, UNREADABLE, file, detail));
     }
 }
 
@@ -121,22 +151,22 @@ enum Measured {
     States(Map<String, JsonValue>),
 }
 
-fn check(root: &Path, args: &CaptureCheckArgs) -> Result<Report> {
-    let mut report = measure(root, args)?;
+fn check(root: &Path, asked: &Asked) -> Result<Report> {
+    let mut report = measure(root, asked)?;
     shapes::check(root, &mut report);
     Ok(report)
 }
 
 /// The report on the capture alone. The project's `[[shapes]]` fixtures are no
 /// part of it.
-pub(crate) fn measure(root: &Path, args: &CaptureCheckArgs) -> Result<Report> {
-    let dir = capture_dir(root, &args.dir)?;
-    let against = match &args.against {
+pub(crate) fn measure(root: &Path, asked: &Asked) -> Result<Report> {
+    let dir = capture_dir(root, &asked.dir)?;
+    let against = match &asked.against {
         Some(given) => Some(capture_dir(root, given)?),
         None => None,
     };
     let mut report = Report::default();
-    check_states(&dir, against.as_deref(), args, &mut report)?;
+    check_states(&dir, against.as_deref(), asked, &mut report)?;
     Ok(report)
 }
 
@@ -152,22 +182,22 @@ fn capture_dir(root: &Path, given: &Path) -> Result<PathBuf> {
 fn check_states(
     dir: &Path,
     against: Option<&Path>,
-    args: &CaptureCheckArgs,
+    asked: &Asked,
     report: &mut Report,
 ) -> Result<()> {
     let files = state_files(dir)?;
-    let mut names: BTreeSet<&str> = if args.state.is_empty() {
+    let mut names: BTreeSet<&str> = if asked.states.is_empty() {
         files.keys().map(String::as_str).collect()
     } else {
-        args.state.iter().map(String::as_str).collect()
+        asked.states.iter().map(String::as_str).collect()
     };
     // A state that must fit and was never captured must not pass unseen.
-    names.extend(args.must_fit.iter().map(String::as_str));
+    names.extend(asked.must_fit.iter().map(String::as_str));
 
     report.states = names.len();
     if names.is_empty() {
         let detail = "the directory holds no picture and no grid";
-        report.faults.push(Entry::new("", "missing", "", detail));
+        report.faults.push(Entry::new("", MISSING, "", detail));
         report.unchanged = against.map(|_| Vec::new());
         return Ok(());
     }
@@ -185,7 +215,7 @@ fn check_states(
     for &name in &names {
         let Some(found) = files.get(name) else {
             let detail = "no picture and no grid";
-            report.faults.push(Entry::new(name, "missing", "", detail));
+            report.faults.push(Entry::new(name, MISSING, "", detail));
             continue;
         };
         let picture = found
@@ -209,7 +239,7 @@ fn check_states(
                 }
             });
         check_geometry(name, found.picture.is_some(), &geometry, report);
-        let must_fit = args.must_fit.iter().any(|s| s == name);
+        let must_fit = asked.must_fit.iter().any(|s| s == name);
         check_measured(name, picture, must_fit, &capture, report);
         if let Some(text) = grid {
             // Beside a picture, `size` is in pixels and says nothing of the grid.
@@ -346,7 +376,7 @@ fn check_geometry(name: &str, is_picture: bool, geometry: &Measured, report: &mu
             };
             report
                 .faults
-                .push(Entry::new(name, "missing", GEOMETRY, detail));
+                .push(Entry::new(name, MISSING, GEOMETRY, detail));
         }
         return;
     };
@@ -427,7 +457,7 @@ fn check_measured(
                 let detail = format!("content is {cw}x{ch}, its window {w}x{h}");
                 report
                     .faults
-                    .push(Entry::new(name, "did-not-fit", "", detail));
+                    .push(Entry::new(name, DID_NOT_FIT, "", detail));
             }
             (Some(_), None) => fit_unknown(name, report),
             _ => {}
@@ -442,7 +472,7 @@ fn check_measured(
             .faults
             .push(Entry::new(name, "error-logged", "", detail));
     }
-    let covered = located_entries(name, entry, "covered", report);
+    let covered = located_entries(name, entry, COVERED, report);
     report.faults.extend(covered);
     for key in ["alignment", "truncated"] {
         let told = located_entries(name, entry, key, report);

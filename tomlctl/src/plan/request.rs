@@ -22,7 +22,7 @@ use serde_json::{Value as JsonValue, json};
 
 use super::claims;
 use super::holders::{self, Holder, fold_key};
-use super::run_look::{check_keys, entries, index_of, text};
+use super::run_look::{check_keys, entries, index_of, object_of, text};
 use super::schema::PlanStore;
 use super::schema_request::{
     ChangeField, ChangeItem, PathItem, Request, RequestStatus, RuledBy, Ruling, WriteItem,
@@ -333,10 +333,7 @@ fn settle(request: &mut Request, at: toml::value::Datetime) {
 }
 
 fn parse_payload(value: &JsonValue) -> Result<Payload> {
-    let object = value.as_object().ok_or_else(|| {
-        refusal("`--json` must be a JSON object with any of `paths`, `changes` and `writes`")
-    })?;
-    check_keys(object, PAYLOAD_KEYS, "the payload")?;
+    let object = object_of(value, "the payload", PAYLOAD_KEYS)?;
 
     let mut seen = BTreeSet::new();
     let mut paths = Vec::new();

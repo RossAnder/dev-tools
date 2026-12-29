@@ -12,7 +12,7 @@
 // its background and its contentItem. What a Canvas, a Shape or a shader draws is not measured.
 
 // Raise it with every change to what is reported, so that a stale copy in a project shows.
-var WALKER_VERSION = 'qml-1';
+var WALKER_VERSION = 'qml-2';
 
 /*
 <!-- SHARED-BLOCK:ui-geometry-rules START -->
@@ -738,13 +738,15 @@ function checkOverlap(page) {
     }
 }
 
-// Whether a painted box or a picture cuts across text. One that holds the whole text is its ground,
-// and so is one under text already reported for passing its edge.
+// Whether a painted box cuts across text, or a picture does or hides it. One under text is its ground
+// when it holds the whole text, or when the text is already reported for passing its edge. A box over
+// the whole text is left to coveredBy.
 function paintCrosses(text, paint, page) {
     if ((paint.type !== 'paint' && paint.type !== 'image') || text.layer !== paint.layer) return false;
     var hit = crossing(text.seen, paint.seen);
-    if (!hit || isInside(text.seen, paint.seen) || isWithin(text.item, paint.item)) return false;
+    if (!hit || isWithin(text.item, paint.item)) return false;
     var above = paint.order > text.order;
+    if (isInside(text.seen, paint.seen) && !(above && paint.type === 'image')) return false;
     if (text.faulted && !above) return false;
     if (isWithin(paint.item, text.item) &&
         (isField(text.item) || hit.height < Math.min(text.seen.height, paint.seen.height) / 2)) return false;

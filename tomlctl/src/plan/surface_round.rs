@@ -18,6 +18,10 @@ pub(super) const SIDES: [&str; 2] = ["one", "two"];
 /// The folder every test pair stands under.
 const PAIRS_DIR: &str = "pairs";
 const READING: &str = "reading-";
+const AFTER: &str = "after";
+const CHANGE: &str = "change";
+/// The words a numbered round's name begins with, `-<n>` after them.
+pub(super) const NUMBERED: [&str; 2] = [CHANGE, AFTER];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Round {
@@ -44,11 +48,12 @@ impl Round {
             "1" => Round::First,
             "2" => Round::Second,
             _ => {
-                if let Some(n) = name.strip_prefix("after-") {
-                    Round::After(n.parse().ok()?)
-                } else {
-                    let n = name.strip_prefix("change-")?.parse().ok()?;
-                    (n > 0).then_some(Round::Change(n))?
+                let (word, n) = name.split_once('-')?;
+                let n = n.parse().ok()?;
+                match word {
+                    AFTER => Round::After(n),
+                    CHANGE if n > 0 => Round::Change(n),
+                    _ => return None,
                 }
             }
         };
@@ -63,8 +68,8 @@ impl fmt::Display for Round {
             Round::Directions => f.write_str("directions"),
             Round::First => f.write_str("1"),
             Round::Second => f.write_str("2"),
-            Round::After(n) => write!(f, "after-{n}"),
-            Round::Change(n) => write!(f, "change-{n}"),
+            Round::After(n) => write!(f, "{AFTER}-{n}"),
+            Round::Change(n) => write!(f, "{CHANGE}-{n}"),
         }
     }
 }
@@ -142,8 +147,25 @@ impl SurfacePaths<'_> {
             surface,
         } = self;
         let notes = FlowPaths::new(slug).run_notes_dir;
-        format!("{notes}ui-{milestone}-{surface}-{round}-{reading}.md")
+        let stem = note_stem(milestone, surface);
+        format!("{notes}ui-{stem}-{round}-{reading}.md")
     }
+}
+
+fn note_stem(milestone: &str, surface: &str) -> String {
+    format!("{milestone}-{surface}")
+}
+
+/// Whether some round of `one` and some round of `other`, each a milestone and
+/// its surface, have their critic's notes at one path.
+pub(super) fn share_a_note(one: (&str, &str), other: (&str, &str)) -> bool {
+    let [one, other] = [one, other].map(|(milestone, surface)| note_stem(milestone, surface));
+    let is_round_of = |long: &str, short: &str| {
+        long.strip_prefix(short)
+            .and_then(|rest| rest.strip_prefix('-'))
+            .is_some_and(|word| NUMBERED.contains(&word))
+    };
+    one == other || is_round_of(&one, &other) || is_round_of(&other, &one)
 }
 
 /// Whether a folder of a round called `name` holds a reading, so that it is no

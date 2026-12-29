@@ -71,13 +71,13 @@ const a = args || {}
 const index = (notes, died) => ({ notes, died, errors, script_version: SCRIPT_VERSION, escalations })
 
 const trimmed = (path) => path.replace(/\/+$/, '')
-const isPlainPath = (path) => matches(PLAIN_PATH, path) && !trimmed(path).split('/').some((part) => part === '.' || part === '..')
+const isPlainPath = (path) => matches(PLAIN_PATH, path) && !trimmed(path).replace(/^\//, '').split('/').some((part) => ['', '.', '..'].includes(part))
 const nameOf = (dir) => trimmed(dir).match(PAIR_NAME)?.[1]
 
 const argProblems = () => {
   const problems = []
-  if (!isPlainPath(a.run_dir) || !trimmed(a.run_dir)) {
-    problems.push(`run_dir ${JSON.stringify(a.run_dir)} must be a path of letters, digits and _.:/- with no \`.\` or \`..\` segment`)
+  if (!isPlainPath(a.run_dir)) {
+    problems.push(`run_dir ${JSON.stringify(a.run_dir)} must be a path of letters, digits and _.:/- with no empty, \`.\` or \`..\` segment`)
   }
   if (!Array.isArray(a.pairs) || !a.pairs.length) {
     problems.push('pairs must be a non-empty array of folders')

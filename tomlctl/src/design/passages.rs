@@ -2,6 +2,7 @@
 //! item or at a line opening in bold, runs to the next start of the same or a
 //! higher rank, and is named by its opening words.
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -39,6 +40,7 @@ static LINK: LazyLock<Regex> = LazyLock::new(|| literal(r"!?\[([^\]]*)\](?:\([^)
 /// An item of a table of contents, which would share its name with the heading
 /// it links to.
 static CONTENTS_ENTRY: LazyLock<Regex> = LazyLock::new(|| literal(r"^\[[^\]]*\]\(#[^)]*\)[ \t]*$"));
+static QUOTE_MARKS: LazyLock<Regex> = LazyLock::new(|| literal(r"(?m)^[ \t]*(?:>[ \t]?)+"));
 static FRONT_MATTER_KEY: LazyLock<Regex> = LazyLock::new(|| literal(r"^[A-Za-z_][\w-]*[ \t]*:"));
 
 /// The documents of a design home, `document` first and then each of `also`.
@@ -193,21 +195,32 @@ impl Documents {
 
     /// The passage `name` means over all the documents.
     pub(crate) fn find(&self, name: &str) -> std::result::Result<Found<'_>, Miss> {
-        let wanted = key(name.trim_start().trim_start_matches('#'));
-        let whole = trim_end_marks(&wanted);
-        if whole.is_empty() {
-            return Err(Miss::Nothing);
+        // A heading may itself open with `#`, so the marks go only when the
+        // name means nothing with them.
+        match self.opened_by(name) {
+            Err(Miss::Nothing) => self.opened_by(name.trim_start().trim_start_matches('#')),
+            found => found,
         }
+    }
+
+    fn opened_by(&self, name: &str) -> std::result::Result<Found<'_>, Miss> {
+        let wanted = key(name);
+        let whole = trim_end_marks(&wanted);
+        let has_words = !whole.is_empty();
         let mut opened = Vec::new();
         let mut wholes = Vec::new();
         for document in &self.documents {
             for passage in &document.passages {
                 let found = Found { document, passage };
-                let is_whole = passage.wholes.iter().any(|w| w == whole);
+                let is_whole = has_words && passage.wholes.iter().any(|w| w == whole);
                 if is_whole {
                     wholes.push(found);
                 }
-                if is_whole || passage.opens.iter().any(|text| opens_with(text, &wanted)) {
+                // A printed name can be cut inside a word, or be marks alone.
+                let is_opened = is_whole
+                    || key(&passage.name) == wanted
+                    || (has_words && passage.opens.iter().any(|text| opens_with(text, &wanted)));
+                if is_opened {
                     opened.push(found);
                 }
             }
@@ -315,13 +328,27 @@ pub(crate) fn report(found: &[Found<'_>]) -> JsonValue {
 /// Whether `text` holds the words of `quote` in a row, whole ones, however
 /// either is marked up, wrapped or cased.
 pub(crate) fn says(text: &str, quote: &str) -> bool {
-    let (text, quote) = (key(text), key(quote));
+    let (text, quote) = (key(&unquoted(text)), key(&unquoted(quote)));
     !quote.is_empty()
         && text.match_indices(&quote).any(|(at, _)| {
             opens_with(&text[at..], &quote)
                 && !(quote.starts_with(char::is_alphanumeric)
                     && text[..at].ends_with(char::is_alphanumeric))
         })
+}
+
+/// Whether two quotes are of the same words, compared as `says` reads them and
+/// whatever marks stand before the first word or after the last.
+pub(crate) fn same_quote(one: &str, two: &str) -> bool {
+    let [one, two] = [one, two].map(|quote| key(&unquoted(quote)));
+    let words = |key: &str| key.trim_matches(|c: char| !c.is_alphanumeric()).to_string();
+    one == two || (!words(&one).is_empty() && words(&one) == words(&two))
+}
+
+/// `text` without its block-quote marks. They are known by opening a line, so
+/// they have to go before the text is folded to one.
+pub(crate) fn unquoted(text: &str) -> Cow<'_, str> {
+    QUOTE_MARKS.replace_all(text, "")
 }
 
 /// Whether `text` starts with `words`, the last of them being a whole word.
@@ -682,4 +709,41 @@ fn bold_lead(text: &str) -> Option<String> {
     }
     let lead = plain(&rest[..rest.find(mark)?]);
     (!lead.is_empty()).then_some(lead)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{same_quote, says};
+
+    #[test]
+    fn quotes_are_the_same_by_their_whole_words() {
+        let whole = "Well-known rules hold.";
+        for other in [
+            "> Well-known\n> rules hold.",
+            "well-known **rules** hold",
+            "- Well-known rules hold",
+        ] {
+            assert!(same_quote(whole, other), "{other}");
+            assert!(same_quote(other, whole), "{other}");
+        }
+        for part in ["rules hold.", "known rules hold.", "Well-known rules"] {
+            assert!(!same_quote(whole, part), "{part}");
+        }
+    }
+
+    #[test]
+    fn a_rule_wrapped_in_a_blockquote_is_found_with_and_without_its_marks() {
+        let text = "Before it.\n\n> Nothing scrolls\n> sideways at any width.\n\nAfter it.\n";
+        for quote in [
+            "Nothing scrolls sideways at any width",
+            "> Nothing scrolls\n> sideways at any width.",
+            "scrolls\n  >sideways",
+        ] {
+            assert!(says(text, quote), "{quote}");
+        }
+        assert!(says("> > Nothing\n> > scrolls", "nothing scrolls"));
+        assert!(!says(text, "Nothing scrolls at any width"));
+        assert!(!says(text, ">"));
+        assert!(says("a column > 600 px wide", "column > 600 px"));
+    }
 }

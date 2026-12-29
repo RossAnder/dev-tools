@@ -11,8 +11,9 @@ use anyhow::Result;
 use regex::Regex;
 use serde_json::{Value as JsonValue, json};
 
-use super::{DesignHome, PathGlob, listed_on_disk, literal};
+use super::{DesignHome, listed_on_disk, literal};
 use crate::convert::one_line;
+use crate::generated::PathGlob;
 use crate::plan::claims::owns;
 use crate::sweep::{DEFAULT_MAX_FILE_BYTES, Skip, SweepOptions, line_of, scan_file};
 
@@ -327,12 +328,15 @@ impl Page {
         let mut from = within.start;
         while let Some(found) = COMMENT.find_at(&self.shown[..within.end], from) {
             let range = found.range();
-            let before = self.shown[within.start..range.start].chars().next_back();
-            // `image/*` and `https://` open no comment.
-            let apart = before.is_none_or(|c| c.is_whitespace() || "{}()[];,>".contains(c));
+            let before = &self.shown[within.start..range.start];
+            // `image/*`, `https://` and `url(//host)` open no comment.
+            let apart = before
+                .chars()
+                .next_back()
+                .is_none_or(|c| c.is_whitespace() || "{}()[];,>".contains(c));
             let opens = match found.as_str().as_bytes() {
                 [b'<', ..] => syntax == Syntax::Markup,
-                [b'/', b'/', ..] => syntax != Syntax::Css && apart,
+                [b'/', b'/', ..] => syntax != Syntax::Css && apart && !in_url(before),
                 _ => matches!(syntax, Syntax::Css | Syntax::Sass) || apart,
             };
             if opens {
@@ -603,6 +607,17 @@ fn is_quote(c: char) -> bool {
     matches!(c, '"' | '\'' | '`')
 }
 
+/// Whether `before` ends just inside `url(`, space and an opening quote aside.
+fn in_url(before: &str) -> bool {
+    let before = before.trim_end();
+    let before = before.strip_suffix(is_quote).unwrap_or(before);
+    before
+        .trim_end()
+        .as_bytes()
+        .last_chunk()
+        .is_some_and(|tail: &[u8; 4]| tail.eq_ignore_ascii_case(b"url("))
+}
+
 /// On one line, cut when long.
 fn squeezed(text: &str) -> String {
     let text = one_line(text);
@@ -640,7 +655,7 @@ fn hex(text: &str, at: usize) -> Option<usize> {
     let joined = |c: char| c.is_alphanumeric() || "_-".contains(c);
     let apart = !before.ends_with(|c: char| joined(c) || "&./".contains(c))
         && !text[end..].starts_with(joined)
-        && !before.trim_end_matches(is_quote).ends_with("url(");
+        && !in_url(before);
     (matches!(length, 3 | 4 | 6 | 8) && apart).then_some(end)
 }
 
@@ -794,6 +809,20 @@ mod tests {
 <style>b{color:red/* #eee */}</style>
 ";
         assert_eq!(texts(".svelte", markup), ["#aaa", "#bbb"]);
+    }
+
+    #[test]
+    fn a_hash_address_in_url_is_no_colour() {
+        let sheet = "a { mask: URL(#abc) url( #def ) Url( '#123' ) url(\"#456\"); color: #fff }";
+        assert_eq!(texts(".css", sheet), ["#fff"]);
+    }
+
+    #[test]
+    fn an_unquoted_address_in_url_opens_no_comment() {
+        let rule = ".a {\n  background: url(//cdn.x/y.png);\n  padding: 12px;\n}\n";
+        assert_eq!(texts(".scss", rule), ["padding: 12px"]);
+        let component = format!("<style>\n{rule}</style>\n");
+        assert_eq!(texts(".vue", &component), ["padding: 12px"]);
     }
 
     #[test]

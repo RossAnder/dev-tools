@@ -97,7 +97,7 @@ tomlctl computes each finding's `tier` when it opens, and `review apply` writes 
 - **user** — a defect or cleanup with a `new` whose target is a decision, a handover, a `spec.outcome`, or the brief's Request, Intent, Non-goals, Scope budget or Success criteria. The user is asked, whatever the evidence, and an accepted edit is applied.
 - **question** — an advisory, or a row without `new`, on one of those user-owned targets, a handover among them. The user answers it by revising the record or keeping it; it is never applied, parked or vetoed.
 - **mechanical** — a `proof` that holds. Applied without asking.
-- **cited** — the verifier's or panel's confirmed or plausible verdict cites a `path:line` in the target's own file, or in a path the target's value names. A checker call never cites a row into this tier, and a plan cleanup routes to the verifier, never the checker. Applied and listed at the approval gate.
+- **cited** — the verifier's or panel's confirmed or plausible verdict cites a `path:line` in the target's own file, in a path the target's value or the finding's `new` names, or in any file under `docs/flows/<slug>/`; of several citations joined by `;`, one that holds is enough. A checker call never cites a row into this tier, and a plan cleanup routes to the verifier, never the checker. Applied and listed at the approval gate.
 - **advisory** — everything else, including any other row without `new`. Shown, never applied.
 
 A tier is frozen once stamped, so a row stamped `user` before `question` existed stays `user`.

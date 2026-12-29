@@ -49,7 +49,7 @@ tomlctl owners add --json '{"concern":"ISO date parsing","owner":"src/dates.rs",
 | `concern` | yes | One line naming what is owned, such as `ISO date parsing`. |
 | `owner` | yes | The repo-relative file, or a directory that owns every path beneath it. |
 | `symbol` | no | One line naming the function, type or heading in the owner's file that answers the concern, such as `dates::parse_iso`. `owner` stays the path alone. |
-| `paths` | no | Globs naming where the concern arises. `*` does not cross `/` and case is folded. Escape a literal `[`, `{`, `*` or `?`, as `[[]slug]` for `[slug]`. |
+| `paths` | no | Globs naming where the concern arises. `*` does not cross `/` and case is folded. A path may be written as it is, so `web/[slug]/a.css` names that file. An escape still works, as `[[]slug]` for `[slug]`, and is needed where a glob holds a literal `[`, `{`, `*` or `?` beside a wildcard, or where the path does not parse as a glob. |
 | `source` | no | Where the entry came from. Defaults to `manual`. |
 
 Refused: a `concern` or `symbol` that is blank or runs over one line, an `owner` that is absolute or

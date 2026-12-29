@@ -408,6 +408,9 @@ fn grid_lines_that_do_not_meet_are_a_break() {
         ("╭──╰\n│  │\n╰──╯\n", "row 1, column 4"),
         ("╭──╮\n│  \n╰──╯\n", "row 2, column 4"),
         ("┌──┐\n   │\n└──┘\n", "row 2, column 1"),
+        // A box with a wrong corner over a line, and a rule run past a box.
+        ("╰──╭───╰──╯\n   │   │\n   ╰───╯\n", "row 1, column 4"),
+        ("╭──╮\n├──┤─\n╰──╯\n", "row 2, column 5"),
     ] {
         let report = grid(text, None, 1);
         let breaks = found(&report, "breaks");
@@ -429,6 +432,14 @@ fn grid_lines_that_end_or_cross_whole_are_left_alone() {
         "╭─ 3 tasks ─╮\n│ ├─ a     │\n│ │  └─ b  │\n│ └─ c     │\n╰──────────╯\n",
         // A scrollbar over the right border.
         "╭──╮\n│  ▲\n│  ║\n│  █\n│  ║\n│  ▼\n╰──╯\n",
+        // A popup with its top, then its bottom, on the border row of two panes.
+        "╭────────╮╭────────╮\n│ a      ││ b      │\n╰────╭ Delete? ──╮─╯\n     │ y / n     │\n     ╰───────────╯\n",
+        "     ╭ Delete? ──╮\n     │ y / n     ▲\n     │           █\n╭────╰───────────╯─╮\n│ a      ││ b      │\n╰────────╯╰────────╯\n",
+        // A popup with its sides on the panes' sides.
+        "╭───┬───╮\n│   ╭───╮\n│   │ ? │\n│   ╰───╯\n│   │   │\n╰───┴───╯\n",
+        // A popup whose plain side hides what a joint or a corner reaches for.
+        "╭───┬───╮\n│ ╭───╮ │\n│ │ ? │ │\n│ ╰───╯ │\n╰───┴───╯\n",
+        "╭───╮\n│ ? │╮\n╰───╯│\n  ╰──╯\n",
     ] {
         assert_quiet(text);
     }

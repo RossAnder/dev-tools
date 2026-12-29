@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A name squeezed to no width over its value, beside labels hidden for a screen reader</title>
+<script type="application/json" id="expected-geometry">[{"kind":"overlap","locator":"#name | #value"}]</script>
+<script type="application/json" id="expected-capture">{}</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+.row { display: flex; width: 200px; margin-bottom: 24px; }
+#name { flex: 1; min-width: 0; white-space: nowrap; }
+#value { flex: none; width: 200px; }
+.hidden { position: absolute; width: 1px; height: 1px; white-space: nowrap; }
+.cut { overflow: hidden; }
+.clipped { clip: rect(1px, 1px, 1px, 1px); }
+.shaped { clip-path: inset(50%); }
+.folded { height: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+<div class="row"><span id="name">Region of sale</span><span id="value">North and west coast</span></div>
+<div><span class="hidden cut">Sorted by</span>Newest first</div>
+<div><span class="hidden clipped">Sorted by</span>Oldest first</div>
+<div><span class="hidden shaped">Sorted by</span>Largest first</div>
+<div class="folded">Folded away</div>
+<div>Smallest first</div>
+</body>
+</html>

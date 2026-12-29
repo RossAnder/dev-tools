@@ -1,6 +1,6 @@
 # What a grade changes
 
-A grade says how settled a design is, and so what an agent may do under it. It is no mark for how good the design looks. The project has one grade, and an area may have its own, which replaces the project's for the surfaces in it. `tomlctl design show --path <path>` prints the one that holds.
+A grade says how settled a design is, and so what an agent may do under it. It is no mark for how good the design looks. The project has one grade, and an area may have its own, which replaces the project's for the surfaces in it. `tomlctl design show --path <path>` prints the one that holds for a file. An area named by `passages` alone matches no path, so for a surface held to one of its passages and in no area by its files, that area's grade holds: read it under `declaration`.
 
 **Only the user changes a grade.**
 
@@ -11,7 +11,7 @@ A grade says how settled a design is, and so what an agent may do under it. It i
 | In short | something plain to build on until there is a design | the design is being found | the design is known |
 | Directions vary in | layout | layout, and the look of what is still open | arrangement only |
 | Looks come from | simple tokens and shared parts | the document where it has decided, tokens and shared parts everywhere; what is still open is explored | the document |
-| The critic asks | is it clear, does it do its job, and would another arrangement or part do the job better | the same, and does it have the character the document describes | the same as under forming |
+| The critic asks | is it clear, does it do its job, and would another arrangement or part do the job better. Looks count in the overall choice at every grade; plain looks never make a page dull | the same, and does it have the character the document describes | the same as under forming |
 | Rules that block | only the passages in `firm` | those in `firm`, and every rule outside an area of a lower grade | the same as under forming |
 | A new pattern | needs a reason, and is kept cheap to restyle | is proposed for the document | may be built, is named as new at the finished look, and is written into the document when the user accepts it |
 

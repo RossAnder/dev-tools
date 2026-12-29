@@ -96,6 +96,7 @@ fn is_scrollbar(c: char) -> bool {
 fn check_borders(name: &str, rows: &[Vec<char>], report: &mut Report) {
     let at = |row: usize, column: usize| rows.get(row).and_then(|r| r.get(column)).copied();
     let reach = |row, column| at(row, column).and_then(arms);
+    let boxes = closed_boxes(rows);
     // By cell, so a character that misses two neighbours is told once.
     let mut broken: BTreeMap<(usize, usize), String> = BTreeMap::new();
 
@@ -107,6 +108,10 @@ fn check_borders(name: &str, rows: &[Vec<char>], report: &mut Report) {
             {
                 if let Some(next) = reach(next_row, next_column)
                     && !meet(here, next, towards, back)
+                    && !boxes.iter().any(|b| {
+                        let (one, other) = ((row, column), (next_row, next_column));
+                        b.covers(one, here, other) || b.covers(other, next, one)
+                    })
                 {
                     let next = rows[next_row][next_column];
                     broken
@@ -146,6 +151,78 @@ fn meet(here: u8, next: u8, towards: u8, back: u8) -> bool {
     }
     let crossing = matches!((here, next), (FLAT, UPRIGHT) | (UPRIGHT, FLAT));
     crossing || (here & towards != 0) == (next & back != 0)
+}
+
+/// A box whose four corners are joined, by its first and last row and column.
+struct ClosedBox {
+    top: usize,
+    bottom: usize,
+    left: usize,
+    right: usize,
+}
+
+impl ClosedBox {
+    fn holds(&self, (row, column): (usize, usize)) -> bool {
+        (self.top..=self.bottom).contains(&row) && (self.left..=self.right).contains(&column)
+    }
+
+    /// Whether `edge` is this box's corner or plain side and its neighbour
+    /// `other` lies outside, where the box may hide the rest of a line. A joint
+    /// in a side still has to meet what is beside it.
+    fn covers(&self, edge: (usize, usize), arms: u8, other: (usize, usize)) -> bool {
+        arms.count_ones() <= 2 && self.holds(edge) && !self.holds(other)
+    }
+}
+
+/// The boxes of a grid with nothing drawn over their borders but a title in a
+/// level side or a scrollbar in an upright one.
+fn closed_boxes(rows: &[Vec<char>]) -> Vec<ClosedBox> {
+    const TOP_LEFT: u8 = DOWN | RIGHT;
+    const TOP_RIGHT: u8 = DOWN | LEFT;
+    const BOTTOM_LEFT: u8 = UP | RIGHT;
+    const BOTTOM_RIGHT: u8 = UP | LEFT;
+    let reach = |row: usize, column: usize| rows[row].get(column).copied().and_then(arms);
+    // The first corner right of a cell, past any title, when it is the one asked for.
+    let along = |row: usize, column: usize, corner: u8| {
+        (column + 1..rows[row].len())
+            .find(|&c| {
+                matches!(
+                    reach(row, c),
+                    Some(TOP_LEFT | TOP_RIGHT | BOTTOM_LEFT | BOTTOM_RIGHT)
+                )
+            })
+            .filter(|&c| reach(row, c) == Some(corner))
+    };
+    let upright = |row: usize, column: usize| {
+        reach(row, column).is_some_and(|a| a & UP != 0 && a & DOWN != 0)
+            || rows[row].get(column).copied().is_some_and(is_scrollbar)
+    };
+    // The cell that ends the upright side below a cell, when it is the corner asked for.
+    let down = |row: usize, column: usize, corner: u8| {
+        (row + 1..rows.len())
+            .find(|&r| !upright(r, column))
+            .filter(|&r| reach(r, column) == Some(corner))
+    };
+
+    let mut boxes = Vec::new();
+    for (top, line) in rows.iter().enumerate() {
+        for left in 0..line.len() {
+            if reach(top, left) == Some(TOP_LEFT)
+                && let Some(right) = along(top, left, TOP_RIGHT)
+                && let Some(bottom) = down(top, left, BOTTOM_LEFT)
+                && down(top, right, BOTTOM_RIGHT) == Some(bottom)
+                && along(bottom, left, BOTTOM_RIGHT) == Some(right)
+            {
+                boxes.push(ClosedBox {
+                    top,
+                    bottom,
+                    left,
+                    right,
+                });
+            }
+        }
+    }
+    boxes
 }
 
 /// How many numbers must share a right edge to make a column.

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Three rows alike to five levels, the first fitting and the others spilling</title>
+<script type="application/json" id="expected-geometry">[
+  {"kind": "overflow", "locator": "li:nth-child(2) > div.b > div > div > div > span"},
+  {"kind": "overflow", "locator": "li:nth-child(3) > div.b > div > div > div > span"}
+]</script>
+<style>
+body { margin: 24px; color: #1a1a1a; font: 16px/24px sans-serif; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { margin-bottom: 16px; }
+.b { width: 120px; border: 1px solid #888; white-space: nowrap; }
+</style>
+</head>
+<body>
+<ul>
+<li><div class="b"><div><div><div><span>North</span></div></div></div></div></li>
+<li><div class="b"><div><div><div><span>North and west coast</span></div></div></div></div></li>
+<li><div class="b"><div><div><div><span>South and east coast</span></div></div></div></div></li>
+</ul>
+</body>
+</html>

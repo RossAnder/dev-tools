@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Usage: fanout-check.sh snapshot|check <scratch-dir> <slug> [--exclude <path>]... <note-path>...
-# The backlog store is always excluded, as are the open plan runs of other slugs.
-# With any --exclude, HEAD may move
-# through commits that touch only excluded paths, note paths, the flow's
-# store and run-note directories or the backlog store.
+# The backlog store and .implement-runs/ are always excluded, as are the open plan
+# runs of other slugs. With any --exclude, HEAD may move through commits that touch
+# only excluded paths, note paths, the flow's store and run-note directories or the
+# backlog store.
 set -u
 
 usage="usage: fanout-check.sh snapshot|check <scratch-dir> <slug> [--exclude <path>]... <note-path>..."
@@ -51,6 +51,9 @@ for note in "${notes[@]}"; do
 done
 specs+=(":(exclude).claude/flows/$slug")
 specs+=(":(exclude).claude/backlog.toml" ":(exclude).claude/backlog.toml.sha256")
+# Its own .gitignore may first appear between the two captures, which would drop
+# files the snapshot listed.
+specs+=(":(exclude).implement-runs")
 
 mkdir -p "$scratch" || die "cannot create '$scratch'"
 scratch=$(cd "$scratch" && pwd) || die "cannot enter '$scratch'"

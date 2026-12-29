@@ -1,19 +1,23 @@
 //! The `plan/surface-*` classes and `plan/design-home-missing`: what a sound
 //! plan owes each surface it stores. `plan surface set` keeps a surface's own
-//! shape; here it is held against the rows, the decisions and the design home.
+//! shape; here it is held against the rows, the decisions, the capture config
+//! and the design home.
 //!
 //! A dropped milestone holding no row raises none of them.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::{error, milestone_members};
 use crate::design::passages::Documents;
 use crate::design::{self, CONFIG};
 use crate::plan::schema::{Bind, DecisionClass, PlanStore, Provenance};
+use crate::plan::surface::in_theme;
 use crate::plan::surface_round::{Round, rounds_opened_by};
 use crate::tasks::finding::{Finding, WARNING, quoted_list, task_list};
 use crate::tasks::schema::{MilestoneSpec, Store};
 use crate::tasks::surfaces::{BY_USER, MustHave, Surface};
+use crate::ui_capture;
 
 /// The most must-haves of the user's a surface holds before it is reported.
 const MOST_MUST_HAVES: usize = 5;
@@ -28,7 +32,59 @@ pub(super) fn surface_findings(tasks: &Store, plan: &PlanStore, root: &Path) -> 
             findings.extend(stored_findings(tasks, plan, milestone, surface));
         }
     }
+    findings.extend(shared_state_findings(tasks, root));
     findings.extend(design_home_findings(tasks, root));
+    findings
+}
+
+/// The milestones holding surfaces that are still to land. What is read from the
+/// working tree, which goes on changing, is held against these alone.
+fn open_milestones(tasks: &Store) -> Vec<&MilestoneSpec> {
+    tasks
+        .milestones
+        .iter()
+        .filter(|m| !m.surfaces.is_empty() && !tasks.finished_by_drop(m))
+        .filter(|m| !tasks.milestone_committed(&m.id))
+        .collect()
+}
+
+/// States whose captures would have one name. Which themes are part of a name is
+/// the capture config's to say, and it may be written after the surfaces.
+fn shared_state_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
+    let Ok(command) = ui_capture::load_command(root) else {
+        return Vec::new();
+    };
+    if command.command.is_none() {
+        return Vec::new();
+    }
+    let mut findings = Vec::new();
+    for milestone in open_milestones(tasks) {
+        for surface in &milestone.surfaces {
+            let mut named: BTreeMap<String, Vec<String>> = BTreeMap::new();
+            for state in &surface.states {
+                named
+                    .entry(command.captured_name(&state.name, &state.theme))
+                    .or_default()
+                    .push(format!("`{}` {}", state.name, in_theme(&state.theme)));
+            }
+            for (name, states) in named.iter().filter(|(_, states)| states.len() > 1) {
+                findings.push(error(
+                    "plan/surface-state-shared",
+                    milestone_members(tasks, &milestone.id),
+                    format!(
+                        "surface `{}` of milestone `{}` holds states that are all captured as \
+                         `{name}`, so only one of them is ever judged: {}. Give one another name, \
+                         or declare its theme in `themes` of `{}`, where the first one listed is \
+                         what no theme means",
+                        surface.id,
+                        milestone.id,
+                        states.join(", "),
+                        ui_capture::CONFIG
+                    ),
+                ));
+            }
+        }
+    }
     findings
 }
 
@@ -40,7 +96,7 @@ fn unknown_findings(tasks: &Store) -> Vec<Finding> {
         };
         let held = tasks
             .milestone(&row.milestone)
-            .is_some_and(|milestone| milestone.surfaces.iter().any(|s| s.id == named));
+            .is_some_and(|milestone| milestone.surface(named).is_some());
         if !held {
             findings.push(error(
                 "plan/surface-unknown",
@@ -170,15 +226,8 @@ fn looked_at(plan: &PlanStore, rows: &[u32]) -> bool {
     })
 }
 
-/// Read from the working tree, which goes on changing, so a committed
-/// milestone is left alone.
 fn design_home_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
-    let open: Vec<&MilestoneSpec> = tasks
-        .milestones
-        .iter()
-        .filter(|m| !m.surfaces.is_empty() && !tasks.finished_by_drop(m))
-        .filter(|m| !tasks.milestone_committed(&m.id))
-        .collect();
+    let open = open_milestones(tasks);
     if open.is_empty() {
         return Vec::new();
     }

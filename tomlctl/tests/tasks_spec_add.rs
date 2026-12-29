@@ -596,7 +596,7 @@ fn unknown_keys_inside_a_spec_are_refused_at_every_level() {
         ),
     ];
     for (spec, needle) in cases {
-        assert_refused(&row_with_spec(&spec), &format!("unknown field `{needle}`"));
+        assert_refused(&row_with_spec(&spec), &format!("unknown key `{needle}`"));
     }
 }
 
