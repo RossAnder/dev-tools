@@ -1460,21 +1460,96 @@ constraints = [
     "A milestone that is started, unstamped or being elaborated is left out.",
 ]
 design = ["design/direction.md#milestone-d"]
+precedent = [
+    "extend claude/skills/implement-engine/references/checkpoint.md",
+    "extend claude/skills/plan-engine/references/elaborate.md",
+    "extend claude/skills/plan-engine/SKILL.md",
+    "call claude/skills/tomlctl/references/plan-next.md for the keys of `direction`",
+    "call claude/skills/backlog-capture/references/in-a-flow.md for the backlog lookup",
+    "follow claude/skills/plan-engine/references/open-and-challenge.md, section 5, for a step started and finished together",
+]
 executor = "deep"
 
 [[specs.accept]]
 behaviour = "elaboration stops for the user's words before it records its run, the checkpoint uses the same page, and checkpoint.md no longer asks about each milestone"
-check = ""
+check = '''awk '/^## 1\. Preconditions/{s=1} s&&/rest-of-flow\.md/&&!p{p=NR} /plan run start --slug <slug> --step elaborate:<id>/&&!r{r=NR} END{exit !(p&&r&&p<r)}' claude/skills/plan-engine/references/elaborate.md && grep -q 'rest-of-flow\.md' claude/skills/implement-engine/references/checkpoint.md && ! grep -q 'one question each and at most four to a round' claude/skills/implement-engine/references/checkpoint.md'''
 kind = "forward"
 positive = ""
-writes_build = true
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
 
 [[specs.accept]]
 behaviour = "the backlog items on the ground ahead are part of the account and add no second stop"
-check = ""
+check = '''grep -q 'in-a-flow\.md' claude/skills/plan-engine/references/rest-of-flow.md && grep 'Look up the backlog on this ground' claude/skills/plan-engine/references/elaborate.md | grep -q 'rest-of-flow\.md''''
 kind = "forward"
 positive = ""
-writes_build = true
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the page reads what changed since the direction was agreed, gives the order of a merge and records the answer"
+check = '''f=claude/skills/plan-engine/references/rest-of-flow.md; grep -q 'plan checkpoint' $f && grep -q 'set\.milestone' $f && grep -q 'plan milestone drop' $f && grep -q 'tomlctl tasks check' $f && grep -q -- '--step direction' $f'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the page is no longer than 7,500 bytes and checkpoint.md loses at least 2,200"
+check = 'test "$(wc -c < claude/skills/plan-engine/references/rest-of-flow.md)" -le 7500 && test "$(wc -c < claude/skills/implement-engine/references/checkpoint.md)" -le 12100'
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "plan checkpoint prints a direction key, and the run step that records the user's say is named direction"
+check = """grep -q 'const DIRECTION_STEP: &str = "direction"' tomlctl/src/plan/stage.rs && grep -q '"direction"' tomlctl/src/plan/checkpoint.rs"""
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs.premises]]
+claim = "checkpoint.md asks about each remaining milestone in step 4, with its four procedures below"
+check = '''grep -q '^### Step 4: reconsider the rest' claude/skills/implement-engine/references/checkpoint.md && grep -q '^\*\*Additions\.\*\*' claude/skills/implement-engine/references/checkpoint.md'''
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs.premises]]
+claim = "the three steps of a move to the backlog stand in approve.md under Deferred milestones first"
+check = '''grep -q '^\*\*Deferred milestones first\.\*\*' claude/skills/plan-engine/references/approve.md'''
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
 
 [[specs]]
 ref = "ask-what-can-be-extended-before-a-features-shape-is-fixed"
@@ -1484,14 +1559,77 @@ constraints = [
     "The fresh listing of pages, services and tables is written out once, in rest-of-flow.md.",
 ]
 design = ["design/direction.md#milestone-d"]
+precedent = [
+    "extend claude/skills/plan-engine/references/write-and-prove.md",
+    "extend claude/skills/plan-engine/references/open-and-challenge.md",
+    "extend claude/skills/plan-engine/references/approve.md",
+    "extend claude/skills/plan-engine/SKILL.md",
+    "call claude/skills/plan-engine/references/rest-of-flow.md for the listing of what exists",
+]
 executor = "deep"
 
 [[specs.accept]]
 behaviour = "the directions step asks what could be extended, and approval no longer asks about each deferred milestone"
-check = ""
+check = '''s=$(awk '/^\*\*Directions\.\*\*/{p=1} /^\*\*Read-back\.\*\*/{p=0} p' claude/skills/plan-engine/references/write-and-prove.md) && printf '%s' "$s" | grep -qi 'extend' && printf '%s' "$s" | grep -q 'rest-of-flow\.md' && ! grep -q 'Deferred milestones first\|Keep it in this flow' claude/skills/plan-engine/references/approve.md'''
 kind = "forward"
 positive = ""
-writes_build = true
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the second read-back is given only when a point changed since the first"
+check = '''awk '/^\*\*Read-back\.\*\*/{p=1} /^\*\*Decisions\.\*\*/{p=0} p' claude/skills/plan-engine/references/write-and-prove.md | grep -qi 'only when''''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the first read-back no longer opens with the screens and commands the user will meet"
+check = "! grep -q 'the screens, commands or outputs they meet' claude/skills/plan-engine/references/open-and-challenge.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "approve.md asks about each deferred milestone before the approval question"
+check = '''grep -q '^\*\*Deferred milestones first\.\*\*' claude/skills/plan-engine/references/approve.md'''
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs.premises]]
+claim = "write-and-prove.md holds a Directions paragraph, then a Read-back one, then Decisions"
+check = '''test "$(grep -n '^\*\*Directions\.\*\*\|^\*\*Read-back\.\*\*\|^\*\*Decisions\.\*\*' claude/skills/plan-engine/references/write-and-prove.md | wc -l)" -eq 3'''
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs.premises]]
+claim = "the page on the work left exists"
+check = "test -f claude/skills/plan-engine/references/rest-of-flow.md"
+at = "after:22"
 
 [[specs]]
 ref = "let-an-interview-add-to-the-request-and-never-replace-it"
@@ -1502,14 +1640,81 @@ constraints = [
     "The read-back shows the whole spec, not what the last answers touched.",
 ]
 design = ["design/direction.md#milestone-d"]
+precedent = [
+    "extend claude/skills/plan-engine/references/open-and-challenge.md",
+    "extend claude/skills/dialogue/SKILL.md",
+]
 executor = "deep"
 
 [[specs.accept]]
 behaviour = "the interview returns to the original points, the read-back goes through them one by one, and the sentence that skips what was already said is gone"
-check = ""
+check = '''f=claude/skills/plan-engine/references/open-and-challenge.md; ! grep -q 'Ask what the discussion left open rather than what it already said' $f && awk '/^\*\*Read-back\.\*\*/{p=1} /^\*\*The backlog on this ground\.\*\*/{p=0} p' $f | grep -q 'kept, changed, added or dropped''''
 kind = "forward"
 positive = ""
-writes_build = true
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the request is copied into the brief before the interview starts"
+check = '''awk '/^## 1\. Open/{s=1} s&&/Request/&&!r{r=NR} s&&/^\*\*Interview\.\*\*/{i=NR} END{exit !(r&&i&&r<=i)}' claude/skills/plan-engine/references/open-and-challenge.md'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "an aside has a place of its own in the brief"
+check = "grep -q 'Noted for later' claude/skills/plan-engine/references/open-and-challenge.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the dialogue rule says that an answer never replaces what was asked for"
+check = "grep -qi 'never replaces' claude/skills/dialogue/SKILL.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "open-and-challenge.md lists Request first among the seven sections of the brief"
+check = "grep -q 'Fill its seven sections' claude/skills/plan-engine/references/open-and-challenge.md && grep -q 'interview: Request, Intent' claude/skills/plan-engine/references/open-and-challenge.md"
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs.premises]]
+claim = "the interview skips what the discussion already said"
+check = "grep -q 'Ask what the discussion left open rather than what it already said' claude/skills/plan-engine/references/open-and-challenge.md"
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
 
 [[specs]]
 ref = "give-a-riskier-later-milestone-its-small-review"
@@ -1520,14 +1725,87 @@ constraints = [
     "It holds for a flow whose plan was never reviewed.",
 ]
 design = ["design/direction.md#milestone-d"]
+precedent = [
+    "extend claude/skills/review-engine/references/plan-flow-after.md",
+    "extend claude/workflows/plan-review.js",
+    "extend claude/agents/plan-review-lead.md",
+    "extend claude/skills/plan-engine/references/elaborate.md",
+    "extend claude/skills/plan-engine/references/approve.md",
+    "extend claude/workflows/tests/harness.test.mjs",
+    "call claude/skills/tomlctl/references/review-runs.md for what a run with `recheck_milestone` is",
+    "follow claude/skills/plan-engine/references/cold-read.md, Apply the results, for edits the planner makes itself",
+]
 executor = "deep"
 
 [[specs.accept]]
 behaviour = "elaboration says which milestones get the review, starts it with the targets tomlctl prints, and applies its findings before the milestone is opened"
-check = ""
+check = "awk '/^### 4c/{c=NR} /^### The small review/{s=NR} /^### 4d/{d=NR} END{exit !(c&&s&&d&&c<s&&s<d)}' claude/skills/plan-engine/references/elaborate.md && grep -q 'recheck-targets --slug <slug> --milestone <id>' claude/skills/review-engine/references/plan-flow-after.md && grep -q -- '--set recheck_milestone=<id>' claude/skills/review-engine/references/plan-flow-after.md"
 kind = "forward"
 positive = ""
-writes_build = true
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the workflow reviews one milestone from its targets, shown by a case in the workflow tests"
+check = """grep -q "^test('plan-review: a milestone run" claude/workflows/tests/harness.test.mjs && grep -q "'milestone'" claude/workflows/plan-review.js"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the workflow tests pass"
+check = "node --test claude/workflows/tests/harness.test.mjs"
+kind = "falsifier"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "approval does not take a small review for the plan's review or for its one re-check"
+check = "grep -q 'recheck_milestone' claude/skills/plan-engine/references/approve.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "a review run can be started for one milestone, and the targets of one can be printed"
+check = "grep -q 'recheck_milestone' tomlctl/src/review/runs.rs && grep -q 'fn milestone_targets' tomlctl/src/review/recheck.rs"
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs.premises]]
+claim = "plan-review takes two modes today"
+check = '''grep -q "const MODES = \['full', 'recheck'\]" claude/workflows/plan-review.js'''
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
 
 [[specs]]
 ref = "fix-small-debts-and-picked-backlog-items-inside-the-flow"
@@ -1538,42 +1816,191 @@ constraints = [
     "No scheduling command is added.",
 ]
 design = ["design/direction.md#milestone-d"]
+precedent = [
+    "extend claude/skills/implement-engine/references/replan.md",
+    "extend claude/skills/implement-engine/references/drain.md",
+    "extend claude/skills/implement-engine/references/finish-reentry.md",
+    "extend claude/skills/implement-engine/references/cleanup.md",
+    "extend claude/skills/backlog-capture/references/in-a-flow.md",
+    "call claude/skills/tomlctl/references/backlog-reconcile.md for the unlinked items",
+]
 executor = "deep"
 
 [[specs.accept]]
 behaviour = "the drain sorts small debts before the gate, the two passages that say never are gone, and the cleanup round takes picked items of any flow"
-check = ""
+check = "d=claude/skills/implement-engine/references; grep -q 'debt <id>: ' $d/replan.md && ! grep -q 'mint none and ask about none here' $d/drain.md && ! grep -q 'never into this milestone' $d/finish-reentry.md && grep -q 'backlog reconcile --flow <slug>' $d/cleanup.md"
 kind = "forward"
 positive = ""
-writes_build = true
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the tag for the round is said to be for small findings other than copies too"
+check = '''awk '/^\*\*Cleanup, without asking/{p=1} /^\*\*Everything else is raised/{p=0} p' claude/skills/backlog-capture/references/in-a-flow.md | grep -q 'dead code''''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "both the debts of a milestone and the unasked items of a round have a cap"
+check = "grep -qi 'at most three' claude/skills/implement-engine/references/replan.md && grep -qi 'at most eight' claude/skills/implement-engine/references/cleanup.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "the drain and the finish both say never to add raised work to the milestone"
+check = "grep -q 'mint none and ask about none here' claude/skills/implement-engine/references/drain.md && grep -q 'never into this milestone, whose gate has already run' claude/skills/implement-engine/references/finish-reentry.md"
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs.premises]]
+claim = "the round's queue is this flow's tagged items alone"
+check = "grep -q -- '--need ready --tag cleanup' claude/skills/implement-engine/references/cleanup.md && ! grep -q 'reconcile --flow' claude/skills/implement-engine/references/cleanup.md"
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
 
 [[specs]]
 ref = "judge-architecture-at-every-checkpoint"
 outcome = "Each review between milestones judges the architecture of what was built."
 constraints = ["It takes a place under the review's present ceiling of agents and adds none to it."]
 design = ["design/direction.md#milestone-d"]
+precedent = [
+    "extend claude/skills/implement-engine/references/checkpoint.md",
+    "call claude/skills/review-engine/references/compose.md for how a forced lens is admitted",
+]
 executor = "lite"
 
 [[specs.accept]]
 behaviour = "the checkpoint's review is started with the architecture lens"
-check = ""
+check = "grep -q -- '--flow <slug> --lens +architecture' claude/skills/implement-engine/references/checkpoint.md"
 kind = "forward"
 positive = ""
-writes_build = true
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "the checkpoint starts its review with the flow and no scope"
+check = "grep -q 'with `--flow <slug>` and no scope' claude/skills/implement-engine/references/checkpoint.md"
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs.premises]]
+claim = "the review catalogue holds a lens named architecture"
+check = """grep -q '^id = "architecture"' claude/skills/review-lenses/lenses/architecture.md"""
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
 
 [[specs]]
 ref = "use-the-shorter-rechecks-and-require-the-new-keys"
 outcome = "A run spends no time on facts that cannot have changed or on proving that a tidy-up was done."
 constraints = ["What leaves these pages is more than what comes in."]
 design = ["design/direction.md#milestone-d"]
+precedent = [
+    "extend claude/skills/implement-engine/references/run-milestone.md",
+    "extend claude/skills/implement-engine/references/replan.md",
+    "extend claude/skills/implement-engine/references/drain.md",
+    "extend claude/skills/implement-engine/SKILL.md",
+    "extend claude/skills/flow-preflight/SKILL.md",
+    "call claude/skills/tomlctl/references/plan-probes.md for when a verdict stands",
+]
 executor = "lite"
 
 [[specs.accept]]
 behaviour = "the launch step reruns premises only when tomlctl says so, and the apply page no longer reproduces cleanups"
-check = ""
+check = '''d=claude/skills/implement-engine/references; ! grep -q 'Premises run before every launch, the first and every relaunch' $d/run-milestone.md && grep -q 'plan-probes\.md#when-a-premise-verdict-stands' $d/run-milestone.md && grep -q 'asks of each fixed defect' $d/apply-rows.md'''
 kind = "forward"
 positive = ""
-writes_build = true
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "no page of the engine still says that every launch runs the premises again"
+check = "d=claude/skills/implement-engine; ! grep -q 'That re-runs the premises' $d/references/replan.md && ! grep -q 'every launch re-runs the premises' $d/references/drain.md && grep '^| Premises ' $d/SKILL.md | grep -q 'plan next'"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the pre-flight requires the five features milestone C added"
+check = 'for f in checkpoint_direction recheck_milestone brief_request premises_standing reproduce_defects_only; do grep -q "$f" claude/skills/flow-preflight/SKILL.md || exit 1; done'
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "tomlctl lists the five features milestone C added"
+check = 'for f in checkpoint_direction recheck_milestone brief_request premises_standing reproduce_defects_only; do grep -q "\"$f\"" tomlctl/src/cli/types/mod.rs || exit 1; done'
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs.premises]]
+claim = "run-milestone.md runs the premises before every launch"
+check = "grep -q 'Premises run before every launch, the first and every relaunch' claude/skills/implement-engine/references/run-milestone.md"
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
 
 [[specs]]
 ref = "measure-what-the-flow-costs-now"
@@ -1583,14 +2010,43 @@ constraints = [
     "The private project is not named.",
 ]
 design = ["design/direction.md#milestone-d"]
+precedent = ["follow docs/flows/v2-carry-forward/notes/what-to-remove.md for the figures and how they were taken"]
 executor = "lite"
 
 [[specs.accept]]
 behaviour = "the note holds a before and an after for each text and view figure, and for the agents and stops of a milestone as counted from the pages; it says that no milestone has yet run on the new pages, names each figure that rose with what raised it and what could be taken out for it, and names the three figures to take from real runs after three feature milestones"
-check = ""
+check = """f=docs/flows/v2-carry-forward/notes/growth.md; grep -q '^| Figure | Before | After | What moved it |' $f && for w in elaborate.md rest-of-flow.md checkpoint.md plan-worker-deep.md 'no milestone has' 'three feature milestones'; do grep -qi "$w" $f || exit 1; done"""
 kind = "forward"
 positive = ""
-writes_build = true
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the note is under 6,000 bytes"
+check = 'test "$(wc -c < docs/flows/v2-carry-forward/notes/growth.md)" -lt 6000'
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 2
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "the commit the earlier figures were read at is in the history"
+check = "git cat-file -e '396e04bf^{commit}'"
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
 
 [[specs]]
 ref = "name-the-second-halfs-keys-in-capabilities"
@@ -4141,6 +4597,179 @@ positive = ""
 writes_build = true
 run_by = "worker"
 
+[[specs]]
+ref = "take-the-checker-out-of-the-reproduce-check"
+outcome = "Each defect a milestone fixed is checked by a verifier, and no text, prompt or test describes a checker doing it."
+constraints = [
+    "The checker keeps its part in reviews unchanged.",
+    "What a verifier is asked in the reproduce check does not change, beyond the words on cleanups.",
+]
+design = ["design/direction.md#milestone-d"]
+precedent = [
+    "extend claude/workflows/review-pipeline.js",
+    "extend claude/workflows/tests/harness.test.mjs",
+    "extend claude/agents/review-checker.md",
+    "extend claude/skills/implement-engine/references/apply-rows.md",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "the workflow, the checker's page and the apply page no longer hold a checker half of the reproduce check"
+check = '''! grep -q 'UNIT_ROUTES\|checkerReproducePrompt\|runCheckerUnits' claude/workflows/review-pipeline.js && ! grep -q '^## Reproduce check' claude/agents/review-checker.md && ! grep -q '^\*\*Routes\.\*\*' claude/skills/implement-engine/references/apply-rows.md'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "no agent file says that a checker records reproductions"
+check = "! grep -q 'a checker on a reproduce check' claude/agents/*.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "a unit goes to a verifier whatever route it carries, shown by a case in the workflow tests"
+check = """grep -q "^test('review-pipeline reproduce: every unit goes to a verifier" claude/workflows/tests/harness.test.mjs"""
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the workflow tests pass"
+check = "node --test claude/workflows/tests/harness.test.mjs"
+kind = "falsifier"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "seven agent files carry the shared sentence on a checker in reproduce mode"
+check = """test "$(grep -l 'a checker on a reproduce check' claude/agents/*.md | wc -l)" -eq 7"""
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs.premises]]
+claim = "tomlctl prints no route on a reproduce unit"
+check = """! grep -q '"route"' tomlctl/src/plan/emit.rs"""
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs.premises]]
+claim = "the pipeline holds the checker half of the reproduce mode"
+check = "grep -q 'const runCheckerUnits' claude/workflows/review-pipeline.js && grep -q 'const UNIT_ROUTES' claude/workflows/review-pipeline.js"
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs]]
+ref = "run-a-picked-batch-of-backlog-items-with-no-flow-open"
+outcome = "A batch of small backlog items the user picks with no flow open runs as one gated milestone of a small flow opened for it, which resolves them."
+constraints = [
+    "No tomlctl verb and no new page: the batch is a section of apply-engine and an argument of /apply.",
+    "The section points at cleanup.md for the rows and at in-a-flow.md for the tests, and repeats neither.",
+    "An apply of review findings behaves as before.",
+]
+design = ["design/direction.md#milestone-d"]
+precedent = [
+    "extend claude/skills/apply-engine/SKILL.md",
+    "extend claude/commands/apply.md",
+    "extend claude/commands/backlog.md",
+    "call claude/skills/implement-engine/references/cleanup.md for the shape of the rows",
+    "call claude/skills/backlog-capture/references/in-a-flow.md for the tests an item has to pass",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "/apply takes a batch of backlog items, its engine says how the batch runs, and /backlog names the command"
+check = "grep -q -- '--backlog <ids>' claude/commands/apply.md && grep -q '^## A batch of backlog items' claude/skills/apply-engine/SKILL.md && grep -q '/apply --backlog' claude/commands/backlog.md"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the batch takes its rows from the cleanup round's page and adds no more than 3,200 bytes to the engine"
+check = '''s=$(awk '/^## A batch of backlog items/{p=1;next} /^## /{p=0} p' claude/skills/apply-engine/SKILL.md) && printf '%s' "$s" | grep -q 'cleanup\.md' && test "$(printf '%s' "$s" | wc -c)" -le 3200'''
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.accept]]
+behaviour = "the project's own instructions name the batch under Apply"
+check = "awk '/^## Apply/{p=1;next} /^## /{p=0} p' CLAUDE.md | grep -q -- '--backlog'"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[specs.accept.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 1
+verdict = "healthy"
+
+[[specs.premises]]
+claim = "apply-engine opens a new flow, adds its milestone and approves it on the user's pick"
+check = "grep -q '^### 4. Open the new flow' claude/skills/apply-engine/SKILL.md && grep -q -- '--review skipped-flag' claude/skills/apply-engine/SKILL.md"
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
+[[specs.premises]]
+claim = "/backlog offers a group of ready items to plan, to promote or to queue"
+check = "grep -q 'Where a group of ready items makes a real case' claude/commands/backlog.md"
+at = "base"
+
+[specs.premises.probe]
+at = "f175baab19826708d4aead85e386ea08413bba71"
+neg_rc = 0
+verdict = "holds"
+tree = "493cdfdde81fffb2b661a36d68cd3843438f94d76f377cb949c6dae85a302675"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl records and shows what tasks share: the function an owner entry names, the unfinished tasks beside a worker, a corrected check a worker can run, minted tasks that name what they build on, which copies a milestone wrote itself, and how large its change is"
@@ -4362,14 +4991,14 @@ at = "2d5f3d5bf703e74757d17c5a05bd108d185e7b44"
 
 [[milestones]]
 id = "D"
-rationale = "The user reads one account of the work left and answers in their own words; extending what exists is the default from the first cut; an interview adds to the request and never replaces it; riskier later milestones get a small review; small debts and picked backlog items are fixed inside the flow; architecture is judged at every checkpoint; and the four low-value checks are gone"
+rationale = "The user reads one account of the work left and answers in their own words; extending what exists is the default from the first cut; an interview adds to the request and never replaces it; riskier later milestones get a small review; small debts and picked backlog items are fixed inside the flow, and a picked batch also runs with no flow open; architecture is judged at every checkpoint; and the four low-value checks are gone"
 gates = [
     "bash scripts/verify-shared-blocks.sh",
     "bash scripts/gate-stamp.sh run dispatch-tests",
     "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
     "bash scripts/link-claude.sh",
 ]
-elaboration = "deferred"
+elaboration = "elaborated"
 defer_reason = "It edits the pages milestone B edits and names the keys milestone C adds, so its wording depends on both as built"
 after = [
     "C",
@@ -4394,7 +5023,7 @@ serves = [
 gate = "bash scripts/link-claude.sh"
 probe = "bash scripts/link-claude.sh --dry-run"
 verdict = "holds"
-at = "396e04bf75f017702c2bc12bc04cfa5622af8fca"
+at = "f175baab19826708d4aead85e386ea08413bba71"
 
 [[changes]]
 at = 2026-12-28T22:12:52Z
@@ -6095,6 +6724,570 @@ new = "Sort a finding into its audit class in one place"
 actor = "orchestrator"
 reason = "duplicates cleanup-3: audit_sample in review/digest.rs and deciding_verifier with AuditClass in review/stats.rs each sort a finding into confirmed defect, refuted defect or checked cleanup, and the sample counts a verdict of the orchestrator, which the statistics leave out; stats is the better, since it names the classes and counts only the calls an audit can overturn; the home is review/verdict.rs"
 
+[[changes]]
+at = 2026-12-29T08:33:24Z
+ref = "take-the-checker-out-of-the-reproduce-check"
+field = "*"
+old = ""
+new = "Take the checker out of the reproduce check"
+actor = "orchestrator"
+reason = "split out of task 28: the reproduce check's checker half shares no subject with the premise rerun, and its sentence stands in seven agent files task 28 did not hold"
+
+[[changes]]
+at = 2026-12-29T08:33:24Z
+ref = "run-a-picked-batch-of-backlog-items-with-no-flow-open"
+field = "*"
+old = ""
+new = "Run a picked batch of backlog items with no flow open"
+actor = "orchestrator"
+reason = "the user picked, while milestone D was elaborated, that a batch of picked backlog items also runs with no flow open (D30, D32)"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "give-the-user-one-account-of-the-work-left"
+field = "detail"
+old = """
+The page reads the `direction` key of `plan checkpoint`, which task 18 adds: `agreed`, the list `changed` and the counts under `elsewhere`. By D22 the planner judges which entries bear on the work left, stops the user only for one that does, and names the others in the one line. A time that is null means the direction was never agreed, so a stop is due. The page records the answer as a decision and then as a run of step `direction`, started and finished together.
+
+An elaboration that widens the goal agrees the direction near its start and approves the plan again after its commit, so the next reading lists a `brief` entry for an approval the user has already settled. The page either recognises that entry or records the direction again after the amend."""
+new = """
+`rest-of-flow.md` holds the one procedure on the work left in a flow, at most 7,500 bytes, in five parts.
+
+**1. Is a stop due.** It reads `tomlctl plan checkpoint --slug <slug> --select direction,remaining`. The work left is `remaining` without a milestone that is `started`, `unstamped` or `elaborating`, and without one whose `support` is `settle`, `apply` or `cleanup`. A null `agreed` means the user has never been given the account, so a stop is due: approving a plan does not count as agreeing its later milestones (D29). Otherwise judge each entry of `changed`: would it change whether a milestone left is worth doing, what it should build, or how? One that would makes the stop due. With none, one line says when the direction was agreed and names the entries passed over, and the work goes on (D22). A `brief` entry is settled when a recorded decision holds the user's yes to that change, as after an elaboration that widened the goal.
+
+**2. What to read.** What the finished milestones built and departed from, by the reads elaborate.md, section 1, lists under "Read what the runs recorded"; the owner record; and the open backlog on the ground ahead, by in-a-flow.md, section 1, over the files of the rows left and the paths their goals name. Then a fresh listing, from the code as it is now and never from a note, of what the project already has near that ground: its pages or commands, its services, and its stored data. This page is the only place that says how to make that listing, and a first plan uses it too (task 23).
+
+**3. The account and the question.** One account in chat of all the work left as one piece: what is built, what the project already has near it, and what you would merge, make general, reshape or drop, and why. Name each new page, service or table beside what it would sit next to, with why that is not extended instead. The backlog items that bear on the work are in it, each with your recommendation. End with one open question in plain chat, where should this go, and end the turn. Nothing is drafted, and no elaboration is recorded, before the user has answered; `as planned` is an answer.
+
+**4. Carrying it out.** The four procedures of checkpoint.md, step 4, move here: reshape, drop, move to the backlog, whose three steps stand in approve.md today, and the additions and changed criterion. Two are new. A merge goes in this order: move the rows (`tasks update --ndjson` with `set.milestone` and a `reason`), update the kept milestone's goal, `serves` and gates, move the surfaces, the decisions' `binds` and the section of direction.md by hand, drop the emptied milestone, then `tomlctl tasks check`; a drop first would delete the rows. Making something general is a reshape whose goal changes too. No verb makes a milestone wait for one stored after it: add one in the right place, move the rows and drop the old one.
+
+**5. Recording it**, last, so that the edits the answer asked for do not read as changes since. A decision holds the user's words, `user-stated` and `surfaced = true`. Then a run of step `direction`, started and finished in one turn, since an open one would hold up a run in another session.
+
+In `elaborate.md` the page is entered in section 1 after the checks on the milestone's state and before the run is recorded, and the sentence on the order of the steps names it. The milestone asked for may be merged or dropped by the answer; then go on with the one that took its work, or end. The paragraph on the backlog lookup is skipped for what this session's account already covered. In `checkpoint.md` step 4 becomes a few lines: read the Intent and the criteria against what was built and what the review found, then go by the page. Its table and procedures leave, and section 5 points at the page for a drop. `SKILL.md` lists the page among the references."""
+actor = "orchestrator"
+reason = "elaborated against milestone C as built: the page's five parts, what leaves checkpoint.md, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "give-the-user-one-account-of-the-work-left"
+field = "spec.accept"
+old = """[{"behaviour":"elaboration stops for the user's words before it records its run, the checkpoint uses the same page, and checkpoint.md no longer asks about each milestone","check":"","kind":"forward","positive":"","writes_build":true},{"behaviour":"the backlog items on the ground ahead are part of the account and add no second stop","check":"","kind":"forward","positive":"","writes_build":true}]"""
+new = '''[{"behaviour":"elaboration stops for the user's words before it records its run, the checkpoint uses the same page, and checkpoint.md no longer asks about each milestone","check":"awk '/^## 1\\. Preconditions/{s=1} s&&/rest-of-flow\\.md/&&!p{p=NR} /plan run start --slug <slug> --step elaborate:<id>/&&!r{r=NR} END{exit !(p&&r&&p<r)}' claude/skills/plan-engine/references/elaborate.md && grep -q 'rest-of-flow\\.md' claude/skills/implement-engine/references/checkpoint.md && ! grep -q 'one question each and at most four to a round' claude/skills/implement-engine/references/checkpoint.md","kind":"forward","positive":"","writes_build":false},{"behaviour":"the backlog items on the ground ahead are part of the account and add no second stop","check":"grep -q 'in-a-flow\\.md' claude/skills/plan-engine/references/rest-of-flow.md && grep 'Look up the backlog on this ground' claude/skills/plan-engine/references/elaborate.md | grep -q 'rest-of-flow\\.md'","kind":"forward","positive":"","writes_build":false},{"behaviour":"the page reads what changed since the direction was agreed, gives the order of a merge and records the answer","check":"f=claude/skills/plan-engine/references/rest-of-flow.md; grep -q 'plan checkpoint' $f && grep -q 'set\\.milestone' $f && grep -q 'plan milestone drop' $f && grep -q 'tomlctl tasks check' $f && grep -q -- '--step direction' $f","kind":"forward","positive":"","writes_build":false},{"behaviour":"the page is no longer than 7,500 bytes and checkpoint.md loses at least 2,200","check":"test \"$(wc -c < claude/skills/plan-engine/references/rest-of-flow.md)\" -le 7500 && test \"$(wc -c < claude/skills/implement-engine/references/checkpoint.md)\" -le 12100","kind":"forward","positive":"","writes_build":false}]'''
+actor = "orchestrator"
+reason = "elaborated against milestone C as built: the page's five parts, what leaves checkpoint.md, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "give-the-user-one-account-of-the-work-left"
+field = "spec.premises"
+old = "[]"
+new = '''[{"claim":"plan checkpoint prints a direction key, and the run step that records the user's say is named direction","check":"grep -q 'const DIRECTION_STEP: &str = \"direction\"' tomlctl/src/plan/stage.rs && grep -q '\"direction\"' tomlctl/src/plan/checkpoint.rs","at":"base"},{"claim":"checkpoint.md asks about each remaining milestone in step 4, with its four procedures below","check":"grep -q '^### Step 4: reconsider the rest' claude/skills/implement-engine/references/checkpoint.md && grep -q '^\\*\\*Additions\\.\\*\\*' claude/skills/implement-engine/references/checkpoint.md","at":"base"},{"claim":"the three steps of a move to the backlog stand in approve.md under Deferred milestones first","check":"grep -q '^\\*\\*Deferred milestones first\\.\\*\\*' claude/skills/plan-engine/references/approve.md","at":"base"}]'''
+actor = "orchestrator"
+reason = "elaborated against milestone C as built: the page's five parts, what leaves checkpoint.md, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "give-the-user-one-account-of-the-work-left"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/skills/implement-engine/references/checkpoint.md","extend claude/skills/plan-engine/references/elaborate.md","extend claude/skills/plan-engine/SKILL.md","call claude/skills/tomlctl/references/plan-next.md for the keys of `direction`","call claude/skills/backlog-capture/references/in-a-flow.md for the backlog lookup","follow claude/skills/plan-engine/references/open-and-challenge.md, section 5, for a step started and finished together"]'
+actor = "orchestrator"
+reason = "elaborated against milestone C as built: the page's five parts, what leaves checkpoint.md, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "ask-what-can-be-extended-before-a-features-shape-is-fixed"
+field = "detail"
+old = ""
+new = """
+- **Directions**, in write-and-prove.md, section 1. Before drafting, make the listing of what the project already has near this ground, by rest-of-flow.md. One of the two or three directions extends or makes general what is there, or the account says why nothing there can carry the work. Each direction names every new page, service or table it needs and what that would sit beside, in the option's description, so the user picks knowing it.
+- **The second read-back**, the paragraph after it, is given only when a point changed since the first one, and holds the changed points. When none did, one line says so and Design goes on.
+- **Open's read-back**, in open-and-challenge.md, section 1, speaks of what the user will be able to do and see come true, and names no screen, command or service unless it was looked for in the project and found. Task 24 then gives that paragraph its point-by-point form.
+- **Approval**, in approve.md, step 3. The block "Deferred milestones first" goes, its move to the backlog having gone to rest-of-flow.md with task 22. The gate still names each deferred milestone with why it waits and what it is expected to add, and says that the user is given the account of the work left before the first of them is detailed. A user who wants one moved or dropped now says so through Other, and it goes by rest-of-flow.md.
+- **SKILL.md**: the Directions row of the step table, and the reference lines that name the second read-back."""
+actor = "orchestrator"
+reason = "elaborated against milestone B as built: which paragraphs change on each page, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "ask-what-can-be-extended-before-a-features-shape-is-fixed"
+field = "spec.accept"
+old = '[{"behaviour":"the directions step asks what could be extended, and approval no longer asks about each deferred milestone","check":"","kind":"forward","positive":"","writes_build":true}]'
+new = '''[{"behaviour":"the directions step asks what could be extended, and approval no longer asks about each deferred milestone","check":"s=$(awk '/^\\*\\*Directions\\.\\*\\*/{p=1} /^\\*\\*Read-back\\.\\*\\*/{p=0} p' claude/skills/plan-engine/references/write-and-prove.md) && printf '%s' \"$s\" | grep -qi 'extend' && printf '%s' \"$s\" | grep -q 'rest-of-flow\\.md' && ! grep -q 'Deferred milestones first\\|Keep it in this flow' claude/skills/plan-engine/references/approve.md","kind":"forward","positive":"","writes_build":false},{"behaviour":"the second read-back is given only when a point changed since the first","check":"awk '/^\\*\\*Read-back\\.\\*\\*/{p=1} /^\\*\\*Decisions\\.\\*\\*/{p=0} p' claude/skills/plan-engine/references/write-and-prove.md | grep -qi 'only when'","kind":"forward","positive":"","writes_build":false},{"behaviour":"the first read-back no longer opens with the screens and commands the user will meet","check":"! grep -q 'the screens, commands or outputs they meet' claude/skills/plan-engine/references/open-and-challenge.md","kind":"forward","positive":"","writes_build":false}]'''
+actor = "orchestrator"
+reason = "elaborated against milestone B as built: which paragraphs change on each page, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "ask-what-can-be-extended-before-a-features-shape-is-fixed"
+field = "spec.premises"
+old = "[]"
+new = '''[{"claim":"approve.md asks about each deferred milestone before the approval question","check":"grep -q '^\\*\\*Deferred milestones first\\.\\*\\*' claude/skills/plan-engine/references/approve.md","at":"base"},{"claim":"write-and-prove.md holds a Directions paragraph, then a Read-back one, then Decisions","check":"test \"$(grep -n '^\\*\\*Directions\\.\\*\\*\\|^\\*\\*Read-back\\.\\*\\*\\|^\\*\\*Decisions\\.\\*\\*' claude/skills/plan-engine/references/write-and-prove.md | wc -l)\" -eq 3","at":"base"},{"claim":"the page on the work left exists","check":"test -f claude/skills/plan-engine/references/rest-of-flow.md","at":"after:22"}]'''
+actor = "orchestrator"
+reason = "elaborated against milestone B as built: which paragraphs change on each page, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "ask-what-can-be-extended-before-a-features-shape-is-fixed"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/skills/plan-engine/references/write-and-prove.md","extend claude/skills/plan-engine/references/open-and-challenge.md","extend claude/skills/plan-engine/references/approve.md","extend claude/skills/plan-engine/SKILL.md","call claude/skills/plan-engine/references/rest-of-flow.md for the listing of what exists"]'
+actor = "orchestrator"
+reason = "elaborated against milestone B as built: which paragraphs change on each page, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "let-an-interview-add-to-the-request-and-never-replace-it"
+field = "detail"
+old = "The words of the request go under `## Request`, the first section of the brief: copied as the user wrote them, before the Intent is written from them. `plan check` reports the section while it stands empty, and a brief written before has none. open-and-challenge.md already lists Request first among the seven sections and says that it holds the user's own words, never reworded; this task moves the copying to before the interview and builds the interview and the read-back on it. A heading inside the words opens no section of the brief."
+new = """
+The words of the request go under `## Request`, the first section of the brief, copied as the user wrote them. `plan check` reports the section while it stands empty, and a brief written before it existed has none. A heading inside the words opens no section of the brief. In open-and-challenge.md, section 1:
+
+- **The copy comes first.** Right after `plan open`, and before the first question, copy the message that opened the plan into Request, with what the seeding backlog items ask for named beside it. A brief that already has content is added to: when it is not committed as it stands, copy the file to `<scratch>` before the first edit.
+- **The interview starts from the points.** List the points of the request, and let each question serve one of them or a gap between them. The sentence `Ask what the discussion left open rather than what it already said` goes. An answer adds to the points and replaces none. Before the interview ends, return to the points: one no answer touched stands as it was asked. Never rank them, and never propose to leave one out unasked.
+- **An aside** is what the user says in passing while answering something else. It is kept in their words under Background, below `### Noted for later`, and enters the Intent or a criterion only once they say it belongs.
+- **The read-back** gives the whole spec, not what the last answers touched: each point of the request in turn, kept, changed, added or dropped and why, then what the interview added, then the asides noted. A point is dropped only by the user's own word. The question after it stays as it is.
+
+In the `dialogue` skill, one rule under Questions, in two or three sentences: an answer adds to what the user asked for and never replaces it; nothing they asked for is dropped unless they say so; what they say in passing is a note until they say it belongs."""
+actor = "orchestrator"
+reason = "elaborated: the order of the interview, where an aside is kept, the form of the read-back, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "let-an-interview-add-to-the-request-and-never-replace-it"
+field = "spec.accept"
+old = '[{"behaviour":"the interview returns to the original points, the read-back goes through them one by one, and the sentence that skips what was already said is gone","check":"","kind":"forward","positive":"","writes_build":true}]'
+new = '''[{"behaviour":"the interview returns to the original points, the read-back goes through them one by one, and the sentence that skips what was already said is gone","check":"f=claude/skills/plan-engine/references/open-and-challenge.md; ! grep -q 'Ask what the discussion left open rather than what it already said' $f && awk '/^\\*\\*Read-back\\.\\*\\*/{p=1} /^\\*\\*The backlog on this ground\\.\\*\\*/{p=0} p' $f | grep -q 'kept, changed, added or dropped'","kind":"forward","positive":"","writes_build":false},{"behaviour":"the request is copied into the brief before the interview starts","check":"awk '/^## 1\\. Open/{s=1} s&&/Request/&&!r{r=NR} s&&/^\\*\\*Interview\\.\\*\\*/{i=NR} END{exit !(r&&i&&r<=i)}' claude/skills/plan-engine/references/open-and-challenge.md","kind":"forward","positive":"","writes_build":false},{"behaviour":"an aside has a place of its own in the brief","check":"grep -q 'Noted for later' claude/skills/plan-engine/references/open-and-challenge.md","kind":"forward","positive":"","writes_build":false},{"behaviour":"the dialogue rule says that an answer never replaces what was asked for","check":"grep -qi 'never replaces' claude/skills/dialogue/SKILL.md","kind":"forward","positive":"","writes_build":false}]'''
+actor = "orchestrator"
+reason = "elaborated: the order of the interview, where an aside is kept, the form of the read-back, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "let-an-interview-add-to-the-request-and-never-replace-it"
+field = "spec.premises"
+old = "[]"
+new = """[{"claim":"open-and-challenge.md lists Request first among the seven sections of the brief","check":"grep -q 'Fill its seven sections' claude/skills/plan-engine/references/open-and-challenge.md && grep -q 'interview: Request, Intent' claude/skills/plan-engine/references/open-and-challenge.md","at":"base"},{"claim":"the interview skips what the discussion already said","check":"grep -q 'Ask what the discussion left open rather than what it already said' claude/skills/plan-engine/references/open-and-challenge.md","at":"base"}]"""
+actor = "orchestrator"
+reason = "elaborated: the order of the interview, where an aside is kept, the form of the read-back, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "let-an-interview-add-to-the-request-and-never-replace-it"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/skills/plan-engine/references/open-and-challenge.md","extend claude/skills/dialogue/SKILL.md"]'
+actor = "orchestrator"
+reason = "elaborated: the order of the interview, where an aside is kept, the form of the read-back, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "give-a-riskier-later-milestone-its-small-review"
+field = "detail"
+old = """
+The third way in is a mode of its own in `plan-review`. It runs the survey as `full` does, whether or not the flow was ever reviewed, so it copies no pack from an earlier run, and then composes from the `targets` tomlctl printed, at depth `quick`, by the rules `recheck` has. Its findings are triaged by section 12, An approved flow, before the milestone is flipped. A milestone has grown well past what was planned when it holds at least twice the rows it had when the plan was approved, counted from the add entries of the task store's change log; one approved with no rows counts as grown.
+
+The targets are what `review recheck-targets --slug <slug> --milestone <id>` prints, and the run is started with the field `recheck_milestone=<id>`, both of task 19. Such a run never counts as the review of the plan. Its `rechecks` is null in `review run list`, so approve.md must leave out rows with `recheck_milestone` where it tells whether the plan's one re-check is spent. `review run start` refuses `rechecks` naming such a run (task 61): a milestone reviewed this way is looked at again by another run with `recheck_milestone`."""
+new = """
+**When.** elaborate.md gets a part headed `### The small review` between 4c and 4d, so 4d keeps its number, and the probes run after the review's edits. It runs for a milestone whose rows change stored data, add a page or a service, or that has grown to at least twice the tasks it had when the plan was approved, one approved with none included (D18). Growth is read from the store: a row was added since approval when its `ref` has an entry with field `*` and an empty `old` in `tomlctl items list .claude/flows/<slug>/tasks.toml --array changes --where 'field=*' --where 'old=' --where-in ref=<refs>`, `<refs>` being those `tasks list --where milestone=<id>` prints; the milestone has grown when at least half of its rows were. Any other milestone keeps the cold read alone, and one line says why.
+
+**How.** A new section 14 of plan-flow-after.md, after the setup of plan-flow.md, sections 2 and 3:
+
+- the targets are what `tomlctl review recheck-targets --slug <slug> --milestone <id>` prints, copied as they stand;
+- the run starts at depth `quick` with `--set recheck_milestone=<id>`, and neither `rechecks` nor `recheck_scope`;
+- the launch is `plan-review` with `mode: "milestone"` and those `targets`. It copies no pack, since it runs its own survey;
+- no row is recorded with `plan run start`: the open `elaborate:<id>` run stands for it, and a `review` row would hold up a run in another session. elaborate.md, section 7, says how a resumed elaboration finds the open run, by `review run list --slug <slug> --open --where family=plan --where recheck_milestone=<id>`, and resumes it by plan-flow.md, section 5;
+- the return and the mop-up go by plan-flow.md, sections 5 and 6;
+- triage differs from section 12 (D31). The planner reads each finding against the code, makes the edits it calls for in this milestone's own rows with `tasks update --ndjson`, as it does the cold reader's points, and records each finding with `review triage --addressed-file`. Only a finding on an outcome, a decision, the brief or a handover goes to the user. One it does not follow is dismissed with the reason. Section 12 says that this section holds for a milestone still deferred;
+- the run is closed by plan-flow.md, section 9, before the flip, and elaborate.md's close lists the edits. Its commit takes the review store and its sidecar.
+
+**The workflow.** `plan-review.js` takes a third mode, `milestone`. It runs the survey and the baselines as `full` does, gives the lead the targets beside them, takes only depth `quick` and a non-empty `targets`, and allows the one escalation probe cell as a follow-up, as `recheck` does. `plan-review-lead.md` names the mode, and its step on `recheck` holds for both. Raise `SCRIPT_VERSION`, and add cases beside the present ones in harness.test.mjs: one run of the mode, and its refusal with no targets or another depth.
+
+**Readers.** A small review never counts as the review of the plan or as its one re-check, but its `rechecks` is null in `review run list`, as a whole review's is, and `run start` refuses a `rechecks` that names it. So in approve.md, "Review delta", and in plan-flow-after.md, section 10, "From approval", both the test for a spent re-check and the pick of the newest finished run leave out every row whose `recheck_milestone` is not null. Section 13 leaves an open run with `recheck_milestone` to that milestone's elaboration. plan-flow.md changes in its Contents list alone."""
+actor = "orchestrator"
+reason = "elaborated: the user's pick that the planner makes the edits (D31), the workflow's third mode, the order in an elaboration, the readers that must pass over such a run, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "give-a-riskier-later-milestone-its-small-review"
+field = "files"
+old = '["claude/skills/review-engine/references/plan-flow-after.md","claude/workflows/plan-review.js","claude/skills/plan-engine/references/elaborate.md","claude/agents/plan-review-lead.md","claude/skills/plan-engine/references/approve.md","claude/workflows/tests/harness.test.mjs"]'
+new = '["claude/skills/review-engine/references/plan-flow-after.md","claude/skills/review-engine/references/plan-flow.md","claude/workflows/plan-review.js","claude/skills/plan-engine/references/elaborate.md","claude/agents/plan-review-lead.md","claude/skills/plan-engine/references/approve.md","claude/workflows/tests/harness.test.mjs"]'
+actor = "orchestrator"
+reason = "elaborated: the user's pick that the planner makes the edits (D31), the workflow's third mode, the order in an elaboration, the readers that must pass over such a run, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "give-a-riskier-later-milestone-its-small-review"
+field = "spec.accept"
+old = '[{"behaviour":"elaboration says which milestones get the review, starts it with the targets tomlctl prints, and applies its findings before the milestone is opened","check":"","kind":"forward","positive":"","writes_build":true}]'
+new = '''[{"behaviour":"elaboration says which milestones get the review, starts it with the targets tomlctl prints, and applies its findings before the milestone is opened","check":"awk '/^### 4c/{c=NR} /^### The small review/{s=NR} /^### 4d/{d=NR} END{exit !(c&&s&&d&&c<s&&s<d)}' claude/skills/plan-engine/references/elaborate.md && grep -q 'recheck-targets --slug <slug> --milestone <id>' claude/skills/review-engine/references/plan-flow-after.md && grep -q -- '--set recheck_milestone=<id>' claude/skills/review-engine/references/plan-flow-after.md","kind":"forward","positive":"","writes_build":false},{"behaviour":"the workflow reviews one milestone from its targets, shown by a case in the workflow tests","check":"grep -q \"^test('plan-review: a milestone run\" claude/workflows/tests/harness.test.mjs && grep -q \"'milestone'\" claude/workflows/plan-review.js","kind":"forward","positive":"","writes_build":false},{"behaviour":"the workflow tests pass","check":"node --test claude/workflows/tests/harness.test.mjs","kind":"falsifier","positive":"","writes_build":false},{"behaviour":"approval does not take a small review for the plan's review or for its one re-check","check":"grep -q 'recheck_milestone' claude/skills/plan-engine/references/approve.md","kind":"forward","positive":"","writes_build":false}]'''
+actor = "orchestrator"
+reason = "elaborated: the user's pick that the planner makes the edits (D31), the workflow's third mode, the order in an elaboration, the readers that must pass over such a run, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "give-a-riskier-later-milestone-its-small-review"
+field = "spec.premises"
+old = "[]"
+new = '''[{"claim":"a review run can be started for one milestone, and the targets of one can be printed","check":"grep -q 'recheck_milestone' tomlctl/src/review/runs.rs && grep -q 'fn milestone_targets' tomlctl/src/review/recheck.rs","at":"base"},{"claim":"plan-review takes two modes today","check":"grep -q \"const MODES = \\['full', 'recheck'\\]\" claude/workflows/plan-review.js","at":"base"}]'''
+actor = "orchestrator"
+reason = "elaborated: the user's pick that the planner makes the edits (D31), the workflow's third mode, the order in an elaboration, the readers that must pass over such a run, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "give-a-riskier-later-milestone-its-small-review"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/skills/review-engine/references/plan-flow-after.md","extend claude/workflows/plan-review.js","extend claude/agents/plan-review-lead.md","extend claude/skills/plan-engine/references/elaborate.md","extend claude/skills/plan-engine/references/approve.md","extend claude/workflows/tests/harness.test.mjs","call claude/skills/tomlctl/references/review-runs.md for what a run with `recheck_milestone` is","follow claude/skills/plan-engine/references/cold-read.md, Apply the results, for edits the planner makes itself"]'
+actor = "orchestrator"
+reason = "elaborated: the user's pick that the planner makes the edits (D31), the workflow's third mode, the order in an elaboration, the readers that must pass over such a run, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "fix-small-debts-and-picked-backlog-items-inside-the-flow"
+field = "detail"
+old = ""
+new = """
+**A small debt, before the gate.** A worker's `tangential` entry of kind `debt` or `defect` becomes a row of the same milestone when all of these hold: it names its fix in `proposal`; it is clear and small and settles no direction, by the first and fourth tests of the `cleanup` tag in in-a-flow.md, section 3; every file the fix edits is in the `files` of a row of this milestone; it is no copy, which the duplicate check settles; and the milestone is no cleanup one. At most three a milestone are taken, the clearest first. The others wait for step 8 of finish.md, as every entry does today.
+
+In replan.md it is a line of the input table and a short paragraph beside "New tasks": the row takes that shape, its `reason` opens `debt <id>: `, and the rows already minted are counted, across sessions, by the entries of the change trail whose reason opens so. The replan comes before the duplicate check, so that check covers these rows. drain.md names the small debt among the inputs that send the drain to replan.md, at its step 2 and step 6, and the sentence `mint none and ask about none here` says instead what goes to the replan and what waits. finish-reentry.md, step 8, passes over an entry such a row has fixed.
+
+**Small findings other than copies.** in-a-flow.md, section 3, says by example that the `cleanup` tag is as much for a stale comment or page, dead code, an unused setting or a message that says something false as for a copy, and its third test lets a message or a page be put right.
+
+**The round** (cleanup.md). Its queue is this flow's tagged items, at most eight a round, oldest first, and the items the user picked, of any flow, outside that number. A picked item is one the user names at a checkpoint, before the close or between milestones, or one promoted to this flow that no task closes, as `/backlog` leaves a group it hands to an open flow: `tomlctl backlog reconcile --flow <slug> --select buckets.unlinked` lists those. A pick makes a round owed whenever it comes, even when one has been committed since. It has to be ready and clear, or it is named with what it lacks and stays where it is. It may change behaviour: its row then says that nothing but what the item names may change. An item already promoted to the flow is not promoted again.
+
+**A pick after the gate**, in finish-reentry.md, "Address it now": a small one joins the cleanup round and a larger one gets a milestone of its own. The words `never into this milestone, whose gate has already run` go, since a small debt now does go into its milestone, before the gate; say in their place that the gate has run by this step."""
+actor = "orchestrator"
+reason = "elaborated: the test and the cap for a small debt, where a picked item enters the round, the user's pick on batches (D30), checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "fix-small-debts-and-picked-backlog-items-inside-the-flow"
+field = "spec.accept"
+old = '[{"behaviour":"the drain sorts small debts before the gate, the two passages that say never are gone, and the cleanup round takes picked items of any flow","check":"","kind":"forward","positive":"","writes_build":true}]'
+new = '''[{"behaviour":"the drain sorts small debts before the gate, the two passages that say never are gone, and the cleanup round takes picked items of any flow","check":"d=claude/skills/implement-engine/references; grep -q 'debt <id>: ' $d/replan.md && ! grep -q 'mint none and ask about none here' $d/drain.md && ! grep -q 'never into this milestone' $d/finish-reentry.md && grep -q 'backlog reconcile --flow <slug>' $d/cleanup.md","kind":"forward","positive":"","writes_build":false},{"behaviour":"the tag for the round is said to be for small findings other than copies too","check":"awk '/^\\*\\*Cleanup, without asking/{p=1} /^\\*\\*Everything else is raised/{p=0} p' claude/skills/backlog-capture/references/in-a-flow.md | grep -q 'dead code'","kind":"forward","positive":"","writes_build":false},{"behaviour":"both the debts of a milestone and the unasked items of a round have a cap","check":"grep -qi 'at most three' claude/skills/implement-engine/references/replan.md && grep -qi 'at most eight' claude/skills/implement-engine/references/cleanup.md","kind":"forward","positive":"","writes_build":false}]'''
+actor = "orchestrator"
+reason = "elaborated: the test and the cap for a small debt, where a picked item enters the round, the user's pick on batches (D30), checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "fix-small-debts-and-picked-backlog-items-inside-the-flow"
+field = "spec.premises"
+old = "[]"
+new = """[{"claim":"the drain and the finish both say never to add raised work to the milestone","check":"grep -q 'mint none and ask about none here' claude/skills/implement-engine/references/drain.md && grep -q 'never into this milestone, whose gate has already run' claude/skills/implement-engine/references/finish-reentry.md","at":"base"},{"claim":"the round's queue is this flow's tagged items alone","check":"grep -q -- '--need ready --tag cleanup' claude/skills/implement-engine/references/cleanup.md && ! grep -q 'reconcile --flow' claude/skills/implement-engine/references/cleanup.md","at":"base"}]"""
+actor = "orchestrator"
+reason = "elaborated: the test and the cap for a small debt, where a picked item enters the round, the user's pick on batches (D30), checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "fix-small-debts-and-picked-backlog-items-inside-the-flow"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/skills/implement-engine/references/replan.md","extend claude/skills/implement-engine/references/drain.md","extend claude/skills/implement-engine/references/finish-reentry.md","extend claude/skills/implement-engine/references/cleanup.md","extend claude/skills/backlog-capture/references/in-a-flow.md","call claude/skills/tomlctl/references/backlog-reconcile.md for the unlinked items"]'
+actor = "orchestrator"
+reason = "elaborated: the test and the cap for a small debt, where a picked item enters the round, the user's pick on batches (D30), checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "judge-architecture-at-every-checkpoint"
+field = "detail"
+old = ""
+new = "In section 3, step 1, the `/review` carrier is run with `--flow <slug> --lens +architecture` and no scope. Say in one sentence that a forced lens is admitted right after the floor lenses and under the same ceiling, so when cells have to go to fit it a candidate lens goes and not this one."
+actor = "orchestrator"
+reason = "elaborated: the flag, where it stands and what composing may not cut, with its check and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "judge-architecture-at-every-checkpoint"
+field = "spec.accept"
+old = """[{"behaviour":"the checkpoint's review is started with the architecture lens","check":"","kind":"forward","positive":"","writes_build":true}]"""
+new = """[{"behaviour":"the checkpoint's review is started with the architecture lens","check":"grep -q -- '--flow <slug> --lens +architecture' claude/skills/implement-engine/references/checkpoint.md","kind":"forward","positive":"","writes_build":false}]"""
+actor = "orchestrator"
+reason = "elaborated: the flag, where it stands and what composing may not cut, with its check and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "judge-architecture-at-every-checkpoint"
+field = "spec.premises"
+old = "[]"
+new = '''[{"claim":"the checkpoint starts its review with the flow and no scope","check":"grep -q 'with `--flow <slug>` and no scope' claude/skills/implement-engine/references/checkpoint.md","at":"base"},{"claim":"the review catalogue holds a lens named architecture","check":"grep -q '^id = \"architecture\"' claude/skills/review-lenses/lenses/architecture.md","at":"base"}]'''
+actor = "orchestrator"
+reason = "elaborated: the flag, where it stands and what composing may not cut, with its check and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "judge-architecture-at-every-checkpoint"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/skills/implement-engine/references/checkpoint.md","call claude/skills/review-engine/references/compose.md for how a forced lens is admitted"]'
+actor = "orchestrator"
+reason = "elaborated: the flag, where it stands and what composing may not cut, with its check and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "use-the-shorter-rechecks-and-require-the-new-keys"
+field = "action"
+old = "Have the launch skip premises tomlctl says still stand, take the checker half out of the reproduce check, and add milestone C's features to pre-flight: `checkpoint_direction`, `recheck_milestone`, `brief_request`, `premises_standing` and `reproduce_defects_only`, as milestone C's last task names them."
+new = "Have the launch skip premises tomlctl says still stand, and add milestone C's features to pre-flight: `checkpoint_direction`, `recheck_milestone`, `brief_request`, `premises_standing` and `reproduce_defects_only`, as milestone C's last task names them."
+actor = "orchestrator"
+reason = "elaborated: the checker half moved to task 94, the other pages that say premises run before every launch joined, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "use-the-shorter-rechecks-and-require-the-new-keys"
+field = "detail"
+old = """
+The launch step runs the premises only when `plan next` names the step `premises`; when it names `launch`, their verdicts stand and `plan emit launch-args` takes them (task 21). The sentence under "Build the args" in run-milestone.md already says that the call refuses when a file changed since the verdict; it does not yet link "When a premise verdict stands" in plan-probes.md. `plan check` now warns, with `plan/premise-untracked-path`, of a premise that reads a path outside that digest: say in step 3 that such a premise is recorded again by hand once the path changes.
+
+Once tidy-ups leave the reproduce check, its checker half can never run, since a defect always goes to a verifier. Take it out: the Reproduce check section of review-checker.md, the checker batches of the reproduce mode in review-pipeline.js with their harness cases, and in apply-rows.md the Routes paragraph and the `route` key in the paragraph on units. Reproductions already stored as the checker's stay readable, and the checker keeps its part in reviews. SKILL.md, drain.md, duplicate-check.md and the rest of apply-rows.md already say that the check covers defects alone."""
+new = """
+**The premises.** The launch runs them only when `tomlctl plan next --slug <slug>` names the step `premises`. When it names any other step, the recorded verdicts stand and `plan emit launch-args` takes them, so step 3 is passed over.
+
+- run-milestone.md, step 3: its opening says `Premises run before every launch, the first and every relaunch`; it says instead when they run, and links "When a premise verdict stands" in plan-probes.md. Say there too that a premise which reads a path outside that digest, as `plan check` warns with `plan/premise-untracked-path`, is run and recorded again by hand once the path has changed. In step 4, "Build the args" opens with the args being made after step 3 has recorded the premises; let it hold for verdicts that stand as well.
+- replan.md, "Relaunch or stop": `That re-runs the premises` becomes that step 3 runs the premises that need it.
+- drain.md, step 3, "Committed drift": `every launch re-runs the premises of the rows they touch` becomes that the next launch runs again a premise whose files changed.
+- SKILL.md, the Premises row of the step table: it is skipped also when `plan next` names a later step.
+
+**The pre-flight.** In the table of flow-preflight, the `plan` row requires `checkpoint_direction`, `recheck_milestone` and `brief_request`; the `implement` row `checkpoint_direction`, `premises_standing` and `reproduce_defects_only`; and the `apply` row, which writes a brief, `brief_request`."""
+actor = "orchestrator"
+reason = "elaborated: the checker half moved to task 94, the other pages that say premises run before every launch joined, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "use-the-shorter-rechecks-and-require-the-new-keys"
+field = "files"
+old = '["claude/skills/implement-engine/references/run-milestone.md","claude/skills/implement-engine/references/apply-rows.md","claude/skills/flow-preflight/SKILL.md","claude/agents/review-checker.md","claude/workflows/review-pipeline.js","claude/workflows/tests/harness.test.mjs"]'
+new = '["claude/skills/implement-engine/references/run-milestone.md","claude/skills/implement-engine/references/replan.md","claude/skills/implement-engine/references/drain.md","claude/skills/implement-engine/SKILL.md","claude/skills/flow-preflight/SKILL.md"]'
+actor = "orchestrator"
+reason = "elaborated: the checker half moved to task 94, the other pages that say premises run before every launch joined, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "use-the-shorter-rechecks-and-require-the-new-keys"
+field = "needs"
+old = "[13,17,21,25,30,59]"
+new = "[13,17,21,26,30,59]"
+actor = "orchestrator"
+reason = "elaborated: the checker half moved to task 94, the other pages that say premises run before every launch joined, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "use-the-shorter-rechecks-and-require-the-new-keys"
+field = "spec.accept"
+old = '[{"behaviour":"the launch step reruns premises only when tomlctl says so, and the apply page no longer reproduces cleanups","check":"","kind":"forward","positive":"","writes_build":true}]'
+new = '''[{"behaviour":"the launch step reruns premises only when tomlctl says so, and the apply page no longer reproduces cleanups","check":"d=claude/skills/implement-engine/references; ! grep -q 'Premises run before every launch, the first and every relaunch' $d/run-milestone.md && grep -q 'plan-probes\\.md#when-a-premise-verdict-stands' $d/run-milestone.md && grep -q 'asks of each fixed defect' $d/apply-rows.md","kind":"forward","positive":"","writes_build":false},{"behaviour":"no page of the engine still says that every launch runs the premises again","check":"d=claude/skills/implement-engine; ! grep -q 'That re-runs the premises' $d/references/replan.md && ! grep -q 'every launch re-runs the premises' $d/references/drain.md && grep '^| Premises ' $d/SKILL.md | grep -q 'plan next'","kind":"forward","positive":"","writes_build":false},{"behaviour":"the pre-flight requires the five features milestone C added","check":"for f in checkpoint_direction recheck_milestone brief_request premises_standing reproduce_defects_only; do grep -q \"$f\" claude/skills/flow-preflight/SKILL.md || exit 1; done","kind":"forward","positive":"","writes_build":false}]'''
+actor = "orchestrator"
+reason = "elaborated: the checker half moved to task 94, the other pages that say premises run before every launch joined, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "use-the-shorter-rechecks-and-require-the-new-keys"
+field = "spec.premises"
+old = "[]"
+new = '''[{"claim":"tomlctl lists the five features milestone C added","check":"for f in checkpoint_direction recheck_milestone brief_request premises_standing reproduce_defects_only; do grep -q \"\\\"$f\\\"\" tomlctl/src/cli/types/mod.rs || exit 1; done","at":"base"},{"claim":"run-milestone.md runs the premises before every launch","check":"grep -q 'Premises run before every launch, the first and every relaunch' claude/skills/implement-engine/references/run-milestone.md","at":"base"}]'''
+actor = "orchestrator"
+reason = "elaborated: the checker half moved to task 94, the other pages that say premises run before every launch joined, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "use-the-shorter-rechecks-and-require-the-new-keys"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/skills/implement-engine/references/run-milestone.md","extend claude/skills/implement-engine/references/replan.md","extend claude/skills/implement-engine/references/drain.md","extend claude/skills/implement-engine/SKILL.md","extend claude/skills/flow-preflight/SKILL.md","call claude/skills/tomlctl/references/plan-probes.md for when a verdict stands"]'
+actor = "orchestrator"
+reason = "elaborated: the checker half moved to task 94, the other pages that say premises run before every launch joined, checks, premises and precedent"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "measure-what-the-flow-costs-now"
+field = "detail"
+old = ""
+new = """
+The figures before are the tables of `notes/what-to-remove.md`, read at commit 396e04bf. Write `notes/growth.md` with one table, `| Figure | Before | After | What moved it |`, and a short text.
+
+- **Text on disk**, in bytes: the references of plan-engine and of implement-engine, both SKILL.md bodies, `plan-worker-deep.md`, `elaborate.md`, and each page this flow made or shrank (`rest-of-flow.md`, `checkpoint.md`, `approve.md`, `open-and-challenge.md`, `write-and-prove.md`). Before: `git show 396e04bf:<path> | wc -c` for a file, and the sum of the sizes `git ls-tree -r -l 396e04bf -- <folder>` prints for a folder. After: the same over the working tree, since this milestone is not committed yet.
+- **A worker's view**, in bytes: the median and the 90th percentile for lite and for deep tasks, over the tasks of this milestone, each read with `tomlctl plan view --slug v2-carry-forward --for worker --task <n>` and counted with `wc -c`. Before is the row the older note gives; say that the tasks differ.
+- **Agents and stops of a milestone**, counted from the pages and not from a run: what each step launches and each point where the user is asked, for planning, for an elaboration, for a milestone and for a checkpoint, at 396e04bf and now. The four things taken out and the small review and account brought in each get a line.
+
+The text says that no milestone has yet run on the new pages, names each figure that rose with what raised it and what could be taken out for it, and names the three figures to take from real runs after three feature milestones: a milestone's own copies, its agents and stops, and the text its sessions read. Keep it under 6,000 bytes."""
+actor = "orchestrator"
+reason = "elaborated: the figures to take, how, and the form of the note; it now waits for the two tasks added to the milestone"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "measure-what-the-flow-costs-now"
+field = "needs"
+old = "[11,22,23,24,25,26,27,28]"
+new = "[11,22,23,24,25,26,27,28,94,95]"
+actor = "orchestrator"
+reason = "elaborated: the figures to take, how, and the form of the note; it now waits for the two tasks added to the milestone"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "measure-what-the-flow-costs-now"
+field = "spec.accept"
+old = '[{"behaviour":"the note holds a before and an after for each text and view figure, and for the agents and stops of a milestone as counted from the pages; it says that no milestone has yet run on the new pages, names each figure that rose with what raised it and what could be taken out for it, and names the three figures to take from real runs after three feature milestones","check":"","kind":"forward","positive":"","writes_build":true}]'
+new = '''[{"behaviour":"the note holds a before and an after for each text and view figure, and for the agents and stops of a milestone as counted from the pages; it says that no milestone has yet run on the new pages, names each figure that rose with what raised it and what could be taken out for it, and names the three figures to take from real runs after three feature milestones","check":"f=docs/flows/v2-carry-forward/notes/growth.md; grep -q '^| Figure | Before | After | What moved it |' $f && for w in elaborate.md rest-of-flow.md checkpoint.md plan-worker-deep.md 'no milestone has' 'three feature milestones'; do grep -qi \"$w\" $f || exit 1; done","kind":"forward","positive":"","writes_build":false},{"behaviour":"the note is under 6,000 bytes","check":"test \"$(wc -c < docs/flows/v2-carry-forward/notes/growth.md)\" -lt 6000","kind":"forward","positive":"","writes_build":false}]'''
+actor = "orchestrator"
+reason = "elaborated: the figures to take, how, and the form of the note; it now waits for the two tasks added to the milestone"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "measure-what-the-flow-costs-now"
+field = "spec.premises"
+old = "[]"
+new = """[{"claim":"the commit the earlier figures were read at is in the history","check":"git cat-file -e '396e04bf^{commit}'","at":"base"}]"""
+actor = "orchestrator"
+reason = "elaborated: the figures to take, how, and the form of the note; it now waits for the two tasks added to the milestone"
+
+[[changes]]
+at = 2026-12-29T08:34:57Z
+ref = "measure-what-the-flow-costs-now"
+field = "spec.precedent"
+old = "[]"
+new = '["follow docs/flows/v2-carry-forward/notes/what-to-remove.md for the figures and how they were taken"]'
+actor = "orchestrator"
+reason = "elaborated: the figures to take, how, and the form of the note; it now waits for the two tasks added to the milestone"
+
+[[changes]]
+at = 2026-12-29T08:35:19Z
+ref = "milestone:D"
+field = "goal"
+old = "The user reads one account of the work left and answers in their own words; extending what exists is the default from the first cut; an interview adds to the request and never replaces it; riskier later milestones get a small review; small debts and picked backlog items are fixed inside the flow; architecture is judged at every checkpoint; and the four low-value checks are gone"
+new = "The user reads one account of the work left and answers in their own words; extending what exists is the default from the first cut; an interview adds to the request and never replaces it; riskier later milestones get a small review; small debts and picked backlog items are fixed inside the flow, and a picked batch also runs with no flow open; architecture is judged at every checkpoint; and the four low-value checks are gone"
+actor = "orchestrator"
+reason = "the user picked, while D was elaborated, that a picked batch also runs with no flow open (D30, D32)"
+
+[[changes]]
+at = 2026-12-29T08:39:55Z
+ref = "give-the-user-one-account-of-the-work-left"
+field = "detail"
+old = """
+`rest-of-flow.md` holds the one procedure on the work left in a flow, at most 7,500 bytes, in five parts.
+
+**1. Is a stop due.** It reads `tomlctl plan checkpoint --slug <slug> --select direction,remaining`. The work left is `remaining` without a milestone that is `started`, `unstamped` or `elaborating`, and without one whose `support` is `settle`, `apply` or `cleanup`. A null `agreed` means the user has never been given the account, so a stop is due: approving a plan does not count as agreeing its later milestones (D29). Otherwise judge each entry of `changed`: would it change whether a milestone left is worth doing, what it should build, or how? One that would makes the stop due. With none, one line says when the direction was agreed and names the entries passed over, and the work goes on (D22). A `brief` entry is settled when a recorded decision holds the user's yes to that change, as after an elaboration that widened the goal.
+
+**2. What to read.** What the finished milestones built and departed from, by the reads elaborate.md, section 1, lists under "Read what the runs recorded"; the owner record; and the open backlog on the ground ahead, by in-a-flow.md, section 1, over the files of the rows left and the paths their goals name. Then a fresh listing, from the code as it is now and never from a note, of what the project already has near that ground: its pages or commands, its services, and its stored data. This page is the only place that says how to make that listing, and a first plan uses it too (task 23).
+
+**3. The account and the question.** One account in chat of all the work left as one piece: what is built, what the project already has near it, and what you would merge, make general, reshape or drop, and why. Name each new page, service or table beside what it would sit next to, with why that is not extended instead. The backlog items that bear on the work are in it, each with your recommendation. End with one open question in plain chat, where should this go, and end the turn. Nothing is drafted, and no elaboration is recorded, before the user has answered; `as planned` is an answer.
+
+**4. Carrying it out.** The four procedures of checkpoint.md, step 4, move here: reshape, drop, move to the backlog, whose three steps stand in approve.md today, and the additions and changed criterion. Two are new. A merge goes in this order: move the rows (`tasks update --ndjson` with `set.milestone` and a `reason`), update the kept milestone's goal, `serves` and gates, move the surfaces, the decisions' `binds` and the section of direction.md by hand, drop the emptied milestone, then `tomlctl tasks check`; a drop first would delete the rows. Making something general is a reshape whose goal changes too. No verb makes a milestone wait for one stored after it: add one in the right place, move the rows and drop the old one.
+
+**5. Recording it**, last, so that the edits the answer asked for do not read as changes since. A decision holds the user's words, `user-stated` and `surfaced = true`. Then a run of step `direction`, started and finished in one turn, since an open one would hold up a run in another session.
+
+In `elaborate.md` the page is entered in section 1 after the checks on the milestone's state and before the run is recorded, and the sentence on the order of the steps names it. The milestone asked for may be merged or dropped by the answer; then go on with the one that took its work, or end. The paragraph on the backlog lookup is skipped for what this session's account already covered. In `checkpoint.md` step 4 becomes a few lines: read the Intent and the criteria against what was built and what the review found, then go by the page. Its table and procedures leave, and section 5 points at the page for a drop. `SKILL.md` lists the page among the references."""
+new = """
+`rest-of-flow.md` holds the one procedure on the work left in a flow, at most 7,500 bytes, in five parts.
+
+**1. Is a stop due.** It reads `tomlctl plan checkpoint --slug <slug> --select direction,remaining`. The work left is `remaining` without a milestone that is `started`, `unstamped` or `elaborating`, and without one whose `support` is `settle`, `apply` or `cleanup`. A null `agreed` means the user has never been given the account, so a stop is due: approving a plan does not count as agreeing its later milestones (D29). Otherwise judge each entry of `changed`: would it change whether a milestone left is worth doing, what it should build, or how? One that would makes the stop due. With no work left there is no account, no question and nothing to record, whatever `agreed` says; at a checkpoint, part 4's additions are still proposed when something built or learned argues for one. With none, one line says when the direction was agreed and names the entries passed over, and the work goes on (D22). A `brief` entry is settled when a recorded decision holds the user's yes to that change, as after an elaboration that widened the goal.
+
+**2. What to read.** What the finished milestones built and departed from, by the reads elaborate.md, section 1, lists under "Read what the runs recorded"; the owner record; and the open backlog on the ground ahead, by in-a-flow.md, section 1, over the files of the rows left and the paths their goals name. Then a fresh listing, from the code as it is now and never from a note, of what the project already has near that ground: its pages or commands, its services, and its stored data. This page is the only place that says how to make that listing, and a first plan uses it too (task 23).
+
+**3. The account and the question.** One account in chat of all the work left as one piece: what is built, what the project already has near it, and what you would merge, make general, reshape or drop, and why. Name each new page, service or table beside what it would sit next to, with why that is not extended instead. The backlog items that bear on the work are in it, each with your recommendation. End with one open question in plain chat, where should this go, and end the turn. Nothing is drafted, and no elaboration is recorded, before the user has answered; `as planned` is an answer.
+
+**4. Carrying it out.** The four procedures of checkpoint.md, step 4, move here: reshape, drop, move to the backlog, whose three steps stand in approve.md today, and the additions and changed criterion. Two are new. A merge goes in this order: move the rows (`tasks update --ndjson` with `set.milestone` and a `reason`), update the kept milestone's goal, `serves` and gates, move what the verb leaves behind, the surfaces with `plan surface set` and `remove`, the decisions' `binds` with `plan decide` and the section of direction.md with the Edit tool, drop the emptied milestone, then `tomlctl tasks check`; a drop first would delete the rows. Making something general is a reshape whose goal changes too. No verb makes a milestone wait for one stored after it: add one in the right place, move the rows and drop the old one.
+
+**5. Recording it**, last, so that the edits the answer asked for do not read as changes since. A decision holds the user's words, `user-stated` and `surfaced = true`. Then a run of step `direction`, started and finished in one turn, since an open one would hold up a run in another session.
+
+In `elaborate.md` the page is entered in section 1 after the checks on the milestone's state and before the run is recorded, and the sentence on the order of the steps names it. The milestone asked for may be merged or dropped by the answer; then go on with the one that took its work, or end. An elaboration that ends there has recorded no run of its own, so there is none to close; it commits what the page wrote by section 6's list, scan included, and says in the close what became of the milestone. The paragraph on the backlog lookup is skipped for what this session's account already covered. In `checkpoint.md` step 4 becomes a few lines: read the Intent and the criteria against what was built and what the review found, then go by the page. Its table and procedures leave, and section 5 points at the page for a drop. `SKILL.md` lists the page among the references."""
+actor = "orchestrator"
+reason = "settles cold read points 1 and 2 and its remark on moving records by hand"
+
+[[changes]]
+at = 2026-12-29T08:39:55Z
+ref = "ask-what-can-be-extended-before-a-features-shape-is-fixed"
+field = "detail"
+old = """
+- **Directions**, in write-and-prove.md, section 1. Before drafting, make the listing of what the project already has near this ground, by rest-of-flow.md. One of the two or three directions extends or makes general what is there, or the account says why nothing there can carry the work. Each direction names every new page, service or table it needs and what that would sit beside, in the option's description, so the user picks knowing it.
+- **The second read-back**, the paragraph after it, is given only when a point changed since the first one, and holds the changed points. When none did, one line says so and Design goes on.
+- **Open's read-back**, in open-and-challenge.md, section 1, speaks of what the user will be able to do and see come true, and names no screen, command or service unless it was looked for in the project and found. Task 24 then gives that paragraph its point-by-point form.
+- **Approval**, in approve.md, step 3. The block "Deferred milestones first" goes, its move to the backlog having gone to rest-of-flow.md with task 22. The gate still names each deferred milestone with why it waits and what it is expected to add, and says that the user is given the account of the work left before the first of them is detailed. A user who wants one moved or dropped now says so through Other, and it goes by rest-of-flow.md.
+- **SKILL.md**: the Directions row of the step table, and the reference lines that name the second read-back."""
+new = """
+- **Directions**, in write-and-prove.md, section 1. Before drafting, make the listing of what the project already has near this ground, by rest-of-flow.md. One of the two or three directions extends or makes general what is there, or the account says why nothing there can carry the work. Each direction names every new page, service or table it needs and what that would sit beside, in the option's description, so the user picks knowing it.
+- **The second read-back**, the paragraph after it, is given only when a point changed since the first one, and holds the changed points. When none did, one line says so and Design goes on.
+- **Open's read-back**, in open-and-challenge.md, section 1, speaks of what the user will be able to do and see come true, and names no screen, command or service unless it was looked for in the project and found. Task 24 then gives that paragraph its point-by-point form.
+- **Approval**, in approve.md, step 3. The block "Deferred milestones first" goes, its move to the backlog having gone to rest-of-flow.md with task 22. The gate still names each deferred milestone with why it waits and what it is expected to add, and says that the user is given the account of the work left before the first of them is detailed. A user who wants one moved or dropped now says so through Other, and it is carried out by part 4 of rest-of-flow.md alone. No run of step `direction` is recorded at approval, since that would mark the direction as agreed and the user would never be given the account (D29).
+- **SKILL.md**: the Directions row of the step table, the one line there that names the second read-back."""
+actor = "orchestrator"
+reason = "settles cold read point 3 and its false premise"
+
+[[changes]]
+at = 2026-12-29T08:39:55Z
+ref = "use-the-shorter-rechecks-and-require-the-new-keys"
+field = "detail"
+old = """
+**The premises.** The launch runs them only when `tomlctl plan next --slug <slug>` names the step `premises`. When it names any other step, the recorded verdicts stand and `plan emit launch-args` takes them, so step 3 is passed over.
+
+- run-milestone.md, step 3: its opening says `Premises run before every launch, the first and every relaunch`; it says instead when they run, and links "When a premise verdict stands" in plan-probes.md. Say there too that a premise which reads a path outside that digest, as `plan check` warns with `plan/premise-untracked-path`, is run and recorded again by hand once the path has changed. In step 4, "Build the args" opens with the args being made after step 3 has recorded the premises; let it hold for verdicts that stand as well.
+- replan.md, "Relaunch or stop": `That re-runs the premises` becomes that step 3 runs the premises that need it.
+- drain.md, step 3, "Committed drift": `every launch re-runs the premises of the rows they touch` becomes that the next launch runs again a premise whose files changed.
+- SKILL.md, the Premises row of the step table: it is skipped also when `plan next` names a later step.
+
+**The pre-flight.** In the table of flow-preflight, the `plan` row requires `checkpoint_direction`, `recheck_milestone` and `brief_request`; the `implement` row `checkpoint_direction`, `premises_standing` and `reproduce_defects_only`; and the `apply` row, which writes a brief, `brief_request`."""
+new = """
+**The premises.** The launch runs them only when `tomlctl plan next --slug <slug>` names the step `premises`. When it names any other step, the recorded verdicts stand and `plan emit launch-args` takes them, so step 3 is passed over. `plan next` answers for the milestone it picks: when its `milestone` is not the one being run, as can happen under `--milestone`, step 3 runs.
+
+- run-milestone.md, step 3: its opening says `Premises run before every launch, the first and every relaunch`; it says instead when they run, and links "When a premise verdict stands" in plan-probes.md. Say there too that a premise which reads a path outside that digest, as `plan check` warns with `plan/premise-untracked-path`, is run and recorded again by hand once the path has changed. In step 4, "Build the args" opens with the args being made after step 3 has recorded the premises; let it hold for verdicts that stand as well.
+- replan.md, "Relaunch or stop": `That re-runs the premises` becomes that step 3 runs the premises that need it.
+- drain.md, step 3, "Committed drift": `every launch re-runs the premises of the rows they touch` becomes that the next launch runs again a premise whose files changed.
+- SKILL.md, the Premises row of the step table: it is skipped also when `plan next` names a later step.
+
+**The pre-flight.** In the table of flow-preflight, the `plan` row requires `checkpoint_direction`, `recheck_milestone` and `brief_request`; the `implement` row `checkpoint_direction`, `premises_standing` and `reproduce_defects_only`; and the `apply` row, which writes a brief, `brief_request`."""
+actor = "orchestrator"
+reason = "settles cold read remark: plan next answers for its own pick"
+
+[[changes]]
+at = 2026-12-29T08:39:55Z
+ref = "run-a-picked-batch-of-backlog-items-with-no-flow-open"
+field = "detail"
+old = """
+`apply-engine` already opens a flow for a review that has none, resolves its gates, takes the user's pick as the approval and hands over to the implement engine. A batch differs only in where its rows come from. Write that as one section, `## A batch of backlog items`, holding what differs at each step, and change the steps themselves only where a sentence would now be false.
+
+- **Arguments.** `--backlog <ids>` excludes every other argument. The ids are the user's pick, so nothing asks about them again.
+- **Home.** Always a new flow, named `backlog-batch`, or `backlog-batch-<n>` with the smallest free `n` from 2 up.
+- **Preview.** Read each item with `tomlctl backlog get <ids> --text-view` against the code as it is. Leave out and name, with the reason: one that is not `open`; one the code has settled, closed on proof by section 2 of in-a-flow.md; and one whose `need` is not `ready`, that is not clear and small, or that still leaves a choice open, by the first and fourth tests of the `cleanup` tag, naming `/plan --from <id>` for it. An item may change behaviour, since the user picked it. With none left, stop with nothing opened. The check for uncommitted edits holds, over the files the fixes will edit.
+- **Brief.** Request holds the line the user typed and the picked items' summaries; Intent has one line an item, printed by `backlog get` and not typed; each item resolved by the commit of its task is a success criterion.
+- **Milestone.** `cleanup-1` with `--support cleanup` and the gates of step 3. A row that fails is then taken out and its item goes back to the backlog, by the rules a cleanup milestone already has.
+- **Rows.** By cleanup.md, section 2, "Its rows", in place of `review schedule`. Approval promotes the items the rows close, so nothing else does.
+- **Commits and approval.** No review store joins the first commit, and the stamp's reason is that the user picked these items.
+- **Close and re-entry.** Read where each item stands from the backlog. An unapproved flow whose brief names these items is this batch's own, and is taken up again.
+
+In `claude/commands/apply.md` add the argument to the hint, the bindings and the description. In `claude/commands/backlog.md`, step 2, where a group of ready items is offered: add fixing it now as one batch, giving the line `/apply --backlog <ids>` to run; and say that a group promoted to an open flow is worked through by that flow's cleanup round. The Apply section of the root `CLAUDE.md` names the batch in one clause."""
+new = """
+`apply-engine` already opens a flow for a review that has none, resolves its gates, takes the user's pick as the approval and hands over to the implement engine. A batch differs only in where its rows come from. Write that as one section, `## A batch of backlog items`, holding what differs at each step, and change the steps themselves only where a sentence would now be false.
+
+- **Arguments.** `--backlog <ids>` excludes every other argument. The ids are the user's pick, so nothing asks about them again.
+- **Home.** Always a new flow, named `backlog-batch`, or `backlog-batch-<n>` with the smallest free `n` from 2 up.
+- **Preview.** Read each item with `tomlctl backlog get <ids> --text-view` against the code as it is. Leave out and name, with the reason: one that is not `open`; one the code has settled, closed on proof by section 2 of in-a-flow.md; and one whose `need` is not `ready`, that is not clear and small, or that still leaves a choice open, by the first and fourth tests of the `cleanup` tag, naming `/plan --from <id>` for it. An item may change behaviour, since the user picked it. With none left, stop with nothing opened. The check for uncommitted edits holds, over the files the fixes will edit.
+- **Brief.** Request holds the line the user typed and the picked items' summaries; Intent has one line an item, printed by `backlog get` and not typed; each item resolved by the commit of its task is a success criterion.
+- **Milestone.** `cleanup-1` with `--support cleanup` and the gates of step 3. A row that fails is then taken out and its item goes back to the backlog, by the rules a cleanup milestone already has.
+- **Rows.** By cleanup.md, section 2, "Its rows", in place of `review schedule`. Approval promotes the items the rows close, so nothing else does.
+- **Commits and approval.** No review store joins the first commit, and the stamp's reason is that the user picked these items.
+- **Close and re-entry.** Read where each item stands from the backlog. A `backlog-batch` flow whose brief names these items is this batch's own. Not yet approved, it is taken up again where it stands. Approved and not closed, its items read `promoted` to it: look for that before the preview leaves them out, and go to step 9, as scheduled findings do.
+
+In `claude/commands/apply.md` add the argument to the hint, the bindings and the description. In `claude/commands/backlog.md`, step 2, where a group of ready items is offered: add fixing it now as one batch, giving the line `/apply --backlog <ids>` to run; and say that a group promoted to an open flow is worked through by that flow's cleanup round. The Apply section of the root `CLAUDE.md` names the batch in one clause."""
+actor = "orchestrator"
+reason = "settles cold read point 5"
+
+[[changes]]
+at = 2026-12-29T08:39:55Z
+ref = "take-the-checker-out-of-the-reproduce-check"
+field = "file_notes"
+old = '{"claude/agents/review-verifier.md":"(owns: when a checker may call a fixed finding gone)"}'
+new = "{}"
+actor = "orchestrator"
+reason = "settles cold read point 4: no checker calls a fixed finding gone any more, so no file owns that concern"
+
+[[changes]]
+at = 2026-12-29T08:40:31Z
+ref = "milestone:D"
+field = "elaboration"
+old = "deferred"
+new = "elaborated"
+actor = "orchestrator"
+reason = "decisions D29 to D37 recorded; tasks 22 to 29 revised with checks, premises and precedent, 94 split out of 28 and 95 added; the cold read's five points and one false premise settled in tasks 22, 23, 28, 94 and 95; all accept probes healthy and the gate probe holds"
+
 [[items]]
 id = 1
 ref = "name-the-function-in-an-owner-entry"
@@ -6722,9 +7915,19 @@ needs = [
 coupling = []
 action = "Write the one page on the work left in a flow, and have elaboration and the checkpoint's last look both use it."
 detail = """
-The page reads the `direction` key of `plan checkpoint`, which task 18 adds: `agreed`, the list `changed` and the counts under `elsewhere`. By D22 the planner judges which entries bear on the work left, stops the user only for one that does, and names the others in the one line. A time that is null means the direction was never agreed, so a stop is due. The page records the answer as a decision and then as a run of step `direction`, started and finished together.
+`rest-of-flow.md` holds the one procedure on the work left in a flow, at most 7,500 bytes, in five parts.
 
-An elaboration that widens the goal agrees the direction near its start and approves the plan again after its commit, so the next reading lists a `brief` entry for an approval the user has already settled. The page either recognises that entry or records the direction again after the amend."""
+**1. Is a stop due.** It reads `tomlctl plan checkpoint --slug <slug> --select direction,remaining`. The work left is `remaining` without a milestone that is `started`, `unstamped` or `elaborating`, and without one whose `support` is `settle`, `apply` or `cleanup`. A null `agreed` means the user has never been given the account, so a stop is due: approving a plan does not count as agreeing its later milestones (D29). Otherwise judge each entry of `changed`: would it change whether a milestone left is worth doing, what it should build, or how? One that would makes the stop due. With no work left there is no account, no question and nothing to record, whatever `agreed` says; at a checkpoint, part 4's additions are still proposed when something built or learned argues for one. With none, one line says when the direction was agreed and names the entries passed over, and the work goes on (D22). A `brief` entry is settled when a recorded decision holds the user's yes to that change, as after an elaboration that widened the goal.
+
+**2. What to read.** What the finished milestones built and departed from, by the reads elaborate.md, section 1, lists under "Read what the runs recorded"; the owner record; and the open backlog on the ground ahead, by in-a-flow.md, section 1, over the files of the rows left and the paths their goals name. Then a fresh listing, from the code as it is now and never from a note, of what the project already has near that ground: its pages or commands, its services, and its stored data. This page is the only place that says how to make that listing, and a first plan uses it too (task 23).
+
+**3. The account and the question.** One account in chat of all the work left as one piece: what is built, what the project already has near it, and what you would merge, make general, reshape or drop, and why. Name each new page, service or table beside what it would sit next to, with why that is not extended instead. The backlog items that bear on the work are in it, each with your recommendation. End with one open question in plain chat, where should this go, and end the turn. Nothing is drafted, and no elaboration is recorded, before the user has answered; `as planned` is an answer.
+
+**4. Carrying it out.** The four procedures of checkpoint.md, step 4, move here: reshape, drop, move to the backlog, whose three steps stand in approve.md today, and the additions and changed criterion. Two are new. A merge goes in this order: move the rows (`tasks update --ndjson` with `set.milestone` and a `reason`), update the kept milestone's goal, `serves` and gates, move what the verb leaves behind, the surfaces with `plan surface set` and `remove`, the decisions' `binds` with `plan decide` and the section of direction.md with the Edit tool, drop the emptied milestone, then `tomlctl tasks check`; a drop first would delete the rows. Making something general is a reshape whose goal changes too. No verb makes a milestone wait for one stored after it: add one in the right place, move the rows and drop the old one.
+
+**5. Recording it**, last, so that the edits the answer asked for do not read as changes since. A decision holds the user's words, `user-stated` and `surfaced = true`. Then a run of step `direction`, started and finished in one turn, since an open one would hold up a run in another session.
+
+In `elaborate.md` the page is entered in section 1 after the checks on the milestone's state and before the run is recorded, and the sentence on the order of the steps names it. The milestone asked for may be merged or dropped by the answer; then go on with the one that took its work, or end. An elaboration that ends there has recorded no run of its own, so there is none to close; it commits what the page wrote by section 6's list, scan included, and says in the close what became of the milestone. The paragraph on the backlog lookup is skipped for what this session's account already covered. In `checkpoint.md` step 4 becomes a few lines: read the Intent and the criteria against what was built and what the review found, then go by the page. Its table and procedures leave, and section 5 points at the page for a drop. `SKILL.md` lists the page among the references."""
 agent = ""
 commit = ""
 
@@ -6747,7 +7950,12 @@ needs = [
 ]
 coupling = []
 action = "Make extending or generalising what exists the default when a plan is first cut, and take out the second read-back when nothing changed and the question per deferred milestone at approval."
-detail = ""
+detail = """
+- **Directions**, in write-and-prove.md, section 1. Before drafting, make the listing of what the project already has near this ground, by rest-of-flow.md. One of the two or three directions extends or makes general what is there, or the account says why nothing there can carry the work. Each direction names every new page, service or table it needs and what that would sit beside, in the option's description, so the user picks knowing it.
+- **The second read-back**, the paragraph after it, is given only when a point changed since the first one, and holds the changed points. When none did, one line says so and Design goes on.
+- **Open's read-back**, in open-and-challenge.md, section 1, speaks of what the user will be able to do and see come true, and names no screen, command or service unless it was looked for in the project and found. Task 24 then gives that paragraph its point-by-point form.
+- **Approval**, in approve.md, step 3. The block "Deferred milestones first" goes, its move to the backlog having gone to rest-of-flow.md with task 22. The gate still names each deferred milestone with why it waits and what it is expected to add, and says that the user is given the account of the work left before the first of them is detailed. A user who wants one moved or dropped now says so through Other, and it is carried out by part 4 of rest-of-flow.md alone. No run of step `direction` is recorded at approval, since that would mark the direction as agreed and the user would never be given the account (D29).
+- **SKILL.md**: the Directions row of the step table, the one line there that names the second read-back."""
 agent = ""
 commit = ""
 
@@ -6768,7 +7976,15 @@ needs = [
 ]
 coupling = []
 action = "Rewrite the interview and the read-back so that the user's request stays the base."
-detail = "The words of the request go under `## Request`, the first section of the brief: copied as the user wrote them, before the Intent is written from them. `plan check` reports the section while it stands empty, and a brief written before has none. open-and-challenge.md already lists Request first among the seven sections and says that it holds the user's own words, never reworded; this task moves the copying to before the interview and builds the interview and the read-back on it. A heading inside the words opens no section of the brief."
+detail = """
+The words of the request go under `## Request`, the first section of the brief, copied as the user wrote them. `plan check` reports the section while it stands empty, and a brief written before it existed has none. A heading inside the words opens no section of the brief. In open-and-challenge.md, section 1:
+
+- **The copy comes first.** Right after `plan open`, and before the first question, copy the message that opened the plan into Request, with what the seeding backlog items ask for named beside it. A brief that already has content is added to: when it is not committed as it stands, copy the file to `<scratch>` before the first edit.
+- **The interview starts from the points.** List the points of the request, and let each question serve one of them or a gap between them. The sentence `Ask what the discussion left open rather than what it already said` goes. An answer adds to the points and replaces none. Before the interview ends, return to the points: one no answer touched stands as it was asked. Never rank them, and never propose to leave one out unasked.
+- **An aside** is what the user says in passing while answering something else. It is kept in their words under Background, below `### Noted for later`, and enters the Intent or a criterion only once they say it belongs.
+- **The read-back** gives the whole spec, not what the last answers touched: each point of the request in turn, kept, changed, added or dropped and why, then what the interview added, then the asides noted. A point is dropped only by the user's own word. The question after it stays as it is.
+
+In the `dialogue` skill, one rule under Questions, in two or three sentences: an answer adds to what the user asked for and never replaces it; nothing they asked for is dropped unless they say so; what they say in passing is a note until they say it belongs."""
 agent = ""
 commit = ""
 
@@ -6781,6 +7997,7 @@ status = "pending"
 milestone = "D"
 files = [
     "claude/skills/review-engine/references/plan-flow-after.md",
+    "claude/skills/review-engine/references/plan-flow.md",
     "claude/workflows/plan-review.js",
     "claude/skills/plan-engine/references/elaborate.md",
     "claude/agents/plan-review-lead.md",
@@ -6796,9 +8013,21 @@ needs = [
 coupling = []
 action = "Add a way into the plan review for one later milestone, and have elaboration use it when the milestone is a risky one."
 detail = """
-The third way in is a mode of its own in `plan-review`. It runs the survey as `full` does, whether or not the flow was ever reviewed, so it copies no pack from an earlier run, and then composes from the `targets` tomlctl printed, at depth `quick`, by the rules `recheck` has. Its findings are triaged by section 12, An approved flow, before the milestone is flipped. A milestone has grown well past what was planned when it holds at least twice the rows it had when the plan was approved, counted from the add entries of the task store's change log; one approved with no rows counts as grown.
+**When.** elaborate.md gets a part headed `### The small review` between 4c and 4d, so 4d keeps its number, and the probes run after the review's edits. It runs for a milestone whose rows change stored data, add a page or a service, or that has grown to at least twice the tasks it had when the plan was approved, one approved with none included (D18). Growth is read from the store: a row was added since approval when its `ref` has an entry with field `*` and an empty `old` in `tomlctl items list .claude/flows/<slug>/tasks.toml --array changes --where 'field=*' --where 'old=' --where-in ref=<refs>`, `<refs>` being those `tasks list --where milestone=<id>` prints; the milestone has grown when at least half of its rows were. Any other milestone keeps the cold read alone, and one line says why.
 
-The targets are what `review recheck-targets --slug <slug> --milestone <id>` prints, and the run is started with the field `recheck_milestone=<id>`, both of task 19. Such a run never counts as the review of the plan. Its `rechecks` is null in `review run list`, so approve.md must leave out rows with `recheck_milestone` where it tells whether the plan's one re-check is spent. `review run start` refuses `rechecks` naming such a run (task 61): a milestone reviewed this way is looked at again by another run with `recheck_milestone`."""
+**How.** A new section 14 of plan-flow-after.md, after the setup of plan-flow.md, sections 2 and 3:
+
+- the targets are what `tomlctl review recheck-targets --slug <slug> --milestone <id>` prints, copied as they stand;
+- the run starts at depth `quick` with `--set recheck_milestone=<id>`, and neither `rechecks` nor `recheck_scope`;
+- the launch is `plan-review` with `mode: "milestone"` and those `targets`. It copies no pack, since it runs its own survey;
+- no row is recorded with `plan run start`: the open `elaborate:<id>` run stands for it, and a `review` row would hold up a run in another session. elaborate.md, section 7, says how a resumed elaboration finds the open run, by `review run list --slug <slug> --open --where family=plan --where recheck_milestone=<id>`, and resumes it by plan-flow.md, section 5;
+- the return and the mop-up go by plan-flow.md, sections 5 and 6;
+- triage differs from section 12 (D31). The planner reads each finding against the code, makes the edits it calls for in this milestone's own rows with `tasks update --ndjson`, as it does the cold reader's points, and records each finding with `review triage --addressed-file`. Only a finding on an outcome, a decision, the brief or a handover goes to the user. One it does not follow is dismissed with the reason. Section 12 says that this section holds for a milestone still deferred;
+- the run is closed by plan-flow.md, section 9, before the flip, and elaborate.md's close lists the edits. Its commit takes the review store and its sidecar.
+
+**The workflow.** `plan-review.js` takes a third mode, `milestone`. It runs the survey and the baselines as `full` does, gives the lead the targets beside them, takes only depth `quick` and a non-empty `targets`, and allows the one escalation probe cell as a follow-up, as `recheck` does. `plan-review-lead.md` names the mode, and its step on `recheck` holds for both. Raise `SCRIPT_VERSION`, and add cases beside the present ones in harness.test.mjs: one run of the mode, and its refusal with no targets or another depth.
+
+**Readers.** A small review never counts as the review of the plan or as its one re-check, but its `rechecks` is null in `review run list`, as a whole review's is, and `run start` refuses a `rechecks` that names it. So in approve.md, "Review delta", and in plan-flow-after.md, section 10, "From approval", both the test for a spent re-check and the pick of the newest finished run leave out every row whose `recheck_milestone` is not null. Section 13 leaves an open run with `recheck_milestone` to that milestone's elaboration. plan-flow.md changes in its Contents list alone."""
 agent = ""
 commit = ""
 
@@ -6822,7 +8051,16 @@ needs = [
 ]
 coupling = []
 action = "Mint a worker's clear, small debt as a task of the same milestone before its gate, and let the cleanup round take small findings other than copies and a batch the user picks."
-detail = ""
+detail = """
+**A small debt, before the gate.** A worker's `tangential` entry of kind `debt` or `defect` becomes a row of the same milestone when all of these hold: it names its fix in `proposal`; it is clear and small and settles no direction, by the first and fourth tests of the `cleanup` tag in in-a-flow.md, section 3; every file the fix edits is in the `files` of a row of this milestone; it is no copy, which the duplicate check settles; and the milestone is no cleanup one. At most three a milestone are taken, the clearest first. The others wait for step 8 of finish.md, as every entry does today.
+
+In replan.md it is a line of the input table and a short paragraph beside "New tasks": the row takes that shape, its `reason` opens `debt <id>: `, and the rows already minted are counted, across sessions, by the entries of the change trail whose reason opens so. The replan comes before the duplicate check, so that check covers these rows. drain.md names the small debt among the inputs that send the drain to replan.md, at its step 2 and step 6, and the sentence `mint none and ask about none here` says instead what goes to the replan and what waits. finish-reentry.md, step 8, passes over an entry such a row has fixed.
+
+**Small findings other than copies.** in-a-flow.md, section 3, says by example that the `cleanup` tag is as much for a stale comment or page, dead code, an unused setting or a message that says something false as for a copy, and its third test lets a message or a page be put right.
+
+**The round** (cleanup.md). Its queue is this flow's tagged items, at most eight a round, oldest first, and the items the user picked, of any flow, outside that number. A picked item is one the user names at a checkpoint, before the close or between milestones, or one promoted to this flow that no task closes, as `/backlog` leaves a group it hands to an open flow: `tomlctl backlog reconcile --flow <slug> --select buckets.unlinked` lists those. A pick makes a round owed whenever it comes, even when one has been committed since. It has to be ready and clear, or it is named with what it lacks and stays where it is. It may change behaviour: its row then says that nothing but what the item names may change. An item already promoted to the flow is not promoted again.
+
+**A pick after the gate**, in finish-reentry.md, "Address it now": a small one joins the cleanup round and a larger one gets a milestone of its own. The words `never into this milestone, whose gate has already run` go, since a small debt now does go into its milestone, before the gate; say in their place that the gate has run by this step."""
 agent = ""
 commit = ""
 
@@ -6837,7 +8075,7 @@ files = ["claude/skills/implement-engine/references/checkpoint.md"]
 needs = [22]
 coupling = []
 action = "Have the review a checkpoint starts always carry the architecture lens."
-detail = ""
+detail = "In section 3, step 1, the `/review` carrier is run with `--flow <slug> --lens +architecture` and no scope. Say in one sentence that a forced lens is admitted right after the floor lenses and under the same ceiling, so when cells have to go to fit it a candidate lens goes and not this one."
 agent = ""
 commit = ""
 
@@ -6850,26 +8088,30 @@ status = "pending"
 milestone = "D"
 files = [
     "claude/skills/implement-engine/references/run-milestone.md",
-    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/SKILL.md",
     "claude/skills/flow-preflight/SKILL.md",
-    "claude/agents/review-checker.md",
-    "claude/workflows/review-pipeline.js",
-    "claude/workflows/tests/harness.test.mjs",
 ]
 needs = [
     13,
     17,
     21,
-    25,
+    26,
     30,
     59,
 ]
 coupling = []
-action = "Have the launch skip premises tomlctl says still stand, take the checker half out of the reproduce check, and add milestone C's features to pre-flight: `checkpoint_direction`, `recheck_milestone`, `brief_request`, `premises_standing` and `reproduce_defects_only`, as milestone C's last task names them."
+action = "Have the launch skip premises tomlctl says still stand, and add milestone C's features to pre-flight: `checkpoint_direction`, `recheck_milestone`, `brief_request`, `premises_standing` and `reproduce_defects_only`, as milestone C's last task names them."
 detail = """
-The launch step runs the premises only when `plan next` names the step `premises`; when it names `launch`, their verdicts stand and `plan emit launch-args` takes them (task 21). The sentence under "Build the args" in run-milestone.md already says that the call refuses when a file changed since the verdict; it does not yet link "When a premise verdict stands" in plan-probes.md. `plan check` now warns, with `plan/premise-untracked-path`, of a premise that reads a path outside that digest: say in step 3 that such a premise is recorded again by hand once the path changes.
+**The premises.** The launch runs them only when `tomlctl plan next --slug <slug>` names the step `premises`. When it names any other step, the recorded verdicts stand and `plan emit launch-args` takes them, so step 3 is passed over. `plan next` answers for the milestone it picks: when its `milestone` is not the one being run, as can happen under `--milestone`, step 3 runs.
 
-Once tidy-ups leave the reproduce check, its checker half can never run, since a defect always goes to a verifier. Take it out: the Reproduce check section of review-checker.md, the checker batches of the reproduce mode in review-pipeline.js with their harness cases, and in apply-rows.md the Routes paragraph and the `route` key in the paragraph on units. Reproductions already stored as the checker's stay readable, and the checker keeps its part in reviews. SKILL.md, drain.md, duplicate-check.md and the rest of apply-rows.md already say that the check covers defects alone."""
+- run-milestone.md, step 3: its opening says `Premises run before every launch, the first and every relaunch`; it says instead when they run, and links "When a premise verdict stands" in plan-probes.md. Say there too that a premise which reads a path outside that digest, as `plan check` warns with `plan/premise-untracked-path`, is run and recorded again by hand once the path has changed. In step 4, "Build the args" opens with the args being made after step 3 has recorded the premises; let it hold for verdicts that stand as well.
+- replan.md, "Relaunch or stop": `That re-runs the premises` becomes that step 3 runs the premises that need it.
+- drain.md, step 3, "Committed drift": `every launch re-runs the premises of the rows they touch` becomes that the next launch runs again a premise whose files changed.
+- SKILL.md, the Premises row of the step table: it is skipped also when `plan next` names a later step.
+
+**The pre-flight.** In the table of flow-preflight, the `plan` row requires `checkpoint_direction`, `recheck_milestone` and `brief_request`; the `implement` row `checkpoint_direction`, `premises_standing` and `reproduce_defects_only`; and the `apply` row, which writes a brief, `brief_request`."""
 agent = ""
 commit = ""
 
@@ -6890,10 +8132,19 @@ needs = [
     26,
     27,
     28,
+    94,
+    95,
 ]
 coupling = []
 action = "Set the size of the engines' text, the agents and the stops of a milestone beside the figures taken before this flow."
-detail = ""
+detail = """
+The figures before are the tables of `notes/what-to-remove.md`, read at commit 396e04bf. Write `notes/growth.md` with one table, `| Figure | Before | After | What moved it |`, and a short text.
+
+- **Text on disk**, in bytes: the references of plan-engine and of implement-engine, both SKILL.md bodies, `plan-worker-deep.md`, `elaborate.md`, and each page this flow made or shrank (`rest-of-flow.md`, `checkpoint.md`, `approve.md`, `open-and-challenge.md`, `write-and-prove.md`). Before: `git show 396e04bf:<path> | wc -c` for a file, and the sum of the sizes `git ls-tree -r -l 396e04bf -- <folder>` prints for a folder. After: the same over the working tree, since this milestone is not committed yet.
+- **A worker's view**, in bytes: the median and the 90th percentile for lite and for deep tasks, over the tasks of this milestone, each read with `tomlctl plan view --slug v2-carry-forward --for worker --task <n>` and counted with `wc -c`. Before is the row the older note gives; say that the tasks differ.
+- **Agents and stops of a milestone**, counted from the pages and not from a run: what each step launches and each point where the user is asked, for planning, for an elaboration, for a milestone and for a checkpoint, at 396e04bf and now. The four things taken out and the small review and account brought in each get a line.
+
+The text says that no milestone has yet run on the new pages, names each figure that rose with what raised it and what could be taken out for it, and names the three figures to take from real runs after three feature milestones: a milestone's own copies, its agents and stops, and the text its sessions read. Keep it under 6,000 bytes."""
 agent = ""
 commit = ""
 
@@ -8543,3 +9794,73 @@ An audit tests the calls the verifying side made. When a verifier confirmed a de
 review.md and triage-and-close.md say that the sample goes by the standing verdict with the audit's own left out. Say instead that it goes by the verdict of the verifier, the panel or the checker, by the majority of its seats for a panel."""
 agent = "plan-worker-lite"
 commit = "403c1034e7cf5c438910ed2edae4fc246a561d61"
+
+[[items]]
+id = 94
+ref = "take-the-checker-out-of-the-reproduce-check"
+title = "Take the checker out of the reproduce check"
+effort = "M"
+status = "pending"
+milestone = "D"
+files = [
+    "claude/workflows/review-pipeline.js",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/agents/review-checker.md",
+    "claude/agents/review-verifier.md",
+    "claude/agents/review-finder.md",
+    "claude/agents/review-finder-cf.md",
+    "claude/agents/review-surveyor.md",
+    "claude/agents/review-sweeper.md",
+    "claude/agents/plan-executor.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+]
+needs = [
+    25,
+    59,
+]
+coupling = []
+action = "Remove the checker half of the reproduce check, which can never run now that the check covers defects alone."
+detail = """
+`plan emit reproduce-units` prints no `route` any more and gives defects only, and a defect always goes to a verifier. So in reproduce mode every unit goes to one `review-verifier`.
+
+- `review-pipeline.js`: in the reproduce mode take out `CHECKER_VERDICTS`, `UNIT_ROUTES` and the `route` check, `checkerSchema`, `taskOf`, `checkerReproducePrompt`, `runCheckerBatch`, `runCheckerUnits` and the split into two lists before the return; the units then run through `runUnit` in parallel and keep their order. A unit that still carries a `route`, as an older tomlctl printed it, is accepted and the key ignored. `reproducePrompt` says `the cited failure`, with no cleanup. The `Reproduce` phase of `meta` and the comments say what is left. Raise `SCRIPT_VERSION`. `CHECKER_BATCH` and everything outside the reproduce mode stay: reviews still pool their cleanups for the checker.
+- `harness.test.mjs`: the test that sends a checker unit to the checker becomes one that shows each unit going to a verifier, a unit carrying `route: 'checker'` included, with no `review-checker` call. `reproduceResponder` loses its checker argument, and the other reproduce tests lose their `route`.
+- `review-checker.md`: the section Reproduce check, the line of Steps that sends a reproduce assignment there, and the last sentence but one of the description, on reproduce mode, go.
+- The shared block `review-store-writer`, in seven agent files, says `reproduce` is for a verifier or, in reproduce mode, a checker on a reproduce check. It becomes: for a verifier on a reproduce check. Change it the same in all seven, or the shared-block check fails; the two finder bodies are held identical as well.
+- `apply-rows.md`: the paragraph **Routes.** and the `route` key in the paragraph on the units go, and what comes back is recorded by verifiers alone. Under Anchor premises on a started row, `Premises rerun before every launch` becomes that a premise is run again once a file it was checked against has changed.
+
+Reproductions already stored with `by = "checker"` stay readable, so nothing in tomlctl or its references changes."""
+agent = ""
+commit = ""
+
+[[items]]
+id = 95
+ref = "run-a-picked-batch-of-backlog-items-with-no-flow-open"
+title = "Run a picked batch of backlog items with no flow open"
+effort = "M"
+status = "pending"
+milestone = "D"
+files = [
+    "claude/skills/apply-engine/SKILL.md",
+    "claude/commands/apply.md",
+    "claude/commands/backlog.md",
+    "CLAUDE.md",
+]
+needs = [26]
+coupling = []
+action = "Let `/apply --backlog <ids>` open a small flow for a batch of picked backlog items and run it as one gated milestone, and have `/backlog` name that command."
+detail = """
+`apply-engine` already opens a flow for a review that has none, resolves its gates, takes the user's pick as the approval and hands over to the implement engine. A batch differs only in where its rows come from. Write that as one section, `## A batch of backlog items`, holding what differs at each step, and change the steps themselves only where a sentence would now be false.
+
+- **Arguments.** `--backlog <ids>` excludes every other argument. The ids are the user's pick, so nothing asks about them again.
+- **Home.** Always a new flow, named `backlog-batch`, or `backlog-batch-<n>` with the smallest free `n` from 2 up.
+- **Preview.** Read each item with `tomlctl backlog get <ids> --text-view` against the code as it is. Leave out and name, with the reason: one that is not `open`; one the code has settled, closed on proof by section 2 of in-a-flow.md; and one whose `need` is not `ready`, that is not clear and small, or that still leaves a choice open, by the first and fourth tests of the `cleanup` tag, naming `/plan --from <id>` for it. An item may change behaviour, since the user picked it. With none left, stop with nothing opened. The check for uncommitted edits holds, over the files the fixes will edit.
+- **Brief.** Request holds the line the user typed and the picked items' summaries; Intent has one line an item, printed by `backlog get` and not typed; each item resolved by the commit of its task is a success criterion.
+- **Milestone.** `cleanup-1` with `--support cleanup` and the gates of step 3. A row that fails is then taken out and its item goes back to the backlog, by the rules a cleanup milestone already has.
+- **Rows.** By cleanup.md, section 2, "Its rows", in place of `review schedule`. Approval promotes the items the rows close, so nothing else does.
+- **Commits and approval.** No review store joins the first commit, and the stamp's reason is that the user picked these items.
+- **Close and re-entry.** Read where each item stands from the backlog. A `backlog-batch` flow whose brief names these items is this batch's own. Not yet approved, it is taken up again where it stands. Approved and not closed, its items read `promoted` to it: look for that before the preview leaves them out, and go to step 9, as scheduled findings do.
+
+In `claude/commands/apply.md` add the argument to the hint, the bindings and the description. In `claude/commands/backlog.md`, step 2, where a group of ready items is offered: add fixing it now as one batch, giving the line `/apply --backlog <ids>` to run; and say that a group promoted to an open flow is worked through by that flow's cleanup round. The Apply section of the root `CLAUDE.md` names the batch in one clause."""
+agent = ""
+commit = ""

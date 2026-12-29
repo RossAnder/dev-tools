@@ -7,7 +7,7 @@ scope = []
 
 [id_high_water]
 C = 5
-D = 28
+D = 37
 H = 2
 Q = 7
 
@@ -70,6 +70,7 @@ binds = [
     "23",
     "28",
     "59",
+    "94",
 ]
 evidence = "notes/what-to-remove.md: 23 of 23 keeps, 6 of 6 matches, 7 false alarms among 505 premises, 4 of 662 cleanup verdicts still standing"
 if_false = "the growth of this plan is not paid for, or a safeguard the user values is gone"
@@ -628,6 +629,196 @@ vetoed = false
 [[decision.rejected]]
 option = "Add it to the four required sections"
 because = "every brief written before would then fail the check"
+
+[[decision]]
+id = "D29"
+decision = "Give the account of the work left always before the first later milestone of a flow is detailed: approving a plan does not count as agreeing the direction of its later milestones."
+why = "At approval nothing is built yet, so the user has not seen what the app has near the later work, and the question per deferred milestone that stood there goes."
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/skills/plan-engine/references/approve.md",
+    "22",
+    "23",
+]
+evidence = "plan-next.md: `agreed` is null when no run of step direction finished; notes/joint-look.md: the five milestones stood unchanged through three checkpoints; D3 takes out the question at approval"
+if_false = "the user is stopped once more in each flow that has later milestones"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Let the approval count, and stop only when something that bears on the work left changed since"
+because = "the later milestones would keep the shape they were given before the first was built, which is what the user objected to in the private project's flow"
+
+[[decision]]
+id = "D30"
+decision = "Run a batch of picked backlog items as one gated milestone whether or not a flow is open. In an open flow they go into its one cleanup round: items the user names at a checkpoint, before the close or between milestones, and items promoted to the flow that no task closes. With no flow open, a small one-milestone flow is opened for the batch, as /apply does for the findings of a review without a flow."
+why = "The user picked covering both cases: a batch picked while no flow is open should not cost a plan of its own."
+provenance = "user-stated"
+door = "two-way"
+class = "compromise"
+binds = [
+    "claude/skills/implement-engine/references/cleanup.md",
+    "26",
+    "95",
+]
+evidence = "claude/commands/backlog.md, step 2, offers to promote a group to an open flow; backlog reconcile lists such items as unlinked; cleanup.md section 1 takes only tagged items of its own flow"
+if_false = "a batch picked while no flow is open costs a plan of its own, which S9 set out to avoid"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = true
+
+[[decision.rejected]]
+option = "Only through a flow that is open"
+because = "the user picked covering the case with no flow open too, accepting one more task in this milestone"
+
+[[decision]]
+id = "D31"
+decision = "Have the planner make the edits a small review of one milestone calls for in that milestone's own tasks, as it does the cold reader's points, and ask the user only about an outcome, a decision, the brief or a handover. The close lists the edits made."
+why = "The milestone is not open to workers yet, and the cold reader's points on the same tasks are already applied without asking."
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/skills/review-engine/references/plan-flow-after.md",
+    "25",
+]
+evidence = "plan-flow-after.md section 12; cold-read.md, Apply the results; notes/what-to-remove.md on the re-check"
+if_false = "an edit the user would have refused reaches a worker, seen only in the close"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Ask about every edit, as on any approved flow"
+because = "the re-checks this review is based on confirmed 4 to 23 major defects each, which would be several rounds of questions before a milestone opens"
+
+[[decision]]
+id = "D32"
+decision = "Start a batch of picked backlog items with no flow open through `/apply --backlog <ids>`, which `/backlog` names when the user picks a group to fix."
+why = "/apply already opens a small flow, resolves its gates, approves it on the user's pick and hands it to the engine, so the batch adds one source of rows to those steps."
+provenance = "user-confirmed"
+door = "two-way"
+class = "ux"
+binds = [
+    "claude/skills/apply-engine/SKILL.md",
+    "claude/commands/apply.md",
+    "claude/commands/backlog.md",
+    "95",
+]
+evidence = "apply-engine SKILL.md, steps 3 to 9; claude/commands/backlog.md, step 2, where a group of ready items is offered"
+if_false = "the user starts a batch by a command they would not have looked for"
+revisit_if = ""
+check = ""
+surfaced = true
+vetoed = false
+
+[[decision.rejected]]
+option = "Have /backlog open the flow and run the batch itself"
+because = "a sweep's session is already full when it ends, and /backlog would need the engine's pre-flight and steps"
+
+[[decision]]
+id = "D33"
+decision = "Fix at most three small debts inside one milestone, before its gate, and at most eight unasked items in one cleanup round. Items the user picked are outside both numbers."
+why = "Most milestones raise one to four side findings, so three covers the usual case and a rough milestone cannot grow without end."
+provenance = "agent-assumed"
+door = "two-way"
+class = "cost"
+binds = ["26"]
+evidence = "the tangential entries of the attempts of v2-carry-forward, reuse-before-copy and ui-design-path, read on 2026-12-29"
+if_false = "a clear fix waits for the cleanup round, or a milestone spends a launch on more of them than it should"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "No cap"
+because = "one milestone of the last three flows raised over twenty"
+
+[[decision]]
+id = "D34"
+decision = "Record the user's say on the work left after their answer has been carried out, and treat a changed brief as settled when a recorded decision holds their yes to that change."
+why = "The edits an answer asks for would otherwise read as changes since the direction was agreed and stop the user again."
+provenance = "agent-assumed"
+door = "two-way"
+class = "architecture"
+binds = ["22"]
+evidence = "docs/flows/v2-carry-forward/notes/run/task-18.md, on the brief entry; plan-next.md, which entries `changed` lists"
+if_false = "the user is stopped for a change they have just made themselves"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Record the direction a second time after an approval is amended"
+because = "it needs a commit of its own after the amend's"
+
+[[decision]]
+id = "D35"
+decision = "Run the small review of one milestone between its cold read and its probes, as a third mode of plan-review with its own survey, and record no plan run row for it."
+why = "Its edits change checks, so the probes come after it; and an open row of step review would hold up a run in another session, while the elaboration's own row already marks the work."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = ["25"]
+evidence = "tomlctl/src/plan/stage.rs is_milestone_scoped; plan-flow-after.md section 10; plan-review.js"
+if_false = "a probe has to be run twice, or another session's run is stopped by this one"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Reuse the recheck mode"
+because = "it copies the pack of an earlier run, which a plan that was never reviewed does not have"
+
+[[decision]]
+id = "D36"
+decision = "Keep an aside of the interview in the brief's Background, under Noted for later, in the user's words."
+why = "It stays with the plan it came from and out of every section the plan is measured against."
+provenance = "agent-assumed"
+door = "two-way"
+class = "vocabulary"
+binds = ["24"]
+evidence = "docs/flows/v2-carry-forward/brief.md, How a plan drifts from what was asked"
+if_false = "an aside is lost, or turns into work nobody asked for"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "File each aside in the backlog"
+because = "a remark made in passing is not yet a proposal anyone asked for"
+
+[[decision]]
+id = "D37"
+decision = "Split the checker half of the reproduce check out of the task on the shorter rechecks."
+why = "The two share no subject, and the sentence on the checker stands in seven agent files that task did not hold."
+provenance = "agent-assumed"
+door = "two-way"
+class = "structure"
+binds = [
+    "28",
+    "94",
+]
+evidence = "grep of 'a checker on a reproduce check' over claude/agents: seven files"
+if_false = "one worker more than was needed"
+revisit_if = ""
+check = ""
+surfaced = false
+vetoed = false
+
+[[decision.rejected]]
+option = "Keep them in one task"
+because = "it would hold 15 files and wait for two others"
 
 [[contract]]
 id = "C1"
@@ -1419,6 +1610,26 @@ milestones = "6fcc1bb22a88ece0"
 rest = "39d317f9a9d31333"
 rows = "14c7b0a3e5a4c0f6"
 specs = "a1c2ffc0de0191e3"
+
+[[run]]
+step = "elaborate:D"
+run_id = ""
+session = "9da29507-39db-4ce3-93e6-8b4c24146505"
+started = 2026-12-29T08:20:19Z
+finished = 2026-12-29T08:40:31Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "cold-read:D"
+workflow = "plan-prove"
+args_hash = "351d08f606dc4e2688a37bfd1d82e743bcffc1c568ca04c16a0bf0317ed3fd2e"
+run_id = "wf_df8f582e-8ea"
+session = "9da29507-39db-4ce3-93e6-8b4c24146505"
+started = 2026-12-29T08:35:42Z
+finished = 2026-12-29T08:39:29Z
+skip_reason = ""
+outcome = "ok"
 
 [[handover]]
 id = "H1"

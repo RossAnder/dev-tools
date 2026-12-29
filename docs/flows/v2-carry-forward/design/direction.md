@@ -51,5 +51,17 @@ written out once milestone B shows how the recorded knowledge is read.
 ## Milestone D
 
 The account of the work left, on one page that elaboration and the checkpoint both use, and the smaller
-points around it. What leaves `checkpoint.md`, `approve.md` and `write-and-prove.md` pays for what comes
-in. It closes with the figures S14 asks for.
+points around it. The user always gets the account before the first later milestone of a flow is detailed,
+whatever they approved at the start, and after that only when something that bears on the work left has
+changed.
+
+What leaves `checkpoint.md`, `approve.md`, `write-and-prove.md` and the reproduce check pays for what comes
+in. Each task moves or shortens before it adds, and a page that needs another's rule points at it: the
+listing of what a project already has is written once, in `rest-of-flow.md`; the shape of a cleanup row
+once, in `cleanup.md`; the tests a small fix has to pass once, in `in-a-flow.md`.
+
+A pick of the user's is an approval. A batch of backlog items they picked runs without a second question,
+in the open flow it was handed to or in a small one opened for it, and the edits a small review calls for
+are the planner's to make unless they touch what the user decided.
+
+It closes with the figures S14 asks for.

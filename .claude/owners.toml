@@ -3809,14 +3809,6 @@ source = "reuse-before-copy task list-a-design-file-kept-in-a-subfolder-of-a-flo
 added = 2026-12-28
 
 [[owners]]
-id = "O250"
-concern = "when a checker may call a fixed finding gone"
-owner = "claude/agents/review-checker.md"
-paths = ["claude/workflows/review-pipeline.js"]
-source = "reuse-before-copy task leave-when-a-fix-is-gone-to-the-checkers-own-procedure"
-added = 2026-12-28
-
-[[owners]]
 id = "O251"
 concern = "what plan stage prints"
 owner = "claude/skills/tomlctl/references/plan-engine.md"
