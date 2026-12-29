@@ -1,5 +1,5 @@
 schema_version = 9
-last_updated = 2026-12-24
+last_updated = 2026-12-29
 
 [binding]
 branch = "main"
@@ -1076,9 +1076,10 @@ action = """
 when = "After milestone D is committed and before the web proof starts."
 done_when = "answers.toml holds twelve answers of the user's and none of the drafter's."
 source_task = 36
-done = false
+done = true
 blocks = [33]
 ready_check = """test -f claude/skills/ui-critique/pairs/answers.toml && ! grep -q 'by = "drafter"' claude/skills/ui-critique/pairs/answers.toml"""
+note = "Answered by the user on 2026-12-29, all twelve pairs. The marks are in answers.toml and the user's notes, word for word, in docs/flows/ui-design-path/notes/pair-answers.md."
 
 [[handover]]
 id = "H2"

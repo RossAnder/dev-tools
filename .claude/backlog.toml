@@ -25287,3 +25287,24 @@ need = "ready"
 proposal = "Add `--all-targets` to COMMAND[workspace-clippy] in scripts/gate-stamp.sh. The hook starts the step for source files, manifests and the lockfile only, so add tests/ to that pattern in .githooks/pre-commit if a commit of test files alone should be checked too."
 value = "A broken test file is stopped at the commit. The price is a stricter and somewhat slower hook on every commit that touches Rust, which is why it needs the user's say."
 taken = 2026-12-29
+
+[[backlog]]
+id = "B-bcbb04d9"
+kind = "defect"
+summary = "A critic started from a conversation can be handed what the user wrote there, so it is not blind to the user's own verdicts"
+area = "claude/skills/ui-critique"
+tags = ["ui"]
+status = "open"
+created = 2026-12-29T12:11:32Z
+last_seen = 2026-12-29T12:11:32Z
+seen_count = 1
+fingerprints = ["bcbb04d9bb60a56e"]
+origin = "implement"
+flow = "ui-design-path"
+problem = "The harness copies the user message that triggered a Workflow run, and background from the starting session, into every agent of the run. The first run of the critic's test set was started right after the user pasted their answers to the pairs, so all 24 critics had the answers before they saw a picture, and the run could not be scored. The step that has the user paste the answers and the critic run straight after leads to this every time. A real comparison may be open to the same: a user message that says which screen is new, or which one they dislike, could reach the critic, and this has not been checked."
+base_sha = "7a1ca71fa4dd4f484a0f92ada60122a93a1e0861"
+evidence = ["claude/skills/ui-critique/references/test-set.md"]
+need = "ready"
+proposal = "In test-set.md, have the set run only from a new session in which no message holds an answer, and have the launcher discard a run whose notes hold a Seen by mistake section. Then check what a critic started by ui-directions and by a surface's builder is handed, and say in their pages what must not stand in the starting message."
+value = "The score is the only evidence that the critic sees what the user sees, and a critic that has read the answers passes and shows nothing."
+settled_by = "A run of the whole set from a new session in which no note holds a Seen by mistake section."
