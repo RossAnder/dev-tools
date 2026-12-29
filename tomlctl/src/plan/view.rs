@@ -334,7 +334,7 @@ fn stage_inputs(view: &Plan<'_>, integrity: &ReadIntegrityArgs) -> Result<JsonVa
     let brief = match view.brief_text() {
         Some(text) => json!({
             "exists": true,
-            "empty_sections": empty_sections(&text),
+            "empty_sections": check::empty_sections(&text),
             "changed_since_approval": plan.approvals.last().is_some_and(|approval| {
                 view.brief
                     .as_deref()
@@ -697,7 +697,7 @@ fn findings_block(out: &mut String, tasks: &Store, row: &TaskRow, integrity: &Re
 
 /// How a decision reaches a worker's row: printed in full, named in one line
 /// through another task's shared file, or not at all.
-enum Reach<'a> {
+pub(super) enum Reach<'a> {
     Full,
     Through { task: u32, file: &'a str },
     None,
@@ -705,7 +705,11 @@ enum Reach<'a> {
 
 /// Full when any entry reaches the row in full; otherwise the first task and
 /// file a shared-file entry came through.
-fn decision_reach<'a>(decision: &Decision, row: &TaskRow, tasks: &'a Store) -> Reach<'a> {
+pub(super) fn decision_reach<'a>(
+    decision: &Decision,
+    row: &TaskRow,
+    tasks: &'a Store,
+) -> Reach<'a> {
     let mut reach = Reach::None;
     for entry in &decision.binds {
         match bind_names(entry, row, tasks) {
@@ -1286,12 +1290,4 @@ fn id_list(ids: &[u32]) -> String {
 fn brief_section<'a>(brief: &'a str, title: &str) -> Option<&'a str> {
     let sections = check::sections_titled(brief, title);
     sections.first().map(|(_, body)| body.trim())
-}
-
-/// The required sections `plan check` would report empty.
-fn empty_sections(brief: &str) -> Vec<&'static str> {
-    REQUIRED_SECTIONS
-        .into_iter()
-        .filter(|title| brief_section(brief, title).is_none_or(|body| !check::body_is_filled(body)))
-        .collect()
 }

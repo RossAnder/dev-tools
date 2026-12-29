@@ -13,6 +13,7 @@ use common::{parse_json_error_envelope, stage_tasks_flow};
 const SLUG: &str = "plan-view";
 
 const BRIEF: &str = "# plan-view\n\n\
+                     ## Request\nRequest-marker.\n\n\
                      ## Intent\nStop the retry storm.\n\n\
                      ## Non-goals\nNo new helper.\n\n\
                      ## Scope budget\nTwo files.\n\n\
@@ -306,7 +307,12 @@ fn the_worker_gets_intent_and_non_goals_but_not_the_rest_of_the_brief() {
     let worker = Flow::standard().view(&["--for", "worker", "--task", "1"]);
     assert!(worker.contains("Stop the retry storm."), "{worker}");
     assert!(worker.contains("No new helper."), "{worker}");
-    for absent in ["Two files.", "A retry waits.", "Background-marker."] {
+    for absent in [
+        "Request-marker.",
+        "Two files.",
+        "A retry waits.",
+        "Background-marker.",
+    ] {
         assert!(!worker.contains(absent), "{absent} leaked:\n{worker}");
     }
 }

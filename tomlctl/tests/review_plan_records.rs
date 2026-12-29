@@ -505,6 +505,161 @@ fn every_target_kind_is_accepted_and_stored_as_json_text() {
     }
 }
 
+const LATER_TASK: &str = r#"[[record]]
+title = "Tune the guard"
+effort = "S"
+milestone = "B"
+action = "Tune-action."
+files = ["src/tune.rs"]
+
+[record.file_notes]
+"src/tune.rs" = "(new)"
+
+[record.spec]
+outcome = "Tuned-outcome."
+executor = "lite"
+design = ["design/wiring.md#tuning"]
+"#;
+
+/// Milestone `B` holds one row, a decision bound to it by id and one by its
+/// file, a contract that lists it and a handover that blocks it. Every other
+/// record belongs to milestone `A` or to neither.
+#[test]
+fn the_targets_of_one_milestone_are_the_records_its_rows_are_held_to() {
+    let flow = Flow::new();
+    write(
+        &flow.root,
+        DESIGN_FILE,
+        &format!("{DESIGN}\n## Tuning\n\nTwice at most.\n\n## Unused\n\nNothing cites this.\n"),
+    );
+    flow.ok(&[
+        "plan",
+        "milestone",
+        "add",
+        "--slug",
+        SLUG,
+        "--id",
+        "B",
+        "--goal",
+        "The tuning",
+        "--gate",
+        "cargo test",
+    ]);
+    let records = flow.payload("later.toml", LATER_TASK);
+    flow.ok(&["tasks", "add-many", "--slug", SLUG, "--ndjson", &records]);
+    let bound = |entry: &str| {
+        DECISION
+            .replace("Guard-bound", "Later-bound")
+            .replace(r#""binds":["1"]"#, &format!(r#""binds":["{entry}"]"#))
+    };
+    let decisions = flow.payload(
+        "later-decisions.ndjson",
+        &format!("{}\n{}\n", bound("4"), bound("src/tune.rs")),
+    );
+    flow.ok(&["plan", "decide", "--slug", SLUG, "--ndjson", &decisions]);
+    let contract = flow.payload(
+        "later-contract.ndjson",
+        &format!("{}\n", CONTRACT.replace("[1,2]", "[4]")),
+    );
+    flow.ok(&["plan", "contract", "--slug", SLUG, "--ndjson", &contract]);
+    let handover = flow.payload(
+        "later-handover.ndjson",
+        &format!(
+            "{}\n",
+            HANDOVER.replace(r#""source_task":1"#, r#""source_task":3,"blocks":[4]"#)
+        ),
+    );
+    flow.ok(&[
+        "plan", "handover", "set", "--slug", SLUG, "--ndjson", &handover,
+    ]);
+    fs::remove_file(flow.root.join(STORE)).unwrap();
+
+    let targets_of = |id: &str| -> Vec<String> {
+        let out = flow.ok(&[
+            "review",
+            "recheck-targets",
+            "--slug",
+            SLUG,
+            "--milestone",
+            id,
+        ]);
+        assert_eq!(out["milestone"], id);
+        out["targets"]
+            .as_array()
+            .expect("targets")
+            .iter()
+            .map(|target| target.as_str().unwrap().to_string())
+            .collect()
+    };
+    // The records behind field-level targets: `decision:D2.why` is `decision:D2`.
+    let records_of = |targets: &[String]| -> Vec<String> {
+        let mut records: Vec<String> = targets
+            .iter()
+            .map(|target| match target.starts_with("design/") {
+                true => target.clone(),
+                false => target.split('.').next().unwrap().to_string(),
+            })
+            .collect();
+        records.dedup();
+        records
+    };
+
+    let later = targets_of("B");
+    assert_eq!(
+        records_of(&later),
+        [
+            "contract:C2",
+            "decision:D2",
+            "decision:D3",
+            "design/wiring.md#tuning",
+            "handover:H2",
+            "milestone:B",
+            "task:tune-the-guard",
+        ]
+    );
+    for target in [
+        "task:tune-the-guard.files",
+        "task:tune-the-guard.spec.accept",
+        "milestone:B.goal",
+        "decision:D2.why",
+    ] {
+        assert!(later.iter().any(|held| held == target), "{target}");
+    }
+    assert_eq!(
+        records_of(&targets_of("A")),
+        [
+            "contract:C1",
+            "decision:D1",
+            "handover:H1",
+            "handover:H2",
+            "milestone:A",
+            "task:add-the-guard",
+            "task:spare-work",
+            "task:wire-the-guard",
+        ]
+    );
+    assert!(
+        !flow.root.join(STORE).exists(),
+        "the read made a review store"
+    );
+
+    let refused = |args: &[&str]| -> String {
+        let out = flow
+            .tomlctl(&["review", "recheck-targets"])
+            .args(args)
+            .output()
+            .expect("the binary runs");
+        assert!(!out.status.success(), "{args:?} succeeded");
+        String::from_utf8_lossy(&out.stderr).to_string()
+    };
+    let unknown = refused(&["--slug", SLUG, "--milestone", "Z", "--error-format", "json"]);
+    assert!(unknown.contains("not_found"), "{unknown}");
+    assert!(unknown.contains("no milestone `Z`"), "{unknown}");
+    refused(&["--slug", SLUG]);
+    refused(&["--slug", SLUG, "--milestone", "B", "--run", "U1"]);
+    refused(&["--scope", "t", "--milestone", "B"]);
+}
+
 #[test]
 fn a_brief_heading_in_other_capitals_takes_a_finding() {
     let flow = Flow::new();

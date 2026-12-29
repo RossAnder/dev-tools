@@ -365,9 +365,10 @@ fn a_plan_runs_from_open_to_drift() {
             .is_file()
     );
     let report = flow.assert_stage("open", "edit docs/flows/plan-lifecycle/brief.md");
-    assert!(blockers(&report).contains("Non-goals"), "{report}");
+    assert!(blockers(&report).contains("Request"), "{report}");
 
     let filled = brief
+        .replace("## Request\n\n", "## Request\n\nStop the retries.\n\n")
         .replace("## Non-goals\n\n", "## Non-goals\n\nNo-new-helper.\n\n")
         .replace("## Scope budget\n\n", "## Scope budget\n\nFour files.\n\n")
         .replace(

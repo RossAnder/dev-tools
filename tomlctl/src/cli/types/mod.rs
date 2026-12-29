@@ -356,6 +356,16 @@ pub(crate) const FEATURES: &[&str] = &[
     // The `own` key of a duplicate and the `size` key of `plan duplicates`.
     "duplicates_own",
     "milestone_size",
+    // The `direction` key of `plan checkpoint`.
+    "checkpoint_direction",
+    // `review recheck-targets --milestone` and the run's `recheck_milestone`.
+    "recheck_milestone",
+    // The brief's Request section.
+    "brief_request",
+    // `plan next` and the launch args reading a premise verdict's `tree`.
+    "premises_standing",
+    // The reproduce units and `reproduce-status --milestone` covering defects alone.
+    "reproduce_defects_only",
 ];
 
 /// User-facing top-level subcommand names, as they appear in

@@ -1169,7 +1169,7 @@ fn scheduled_fix_row_carries_one_gate_owned_check() {
     assert_eq!(entry["kind"].as_str(), Some("forward"));
     assert_eq!(
         entry["behaviour"].as_str(),
-        Some("every finding this milestone fixes no longer reproduces")
+        Some("every defect this milestone fixes no longer reproduces")
     );
 }
 

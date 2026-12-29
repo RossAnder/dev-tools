@@ -45,14 +45,14 @@ step to the reference it needs.
 
 | Step | Holds when |
 |---|---|
-| `premises` | A `pending` row of the milestone has a `base` premise with a check and no recorded verdict. |
+| `premises` | A premise of a `pending` row of the milestone [needs a run](plan-probes.md#when-a-premise-verdict-stands): its verdict is missing, or a file outside the flow's own stores and notes has changed since it was recorded. An `after:<id>` premise counts once task `<id>` is `done`. |
 | `before` | A row is `pending`, a surface of the milestone has `replaces`, and no `before:<id>` run finished `ok` or was skipped; an open, failed or abandoned one leaves it owed. One run captures every surface that replaces a screen, on the tree as it is before the first launch. |
 | `launch` | A row is `pending`. |
 | `drain` | No row is `pending` and a row is neither `done` nor `in-progress`. |
 | `drain` or `launch` | Every row not `done` is `in-progress`: `drain` while an `implement:<id>` run of the milestone is open, otherwise `launch`, since the pre-flight sets such rows back to `pending`. |
-| `reproduce` | Every row is `done`, the milestone's rows fix findings through `[[finding_links]]`, and a review store they name exists and holds no reproduction for this flow and milestone. |
-| `reproduce` | Every row is `done`, a review store the rows name exists, the milestone has rows whose add entry's reason opens `reproduce <id> round `, `gate <id> round ` or `duplicates <id>: `, and since the latest such add entry no `reproduce:<id>` run that finished, with any outcome but `abandoned`, has started and no gate run of the milestone is recorded: the drain checks again after a reproduce or gate fix round, or the duplicate check's fix rows, before any settle or gate. |
-| `settle` | A finding the rows fix in a store holding reproductions for the milestone has a latest verdict other than `gone` (or none), and no row whose add entry's reason opens `reproduce <id> round ` fixes it. |
+| `reproduce` | Every row is `done`, the milestone's rows fix defects through `[[finding_links]]`, and a review store holding one of them has no reproduction for this flow and milestone. |
+| `reproduce` | Every row is `done`, the rows fix a defect in a review store that exists, the milestone has rows whose add entry's reason opens `reproduce <id> round `, `gate <id> round ` or `duplicates <id>: `, and since the latest such add entry no `reproduce:<id>` run that finished, with any outcome but `abandoned`, has started and no gate run of the milestone is recorded: the drain checks again after a reproduce or gate fix round, or the duplicate check's fix rows, before any settle or gate. |
+| `settle` | A defect the rows fix in a store holding reproductions for the milestone has a latest verdict other than `gone` (or none), and no row whose add entry's reason opens `reproduce <id> round ` fixes it. |
 | `visual` | The milestone has rows whose add entry's reason opens `visual <id> round `, it has no `[[visual_accept]]`, and no `visual:<id>` run that finished `ok` started after the latest such add entry: a visual fix round is re-captured before any gate. |
 | `duplicates` | The `gate` rule below holds, no gate run of the milestone is recorded, the milestone has more than one row besides those that repair its work, whose add entry's reason opens `gate <id> round `, `gate <id> stopped: `, `reproduce <id> round `, `visual <id> round `, `look <id> round `, `base <id>: ` or `duplicates <id>: ` (the rows of a cleanup milestone, opening `cleanup: `, are its work and count), and no `duplicates:<id>` run of it is finished, with any outcome but `abandoned`, or skipped. Such a run ends the step for good: the rows the check mints, whose reason opens `duplicates <id>: `, are ordinary rows the gate covers. An open or abandoned run leaves the step owed, the open one listed under `settle` first. |
 | `gate` | No full gate run exists; the gate's standing owes a run: a held command no pass or `accept` settled, or a proof its passing gate could not judge (`unjudged`), though nothing failed, a narrow run that passed or failed only on base failures a `base` acceptance names and that [the closing-run rule](plan-run.md#narrow-runs) does not let stand, or a run whose only failures are base failures a `base` acceptance names but that left a command unrun; a row of the milestone was added after the latest gate run; or the latest run failed and rows whose add entry's reason opens `gate <id> round <r+1>: ` exist. |
@@ -67,8 +67,9 @@ The latest gate run is the milestone's highest `(round, seq)`, of either scope. 
 hold only when the milestone's [gate list](plan-engine.md#plan-emit-gate-list) is not empty. The gate stands passed when the list is empty, or by [the standing](plan-run.md#narrow-runs) `plan run gate` prints as `gate_passed`.
 A plan-marked external gate is owed like a command held by `--hold`: a full run that passed does not stand until the held run, merged with `--rerun`, passes it or an `accept` names it. A row's add
 entry is its `[[changes]]` entry with field `*` and an empty `old`. The `reproduce`, `settle` and
-`reconcile` rules read only review stores that exist, so with none they never hold; a finding that
-cannot be read counts as reconciled.
+`reconcile` rules read only review stores that exist, so with none they never hold. `reproduce` and
+`settle` pass over cleanups, and count a finding its store does not hold as a defect; `reconcile`
+counts a finding that cannot be read as reconciled.
 
 ## `plan checkpoint`
 
@@ -80,5 +81,20 @@ The facts a checkpoint between milestones rests on, for the orchestrator to judg
 | `unreviewed`, `base_for` | Done, committed milestones no finished code review of the flow covers, in store order, and per such milestone the unfinished milestones downstream of it. |
 | `next`, `next_builds_on` | The schedule's pick (else the first deferred milestone with nothing to wait for), and the unreviewed milestones upstream of it. |
 | `raised`, `remaining`, `rough` | `items`, the live backlog items this flow minted since the last finished checkpoint (`id`, `summary`, `kind`, `need`, `tags`), `decisions`, the plan's decisions still unanswered (`id`, `decision`), and `questions`, the flow's input-store questions still pending (`id`, `prompt`). `remaining` lists each unfinished milestone: state, goal, `serves`, `support`. `rough` gives per unreviewed milestone `failed_gate_rounds` (the rounds whose last gate run stands failed, so one that owes only held commands, closes as a narrow run, or an `accept` settled is not counted), `visual_fix_rounds`, on a milestone with surfaces only `surface_rounds` (the rounds the critic's notes show, summed over its surfaces, each once however often it was read, the `directions` round left out), and the `failed`, `parked` and `respecified` rows. |
+| `direction` | When the user last agreed the direction of the work left, and what has changed since: `{agreed, changed, elsewhere}`, below. |
+
+**`direction`.** `agreed` is when the newest finished run of step `direction` finished. It is `null` when the direction was never agreed; `changed` is then empty and both counts are 0. The list gives facts and no recommendation: whether an entry bears on the work left is for its reader to judge.
+
+`changed` covers the milestones left on which nothing has begun: unfinished, every row `pending` or `deferred`, no open `elaborate:<id>` run, and `support` not `settle`, `apply` or `cleanup`. Its entries come in this order:
+
+| `kind` | Listed when | Keys |
+|---|---|---|
+| `departure` | A worker's attempt has deviations, its run finished after `agreed`, and a row left needs its task or shares a file with it | `milestone`, `task`, `what` (each deviation's words, a list) |
+| `item` | A live backlog item of the flow, minted since, touches a file of a row left | `id`, `summary` |
+| `goal` | The milestone was added, or its goal, `serves` or `support` changed | `milestone`, `how` (`added`, `changed`), `fields` |
+| `row` | A row was added to the milestone, moved into it or taken out of it, or its action, detail or spec changed | `milestone`, `task` (`null` once the row is removed), `ref`, `how` (`added`, `moved`, `removed`, `changed`), `fields` |
+| `brief` | The plan was approved again, which is how a changed brief is stamped | `at` |
+
+`goal` and `row` are read from the task store's `[[changes]]`, which an approved plan keeps. A milestone that landed as planned is no entry. Neither is an edit to `needs`, `after`, files or gates, nor a change to a milestone or its rows made while its own `elaborate:<id>` run was open. `elsewhere` counts the `departures` (attempts) and `items` since `agreed` that touch nothing left.
 
 A checkpoint is recorded as run step `checkpoint:<id>` ([`plan run`](plan-store.md)): skipped with the reason, started, finished. An open one blocks nothing, and [`plan next`](#plan-next) names it under `checkpoint`.

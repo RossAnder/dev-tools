@@ -12,6 +12,7 @@ shared write bundle it carries are [plan.md](plan.md); the check classes that re
 - [Premise scripts](#premise-scripts)
 - [Recording accept verdicts](#recording-accept-verdicts)
 - [Recording premise verdicts](#recording-premise-verdicts)
+  - [When a premise verdict stands](#when-a-premise-verdict-stands)
 - [Gate probes](#gate-probes)
 
 ## `plan probes`
@@ -83,6 +84,11 @@ gets no line, only a comment, when:
 
 `rc=0` means the premise holds.
 
+After the `head` line this script prints `tree<TAB><digest>`, the
+[content digest](#when-a-premise-verdict-stands) of the tree as it was emitted. The line is left out
+when git cannot say. Keep the script and its capture outside the repository, or in an ignored path:
+an unignored file written there changes the digest.
+
 ## Recording accept verdicts
 
 `--record` needs a capture covering exactly the probeable controls of the pending rows in scope, each
@@ -129,6 +135,22 @@ writes each premise's `probe` as `at` (the capture's `head`), `neg_rc` (the chec
 
 `plan view --for worker` shows a recorded premise verdict beside the premise, and
 `plan drift` lists a task's premises under `affected` for re-checking.
+
+### When a premise verdict stands
+
+The probe also gets `tree`, the capture's content digest, when the tree still reads the same as the
+verdicts are recorded. When a file was edited while the script ran, or the capture has no `tree` line,
+the verdicts are stored without the key.
+
+The digest covers the path and blob id of every tracked file and every untracked, unignored one, as
+the working tree has it, leaving out the flow's own stores and notes. It takes in no commit, so
+committing files as they stand changes nothing. A file's mode is not part of it.
+
+A verdict, whatever it says, stands while its `tree` equals the digest now. A premise of a `pending`
+row that the script would check needs a run when it has no verdict, as a new or edited one has not,
+or its verdict has no `tree` or another one. With no digest, no verdict stands.
+[`plan next`](plan-next.md#plan-next) names the step `premises` and
+[`plan emit launch-args`](plan-engine.md#plan-emit-launch-args) refuses while any needs one.
 
 ## Gate probes
 

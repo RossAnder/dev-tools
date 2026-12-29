@@ -316,7 +316,7 @@ id is then never minted again.
 
 | `[[run]]` key | Meaning |
 |---|---|
-| `step` | The flow step, a free-form name. `plan stage` and `plan gate` read `review`; `plan next` and `plan checkpoint` read `checkpoint:<id>`, a checkpoint between milestones scoped to milestone `<id>`, which blocks nothing while open. [`plan duplicates`](plan-duplicates.md#plan-duplicates) reads `duplicates:<id>`, `implement:<id>` and `survey:<folder>`, a survey of one folder for copies, which blocks nothing while open either. |
+| `step` | The flow step, a free-form name. `plan stage` and `plan gate` read `review`; `plan next` and `plan checkpoint` read `checkpoint:<id>`, a checkpoint between milestones scoped to milestone `<id>`, which blocks nothing while open. `plan checkpoint` also reads `direction`, the user's say on the work left in the flow, started and finished together once they have given it, and `elaborate:<id>`, the writing out of one milestone. [`plan duplicates`](plan-duplicates.md#plan-duplicates) reads `duplicates:<id>`, `implement:<id>` and `survey:<folder>`, a survey of one folder for copies, which blocks nothing while open either. |
 | `workflow` / `args_hash` | The saved Workflow launched and a digest of its arguments. Absent while empty: on a skip, on a one-agent step, and whenever `plan run start` was not given them. A stored `""` reads the same and is dropped by the next write. |
 | `run_id` | The run id from the Workflow's result. `""` on a skip and on a one-agent step, which has none. |
 | `session` | The session that launched the step, from `CLAUDE_CODE_SESSION_ID`. With `run_id` it locates an open run's Workflow results. Absent while empty. |

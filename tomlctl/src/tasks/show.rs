@@ -270,9 +270,14 @@ pub(super) fn premises_json(premises: &[Premise]) -> JsonValue {
         .collect()
 }
 
-/// A premise's probe has no positive control, so `pos_rc` is left out.
+/// A premise's probe has no positive control, so `pos_rc` is left out. `tree`
+/// is there only when the verdict was recorded with one.
 pub(super) fn premise_probe_json(probe: &Probe) -> JsonValue {
-    json!({"at": probe.at, "neg_rc": probe.neg_rc, "verdict": probe.verdict})
+    let mut out = json!({"at": probe.at, "neg_rc": probe.neg_rc, "verdict": probe.verdict});
+    if let Some(tree) = &probe.tree {
+        out["tree"] = json!(tree);
+    }
+    out
 }
 
 pub(super) fn accept_probe_json(probe: &Probe) -> JsonValue {

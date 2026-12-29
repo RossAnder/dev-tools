@@ -101,6 +101,11 @@ Representative entries:
 | `minted_precedent` | the precedent warnings on rows added after approval ([references/plan-check.md](plan-check.md#check-classes)) |
 | `duplicates_own` | the `own` key of a duplicate and the own-copies figure of `plan duplicates` ([references/plan-duplicates.md](plan-duplicates.md)) |
 | `milestone_size` | the `size` key of each milestone in `plan duplicates` ([references/plan-duplicates.md](plan-duplicates.md)) |
+| `checkpoint_direction` | the `direction` key of `plan checkpoint` ([references/plan-next.md](plan-next.md)) |
+| `recheck_milestone` | `review recheck-targets --milestone` and the run field `recheck_milestone` ([references/review.md](review.md#tomlctl-review-recheck-targets), [references/review-runs.md](review-runs.md#tomlctl-review-run-start)) |
+| `brief_request` | the brief's Request section and the check on an empty one ([references/plan.md](plan.md), [references/plan-check.md](plan-check.md#check-classes)) |
+| `premises_standing` | `plan next` and the launch args reading a premise verdict's `tree` ([references/plan-probes.md](plan-probes.md#when-a-premise-verdict-stands)) |
+| `reproduce_defects_only` | the reproduce units and `review reproduce-status --milestone` covering defects alone ([references/review-apply.md](review-apply.md)) |
 | `agent_context` | `tomlctl capabilities` (the `.commands` field of the JSON output) emits a per-subcommand flag schema (type/required/default/values/repeatable + mutex_groups) for runtime introspection without parsing --help prose. |
 
 ## Agent-context schema (`tomlctl capabilities` — `.commands` field)

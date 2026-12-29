@@ -155,8 +155,9 @@ Re-entry, below, says when an existing `<scope>-apply` flow is this skill's own 
 tomlctl plan open --slug <flow>
 ```
 
-`plan open` writes `docs/flows/<flow>/brief.md` with six empty sections. Fill the four `plan check` requires with the Edit tool, from the review run; read each run the selected findings came from with `tomlctl review run show <run> --scope <scope>`:
+`plan open` writes `docs/flows/<flow>/brief.md` with seven empty sections. Fill Request and the four `plan check` requires with the Edit tool, from the request and the review run; read each run the selected findings came from with `tomlctl review run show <run> --scope <scope>`:
 
+- **Request**: what the user asked for as they gave it, the `/apply` line they typed and the ids they picked at triage.
 - **Intent**: apply the selected findings of `<store>`, one line per finding, `<id>: <summary>`. Take the lines and any count from the stores, never by eye or from memory: the lines are the output of `tomlctl review show <passing ids> --scope <scope> --for orchestrator --template '{id}: {summary}'`, pasted as printed, and a count is the number of lines it printed. A brief is frozen at approval, so a miscount in it is corrected only by a new approval.
 - **Non-goals**: apply only; no change the selected findings do not name, and no finding outside the selection.
 - **Scope budget**: one fix milestone over the edited paths from step 2, and the run's bounds (its base and head, its scope).

@@ -62,12 +62,29 @@ fn spec(id: u32, executor: &str, premises: Value) -> Value {
     })
 }
 
+/// `verdict` is the recorded one with the content digest it was recorded on.
 fn premise(check: &str, at: &str, verdict: Option<(&str, &str)>) -> Value {
     let mut premise = json!({ "claim": "it is there", "check": check, "at": at });
-    if let Some((verdict, head)) = verdict {
-        premise["probe"] = json!({ "at": head, "neg_rc": 0, "verdict": verdict });
+    if let Some((verdict, tree)) = verdict {
+        premise["probe"] = json!({ "at": "abc", "neg_rc": 0, "verdict": verdict, "tree": tree });
     }
     premise
+}
+
+/// The content digest `plan probes --emit --premises` prints for the tree now.
+/// It seeds a bare store, for the caller to write its own over.
+fn content_tree(root: &Path) -> String {
+    seed_tasks(root, &store(vec![], vec![], json!({})));
+    let out = cli(root)
+        .args(["plan", "probes", "--slug", TASKS_SLUG])
+        .args(["--emit", "--premises"])
+        .assert()
+        .success();
+    String::from_utf8_lossy(&out.get_output().stdout)
+        .lines()
+        .find_map(|line| line.strip_prefix("printf 'tree\\t%s\\n' "))
+        .expect("the script prints the content digest")
+        .to_string()
 }
 
 fn store(items: Vec<Value>, specs: Vec<Value>, extra: Value) -> String {
@@ -131,11 +148,12 @@ fn dropped(out: &Value) -> Vec<(u64, String)> {
 #[test]
 fn launch_args_apply_the_dispatch_rules() {
     let (_dir, root) = sandbox();
-    let Some(head) = committed(&root) else {
+    if committed(&root).is_none() {
         return;
-    };
-    let holds = Some(("holds", head.as_str()));
-    let fails = Some(("fails", head.as_str()));
+    }
+    let tree = content_tree(&root);
+    let holds = Some(("holds", tree.as_str()));
+    let fails = Some(("fails", tree.as_str()));
     let anchor = "tomlctl review anchor F1 --scope fixture";
     let items = vec![
         row(1, "done", MILESTONE, &[], &["src/one.rs"]),
@@ -336,6 +354,50 @@ fn launch_args_refuse_a_stale_premise_verdict() {
         message.contains("plan probes --emit --premises --milestone M"),
         "{message}"
     );
+}
+
+#[test]
+fn launch_args_take_a_standing_premise_from_an_earlier_commit_until_its_code_changes() {
+    let (_dir, root) = sandbox();
+    if committed(&root).is_none() {
+        return;
+    }
+    let file = root.join("src/two.rs");
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    fs::write(&file, "fn two() {}\n").unwrap();
+    let tree = content_tree(&root);
+    let premises = json!([premise("true", "base", Some(("holds", tree.as_str())))]);
+    seed_tasks(
+        &root,
+        &store(
+            vec![row(2, "pending", MILESTONE, &[], &["src/two.rs"])],
+            vec![spec(2, "lite", premises)],
+            json!({}),
+        ),
+    );
+    let commit_all = || {
+        let added = git_command(&root).args(["add", "-A"]).status().unwrap();
+        assert!(added.success());
+        committed(&root).expect("a commit");
+    };
+    let taken = |when: &str| {
+        let out = stdout_json(&launch_args(&root, &[]).success());
+        assert_eq!(out["args"]["tasks"][0]["id"], 2, "{when}: {out}");
+    };
+    let refused = |when: &str| {
+        let assert = launch_args(&root, &[]).failure();
+        let stderr = String::from_utf8_lossy(&assert.get_output().stderr).to_string();
+        assert!(stderr.contains("premises 2:0 carry"), "{when}: {stderr}");
+    };
+
+    commit_all();
+    taken("the checked files are committed since");
+    fs::write(&file, "fn three() {}\n").unwrap();
+    refused("an uncommitted edit");
+    commit_all();
+    refused("a committed edit");
+    fs::write(&file, "fn two() {}\n").unwrap();
+    taken("the file reads as it was checked again");
 }
 
 #[test]
@@ -2064,15 +2126,14 @@ fn link(row: u32, store: &str, fixes: &[&str]) -> Value {
     json!({ "ref": format!("row-{row}"), "store": store, "fixes": fixes, "settles": [] })
 }
 
-/// A finding routed to `route`, with `extra` keys merged in.
-fn finding(id: &str, route: &str, extra: Value) -> Value {
-    let mut finding = json!({
-        "id": id, "family": "code", "kind": "cleanup", "status": "scheduled", "route": route,
-    });
-    if let Value::Object(extra) = extra {
-        finding.as_object_mut().unwrap().extend(extra);
-    }
-    finding
+fn finding(id: &str, kind: &str) -> Value {
+    json!({
+        "id": id, "family": "code", "kind": kind, "status": "scheduled", "route": "verifier",
+    })
+}
+
+fn defect(id: &str) -> Value {
+    finding(id, "defect")
 }
 
 fn reproduction(finding: &str, milestone: &str, round: u32, verdict: &str) -> Value {
@@ -2167,7 +2228,7 @@ fn reproduce_units_give_a_shared_finding_to_the_highest_row() {
     seed_apply_rows(&root, rows, links);
     let findings = ["F1", "F2", "F3", "F4", "F5"]
         .iter()
-        .map(|id| finding(id, "verifier", json!({})))
+        .map(|id| defect(id))
         .collect();
     seed_review(&root, SCOPE_STORE, findings, Vec::new());
     let before = fs::read(root.join(SCOPE_STORE)).unwrap();
@@ -2207,19 +2268,11 @@ fn reproduce_units_one_launch_per_store() {
         link(2, &flow_store, &["F8"]),
     ];
     seed_apply_rows(&root, rows, links);
-    seed_review(
-        &root,
-        SCOPE_STORE,
-        vec![finding("F1", "verifier", json!({}))],
-        Vec::new(),
-    );
+    seed_review(&root, SCOPE_STORE, vec![defect("F1")], Vec::new());
     seed_review(
         &root,
         &flow_store,
-        vec![
-            finding("F7", "verifier", json!({})),
-            finding("F8", "verifier", json!({})),
-        ],
+        vec![defect("F7"), defect("F8")],
         vec![reproduction("F7", MILESTONE, 1, "reproduces")],
     );
 
@@ -2266,7 +2319,7 @@ fn reproduce_units_round_follows_the_store() {
     seed_review(
         &root,
         SCOPE_STORE,
-        vec![finding("F1", "verifier", json!({}))],
+        vec![defect("F1")],
         vec![
             reproduction("F1", MILESTONE, 2, "reproduces"),
             reproduction("F1", MILESTONE, 1, "reproduces"),
@@ -2289,65 +2342,65 @@ fn reproduce_units_round_follows_the_store() {
 }
 
 #[test]
-fn reproduce_units_route_checker_only_for_grep_decidable_units() {
+fn reproduce_units_leave_out_every_cleanup() {
     let (_dir, root) = sandbox();
-    let rows = (1..=7)
+    let flow_store = flow_store();
+    let rows = (1..=3)
         .map(|id| row(id, "done", MILESTONE, &[], &["src/lib.rs"]))
         .collect();
     let links = vec![
         link(1, SCOPE_STORE, &["F1", "F2"]),
-        link(2, SCOPE_STORE, &["F3", "F4"]),
-        link(3, SCOPE_STORE, &["F5"]),
-        link(4, SCOPE_STORE, &["F6"]),
-        link(5, SCOPE_STORE, &["F7"]),
-        link(6, SCOPE_STORE, &["F8"]),
-        link(7, SCOPE_STORE, &["F9"]),
+        link(2, SCOPE_STORE, &["F3"]),
+        link(3, &flow_store, &["F7"]),
     ];
     seed_apply_rows(&root, rows, links);
+    let mut minor = defect("F1");
+    minor["severity"] = json!("minor");
     seed_review(
         &root,
         SCOPE_STORE,
-        vec![
-            finding("F1", "checker", json!({ "direction": "change" })),
-            finding("F2", "checker", json!({ "direction": "remove" })),
-            finding("F3", "checker", json!({})),
-            finding("F4", "verifier", json!({})),
-            finding("F5", "checker", json!({ "fix_files": ["tests/lib.rs"] })),
-            finding("F6", "checker", json!({ "direction": "add" })),
-            finding("F7", "checker", json!({ "instances": ["src/b.rs"] })),
-            finding("F8", "checker", json!({ "target_file": "src/c.rs" })),
-            finding("F9", "checker", json!({ "fix_files": [], "instances": [] })),
-        ],
+        vec![minor, finding("F2", "cleanup"), finding("F3", "cleanup")],
+        Vec::new(),
+    );
+    seed_review(
+        &root,
+        &flow_store,
+        vec![finding("F7", "cleanup")],
         Vec::new(),
     );
 
-    let launches = launches(&root, &[]);
+    let mixed = launches(&root, &[]);
 
-    let routes: Vec<(&str, &str)> = launches[0]["units"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|unit| {
-            (
-                unit["task"].as_str().unwrap(),
-                unit["route"].as_str().unwrap(),
-            )
-        })
-        .collect();
     assert_eq!(
-        routes,
-        [
-            ("row-1", "checker"),
-            ("row-2", "verifier"),
-            ("row-3", "verifier"),
-            ("row-4", "verifier"),
-            ("row-5", "verifier"),
-            ("row-6", "verifier"),
-            ("row-7", "checker"),
-        ],
-        "one verifier finding, fix_files, an add, instances or a target_file sends the \
-         unit to a verifier; empty lists do not: {launches:?}"
+        mixed.len(),
+        1,
+        "a store of cleanups gets no launch: {mixed:?}"
     );
+    assert_eq!(
+        unit_findings(&mixed[0]),
+        [("row-1".to_string(), vec!["F1".to_string()])]
+    );
+    assert_eq!(
+        mixed[0]["run_dir"],
+        format!(".review-runs/apply-{TASKS_SLUG}-{MILESTONE}-1"),
+        "a store with no unit adds no suffix"
+    );
+    let message = refusal(
+        &root,
+        &["--relaunch", "1", "--round", "1", "--task", "row-2"],
+    );
+    assert!(message.contains("row-2"), "{message}");
+
+    seed_review(
+        &root,
+        SCOPE_STORE,
+        ["F1", "F2", "F3"]
+            .iter()
+            .map(|id| finding(id, "cleanup"))
+            .collect(),
+        Vec::new(),
+    );
+    assert!(launches(&root, &[]).is_empty());
 }
 
 #[test]
@@ -2358,12 +2411,7 @@ fn reproduce_units_relaunch_gets_its_own_run_dir() {
         vec![row(1, "done", MILESTONE, &[], &["src/one.rs"])],
         vec![link(1, SCOPE_STORE, &["F1"])],
     );
-    seed_review(
-        &root,
-        SCOPE_STORE,
-        vec![finding("F1", "verifier", json!({}))],
-        Vec::new(),
-    );
+    seed_review(&root, SCOPE_STORE, vec![defect("F1")], Vec::new());
 
     let first = launches(&root, &[]);
     let relaunch = launches(
@@ -2402,11 +2450,7 @@ fn reproduce_units_relaunch_keeps_its_round_and_named_units() {
     seed_review(
         &root,
         SCOPE_STORE,
-        vec![
-            finding("F1", "verifier", json!({})),
-            finding("F2", "verifier", json!({})),
-            finding("F3", "verifier", json!({})),
-        ],
+        vec![defect("F1"), defect("F2"), defect("F3")],
         vec![
             reproduction("F1", MILESTONE, 2, "gone"),
             reproduction("F2", MILESTONE, 3, "reproduces"),
@@ -2465,12 +2509,7 @@ fn reproduce_units_since_launch_filters() {
     seed_review(
         &root,
         SCOPE_STORE,
-        vec![
-            finding("F1", "verifier", json!({})),
-            finding("F2", "verifier", json!({})),
-            finding("F3", "verifier", json!({})),
-            finding("F4", "verifier", json!({})),
-        ],
+        vec![defect("F1"), defect("F2"), defect("F3"), defect("F4")],
         vec![
             reproduction("F1", MILESTONE, 1, "reproduces"),
             reproduction("F1", MILESTONE, 2, "gone"),
@@ -2579,12 +2618,7 @@ fn reproduce_units_entry_matches_the_pipeline_args() {
         vec![row(1, "done", MILESTONE, &[], &["src/one.rs"])],
         vec![link(1, SCOPE_STORE, &["F1"])],
     );
-    seed_review(
-        &root,
-        SCOPE_STORE,
-        vec![finding("F1", "checker", json!({}))],
-        Vec::new(),
-    );
+    seed_review(&root, SCOPE_STORE, vec![defect("F1")], Vec::new());
 
     let launches = launches(&root, &[]);
 
@@ -2601,7 +2635,6 @@ fn reproduce_units_entry_matches_the_pipeline_args() {
                 "task": "row-1",
                 "files": ["src/one.rs"],
                 "findings": ["F1"],
-                "route": "checker",
             }],
         })],
         "the store is an object and the task the row's ref, as the reproduce mode \

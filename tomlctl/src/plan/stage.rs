@@ -47,6 +47,9 @@ pub(super) const CHECKPOINT_PREFIX: &str = "checkpoint:";
 pub(super) const SURVEY_PREFIX: &str = "survey:";
 /// A milestone's duplicate check, `duplicates:<milestone>`.
 pub(super) const DUPLICATES_PREFIX: &str = "duplicates:";
+/// The user's say on the work left in the flow, started and finished together
+/// once they have given it.
+pub(super) const DIRECTION_STEP: &str = "direction";
 
 /// The order `prove` works through its blockers. Probes come last because any
 /// spec edit unprobes the entry it changes, so an earlier probe run is wasted.

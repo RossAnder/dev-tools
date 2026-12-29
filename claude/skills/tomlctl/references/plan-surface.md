@@ -40,10 +40,10 @@ A state is captured as `<name>`, or as `<name>+<theme>` when its theme is not th
 `ui_controls` or `ui_describe`, which `plan milestone update --clear-ui` empties, and `plan milestone
 update` refuses `--ui-state`, `--ui-control` and `--ui-describe` on a milestone holding surfaces.
 
-**After a review.** The plan digest covers a milestone's surfaces, so a surface added or changed after
-a plan review puts `milestone:<id>.surfaces` in that review's `review_delta`. Two changes do not
-show there: taking out a milestone's last surface, and a row's spec key `surface`. A review edit
-cannot rewrite a surface.
+**After a review.** The plan digest covers a milestone's surfaces, so a surface added, changed or
+taken out after a plan review, the last one included, puts `milestone:<id>.surfaces` in that review's
+`review_delta`. One change does not show there: a row's spec key `surface`. A review edit cannot
+rewrite a surface.
 
 ## `plan surface set`
 

@@ -27,8 +27,8 @@ use toml::map::Map;
 use toml::value::Datetime;
 
 use super::fields::{
-    self, CellStatus, Depth, Direction, FIELDS, Family, FindingStatus, Kind, ProjectCtx, Record,
-    ReproduceBy, ReproduceVerdict, Role, Route, Ty,
+    self, CellStatus, Depth, FIELDS, Family, FindingStatus, Kind, ProjectCtx, Record, ReproduceBy,
+    ReproduceVerdict, Role, Route, Ty,
 };
 use super::invalid;
 use crate::cli::{
@@ -40,6 +40,7 @@ use crate::io::{
     LAST_UPDATED, OnMissing, guard_write_path, mutate_doc, read_doc, relativise_under,
     repo_or_cwd_root, schema_seed, slashed_display, warn_if_created,
 };
+use crate::plan::target::PlanDigest;
 use crate::time::as_date;
 
 /// The one version this binary reads and writes. Any other is refused, so a
@@ -117,6 +118,33 @@ pub(crate) struct Run {
     /// run; `None` on every other run and on runs older than the field.
     pub(crate) plan_digest: Option<BTreeMap<String, String>>,
     pub(crate) rest: Table,
+}
+
+/// What part of a plan a plan-family run set out to review.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PlanCover {
+    Whole,
+    /// The targets another run's findings edited.
+    Recheck,
+    /// The records of one milestone.
+    Milestone,
+}
+
+impl Run {
+    /// The open field `key` when it is a string that is not empty.
+    pub(super) fn text(&self, key: &str) -> Option<&str> {
+        Some(str_field(&self.rest, key)).filter(|text| !text.is_empty())
+    }
+
+    pub(super) fn plan_cover(&self) -> PlanCover {
+        if self.text("recheck_milestone").is_some() {
+            PlanCover::Milestone
+        } else if self.text("rechecks").is_some() {
+            PlanCover::Recheck
+        } else {
+            PlanCover::Whole
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -276,6 +304,16 @@ impl Store {
         }
     }
 
+    /// The runs the review delta of a plan is measured against, oldest first: the
+    /// finished plan-family runs that recorded a digest.
+    pub(super) fn digested_plan_runs(&self) -> Vec<(PlanCover, PlanDigest)> {
+        self.runs
+            .iter()
+            .filter(|run| run.family == Family::Plan && !run.finished.is_empty())
+            .filter_map(|run| Some((run.plan_cover(), run.plan_digest.clone()?)))
+            .collect()
+    }
+
     /// The latest severity a verdict reassessed, else the finding's own
     /// `severity`, else `""`.
     pub(crate) fn severity<'s>(&'s self, finding: &'s Finding) -> &'s str {
@@ -365,24 +403,10 @@ impl Finding {
         distinct(paths.map(str::trim).filter(|path| !path.is_empty()))
     }
 
-    /// Whether the checker alone can settle a reproduce check of this finding:
-    /// it is routed to the checker, adds nothing, and edits only its own `file`.
-    pub(crate) fn checker_settles(&self) -> bool {
-        let listed = |key: &str| {
-            self.rest
-                .get(key)
-                .and_then(TomlValue::as_array)
-                .is_some_and(|entries| !entries.is_empty())
-        };
-        self.route == Some(Route::Checker)
-            && self.text("direction").and_then(Direction::parse) != Some(Direction::Add)
-            && !listed("instances")
-            && !listed("fix_files")
-            && self
-                .text("target_file")
-                .unwrap_or_default()
-                .trim()
-                .is_empty()
+    /// Whether a milestone's reproduce check covers this finding once its fix
+    /// landed: a defect of any severity, and never a cleanup.
+    pub(crate) fn is_reproduced(&self) -> bool {
+        self.kind == Kind::Defect
     }
 }
 
@@ -1350,8 +1374,8 @@ pub(crate) fn implementer_findings(
 /// What a reproduce launch reads from a review store for one flow's milestone.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub(crate) struct ReproduceState {
-    /// Finding id to [`Finding::checker_settles`].
-    pub(crate) checkable: BTreeMap<String, bool>,
+    /// Finding id to [`Finding::is_reproduced`].
+    pub(crate) covered: BTreeMap<String, bool>,
     /// Findings whose latest reproduction for the milestone is `gone`.
     pub(crate) gone: BTreeSet<String>,
     /// The highest round recorded for the milestone, `0` when none is.
@@ -1368,10 +1392,10 @@ pub(crate) fn reproduce_state(
 ) -> Result<ReproduceState> {
     let stored = load(path, integrity)?;
     let mut state = ReproduceState {
-        checkable: stored
+        covered: stored
             .findings
             .iter()
-            .map(|f| (f.id.clone(), f.checker_settles()))
+            .map(|f| (f.id.clone(), f.is_reproduced()))
             .collect(),
         ..ReproduceState::default()
     };
@@ -1396,6 +1420,8 @@ pub(crate) fn reproduce_state(
 #[derive(Debug, Default, Clone, PartialEq)]
 pub(crate) struct PlanFamily {
     pub(crate) runs: Vec<PlanRun>,
+    /// By [`Store::digested_plan_runs`].
+    pub(crate) digested: Vec<(PlanCover, PlanDigest)>,
     pub(crate) findings: Vec<PlanFinding>,
 }
 
@@ -1403,7 +1429,7 @@ pub(crate) struct PlanFamily {
 pub(crate) struct PlanRun {
     pub(crate) id: String,
     pub(crate) finished: bool,
-    pub(crate) plan_digest: Option<BTreeMap<String, String>>,
+    pub(crate) cover: PlanCover,
 }
 
 /// Empty strings stand for absent fields.
@@ -1437,15 +1463,11 @@ pub(crate) struct PlanApplied {
 /// reads it, so a store the typed reader refuses blocks plan gating with a
 /// `kind=parse` error naming the path.
 pub(crate) fn plan_family(path: &Path) -> Result<PlanFamily> {
-    let integrity = ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    };
-    let stored = load(path, &integrity)?;
+    let stored = load(path, &ReadIntegrityArgs::unverified())?;
     let rechecking: Vec<&str> = stored
         .runs
         .iter()
-        .filter(|run| run.family == Family::Plan && !str_field(&run.rest, "rechecks").is_empty())
+        .filter(|run| run.family == Family::Plan && run.plan_cover() == PlanCover::Recheck)
         .map(|run| run.id.as_str())
         .collect();
     let runs = stored
@@ -1455,7 +1477,7 @@ pub(crate) fn plan_family(path: &Path) -> Result<PlanFamily> {
         .map(|run| PlanRun {
             id: run.id.clone(),
             finished: !run.finished.is_empty(),
-            plan_digest: run.plan_digest.clone(),
+            cover: run.plan_cover(),
         })
         .collect();
     let findings = stored
@@ -1491,7 +1513,11 @@ pub(crate) fn plan_family(path: &Path) -> Result<PlanFamily> {
             }
         })
         .collect();
-    Ok(PlanFamily { runs, findings })
+    Ok(PlanFamily {
+        runs,
+        digested: stored.digested_plan_runs(),
+        findings,
+    })
 }
 
 /// The refusal of a run id the store at `path` does not hold.
@@ -2092,15 +2118,16 @@ verdict = "confirmed"
                 PlanRun {
                     id: "U1".to_string(),
                     finished: true,
-                    plan_digest: None,
+                    cover: PlanCover::Whole,
                 },
                 PlanRun {
                     id: "U2".to_string(),
                     finished: false,
-                    plan_digest: None,
+                    cover: PlanCover::Recheck,
                 },
             ]
         );
+        assert!(family.digested.is_empty(), "no run recorded a digest");
         let f1 = &family.findings[0];
         assert_eq!((f1.id.as_str(), f1.open, f1.recheck), ("F1", true, false));
         assert_eq!(f1.severity, "minor", "a verdict's reassessment wins");
@@ -2143,13 +2170,12 @@ verdict = "confirmed"
     fn reproduce_state_takes_each_finding_latest_verdict_in_the_milestone() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(STORE_FILE);
-        let routed = |id: &str, route: &str, extra: &str| {
+        let finding = |id: &str, kind: &str, extra: &str| {
             format!(
-                "[[findings]]\nid = \"{id}\"\nfamily = \"code\"\nkind = \"cleanup\"\n\
-                 status = \"scheduled\"\nroute = \"{route}\"\n{extra}\n"
+                "[[findings]]\nid = \"{id}\"\nfamily = \"code\"\nkind = \"{kind}\"\n\
+                 status = \"scheduled\"\n{extra}\n"
             )
         };
-        let finding = |id: &str, extra: &str| routed(id, "checker", extra);
         let reproduction = |id: &str, milestone: &str, round: u32, verdict: &str| {
             format!(
                 "[[reproductions]]\nfinding = \"{id}\"\nflow = \"f\"\nmilestone = \"{milestone}\"\n\
@@ -2158,12 +2184,9 @@ verdict = "confirmed"
         };
         let store = [
             "schema_version = 3\n".to_string(),
-            finding("F1", ""),
-            finding("F2", "direction = \"add\""),
-            finding("F3", "instances = [\"b.rs\"]"),
-            finding("F4", "fix_files = [\"b.rs\"]"),
-            finding("F5", "target_file = \"b.rs\""),
-            routed("F6", "verifier", ""),
+            finding("F1", "defect", "severity = \"major\""),
+            finding("F2", "defect", "severity = \"minor\""),
+            finding("F3", "cleanup", ""),
             reproduction("F1", "A", 1, "reproduces"),
             reproduction("F1", "A", 2, "gone"),
             reproduction("F2", "A", 1, "gone"),
@@ -2183,22 +2206,12 @@ verdict = "confirmed"
             "another milestone's round is not counted"
         );
         assert_eq!(state.gone, BTreeSet::from(["F1".to_string()]));
-        let checkable: Vec<(&str, bool)> = state
-            .checkable
+        let covered: Vec<(&str, bool)> = state
+            .covered
             .iter()
-            .map(|(id, settles)| (id.as_str(), *settles))
+            .map(|(id, covered)| (id.as_str(), *covered))
             .collect();
-        assert_eq!(
-            checkable,
-            [
-                ("F1", true),
-                ("F2", false),
-                ("F3", false),
-                ("F4", false),
-                ("F5", false),
-                ("F6", false),
-            ]
-        );
+        assert_eq!(covered, [("F1", true), ("F2", true), ("F3", false)]);
         assert_eq!(
             reproduce_state(&path, "f", "C", &read).unwrap().max_round,
             0

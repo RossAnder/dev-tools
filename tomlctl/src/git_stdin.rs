@@ -1,7 +1,8 @@
 //! Running git against one repository: the command that reads the repository
 //! at a given root and no other, running it with or without input on its
 //! stdin, the error a failed run gives, what git says of a commit and of the
-//! repository's shared directory, and reading its `--numstat` output.
+//! repository's shared directory, and reading its `--numstat` and `ls-tree`
+//! output.
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -89,6 +90,28 @@ pub(crate) fn numstat_files(numstat: &str) -> impl Iterator<Item = NumstatFile<'
             });
         }
     })
+}
+
+/// One entry of an `ls-tree` listing.
+pub(crate) struct TreeEntry<'a> {
+    pub(crate) mode: &'a str,
+    pub(crate) id: &'a str,
+    pub(crate) path: &'a str,
+}
+
+/// The entries of one `ls-tree -r -z` listing, `None` for one that is not
+/// `<mode> <type> <id>`, a tab and the path.
+pub(crate) fn tree_entries(listing: &str) -> impl Iterator<Item = Option<TreeEntry<'_>>> {
+    listing
+        .split('\0')
+        .filter(|entry| !entry.is_empty())
+        .map(|entry| {
+            let (meta, path) = entry.split_once('\t')?;
+            let mut columns = meta.split(' ');
+            let mode = columns.next()?;
+            let id = columns.nth(1)?;
+            Some(TreeEntry { mode, id, path })
+        })
 }
 
 /// The full sha of the commit `rev` names in the repository at `root`, or

@@ -1430,7 +1430,7 @@ impl PlanTally {
     }
 
     fn add_run(&mut self, run: &store::Run, minted: usize) {
-        if rechecked(run).is_some() {
+        if run.text("rechecks").is_some() {
             *self.recheck_yield.get_or_insert(0) += minted;
         }
         if let Some(agents) = run.agents {
@@ -1484,14 +1484,6 @@ impl PlanTally {
     }
 }
 
-/// The run a re-check run re-checks.
-fn rechecked(run: &store::Run) -> Option<&str> {
-    run.rest
-        .get("rechecks")
-        .and_then(toml::Value::as_str)
-        .filter(|r| !r.is_empty())
-}
-
 /// Minutes from `started` to `finished`; `None` for an unfinished run or a
 /// stamp that does not parse.
 fn run_minutes(run: &store::Run) -> Option<f64> {
@@ -1527,7 +1519,8 @@ fn plan_outcomes(view: &View, approval: impl Fn(&str) -> Option<jiff::Timestamp>
             let mut row = tally.to_json();
             row["store"] = json!(sv.loaded.label);
             row["run"] = json!(run.id);
-            row["rechecks"] = json!(rechecked(run));
+            row["rechecks"] = json!(run.text("rechecks"));
+            row["recheck_milestone"] = json!(run.text("recheck_milestone"));
             runs.push(row);
             total.merge(&tally);
         }
@@ -1798,6 +1791,7 @@ verdict = "refuted"
         assert_eq!(first["cost"], json!({"agents": 10, "minutes": 30.0}));
         let second = &out["runs"][1];
         assert_eq!(second["rechecks"], "U1");
+        assert_eq!(second["recheck_milestone"], JsonValue::Null);
         assert_eq!(second["recheck_yield"], 1);
         assert_eq!(second["tiers"], json!({"none": {"open": 1}}));
         assert_eq!(second["cost"], json!({"agents": null, "minutes": null}));

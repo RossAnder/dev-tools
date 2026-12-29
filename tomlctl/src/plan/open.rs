@@ -14,6 +14,7 @@ use anyhow::{Context, Result};
 use serde_json::json;
 use toml::Value as TomlValue;
 
+use super::check::REQUEST_SECTION;
 use super::schema::Binding;
 use super::store;
 use crate::backlog::schema::{self as backlog, DETAIL_FIELDS, FIELD_EVIDENCE, FIELD_SUMMARY};
@@ -202,7 +203,8 @@ fn backlog_rows(ids: &[String], integrity: &ReadIntegrityArgs) -> Result<Vec<Bac
 }
 
 /// The brief's sections, in the order the skeleton writes them.
-pub(super) const BRIEF_SECTIONS: [&str; 6] = [
+pub(super) const BRIEF_SECTIONS: [&str; 7] = [
+    REQUEST_SECTION,
     "Intent",
     "Non-goals",
     "Scope budget",
@@ -343,6 +345,7 @@ mod tests {
             headings,
             [
                 "# x",
+                "## Request",
                 "## Intent",
                 "## Non-goals",
                 "## Scope budget",

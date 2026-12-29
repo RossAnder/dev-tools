@@ -27,10 +27,7 @@ struct Linkers<'a> {
 /// A missing store reads as an empty table, so every link in it is
 /// `backlog/unknown-id` rather than an I/O error.
 pub(crate) fn load_backlog() -> Result<TomlValue> {
-    read_store(&ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    })
+    read_store(&ReadIntegrityArgs::unverified())
 }
 
 /// `flow` is the store's slug; `None` suppresses `backlog/claimed-elsewhere`,

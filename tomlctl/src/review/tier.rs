@@ -2,8 +2,8 @@
 //! `review apply` may write without asking. Tiers are tried in order:
 //!
 //! 1. `question` or `user`: the target is a decision, a handover, a spec
-//!    `outcome`, or one of the four brief sections that state intent,
-//!    whatever the evidence. An advisory row or one with no `new` is a
+//!    `outcome`, or one of the five brief sections that state the request and
+//!    intent, whatever the evidence. An advisory row or one with no `new` is a
 //!    `question`, which only the user answers and `review apply` never writes;
 //!    one with an edit is `user`.
 //! 2. `advisory`: an advisory row or one with no `new`.
@@ -30,7 +30,7 @@ use crate::cli::ReadIntegrityArgs;
 use crate::convert::{json_from_text, toml_to_json};
 use crate::io::repo_or_cwd_root;
 use crate::plan::authored::DESIGN_DIR;
-use crate::plan::check::REQUIRED_SECTIONS;
+use crate::plan::check::{REQUEST_SECTION, REQUIRED_SECTIONS};
 use crate::plan::claims::FlowPaths;
 use crate::tasks::finding::ERROR;
 use crate::tasks::schema::{FileKind, VERDICT_HEALTHY, normal_path};
@@ -166,8 +166,10 @@ fn is_user(target: &RecordTarget) -> bool {
         // A handover is a step only a person takes, so every edit to one is theirs.
         RecordTarget::Decision { .. } | RecordTarget::Handover { .. } => true,
         RecordTarget::SpecField { field, .. } => *field == "outcome",
-        // The sections `plan check` requires state intent, which only the user may change.
-        RecordTarget::Brief { section } => REQUIRED_SECTIONS.contains(section),
+        // The request and the required sections state intent, which only the user may change.
+        RecordTarget::Brief { section } => {
+            *section == REQUEST_SECTION || REQUIRED_SECTIONS.contains(section)
+        }
         _ => false,
     }
 }
@@ -185,13 +187,6 @@ fn stored(row: &Row, key: &str) -> Option<JsonValue> {
     }
 }
 
-fn integrity() -> ReadIntegrityArgs {
-    ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    }
-}
-
 /// The flow's task store, read once per tier decision. The plan store is read
 /// too, only so that an unreadable one stops the decision.
 struct Stores {
@@ -200,8 +195,9 @@ struct Stores {
 
 impl Stores {
     fn load(slug: &str) -> Result<Self> {
-        let tasks = load_store(&resolve_store_path(Some(slug), None)?, &integrity())?;
-        crate::plan::store::load(&crate::plan::store::resolve(slug)?, &integrity())?;
+        let integrity = ReadIntegrityArgs::unverified();
+        let tasks = load_store(&resolve_store_path(Some(slug), None)?, &integrity)?;
+        crate::plan::store::load(&crate::plan::store::resolve(slug)?, &integrity)?;
         Ok(Self { tasks })
     }
 
@@ -363,8 +359,8 @@ impl Stores {
             .find_ref(r#ref)
             .ok_or_else(|| format!("no task with ref `{}`", r#ref))?
             .id;
-        let found =
-            crate::plan::check::findings(slug, &integrity()).map_err(|err| format!("{err:#}"))?;
+        let found = crate::plan::check::findings(slug, &ReadIntegrityArgs::unverified())
+            .map_err(|err| format!("{err:#}"))?;
         let raised = found
             .iter()
             .any(|f| f.class == class && f.severity == ERROR && f.ids.contains(&id));
@@ -793,7 +789,13 @@ done = false
                 JsonValue::Null,
             );
             assert_eq!(tier(&decision, &[]), Some(Tier::User));
-            for section in ["Intent", "Non-goals", "Scope budget", "Success criteria"] {
+            for section in [
+                "Request",
+                "Intent",
+                "Non-goals",
+                "Scope budget",
+                "Success criteria",
+            ] {
                 let brief = self::row(
                     &format!("brief#{section}"),
                     Some(json!("old")),

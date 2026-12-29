@@ -582,6 +582,8 @@ pub(crate) const FIELDS: &[FieldSpec] = &[
     field(Run, "audit", Ty::Table, RECORD_STATE),
     field(Run, "rechecks", Ty::Str, RECORD_STATE),
     field(Run, "recheck_scope", Ty::Str, RECORD_STATE).values(RECHECK_SCOPES),
+    // The one milestone a plan run covers. Such a run is not the plan's review.
+    field(Run, "recheck_milestone", Ty::Str, RECORD_STATE),
     field(Run, "plan_digest", Ty::Table, RECORD_STATE).computed(),
     field(Run, "incomplete", Ty::Str, RECORD_STATE).computed(),
     field(Run, "ceiling_overrides", Ty::TableList, RECORD_STATE).computed(),

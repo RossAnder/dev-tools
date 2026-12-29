@@ -544,6 +544,9 @@ fn missing_stores_read_as_empty() {
             "rough": [smooth("A"), smooth("B")],
             "raised": { "items": [], "decisions": [], "questions": [] },
             "remaining": [],
+            "direction": {
+                "agreed": null, "changed": [], "elsewhere": { "departures": 0, "items": 0 },
+            },
         })
     );
 }
@@ -594,6 +597,242 @@ fn surface_rounds_count_each_round_the_critic_read_once() {
     assert_eq!(shelf["visual_fix_rounds"], json!(0), "{shelf}");
     let store = rough(1);
     assert!(store.get("surface_rounds").is_none(), "{store}");
+}
+
+const AGREED: &str = "2026-11-06T12:00:00Z";
+const BEFORE: &str = "2026-11-06T11:00:00Z";
+const SINCE: &str = "2026-11-06T14:00:00Z";
+
+/// A done, then two milestones left: B, whose row 2 needs row 1, and C, which is
+/// deferred and holds row 3.
+fn work_left(flow: &Flow, extra_rows: &[Value], changes: &[Value]) {
+    let a = flow.commit("a");
+    let mut second = row(2, "B", "pending", "");
+    second["needs"] = json!([1]);
+    let mut rows = vec![row(1, "A", "done", &a), second, row(3, "C", "pending", "")];
+    rows.extend_from_slice(extra_rows);
+    flow.tasks(
+        json!([
+            { "id": "A", "rationale": "the base" },
+            { "id": "B", "rationale": "the middle", "after": ["A"] },
+            {
+                "id": "C", "rationale": "the rest", "after": ["B"], "elaboration": "deferred",
+                "defer_reason": "later",
+            },
+            { "id": "P", "rationale": "the fixes", "support": "cleanup" },
+        ]),
+        json!(rows),
+        json!(changes),
+    );
+}
+
+fn milestone_change(id: &str, at: &str, field: &str) -> Value {
+    let mut entry = change(0, at, field, "old", "why");
+    entry["ref"] = json!(format!("milestone:{id}"));
+    entry
+}
+
+/// An implement run of A under `run_id`.
+fn launched(run_id: &str, at: &str) -> Value {
+    let mut run = finished("implement:A", at);
+    run["run_id"] = json!(run_id);
+    run
+}
+
+fn departed(task: u32, run_id: &str, what: &[&str]) -> Value {
+    let mut entry = attempt("A", task, "done");
+    entry["run_id"] = json!(run_id);
+    entry["deviations"] = what
+        .iter()
+        .map(|what| json!({ "what": what, "why": "the code asked for it" }))
+        .collect();
+    entry
+}
+
+fn item_on(id: &str, area: &str, created: &str) -> Value {
+    json!({
+        "id": id, "fingerprints": [id], "kind": "debt", "summary": format!("item {id}"),
+        "area": area, "status": "open", "flow": SLUG, "created": created,
+    })
+}
+
+#[test]
+fn direction_lists_what_changed_on_the_work_left() {
+    let Some(flow) = Flow::new() else { return };
+    let runs = json!([finished("direction", AGREED), launched("wf-1", SINCE)]);
+    work_left(&flow, &[], &[]);
+    flow.plan(json!({ "run": runs, "attempt": [departed(1, "wf-1", &[])] }));
+    let out = flow.checkpoint();
+    assert_eq!(
+        out["direction"],
+        json!({
+            "agreed": AGREED, "changed": [], "elsewhere": { "departures": 0, "items": 0 },
+        }),
+        "a milestone that landed as planned is no change: {out}"
+    );
+
+    let placed = |id: u32, old: &str, new: &str| {
+        let mut entry = change(id, SINCE, "milestone", old, "why");
+        entry["new"] = json!(new);
+        entry
+    };
+    let mut taken_out = change(9, SINCE, "*", "Row 9", "not needed");
+    taken_out["new"] = json!("");
+    let mut added_goal = milestone_change("C", SINCE, "*");
+    added_goal["old"] = json!("");
+    work_left(
+        &flow,
+        &[row(4, "C", "pending", ""), row(5, "C", "deferred", "")],
+        &[
+            milestone_change("B", SINCE, "goal"),
+            milestone_change("B", SINCE, "serves"),
+            added_goal,
+            change(2, SINCE, "spec.outcome", "old", "why"),
+            change(2, SINCE, "detail", "old", "why"),
+            change(2, SINCE, "spec.outcome", "old", "why"),
+            change(4, SINCE, "*", "", "why"),
+            placed(5, "A", "C"),
+            taken_out,
+            placed(9, "B", ""),
+        ],
+    );
+    let approval = |at: &str| json!({ "commit": "abc", "at": at, "by": "user", "review": "ran" });
+    flow.plan(json!({
+        "run": runs,
+        "attempt": [departed(1, "wf-1", &["kept the old parser", "no cache"])],
+        "approval": [approval(BEFORE), approval(SINCE)],
+    }));
+    flow.store(
+        "backlog.toml",
+        &json!({ "schema_version": 2, "backlog": [
+            item_on("B-00000001", "src/r3.rs", SINCE),
+        ]}),
+    );
+    let row_entry = |milestone: &str, task: Value, name: &str, how: &str, fields: Value| {
+        json!({
+            "kind": "row", "milestone": milestone, "task": task, "ref": name, "how": how,
+            "fields": fields,
+        })
+    };
+    let out = flow.checkpoint();
+    assert_eq!(
+        out["direction"]["changed"],
+        json!([
+            {
+                "kind": "departure", "milestone": "A", "task": 1,
+                "what": ["kept the old parser", "no cache"],
+            },
+            { "kind": "item", "id": "B-00000001", "summary": "item B-00000001" },
+            { "kind": "goal", "milestone": "B", "how": "changed", "fields": ["goal", "serves"] },
+            { "kind": "goal", "milestone": "C", "how": "added", "fields": [] },
+            row_entry("B", json!(2), "row-2", "changed", json!(["spec.outcome", "detail"])),
+            row_entry("C", json!(4), "row-4", "added", json!([])),
+            row_entry("C", json!(5), "row-5", "moved", json!([])),
+            row_entry("B", Value::Null, "row-9", "removed", json!([])),
+            { "kind": "brief", "at": SINCE },
+        ]),
+        "{out}"
+    );
+}
+
+#[test]
+fn direction_lists_a_changed_file_shared_with_a_departure() {
+    let Some(flow) = Flow::new() else { return };
+    let a = flow.commit("a");
+    let mut later = row(2, "B", "pending", "");
+    later["files"] = json!(["src"]);
+    flow.tasks(
+        json!([
+            { "id": "A", "rationale": "the base" },
+            { "id": "B", "rationale": "the rest" },
+        ]),
+        json!([row(1, "A", "done", &a), later]),
+        json!([]),
+    );
+    flow.plan(json!({
+        "run": [finished("direction", AGREED), launched("wf-1", SINCE)],
+        "attempt": [departed(1, "wf-1", &["split the module"])],
+    }));
+    let out = flow.checkpoint();
+    assert_eq!(out["direction"]["changed"][0]["task"], json!(1), "{out}");
+}
+
+#[test]
+fn direction_leaves_out_what_touches_nothing_left() {
+    let Some(flow) = Flow::new() else { return };
+    let mut started = row(6, "D", "in-progress", "");
+    started["agent"] = json!("plan-worker-deep");
+    work_left(
+        &flow,
+        &[row(7, "P", "pending", ""), started],
+        &[
+            change(2, BEFORE, "detail", "old", "before the say"),
+            change(2, SINCE, "needs", "[]", "the engine's own"),
+            change(2, SINCE, "files", "[]", "the engine's own"),
+            milestone_change("B", SINCE, "after"),
+            milestone_change("B", SINCE, "gates"),
+            change(
+                3,
+                "2026-11-06T15:00:00Z",
+                "spec.accept",
+                "old",
+                "written out",
+            ),
+            milestone_change("C", "2026-11-06T15:00:00Z", "goal"),
+            change(7, SINCE, "detail", "old", "a pass's own milestone"),
+            change(6, SINCE, "detail", "old", "work under way"),
+        ],
+    );
+    let mut elaborated = finished("elaborate:C", "2026-11-06T16:00:00Z");
+    elaborated["started"] = json!("2026-11-06T14:30:00Z");
+    let mut unrelated = departed(8, "wf-2", &["another name"]);
+    unrelated["files_touched"] = json!(["docs/other.md"]);
+    flow.plan(json!({
+        "run": [
+            launched("wf-0", BEFORE),
+            finished("direction", BEFORE),
+            finished("direction", AGREED),
+            launched("wf-2", SINCE),
+            elaborated,
+        ],
+        "attempt": [departed(1, "wf-0", &["agreed already"]), unrelated],
+    }));
+    flow.store(
+        "backlog.toml",
+        &json!({ "schema_version": 2, "backlog": [
+            item_on("B-00000001", "src/r2.rs", BEFORE),
+            item_on("B-00000002", "docs/other.md", SINCE),
+            item_on("B-00000003", "src/r7.rs", SINCE),
+        ]}),
+    );
+    let out = flow.checkpoint();
+    assert_eq!(
+        out["direction"],
+        json!({
+            "agreed": AGREED, "changed": [], "elsewhere": { "departures": 1, "items": 2 },
+        }),
+        "{out}"
+    );
+}
+
+#[test]
+fn direction_never_agreed_prints_no_time_and_no_change() {
+    let Some(flow) = Flow::new() else { return };
+    work_left(&flow, &[], &[change(2, SINCE, "detail", "old", "why")]);
+    let mut abandoned = finished("direction", AGREED);
+    abandoned["outcome"] = json!("abandoned");
+    flow.plan(json!({
+        "run": [skipped("direction"), abandoned, launched("wf-1", SINCE)],
+        "attempt": [departed(1, "wf-1", &["another name"])],
+    }));
+    let out = flow.checkpoint();
+    assert_eq!(
+        out["direction"],
+        json!({
+            "agreed": null, "changed": [], "elsewhere": { "departures": 0, "items": 0 },
+        }),
+        "{out}"
+    );
 }
 
 #[test]

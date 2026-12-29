@@ -1050,6 +1050,156 @@ fn recheck_scope_needs_rechecks_and_a_known_value() {
     assert!(stderr.contains("set by tomlctl"), "{stderr}");
 }
 
+#[test]
+fn recheck_milestone_digests_the_targets_printed_for_it() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    let later = format!(
+        "{FLOW_TASKS}\n[[items]]\nid = 2\nref = \"later\"\ntitle = \"Later\"\neffort = \"S\"\n\
+         status = \"pending\"\nmilestone = \"B\"\naction = \"tune it\"\n\n\
+         [[milestones]]\nid = \"B\"\nrationale = \"the tuning\"\n"
+    );
+    fs::write(common::flow_tasks_path(&repo.root, FLOW), later).unwrap();
+    let out = repo
+        .tomlctl()
+        .args(["review", "recheck-targets", "--slug", FLOW])
+        .args(["--milestone", "B"])
+        .assert()
+        .success();
+    let targets = printed(&out)["targets"].clone();
+
+    repo.start_on_flow("plan", &["recheck_milestone=B"])
+        .success();
+    let run = repo.flow_run(0);
+    let digest: Vec<&String> = run["plan_digest"]
+        .as_table()
+        .expect("a digest")
+        .keys()
+        .collect();
+    assert_eq!(json!(digest), targets);
+    assert!(digest.iter().any(|key| *key == "task:later.action"));
+    assert!(!digest.iter().any(|key| key.contains("add-guard")));
+
+    let out = repo
+        .tomlctl()
+        .args(["review", "run", "list", "--slug", FLOW])
+        .assert()
+        .success();
+    let row = &printed(&out)["runs"][0];
+    assert_eq!(row["recheck_milestone"], "B");
+    assert!(row["rechecks"].is_null(), "{row}");
+}
+
+#[test]
+fn recheck_milestone_is_refused_where_it_names_no_milestone_of_a_plan() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    let refused = |family: &str, set: &[&str]| {
+        let out = repo.start_on_flow(family, set).failure();
+        String::from_utf8_lossy(&out.get_output().stderr).to_string()
+    };
+    let stderr = refused("code", &["recheck_milestone=A"]);
+    assert!(stderr.contains("--family plan"), "{stderr}");
+    let stderr = refused("plan", &["recheck_milestone=A", "rechecks=U1"]);
+    assert!(stderr.contains("beside `rechecks`"), "{stderr}");
+    let stderr = refused("plan", &["recheck_milestone=A", "recheck_scope=delta"]);
+    assert!(stderr.contains("beside `recheck_scope`"), "{stderr}");
+    for unknown in ["recheck_milestone=Z", "recheck_milestone="] {
+        let stderr = refused("plan", &[unknown]);
+        assert!(stderr.contains("no milestone `"), "{unknown}: {stderr}");
+    }
+    assert!(
+        !common::flow_review_store_path(&repo.root, FLOW).exists(),
+        "a refused start left a store"
+    );
+
+    let mut args = repo.start_args(&repo.first);
+    let family = args.iter().position(|a| a == "code").expect("the family");
+    args[family] = "plan".to_string();
+    let out = repo
+        .tomlctl()
+        .args(args)
+        .args(["--set", "recheck_milestone=A"])
+        .assert()
+        .failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+    assert!(stderr.contains("--slug"), "{stderr}");
+}
+
+#[test]
+fn rechecks_is_refused_for_a_run_on_one_milestone() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    repo.start_on_flow("plan", &["recheck_milestone=A"])
+        .success();
+    let path = common::flow_review_store_path(&repo.root, FLOW);
+    let before = fs::read(&path).unwrap();
+
+    let out = repo.start_on_flow("plan", &["rechecks=U1"]).failure();
+    let stderr = String::from_utf8_lossy(&out.get_output().stderr).to_string();
+    assert!(stderr.contains("one milestone alone"), "{stderr}");
+    assert!(stderr.contains("`recheck_milestone`"), "{stderr}");
+    assert_eq!(fs::read(&path).unwrap(), before, "a refused start wrote");
+
+    repo.start_on_flow("plan", &[]).success();
+    repo.start_on_flow("plan", &["rechecks=U2"]).success();
+    assert_eq!(repo.flow_run(2)["rechecks"].as_str(), Some("U2"));
+}
+
+#[test]
+fn removing_a_last_surface_is_in_the_delta_until_a_run_covering_it_finishes() {
+    let Some(repo) = repo() else { return };
+    repo.open_flow();
+    let plan = |args: &[&str], stdin: &str| {
+        let out = repo
+            .tomlctl()
+            .arg("plan")
+            .args(args)
+            .args(["--slug", FLOW])
+            .write_stdin(stdin.to_string())
+            .assert()
+            .success();
+        printed(&out)
+    };
+    let delta = || plan(&["stage"], "")["review_delta"].clone();
+    let add = || {
+        let row = json!({
+            "milestone": "A", "id": "library", "job": "find a book",
+            "states": [{"name": "library-01", "shows": "the shelf"}],
+        });
+        plan(&["surface", "set", "--ndjson", "-"], &row.to_string());
+    };
+    let remove = || {
+        plan(&["surface", "remove", "library", "--milestone", "A"], "");
+    };
+    let review = |set: &[&str]| {
+        let started = printed(&repo.start_on_flow("plan", set).success());
+        let run = started["run"].as_str().expect("a run id");
+        repo.tomlctl()
+            .args(["review", "run", "finish", run, "--slug", FLOW])
+            .args(["--incomplete", "a fixture run with no cells"])
+            .assert()
+            .success();
+    };
+
+    add();
+    review(&[]);
+    let clearing: [&[&str]; 3] = [
+        &["rechecks=U1", "recheck_scope=delta"],
+        &[],
+        &["recheck_milestone=A"],
+    ];
+    for set in clearing {
+        remove();
+        assert_eq!(delta(), json!(["milestone:A.surfaces"]), "{set:?}");
+        review(set);
+        assert_eq!(delta(), json!([]), "{set:?}");
+        add();
+        assert_eq!(delta(), json!(["milestone:A.surfaces"]), "{set:?}");
+        review(&[]);
+    }
+}
+
 /// A cell's run id, slice, status and whether it is sealed.
 type SeedCell<'a> = (&'a str, &'a [&'a str], &'a str, bool);
 

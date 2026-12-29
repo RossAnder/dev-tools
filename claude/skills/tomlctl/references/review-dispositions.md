@@ -16,7 +16,7 @@ A plan-family run is in **flow mode** when its store is a flow's (`--slug`) and 
 
 **Tiers.** `tier` is computed when a flow-mode finding first opens — by `verdict`, `resolve`, a `triage --reopen`, or `add` for an advisory — and frozen after. The first that holds wins:
 
-1. `question` or `user`: the target is any `decision:*`, any `handover:*`, any `task:*.spec.outcome`, or `brief#Intent`, `brief#Non-goals`, `brief#Scope budget` or `brief#Success criteria`. Kind `advisory` or no `new` is `question`, which `apply` and `triage --park` refuse and the user closes with `triage --resolve`; a defect or cleanup with `new` is `user`.
+1. `question` or `user`: the target is any `decision:*`, any `handover:*`, any `task:*.spec.outcome`, or `brief#Request`, `brief#Intent`, `brief#Non-goals`, `brief#Scope budget` or `brief#Success criteria`. Kind `advisory` or no `new` is `question`, which `apply` and `triage --park` refuse and the user closes with `triage --resolve`; a defect or cleanup with `new` is `user`.
 2. `advisory`: kind `advisory` or no `new`.
 3. `mechanical`: a `proof` that tomlctl verifies from the store and the tree.
 4. `cited`: the latest deciding `verifier` or `panel` verdict is `confirmed` or `plausible`, and its citation holds. A citation is one `path:line` or several joined by `;`, and holds when any part holds: its path is the target's own file, a path the target's current value names, a path the finding's `new` names, or any file under `docs/flows/<slug>/` of the finding's own flow, and the file has the cited line. A `checker` verdict never cites a row into `cited`.

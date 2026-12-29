@@ -18,11 +18,7 @@ use crate::errors::{ErrorKind, tagged_err};
 /// `<root>/.claude` is refused.
 pub(crate) fn finding(root: &Path, store: &str, id: &str) -> Result<JsonValue> {
     let path = resolve_store(root, store)?;
-    let read_opts = ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    };
-    let stored = store::load(&path, &read_opts)?;
+    let stored = store::load(&path, &ReadIntegrityArgs::unverified())?;
     let index = stored
         .findings
         .iter()

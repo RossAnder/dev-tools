@@ -18,6 +18,7 @@ use super::checkpoint::{implement_step, last_reproduce};
 use super::gate::list::{gate_sets, latest_gate};
 use super::gate::verdict::{self, Standing};
 use super::origin::{Origin, added_rows, latest_added};
+use super::probes::premises_to_run;
 use super::schema::{GateOutcome, GateRound, GateScope, PlanStore, RunOutcome, RunState};
 use super::schema_look::{LookAnswer, SurfaceAnswer};
 use super::stage::{self, BEFORE_PREFIX, VISUAL_PREFIX};
@@ -26,7 +27,7 @@ use crate::cli::{PlanNextArgs, ReadIntegrityArgs};
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_line;
 use crate::review::reproduce_state;
-use crate::tasks::schema::{PREMISE_AT_BASE, Status, Store, TaskRow};
+use crate::tasks::schema::{Status, Store, TaskRow};
 use crate::tasks::surfaces::Surface;
 use crate::time::instant;
 
@@ -204,16 +205,7 @@ fn step(
     let refs: BTreeSet<&str> = rows.iter().map(|row| row.r#ref.as_str()).collect();
     let pending = |row: &&&TaskRow| row.status == Status::Pending;
 
-    let unprobed_base = rows.iter().filter(pending).any(|row| {
-        tasks.spec_for(&row.r#ref).is_some_and(|spec| {
-            spec.premises.iter().any(|premise| {
-                premise.at == PREMISE_AT_BASE
-                    && !premise.check.trim().is_empty()
-                    && premise.probe.is_none()
-            })
-        })
-    });
-    if unprobed_base {
+    if !premises_to_run(tasks, milestone, reviews.root).is_empty() {
         return Ok(Some(("premises", None)));
     }
     let surfaces: &[Surface] = tasks
@@ -241,11 +233,10 @@ fn step(
         return Ok(Some((if live { "drain" } else { "launch" }, None)));
     }
 
-    let fixed = fixed_findings(tasks, &refs);
     let mut states = BTreeMap::new();
-    for store_rel in fixed.keys() {
-        if let Some(state) = reviews.reproduce(store_rel, milestone)? {
-            states.insert(*store_rel, state);
+    for (store_rel, fixed) in tasks.fixed_findings(milestone) {
+        if let Some(state) = reviews.reproduce(store_rel, milestone, fixed)? {
+            states.insert(store_rel, state);
         }
     }
     if states.values().any(|(max_round, _)| *max_round == 0) {
@@ -267,10 +258,10 @@ fn step(
     {
         return Ok(Some(("reproduce", None)));
     }
-    let unaddressed = states.iter().any(|(store_rel, (_, gone))| {
-        fixed[store_rel].iter().any(|finding| {
-            !gone.contains(*finding) && !addressed(tasks, &refs, milestone, store_rel, finding)
-        })
+    let unaddressed = states.iter().any(|(store_rel, (_, standing))| {
+        standing
+            .iter()
+            .any(|finding| !addressed(tasks, &refs, milestone, store_rel, finding))
     });
     if unaddressed {
         return Ok(Some(("settle", None)));
@@ -355,25 +346,6 @@ fn step(
     Ok(None)
 }
 
-/// The findings the rows in `refs` fix, by review store path.
-fn fixed_findings<'a>(tasks: &'a Store, refs: &BTreeSet<&str>) -> BTreeMap<&'a str, Vec<&'a str>> {
-    let mut fixed: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-    for link in tasks
-        .finding_links
-        .iter()
-        .filter(|link| refs.contains(link.r#ref.as_str()))
-    {
-        let findings = fixed.entry(link.store.as_str()).or_default();
-        for finding in &link.fixes {
-            if !findings.contains(&finding.as_str()) {
-                findings.push(finding);
-            }
-        }
-    }
-    fixed.retain(|_, findings| !findings.is_empty());
-    fixed
-}
-
 /// Whether a row minted from a reproduce round of the milestone fixes `finding`.
 fn addressed(
     tasks: &Store,
@@ -399,16 +371,7 @@ fn addressed(
 }
 
 fn added_after(tasks: &Store, refs: &BTreeSet<&str>, at: &Datetime) -> bool {
-    let Some(ran) = instant(at) else {
-        return false;
-    };
-    added_rows(tasks, refs).any(|change| {
-        change
-            .at
-            .as_ref()
-            .and_then(instant)
-            .is_some_and(|added| added > ran)
-    })
+    instant(at).is_some_and(|ran| added_rows(tasks, refs).any(|change| change.written_after(ran)))
 }
 
 fn next_round_rows(tasks: &Store, refs: &BTreeSet<&str>, milestone: &str, round: u32) -> bool {
@@ -541,19 +504,27 @@ struct Reviews<'a> {
 }
 
 impl Reviews<'_> {
-    /// The milestone's highest reproduce round, `0` with none, and the findings
-    /// whose latest verdict is `gone`.
-    fn reproduce(
+    /// The milestone's highest reproduce round, `0` with none, and the defects
+    /// among `fixed` whose latest verdict is not `gone`; `None` when `fixed`
+    /// holds no defect. A finding the store does not hold counts as a defect,
+    /// so the reproduce check is still owed and reports the stale link.
+    fn reproduce<'f>(
         &self,
         store_rel: &str,
         milestone: &str,
-    ) -> Result<Option<(u32, BTreeSet<String>)>> {
+        mut fixed: Vec<&'f str>,
+    ) -> Result<Option<(u32, Vec<&'f str>)>> {
         let path = self.root.join(store_rel);
         if !path.is_file() {
             return Ok(None);
         }
         let state = reproduce_state(&path, self.slug, milestone, &self.integrity)?;
-        Ok(Some((state.max_round, state.gone)))
+        fixed.retain(|id| state.covered.get(*id) != Some(&false));
+        if fixed.is_empty() {
+            return Ok(None);
+        }
+        fixed.retain(|id| !state.gone.contains(*id));
+        Ok(Some((state.max_round, fixed)))
     }
 
     /// Whether a finding the milestone's rows fix or settle is still scheduled

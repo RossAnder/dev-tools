@@ -5,7 +5,7 @@
 //! The fields a target may name are each store's own review fields, so a
 //! target parses exactly when the store's review edit would accept its field.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,12 +15,14 @@ use serde_json::Value as JsonValue;
 
 use super::authored::DESIGN_DIR;
 use super::schema::{PlanStore, RecordKind};
+use super::view::{Reach, decision_reach};
 use super::{authored, check, milestone, open, records, store};
 use crate::cli::ReadIntegrityArgs;
 use crate::errors::refusal as invalid;
 use crate::integrity::sha256_hex_crlf_folded;
+use crate::review::PlanCover;
 use crate::tasks::markdown::FenceState;
-use crate::tasks::schema::Store;
+use crate::tasks::schema::{Store, TaskRow};
 use crate::tasks::slug::{dedupe_refs, derive_ref};
 use crate::tasks::{
     REVIEW_ROW_FIELDS, REVIEW_SPEC_FIELDS, REVIEW_SPEC_LISTS, Slot, load_store, resolve_store_path,
@@ -243,10 +245,7 @@ impl fmt::Display for RecordTarget {
 /// `None` for a brief or design target, which is prose. A `SpecEntry` reads as
 /// its whole list.
 pub(crate) fn current(slug: &str, target: &RecordTarget) -> Result<Option<JsonValue>> {
-    let integrity = ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    };
+    let integrity = ReadIntegrityArgs::unverified();
     let missing = |what: String| invalid(format!("target `{target}`: {what}"));
     let value = match target {
         RecordTarget::TaskField { r#ref, .. }
@@ -293,10 +292,7 @@ pub(crate) type PlanDigest = BTreeMap<String, String>;
 /// The digest of every target flow `slug` holds now. A brief or design file
 /// that is absent, or resolves outside the flow's authored directory, adds none.
 pub(crate) fn plan_digest(slug: &str) -> Result<PlanDigest> {
-    let integrity = ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    };
+    let integrity = ReadIntegrityArgs::unverified();
     let tasks = load_store(&resolve_store_path(Some(slug), None)?, &integrity)?;
     let plan = store::load(&store::resolve(slug)?, &integrity)?;
     digest_of(&plan, &tasks, &store::authored_dir(slug)?)
@@ -374,6 +370,89 @@ fn digest_of(plan: &PlanStore, tasks: &Store, authored: &Path) -> Result<PlanDig
     Ok(digest)
 }
 
+/// The part of [`plan_digest`] a review of milestone `id` covers. `kind=not_found`
+/// when the store holds no such milestone.
+pub(crate) fn milestone_digest(
+    slug: &str,
+    id: &str,
+    integrity: &ReadIntegrityArgs,
+) -> Result<PlanDigest> {
+    let tasks = load_store(&resolve_store_path(Some(slug), None)?, integrity)?;
+    let plan = store::load(&store::resolve(slug)?, integrity)?;
+    milestone::milestone_index(&tasks, id)?;
+    let mut digest = digest_of(&plan, &tasks, &store::authored_dir(slug)?)?;
+    let covered = MilestoneRecords::of(&plan, &tasks, id);
+    digest.retain(|key, _| parse(key).is_ok_and(|target| covered.holds(&target)));
+    Ok(digest)
+}
+
+/// The ids of the records tied to one milestone. A decision is one of them when
+/// [`decision_reach`] gives it in full to a row, as the worker view does.
+struct MilestoneRecords<'a> {
+    id: &'a str,
+    refs: BTreeSet<&'a str>,
+    decisions: BTreeSet<&'a str>,
+    contracts: BTreeSet<&'a str>,
+    handovers: BTreeSet<&'a str>,
+    /// Design citations, as `design/<file>.md#<anchor>`.
+    design: BTreeSet<&'a str>,
+}
+
+impl<'a> MilestoneRecords<'a> {
+    fn of(plan: &'a PlanStore, tasks: &'a Store, id: &'a str) -> Self {
+        let rows: Vec<&TaskRow> = tasks
+            .items
+            .iter()
+            .filter(|row| row.milestone == id)
+            .collect();
+        let has = |task: &u32| rows.iter().any(|row| row.id == *task);
+        Self {
+            id,
+            refs: tasks.milestone_refs(id),
+            decisions: plan
+                .decisions
+                .iter()
+                .filter(|decision| {
+                    rows.iter()
+                        .any(|row| matches!(decision_reach(decision, row, tasks), Reach::Full))
+                })
+                .map(|decision| decision.id.as_str())
+                .collect(),
+            contracts: plan
+                .contracts
+                .iter()
+                .filter(|contract| contract.tasks.iter().any(has))
+                .map(|contract| contract.id.as_str())
+                .collect(),
+            handovers: plan
+                .handovers
+                .iter()
+                .filter(|h| has(&h.source_task) || h.blocks.iter().any(has))
+                .map(|handover| handover.id.as_str())
+                .collect(),
+            design: rows
+                .iter()
+                .filter_map(|row| tasks.spec_for(&row.r#ref))
+                .flat_map(|spec| spec.design.iter().map(String::as_str))
+                .collect(),
+        }
+    }
+
+    fn holds(&self, target: &RecordTarget) -> bool {
+        match target {
+            RecordTarget::TaskField { r#ref, .. }
+            | RecordTarget::SpecField { r#ref, .. }
+            | RecordTarget::SpecEntry { r#ref, .. } => self.refs.contains(r#ref.as_str()),
+            RecordTarget::Milestone { id, .. } => id == self.id,
+            RecordTarget::Decision { id, .. } => self.decisions.contains(id.as_str()),
+            RecordTarget::Contract { id, .. } => self.contracts.contains(id.as_str()),
+            RecordTarget::Handover { id, .. } => self.handovers.contains(id.as_str()),
+            RecordTarget::Brief { .. } => false,
+            RecordTarget::Design { .. } => self.design.contains(target.to_string().as_str()),
+        }
+    }
+}
+
 /// The digest entry [`plan_digest`] would give the target `key` names, as
 /// flow `slug` holds it now; `None` when `key` is no target or the flow holds
 /// no such record or section.
@@ -381,10 +460,7 @@ pub(crate) fn record_digest(slug: &str, key: &str) -> Result<Option<String>> {
     let Ok(target) = parse(&digest_key(key)) else {
         return Ok(None);
     };
-    let integrity = ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    };
+    let integrity = ReadIntegrityArgs::unverified();
     let value = match &target {
         RecordTarget::TaskField { r#ref, .. }
         | RecordTarget::SpecField { r#ref, .. }
@@ -485,16 +561,67 @@ pub(crate) fn digest_key(raw: &str) -> String {
 
 /// The keys of `current` whose digest differs from, or is absent in, the
 /// latest of `finished` holding that key. `finished` runs oldest first; with
-/// none, nothing was ever digested and the delta is empty.
-pub(crate) fn review_delta(current: &PlanDigest, finished: &[&PlanDigest]) -> Vec<String> {
+/// none, nothing was ever digested and the delta is empty. A run on one milestone
+/// makes no claim on the rest of the plan, so beside one, and until some run
+/// digested the whole plan, a key no run holds is not in the delta. The keys of
+/// [`removed_surfaces`] are in it too.
+pub(crate) fn review_delta(
+    current: &PlanDigest,
+    finished: &[(PlanCover, PlanDigest)],
+) -> Vec<String> {
     if finished.is_empty() {
         return Vec::new();
     }
-    current
+    let any = |cover: PlanCover| finished.iter().any(|(held, _)| *held == cover);
+    let covered_only = any(PlanCover::Milestone) && !any(PlanCover::Whole);
+    let digests: Vec<&PlanDigest> = finished.iter().map(|(_, digest)| digest).collect();
+    let mut delta: Vec<String> = current
         .iter()
-        .filter(|(key, value)| finished.iter().rev().find_map(|d| d.get(*key)) != Some(*value))
-        .filter(|(key, _)| !never_digested(key, finished))
+        .filter(
+            |(key, value)| match digests.iter().rev().find_map(|d| d.get(*key)) {
+                Some(reviewed) => reviewed != *value,
+                None => !covered_only && !never_digested(key, &digests),
+            },
+        )
         .map(|(key, _)| key.clone())
+        .collect();
+    delta.extend(removed_surfaces(current, finished).into_keys());
+    delta.sort();
+    delta
+}
+
+/// The `milestone:<id>.surfaces` keys of the milestones whose last surface was
+/// taken out since a run in `finished` digested it, each with the hash of JSON
+/// null, which a run records to settle the change. A milestone with no surface
+/// has no such key in a digest, so `current` shows the removal only by holding
+/// another key of the milestone.
+pub(crate) fn removed_surfaces(
+    current: &PlanDigest,
+    finished: &[(PlanCover, PlanDigest)],
+) -> PlanDigest {
+    let none = hash_json(&JsonValue::Null);
+    let latest = |key: &str| {
+        finished
+            .iter()
+            .rev()
+            .find_map(|(_, digest)| digest.get(key))
+    };
+    finished
+        .iter()
+        .flat_map(|(_, digest)| digest.keys())
+        .filter(|key| {
+            let Ok(RecordTarget::Milestone {
+                id,
+                field: "surfaces",
+            }) = parse(key)
+            else {
+                return false;
+            };
+            let milestone = format!("milestone:{id}.");
+            !current.contains_key(*key) && current.keys().any(|held| held.starts_with(&milestone))
+        })
+        .filter(|key| latest(key) != Some(&none))
+        .map(|key| (key.clone(), none.clone()))
         .collect()
 }
 
@@ -866,17 +993,45 @@ done = false
                 .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
                 .collect()
         };
+        use PlanCover::{Milestone, Recheck, Whole};
+        let delta = |current: &PlanDigest, finished: &[(PlanCover, &PlanDigest)]| {
+            let finished: Vec<(PlanCover, PlanDigest)> = finished
+                .iter()
+                .map(|(cover, digest)| (*cover, (*digest).clone()))
+                .collect();
+            review_delta(current, &finished)
+        };
         let current = digest(&[("a", "1"), ("b", "2"), ("c", "3")]);
-        assert!(review_delta(&current, &[]).is_empty(), "no digested run");
+        assert!(delta(&current, &[]).is_empty(), "no digested run");
 
         let full = digest(&[("a", "1"), ("b", "0")]);
-        assert_eq!(review_delta(&current, &[&full]), ["b", "c"]);
+        assert_eq!(delta(&current, &[(Whole, &full)]), ["b", "c"]);
 
         let recheck = digest(&[("b", "2")]);
-        assert_eq!(review_delta(&current, &[&full, &recheck]), ["c"]);
+        assert_eq!(
+            delta(&current, &[(Whole, &full), (Recheck, &recheck)]),
+            ["c"]
+        );
+        assert_eq!(
+            delta(&current, &[(Recheck, &recheck)]),
+            ["a", "c"],
+            "the whole review kept no digest"
+        );
 
         let stale = digest(&[("a", "0")]);
-        assert_eq!(review_delta(&current, &[&full, &stale]), ["a", "b", "c"]);
+        assert_eq!(
+            delta(&current, &[(Whole, &full), (Recheck, &stale)]),
+            ["a", "b", "c"]
+        );
+        assert_eq!(delta(&current, &[(Milestone, &stale)]), ["a"]);
+        assert_eq!(
+            delta(&current, &[(Milestone, &stale), (Recheck, &recheck)]),
+            ["a"]
+        );
+        assert_eq!(
+            delta(&current, &[(Whole, &full), (Milestone, &recheck)]),
+            ["c"]
+        );
 
         let current = digest(&[
             ("handover:H1.action", "1"),
@@ -884,11 +1039,11 @@ done = false
             ("handover:H1.ready_check", "3"),
         ]);
         let narrow = digest(&[("handover:H1.action", "1")]);
-        assert!(review_delta(&current, &[&narrow]).is_empty());
+        assert!(delta(&current, &[(Whole, &narrow)]).is_empty());
 
         let wider = digest(&[("handover:H1.blocks", "0")]);
         assert_eq!(
-            review_delta(&current, &[&narrow, &wider]),
+            delta(&current, &[(Whole, &narrow), (Whole, &wider)]),
             ["handover:H1.blocks"]
         );
     }

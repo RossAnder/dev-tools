@@ -148,6 +148,16 @@ pub(crate) struct ReadIntegrityArgs {
     pub(crate) strict_read: bool,
 }
 
+impl ReadIntegrityArgs {
+    /// Neither check, for a read no command line passed the flags to.
+    pub(crate) fn unverified() -> Self {
+        Self {
+            verify_integrity: false,
+            strict_read: false,
+        }
+    }
+}
+
 /// Write-side integrity/containment flags. `--verify-integrity` checks an
 /// existing target under the writer's lock before it is read, because the
 /// write would otherwise re-digest the bytes and launder a mismatch; the other

@@ -1593,8 +1593,13 @@ fn repo(root: &Path) -> Option<(PathBuf, String)> {
 
 /// Run the emitted script from `cwd` and return its stdout, the capture.
 fn run_script(bash: &Path, root: &Path, cwd: &Path) -> String {
-    fs::write(root.join("probes.sh"), emit(root)).unwrap();
-    let script = root.join("probes.sh").to_string_lossy().replace('\\', "/");
+    run_text(bash, &root.join("probes.sh"), &emit(root), cwd)
+}
+
+/// Write `text` to `path`, run it from `cwd` and return its stdout.
+fn run_text(bash: &Path, path: &Path, text: &str, cwd: &Path) -> String {
+    fs::write(path, text).unwrap();
+    let script = path.to_string_lossy().replace('\\', "/");
     let script = script.trim_start_matches("//?/").to_string();
     let out = std::process::Command::new(bash)
         .arg(&script)
@@ -1755,6 +1760,75 @@ fn the_script_runs_from_the_repo_root_wherever_it_starts() {
     let capture = run_script(&bash, &root, &nested);
     record(&root, &capture).success();
     assert_eq!(verdict(&probes(&path)[0]), "healthy", "{capture}");
+}
+
+/// The `tree` each recorded premise holds after `between` ran between the
+/// emitted script and the record. The script and its capture lie outside the
+/// repository, where writing them changes no digest.
+fn recorded_trees(root: &Path, bash: &Path, between: impl Fn()) -> Vec<Option<String>> {
+    let path = seed_tasks(root, &premise_store());
+    let scratch = tempfile::tempdir().unwrap();
+    let script = emit_premises(root, &[]);
+    let capture = run_text(bash, &scratch.path().join("premises.sh"), &script, root);
+    let head_then_tree: Vec<&str> = capture
+        .lines()
+        .map(|line| line.split('\t').next().unwrap())
+        .take(2)
+        .collect();
+    assert_eq!(head_then_tree, ["head", "tree"], "{capture}");
+    between();
+    let file = scratch.path().join("capture.tsv");
+    fs::write(&file, &capture).unwrap();
+    cli(root)
+        .args(["plan", "probes", "--slug", TASKS_SLUG, "--premises"])
+        .arg("--record")
+        .arg(&file)
+        .assert()
+        .success();
+    premise_probes(&path)
+        .into_iter()
+        .flatten()
+        .map(|probe| {
+            assert!(probe.get("verdict").is_some(), "{probe}");
+            probe
+                .get("tree")
+                .map(|tree| tree.as_str().unwrap().to_string())
+        })
+        .collect()
+}
+
+#[test]
+fn a_premise_recorded_on_the_tree_it_was_checked_on_holds_its_digest() {
+    let (_dir, root) = sandbox();
+    let Some((bash, _)) = repo(&root) else {
+        return;
+    };
+    let trees = recorded_trees(&root, &bash, || {});
+    assert_eq!(trees.len(), 2);
+    assert!(trees[0].is_some() && trees[0] == trees[1], "{trees:?}");
+
+    let spec = shown_spec(&root, "2");
+    assert_eq!(
+        spec["premises"][0]["probe"]["tree"].as_str(),
+        trees[0].as_deref(),
+        "{spec}"
+    );
+    update_spec(&root, 2, &spec).success();
+    let mut forged = spec;
+    forged["premises"][0]["probe"]["tree"] = json!("c0ffee");
+    update_spec(&root, 2, &forged).failure();
+}
+
+#[test]
+fn a_premise_verdict_is_recorded_without_a_digest_when_a_file_is_edited_while_it_ran() {
+    let (_dir, root) = sandbox();
+    let Some((bash, _)) = repo(&root) else {
+        return;
+    };
+    let trees = recorded_trees(&root, &bash, || {
+        fs::write(root.join("edited.rs"), "fn edited() {}\n").unwrap();
+    });
+    assert_eq!(trees, [None, None]);
 }
 
 const GATE_HOLDS: &str = "bash scripts/link.sh --dry-run";

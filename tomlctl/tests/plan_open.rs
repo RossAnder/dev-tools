@@ -150,6 +150,7 @@ fn a_fresh_open_writes_the_brief_and_the_stores() {
 
     let brief = fs::read_to_string(authored_file(&root, "brief.md")).expect("brief");
     let positions: Vec<usize> = [
+        "## Request",
         "## Intent",
         "## Non-goals",
         "## Scope budget",
@@ -171,6 +172,32 @@ fn a_fresh_open_writes_the_brief_and_the_stores() {
     assert_eq!(context["plan_path"].as_str(), Some(brief_rel.as_str()));
     assert_eq!(context["status"].as_str(), Some("draft"));
     assert!(flow_file(&root, "plan.toml.sha256").exists());
+}
+
+#[test]
+fn a_new_brief_opens_with_an_empty_request_section_that_check_names() {
+    let (_dir, root) = root();
+    stage_backlog(&root);
+    open(&root, &["--from", "B-bbbb2222"]);
+
+    let brief = fs::read_to_string(authored_file(&root, "brief.md")).expect("brief");
+    assert!(
+        brief.starts_with(&format!("# {SLUG}\n\n## Request\n\n## Intent\n")),
+        "{brief}"
+    );
+
+    let report = stdout_json(&tomlctl(&root, &["plan", "check", "--slug", SLUG]).failure());
+    assert!(
+        report["findings"]
+            .as_array()
+            .expect("findings")
+            .iter()
+            .any(|finding| finding["class"] == "plan/brief-section-empty"
+                && finding["detail"]
+                    .as_str()
+                    .is_some_and(|detail| detail.contains("`Request`"))),
+        "{report}"
+    );
 }
 
 #[test]

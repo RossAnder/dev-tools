@@ -17,7 +17,7 @@ use serde_json::Value as JsonValue;
 use toml::Value as TomlValue;
 
 use super::schema::{self, Door, PlanStore, Provenance, Run, RunState};
-use super::target::{PlanDigest, plan_digest, review_delta};
+use super::target::{plan_digest, review_delta};
 use crate::cli::{
     ReadIntegrityArgs, WriteIntegrityArgs, read_integrity_opts, write_integrity_opts,
 };
@@ -25,7 +25,7 @@ use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::sha256_hex_crlf_folded;
 use crate::io::{OnMissing, mutate_doc, read_doc, repo_or_cwd_root, strict_read_check};
 use crate::layout;
-use crate::review::{Tier, plan_family};
+use crate::review::{PlanCover, Tier, plan_family};
 use crate::tasks::schema::{Accept, Store};
 use crate::tasks::{load_store, resolve_store_path};
 
@@ -114,6 +114,8 @@ pub(super) fn flow_dir(plan_path: &Path) -> &Path {
 /// and `plan stage` all read so that none of them can disagree with another.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub(super) struct PlanReviewState {
+    /// The finished runs that count as a review of the plan, so none that
+    /// covered one milestone.
     pub(super) finished_runs: Vec<String>,
     pub(super) unfinished_runs: Vec<String>,
     pub(super) applied: Vec<AppliedEdit>,
@@ -219,7 +221,11 @@ impl std::fmt::Display for Unsettled<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::NoFinishedRun => {
-                write!(f, "no finished plan-family run in `{REVIEW_STORE_FILE}`")
+                write!(
+                    f,
+                    "no finished plan-family run in `{REVIEW_STORE_FILE}`; a run on one \
+                     milestone does not count"
+                )
             }
             Self::UnfinishedRuns(ids) => {
                 write!(f, "unfinished plan-family runs: {}", ids.join(", "))
@@ -319,22 +325,21 @@ pub(super) fn plan_review_state(flow_dir: &Path) -> Result<PlanReviewState> {
     }
     let family = plan_family(&path)?;
     let mut state = PlanReviewState::default();
-    let mut digests = Vec::new();
     for run in family.runs {
-        if run.finished {
-            state.finished_runs.push(run.id);
-            digests.extend(run.plan_digest);
-        } else {
+        if !run.finished {
             state.unfinished_runs.push(run.id);
+            continue;
+        }
+        if run.cover != PlanCover::Milestone {
+            state.finished_runs.push(run.id);
         }
     }
-    if !digests.is_empty() {
+    if !family.digested.is_empty() {
         let slug = flow_dir
             .file_name()
             .and_then(|name| name.to_str())
             .context("the flow directory has no UTF-8 name")?;
-        let finished: Vec<&PlanDigest> = digests.iter().collect();
-        state.delta = review_delta(&plan_digest(slug)?, &finished);
+        state.delta = review_delta(&plan_digest(slug)?, &family.digested);
     }
     for finding in family.findings {
         if let Some(applied) = finding.applied {
@@ -434,11 +439,7 @@ pub(crate) fn load(path: &Path, integrity: &ReadIntegrityArgs) -> Result<PlanSto
 /// The store at `path` for a caller that only consults it: `None` when it is
 /// missing or does not read. No sidecar check runs.
 pub(crate) fn load_readable(path: &Path) -> Option<PlanStore> {
-    let integrity = ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    };
-    load(path, &integrity).ok()
+    load(path, &ReadIntegrityArgs::unverified()).ok()
 }
 
 /// The flow's task store, read strictly for a plan verb: a missing store is an
@@ -805,6 +806,7 @@ summary = "Not a plan finding."
             neg_rc: Some(1),
             pos_rc: None,
             verdict: "healthy".to_string(),
+            tree: None,
         }
     }
 
@@ -933,8 +935,66 @@ summary = "Not a plan finding."
         );
         assert_eq!(
             Unsettled::NoFinishedRun.to_string(),
-            format!("no finished plan-family run in `{REVIEW_STORE_FILE}`")
+            format!(
+                "no finished plan-family run in `{REVIEW_STORE_FILE}`; a run on one milestone \
+                 does not count"
+            )
         );
+    }
+
+    /// A never reviewed flow of milestones `A` and `B`, whose store holds one
+    /// finished run on `B` with the digests of the plan as it stood then.
+    #[test]
+    fn a_finished_run_on_one_milestone_leaves_the_plan_unreviewed() {
+        with_root(|root| {
+            let path = store_path(root);
+            seed_store(&path);
+            let flow = path.parent().expect("a flow dir");
+            let tasks = |action: &str| {
+                format!(
+                    "schema_version = 8\n\n\
+                     [[milestones]]\nid = \"A\"\nrationale = \"first\"\n\n\
+                     [[milestones]]\nid = \"B\"\nrationale = \"second\"\n\n\
+                     [[items]]\nid = 1\nref = \"first\"\ntitle = \"First\"\neffort = \"S\"\n\
+                     status = \"done\"\nmilestone = \"A\"\naction = \"{action}\"\n\n\
+                     [[items]]\nid = 2\nref = \"second\"\ntitle = \"Second\"\neffort = \"S\"\n\
+                     status = \"pending\"\nmilestone = \"B\"\naction = \"{action}\"\n"
+                )
+            };
+            let tasks_path = resolve_store_path(Some(SLUG), None).expect("the slug resolves");
+            std::fs::write(&tasks_path, tasks("as reviewed")).unwrap();
+            let digest: Vec<String> =
+                super::super::target::milestone_digest(SLUG, "B", &read_args(false))
+                    .expect("the milestone digests")
+                    .iter()
+                    .map(|(key, sha)| format!("\"{key}\" = \"{sha}\""))
+                    .collect();
+            assert!(!digest.is_empty());
+            let run = format!(
+                "schema_version = 3\n\n[[runs]]\nid = \"U1\"\nfamily = \"plan\"\n\
+                 depth = \"quick\"\nfinished = \"2026-11-09T10:00:00Z\"\n\
+                 recheck_milestone = \"B\"\nplan_digest = {{ {} }}\n",
+                digest.join(", ")
+            );
+            std::fs::write(flow.join(REVIEW_STORE_FILE), &run).unwrap();
+
+            let state = plan_review_state(flow).expect("the review store reads");
+            assert!(state.finished_runs.is_empty(), "{state:?}");
+            assert_eq!(
+                state.unsettled(&Store::default()),
+                [Unsettled::NoFinishedRun]
+            );
+            assert!(state.delta.is_empty(), "{:?}", state.delta);
+
+            std::fs::write(&tasks_path, tasks("edited since")).unwrap();
+            let state = plan_review_state(flow).expect("the review store reads");
+            assert_eq!(state.delta, ["task:second.action"]);
+
+            let open = run.replace("finished = \"2026-11-09T10:00:00Z\"\n", "");
+            std::fs::write(flow.join(REVIEW_STORE_FILE), open).unwrap();
+            let state = plan_review_state(flow).expect("the review store reads");
+            assert_eq!(state.unfinished_runs, ["U1"]);
+        });
     }
 
     #[test]

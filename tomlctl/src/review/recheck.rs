@@ -1,6 +1,7 @@
-//! `review recheck-targets` — the plan targets a re-check of one run covers:
+//! `review recheck-targets` — the plan targets a re-check covers. Of one run:
 //! each `applied.target` a tool or user edit wrote and each `addressed` entry
-//! an author's hand edit recorded, over the findings the run minted.
+//! an author's hand edit recorded, over the findings the run minted. Of one
+//! milestone: the records its workers are held to, read from the plan alone.
 
 use std::collections::BTreeSet;
 
@@ -12,30 +13,55 @@ use toml::Value as TomlValue;
 use super::store::{self, Store, Target};
 use crate::cli::{ReadIntegrityArgs, ReviewStore};
 use crate::output::print_json_line;
+use crate::plan::target::milestone_digest;
 
 #[derive(Args)]
 pub(crate) struct ReviewRecheckTargetsArgs {
     #[command(flatten)]
     pub(crate) store: ReviewStore,
-    #[arg(long = "run", value_name = "RUN", help = "The plan run re-checked")]
-    pub(crate) run: String,
+    #[arg(
+        long = "run",
+        value_name = "RUN",
+        required_unless_present = "milestone",
+        conflicts_with = "milestone",
+        help = "The plan run re-checked"
+    )]
+    pub(crate) run: Option<String>,
+    #[arg(
+        long = "milestone",
+        value_name = "ID",
+        conflicts_with = "scope",
+        help = "The milestone of the --slug flow a small review covers; reads the plan, never the review store"
+    )]
+    pub(crate) milestone: Option<String>,
     #[command(flatten)]
     pub(crate) integrity: ReadIntegrityArgs,
 }
 
 impl super::Verb for ReviewRecheckTargetsArgs {
     fn run(self) -> Result<()> {
-        run(
-            &super::store_target(&self.store)?,
-            &self.run,
-            &self.integrity,
-        )
+        let target = super::store_target(&self.store)?;
+        match &self.milestone {
+            // `--scope` is refused beside `--milestone`, so the key is the flow's slug.
+            Some(id) => {
+                let digest = milestone_digest(&target.key, id, &self.integrity)?;
+                let targets: Vec<&String> = digest.keys().collect();
+                print_json_line(&json!({"milestone": id, "targets": targets}))
+            }
+            None => {
+                let run = self
+                    .run
+                    .as_deref()
+                    .expect("clap requires --run without --milestone");
+                print_run_targets(&target, run, &self.integrity)
+            }
+        }
     }
 }
 
 const VERB: &str = "review recheck-targets";
 
-pub(crate) fn run(target: &Target, run: &str, integrity: &ReadIntegrityArgs) -> Result<()> {
+fn print_run_targets(target: &Target, run: &str, integrity: &ReadIntegrityArgs) -> Result<()> {
     let stored = store::load(&target.path, integrity)?;
     store::find_run(&stored, run, &target.path, VERB)?;
     let targets: BTreeSet<&str> = recheck_targets(&stored, run).collect();

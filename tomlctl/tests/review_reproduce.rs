@@ -397,6 +397,39 @@ fn reproduce_status_selects_by_milestone() {
 }
 
 #[test]
+fn reproduce_status_of_a_milestone_skips_each_cleanup() {
+    let repo = Repo::new();
+    let mixed = format!(
+        "{}\n[[findings]]\nid = \"F3\"\nfamily = \"code\"\nkind = \"cleanup\"\n\
+         direction = \"remove\"\nfile = \"src/lib.rs\"\nstatus = \"open\"\n",
+        repo.raw()
+    );
+    fs::write(common::scope_review_store_path(&repo.root, SCOPE), mixed).unwrap();
+    let store = ".claude/review/t.toml";
+    let mut tasks = common::tasks_store_head(&["A", "B"]);
+    tasks.push_str(&task_row(1, "fix-both", "A"));
+    tasks.push_str(&task_row(2, "tidy-only", "B"));
+    tasks.push_str(&finding_link("fix-both", store, &["F3", "F2"]));
+    tasks.push_str(&finding_link("tidy-only", store, &["F3"]));
+    common::seed_tasks(&repo.root, &tasks);
+
+    let out = repo.milestone_status("A", "gone").code(1);
+    assert_eq!(ids(&stdout_json(&out)), ["F2"], "a minor defect is owed");
+    repo.reproduce(&[row("F2", 1, "verifier", "gone")])
+        .success();
+    let json = stdout_json(&repo.milestone_status("A", "gone").success());
+    assert_eq!(json["ok"], true, "{json}");
+    assert_eq!(ids(&json), ["F2"], "{json}");
+
+    let json = stdout_json(&repo.milestone_status("B", "gone").success());
+    assert_eq!(json["ok"], true, "{json}");
+    assert_eq!(json["findings"], json!([]), "{json}");
+
+    let out = repo.status("F3", "gone").code(1);
+    assert_eq!(ids(&stdout_json(&out)), ["F3"], "an id given is checked");
+}
+
+#[test]
 fn reproduce_status_milestone_excludes_positional_ids() {
     let repo = Repo::new();
     seed_flow(&repo);

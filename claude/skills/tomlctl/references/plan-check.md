@@ -19,7 +19,7 @@ to the `plan/ui-controls-missing`, `plan/ui-describe-*` and `plan/ui-accept-stru
 | Class | Severity | Meaning |
 |---|---|---|
 | `plan/brief-missing` | error | `brief.md` does not exist in `docs/flows/<slug>/`. |
-| `plan/brief-section-empty` | error | Intent, Non-goals, Scope budget or Success criteria has no content; one finding per section. |
+| `plan/brief-section-empty` | error | Intent, Non-goals, Scope budget or Success criteria has no content, or Request's heading stands with nothing under it; one finding per section. A brief with no Request heading, as an older one has, is not reported for it. |
 | `plan/brief-changed` | error | The brief's digest differs from the newest approval's. |
 | `plan/contract-no-check` | error | A contract has a blank `check`. |
 | `plan/contract-task-unknown` | error | A contract's `tasks` names an id no row carries. |

@@ -30,7 +30,9 @@ use super::cells::parent_dir;
 use super::store::{self, Run, Signal, Target};
 use crate::cli::{ReviewStore, WriteIntegrityArgs};
 use crate::generated::PathGlobs;
-use crate::git_stdin::{git_at, git_failed, git_not_started, git_stdout, output_with_input};
+use crate::git_stdin::{
+    git_at, git_failed, git_not_started, git_stdout, output_with_input, tree_entries,
+};
 use crate::io::{repo_or_cwd_root, strip_bom};
 use crate::output::print_json_compact;
 use crate::query::compile_user_bytes_regex;
@@ -586,16 +588,11 @@ fn read_tree(
     )?;
     let mut paths = Vec::new();
     let mut request = String::new();
-    for entry in String::from_utf8_lossy(&listed).split('\0') {
-        let Some((meta, path)) = entry.split_once('\t') else {
-            continue;
-        };
-        let mut fields = meta.split(' ');
-        let regular = fields.next().is_some_and(|mode| mode.starts_with("100"));
-        if let Some(id) = fields.nth(1).filter(|_| regular && selects(path)) {
-            request.push_str(id);
+    for entry in tree_entries(&String::from_utf8_lossy(&listed)).flatten() {
+        if entry.mode.starts_with("100") && selects(entry.path) {
+            request.push_str(entry.id);
             request.push('\n');
-            paths.push(path.to_string());
+            paths.push(entry.path.to_string());
         }
     }
     if paths.is_empty() {

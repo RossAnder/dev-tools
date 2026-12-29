@@ -20,6 +20,7 @@ use super::gate::list::{
     whitespace_round,
 };
 use super::gate::run_dir::{self, RunEntry};
+use super::probes::premises_to_run;
 use super::schema::{CheckResult, GateAcceptKind, PlanStore, RunState};
 use super::schema_request::Request;
 use super::store;
@@ -35,7 +36,7 @@ use crate::design::Grade;
 use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
 use crate::gates_config::GatesConfig;
 use crate::generated::canonical_path;
-use crate::git_stdin::{git_at, git_stdout, head_commit};
+use crate::git_stdin::{git_at, git_stdout};
 use crate::integrity::hex_lower;
 use crate::io::{read_toml, repo_or_cwd_root, slashed_display};
 use crate::layout::{FLOWS_DIR, REVIEW_RUNS_DIR};
@@ -101,10 +102,9 @@ fn launch_args(args: PlanEmitLaunchArgs) -> Result<()> {
     let digest_at = super::lane::window_open(&tasks, &taken)?;
     let process_root = repo_or_cwd_root()?;
     let root = git(&process_root, &["rev-parse", "--show-toplevel"])?;
-    let head = head_commit(&process_root)?;
     let plan = optional_plan(&target.slug, integrity.verify_integrity)?;
     let held = handover_holds(plan.as_ref());
-    let launch = Launch::build(&tasks, &milestone, &head, &held)?;
+    let launch = Launch::build(&tasks, &milestone, &process_root, &held)?;
     let ids: Vec<u32> = launch.tasks.iter().map(|task| task.id).collect();
     let store_digest =
         super::lane::encode_digest(&super::lane::store_digest(&tasks, &ids, &digest_at));
@@ -966,8 +966,6 @@ fn flow_review_suffix() -> String {
 fn scope_review_prefix() -> String {
     format!("{}/", crate::layout::review_scope_rel())
 }
-const ROUTE_CHECKER: &str = "checker";
-const ROUTE_VERIFIER: &str = "verifier";
 
 /// A `[[finding_links]]` store path read back as the object the review
 /// pipeline takes: `("slug", s)` or `("scope", s)`.
@@ -1124,8 +1122,6 @@ fn reproduce_units(args: PlanEmitReproduceUnitsArgs) -> Result<()> {
         strict_read: false,
     };
     let tasks = load_milestone_store(&target.slug, &milestone, integrity.verify_integrity)?;
-    let by_store = milestone_units(&tasks, &milestone);
-    let several = by_store.len() > 1;
     let touched = if since_launch {
         dispatched_files(&target.slug, &tasks, &milestone, &read_args)?
     } else {
@@ -1133,9 +1129,8 @@ fn reproduce_units(args: PlanEmitReproduceUnitsArgs) -> Result<()> {
     };
     let root = repo_or_cwd_root()?;
 
-    let mut launches: Vec<JsonValue> = Vec::new();
-    let mut matched: BTreeSet<&str> = BTreeSet::new();
-    for (rel, units) in by_store {
+    let mut by_store = Vec::new();
+    for (rel, mut units) in milestone_units(&tasks, &milestone) {
         let (key, name) = review_store_key(rel)?;
         let path = root.join(rel);
         if !path.is_file() {
@@ -1146,6 +1141,36 @@ fn reproduce_units(args: PlanEmitReproduceUnitsArgs) -> Result<()> {
             ));
         }
         let review = reproduce_state(&path, &target.slug, &milestone, &read_args)?;
+        for unit in &mut units {
+            let mut defects = Vec::new();
+            for finding in std::mem::take(&mut unit.findings) {
+                match review.covered.get(&finding) {
+                    Some(true) => defects.push(finding),
+                    Some(false) => {}
+                    None => {
+                        return Err(tagged_err(
+                            ErrorKind::NotFound,
+                            Some(path),
+                            format!(
+                                "no finding {finding} in `{rel}`, which row `{}` fixes",
+                                unit.row.r#ref
+                            ),
+                        ));
+                    }
+                }
+            }
+            unit.findings = defects;
+        }
+        units.retain(|unit| !unit.findings.is_empty());
+        if !units.is_empty() {
+            by_store.push((key, name, review, units));
+        }
+    }
+    let several = by_store.len() > 1;
+
+    let mut launches: Vec<JsonValue> = Vec::new();
+    let mut matched: BTreeSet<&str> = BTreeSet::new();
+    for (key, name, review, units) in by_store {
         let round = relaunch_round.unwrap_or(review.max_round + 1);
 
         let mut kept: Vec<JsonValue> = Vec::new();
@@ -1155,17 +1180,6 @@ fn reproduce_units(args: PlanEmitReproduceUnitsArgs) -> Result<()> {
                 continue;
             }
             matched.insert(task_ref);
-            let mut checker = true;
-            for finding in &unit.findings {
-                let Some(&checkable) = review.checkable.get(finding) else {
-                    return Err(tagged_err(
-                        ErrorKind::NotFound,
-                        Some(path.clone()),
-                        format!("no finding {finding} in `{rel}`, which row `{task_ref}` fixes"),
-                    ));
-                };
-                checker &= checkable;
-            }
             if since_launch {
                 let open = unit.findings.iter().any(|f| !review.gone.contains(f));
                 let edited = touched.as_ref().is_none_or(|files| {
@@ -1182,7 +1196,6 @@ fn reproduce_units(args: PlanEmitReproduceUnitsArgs) -> Result<()> {
                 "task": task_ref,
                 "files": unit.row.files,
                 "findings": unit.findings,
-                "route": if checker { ROUTE_CHECKER } else { ROUTE_VERIFIER },
             }));
         }
         if kept.is_empty() {
@@ -1270,11 +1283,12 @@ struct Launch {
 }
 
 impl Launch {
-    /// `held` maps each task an undone handover blocks to that handover's id.
+    /// `root` is the tree the workers start on. `held` maps each task an undone
+    /// handover blocks to that handover's id.
     fn build(
         store: &Store,
         milestone: &str,
-        head: &str,
+        root: &Path,
         held: &BTreeMap<u32, String>,
     ) -> Result<Self> {
         let mut members: Vec<&TaskRow> = store
@@ -1288,7 +1302,7 @@ impl Launch {
             .copied()
             .filter(|row| row.status == Status::Pending)
             .collect();
-        refuse_stale_premises(store, milestone, &pending, head)?;
+        refuse_stale_premises(store, milestone, root)?;
 
         let mut dropped: BTreeMap<u32, String> = members
             .iter()
@@ -1421,44 +1435,20 @@ fn status_of(store: &Store, id: u32) -> Option<Status> {
     store.find(id).map(|row| row.status)
 }
 
-/// The premises the engine's premise run checks: a `base` one, or an `after:`
-/// one whose task is done, each with a check to run.
-fn checkable(store: &Store, premise: &Premise) -> bool {
-    if premise.check.trim().is_empty() {
-        return false;
-    }
-    premise.at == PREMISE_AT_BASE
-        || premise_target(&premise.at).is_some_and(|id| status_of(store, id) == Some(Status::Done))
-}
-
-/// Refuses a checkable premise with no verdict recorded at `head`: the
-/// premises run immediately before the args are built, so an older verdict
-/// means that step was skipped.
-fn refuse_stale_premises(
-    store: &Store,
-    milestone: &str,
-    pending: &[&TaskRow],
-    head: &str,
-) -> Result<()> {
-    let stale: Vec<String> = pending
-        .iter()
-        .filter_map(|row| Some((row.id, store.spec_for(&row.r#ref)?)))
-        .flat_map(|(id, spec)| {
-            spec.premises
-                .iter()
-                .enumerate()
-                .filter(|(_, premise)| checkable(store, premise))
-                .filter(|(_, premise)| premise.probe.as_ref().is_none_or(|probe| probe.at != head))
-                .map(move |(index, _)| format!("{id}:{index}"))
-        })
+/// Refuses a premise [`premises_to_run`] names, whose recorded verdict says
+/// nothing of the tree the workers would start on.
+fn refuse_stale_premises(store: &Store, milestone: &str, root: &Path) -> Result<()> {
+    let stale: Vec<String> = premises_to_run(store, milestone, root)
+        .into_iter()
+        .map(|(id, index)| format!("{id}:{index}"))
         .collect();
     if stale.is_empty() {
         return Ok(());
     }
     Err(refuse(format!(
-        "premises {} carry no verdict recorded at HEAD {head}: run `tomlctl plan probes --emit \
-         --premises --milestone {milestone} --slug <slug>` and record its capture before \
-         emitting the launch args",
+        "premises {} carry no verdict recorded on the files as they are now: run `tomlctl plan \
+         probes --emit --premises --milestone {milestone} --slug <slug>` and record its capture \
+         before emitting the launch args",
         stale.join(", ")
     )))
 }

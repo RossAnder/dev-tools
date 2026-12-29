@@ -55,14 +55,14 @@ pub(crate) struct ReviewReproduceStatusArgs {
         value_name = "SLUG",
         conflicts_with_all = ["ids", "id"],
         requires = "milestone",
-        help = "Select the findings the flow's rows of --milestone fix, from its [[finding_links]] for this store, in place of ids"
+        help = "Select the defects the flow's rows of --milestone fix, from its [[finding_links]] for this store, in place of ids"
     )]
     pub(crate) flow: Option<String>,
     #[arg(
         long = "milestone",
         value_name = "ID",
         requires = "flow",
-        help = "The milestone whose rows' fixed findings --flow selects"
+        help = "The milestone whose rows' fixed defects --flow selects"
     )]
     pub(crate) milestone: Option<String>,
     #[arg(
@@ -289,8 +289,8 @@ fn upsert(store: &mut Store, record: Reproduction) {
     }
 }
 
-/// The findings `reproduce-status` reads: ids given, or every finding a
-/// flow's rows of one milestone fix in this store.
+/// The findings `reproduce-status` reads: ids given, or every defect a flow's
+/// rows of one milestone fix in this store.
 pub(crate) enum Select<'a> {
     Ids(&'a [String]),
     Milestone { flow: &'a str, milestone: &'a str },
@@ -308,6 +308,7 @@ pub(crate) fn status(
             ReproduceVerdict::VALUES.join("|")
         )));
     };
+    let by_milestone = matches!(select, Select::Milestone { .. });
     let mut wanted: Vec<String> = Vec::new();
     let mut push = |id: &str| {
         let id = id.trim();
@@ -331,16 +332,20 @@ pub(crate) fn status(
 
     let stored = store::load(&target.path, integrity)?;
     let mut findings = Vec::new();
-    // An empty milestone selection fails: a fix row carries this check only
-    // when its milestone has findings to prove, so none means lost links.
+    // A milestone linking no finding fails: a fix row carries this check only
+    // when it fixes one, so none means lost links. Linking cleanups alone
+    // passes, since they are not reproduced.
     let mut ok = !wanted.is_empty();
     for id in wanted.iter().map(String::as_str) {
-        if !stored.findings.iter().any(|f| f.id == id) {
+        let Some(finding) = stored.findings.iter().find(|f| f.id == id) else {
             return Err(tagged_err(
                 ErrorKind::NotFound,
                 Some(target.path.clone()),
                 format!("{STATUS}: no finding {id} in this store"),
             ));
+        };
+        if by_milestone && !finding.is_reproduced() {
+            continue;
         }
         let current = stored.reproductions.iter().rfind(|r| r.finding == id);
         let matches = current.is_some_and(|r| r.verdict == expect);
@@ -369,8 +374,8 @@ pub(crate) fn status(
     Ok(())
 }
 
-/// The `fixes` of every `[[finding_links]]` entry for this review store on a
-/// row of `flow` whose milestone is `milestone`, in row order.
+/// The findings of this review store that the rows of `flow` in `milestone`
+/// fix, in row order.
 fn milestone_fixes(
     target: &Target,
     flow: &str,
@@ -390,19 +395,9 @@ fn milestone_fixes(
         strict_read: false,
     };
     let tasks = crate::tasks::load_store(&tasks_path, &read)?;
-    let store_rel = target.rel();
-    let milestone = milestone.trim();
-    let mut fixes = Vec::new();
-    for row in tasks.items.iter().filter(|r| r.milestone == milestone) {
-        for link in tasks
-            .finding_links
-            .iter()
-            .filter(|l| l.r#ref == row.r#ref && l.store == store_rel)
-        {
-            fixes.extend(link.fixes.iter().cloned());
-        }
-    }
-    Ok(fixes)
+    let mut fixed = tasks.fixed_findings(milestone.trim());
+    let fixes = fixed.remove(target.rel().as_str()).unwrap_or_default();
+    Ok(fixes.into_iter().map(str::to_string).collect())
 }
 
 #[cfg(test)]

@@ -6,7 +6,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::common;
-use common::{TASKS_SCHEMA_VERSION, cli, stage_tasks_flow, stamp_layout, stdout_json};
+use common::{
+    TASKS_SCHEMA_VERSION, cli, empty_commit, git_available, git_bash, git_command,
+    stage_tasks_flow, stamp_layout, stdout_json,
+};
 
 const SLUG: &str = "plan-next";
 const MILESTONE: &str = "A";
@@ -52,6 +55,52 @@ impl Flow {
             doc["reproductions"] = json!(reproductions);
         }
         write(&self.root, &store(), &toml::to_string(&doc).unwrap());
+    }
+
+    /// Makes the root a repository with one commit and returns the bash a
+    /// premise script runs under; `None` when this machine lacks either.
+    fn repository(&self) -> Option<PathBuf> {
+        let bash = git_bash().filter(|_| git_available());
+        if bash.is_none() {
+            eprintln!("skipping: no git or no bash found");
+            return None;
+        }
+        let made = git_command(&self.root).args(["init", "-q"]).status();
+        assert!(made.unwrap().success());
+        empty_commit(&self.root, "fixture");
+        bash
+    }
+
+    fn commit_all(&self) {
+        let added = git_command(&self.root).args(["add", "-A"]).status();
+        assert!(added.unwrap().success());
+        empty_commit(&self.root, "next");
+    }
+
+    /// Emits the premise script, runs it and records its capture, both files
+    /// lying outside the repository.
+    fn check_premises(&self, bash: &Path) {
+        let probes = |flags: &[&str]| {
+            cli(&self.root)
+                .args(["plan", "probes", "--slug", SLUG, "--premises"])
+                .args(flags)
+                .assert()
+                .success()
+        };
+        let scratch = tempfile::tempdir().unwrap();
+        let script = scratch.path().join("premises.sh");
+        fs::write(&script, &probes(&["--emit"]).get_output().stdout).unwrap();
+        let ran = std::process::Command::new(bash)
+            .arg(script.to_string_lossy().replace('\\', "/"))
+            .current_dir(&self.root)
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_INDEX_FILE")
+            .output()
+            .unwrap();
+        let capture = scratch.path().join("capture.tsv");
+        fs::write(&capture, &ran.stdout).unwrap();
+        probes(&["--record", capture.to_str().unwrap()]);
     }
 
     fn next(&self) -> Value {
@@ -158,12 +207,16 @@ fn link(row: u32, fixes: &[&str]) -> Value {
 
 fn finding(id: &str, status: &str, extra: Value) -> Value {
     let mut finding = json!({
-        "id": id, "family": "code", "kind": "cleanup", "status": status, "route": "verifier",
+        "id": id, "family": "code", "kind": "defect", "status": status, "route": "verifier",
     });
     if let Value::Object(extra) = extra {
         finding.as_object_mut().unwrap().extend(extra);
     }
     finding
+}
+
+fn cleanup(id: &str) -> Value {
+    finding(id, "scheduled", json!({ "kind": "cleanup" }))
 }
 
 fn reproduction(finding: &str, verdict: &str) -> Value {
@@ -197,8 +250,7 @@ fn a_draft_prints_stage_and_next_and_no_milestone() {
 fn an_approved_plan_with_no_runs_gives_premises_then_launch() {
     let flow = Flow::new();
     let mut doc = tasks(vec![row(1, "pending")], json!({}));
-    doc["specs"][0]["premises"] =
-        json!([{ "claim": "it is there", "check": "true", "at": "base" }]);
+    doc["specs"][0]["premises"] = json!([base_premise("true")]);
     flow.tasks(&doc);
     flow.plan(&approved(json!({})));
     assert_step(&flow.next(), "premises", None);
@@ -206,9 +258,89 @@ fn an_approved_plan_with_no_runs_gives_premises_then_launch() {
     doc["specs"][0]["premises"][0]["probe"] =
         json!({ "at": "abc", "neg_rc": 0, "verdict": "holds" });
     flow.tasks(&doc);
+    assert_step(&flow.next(), "premises", None);
+
+    let Some(bash) = flow.repository() else {
+        return;
+    };
+    flow.check_premises(&bash);
     let out = flow.next();
     assert_step(&out, "launch", None);
     assert_eq!(out["stage"].as_str(), Some("approved"), "{out}");
+}
+
+fn base_premise(check: &str) -> Value {
+    json!({ "claim": "it is there", "check": check, "at": "base" })
+}
+
+#[test]
+fn premises_stand_while_no_file_outside_the_flow_reads_otherwise() {
+    let flow = Flow::new();
+    let mut doc = tasks(vec![row(1, "pending")], json!({}));
+    doc["specs"][0]["premises"] = json!([base_premise("true")]);
+    flow.tasks(&doc);
+    flow.plan(&approved(json!({})));
+    let Some(bash) = flow.repository() else {
+        return;
+    };
+    write(&flow.root, "src/r1.rs", "fn one() {}\n");
+    flow.check_premises(&bash);
+    assert_step(&flow.next(), "launch", None);
+
+    flow.commit_all();
+    assert_step(&flow.next(), "launch", None);
+    write(&flow.root, "docs/flows/plan-next/notes/a.md", "a note\n");
+    assert_step(&flow.next(), "launch", None);
+    flow.commit_all();
+    assert_step(&flow.next(), "launch", None);
+
+    write(&flow.root, "src/r1.rs", "fn two() {}\n");
+    assert_step(&flow.next(), "premises", None);
+    flow.commit_all();
+    assert_step(&flow.next(), "premises", None);
+    flow.check_premises(&bash);
+    assert_step(&flow.next(), "launch", None);
+}
+
+#[test]
+fn premises_stand_until_one_is_added_or_edited_or_its_task_is_done() {
+    let flow = Flow::new();
+    let mut doc = tasks(vec![row(1, "pending"), row(2, "pending")], json!({}));
+    doc["specs"][0]["premises"] = json!([
+        base_premise("true"),
+        { "claim": "it lands", "check": "true", "at": "after:2" },
+    ]);
+    flow.tasks(&doc);
+    flow.plan(&approved(json!({})));
+    let Some(bash) = flow.repository() else {
+        return;
+    };
+    flow.check_premises(&bash);
+    assert_step(&flow.next(), "launch", None);
+
+    let after = json!({ "claim": "it lands", "check": "true", "at": "after:2" });
+    for premises in [
+        json!([base_premise("true"), after, base_premise("test -d .")]),
+        json!([base_premise("test -e ."), after, base_premise("test -d .")]),
+    ] {
+        let update = json!({ "id": 1, "spec": { "premises": premises } });
+        cli(&flow.root)
+            .args(["tasks", "update", "--slug", SLUG, "--ndjson", "-"])
+            .write_stdin(format!("{update}\n"))
+            .assert()
+            .success();
+        assert_step(&flow.next(), "premises", None);
+        flow.check_premises(&bash);
+        assert_step(&flow.next(), "launch", None);
+    }
+
+    cli(&flow.root)
+        .args(["tasks", "update", "2", "--slug", SLUG, "--status", "done"])
+        .assert()
+        .success();
+    assert_step(&flow.next(), "premises", None);
+    flow.check_premises(&bash);
+    assert_step(&flow.next(), "launch", None);
 }
 
 #[test]
@@ -459,6 +591,54 @@ fn a_reproduction_other_than_gone_gives_settle() {
         vec![finding("F1", "scheduled", json!({}))],
         vec![reproduction("F1", "gone")],
     );
+    assert_step(&flow.next(), "gate", None);
+}
+
+#[test]
+fn a_milestone_fixing_only_cleanups_owes_no_reproduce_or_settle() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(
+        vec![row(1, "done"), row(2, "done")],
+        json!({ "finding_links": [link(1, &["F1"]), link(2, &["F2"])] }),
+    ));
+    for reproductions in [vec![], vec![reproduction("F1", "reproduces")]] {
+        flow.review(vec![cleanup("F1"), cleanup("F2")], reproductions);
+        flow.plan(&approved(json!({})));
+        let out = flow.next();
+        assert_step(&out, "duplicates", None);
+        assert_eq!(out["beside"], json!([]), "{out}");
+
+        flow.plan(&approved(json!({ "run": [duplicates_run("ok")] })));
+        assert_step(&flow.next(), "gate", None);
+    }
+
+    flow.tasks(&tasks(
+        vec![row(1, "done"), row(2, "done")],
+        json!({
+            "finding_links": [link(1, &["F1"])],
+            "changes": [added(2, "gate A round 1: the suite failed")],
+        }),
+    ));
+    flow.plan(&approved(json!({})));
+    assert_step(&flow.next(), "gate", None);
+}
+
+#[test]
+fn a_cleanup_beside_a_defect_never_holds_the_settle_step() {
+    let flow = Flow::new();
+    flow.tasks(&tasks(
+        vec![row(1, "done")],
+        json!({ "finding_links": [link(1, &["F1", "F2"])] }),
+    ));
+    flow.plan(&approved(json!({})));
+    let findings = || vec![finding("F1", "scheduled", json!({})), cleanup("F2")];
+    flow.review(findings(), vec![]);
+    assert_step(&flow.next(), "reproduce", None);
+
+    flow.review(findings(), vec![reproduction("F1", "reproduces")]);
+    assert_step(&flow.next(), "settle", None);
+
+    flow.review(findings(), vec![reproduction("F1", "gone")]);
     assert_step(&flow.next(), "gate", None);
 }
 

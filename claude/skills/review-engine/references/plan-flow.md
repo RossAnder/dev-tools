@@ -180,7 +180,7 @@ Cited edits are applied without asking but are disclosed: the approval gate list
 
 ### User tier
 
-A user-owned target is a decision, a handover, a `spec.outcome`, or the brief's Intent, Non-goals, Scope budget or Success criteria. A row on one is asked whatever its evidence. It is user tier when it is a defect or cleanup with a `new`, an edit `review apply` can write; any other row on such a target is question tier, below. Read the batch through the implementer projection, which carries the fix and the edit:
+A user-owned target is a decision, a handover, a `spec.outcome`, or the brief's Request, Intent, Non-goals, Scope budget or Success criteria. A row on one is asked whatever its evidence. It is user tier when it is a defect or cleanup with a `new`, an edit `review apply` can write; any other row on such a target is question tier, below. Read the batch through the implementer projection, which carries the fix and the edit:
 
 ```bash
 tomlctl review show <ids> --slug <slug> --for implementer

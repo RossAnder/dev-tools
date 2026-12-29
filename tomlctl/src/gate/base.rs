@@ -21,6 +21,7 @@ use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
 use crate::git_stdin::{
     commit_of, git_at, git_failed, git_not_started, git_output, git_stdout, output_with_input,
 };
+use crate::integrity::hex_lower;
 use crate::invocation::ExitWith;
 use crate::io::{repo_or_cwd_root, slashed_display};
 use crate::output::print_json_compact;
@@ -144,7 +145,7 @@ pub(crate) fn default_base_root(root: &Path) -> Result<PathBuf> {
         .with_context(|| format!("resolving {}", root.display()))?;
     let canonical = crate::strip_verbatim_drive(canonical);
     let digest = Sha256::digest(canonical.to_string_lossy().as_bytes());
-    let hex: String = digest[..8].iter().map(|b| format!("{b:02x}")).collect();
+    let hex = hex_lower(&digest[..8]);
     Ok(cache.join("tomlctl").join("base").join(hex))
 }
 

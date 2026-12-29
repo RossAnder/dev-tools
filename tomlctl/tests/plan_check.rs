@@ -143,6 +143,21 @@ impl Flow {
         (output.status.code(), report)
     }
 
+    /// The sections `plan view --for digest` names as empty.
+    fn empty_sections(&self) -> Value {
+        let output = Command::cargo_bin("tomlctl")
+            .expect("the binary builds")
+            .env("TOMLCTL_ROOT", &self.root)
+            .env("TOMLCTL_LOCK_TIMEOUT", "5")
+            .args(["plan", "view", "--slug", SLUG, "--for", "digest"])
+            .write_stdin("")
+            .assert()
+            .success();
+        let digest: Value =
+            serde_json::from_slice(&output.get_output().stdout).expect("a JSON digest");
+        digest["stage_inputs"]["brief"]["empty_sections"].clone()
+    }
+
     /// `(class, severity)` per finding.
     fn classes(&self) -> Vec<(String, String)> {
         let (_, report) = self.run();
@@ -295,6 +310,21 @@ fn each_required_section_is_needed_and_the_others_are_not() {
         let absent = Flow::with_brief(&swap(BRIEF, heading, "## Renamed"));
         assert_reports_error(&absent, "plan/brief-section-empty");
     }
+}
+
+#[test]
+fn a_request_section_is_reported_only_when_its_heading_stands_empty() {
+    let older = Flow::with_brief(BRIEF);
+    assert_clean(&older);
+    assert_eq!(older.empty_sections(), serde_json::json!([]));
+
+    let filled = Flow::with_brief(&format!("## Request\nAdd a retry.\n\n{BRIEF}"));
+    assert_clean(&filled);
+    assert_eq!(filled.empty_sections(), serde_json::json!([]));
+
+    let empty = Flow::with_brief(&format!("## Request\n\n{BRIEF}"));
+    assert_reports_error(&empty, "plan/brief-section-empty");
+    assert_eq!(empty.empty_sections(), serde_json::json!(["Request"]));
 }
 
 #[test]

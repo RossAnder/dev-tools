@@ -1240,10 +1240,7 @@ pub(in crate::plan) fn fix_rows<'a>(
     let ran_at = instant(ran_at);
     let refs: BTreeSet<&str> = add_entries(tasks)
         .filter(|change| match Origin::read(&change.reason, milestone) {
-            Origin::Base => match (change.at.as_ref().and_then(instant), ran_at) {
-                (Some(added), Some(ran)) => added > ran,
-                _ => false,
-            },
+            Origin::Base => ran_at.is_some_and(|ran| change.written_after(ran)),
             origin => origin == next,
         })
         .map(|change| change.r#ref.as_str())

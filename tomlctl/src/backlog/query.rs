@@ -217,7 +217,7 @@ fn settle_touching(root: &Path, raw: &str) -> Result<String> {
 
 /// Whether the row's area, or a file its evidence names, is, contains or lies
 /// under `path`, comparing whole components. An empty area names nothing.
-fn touches(item: &TomlValue, path: &str) -> bool {
+pub(crate) fn touches(item: &TomlValue, path: &str) -> bool {
     let probe = path_components(path);
     let evidence = item
         .get(FIELD_EVIDENCE)

@@ -47,7 +47,7 @@ A check on something the plan holds no record for is not a finding. Count it as 
 | `contract:C<n>.<key>`, key one of `kind`, `claim`, `check`, `tasks`, `provides`, `consumes` | one key of a contract | same | `C<n>` |
 | `milestone:<id>.<field>`, field one of `goal`, `gates`, `elaboration`, `defer_reason`, `surfaces` | the field's value; an edit to `surfaces` is refused, since only `plan surface set` changes a surface | `.claude/flows/<slug>/tasks.toml` | `milestone:<id>` |
 | `handover:H<n>.<field>`, field one of `reason`, `action`, `when`, `done_when`, `source_task`, `blocks`, `ready_check`, `done` | the field's value, a user-owned edit applied once the user accepts it; a `done` edit is never applied, since only `plan handover done` marks a step performed | `.claude/flows/<slug>/plan.toml` | `H<n>` |
-| `brief#<Section>`, one of `Intent`, `Non-goals`, `Scope budget`, `Success criteria`, `Background`, `Unknowns` | text inside the section | `docs/flows/<slug>/brief.md` | the section name |
+| `brief#<Section>`, one of `Request`, `Intent`, `Non-goals`, `Scope budget`, `Success criteria`, `Background`, `Unknowns` | text inside the section | `docs/flows/<slug>/brief.md` | the section name |
 | `design/<file>.md#<anchor>` | text inside the section | `docs/flows/<slug>/design/<file>.md` | `<anchor>` |
 
 - `<ref>` is the task's derived ref as `tasks show` prints it, never its numeric id.
@@ -94,7 +94,7 @@ A `path-missing` or `ref-unknown` row's `expect` and `new` are the whole list. A
 
 tomlctl computes each finding's `tier` when it opens, and `review apply` writes `applied` and the write-ahead mark `applying`; never supply any of the three.
 
-- **user** — a defect or cleanup with a `new` whose target is a decision, a handover, a `spec.outcome`, or the brief's Intent, Non-goals, Scope budget or Success criteria. The user is asked, whatever the evidence, and an accepted edit is applied.
+- **user** — a defect or cleanup with a `new` whose target is a decision, a handover, a `spec.outcome`, or the brief's Request, Intent, Non-goals, Scope budget or Success criteria. The user is asked, whatever the evidence, and an accepted edit is applied.
 - **question** — an advisory, or a row without `new`, on one of those user-owned targets, a handover among them. The user answers it by revising the record or keeping it; it is never applied, parked or vetoed.
 - **mechanical** — a `proof` that holds. Applied without asking.
 - **cited** — the verifier's or panel's confirmed or plausible verdict cites a `path:line` in the target's own file, or in a path the target's value names. A checker call never cites a row into this tier, and a plan cleanup routes to the verifier, never the checker. Applied and listed at the approval gate.

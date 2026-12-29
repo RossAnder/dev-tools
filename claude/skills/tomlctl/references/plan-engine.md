@@ -37,7 +37,9 @@ Prints `{"stage":"prove","next":"tasks update --ndjson","blockers":["<class> (<c
 wins. `next` is a hint, not a command line: it names a verb that clears the blocker, or `tasks check`
 to diagnose a DAG or policy error.
 `review_delta` lists the plan records changed since the latest finished review run that covered them,
-an empty list when there are none.
+an empty list when there are none. In a flow where a run on one milestone finished (`recheck_milestone`,
+[review-runs.md](review-runs.md#tomlctl-review-run-start)) and none has digested the whole plan, it lists only records some
+finished run covered; otherwise a record no run covered counts as changed.
 
 | Stage | Applies when | `next` |
 |---|---|---|
@@ -181,8 +183,10 @@ A task named in the `blocks` of a `[[handover]]` in `plan.toml` whose `done` is 
 `handover:<id>`, naming the first such handover in store order, and its dependents drop as
 `needs-withheld:<task>`, as for a withheld premise. A flow with no `plan.toml` withholds nothing this way.
 
-A `base` premise, or an `after:<m>` one whose task `m` is `done`, needs a probe at `HEAD`, or the call
-fails naming `plan probes --emit --premises --milestone <id>`.
+A `base` premise, or an `after:<m>` one whose task `m` is `done`, needs a verdict that
+[still stands](plan-probes.md#when-a-premise-verdict-stands), whatever commit it was recorded at, or
+the call fails naming the premises and `plan probes --emit --premises --milestone <id>`. It refuses
+exactly when `plan next`, picking this milestone, names the step `premises`.
 
 ## `plan emit gate-list`
 
@@ -341,12 +345,13 @@ with `source = "base-cleanup"`, which runs whatever happened before it and write
 
 ## `plan emit reproduce-units`
 
-The reproduce-check launches for the findings the milestone's rows fix, one per review store the
-milestone's `[[finding_links]]` name.
+The reproduce-check launches for the defects the milestone's rows fix, one per review store the
+milestone's `[[finding_links]]` name. A cleanup is never reproduced: a row that fixes no defect gives
+no unit, and a store left with no unit gives no launch.
 
 | Flag | Value | Meaning | Default |
 |---|---|---|---|
-| `--milestone` | id | The milestone whose findings are reproduced. | required |
+| `--milestone` | id | The milestone whose defects are reproduced. | required |
 | `--since-launch` | — | Keep a unit only when one of its findings' latest reproduction for this flow and milestone is not `gone` (none counts as not `gone`), or its `files` share a path with a row named in the `tasks` of any `implement:<id>` run, skipped ones aside, that started after the latest `reproduce:<id>` run that finished `ok` started; with no such reproduce run, of any of them. | off |
 | `--relaunch` | n, from 1 | Relaunch round `--round` for the units `--task` names. Needs both. | off |
 | `--round` | r | The round relaunched. Refused without `--relaunch`. | the store's highest for this flow and milestone, plus one |
@@ -360,7 +365,7 @@ Prints `{launches}`, each with:
 | `store` | `{"slug"}` or `{"scope"}`. |
 | `flow`, `milestone`, `round` | The flow, the milestone and the round. |
 | `run_dir` | `.review-runs/apply-<slug>-<milestone>-<round>`, then `-<s>` or `-<scope>` when more than one store has units, then `-r<n>` under `--relaunch <n>`. |
-| `units` | `task` ref, `files`, `findings` and `route`. A finding several rows fix goes to the highest-id row. `route` is `checker` only when every finding is stored `route = "checker"` with no `direction = "add"`, `instances`, `fix_files` or `target_file`; otherwise `verifier`. |
+| `units` | `task` ref, `files`, and `findings`, the defects the row fixes. A defect several rows fix goes to the highest-id row. |
 
 ## `plan emit lane-check`
 

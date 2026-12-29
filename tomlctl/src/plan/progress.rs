@@ -96,11 +96,8 @@ pub(crate) fn refresh_for_store(store_path: &Path) {
 
 /// Rewrites the feed of `slug`, warning on stderr when it cannot.
 pub(crate) fn refresh_or_warn(root: &Path, slug: &str) {
-    let integrity = ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    };
-    let refreshed = compute(root, slug, &integrity).and_then(|feed| write_feed(root, slug, &feed));
+    let refreshed = compute(root, slug, &ReadIntegrityArgs::unverified())
+        .and_then(|feed| write_feed(root, slug, &feed));
     if let Err(e) = refreshed {
         eprintln!("warning: {slug}'s {PROGRESS} was not refreshed: {e:#}");
     }

@@ -13,16 +13,20 @@ use jiff::tz::TimeZone;
 use serde_json::{Value as JsonValue, json};
 use toml::Value as TomlValue;
 
-use super::claims::FlowPaths;
+use super::claims::{FlowPaths, overlaps};
 use super::gate::verdict::{Standing, run_standing};
+use super::lane::written_within;
 use super::origin::{Origin, add_entries};
-use super::schema::{GateRound, PlanStore, Run, RunOutcome, RunState};
-use super::stage::{self, CHECKPOINT_PREFIX, IMPLEMENT_PREFIX, REPRODUCE_PREFIX};
+use super::schema::{Attempt, GateRound, PlanStore, Run, RunOutcome, RunState};
+use super::stage::{
+    self, CHECKPOINT_PREFIX, DIRECTION_STEP, ELABORATE_PREFIX, IMPLEMENT_PREFIX, REPRODUCE_PREFIX,
+};
 use super::store;
 use super::surface_round::{self, Round};
 use crate::backlog::schema::{self as backlog, ARRAY_BACKLOG};
+use crate::backlog::touches;
 use crate::cli::{PlanCheckpointArgs, ReadIntegrityArgs};
-use crate::convert::toml_to_json;
+use crate::convert::{distinct, toml_to_json};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::git_stdin::{git_at, git_output};
 use crate::inputs;
@@ -30,7 +34,7 @@ use crate::io::{items_array, repo_or_cwd_root};
 use crate::output::print_json_line;
 use crate::review::{Family, bounds, load_review_store, resolve_review_store};
 use crate::tasks::milestones::{self, MilestoneState};
-use crate::tasks::schema::{MilestoneSpec, Store};
+use crate::tasks::schema::{Change, MILESTONE_REF_PREFIX, MilestoneSpec, Status, Store, TaskRow};
 use crate::time::instant;
 
 const DONE: &str = "done";
@@ -45,6 +49,12 @@ pub(super) const CLEANUP_SUPPORT: &str = "cleanup";
 /// also move in a mechanical widening, so they do not count as respecifying it.
 const SPEC_PREFIX: &str = "spec.";
 const SPEC_FIELDS: [&str; 2] = ["action", "detail"];
+/// The milestone fields that say what it is for. Its gates, its `after` and
+/// its elaboration are the engine's own bookkeeping.
+const GOAL_FIELDS: [&str; 3] = ["goal", "serves", "support"];
+/// The trail field of a row that changed milestone. A removal writes one too,
+/// with an empty `new`.
+const MILESTONE_FIELD: &str = "milestone";
 const ATTEMPT_FAILED: &str = "failed";
 const ATTEMPT_PARKED: &str = "parked";
 
@@ -105,6 +115,7 @@ pub(super) fn run(args: PlanCheckpointArgs) -> Result<()> {
         })
         .collect();
     let milestone = newest_ordinary(&root, &tasks, states)?;
+    let backlog = backlog::read_store(&lenient)?;
 
     print_json_line(&json!({
         "milestone": milestone,
@@ -114,8 +125,9 @@ pub(super) fn run(args: PlanCheckpointArgs) -> Result<()> {
         "next_builds_on": next_builds_on,
         "base_for": base_for,
         "rough": rough,
-        "raised": raised(slug, &root, &plan, &lenient)?,
+        "raised": raised(slug, &root, &plan, &backlog)?,
         "remaining": remaining,
+        "direction": direction(slug, &plan, &tasks, states, &backlog),
     }))
 }
 
@@ -439,13 +451,8 @@ fn respecified(plan: &PlanStore, tasks: &Store, milestone: &str) -> Vec<u32> {
             first_launch(plan, milestone, Some(row.id)).is_some_and(|launch| {
                 tasks.changes.iter().any(|change| {
                     change.r#ref == row.r#ref
-                        && (change.field.starts_with(SPEC_PREFIX)
-                            || SPEC_FIELDS.contains(&change.field.as_str()))
-                        && change
-                            .at
-                            .as_ref()
-                            .and_then(instant)
-                            .is_some_and(|at| at > launch)
+                        && changes_spec(change)
+                        && change.written_after(launch)
                 })
             })
         })
@@ -453,29 +460,268 @@ fn respecified(plan: &PlanStore, tasks: &Store, milestone: &str) -> Vec<u32> {
         .collect()
 }
 
+/// Whether the entry changed what its row is to do.
+fn changes_spec(change: &Change) -> bool {
+    change.field.starts_with(SPEC_PREFIX) || SPEC_FIELDS.contains(&change.field.as_str())
+}
+
+/// When the latest finished run of a step `wanted` picks finished.
+fn last_finish(plan: &PlanStore, wanted: impl Fn(&str) -> bool) -> Option<Timestamp> {
+    plan.runs
+        .iter()
+        .filter(|run| wanted(&run.step) && run.state() == RunState::Finished)
+        .filter_map(|run| run.finished.as_ref().and_then(instant))
+        .max()
+}
+
+/// When the user last agreed the direction of the work left, and what happened
+/// since that touches it. Whether any of it bears on that work is the reader's
+/// judgement.
+fn direction(
+    slug: &str,
+    plan: &PlanStore,
+    tasks: &Store,
+    states: &[MilestoneState],
+    backlog: &TomlValue,
+) -> JsonValue {
+    let Some(agreed) = last_finish(plan, |step| step == DIRECTION_STEP) else {
+        return json!({
+            "agreed": null,
+            "changed": [],
+            "elsewhere": { "departures": 0, "items": 0 },
+        });
+    };
+    let left = WorkLeft::of(plan, tasks, states);
+
+    let (departures, departures_elsewhere): (Vec<&Attempt>, Vec<&Attempt>) = plan
+        .attempts
+        .iter()
+        .filter(|attempt| !attempt.deviations.is_empty() && ran_after(plan, attempt, agreed))
+        .partition(|attempt| left.follows(tasks, attempt));
+    let (items, items_elsewhere): (Vec<&TomlValue>, Vec<&TomlValue>) =
+        live_items(backlog, slug, Some(agreed))
+            .partition(|item| left.files().any(|file| touches(item, file)));
+
+    let mut changed: Vec<JsonValue> = departures
+        .iter()
+        .map(|attempt| {
+            let what: Vec<&str> = attempt.deviations.iter().map(|d| d.what.as_str()).collect();
+            json!({
+                "kind": "departure",
+                "milestone": attempt.milestone,
+                "task": attempt.task,
+                "what": what,
+            })
+        })
+        .collect();
+    changed.extend(items.iter().map(|item| {
+        json!({
+            "kind": "item",
+            "id": item.get(backlog::FIELD_ID).map(toml_to_json),
+            "summary": item.get(backlog::FIELD_SUMMARY).map(toml_to_json),
+        })
+    }));
+    changed.extend(
+        left.milestones
+            .iter()
+            .filter_map(|spec| goal_change(plan, tasks, spec, agreed)),
+    );
+    changed.extend(row_changes(plan, tasks, &left, agreed));
+    // The first approval opens the plan; only a later one stamps a changed brief.
+    let approved = plan
+        .approvals
+        .iter()
+        .skip(1)
+        .filter_map(|approval| instant(&approval.at))
+        .max()
+        .filter(|at| *at > agreed && !left.milestones.is_empty());
+    changed.extend(approved.map(|at| json!({ "kind": "brief", "at": at.to_string() })));
+
+    json!({
+        "agreed": agreed.to_string(),
+        "changed": changed,
+        "elsewhere": {
+            "departures": departures_elsewhere.len(),
+            "items": items_elsewhere.len(),
+        },
+    })
+}
+
+/// The milestones no work has begun on, neither their tasks nor an elaboration,
+/// and their rows. Those a checkpoint's own pass added are left out.
+struct WorkLeft<'a> {
+    milestones: Vec<&'a MilestoneSpec>,
+    rows: Vec<&'a TaskRow>,
+}
+
+impl<'a> WorkLeft<'a> {
+    /// Read off the rows, since the schedule gives `held` to a milestone with
+    /// work under way as well as to one not started.
+    fn of(plan: &PlanStore, tasks: &'a Store, states: &[MilestoneState]) -> Self {
+        let elaborating = stage::elaborating(plan);
+        let begun: BTreeSet<&str> = tasks
+            .items
+            .iter()
+            .filter(|row| !matches!(row.status, Status::Pending | Status::Deferred))
+            .map(|row| row.milestone.as_str())
+            .collect();
+        let milestones: Vec<&MilestoneSpec> = states
+            .iter()
+            .filter(|state| !state.is_finished() && !elaborating.contains(&state.id))
+            .filter(|state| !begun.contains(state.id.as_str()))
+            .filter_map(|state| tasks.milestone(&state.id))
+            .filter(|spec| !PASS_SUPPORT.contains(&spec.support.trim()))
+            .collect();
+        let rows = tasks
+            .items
+            .iter()
+            .filter(|row| milestones.iter().any(|spec| spec.id == row.milestone))
+            .collect();
+        Self { milestones, rows }
+    }
+
+    fn files(&self) -> impl Iterator<Item = &'a String> {
+        self.rows.iter().flat_map(|row| &row.files)
+    }
+
+    /// Whether a row left needs the attempt's task or shares a file with it.
+    /// The files the attempt touched count beside its row's, which may have
+    /// been removed since.
+    fn follows(&self, tasks: &Store, attempt: &Attempt) -> bool {
+        let own = tasks.find(attempt.task).map(|row| &row.files);
+        self.rows
+            .iter()
+            .any(|row| row.needs.contains(&attempt.task))
+            || own
+                .into_iter()
+                .flatten()
+                .chain(&attempt.files_touched)
+                .any(|own| self.files().any(|file| overlaps(own, file)))
+    }
+}
+
+/// Whether the run that recorded the attempt finished after `since`; the
+/// attempt holds no time of its own.
+fn ran_after(plan: &PlanStore, attempt: &Attempt, since: Timestamp) -> bool {
+    !attempt.run_id.is_empty()
+        && plan
+            .runs
+            .iter()
+            .filter(|run| run.run_id == attempt.run_id)
+            .filter_map(|run| run.finished.as_ref().and_then(instant))
+            .any(|at| at > since)
+}
+
+/// Whether the entry changes the direction agreed at `since`, as `milestone`
+/// sees it: it was written later, and not while the milestone was being
+/// elaborated, which carries that direction out.
+fn departs(plan: &PlanStore, milestone: &str, change: &Change, since: Timestamp) -> bool {
+    let step = format!("{ELABORATE_PREFIX}{milestone}");
+    change.written_after(since)
+        && !plan
+            .runs
+            .iter()
+            // A skipped run never opened, yet has no finish to end its window.
+            .filter(|run| run.step == step && run.state() != RunState::Skipped)
+            .any(|run| written_within(change.at.as_ref(), run))
+}
+
+fn goal_change(
+    plan: &PlanStore,
+    tasks: &Store,
+    spec: &MilestoneSpec,
+    since: Timestamp,
+) -> Option<JsonValue> {
+    let key = format!("{MILESTONE_REF_PREFIX}{}", spec.id);
+    let counts = |change: &&Change| change.r#ref == key && departs(plan, &spec.id, change, since);
+    let added = add_entries(tasks).any(|change| counts(&change));
+    let fields = distinct(
+        tasks
+            .changes
+            .iter()
+            .filter(counts)
+            .map(|change| change.field.as_str())
+            .filter(|field| !added && GOAL_FIELDS.contains(field)),
+    );
+    (added || !fields.is_empty()).then(|| {
+        json!({
+            "kind": "goal",
+            "milestone": spec.id,
+            "how": if added { "added" } else { "changed" },
+            "fields": fields,
+        })
+    })
+}
+
+/// What became of each row since the direction was agreed, as the milestones
+/// left see it. A row added and taken out again since is no change.
+fn row_changes(
+    plan: &PlanStore,
+    tasks: &Store,
+    left: &WorkLeft<'_>,
+    since: Timestamp,
+) -> Vec<JsonValue> {
+    let refs = distinct(
+        tasks
+            .changes
+            .iter()
+            .filter(|change| change.written_after(since))
+            .map(|change| change.r#ref.as_str())
+            .filter(|r#ref| !r#ref.starts_with(MILESTONE_REF_PREFIX)),
+    );
+    let mut found = Vec::new();
+    for r#ref in refs {
+        let entries: Vec<&Change> = tasks
+            .changes
+            .iter()
+            .filter(|change| change.r#ref == r#ref && change.written_after(since))
+            .collect();
+        let added: Vec<&Change> = add_entries(tasks)
+            .filter(|change| change.r#ref == r#ref && change.written_after(since))
+            .collect();
+        let row = tasks.find_ref(r#ref);
+        let now = row.map(|row| row.milestone.as_str());
+        let moves = || entries.iter().filter(|c| c.field == MILESTONE_FIELD);
+        let before = match added.is_empty() {
+            true => moves().next().map(|first| first.old.as_str()).or(now),
+            false => None,
+        };
+        for spec in &left.milestones {
+            let id = spec.id.as_str();
+            let counts = |change: &Change| departs(plan, id, change, since);
+            let is_here = now == Some(id);
+            let was_here = before == Some(id);
+            let respecs = entries.iter().filter(|c| changes_spec(c) && counts(c));
+            let fields = distinct(respecs.map(|c| c.field.as_str()));
+            let how = if is_here && before.is_none() && added.iter().any(|c| counts(c)) {
+                "added"
+            } else if is_here && !was_here && moves().any(|c| c.new == id && counts(c)) {
+                "moved"
+            } else if was_here && !is_here && moves().any(|c| c.old == id && counts(c)) {
+                "removed"
+            } else if is_here && !fields.is_empty() {
+                "changed"
+            } else {
+                continue;
+            };
+            found.push(json!({
+                "kind": "row",
+                "milestone": id,
+                "task": row.map(|row| row.id),
+                "ref": r#ref,
+                "how": how,
+                "fields": fields,
+            }));
+        }
+    }
+    found
+}
+
 /// What the flow raised: its live backlog items since the last finished
 /// checkpoint, and every question still waiting on the user, however old.
-fn raised(
-    slug: &str,
-    root: &Path,
-    plan: &PlanStore,
-    integrity: &ReadIntegrityArgs,
-) -> Result<JsonValue> {
-    let since = plan
-        .runs
-        .iter()
-        .filter(|run| run.step.starts_with(CHECKPOINT_PREFIX) && run.state() == RunState::Finished)
-        .filter_map(|run| run.finished.as_ref().and_then(instant))
-        .max();
-    let doc = backlog::read_store(integrity)?;
-    let items: Vec<JsonValue> = items_array(&doc, ARRAY_BACKLOG)
-        .iter()
-        .filter(|row| {
-            let text = |field: &str| row.get(field).and_then(TomlValue::as_str);
-            text(backlog::FIELD_FLOW) == Some(slug)
-                && text(backlog::FIELD_STATUS).is_some_and(backlog::is_live)
-                && since.is_none_or(|since| minted_since(row, since))
-        })
+fn raised(slug: &str, root: &Path, plan: &PlanStore, backlog: &TomlValue) -> Result<JsonValue> {
+    let since = last_finish(plan, |step| step.starts_with(CHECKPOINT_PREFIX));
+    let items: Vec<JsonValue> = live_items(backlog, slug, since)
         .map(|row| {
             let field = |name: &str| row.get(name).map(toml_to_json);
             json!({
@@ -514,6 +760,22 @@ fn raised(
     Ok(json!({ "items": items, "decisions": decisions, "questions": questions }))
 }
 
+/// The flow's live backlog items, only those minted since `since` when given.
+fn live_items<'a>(
+    backlog: &'a TomlValue,
+    slug: &str,
+    since: Option<Timestamp>,
+) -> impl Iterator<Item = &'a TomlValue> {
+    items_array(backlog, ARRAY_BACKLOG)
+        .iter()
+        .filter(move |row| {
+            let text = |field: &str| row.get(field).and_then(TomlValue::as_str);
+            text(backlog::FIELD_FLOW) == Some(slug)
+                && text(backlog::FIELD_STATUS).is_some_and(backlog::is_live)
+                && since.is_none_or(|since| minted_since(row, since))
+        })
+}
+
 /// Whether the row was minted at or after `since`. A row dated only to the day
 /// counts when it is the day of `since`, and one with no readable date always
 /// counts, so nothing raised is left out on a guess.
@@ -537,6 +799,44 @@ fn minted_since(row: &TomlValue, since: Timestamp) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_an_elaboration_that_ran_takes_an_entry_out_of_the_direction() {
+        let at = |text: &str| text.parse().expect("a datetime parses");
+        let change = Change {
+            at: Some(at("2026-11-06T15:00:00Z")),
+            r#ref: "row".to_string(),
+            field: "detail".to_string(),
+            old: String::new(),
+            new: String::new(),
+            actor: String::new(),
+            reason: String::new(),
+        };
+        let since = instant(&at("2026-11-06T13:00:00Z")).expect("an instant");
+        let mut plan = PlanStore::default();
+        plan.runs.push(Run {
+            step: format!("{ELABORATE_PREFIX}C"),
+            workflow: String::new(),
+            args_hash: String::new(),
+            run_id: String::new(),
+            session: String::new(),
+            started: at("2026-11-06T14:00:00Z"),
+            finished: Some(at("2026-11-06T16:00:00Z")),
+            skip_reason: String::new(),
+            outcome: Some(RunOutcome::Ok),
+            reason: String::new(),
+            tasks: Vec::new(),
+            store_digest: BTreeMap::new(),
+            digest_at: None,
+        });
+        assert!(!departs(&plan, "C", &change, since));
+        assert!(departs(&plan, "B", &change, since));
+
+        plan.runs[0].finished = None;
+        plan.runs[0].outcome = None;
+        plan.runs[0].skip_reason = "nothing to detail".to_string();
+        assert!(departs(&plan, "C", &change, since));
+    }
 
     #[test]
     fn a_held_run_is_not_a_failed_round() {

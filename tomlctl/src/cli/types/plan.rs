@@ -1670,7 +1670,7 @@ pub(crate) struct PlanEmitReproduceUnitsArgs {
     #[arg(
         long = "milestone",
         value_name = "ID",
-        help = "The milestone whose fixed findings are checked"
+        help = "The milestone whose fixed defects are checked"
     )]
     pub(crate) milestone: String,
     #[arg(

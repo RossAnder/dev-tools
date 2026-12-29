@@ -117,7 +117,7 @@ tomlctl review reconcile --slug <s> --flow <apply-slug>   # move scheduled findi
 tomlctl review anchor <F> --slug <s> [--gone]          # exit 0 when the finding's anchor holds (or, --gone, a remove cleanup's old text is gone); read-only
 tomlctl review reproduce --slug <s> --ndjson <path>    # upsert reproduce verdicts on (finding, flow, milestone, round, by); never moves a status
 tomlctl review reproduce-status <ids> --slug <s> --expect gone   # exit 0 when each finding's current reproduction has that verdict; read-only
-tomlctl review reproduce-status --flow <f> --milestone <id> --slug <s> --expect gone   # the same over every finding the milestone's fix rows link
+tomlctl review reproduce-status --flow <f> --milestone <id> --slug <s> --expect gone   # the same over every defect the milestone's fix rows link
 tomlctl review run finish <U> --slug <s> [--incomplete-file <path>]   # stamp finished + counts; refuses open gaps without --incomplete
 tomlctl review run list --slug <s> [--open|--finished]   # the store's runs ordered by id; read-only
 tomlctl review run show <U> --slug <s>                 # one run's bounds, signals, baselines, waves, agents and audit; read-only
@@ -312,7 +312,9 @@ downstream flow-command templates can feature-gate at boot without parsing
                "precedent_use", "plan_view_usable", "plan_next_beside",
                "owner_symbol", "run_note_owns", "plan_view_planned",
                "request_accept_check", "minted_precedent", "duplicates_own",
-               "milestone_size"],
+               "milestone_size", "checkpoint_direction", "recheck_milestone",
+               "brief_request", "premises_standing",
+               "reproduce_defects_only"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "capabilities", "flow", "json",
                   "backlog", "tasks", "agents", "inputs", "owners",
@@ -487,9 +489,9 @@ Feature meanings:
 | `review_add_dry_run` | `review add --dry-run` runs every check the write runs against the store as loaded and prints `{ok, dry_run, run, cell, findings, superseded, refused}` with no ids minted, writing nothing; cell-return `findings` entries carry `same_as: true` when the row names one; `review cover` cuts a note or `--ruled-out` reason over its cap, ending `…(+K)`, and reports `note_truncated` / `reasons_truncated` |
 | `review_reproduce_checker` | a reproduction may be recorded `by = "checker"`, beside `verifier` and `orchestrator` |
 | `accept_run_by` | an `accept` entry may carry `run_by` (`worker`, `gate`, `look` or `covered`) and, with `covered`, `covered_by`, the exact command of one gate of the row's milestone; the effective owner is `run_by`, else `worker` for `writes_build = false` and `gate` otherwise; only a `worker` check is probed, `plan check` reports `plan/accept-owner-invalid` and `plan/accept-cover-unknown`, and the worker view prints a `Run by:` line under each check |
-| `reproduce_status_milestone` | `review reproduce-status --flow <SLUG> --milestone <ID> --expect <VERDICT>` selects the findings that the milestone's fix rows link, in place of positional ids; `review schedule` gives each fix row that is not a `remove` cleanup one gate-owned milestone check of that form |
+| `reproduce_status_milestone` | `review reproduce-status --flow <SLUG> --milestone <ID> --expect <VERDICT>` selects the defects that the milestone's fix rows link, in place of positional ids, and passes when they link cleanups alone; `review schedule` gives each fix row that is not a `remove` cleanup one gate-owned milestone check of that form |
 | `gate_probes` | a milestone may carry `gate_probes`, set with `plan milestone add\|update --gate-probe '<GATE> :: <PROBE>'`; `plan probes --emit --gates` prints one line per probe and `plan probes --record <CAPTURE> --gates` stores `holds`, `fails` or `broken`; `plan check` reports `plan/gate-probe-unknown` for a probe whose gate is gone |
-| `plan_emit` | `plan emit launch-args\|gate-list\|reproduce-units --slug <SLUG> --milestone <ID>` print the milestone Workflow's args with their hash, the gate's command list, and the reproduce check's launches, built from the stores and writing nothing; `plan run start --tasks <N1,N2>` stores the ids a launch dispatched |
+| `plan_emit` | `plan emit launch-args\|gate-list\|reproduce-units --slug <SLUG> --milestone <ID>` print the milestone Workflow's args with their hash, the gate's command list, and the reproduce check's launches, which cover defects alone, built from the stores and writing nothing; `plan run start --tasks <N1,N2>` stores the ids a launch dispatched |
 | `agents_audit` | `agents audit --transcripts <DIR> [--pattern <REGEX>]...` prints `{agent, command}` rows for the Bash commands in a launch's `agent-*.jsonl` transcripts that match a pattern, by default those [agents.md](../claude/skills/tomlctl/references/agents.md#agents-audit) lists; writes nothing |
 | `plan_emit_lane_check` | `plan emit lane-check --slug <SLUG> --milestone <ID>` reports the uncommitted paths outside the latest `implement:<ID>` run's lanes and every task-store write beyond a worker's `status` and `agent`, from the `[[changes]]` trail and the `store_digest` `plan run start` records on the run; `plan emit launch-args` also takes `--max-compile-parallel <N>` |
 | `plan_emit_commit_paths` | `plan emit commit-paths --slug <SLUG> --milestone <ID>` prints the changed files a milestone's rows name, for its commit |
@@ -617,3 +619,8 @@ Feature meanings:
 | `minted_precedent` | `plan check` raises the precedent warnings on a row added after approval that no worker has started, outside deferred milestones |
 | `duplicates_own` | a duplicate may carry `own`, saying the checked change wrote a copy of it, and `plan duplicates` counts a milestone's own shipped copies when every duplicate says |
 | `milestone_size` | `plan duplicates` prints each milestone's `size`, the lines and files its stamped commits changed, `null` when git or the stamps cannot give it |
+| `checkpoint_direction` | `plan checkpoint` prints `direction`: when the direction of the work left was last agreed, what has changed since in the milestones not yet begun, and how many departures and items touch nothing left |
+| `recheck_milestone` | `review recheck-targets --milestone <ID>` prints the plan records a small review of one milestone covers, and a plan-family run started with `recheck_milestone` digests those records and never counts as the review of the plan |
+| `brief_request` | a new brief opens with `## Request`, the user's own words; `plan check` reports it when its heading stands empty, and an edit to it is the user's |
+| `premises_standing` | `plan probes --record --premises` stores the `tree` digest each verdict was taken on, and `plan next` and `plan emit launch-args` ask for a new run only of a premise whose verdict does not stand on the tree as it reads now |
+| `reproduce_defects_only` | the reproduce launches of `plan emit reproduce-units` and `review reproduce-status --flow --milestone` cover the defects a milestone fixes and never its cleanups |

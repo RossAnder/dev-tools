@@ -77,7 +77,8 @@ and on write, and the table is omitted while empty.
 builds, written only when set. `accept` entries carry `behaviour`, `check`, `kind`,
 `positive`, `writes_build` (absent reads `true`), the optional `run_by` and `covered_by` below, the
 optional `expected_s` below, and a `probe` only `plan probes --record` writes; `kind` is absent while `check` is empty. A `premises` entry carries `claim`, `check`, `at` and the same
-optional `probe`, written only by `plan probes --record --premises`. Only those two verbs write a
+optional `probe`, written only by `plan probes --record --premises`, which may also hold `tree`, the
+[content digest](plan-probes.md#when-a-premise-verdict-stands) the premise was checked on; an accept entry's probe never does. Only those two verbs write a
 probe: `tasks add-many` refuses any supplied `probe`, and `tasks update` accepts one only as an
 unchanged echo, equal to the stored probe of an entry identical in every other field, refusing any
 other. A re-issued entry, accept or premise, matching in its other fields keeps its stored probe. A row's `status` is

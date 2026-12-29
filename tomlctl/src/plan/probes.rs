@@ -3,10 +3,9 @@
 //! row's `probe`. Both cover only pending tasks, so re-probing later leaves the
 //! verdicts of work already started or finished as they were recorded.
 //! `--premises` works on each pending task's premises instead: `base` ones, and
-//! `after:<id>` ones once task `<id>` is done. Recording one stores `holds`,
-//! `fails` or `broken` as the premise's `probe`. `--gates` works on each
-//! milestone's stored gate probes by the same verdict rules. `--milestone` and
-//! `--task` narrow any mode to the rows they name; `--gates` takes no `--task`.
+//! `after:<id>` ones once task `<id>` is done, each stored with the digest of
+//! the tree it was checked on. `--gates` works on each milestone's stored gate
+//! probes by the same verdict rules. `--milestone` and `--task` narrow any mode.
 //!
 //! It executes nothing: the caller runs the script, in which a row's `check` and
 //! `positive` are each one single-quoted word and a skipped row's strings never
@@ -15,6 +14,7 @@
 //! `.claude/gates.toml`, read at `HEAD` by a milestone that changes it; the
 //! approved plan is the boundary of what `Bash(tomlctl *)` lets run.
 
+use std::cell::LazyCell;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
@@ -27,7 +27,9 @@ use sha2::{Digest, Sha256};
 use super::store;
 use crate::cli::PlanProbesArgs;
 use crate::errors::{ErrorKind, refusal as refuse, tagged_err};
+use crate::gate::content_digest;
 use crate::integrity::hex_lower;
+use crate::io::repo_or_cwd_root;
 use crate::output::{print_json_compact, print_text};
 use crate::tasks::schema::{
     Accept, KIND_FALSIFIER, KIND_FORWARD, KIND_GUARD, MilestoneSpec, PREMISE_AT_BASE, Premise,
@@ -92,12 +94,13 @@ pub(super) fn run(mut args: PlanProbesArgs) -> Result<()> {
         if args.gates {
             return print_text(&gate_script(&store, scope)?);
         }
-        let lines = if args.premises {
-            premise_lines
+        let text = if args.premises {
+            let tree = content_digest(&repo_or_cwd_root()?);
+            script(&store, scope, tree.as_deref(), premise_lines)?
         } else {
-            accept_lines
+            script(&store, scope, None, accept_lines)?
         };
-        return print_text(&script(&store, scope, lines)?);
+        return print_text(&text);
     };
     let path = resolve_store_path(Some(&args.target.slug), None)?;
     let text = read_capture(&capture)?;
@@ -121,8 +124,11 @@ pub(super) fn run(mut args: PlanProbesArgs) -> Result<()> {
             .collect();
         return print_json_compact(&json!({ "ok": true, "recorded": recorded }));
     }
-    let capture = parse_capture(&text)?;
+    let mut capture = parse_capture(&text)?;
     if args.premises {
+        if capture.tree.is_some() && capture.tree != content_digest(&repo_or_cwd_root()?) {
+            capture.tree = None;
+        }
         let mut recorded = mutate_store(&path, &args.integrity, |store| {
             record_premises(store, capture, scope)
         })?;
@@ -192,6 +198,45 @@ pub(crate) fn premise_skip_reason(store: &Store, premise: &Premise) -> Option<St
     }
 }
 
+/// Each premise in scope that gets a line, with its row and its index in the
+/// row's spec.
+fn checkable_premises<'a>(
+    store: &'a Store,
+    scope: Scope<'a>,
+) -> impl Iterator<Item = (&'a TaskRow, usize, &'a Premise)> + 'a {
+    store
+        .items
+        .iter()
+        .filter(move |row| task_skip_reason(row, scope).is_none())
+        .filter_map(|row| Some((row, store.spec_for(&row.r#ref)?)))
+        .flat_map(|(row, spec)| {
+            let premises = spec.premises.iter().enumerate();
+            premises.map(move |(index, premise)| (row, index, premise))
+        })
+        .filter(move |(_, _, premise)| premise_skip_reason(store, premise).is_none())
+}
+
+/// The premises of `milestone`'s pending rows that need a run, as ascending
+/// `(task, premise)`: each checkable one whose verdict is missing or was not
+/// recorded on the content the tree at `root` holds now. When git cannot say
+/// what that is, every checkable one does.
+pub(super) fn premises_to_run(store: &Store, milestone: &str, root: &Path) -> Vec<(u32, usize)> {
+    let now = LazyCell::new(|| content_digest(root));
+    let scope = Scope {
+        milestone: Some(milestone),
+        tasks: &[],
+    };
+    let mut due: Vec<(u32, usize)> = checkable_premises(store, scope)
+        .filter(|(_, _, premise)| {
+            let tree = premise.probe.as_ref().and_then(|probe| probe.tree.as_ref());
+            tree.is_none_or(|tree| now.as_ref() != Some(tree))
+        })
+        .map(|(row, index, _)| (row.id, index))
+        .collect();
+    due.sort_unstable();
+    due
+}
+
 /// Why a task's rows are out of this run. The reason reaches the script, so it
 /// holds no stored string.
 fn task_skip_reason(row: &TaskRow, scope: Scope) -> Option<&'static str> {
@@ -228,14 +273,16 @@ fn command_digest(command: &str) -> String {
 
 /// The script. The `cd` is what lets it run from anywhere, since stored commands
 /// are repo-root-relative. Nothing sets `errexit`, because a healthy negative
-/// control exits non-zero and every later row must still run.
+/// control exits non-zero and every later row must still run. `tree` is the
+/// content digest a premise script carries through to its capture.
 fn script(
     store: &Store,
     scope: Scope,
+    tree: Option<&str>,
     lines: fn(&mut String, &Store, u32, &TaskSpec) -> Result<()>,
 ) -> Result<String> {
     refuse_out_of_store(store, scope)?;
-    let mut out = script_header();
+    let mut out = script_header(tree);
     for row in &store.items {
         let Some(spec) = store.spec_for(&row.r#ref) else {
             continue;
@@ -249,9 +296,12 @@ fn script(
     Ok(out)
 }
 
-fn script_header() -> String {
+fn script_header(tree: Option<&str>) -> String {
     let mut out = String::from("#!/usr/bin/env bash\n");
     out.push_str("printf 'head\\t%s\\n' \"$(git rev-parse HEAD)\"\n");
+    if let Some(tree) = tree {
+        out.push_str(&format!("printf 'tree\\t%s\\n' {tree}\n"));
+    }
     out.push_str("cd \"$(git rev-parse --show-toplevel)\" || exit 1\n");
     out.push_str(HELPER);
     out.push('\n');
@@ -291,7 +341,7 @@ fn gate_row_key(milestone: &str, index: usize) -> Result<String> {
 /// the gate can run here.
 fn gate_script(store: &Store, scope: Scope) -> Result<String> {
     refuse_out_of_store(store, scope)?;
-    let mut out = script_header();
+    let mut out = script_header(None);
     for milestone in gate_milestones(store, scope) {
         for (index, gate_probe) in milestone.gate_probes.iter().enumerate() {
             let key = gate_row_key(&milestone.id, index)?;
@@ -474,6 +524,8 @@ impl Controls {
 
 struct Capture<K = (u32, usize)> {
     head: String,
+    /// The content digest a premise script printed; none in any other capture.
+    tree: Option<String>,
     controls: BTreeMap<K, Controls>,
 }
 
@@ -519,19 +571,27 @@ fn parse_capture_keyed<K: Ord>(
     let mut lines = text
         .lines()
         .enumerate()
-        .filter(|(_, line)| !line.is_empty());
+        .filter(|(_, line)| !line.is_empty())
+        .peekable();
+    let hex_after = |line: &str, prefix: &str| {
+        line.strip_prefix(prefix)
+            .filter(|hex| !hex.is_empty() && hex.chars().all(|ch| ch.is_ascii_hexdigit()))
+            .map(str::to_string)
+    };
     let first = lines.next().map(|(_, line)| line);
     let head = first
-        .and_then(|line| line.strip_prefix("head\t"))
-        .filter(|sha| !sha.is_empty() && sha.chars().all(|ch| ch.is_ascii_hexdigit()))
+        .and_then(|line| hex_after(line, "head\t"))
         .ok_or_else(|| {
             refuse(format!(
                 "the capture does not open with `head<TAB><sha>`, got {}: pass the script's own \
                  stdout, from a repository with a commit",
                 first.map_or_else(|| "nothing".to_string(), quoted)
             ))
-        })?
-        .to_string();
+        })?;
+    let tree = lines.peek().and_then(|(_, line)| hex_after(line, "tree\t"));
+    if tree.is_some() {
+        lines.next();
+    }
     let mut controls: BTreeMap<K, Controls> = BTreeMap::new();
     for (number, line) in lines {
         let malformed = || {
@@ -585,7 +645,11 @@ fn parse_capture_keyed<K: Ord>(
             )));
         }
     }
-    Ok(Capture { head, controls })
+    Ok(Capture {
+        head,
+        tree,
+        controls,
+    })
 }
 
 /// A probe's verdict and, unless it is healthy, why: the control or field read and
@@ -696,6 +760,7 @@ fn record(
                     neg_rc: Some(neg.rc),
                     pos_rc: controls.pos.map(|pos| pos.rc),
                     verdict: verdict.name.to_string(),
+                    tree: None,
                 });
                 recorded.push((row.id, index, verdict));
             }
@@ -732,21 +797,8 @@ fn record_premises(
              capture without `--premises`"
         )));
     }
-    let checked: Vec<(u32, String, usize)> = store
-        .items
-        .iter()
-        .filter(|row| task_skip_reason(row, scope).is_none())
-        .filter_map(|row| {
-            let spec = store.spec_for(&row.r#ref)?;
-            Some((row, spec))
-        })
-        .flat_map(|(row, spec)| {
-            spec.premises
-                .iter()
-                .enumerate()
-                .filter(|(_, premise)| premise_skip_reason(store, premise).is_none())
-                .map(|(index, _)| (row.id, row.r#ref.clone(), index))
-        })
+    let checked: Vec<(u32, String, usize)> = checkable_premises(store, scope)
+        .map(|(row, index, _)| (row.id, row.r#ref.clone(), index))
         .collect();
     if capture.controls.len() < checked.len() {
         return Err(refuse(format!(
@@ -783,6 +835,7 @@ fn record_premises(
             neg_rc: Some(control.rc),
             pos_rc: None,
             verdict: verdict.to_string(),
+            tree: capture.tree.clone(),
         });
         recorded.push((task, index, verdict));
     }

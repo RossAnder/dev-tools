@@ -16,6 +16,7 @@ use super::base::{main_root, resolve_at};
 use super::os;
 use crate::cli::GateRunArgs;
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
+use crate::integrity::hex_lower;
 use crate::invocation::ExitWith;
 use crate::output::print_json_compact;
 
@@ -162,7 +163,7 @@ pub(super) fn job_name(dir: &Path, id: &str) -> Result<String> {
         .with_context(|| format!("resolving {}", dir.display()))?;
     let canonical = crate::strip_verbatim_drive(canonical);
     let digest = Sha256::digest(canonical.to_string_lossy().as_bytes());
-    let hex: String = digest[..8].iter().map(|b| format!("{b:02x}")).collect();
+    let hex = hex_lower(&digest[..8]);
     Ok(format!("{}{hex}-{id}", os::JOB_PREFIX))
 }
 

@@ -328,7 +328,9 @@ fn written_since(at: Option<&Datetime>, since: Option<Timestamp>) -> bool {
     }
 }
 
-fn written_within(at: Option<&Datetime>, run: &Run) -> bool {
+/// Whether a trail row was written while `run` was going. A run with no readable
+/// finish counts as still going, and one with no readable start as never going.
+pub(super) fn written_within(at: Option<&Datetime>, run: &Run) -> bool {
     let since = instant(window_start(run));
     if !written_since(at, since) {
         return false;

@@ -21,6 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use anyhow::{Result, anyhow};
+use jiff::Timestamp;
 use toml::Value as TomlValue;
 use toml::map::Map;
 use toml::value::Datetime;
@@ -28,7 +29,7 @@ use toml::value::Datetime;
 use super::surfaces::{Surface, surfaces_from_toml, surfaces_to_toml};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::io::LAST_UPDATED;
-use crate::time::as_date;
+use crate::time::{as_date, instant};
 
 /// The one version this binary reads and writes. A store at any other version
 /// predates the layout this binary knows, and the migration brings it across.
@@ -344,6 +345,10 @@ pub(crate) struct Probe {
     pub(crate) neg_rc: Option<i64>,
     pub(crate) pos_rc: Option<i64>,
     pub(crate) verdict: String,
+    /// The content digest of the tree a premise was checked on, held only when
+    /// the tree read the same as its verdict was recorded; always `None` on an
+    /// accept entry's probe.
+    pub(crate) tree: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -532,6 +537,16 @@ pub(crate) struct Change {
     pub(crate) reason: String,
 }
 
+impl Change {
+    /// An entry with no readable time counts as not written later.
+    pub(crate) fn written_after(&self, since: Timestamp) -> bool {
+        self.at
+            .as_ref()
+            .and_then(instant)
+            .is_some_and(|at| at > since)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TaskRow {
     pub(crate) id: u32,
@@ -636,6 +651,23 @@ impl Store {
             .filter(|row| row.milestone == milestone)
             .map(|row| row.r#ref.as_str())
             .collect()
+    }
+
+    /// The findings the milestone's rows fix, by review store path: in store
+    /// order of the rows, then of each row's links, each finding once.
+    pub(crate) fn fixed_findings(&self, milestone: &str) -> BTreeMap<&str, Vec<&str>> {
+        let mut fixed: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        for row in self.items.iter().filter(|row| row.milestone == milestone) {
+            for link in self.finding_links.iter().filter(|l| l.r#ref == row.r#ref) {
+                for finding in &link.fixes {
+                    let findings = fixed.entry(link.store.as_str()).or_default();
+                    if !findings.contains(&finding.as_str()) {
+                        findings.push(finding);
+                    }
+                }
+            }
+        }
+        fixed
     }
 
     pub(crate) fn file_note(&self, r#ref: &str, file: &str) -> Option<&str> {
@@ -1247,6 +1279,10 @@ fn probe_from_toml(table: &Table) -> Probe {
         neg_rc: table.get("neg_rc").and_then(TomlValue::as_integer),
         pos_rc: table.get("pos_rc").and_then(TomlValue::as_integer),
         verdict: str_or(table, "verdict", ""),
+        tree: table
+            .get("tree")
+            .and_then(TomlValue::as_str)
+            .map(str::to_string),
     }
 }
 
@@ -1256,6 +1292,7 @@ fn probe_to_toml(entry: &Probe) -> TomlValue {
         neg_rc,
         pos_rc,
         verdict,
+        tree,
     } = entry;
     let mut table = Table::new();
     table.insert("at".to_string(), TomlValue::String(at.clone()));
@@ -1266,6 +1303,9 @@ fn probe_to_toml(entry: &Probe) -> TomlValue {
         table.insert("pos_rc".to_string(), TomlValue::Integer(*rc));
     }
     table.insert("verdict".to_string(), TomlValue::String(verdict.clone()));
+    if let Some(tree) = tree {
+        table.insert("tree".to_string(), TomlValue::String(tree.clone()));
+    }
     TomlValue::Table(table)
 }
 
@@ -1925,6 +1965,58 @@ mod tests {
     }
 
     #[test]
+    fn an_entry_is_later_only_past_the_instant_and_never_when_undated() {
+        let mut change = Change {
+            at: None,
+            r#ref: "row".to_string(),
+            field: "detail".to_string(),
+            old: String::new(),
+            new: String::new(),
+            actor: String::new(),
+            reason: String::new(),
+        };
+        let since: Timestamp = "2026-11-06T13:00:00Z".parse().expect("an instant");
+        for (at, later) in [
+            ("2026-11-06T13:00:01Z", true),
+            ("2026-11-06T13:00:00Z", false),
+            ("2026-11-07", false),
+        ] {
+            change.at = Some(at.parse().expect("a datetime parses"));
+            assert_eq!(change.written_after(since), later, "{at}");
+        }
+        change.at = None;
+        assert!(!change.written_after(since));
+    }
+
+    #[test]
+    fn fixed_findings_follow_the_rows_and_name_each_once() {
+        let mut store = fixture();
+        let row = |r#ref: &str, milestone: &str| TaskRow {
+            r#ref: r#ref.to_string(),
+            milestone: milestone.to_string(),
+            ..fixture().items.remove(0)
+        };
+        store.items = vec![row("one", "A"), row("two", "A"), row("other", "B")];
+        let link = |r#ref: &str, store: &str, fixes: &[&str]| FindingLink {
+            r#ref: r#ref.to_string(),
+            store: store.to_string(),
+            fixes: fixes.iter().map(|id| id.to_string()).collect(),
+            settles: vec!["F9".to_string()],
+        };
+        store.finding_links = vec![
+            link("two", "r.toml", &["F1", "F2"]),
+            link("other", "r.toml", &["F4"]),
+            link("one", "r.toml", &["F3", "F2"]),
+            link("one", "s.toml", &["F1"]),
+            link("two", "settled.toml", &[]),
+        ];
+        assert_eq!(
+            store.fixed_findings("A"),
+            BTreeMap::from([("r.toml", vec!["F3", "F2", "F1"]), ("s.toml", vec!["F1"])])
+        );
+    }
+
+    #[test]
     fn a_blank_commit_is_no_commit_and_leaves_a_worked_row_started() {
         let mut row = fixture().items.remove(0);
         row.agent = WORKER_AGENTS[0].to_string();
@@ -2205,6 +2297,7 @@ mod tests {
                             neg_rc: Some(1),
                             pos_rc: Some(0),
                             verdict: "healthy".to_string(),
+                            tree: None,
                         }),
                     },
                     Accept {
@@ -2223,6 +2316,7 @@ mod tests {
                             neg_rc: Some(0),
                             pos_rc: None,
                             verdict: "guard-alone".to_string(),
+                            tree: None,
                         }),
                     },
                     Accept {
@@ -2248,6 +2342,7 @@ mod tests {
                         neg_rc: Some(0),
                         pos_rc: None,
                         verdict: "holds".to_string(),
+                        tree: Some("c0ffee".to_string()),
                     }),
                 }],
                 means: vec![Means {

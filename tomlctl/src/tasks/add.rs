@@ -105,7 +105,7 @@ const ACCEPT_FIELDS: [&str; 10] = [
 ];
 const PREMISE_FIELDS: [&str; 3] = ["claim", "check", "at"];
 const ACCEPT_PROBE_FIELDS: [&str; 4] = ["at", "neg_rc", "pos_rc", "verdict"];
-const PREMISE_PROBE_FIELDS: [&str; 3] = ["at", "neg_rc", "verdict"];
+const PREMISE_PROBE_FIELDS: [&str; 4] = ["at", "neg_rc", "verdict", "tree"];
 const MEANS_FIELDS: [&str; 3] = ["text", "binding", "detail"];
 
 const EXECUTORS: [&str; 4] = ["tool", "clerk", "lite", "deep"];
@@ -596,7 +596,8 @@ impl<'a> SpecObject<'a> {
     }
 
     /// An echoed `probe`, in the shape `tasks show` prints. `positive` admits
-    /// the `pos_rc` an accept probe carries and a premise probe never does.
+    /// the `pos_rc` only an accept probe carries, and its absence the `tree`
+    /// only a premise probe does.
     fn probe(&self, positive: bool) -> Result<Option<Probe>> {
         let Some(raw) = self.get("probe") else {
             return Ok(None);
@@ -614,6 +615,10 @@ impl<'a> SpecObject<'a> {
                 false => None,
             },
             verdict: probe.text("verdict")?.unwrap_or_default(),
+            tree: match positive {
+                true => None,
+                false => probe.text("tree")?,
+            },
         }))
     }
 

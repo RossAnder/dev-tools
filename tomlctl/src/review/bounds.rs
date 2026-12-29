@@ -59,11 +59,7 @@ pub(crate) fn flow_stamps(slug: &str) -> Result<Vec<String>> {
             "{VERB}: flow {slug} has no task store (.claude/flows/{slug}/tasks.toml); pass --base"
         )));
     }
-    let read = ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    };
-    let tasks = crate::tasks::load_store(&path, &read)?;
+    let tasks = crate::tasks::load_store(&path, &ReadIntegrityArgs::unverified())?;
     Ok(distinct(
         tasks
             .items

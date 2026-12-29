@@ -76,7 +76,7 @@ allow rule can pre-approve: verbs write `.claude/flows/<slug>/`, and agents auth
 
 | Path | Directory | Holds | Written by |
 |---|---|---|---|
-| `brief.md` | `docs/flows/<slug>/` | Intent, Non-goals, Scope budget, Success criteria, Background, Unknowns | `plan open` writes the skeleton; authored from then on |
+| `brief.md` | `docs/flows/<slug>/` | Request (the user's own words), Intent, Non-goals, Scope budget, Success criteria, Background, Unknowns | `plan open` writes the skeleton; authored from then on |
 | `design/*.md` | `docs/flows/<slug>/` | Prose a task cites as `design/x.md#anchor` | authored |
 | `notes/*.md` | `docs/flows/<slug>/` | Evidence; `plan open --from` writes `notes/backlog-<id>.md` | authored |
 | `plan.toml` | `.claude/flows/<slug>/` | Binding, decisions, contracts, approvals, runs, handovers | the `plan` verbs only |
@@ -475,8 +475,8 @@ Each precondition is a `kind=validation` refusal, and nothing is written until a
   `one-way decisions agent-assumed and never surfaced: <ids>; surface each to the user with plan decide`.
   A one-way decision the user stated or confirmed, or one surfaced, does not count here.
 - `plan check` reports no error. Under `--amend`, `plan/brief-changed` does not count.
-- `--review ran` needs a `[[runs]]` row in `review.toml` with `family = "plan"` and a non-empty
-  `finished`. The refusal reads `` `--review ran` refused: <reasons joined by "; "> `` and names ids for:
+- `--review ran` needs a `[[runs]]` row in `review.toml` with `family = "plan"`, a non-empty
+  `finished` and no `recheck_milestone`, since a run on one milestone is not the review of the plan. The refusal reads `` `--review ran` refused: <reasons joined by "; "> `` and names ids for:
   no finished plan-family run, an unfinished plan-family run, an open user-tier or question-tier finding, or an applied
   `spec.accept` edit whose entry has no probe.
 - Without `--amend`, the flow's `status` is `draft` or `in-progress`.

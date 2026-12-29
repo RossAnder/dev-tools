@@ -2615,6 +2615,7 @@ mod tests {
                         neg_rc: Some(1),
                         pos_rc: None,
                         verdict: "healthy".to_string(),
+                        tree: None,
                     }),
                     ..accept("grep -q a f")
                 },

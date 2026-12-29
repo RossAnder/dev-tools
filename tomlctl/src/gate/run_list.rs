@@ -43,7 +43,8 @@ use super::runner::{
 use crate::cli::GateRunListArgs;
 use crate::errors::refusal;
 use crate::gates_config::SETUP_TIER;
-use crate::git_stdin::git_quiet;
+use crate::git_stdin::{git_at, git_quiet, output_with_input, tree_entries};
+use crate::integrity::hex_lower;
 use crate::invocation::ExitWith;
 use crate::io::slashed_display;
 use crate::output::print_json_compact;
@@ -455,16 +456,116 @@ pub(crate) fn tree_digest(at: &Path, run_dirs: &[PathBuf]) -> Option<String> {
         hasher.update(path.as_bytes());
         hasher.update(b"\0");
         match digest {
-            Some(digest) => hasher.update(hex(digest).as_bytes()),
+            Some(digest) => hasher.update(hex_lower(digest).as_bytes()),
             None => hasher.update(b"-"),
         }
         hasher.update(b"\n");
     }
-    Some(hex(&hasher.finalize()))
+    Some(hex_lower(&hasher.finalize()))
 }
 
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
+/// The digest of what the tree at `at` holds, whatever is committed: the path
+/// and blob id of every tracked file and every untracked, unignored one as the
+/// working tree has it, leaving out every flow-store root. Committing or
+/// staging a file as it stands leaves it unchanged. None when git cannot say.
+pub(crate) fn content_digest(at: &Path) -> Option<String> {
+    let (top, files) = dirty_listing(at)?;
+    let mut ids = head_blobs(&top)?;
+    for path in files.keys() {
+        ids.remove(path);
+    }
+    let kept = |path: &str| !excluded(path, &[]);
+    ids.retain(|path, _| kept(path));
+    ids.extend(working_blobs(
+        &top,
+        files.into_keys().filter(|path| kept(path)),
+    )?);
+    let mut hasher = Sha256::new();
+    for (path, id) in &ids {
+        hasher.update(path.as_bytes());
+        hasher.update(b"\0");
+        hasher.update(id.as_bytes());
+        hasher.update(b"\n");
+    }
+    Some(hex_lower(&hasher.finalize()))
+}
+
+/// The id of each file of the repository's `HEAD`, keyed by its repo-relative
+/// path; empty before the first commit and none when git cannot say.
+fn head_blobs(top: &Path) -> Option<BTreeMap<String, String>> {
+    if git_quiet(top, &["rev-parse", "--verify", "-q", "HEAD"]).is_none() {
+        return Some(BTreeMap::new());
+    }
+    let listed = git_quiet(top, &["ls-tree", "-r", "-z", "--full-tree", "HEAD"])?;
+    tree_entries(&String::from_utf8_lossy(&listed))
+        .map(|entry| entry.map(|e| (e.path.to_string(), e.id.to_string())))
+        .collect()
+}
+
+/// The id git would store each of `paths` under as it is on disk. A deleted
+/// one has none; a repository nested in the tree takes its own content's
+/// digest, since git gives no id for its uncommitted files.
+fn working_blobs(
+    top: &Path,
+    paths: impl Iterator<Item = String>,
+) -> Option<BTreeMap<String, String>> {
+    let mut ids = BTreeMap::new();
+    let mut files = Vec::new();
+    for path in paths {
+        let full = top.join(&path);
+        let Ok(meta) = fs::symlink_metadata(&full) else {
+            continue;
+        };
+        if meta.is_symlink() {
+            // `--stdin-paths` would read the file the link points at.
+            let target = slashed_display(&fs::read_link(&full).ok()?);
+            let id = hash_object(top, "--stdin", &target)?.pop()?;
+            ids.insert(path, id);
+        } else if meta.is_file() {
+            files.push(path);
+        } else if full.join(".git").exists() {
+            ids.insert(path, content_digest(&full)?);
+        }
+    }
+    if files.is_empty() {
+        return Some(ids);
+    }
+    let quoted: String = files
+        .iter()
+        .map(|path| format!("{}\n", c_quoted(path)))
+        .collect();
+    let hashed = hash_object(top, "--stdin-paths", &quoted)?;
+    if hashed.len() != files.len() {
+        return None;
+    }
+    ids.extend(files.into_iter().zip(hashed));
+    Some(ids)
+}
+
+/// `path` in the quoted form `--stdin-paths` reads, so that a name holding a
+/// line break or opening with a quote stays one path.
+fn c_quoted(path: &str) -> String {
+    let escaped = path
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r");
+    format!("\"{escaped}\"")
+}
+
+/// The ids `git hash-object <mode>` prints for `input`, one per line; none
+/// when it fails on any.
+fn hash_object(top: &Path, mode: &str, input: &str) -> Option<Vec<String>> {
+    let mut cmd = git_at(top);
+    cmd.args(["hash-object", mode]).stderr(Stdio::null());
+    let (out, written) = output_with_input(&mut cmd, input.as_bytes()).ok()?;
+    written.ok()?;
+    out.status.success().then(|| {
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .map(str::to_string)
+            .collect()
+    })
 }
 
 /// Whether a repo-relative path lies under a run directory or a root the
@@ -2062,6 +2163,93 @@ mod tests {
         let own = tree_digest(dir.path(), &[]).expect("a digest");
         let exported = with_git_dir(&other.path().join(".git"), || tree_digest(dir.path(), &[]));
         assert_eq!(exported, Some(own));
+    }
+
+    #[test]
+    fn the_content_digest_is_the_same_before_and_after_a_commit() {
+        let dir = committed_repo("base\n");
+        let at = dir.path();
+        let digest = || content_digest(at).expect("a digest");
+        let base = digest();
+        fs::write(at.join("f.txt"), "one\n").unwrap();
+        fs::write(at.join("new \"file\".txt"), "new\n").unwrap();
+        let edited = digest();
+        assert_ne!(base, edited);
+
+        git(at, &["add", "-A"]);
+        assert_eq!(digest(), edited, "staged");
+        git(at, &["commit", "-q", "-m", "next"]);
+        assert_eq!(digest(), edited, "committed");
+
+        fs::write(at.join("f.txt"), "two\n").unwrap();
+        assert_ne!(digest(), edited, "edited again");
+        // The index holds `two` while the working tree is back to `one`.
+        git(at, &["add", "f.txt"]);
+        fs::write(at.join("f.txt"), "one\n").unwrap();
+        assert_eq!(digest(), edited, "the working tree counts, not the index");
+    }
+
+    #[test]
+    fn the_content_digest_sees_a_deletion_and_no_flow_store() {
+        let dir = committed_repo("base\n");
+        let at = dir.path();
+        let digest = || content_digest(at).expect("a digest");
+        let base = digest();
+        for store in [".claude/flows/x/tasks.toml", "docs/flows/x/notes/a.md"] {
+            crate::test_support::write(at, store, b"x = 1\n");
+        }
+        assert_eq!(digest(), base, "uncommitted flow files");
+        git(at, &["add", "-A"]);
+        git(at, &["commit", "-q", "-m", "stores"]);
+        assert_eq!(digest(), base, "committed flow files");
+
+        fs::remove_file(at.join("f.txt")).unwrap();
+        let gone = digest();
+        assert_ne!(gone, base);
+        git(at, &["add", "-A"]);
+        git(at, &["commit", "-q", "-m", "gone"]);
+        assert_eq!(digest(), gone);
+    }
+
+    #[test]
+    fn the_content_digest_takes_ids_as_git_stores_them() {
+        let dir = committed_repo("base\n");
+        let at = dir.path();
+        fs::write(at.join(".gitattributes"), "*.txt text eol=lf\n").unwrap();
+        let clean = content_digest(at).expect("a digest");
+        fs::write(at.join("f.txt"), "base\r\n").unwrap();
+        assert_eq!(content_digest(at), Some(clean));
+    }
+
+    #[test]
+    fn the_content_digest_reads_a_nested_repository() {
+        let dir = committed_repo("base\n");
+        let at = dir.path();
+        let nested = at.join("nested");
+        fs::create_dir(&nested).unwrap();
+        git(&nested, &["init", "-q"]);
+        fs::write(nested.join("a.txt"), "one\n").unwrap();
+        let one = content_digest(at).expect("a digest");
+        fs::write(nested.join("a.txt"), "two\n").unwrap();
+        assert_ne!(content_digest(at).expect("a digest"), one);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_content_digest_takes_a_link_and_not_what_it_points_at() {
+        let dir = committed_repo("base\n");
+        let at = dir.path();
+        std::os::unix::fs::symlink("absent", at.join("link")).unwrap();
+        let loose = content_digest(at).expect("a digest");
+        git(at, &["add", "-A"]);
+        git(at, &["commit", "-q", "-m", "link"]);
+        assert_eq!(content_digest(at), Some(loose));
+    }
+
+    #[test]
+    fn a_directory_outside_any_repository_has_no_content_digest() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(content_digest(dir.path()), None);
     }
 
     #[test]

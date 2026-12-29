@@ -59,6 +59,9 @@ mod surfaces;
 
 pub(crate) const REQUIRED_SECTIONS: [&str; 4] =
     ["Intent", "Non-goals", "Scope budget", "Success criteria"];
+/// The user's own words. Checked only where the heading stands, since an older
+/// brief has none.
+pub(crate) const REQUEST_SECTION: &str = "Request";
 
 /// An approved brief differs from its stamp exactly when `--amend` is needed.
 pub(super) const CLASS_BRIEF_CHANGED: &str = "plan/brief-changed";
@@ -431,6 +434,17 @@ fn strip_comments(text: &str) -> String {
     kept
 }
 
+/// The brief sections that stand empty: a required one that is absent or
+/// unfilled, and `Request` only when its heading is there.
+pub(super) fn empty_sections(brief: &str) -> Vec<&'static str> {
+    let outline = Outline::of(brief);
+    std::iter::once(REQUEST_SECTION)
+        .filter(|title| outline.section(&derive_ref(title)).is_some())
+        .chain(REQUIRED_SECTIONS)
+        .filter(|title| !section_has_content(&outline, title))
+        .collect()
+}
+
 fn brief_findings(authored: &Path, plan: &PlanStore) -> Result<Vec<Finding>> {
     let Some(bytes) = store::read_brief(authored)? else {
         return Ok(vec![error(
@@ -441,10 +455,8 @@ fn brief_findings(authored: &Path, plan: &PlanStore) -> Result<Vec<Finding>> {
     };
 
     let text = String::from_utf8_lossy(&bytes);
-    let outline = Outline::of(&text);
-    let mut findings: Vec<Finding> = REQUIRED_SECTIONS
-        .iter()
-        .filter(|title| !section_has_content(&outline, title))
+    let mut findings: Vec<Finding> = empty_sections(&text)
+        .into_iter()
         .map(|title| {
             error(
                 "plan/brief-section-empty",

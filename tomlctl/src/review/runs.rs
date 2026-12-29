@@ -22,7 +22,7 @@ use super::recheck::recheck_targets;
 use super::resolve;
 use super::run_show::ReviewRunShowArgs;
 use super::settle;
-use super::store::{self, Minted, Run, Signal, Store, Target, Waiver};
+use super::store::{self, Minted, PlanCover, Run, Signal, Store, Target, Waiver};
 use super::survey::{run_range, scope_pathspecs};
 use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
@@ -31,7 +31,9 @@ use crate::git_stdin::{commit_of, git_at, git_stdout, is_ancestor, numstat_files
 use crate::io::{read_prose, relativise, relativise_under, repo_or_cwd_root, slashed_display};
 use crate::layout::PLAN_FILE;
 use crate::output::{Rows, print_json_compact, print_report};
-use crate::plan::target::{PlanDigest, digest_key, plan_digest, review_delta};
+use crate::plan::target::{
+    PlanDigest, digest_key, milestone_digest, plan_digest, removed_surfaces, review_delta,
+};
 
 /// `review run` leaves.
 #[derive(Subcommand)]
@@ -206,7 +208,14 @@ impl Verb for ReviewRunListArgs {
 }
 
 /// The run fields `run start` takes through `--set` / `--set-json`.
-const START_FIELDS: &[&str] = &["scope", "models", "substrate", "rechecks", "recheck_scope"];
+const START_FIELDS: &[&str] = &[
+    "scope",
+    "models",
+    "substrate",
+    "rechecks",
+    "recheck_scope",
+    "recheck_milestone",
+];
 /// The run fields `run update` patches.
 const UPDATE_FIELDS: &[&str] = &["signals", "waivers", "audit", "agents", "baselines"];
 
@@ -233,12 +242,32 @@ pub(crate) fn start(target: &Target, args: ReviewRunStartArgs) -> Result<()> {
     let family = family.expect("validate_row refuses an unknown family");
     let rechecks = str_of(&row, "rechecks").unwrap_or_default().to_string();
     let delta_scope = str_of(&row, "recheck_scope") == Some("delta");
+    // An empty id is kept, to be refused as a milestone the store does not hold
+    // rather than start a run over the whole plan.
+    let milestone = row
+        .get("recheck_milestone")
+        .and_then(JsonValue::as_str)
+        .map(str::to_string);
+    if milestone.is_some()
+        && let Some(other) = ["rechecks", "recheck_scope"]
+            .into_iter()
+            .find(|key| row.contains_key(*key))
+    {
+        return Err(invalid(format!(
+            "{verb}: `recheck_milestone` covers one milestone's records, so it cannot be set beside `{other}`"
+        )));
+    }
     if row.contains_key("recheck_scope") && rechecks.is_empty() {
         return Err(invalid(format!(
             "{verb}: `recheck_scope` widens a re-check, so it needs `rechecks`"
         )));
     }
     let plan_slug = plan_flow_slug(target, family)?;
+    if milestone.is_some() && plan_slug.is_none() {
+        return Err(invalid(format!(
+            "{verb}: `recheck_milestone` names a milestone of a plan, so it needs --family plan and the --slug of a flow that holds a plan"
+        )));
+    }
     let mut uncounted_runs = None;
     let flow_bounds = if args.flow_bounds {
         if family == Family::Plan {
@@ -332,8 +361,18 @@ pub(crate) fn start(target: &Target, args: ReviewRunStartArgs) -> Result<()> {
         },
         |store, ids| {
             let id = ids.into_iter().next().expect("one row minted one id");
+            if store
+                .runs
+                .iter()
+                .any(|run| run.id == rechecks && run.plan_cover() == PlanCover::Milestone)
+            {
+                return Err(invalid(format!(
+                    "{verb}: run `{rechecks}` reviewed one milestone alone, so it cannot be re-checked; start another run with `recheck_milestone` to review that milestone again"
+                )));
+            }
             if let Some(slug) = &plan_slug {
-                let digest = start_digest(store, slug, &rechecks, delta_scope)?;
+                let digest =
+                    start_digest(store, slug, milestone.as_deref(), &rechecks, delta_scope)?;
                 store::find_run_mut(store, &id, &target.path, verb)?.plan_digest = Some(digest);
             }
             let dir = target.run_dir(&id)?;
@@ -384,11 +423,7 @@ fn reviewed_so_far(
     if !target.path.is_file() {
         return Ok(bounds::Coverage::default());
     }
-    let read = ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    };
-    let store = store::load(&target.path, &read)?;
+    let store = store::load(&target.path, &ReadIntegrityArgs::unverified())?;
     bounds::coverage(root, &store, family, stamps)
 }
 
@@ -424,29 +459,33 @@ fn plan_flow_slug(target: &Target, family: Family) -> Result<Option<String>> {
     Ok((is_flow && plan.is_file()).then(|| target.key.clone()))
 }
 
-/// The digest a plan run records at its start: every target, or for a re-check
-/// the targets `review recheck-targets` yields for the run it re-checks, widened
-/// by `delta_scope` to the review delta of the plan runs finished so far.
+/// The digest a plan run records at its start: every target, those of
+/// `milestone` for a run on one milestone, or for a re-check the targets
+/// `review recheck-targets` yields for the run it re-checks, widened by
+/// `delta_scope` to the review delta of the plan runs finished so far. A removed
+/// last surface the run covers is recorded too.
 fn start_digest(
     store: &Store,
     slug: &str,
+    milestone: Option<&str>,
     rechecks: &str,
     delta_scope: bool,
 ) -> Result<PlanDigest> {
-    let current = plan_digest(slug)?;
+    let mut current = match milestone {
+        Some(id) => milestone_digest(slug, id, &ReadIntegrityArgs::unverified())?,
+        None => plan_digest(slug)?,
+    };
+    let finished = store.digested_plan_runs();
+    let removed = removed_surfaces(&current, &finished);
     if rechecks.is_empty() {
+        current.extend(removed);
         return Ok(current);
     }
     let mut keys: BTreeSet<String> = recheck_targets(store, rechecks).map(digest_key).collect();
     if delta_scope {
-        let finished: Vec<&PlanDigest> = store
-            .runs
-            .iter()
-            .filter(|run| run.family == Family::Plan && !run.finished.is_empty())
-            .filter_map(|run| run.plan_digest.as_ref())
-            .collect();
         keys.extend(review_delta(&current, &finished));
     }
+    current.extend(removed);
     Ok(current
         .into_iter()
         .filter(|(key, _)| keys.contains(key))
@@ -958,12 +997,6 @@ pub(crate) fn list(target: &Target, args: ReviewRunListArgs) -> Result<()> {
         .collect();
     runs.sort_by_key(|r| run_number(&r.id));
     let text = |s: &str| (!s.is_empty()).then(|| s.to_string());
-    let rest_text = |r: &Run, key: &str| {
-        r.rest
-            .get(key)
-            .and_then(toml::Value::as_str)
-            .map(str::to_string)
-    };
     let rows: Vec<JsonValue> = runs
         .into_iter()
         .map(|r| {
@@ -978,10 +1011,11 @@ pub(crate) fn list(target: &Target, args: ReviewRunListArgs) -> Result<()> {
                 "head": r.head,
                 "scope": r.scope,
                 "substrate": text(&r.substrate),
-                "rechecks": rest_text(r, "rechecks"),
+                "rechecks": r.text("rechecks"),
+                "recheck_milestone": r.text("recheck_milestone"),
                 "waves": store::run_waves(&stored.cells, &r.id),
                 "agents": r.agents,
-                "incomplete": rest_text(r, "incomplete"),
+                "incomplete": r.text("incomplete"),
                 "apply_picks": r.rest.get("apply_picks").map(crate::convert::toml_to_json),
             })
         })

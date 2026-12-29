@@ -31,6 +31,8 @@ mod seen;
 mod target;
 pub(crate) mod triage;
 
+pub(crate) use query::touches;
+
 // `pub(crate)` because the caller is `cli::dispatch::run`, which is not a
 // descendant of this module and so cannot see the private leaves above.
 pub(crate) mod dispatch;

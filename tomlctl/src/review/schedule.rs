@@ -176,7 +176,7 @@ fn append_scoped(rules: &[ScopedRule], files: &[&str], constraints: &mut Vec<Str
     }
 }
 
-/// One reproduce unit is one task's findings, so this is also the most a
+/// One reproduce unit is one task's defects, so this is also the most a
 /// single verifier judges at once.
 const DEFAULT_MAX_FINDINGS: usize = 10;
 
@@ -1188,8 +1188,9 @@ impl Compose<'_> {
     }
 
     /// A `remove` cleanup with `old` is checked by its anchor being gone,
-    /// which the worker runs; every other finding by the one milestone-wide
-    /// reproduce check, the same string on every row, which the gate runs.
+    /// which the worker runs. Every other finding gives its row the one
+    /// milestone-wide reproduce check, the same string on every row, which the
+    /// gate runs and which reads the milestone's defects alone.
     fn accept(&self, f: &Finding) -> JsonValue {
         let removes = f.kind == Kind::Cleanup
             && f.text("direction") == Some("remove")
@@ -1203,7 +1204,7 @@ impl Compose<'_> {
             })
         } else {
             json!({
-                "behaviour": "every finding this milestone fixes no longer reproduces",
+                "behaviour": "every defect this milestone fixes no longer reproduces",
                 "check": format!(
                     "tomlctl review reproduce-status --flow {} --milestone {} {} --expect gone",
                     self.flow, self.milestone, self.store_flag

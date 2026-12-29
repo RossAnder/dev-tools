@@ -60,8 +60,8 @@ pub(crate) use triage::CONVERT_KINDS;
 // The entry points for readers outside the review group, so that no field
 // name of the store is spelled outside it.
 pub(crate) use store::{
-    from_toml, implementer_findings, load as load_review_store, plan_family, reproduce_state,
-    resolve as resolve_review_store, to_toml,
+    PlanCover, from_toml, implementer_findings, load as load_review_store, plan_family,
+    reproduce_state, resolve as resolve_review_store, to_toml,
 };
 pub(crate) use tier::Tier;
 
@@ -118,8 +118,10 @@ pub(crate) enum ReviewOp {
     /// A run's counts, coverage gaps, unverified ids and items awaiting a decision.
     Digest(digest::ReviewDigestArgs),
 
-    /// The sorted distinct plan targets a re-check of a run covers: every
-    /// `applied.target` and `addressed` entry of its findings. Writes nothing.
+    /// The sorted distinct plan targets a re-check covers: with `--run`, every
+    /// `applied.target` and `addressed` entry of the run's findings; with
+    /// `--milestone`, every record that milestone's workers are held to.
+    /// Writes nothing.
     #[command(name = "recheck-targets")]
     RecheckTargets(recheck::ReviewRecheckTargetsArgs),
 
