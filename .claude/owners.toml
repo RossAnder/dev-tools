@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-29
-last_id = 308
+last_id = 311
 
 [[owners]]
 id = "O1"
@@ -4626,4 +4626,50 @@ paths = [
     "tomlctl/src/review/store.rs",
 ]
 source = ".claude/flows/v2-carry-forward/review.toml F214"
+added = 2026-12-29
+
+[[owners]]
+id = "O309"
+concern = "which paths the lane check never lists"
+owner = "claude/skills/tomlctl/references/plan-engine.md"
+paths = [
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/skills/review-engine/references/compose.md",
+    "claude/agents/review-finder.md",
+    "claude/agents/review-finder-cf.md",
+]
+source = "v2-carry-forward task say-once-which-folders-the-lane-check-never-lists-and-how-many-checks-a-review-cell-holds"
+added = 2026-12-29
+
+[[owners]]
+id = "O310"
+concern = "how many concerns a review cell may hold"
+owner = "tomlctl/src/review/catalogue.rs"
+symbol = "catalogue::CONCERNS_PER_CELL"
+paths = [
+    "tomlctl/src/review/fields.rs",
+    "tomlctl/src/union_find.rs",
+]
+source = "v2-carry-forward task take-the-field-tables-bound-on-a-cells-concerns-from-the-limits-it-stands-for"
+added = 2026-12-29
+
+[[owners]]
+id = "O311"
+concern = "splitting git's NUL-separated path list"
+owner = "tomlctl/src/git_stdin.rs"
+symbol = "git_stdin::nul_split"
+paths = [
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/review/cells/mod.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/repo_files.rs",
+]
+source = "v2-carry-forward task split-gits-nul-separated-path-lists-with-one-helper"
 added = 2026-12-29

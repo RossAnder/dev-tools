@@ -22212,7 +22212,7 @@ kind = "debt"
 summary = "The lane check reports paths under .implement-runs when a project does not ignore that folder"
 area = "tomlctl/src/plan/lane.rs"
 tags = ["ui"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-24T00:03:21Z
 last_seen = 2026-12-24T00:03:21Z
 seen_count = 1
@@ -22228,6 +22228,11 @@ proposal = "Exempt the run directory in the verb by the constant that names it, 
 value = "One rule in code in place of two in prose."
 promoted = 2026-12-29
 promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks leave-the-run-folder-out-of-what-the-lane-check-reports)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["leave-the-run-folder-out-of-what-the-lane-check-reports"]
+resolved_commits = ["7acea58335fc54a94063eda1d91380b5a1650bbd"]
 
 [[backlog]]
 id = "B-85f1b6f8"
@@ -23874,7 +23879,7 @@ The folder survey of tomlctl/src/review (2026-12-28) named these beside the ones
 - (rule-twice) whether a review store belongs to a flow that holds a plan.toml: review/cells/mod.rs:421, review/add.rs:450, review/query.rs:456, review/runs.rs:415; home review/store.rs
 - (rule-twice) which file kinds a judgement lens reads: its kinds, or code when it names none: review/cells/slicing.rs:168, review/cells/propose.rs:93; home review/cells/slicing.rs
 - (rule-twice) whether a finding_links entry ties a finding of this review store to a task: review/reconcile.rs:239, review/reconcile.rs:263, review/reconcile.rs:286, review/schedule.rs:1322, review/reproduce.rs:374; home tasks/schema.rs
-- (rule-twice) listing the tracked files with the same git call, and splitting git's NUL-separated paths into a list: review/survey.rs:563, review/cells/mod.rs:89, review/bounds.rs:269, review/runs.rs:572, review/runs.rs:611, gate/base.rs:396, repo_files.rs:77, flow/tracking.rs:377, plan/task_check.rs:793; home git_stdin.rs
+- (rule-twice) listing the tracked files with the same git call: `list_tracked` in review/survey.rs, which fails, and in review/cells/mod.rs, which falls back to none; home git_stdin.rs, whose `nul_split` both already call
 - (rule-twice) reading a +id or -id edit into its sign and id, with the same refusal: review/catalogue.rs:1006, review/catalogue.rs:990, review/catalogue.rs:1227, review/cells/propose.rs:306; home review/catalogue.rs
 - (rule-twice) reading a run's ceiling_overrides entries: review/digest.rs:939, review/stats.rs:778; home review/store.rs
 - (rule-twice) a list of words beside the enum that already holds them: finding outcomes, stats axes, sealed cell statuses: review/fields.rs:238, review/resolve.rs:80, review/stats.rs:121, review/stats.rs:124, review/cover.rs:68, review/schema_out.rs:306; home review/fields.rs
@@ -23951,14 +23956,17 @@ value = "The next change to each rule reaches every user of it."
 [[backlog]]
 id = "B-62ebe0e5"
 kind = "debt"
-summary = "18 surveyed copies left in the crate's top-level modules and across its folders, 2 of them said to behave differently already"
+summary = "17 surveyed copies left in the crate's top-level modules and across its folders, 2 of them said to behave differently already"
 area = "tomlctl/src"
 tags = ["duplication"]
 status = "open"
 created = 2026-12-28T12:43:49Z
 last_seen = 2026-12-28T12:43:49Z
 seen_count = 1
-fingerprints = ["62ebe0e5b15593ac"]
+fingerprints = [
+    "62ebe0e5b15593ac",
+    "eb2464f82d4deabd",
+]
 origin = "implement"
 flow = "reuse-before-copy"
 problem = """
@@ -23967,7 +23975,6 @@ The folder survey of tomlctl/src (2026-12-28) named these beside the ones fixed 
 - (differs) How a path glob in a project config is read: folded case and `*` stopping at `/` in one place, neither in the review's configs: generated.rs:73, review/survey.rs:355, review/fields.rs:1394, review/catalogue.rs:1761, review/catalogue.rs:2076; home generated.rs
 - (rule-twice) A closed set of words as an enum with its list, as_str and parse: two macros and five hand-written enums: plan/schema.rs:120, review/fields.rs:19, tasks/schema.rs:709, tasks/schema.rs:753, agents/schema.rs:274, agents/schema.rs:296, agents/schema.rs:315; home vocabulary.rs
 - (rule-twice) Reading an optional array of tables from a store, with an error that names the key and the index: plan/schema.rs:1010, plan/schema.rs:2151, review/store.rs:565, review/store.rs:1099, tasks/schema.rs:1429, tasks/schema.rs:1837, tasks/schema.rs:1873, tasks/surfaces.rs:203, agents/schema.rs:627; home tasks/schema.rs
-- (rule-twice) Splitting git's NUL-separated output into paths, two of the copies being the same listing of tracked files: gate/base.rs:396, gate/run_list.rs:523, plan/task_check.rs:793, repo_files.rs:77, review/runs.rs:572, review/runs.rs:611, review/bounds.rs:275, review/cells/mod.rs:89, review/survey.rs:563, flow/tracking.rs:382; home git_stdin.rs
 - (rule-twice) Reading a typed key of a TOML table, with the bounds of timeout_s, retry and rerun_max_s written in both the gates config and a run's list file: config_fields.rs:23, config_fields.rs:34, gate/run_dir.rs:637, gate/run_dir.rs:358, gates_config.rs:306; home config_fields.rs
 - (rule-twice) What an unchanged, stale or refused judgement does to a triage outcome, before the lock and again inside it: review/triage.rs:862, review/triage.rs:928; home review/triage.rs
 - (rule-twice) Writing a spec's accept entries and premises as JSON: tasks/show.rs:223, tasks/show.rs:257, tasks/snapshot.rs:276; home tasks/show.rs
@@ -24397,7 +24404,7 @@ kind = "debt"
 summary = "7 facts the tomlctl reference pages, the README and the help still state two ways"
 area = "claude/skills/tomlctl/references"
 tags = ["duplication"]
-status = "promoted"
+status = "resolved"
 created = 2026-12-28T15:01:57Z
 last_seen = 2026-12-28T15:01:57Z
 seen_count = 1
@@ -24418,6 +24425,11 @@ proposal = "Correct each on the page that owns it and cut the others to a link. 
 value = "A reader gets the same answer on whichever page they open."
 promoted = 2026-12-29
 promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks correct-seven-facts-the-reference-pages-the-readme-and-the-help-state-two-ways)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["correct-seven-facts-the-reference-pages-the-readme-and-the-help-state-two-ways"]
+resolved_commits = ["7acea58335fc54a94063eda1d91380b5a1650bbd"]
 
 [[backlog]]
 id = "B-4ebbf1a1"
@@ -25079,7 +25091,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-29T07:51:21Z
 last_seen = 2026-12-29T07:51:21Z
 seen_count = 1
@@ -25098,6 +25110,13 @@ evidence = [
 need = "ready"
 proposal = "Keep the texts and one function that recognises each beside them in review/schedule.rs, and have the three readers call it. `is_reproduce_status` in plan/task_check.rs is the best reader, since it compares words and not a prefix with exact spaces."
 value = "A change to the wording reaches every reader, or fails to compile."
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks recognise-the-checks-a-fix-row-is-minted-with-in-the-module-that-writes-them)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["recognise-the-checks-a-fix-row-is-minted-with-in-the-module-that-writes-them"]
+resolved_commits = ["7acea58335fc54a94063eda1d91380b5a1650bbd"]
 
 [[backlog]]
 id = "B-5622b394"
@@ -25108,7 +25127,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-29T07:51:21Z
 last_seen = 2026-12-29T07:51:21Z
 seen_count = 1
@@ -25127,6 +25146,13 @@ evidence = [
 need = "ready"
 proposal = "One method of the task `Store` in tasks/schema.rs that takes a task id and an index. `accept_of_source` in plan/gate/list.rs, the only copy with a name, calls it after parsing its source; review/tier.rs starts from a ref and uses the second half."
 value = "The next change to how a check is addressed reaches every reader."
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks find-the-accept-entry-a-task-and-an-index-name-through-one-method-of-the-task-store)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["find-the-accept-entry-a-task-and-an-index-name-through-one-method-of-the-task-store"]
+resolved_commits = ["7acea58335fc54a94063eda1d91380b5a1650bbd"]
 
 [[backlog]]
 id = "B-9203379d"
@@ -25137,7 +25163,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-29T07:51:21Z
 last_seen = 2026-12-29T07:51:21Z
 seen_count = 1
@@ -25162,6 +25188,13 @@ evidence = [
 need = "ready"
 proposal = "Call the helper named, and move `per_cell_max` to catalogue.rs and `stamp_tier` to tier.rs, where every user can reach them."
 value = "A change to a limit or a rule reaches every user of it; a proposal could otherwise build cells the append refuses."
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks call-the-shared-helper-in-the-four-places-the-review-module-writes-one-out-again)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["call-the-shared-helper-in-the-four-places-the-review-module-writes-one-out-again"]
+resolved_commits = ["7acea58335fc54a94063eda1d91380b5a1650bbd"]
 
 [[backlog]]
 id = "B-e11a31f6"
@@ -25172,7 +25205,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-29T09:55:29Z
 last_seen = 2026-12-29T09:55:29Z
 seen_count = 1
@@ -25191,6 +25224,13 @@ evidence = [
 need = "ready"
 proposal = "Add one function beside `check_ignore` that returns the ignored paths as a set of strings, or git's refusal, and have the three callers use it. Each keeps its own rule for a refusal."
 value = "A change to how the answer is read reaches every caller."
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks read-which-paths-git-ignores-through-one-function-that-returns-them-as-a-set)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["read-which-paths-git-ignores-through-one-function-that-returns-them-as-a-set"]
+resolved_commits = ["7acea58335fc54a94063eda1d91380b5a1650bbd"]
 
 [[backlog]]
 id = "B-e95e47b7"
@@ -25198,7 +25238,7 @@ kind = "defect"
 summary = "The check each worker runs skips test files, so a test file that does not compile passes it and is only found by another task or the gate"
 area = ".claude/gates.toml"
 tags = ["worker-check"]
-status = "open"
+status = "resolved"
 created = 2026-12-29T09:55:29Z
 last_seen = 2026-12-29T09:55:29Z
 seen_count = 1
@@ -25215,3 +25255,34 @@ related = [
 need = "ready"
 proposal = "Add `--all-targets` to that form. It covers xtask and glimpse tests too. Do not give the tomlctl nextest gate an entry of its own for this, since an entry for a nextest command stops that gate from proving narrowed accept checks (B-1185b27d)."
 value = "The worker that breaks a test file finds it, before its siblings are blocked. The price is a longer check for each task that edits Rust: the whole tomlctl crate with its tests took 13 s to lint on 2026-12-29 with `cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets`."
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks have-the-lint-each-worker-runs-cover-test-files)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["have-the-lint-each-worker-runs-cover-test-files"]
+resolved_commits = ["7acea58335fc54a94063eda1d91380b5a1650bbd"]
+
+[[backlog]]
+id = "B-fc24999e"
+kind = "debt"
+summary = "The commit hook and the milestone gate step lint no test files, while the check each worker runs now does"
+area = "scripts/gate-stamp.sh"
+tags = ["worker-check"]
+status = "open"
+created = 2026-12-29T10:21:34Z
+last_seen = 2026-12-29T10:21:34Z
+seen_count = 1
+fingerprints = ["fc24999edfa5c113"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "The workspace-clippy step in scripts/gate-stamp.sh is `cargo clippy --workspace --locked`. The form in .claude/gates.toml that stands for that step in a worker's check gained `--all-targets` on 2026-12-29, so the two now differ. Work done through a flow is not at risk, since every milestone gate also compiles and runs the test suites. A commit made by hand can hold a test file that does not compile, because the hook runs this step and never builds the integration tests."
+base_sha = "528b2a1019279b03df732d1b48d4319add0f2d18"
+evidence = [
+    "scripts/gate-stamp.sh:36",
+    ".claude/gates.toml:34",
+]
+related = ["B-e95e47b7"]
+need = "decision"
+proposal = "Add `--all-targets` to COMMAND[workspace-clippy] in scripts/gate-stamp.sh. The hook starts the step for source files, manifests and the lockfile only, so add tests/ to that pattern in .githooks/pre-commit if a commit of test files alone should be checked too."
+value = "A broken test file is stopped at the commit. The price is a stricter and somewhat slower hook on every commit that touches Rust, which is why it needs the user's say."

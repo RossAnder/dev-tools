@@ -157,6 +157,21 @@ ref = "print-the-milestones-left-with-the-direction-and-have-the-page-read-them"
 file = "tomlctl/src/plan/checkpoint.rs"
 note = "(owns: which milestones of a flow are left to begin)"
 
+[[file_notes]]
+ref = "say-once-which-folders-the-lane-check-never-lists-and-how-many-checks-a-review-cell-holds"
+file = "claude/skills/tomlctl/references/plan-engine.md"
+note = "(owns: which paths the lane check never lists)"
+
+[[file_notes]]
+ref = "take-the-field-tables-bound-on-a-cells-concerns-from-the-limits-it-stands-for"
+file = "tomlctl/src/review/catalogue.rs"
+note = "(owns: how many concerns a review cell may hold)"
+
+[[file_notes]]
+ref = "split-gits-nul-separated-path-lists-with-one-helper"
+file = "tomlctl/src/git_stdin.rs"
+note = "(owns: splitting git's NUL-separated path list)"
+
 [[backlog_links]]
 ref = "run-a-granted-correction-to-an-accept-check-in-the-workers-own-check"
 closes = []
@@ -258,6 +273,41 @@ refs = []
 [[backlog_links]]
 ref = "read-a-findings-standing-verdict-by-the-shared-rule-in-the-audit-sample"
 closes = ["B-8a8cbbfd"]
+refs = []
+
+[[backlog_links]]
+ref = "leave-the-run-folder-out-of-what-the-lane-check-reports"
+closes = ["B-9c7b0d7f"]
+refs = []
+
+[[backlog_links]]
+ref = "correct-seven-facts-the-reference-pages-the-readme-and-the-help-state-two-ways"
+closes = ["B-4a84b235"]
+refs = []
+
+[[backlog_links]]
+ref = "recognise-the-checks-a-fix-row-is-minted-with-in-the-module-that-writes-them"
+closes = ["B-ec2ffc64"]
+refs = []
+
+[[backlog_links]]
+ref = "find-the-accept-entry-a-task-and-an-index-name-through-one-method-of-the-task-store"
+closes = ["B-5622b394"]
+refs = []
+
+[[backlog_links]]
+ref = "call-the-shared-helper-in-the-four-places-the-review-module-writes-one-out-again"
+closes = ["B-9203379d"]
+refs = []
+
+[[backlog_links]]
+ref = "read-which-paths-git-ignores-through-one-function-that-returns-them-as-a-set"
+closes = ["B-e11a31f6"]
+refs = []
+
+[[backlog_links]]
+ref = "have-the-lint-each-worker-runs-cover-test-files"
+closes = ["B-e95e47b7"]
 refs = []
 
 [[finding_links]]
@@ -6330,6 +6380,423 @@ text = 'In "The units", change `and, when the milestone links more than one stor
 binding = "required"
 detail = "Everything else in the paragraph stands."
 
+[[specs]]
+ref = "leave-the-run-folder-out-of-what-the-lane-check-reports"
+outcome = "`plan emit lane-check`, with and without `--preflight`, never lists a path under `.implement-runs/`, whether or not the project ignores that folder, and no page tells the orchestrator to drop one by hand"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Nothing but what the outcome names may change: every other path the lane check lists today it still lists.",
+    "Name the folder by `IMPLEMENT_RUNS_DIR` of tomlctl/src/layout.rs, never by a literal.",
+    "The two engine pages only lose text; plan-engine.md gains a few words at most (docs/flows/v2-carry-forward/brief.md, Scope budget)",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/plan/lane.rs::tree_lane: it already leaves the flow's store and run-note folders out of what it asks git for",
+    "follow tomlctl/tests/plan_emit.rs::lane_check_reports_paths_and_store_writes_outside_the_run: its fixture and its calls",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "In a project that does not ignore the folder, a file under it is not listed and the check stays clean, both after a run and under `--preflight`"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::lane_check_leaves_out_the_run_folder$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The other lane checks read as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_emit::lane_check/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Neither engine page tells the orchestrator to drop these paths"
+check = '''! grep -nE 'Drop a path under .\.implement-runs/|A path under .\.implement-runs/. is no drift' claude/skills/implement-engine/references/run-milestone.md claude/skills/implement-engine/references/drain.md'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.means]]
+text = "Pass the folder to `worktree::uncommitted` in `tree_lane` beside the two folders already passed there, and say so in the function's doc comment. Name the new test `lane_check_leaves_out_the_run_folder`."
+binding = "suggested"
+detail = "The fixture's `.gitignore` may already hide the folder; the test has to run where it does not."
+
+[[specs.means]]
+text = 'Take the sentence out of the `out_of_lane` bullet of run-milestone.md and out of "Out-of-lane edits" in drain.md, and add the folder to the paths plan-engine.md says are never listed, in the `out_of_lane` row.'
+binding = "required"
+detail = "In drain.md the sentence also says what the folder holds and that it goes in neither commit; no reader needs that once the path is never listed."
+
+[[specs]]
+ref = "correct-seven-facts-the-reference-pages-the-readme-and-the-help-state-two-ways"
+outcome = "Each of the seven facts reads the same on every page, in the README and in the help, and matches what the code does"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Only what a reader is told changes: no flag, output or behaviour does.",
+    "Check each fact against the code before you write it; where the code disagrees with this task, follow the code and say so in the note.",
+    "Correct a fact on the page that owns it and cut the other copies to a link where one reads as well; no page grows by more than two lines (docs/flows/v2-carry-forward/brief.md, Scope budget)",
+    "No comment or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "follow claude/skills/tomlctl/references/flow.md: its Sidecar files list, the right account of `--strict-integrity`",
+    "follow claude/skills/tomlctl/references/plan-engine.md: its list of the `plan emit` leaves",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The help and the README no longer say that a failed sidecar only warns on every write"
+check = "! grep -n 'the primary data is already durable' tomlctl/src/cli/types/shared.rs && grep -A6 'sidecar' tomlctl/src/cli/types/shared.rs | grep -q 'json set' && grep -- '--strict-integrity  ' tomlctl/README.md | grep -q 'json'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The closing-run rule leaves out a dropped milestone, as the code does"
+check = "grep -A3 'Not the last milestone' claude/skills/tomlctl/references/plan-run.md | grep -q 'dropped'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "write.md names `--verify-integrity` in the write bundle and `plan.toml` among the seeded files"
+check = "f=claude/skills/tomlctl/references/write.md; grep 'The write bundle every verb below carries' $f | grep -q -- '--verify-integrity' && grep 'The recognised flow files' $f | grep -q 'plan.toml'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The README says which advisory row `review apply` takes"
+check = "grep '^| `review_apply` |' tomlctl/README.md | grep -q 'carrying `new`'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.means]]
+text = """1. `--strict-integrity` (help in shared.rs, README.md's integrity flags): a failed sidecar is always an error on a TOML write; the flag matters only to `json set` and `json unset`, which write the data first and otherwise warn. flow.md, Sidecar files, is right. 2. plan-run.md, condition (f): a `dropped` milestone does not count as one that follows. 3. README.md, the `review_apply` row: an advisory-tier defect or cleanup carrying `new` is taken under `--user-accepted`. 4. write.md, the write bundle: `--verify-integrity` is missing. 5. write.md, the seeded files, in both places: `plan.toml` is missing. 6. plan.md, its lists of the `plan run` and `plan emit` leaves: they lack `visual`, `look` and `duplicates`, and `commit-notes`. 7. drain.md, the list of commands a worker may run: it allows more than the report's own audit does, so say that such a row is recorded a breach until an overriding row of the report settles it, by plan-run.md, "Built entries"."""
+binding = "required"
+detail = 'docs/flows/reuse-before-copy/notes/run/survey-claude-skills-tomlctl-references.md names every copy of each under "Findings that differ". In plan.md, prefer naming the group and linking to its page over a longer list; for the sentence on which verbs refuse a flow with no plan, test the three missing ones first.'
+
+[[specs]]
+ref = "recognise-the-checks-a-fix-row-is-minted-with-in-the-module-that-writes-them"
+outcome = "tomlctl/src/review/schedule.rs holds the text of the anchor and reproduce checks and the functions that recognise them, and the three plan files call those"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Behaviour does not change: the checks `review schedule` mints are byte for byte what they were, and every row stored before this change is still recognised.",
+    "No present user of any copy is left worse off; name in the note anything one of them sees differently.",
+    "Recognise a check by its words, as `is_reproduce_status` does, not by a prefix with exact spaces.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/plan/task_check.rs::is_reproduce_status: it compares words, so it moves to the home",
+    "follow tomlctl/src/review/mod.rs: how it lets the plan module use `reproduce_state`",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "What `review schedule` mints is recognised by the functions beside it"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(/^review::schedule::tests::minted_checks_are_recognised$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "No plan file keeps a literal of its own"
+check = """! grep -nE '"tomlctl review anchor |"reproduce-status"' tomlctl/src/plan/emit.rs tomlctl/src/plan/check.rs tomlctl/src/plan/task_check.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Scheduling, the plan check and the task check do what they did"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(review_schedule|plan_check|plan_task_check)::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "The readers are `ANCHOR_CHECK` in plan/emit.rs, `premise_is_negative_control` in plan/check.rs, which also strips `--gone`, and `is_reproduce_status` in plan/task_check.rs. The writers are the premise and the two accept entries `review schedule` builds. Name the new unit test `minted_checks_are_recognised`, in a `tests` module of schedule.rs."
+binding = "suggested"
+detail = "A change to the wording should then either reach every reader or fail that test."
+
+[[specs]]
+ref = "find-the-accept-entry-a-task-and-an-index-name-through-one-method-of-the-task-store"
+outcome = "The task `Store` answers which accept entry a task and an index name, and the five places that spelled it out ask it"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Behaviour does not change, the refusals and their wording included.",
+    "No present user of any copy is left worse off; name in the note anything one of them sees differently.",
+    "Add no parameter or variant that none of the five uses (claude/skills/implement-engine/references/shared-code.md)",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/plan/gate/list.rs::accept_of_source: it keeps parsing its source and asks the store for the entry",
+    "follow tomlctl/src/tasks/schema.rs::surface_of: a method of the store that goes from a row to its spec",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "None of the four files looks an entry up by index itself"
+check = '''! grep -nE 'accept\.get\(' tomlctl/src/plan/gate/list.rs tomlctl/src/plan/gate/record.rs tomlctl/src/plan/run_visual.rs tomlctl/src/review/tier.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Gate records, visual records and finding tiers read as before"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(plan_run_records|plan_emit)::|^(review::tier|plan::gate|plan::run_visual)::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "One method takes a task id and an index. review/tier.rs starts from a ref, so give the second half, ref and index, a name too if the first calls it. plan/task_check.rs already holds the spec it indexes and stays as it is."
+binding = "suggested"
+detail = "plan/run_visual.rs checks the row's milestone between the two steps and refuses by name, so it needs the row first and may use the second half."
+
+[[specs]]
+ref = "call-the-shared-helper-in-the-four-places-the-review-module-writes-one-out-again"
+outcome = "How many concerns a cell may hold, stamping the tier of a finding as it opens, grouping linked findings and counting a file's lines each have one version in the review module's reach, and every user calls it"
+constraints = [
+    "Touch no file outside this task's files; `src/union_find.rs` needs no change.",
+    "Behaviour does not change: refusals keep their wording, `review stats` prints what it printed, and a tier that cannot be computed still leaves the finding unstamped.",
+    "No present user of any copy is left worse off; name in the note anything one of them sees differently.",
+    "Add no parameter that only one caller needs; where two callers differ on purpose, share the part that is the same (claude/skills/implement-engine/references/shared-code.md)",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/review/cells/mod.rs::per_cell_max: it moves to catalogue.rs, whose `bind_cell` writes it out",
+    "extend tomlctl/src/review/resolve.rs::stamp_tier: it moves to tier.rs, and verdict.rs and triage.rs call it",
+    "call tomlctl/src/union_find.rs::union: in place of `cluster_root` and the link step in stats.rs",
+    "call tomlctl/src/review/survey.rs::line_count: from runs.rs",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "The copies are gone"
+check = '''! grep -nE 'fn cluster_root|let unterminated' tomlctl/src/review/stats.rs tomlctl/src/review/runs.rs && ! grep -nE 'tier::stamp\(' tomlctl/src/review/resolve.rs tomlctl/src/review/verdict.rs tomlctl/src/review/triage.rs && test $(grep -rnE 'if depth == Depth::Deep' tomlctl/src/review | wc -l) -eq 1'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Statistics, digests, resolving, triage and cell planning do what they did"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "`cluster_root` in stats.rs makes the last link's end the root, where `union` makes the lowest index the root. The clusters are the same; read what stats.rs does with the root and confirm that nothing printed depends on which member it is."
+binding = "required"
+detail = "This is the one of the four where the copies are not the same code."
+
+[[specs]]
+ref = "read-which-paths-git-ignores-through-one-function-that-returns-them-as-a-set"
+outcome = "tomlctl/src/git_stdin.rs returns the ignored ones of a list of paths as a set of strings, or git's refusal, and the three callers use it"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Behaviour does not change. Each caller keeps its own rule for a refusal: the evidence audit reports no answer, the run list asks for each path alone, and the base tree fails.",
+    "No present user of any copy is left worse off; name in the note anything one of them sees differently.",
+    "`check_ignore` stays for the callers that read its verbose form or only whether it printed anything.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/git_stdin.rs::check_ignore: the new function sits beside it and calls it",
+    "follow tomlctl/src/gate/base.rs::nul_split: it leaves out the empty last part, which the other two keep",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The new function names the ignored paths, leaves out the empty last part and passes on a refusal"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(/^git_stdin::tests::ignored_paths_come_back_as_a_set$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "None of the three callers splits git's answer itself"
+check = '''! grep -nE '\bcheck_ignore\(' tomlctl/src/gate/run_list.rs tomlctl/src/backlog/evidence_ops.rs tomlctl/src/gate/base.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The run list, the evidence audit and the base tree do what they did"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(/^(gate::run_list|gate::base|backlog::evidence_ops)::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "Name the new test `ignored_paths_come_back_as_a_set`. An empty list of paths needs no call to git: `ignored_set` and the base tree each guard for it today, so the guard moves into the shared function."
+binding = "suggested"
+detail = "gate/base.rs still needs `nul_split` for its own listing."
+
+[[specs]]
+ref = "have-the-lint-each-worker-runs-cover-test-files"
+outcome = "The files form of the workspace clippy gate in .claude/gates.toml lints every target, tests included"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change only that `files` value and the comments the change makes untrue; every other entry stays as it is.",
+    "Give no nextest command an entry of its own for this: such an entry stops its gate from proving narrowed checks.",
+]
+precedent = ["extend .claude/gates.toml: the entry whose `match` is the workspace-clippy step"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The form a worker's check runs covers every target"
+check = """grep -qF 'files = "cargo clippy --workspace --locked --all-targets"' .claude/gates.toml"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The wider lint passes over the finished work"
+check = "cargo clippy --workspace --locked --all-targets"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "gate"
+
+[[specs.means]]
+text = "The comment above the xtask nextest entry says the clippy form builds no test target. It will compile xtask's tests now, and that entry is still the only form that runs them: say that."
+binding = "required"
+detail = "The comment above the clippy entry stays true."
+
+[[specs]]
+ref = "say-once-which-folders-the-lane-check-never-lists-and-how-many-checks-a-review-cell-holds"
+outcome = "No page or agent disagrees with plan-engine.md on the folders the lane check never lists, or with review.md on the checks a review cell may hold"
+constraints = [
+    "Touch no file outside this task's files; plan-engine.md and review.md already say it right and need no edit.",
+    "No reader of these pages is left worse off; name in the note what any of them will see changed.",
+    "Change what the outcome names and nothing else; no page grows by more than a few words (docs/flows/v2-carry-forward/brief.md, Scope budget)",
+    "The two finder agents get the same words.",
+]
+precedent = [
+    "follow claude/skills/tomlctl/references/plan-engine.md: the `out_of_lane` row, which names all three folders",
+    "follow claude/skills/tomlctl/references/review.md: the sentence on when a cell row is refused",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Neither engine page keeps a list of its own of the folders never listed"
+check = "! grep -n 'are never listed' claude/skills/implement-engine/references/drain.md && ! grep -n 'It never lists' claude/skills/implement-engine/references/run-milestone.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Nothing says a review cell holds a single check"
+check = "! grep -nF 'or `check:` concern bundled with anything' claude/skills/review-engine/references/compose.md && ! grep -nF 'or one `check:<id>`' claude/agents/review-finder.md claude/agents/review-finder-cf.md"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.means]]
+text = 'run-milestone.md: delete the sentence "It never lists `.claude/flows/<slug>/` or `docs/flows/<slug>/notes/run/`."; the paragraph that introduces the command already links to plan-engine.md for the paths the verb never reads. drain.md: delete the sentence "Paths under `.claude/flows/<slug>/` and `docs/flows/<slug>/notes/run/` are never listed."; the paragraph above it already says that plan-engine.md holds each key. Keep the sentence after it, on the rest of `docs/flows/<slug>/`.'
+binding = "required"
+detail = "Read the sentences around each deletion, so that what follows still has its subject."
+
+[[specs.means]]
+text = 'compose.md: `review plan` refuses a mixed-mode bundle, a `probe:` concern bundled with anything, and a `check:` concern bundled with anything but other checks, of which a cell holds three at most. The two finders: in place of "or one `check:<id>`", "or up to three `check:<id>` entries".'
+binding = "suggested"
+detail = "`bind_cell` in tomlctl/src/review/catalogue.rs is what refuses."
+
+[[specs]]
+ref = "take-the-field-tables-bound-on-a-cells-concerns-from-the-limits-it-stands-for"
+outcome = "The field table takes its bound on a cell's concerns from tomlctl/src/review/catalogue.rs, so that no limit there can be raised and still be refused by the table"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Behaviour does not change: the bound stays 3, the limits by depth stay as they are, and the refusals and the printed JSON Schema read as before.",
+    "No present user of either copy is left worse off; name in the note anything one of them sees differently.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/review/catalogue.rs::per_cell_max: the limits the bound has to cover"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The field table holds no number of its own for it"
+check = '''! grep -nE '\.items\(3\)' tomlctl/src/review/fields.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The helper's header no longer lists its callers"
+check = "! grep -n 'shared by' tomlctl/src/union_find.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "Cell planning and the review schemas do what they did"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "`items` is a `const fn` that takes a constant. Name one in catalogue.rs for the most concerns of any kind, and have `per_cell_max` and `CHECKS_PER_CELL` read it where they mean the same number. In src/union_find.rs keep the first half of the header line and drop the list of callers."
+binding = "suggested"
+detail = "The table's bound must be the larger of the two limits, since a cell holds lenses or checks and never both."
+
+[[specs]]
+ref = "split-gits-nul-separated-path-lists-with-one-helper"
+outcome = "tomlctl/src/git_stdin.rs holds the one function that splits a NUL-separated list of paths from git, and every place that did it itself calls that"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Behaviour does not change: empty parts are left out and bytes that are no UTF-8 are replaced, as each copy does today.",
+    "Leave the readers of `--numstat` and `ls-tree` output in git_stdin.rs as they are: they split records, not a list of paths.",
+    "No present user of any copy is left worse off; name in the note anything one of them sees differently.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/gate/base.rs::nul_split: it moves to git_stdin.rs as it is"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "No copy of the split is left outside its home, and `ignored_of` calls it"
+check = '''! grep -nE 'split\(.\\0.\)|\*b == 0' tomlctl/src/gate/base.rs tomlctl/src/review/runs.rs tomlctl/src/review/survey.rs tomlctl/src/review/bounds.rs tomlctl/src/review/cells/mod.rs tomlctl/src/flow/tracking.rs tomlctl/src/plan/task_check.rs && ! sed -n '/fn ignored_of/,/^}/p' tomlctl/src/git_stdin.rs | grep -E 'split\(.\\0.\)''''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The base tree, the review survey and runs, flow tracking and the task check do what they did"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^(gate::base|git_stdin|flow::tracking|review|plan_task_check)/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs.means]]
+text = "`git_ok` in flow/tracking.rs returns text already decoded: pass its bytes. The loop in runs.rs that counts lines may walk the returned list."
+binding = "suggested"
+detail = "Both decode the same way, so nothing changes by it."
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl records and shows what tasks share: the function an owner entry names, the unfinished tasks beside a worker, a corrected check a worker can run, minted tasks that name what they build on, which copies a milestone wrote itself, and how large its change is"
@@ -6620,6 +7087,29 @@ gate = "cargo xtask install"
 probe = "cargo xtask --help 2>&1 | grep -q 'usage: cargo xtask install'"
 verdict = "holds"
 at = "40965f5ec2485ff28681ac6880e945d500a9cc19"
+
+[[milestones]]
+id = "cleanup-4"
+rationale = "Five copies in the plan, review and gate code become one version each, seven facts read the same on every page, the lane check leaves out the run folder itself, and a worker finds a test file it broke"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "cleanup"
+
+[[milestones.gate_probes]]
+gate = "cargo xtask install"
+probe = "cargo xtask --help 2>&1 | grep -q 'usage: cargo xtask install'"
+verdict = "holds"
+at = "528b2a1019279b03df732d1b48d4319add0f2d18"
 
 [[changes]]
 at = 2026-12-28T22:12:52Z
@@ -9342,6 +9832,132 @@ old = ""
 new = "Say when the reproduce check's folder names the store as the verb's own page does"
 actor = "orchestrator"
 reason = "duplicates apply-3: apply-rows.md:77 says `run_dir` names the store when the milestone links more than one store, plan-engine.md:367 when more than one store has units; the second is the better, since plan/emit.rs counts only the stores that still have a unit; the home is claude/skills/tomlctl/references/plan-engine.md"
+
+[[changes]]
+at = 2026-12-29T10:09:53Z
+ref = "milestone:cleanup-4"
+field = "*"
+old = ""
+new = "Five copies in the plan, review and gate code become one version each, seven facts read the same on every page, the lane check leaves out the run folder itself, and a worker finds a test file it broke"
+actor = "orchestrator"
+reason = "cleanup: B-9c7b0d7f, B-4a84b235, B-ec2ffc64, B-5622b394, B-9203379d, B-e11a31f6, B-e95e47b7"
+
+[[changes]]
+at = 2026-12-29T10:09:53Z
+ref = "leave-the-run-folder-out-of-what-the-lane-check-reports"
+field = "*"
+old = ""
+new = "Leave the run folder out of what the lane check reports"
+actor = "orchestrator"
+reason = "cleanup: B-9c7b0d7f, the user's pick: two pages tell the orchestrator to drop these paths by hand, while the verb already leaves out the flow's own stores"
+
+[[changes]]
+at = 2026-12-29T10:09:53Z
+ref = "correct-seven-facts-the-reference-pages-the-readme-and-the-help-state-two-ways"
+field = "*"
+old = ""
+new = "Correct seven facts the reference pages, the README and the help state two ways"
+actor = "orchestrator"
+reason = "cleanup: B-4a84b235, the user's pick: the pages, the README and the help disagree with each other or with the code on seven facts"
+
+[[changes]]
+at = 2026-12-29T10:09:53Z
+ref = "recognise-the-checks-a-fix-row-is-minted-with-in-the-module-that-writes-them"
+field = "*"
+old = ""
+new = "Recognise the checks a fix row is minted with in the module that writes them"
+actor = "orchestrator"
+reason = "cleanup: B-ec2ffc64: the anchor and reproduce checks are written in review/schedule.rs and recognised by a literal of its own in each of three plan files; the best reader is is_reproduce_status in plan/task_check.rs, and the home is tomlctl/src/review/schedule.rs"
+
+[[changes]]
+at = 2026-12-29T10:09:53Z
+ref = "find-the-accept-entry-a-task-and-an-index-name-through-one-method-of-the-task-store"
+field = "*"
+old = ""
+new = "Find the accept entry a task and an index name through one method of the task store"
+actor = "orchestrator"
+reason = "cleanup: B-5622b394: row, then spec, then entry by index is spelled out five times in four files; the best copy is accept_of_source in plan/gate/list.rs, the only one with a name, and the home is tomlctl/src/tasks/schema.rs"
+
+[[changes]]
+at = 2026-12-29T10:09:53Z
+ref = "call-the-shared-helper-in-the-four-places-the-review-module-writes-one-out-again"
+field = "*"
+old = ""
+new = "Call the shared helper in the four places the review module writes one out again"
+actor = "orchestrator"
+reason = "cleanup: B-9203379d: four small helpers are written out again where a named one exists: per_cell_max, stamp_tier, src/union_find.rs and line_count; the named one is the better each time"
+
+[[changes]]
+at = 2026-12-29T10:09:53Z
+ref = "read-which-paths-git-ignores-through-one-function-that-returns-them-as-a-set"
+field = "*"
+old = ""
+new = "Read which paths git ignores through one function that returns them as a set"
+actor = "orchestrator"
+reason = "cleanup: B-e11a31f6: check_ignore returns raw bytes, so gate/run_list.rs, backlog/evidence_ops.rs and gate/base.rs each split git's answer themselves; the home is tomlctl/src/git_stdin.rs"
+
+[[changes]]
+at = 2026-12-29T10:09:53Z
+ref = "have-the-lint-each-worker-runs-cover-test-files"
+field = "*"
+old = ""
+new = "Have the lint each worker runs cover test files"
+actor = "orchestrator"
+reason = "cleanup: B-e95e47b7, the user's pick: a test file that does not compile passes its worker's own check and is only found by another task or the gate"
+
+[[changes]]
+at = 2026-12-29T10:10:05Z
+ref = "correct-seven-facts-the-reference-pages-the-readme-and-the-help-state-two-ways"
+field = "spec.precedent"
+old = '["extend claude/skills/tomlctl/references/flow.md: its Sidecar files list, the right account of `--strict-integrity`","extend claude/skills/tomlctl/references/plan-engine.md: its list of the `plan emit` leaves"]'
+new = '["follow claude/skills/tomlctl/references/flow.md: its Sidecar files list, the right account of `--strict-integrity`","follow claude/skills/tomlctl/references/plan-engine.md: its list of the `plan emit` leaves"]'
+actor = "orchestrator"
+reason = "cleanup: B-4a84b235: the task follows these two pages and edits neither, so its precedents are not ones it extends"
+
+[[changes]]
+at = 2026-12-29T10:21:40Z
+ref = "say-once-which-folders-the-lane-check-never-lists-and-how-many-checks-a-review-cell-holds"
+field = "*"
+old = ""
+new = "Say once which folders the lane check never lists, and how many checks a review cell holds"
+actor = "orchestrator"
+reason = "duplicates cleanup-4: drain.md and run-milestone.md name two of the three folders `plan emit lane-check` never lists, plan-engine.md all three and is the home; compose.md, review-finder.md and review-finder-cf.md say a cell holds one check, review.md says several, as `bind_cell` in review/catalogue.rs allows, and is the home"
+
+[[changes]]
+at = 2026-12-29T10:21:40Z
+ref = "take-the-field-tables-bound-on-a-cells-concerns-from-the-limits-it-stands-for"
+field = "*"
+old = ""
+new = "Take the field table's bound on a cell's concerns from the limits it stands for"
+actor = "orchestrator"
+reason = "duplicates cleanup-4: the most concerns a cell may hold is `CHECKS_PER_CELL` and `per_cell_max` in review/catalogue.rs and a bare 3 in review/fields.rs; the named ones are the better and catalogue.rs is the home. The header of src/union_find.rs lists its users, and this milestone gave it one the list leaves out"
+
+[[changes]]
+at = 2026-12-29T10:21:40Z
+ref = "split-gits-nul-separated-path-lists-with-one-helper"
+field = "*"
+old = ""
+new = "Split git's NUL-separated path lists with one helper"
+actor = "orchestrator"
+reason = "duplicates cleanup-4: `ignored_of` in src/git_stdin.rs writes out the split that `nul_split` in gate/base.rs does, and so do runs.rs (twice), survey.rs, bounds.rs, cells/mod.rs, flow/tracking.rs and plan/task_check.rs; `nul_split` is the better, being named and taking git's raw bytes, and the home is tomlctl/src/git_stdin.rs"
+
+[[changes]]
+at = 2026-12-29T10:24:11Z
+ref = "split-gits-nul-separated-path-lists-with-one-helper"
+field = "files"
+old = '["tomlctl/src/git_stdin.rs","tomlctl/src/gate/base.rs","tomlctl/src/review/runs.rs","tomlctl/src/review/survey.rs","tomlctl/src/review/bounds.rs","tomlctl/src/review/cells/mod.rs","tomlctl/src/flow/tracking.rs","tomlctl/src/plan/task_check.rs"]'
+new = '["tomlctl/src/git_stdin.rs","tomlctl/src/gate/base.rs","tomlctl/src/review/runs.rs","tomlctl/src/review/survey.rs","tomlctl/src/review/bounds.rs","tomlctl/src/review/cells/mod.rs","tomlctl/src/flow/tracking.rs","tomlctl/src/plan/task_check.rs","tomlctl/src/gate/run_list.rs","tomlctl/src/repo_files.rs"]'
+actor = "orchestrator"
+reason = "granted scope Q8: move the split of the changed and untracked path lists in gate/run_list.rs to git_stdin::nul_split and delete that copy; move the split of git ls-files -z output in repo_files.rs to git_stdin::nul_split and delete that copy"
+
+[[changes]]
+at = 2026-12-29T10:24:37Z
+ref = "call-the-shared-helper-in-the-four-places-the-review-module-writes-one-out-again"
+field = "spec.accept"
+old = '''[{"behaviour":"The copies are gone","check":"! grep -nE 'fn cluster_root|let unterminated' tomlctl/src/review/stats.rs tomlctl/src/review/runs.rs && ! grep -nE 'tier::stamp\\(' tomlctl/src/review/resolve.rs tomlctl/src/review/verdict.rs tomlctl/src/review/triage.rs && test $(grep -rnE 'Depth::Deep \\{ 2 \\} else \\{ 3 \\}' tomlctl/src/review | wc -l) -eq 1","kind":"forward","positive":"","writes_build":false,"run_by":"worker"},{"behaviour":"Statistics, digests, resolving, triage and cell planning do what they did","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review/)'","kind":"guard","positive":"","writes_build":true,"run_by":"worker"}]'''
+new = '''[{"behaviour":"The copies are gone","check":"! grep -nE 'fn cluster_root|let unterminated' tomlctl/src/review/stats.rs tomlctl/src/review/runs.rs && ! grep -nE 'tier::stamp\\(' tomlctl/src/review/resolve.rs tomlctl/src/review/verdict.rs tomlctl/src/review/triage.rs && test $(grep -rnE 'if depth == Depth::Deep' tomlctl/src/review | wc -l) -eq 1","kind":"forward","positive":"","writes_build":false,"run_by":"worker"},{"behaviour":"Statistics, digests, resolving, triage and cell planning do what they did","check":"cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review/)'","kind":"guard","positive":"","writes_build":true,"run_by":"worker"}]'''
+actor = "orchestrator"
+reason = "the first check matched the literal `else { 3 }`, which task 133 replaced with the named limit CONCERNS_PER_CELL; it now counts the depth rule by its condition, and still fails when a second copy of the rule exists"
 
 [[items]]
 id = 1
@@ -12727,3 +13343,227 @@ action = ""
 detail = ""
 agent = "plan-worker-lite"
 commit = "994c847cdea40b582f630870699f2b69f6c71d46"
+
+[[items]]
+id = 125
+ref = "leave-the-run-folder-out-of-what-the-lane-check-reports"
+title = "Leave the run folder out of what the lane check reports"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/tests/plan_emit.rs",
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/implement-engine/references/drain.md",
+]
+needs = [124]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "7acea58335fc54a94063eda1d91380b5a1650bbd"
+
+[[items]]
+id = 126
+ref = "correct-seven-facts-the-reference-pages-the-readme-and-the-help-state-two-ways"
+title = "Correct seven facts the reference pages, the README and the help state two ways"
+effort = "M"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/cli/types/shared.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/plan-run.md",
+    "claude/skills/tomlctl/references/write.md",
+    "claude/skills/tomlctl/references/plan.md",
+    "claude/skills/implement-engine/references/drain.md",
+]
+needs = [
+    101,
+    125,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "7acea58335fc54a94063eda1d91380b5a1650bbd"
+
+[[items]]
+id = 127
+ref = "recognise-the-checks-a-fix-row-is-minted-with-in-the-module-that-writes-them"
+title = "Recognise the checks a fix row is minted with in the module that writes them"
+effort = "M"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/review/schedule.rs",
+    "tomlctl/src/review/mod.rs",
+    "tomlctl/src/plan/emit.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/task_check.rs",
+]
+needs = [101]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "7acea58335fc54a94063eda1d91380b5a1650bbd"
+
+[[items]]
+id = 128
+ref = "find-the-accept-entry-a-task-and-an-index-name-through-one-method-of-the-task-store"
+title = "Find the accept entry a task and an index name through one method of the task store"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/plan/gate/list.rs",
+    "tomlctl/src/plan/gate/record.rs",
+    "tomlctl/src/plan/run_visual.rs",
+    "tomlctl/src/review/tier.rs",
+]
+needs = [108]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "7acea58335fc54a94063eda1d91380b5a1650bbd"
+
+[[items]]
+id = 129
+ref = "call-the-shared-helper-in-the-four-places-the-review-module-writes-one-out-again"
+title = "Call the shared helper in the four places the review module writes one out again"
+effort = "M"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/review/cells/mod.rs",
+    "tomlctl/src/review/cells/propose.rs",
+    "tomlctl/src/review/catalogue.rs",
+    "tomlctl/src/review/tier.rs",
+    "tomlctl/src/review/resolve.rs",
+    "tomlctl/src/review/verdict.rs",
+    "tomlctl/src/review/triage.rs",
+    "tomlctl/src/review/stats.rs",
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/review/runs.rs",
+]
+needs = [
+    112,
+    128,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-deep"
+commit = "7acea58335fc54a94063eda1d91380b5a1650bbd"
+
+[[items]]
+id = 130
+ref = "read-which-paths-git-ignores-through-one-function-that-returns-them-as-a-set"
+title = "Read which paths git ignores through one function that returns them as a set"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/backlog/evidence_ops.rs",
+    "tomlctl/src/gate/base.rs",
+]
+needs = [123]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "7acea58335fc54a94063eda1d91380b5a1650bbd"
+
+[[items]]
+id = 131
+ref = "have-the-lint-each-worker-runs-cover-test-files"
+title = "Have the lint each worker runs cover test files"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [".claude/gates.toml"]
+needs = []
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "7acea58335fc54a94063eda1d91380b5a1650bbd"
+
+[[items]]
+id = 132
+ref = "say-once-which-folders-the-lane-check-never-lists-and-how-many-checks-a-review-cell-holds"
+title = "Say once which folders the lane check never lists, and how many checks a review cell holds"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "claude/skills/tomlctl/references/plan-engine.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/skills/review-engine/references/compose.md",
+    "claude/agents/review-finder.md",
+    "claude/agents/review-finder-cf.md",
+]
+needs = [126]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "7acea58335fc54a94063eda1d91380b5a1650bbd"
+
+[[items]]
+id = 133
+ref = "take-the-field-tables-bound-on-a-cells-concerns-from-the-limits-it-stands-for"
+title = "Take the field table's bound on a cell's concerns from the limits it stands for"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/review/catalogue.rs",
+    "tomlctl/src/review/fields.rs",
+    "tomlctl/src/union_find.rs",
+]
+needs = [129]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "7acea58335fc54a94063eda1d91380b5a1650bbd"
+
+[[items]]
+id = 134
+ref = "split-gits-nul-separated-path-lists-with-one-helper"
+title = "Split git's NUL-separated path lists with one helper"
+effort = "S"
+status = "done"
+milestone = "cleanup-4"
+files = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/review/runs.rs",
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/review/bounds.rs",
+    "tomlctl/src/review/cells/mod.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/plan/task_check.rs",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/src/repo_files.rs",
+]
+needs = [
+    127,
+    129,
+    130,
+]
+coupling = []
+action = ""
+detail = ""
+agent = "plan-worker-lite"
+commit = "7acea58335fc54a94063eda1d91380b5a1650bbd"
