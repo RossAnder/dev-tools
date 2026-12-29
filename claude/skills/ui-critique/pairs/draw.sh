@@ -2,13 +2,13 @@
 # Draws the captures of the test pairs from their sources, or lists the pairs.
 # Usage: draw.sh [--out <dir>] [<pair>...]
 #        draw.sh --list [<pair>...]
-# A pair is a folder here, such as 07 or breaks/2; without one, every pair is drawn. Each side goes to
+# A pair is a folder here, such as 07; without one, every pair is drawn. Each side goes to
 # <dir>/<pair>/<side>/, and without --out beside its source. A side's source is screen.html, Screen.qml
 # or screen.mjs, a script that prints the terminal grid. The state and its size come from brief.toml.
 # UI_CAPTURE_SKIP_QML=1 leaves the QML sides out. Needs node, a Chromium-family browser and Qt's
 # qmltestrunner. Exit 0 when every side asked for was drawn, else 1.
 # --list draws nothing and prints a line for each pair: its folder, state and size, with tabs between.
-# The planted breaks come last. It exits 1 when a pair's brief.toml names no state with a size.
+# The pairs come in number order. It exits 1 when a pair's brief.toml names no state with a size.
 set -uo pipefail
 
 PAIRS=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 if [ "${#wanted[@]}" -eq 0 ]; then
-  for brief in "$PAIRS"/[0-9]*/brief.toml "$PAIRS"/breaks/[0-9]*/brief.toml; do
+  for brief in "$PAIRS"/[0-9]*/brief.toml; do
     pair=${brief#"$PAIRS/"}
     wanted+=("${pair%/brief.toml}")
   done

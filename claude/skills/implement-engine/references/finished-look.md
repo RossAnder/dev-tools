@@ -138,7 +138,7 @@ The user should know the worst before they open the page. Write this in the chat
 | **Each new pattern by name**, with its job, and that landing the surface writes it into the design document | `new_patterns` of its attempt |
 | **What was not judged**: a round read with `--partial`, no critic at all, a state the critic never saw, a fault of the capture | `unread`, and steps 2 and 3 |
 
-The critique is the newest `critique.json` of step 2 or 3. When that round is an `after-<n>` with `unchanged` states, it holds the parts of the changed states alone: read `parts` in the critique of the round `previous` names as well. The builder's attempts are read by one call; the newest of each row that builds the surface counts:
+The critique is the newest `critique.json` of step 2 or 3. The builder's attempts are read by one call; the newest of each row that builds the surface counts:
 
 ```bash
 tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where milestone=<id> --select task,deviations,new_patterns --lines

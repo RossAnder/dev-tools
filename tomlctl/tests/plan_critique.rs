@@ -635,6 +635,30 @@ fn unchanged_states_keep_the_blockers_of_the_round_before() {
 }
 
 #[test]
+fn blocker_carried_twice_names_the_round_that_first_said_it() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    let extra = blocker("s2", "rule", "Cards hold one thing each.");
+    rig.judge(
+        "1",
+        Say {
+            extra: &extra,
+            ..BUILD_FIRST
+        },
+    );
+
+    rig.capture("round-2", &[("s1", "two 1", ""), ("s2", "one 2", "")]);
+    let out = rig.judge("2", BUILD_FIRST);
+    assert_eq!(out["blockers"][0]["by"], json!(["round-1"]));
+
+    rig.capture("final", &[("s1", "end 1", ""), ("s2", "one 2", "")]);
+    let out = rig.judge("after-0", BUILD_FIRST);
+    assert_eq!(out["previous"], json!("2"));
+    assert_eq!(column(&out["blockers"], "state"), ["s2"]);
+    assert_eq!(out["blockers"][0]["by"], json!(["round-1"]));
+}
+
+#[test]
 fn unchanged_throughout_lays_out_no_reading() {
     let rig = Rig::new("settled");
     rig.first_round();
@@ -684,6 +708,56 @@ fn part(verdict: &str) -> String {
         "\n[[part]]\ncandidate = \"{{build}}\"\npart = \"Card\"\nverdict = \"{verdict}\"\n\
          instead = \"TableRow\"\nwhy = \"w\"\n"
     )
+}
+
+#[test]
+fn unchanged_states_keep_the_parts_of_the_round_before() {
+    let shelf = |verdict: &str| part(verdict).replace("Card", "Shelf");
+    let rig = Rig::new("settled");
+    rig.first_round();
+    let extra = part("forced") + &shelf("forced");
+    let first = rig.judge(
+        "1",
+        Say {
+            extra: &extra,
+            ..BUILD_FIRST
+        },
+    );
+    assert_eq!(first["next"], json!("bolder"));
+    assert!(first["parts"][0].get("carried").is_none());
+
+    rig.capture("round-2", &[("s1", "two 1", ""), ("s2", "one 2", "")]);
+    let extra = shelf("right");
+    let out = rig.judge(
+        "2",
+        Say {
+            extra: &extra,
+            ..BUILD_FIRST
+        },
+    );
+    assert_eq!(out["unchanged"], json!(["s2"]));
+    assert_eq!(column(&out["parts"], "part"), ["Shelf", "Card"]);
+    assert_eq!(out["parts"][0]["wrong"], json!(false));
+    assert!(out["parts"][0].get("carried").is_none());
+    let mut card = first["parts"][0].clone();
+    card["carried"] = json!("1");
+    assert_eq!(out["parts"][1], card);
+    assert_eq!((&out["next"], &out["keep"]), (&json!("done"), &json!("2")));
+
+    rig.capture("final", &[("s1", "end 1", ""), ("s2", "one 2", "")]);
+    let out = rig.judge("after-0", BUILD_FIRST);
+    assert_eq!(column(&out["parts"], "part"), ["Shelf", "Card"]);
+    assert_eq!(column(&out["parts"], "carried"), ["2", "1"]);
+    assert_eq!(out["next"], json!("done"));
+
+    rig.asked_for_changes(1);
+    rig.capture(
+        "round-change-1",
+        &[("s1", "new 1", ""), ("s2", "new 2", "")],
+    );
+    let out = rig.judge("change-1", BUILD_FIRST);
+    assert_eq!(out["unchanged"], json!([]));
+    assert_eq!(out["parts"], json!([]));
 }
 
 #[test]

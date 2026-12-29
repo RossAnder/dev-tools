@@ -186,8 +186,8 @@ prints `blockers`, `refused`, `against`, `dull`, `bolder`, `parts`, `remarks`, `
 - `dull` needs both readings, or the only one.
 - In every round that follows another, round 2, `change-<n>` and the round after the gate alike, a state that
   `tomlctl capture check --against` calls unchanged since the round before is left out of the readings and of
-  `surface-args`, and `read` carries over its earlier verdict and blockers. When no state changed, `open` says so and the
-  earlier critique stands.
+  `surface-args`, and `read` carries over its earlier verdict and blockers, and the parts of that round that no new
+  reading names. When no state changed, `open` says so and the earlier critique stands.
 - `next` is `bolder` when round 1 is being read and the surface is dull, `worse`, or holds a part both readings, or the
   only one, call other than `right`, and that version clears any blocker that stands too; `fix` when round 1 is being
   read, a blocker stands and none of these holds; `stop` when a blocker stands in any later round; `reread` when a
@@ -226,8 +226,9 @@ surfaces = [{ id = "library", answer = "land", word = "no longer dull; the shelf
 
 A folder under `claude/skills/ui-critique/pairs/` named by a number, with `one/` and `two/`, each a source and its
 capture, and `brief.toml`, which holds a surface's `job`, `states` and `must_haves` as above, with `grade`, `passages`
-as a list of `{ name, text, firm }`, `firm` being true for a passage that blocks at every grade and left out otherwise, and `parts_table`, the text of an invented "Choosing a part". `pairs/breaks/` holds the
-planted breaks in the same form, one side broken and the other clean.
+as a list of `{ name, text, firm }`, `firm` being true for a passage that blocks at every grade and left out otherwise, and `parts_table`, the text of an invented "Choosing a part". A pair that a
+`[[break]]` entry in `pairs/answers.toml` names holds a planted break in the same form, one side broken and the other
+clean.
 
 `tomlctl plan emit surface-args --pair <dir> --reading <k> --out <dir>` prints from it the same object a real surface
 gives, so a critic is asked the same way in both. Reading 1 calls `one/` candidate a, reading 2 calls it b, and the note
@@ -246,7 +247,7 @@ by = "user"
 at = 2026-12-23
 
 [[break]]
-pair = "breaks/2"
+pair = "14"
 broken = "one"
 ```
 

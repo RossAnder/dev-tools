@@ -623,6 +623,79 @@ fn finished_parts_the_critic_objects_to_have_the_builders_answer() {
     assert!(!parts.contains("SegmentedControl"));
 }
 
+#[test]
+fn finished_parts_carried_over_name_the_round_that_said_them() {
+    // It names no part.
+    const LATER: &str = r#"
+better = "{build}"
+order = ["{build}", "{previous}", "{before}"]
+
+[[candidate]]
+letter = "{build}"
+dull = false
+particular = "the covers"
+bolder = ""
+
+[[candidate]]
+letter = "{previous}"
+dull = false
+particular = "none"
+bolder = ""
+
+[[candidate]]
+letter = "{before}"
+dull = false
+particular = "none"
+bolder = ""
+
+[[state]]
+name = "library-02"
+better = "{build}"
+order = ["{build}", "{previous}", "{before}"]
+why = "the titles read first"
+"#;
+    let rig = Rig::finished();
+    // The state that stays has no word of its own, so only the part brings
+    // round 1 into the legend.
+    let files = [
+        ("library-02.png", old_library()),
+        ("library-none.png", empty_library()),
+    ];
+    let files = files.each_ref().map(|(name, png)| (*name, png.as_slice()));
+    rig.capture("library", "final", &files);
+    let opened = rig.judge("library", "after-0", LATER, ALONE);
+    assert_eq!(opened["unchanged"], json!(["library-none"]));
+
+    let page = rig.page("finished");
+    let library = section(&page, "library");
+    let parts = between(
+        library,
+        "Parts the critic calls other than right",
+        "</table>",
+    );
+    let row = between(parts, "<td>BookCard</td>", "</tr>");
+    assert!(
+        row.contains("Round 1, reading 1: the reader compares years"),
+        "{row}"
+    );
+    assert!(row.contains("Round 1, reading 2: "), "{row}");
+    assert!(!row.contains("Round after-0"), "{row}");
+    assert!(!parts.contains("SegmentedControl"));
+    let legend = between(library, "What the critic's letters stand for", "</details>");
+    for reading in ["Round after-0, reading 1: ", "Round 1, reading 1: "] {
+        assert!(legend.contains(reading), "{legend}");
+    }
+
+    let path = format!("{}/round-after-0/critique.json", Rig::surface("library"));
+    let critique = fs::read_to_string(rig.root.join(&path)).unwrap();
+    let wordless = critique.replace("the reader compares years down a column", "");
+    assert_ne!(wordless, critique);
+    rig.write(&path, wordless);
+    let page = rig.page("finished");
+    let row = between(section(&page, "library"), "<td>BookCard</td>", "</tr>");
+    assert!(row.contains("</strong>. Round 1, reading 1<br>"), "{row}");
+}
+
 fn drawn() -> Rig {
     let rig = Rig::new();
     let (old, new, empty) = (old_library(), new_library(), empty_library());

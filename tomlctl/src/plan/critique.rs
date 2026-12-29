@@ -759,6 +759,14 @@ pub(super) fn entry_of<'a>(entries: &'a JsonValue, name: &str) -> Option<&'a Jso
         .find(|entry| entry["name"] == *name)
 }
 
+pub(super) fn list_of(value: &JsonValue) -> &[JsonValue] {
+    value.as_array().map_or(&[], Vec::as_slice)
+}
+
+pub(super) fn text_of<'a>(value: &'a JsonValue, key: &str) -> &'a str {
+    value[key].as_str().unwrap_or_default()
+}
+
 /// What one reading says, by the letters the critic was given.
 pub(super) struct Block {
     /// `None` for no difference.
@@ -1436,8 +1444,13 @@ fn read_build(target: &Target, key: &Key, heard: &[Heard<'_>]) -> Result<JsonVal
     } else {
         whole.iter().all(|h| h.calls_dull(BUILD) == Some(true))
     };
-    let parts = parts_of(heard, BUILD);
+    let mut parts = parts_of(heard, BUILD);
     let has_wrong_part = parts.iter().any(|part| part["wrong"] == json!(true));
+    if let Some((previous, critique)) = &prior
+        && !key.unchanged.is_empty()
+    {
+        carry_parts(&mut parts, *previous, critique);
+    }
     let (states, worse_states) = states_of(target, key, &whole, prior.as_ref(), rival);
 
     let blockers = sorted.blockers_json();
@@ -1495,26 +1508,56 @@ fn sort_build_blockers(grounds: &Grounds, heard: &[Heard<'_>]) -> Sorted {
 
 /// The blockers `critique` lists for the states that did not change since.
 fn carry_blockers(sorted: &mut Sorted, critique: &JsonValue, unchanged: &[String]) {
-    let text = |entry: &JsonValue, key: &str| entry[key].as_str().unwrap_or_default().to_string();
-    for entry in critique["blockers"].as_array().into_iter().flatten() {
-        let state = text(entry, "state");
+    for entry in list_of(&critique["blockers"]) {
+        let state = text_of(entry, "state").to_string();
         let kind = [BREAK, RULE, MUST_HAVE]
             .into_iter()
             .find(|kind| entry["kind"] == **kind);
         let Some(kind) = kind.filter(|_| unchanged.contains(&state)) else {
             continue;
         };
-        let evidence = text(entry, "evidence");
+        let evidence = text_of(entry, "evidence").to_string();
         if !sorted.holds(&state, kind, &evidence) {
             let blocker = Blocker {
                 state,
                 kind,
                 evidence,
-                detail: text(entry, "detail"),
+                detail: text_of(entry, "detail").to_string(),
             };
-            sorted.add(blocker, format!("round-{}", text(critique, "round")));
+            let first = list_of(&entry["by"])
+                .iter()
+                .filter_map(JsonValue::as_str)
+                .find(|by| by.starts_with("round-"));
+            let by = first.map_or_else(
+                || format!("round-{}", text_of(critique, "round")),
+                str::to_string,
+            );
+            sorted.add(blocker, by);
         }
     }
+}
+
+/// The parts `critique` lists that `parts` does not name. The critique does not
+/// say which state a part was seen in, so all of them stay.
+fn carry_parts(parts: &mut Vec<JsonValue>, round: Round, critique: &JsonValue) {
+    let named: Vec<String> = parts
+        .iter()
+        .map(|entry| text_of(entry, "part").to_string())
+        .collect();
+    for entry in list_of(&critique["parts"]) {
+        if !named.iter().any(|part| part == text_of(entry, "part")) {
+            parts.push(carried(entry, round));
+        }
+    }
+}
+
+/// `entry` of the critique of `round`, with the round it was first said in.
+fn carried(entry: &JsonValue, round: Round) -> JsonValue {
+    let mut entry = entry.clone();
+    if entry.get("carried").is_none() {
+        entry["carried"] = json!(round.to_string());
+    }
+    entry
 }
 
 type Preference<'a> = Option<(Option<char>, &'a Vec<char>)>;
@@ -1555,14 +1598,12 @@ fn states_of(
             let Some((round, critique)) = prior else {
                 continue;
             };
-            let Some(mut entry) = entry_of(&critique["states"], name).cloned() else {
+            let Some(entry) = entry_of(&critique["states"], name) else {
                 continue;
             };
+            let mut entry = carried(entry, *round);
             if *round == Round::First && !entry["against"].is_null() {
                 entry["against"] = json!(Against::NoDifference.as_str());
-            }
-            if entry.get("carried").is_none() {
-                entry["carried"] = json!(round.to_string());
             }
             states.push(entry);
             if critique["worse_states"]

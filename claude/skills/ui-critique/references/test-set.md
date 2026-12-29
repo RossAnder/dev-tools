@@ -2,7 +2,7 @@
 
 For the session that changes or tests the critic. A critic judging a surface has no use for this page.
 
-`pairs/` beside this folder holds twelve invented pairs of one surface, and under `breaks/` three more with a fault planted in one side. The answers are in `pairs/answers.toml`. The set shows how often the critic sees what the user sees, and where it does not.
+`pairs/` beside this folder holds twelve invented pairs of one surface, `01` to `12`, and in `13` to `15` three more with a fault planted in one side. The answers are in `pairs/answers.toml`. The set shows how often the critic sees what the user sees, and where it does not.
 
 ## When to run it
 
@@ -25,12 +25,12 @@ Launch the saved Workflow `ui-judge` from the repository root with every folder 
   "run_dir": ".implement-runs/critic-test/<date>",
   "pairs": [
     "claude/skills/ui-critique/pairs/01",
-    "claude/skills/ui-critique/pairs/breaks/1"
+    "claude/skills/ui-critique/pairs/13"
   ]
 }
 ```
 
-`pairs` lists all fifteen folders, `01` to `12` and `breaks/1` to `breaks/3`, as plain paths. The script refuses an entry that holds anything more, so that no answer reaches a critic. Each folder is judged twice, with its sides swapped the second time.
+`pairs` lists all fifteen folders, `01` to `15`, as plain paths. The script refuses an entry that holds anything more, so that no answer reaches a critic. Each folder is judged twice, with its sides swapped the second time.
 
 The result lists the `notes`, and under `died` every reading that left none. Launch the pairs named there once more, those alone and into the same run directory. Do this only for a critic that died, never for an answer you did not like.
 
@@ -70,8 +70,6 @@ Then read the notes on those pairs, for the reasons it gave.
 ## What a result is worth
 
 **A pass shows a critic that is not broken, and no more.** Twelve pairs are few, and they are one person's taste. It does not show that the critic is good, nor that its next verdict is right.
-
-The breaks test less than the pairs do. The folder's name, `breaks`, is in the path the critic is given, so it can guess that one side has a fault. It still has to find which, and to block it with evidence.
 
 **Tell the user about a failure**, with the score, the pairs it missed and what kind they are. Let them say what happens next.
 

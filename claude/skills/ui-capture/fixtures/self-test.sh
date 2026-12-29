@@ -214,6 +214,14 @@ check_side() {
   fail "$1 does not measure as it should: $found$(cat "$tmp/check.log")"
 }
 
+# broken_side <pairs> <pair>: prints the side answers.toml plants a break in, or nothing for an unplanted pair.
+broken_side() {
+  awk -v pair="$2" '{ sub(/\r$/, "") }
+    /^\[\[/ { planted = $1 == "[[break]]" }
+    $1 == "pair" { at = planted && $3 == "\"" pair "\"" }
+    at && $1 == "broken" { gsub(/"/, "", $3); print $3 }' "$1/answers.toml"
+}
+
 # The pairs a critic is tried on: each is drawn again from its source, and that capture and the stored
 # one a critic is shown must both be clean, but for the side of a planted break that carries it.
 test_pairs() {
@@ -225,21 +233,18 @@ test_pairs() {
   fi
   list=$(bash "$pairs/draw.sh" --list 2>&1) || { fail "the test pairs were not listed: $list"; return; }
   while IFS=$'\t' read -r pair _ <&3; do
-    broken='' kind=''
-    case "$pair" in
-      breaks/*)
-        breaks=$((breaks + 1))
-        broken=$(awk -v pair="$pair" '{ sub(/\r$/, "") }
-          $1 == "pair" { at = $3 == "\"" pair "\"" }
-          at && $1 == "broken" { gsub(/"/, "", $3); print $3 }' "$pairs/answers.toml")
-        case "$pair" in
-          breaks/1) kind=overflow ;;
-          breaks/2) kind=clipping ;;
-          breaks/3) kind=covered ;;
-        esac
-        [ -n "$broken" ] && [ -n "$kind" ] || fail "$pair has no broken side in answers.toml, or no kind here" ;;
-      *) count=$((count + 1)) ;;
-    esac
+    broken=$(broken_side "$pairs" "$pair") kind=''
+    if [ -n "$broken" ]; then
+      breaks=$((breaks + 1))
+      case "$pair" in
+        13) kind=overflow ;;
+        14) kind=clipping ;;
+        15) kind=covered ;;
+      esac
+      [ -n "$kind" ] || fail "$pair has a broken side in answers.toml, and no kind here"
+    else
+      count=$((count + 1))
+    fi
     for side in one two; do
       check_side "the stored capture of $pair/$side" "$pairs/$pair/$side" "$([ "$side" = "$broken" ] && echo "$kind")"
       if [ "${UI_CAPTURE_SKIP_QML:-}" = 1 ] && [ -f "$pairs/$pair/$side/Screen.qml" ]; then continue; fi
@@ -257,7 +262,7 @@ test_answers() {
   list=$(bash "$pairs/draw.sh" --list 2>&1) || { fail "the test pairs were not listed: $list"; return; }
   while IFS=$'\t' read -r pair state _ <&3; do
     # The page does not ask about the planted breaks.
-    case "$pair" in breaks/*) continue ;; esac
+    [ -z "$(broken_side "$pairs" "$pair")" ] || continue
     brief="$pairs/$pair/brief.toml"
     job=$(sed -n 's/^job = "\(.*\)".*/\1/p' "$brief")
     shows=$(sed -n 's/^states = .* shows = "\([^"]*\)".*/\1/p' "$brief")

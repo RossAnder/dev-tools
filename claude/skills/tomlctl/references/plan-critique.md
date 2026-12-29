@@ -112,7 +112,7 @@ note at all can be read. Otherwise it prints the object below and saves it as th
 | `worse_states` | The states where every reading prefers the old screen. |
 | `blockers` | `state`, `kind`, `evidence`, `detail`, and `by`: `capture`, `reading-<k>`, or `round-<r>` for one carried over. |
 | `refused` | Each blocker that is none: its `candidate`, `reading` and `reason` beside what the critic gave. |
-| `parts` | Each part named, with what was `said`, and `wrong` when every reading of the same states calls it other than right. |
+| `parts` | Each part named, with what was `said`, and `wrong` when every reading of the same states calls it other than right. When a state is `unchanged`, each part of the round before that no new reading names is listed too, with `carried`, the round it was said in, and does not count towards `next`. |
 | `remarks` | `text` and `change`. |
 | `keep` | The round to land: round 1 in place of round 2 when round 1 has no blocker and round 2 has one or is `worse`, else the round itself. |
 | `next` | `bolder`, `fix`, `stop`, `reread` or `done`. |

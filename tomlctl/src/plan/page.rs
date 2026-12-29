@@ -13,7 +13,8 @@ use anyhow::{Context, Result};
 use serde_json::{Value as JsonValue, json};
 
 use super::critique::{
-    self, BEFORE, BREAK, BUILD, Key, MUST_HAVE, PREVIOUS, RIGHT, RULE, TODAY, entry_of,
+    self, BEFORE, BREAK, BUILD, Key, MUST_HAVE, PREVIOUS, RIGHT, RULE, TODAY, entry_of, list_of,
+    text_of,
 };
 use super::emit::{load_milestone_store, optional_plan};
 use super::holders::run_dir;
@@ -332,7 +333,7 @@ impl<'a> Shown<'a> {
                     said.push(format!(
                         "{}: {}",
                         esc(text_of(part, "part")),
-                        told.objection(objection)
+                        told.objection(objection, told.round)
                     ));
                 }
             }
@@ -491,7 +492,7 @@ impl<'a> Shown<'a> {
         });
         out.push_str(&self.new_parts(&attempts));
         if let Some(critique) = critique {
-            out.push_str(&wrong_parts(critique, &departures, &told));
+            out.push_str(&wrong_parts(critique, &departures, &mut told));
             let remarks: Vec<String> = list_of(&critique["remarks"])
                 .iter()
                 .map(|remark| {
@@ -723,6 +724,16 @@ impl<'a> Told<'a> {
         Key::load(&path).ok().flatten()
     }
 
+    /// The round `entry` was said in, which the legend then covers.
+    fn round_of(&mut self, entry: &JsonValue) -> Round {
+        let carried = entry["carried"].as_str().and_then(Round::parse);
+        let round = carried.unwrap_or(self.round);
+        if round != self.round {
+            self.carried.insert(round.to_string());
+        }
+        round
+    }
+
     /// Why each reading ranks a state as it does. The critique holds the words
     /// of the readings that compare, in their order, and leaves out an empty
     /// one, so a reading is named only when none is missing.
@@ -734,11 +745,7 @@ impl<'a> Told<'a> {
         if whys.is_empty() {
             return String::new();
         }
-        let carried = entry["carried"].as_str().and_then(Round::parse);
-        let round = carried.unwrap_or(self.round);
-        if round != self.round {
-            self.carried.insert(round.to_string());
-        }
+        let round = self.round_of(entry);
         let numbers: Vec<u32> = self
             .key(round)
             .iter()
@@ -776,19 +783,14 @@ impl<'a> Told<'a> {
                     format!("best first, {}", names.join(", "))
                 };
                 let said = joined_by(". ", &[&order, text_of(told, "why")]);
-                format!("{}: {said}", self.reading(told))
+                format!("{}: {said}", reading_of(told, self.round))
             })
             .collect();
         list(&items)
     }
 
-    fn reading(&self, said: &JsonValue) -> String {
-        let number = said["reading"].as_u64().unwrap_or_default();
-        reading_name(self.round, u32::try_from(number).unwrap_or_default())
-    }
-
-    /// One reading's objection to a part.
-    fn objection(&self, said: &JsonValue) -> String {
+    /// One reading's objection to a part, made in `round`.
+    fn objection(&self, said: &JsonValue, round: Round) -> String {
         let verdict = match text_of(said, "verdict") {
             "forced" => "forced into a use it does not fit",
             "needless-new" => "new where a shared part would do",
@@ -805,7 +807,9 @@ impl<'a> Told<'a> {
         }
         let why = text_of(said, "why");
         if !why.is_empty() {
-            out.push_str(&format!(". {}: {}", self.reading(said), esc(why)));
+            out.push_str(&format!(". {}: {}", reading_of(said, round), esc(why)));
+        } else if round != self.round {
+            out.push_str(&format!(". {}", reading_of(said, round)));
         }
         out
     }
@@ -840,6 +844,12 @@ impl<'a> Told<'a> {
             list(&lines)
         )
     }
+}
+
+/// The name of the reading of `round` that `said` came from.
+fn reading_of(said: &JsonValue, round: Round) -> String {
+    let number = said["reading"].as_u64().unwrap_or_default();
+    reading_name(round, u32::try_from(number).unwrap_or_default())
 }
 
 fn reading_name(round: Round, number: u32) -> String {
@@ -971,7 +981,7 @@ fn state_word(critique: &JsonValue, state: &str, round: Option<Round>) -> &'stat
 
 /// The parts the critic calls other than right, each with what the builder's
 /// note says of it.
-fn wrong_parts(critique: &JsonValue, departures: &[&Deviation], told: &Told) -> String {
+fn wrong_parts(critique: &JsonValue, departures: &[&Deviation], told: &mut Told) -> String {
     let mut rows = Vec::new();
     for part in list_of(&critique["parts"]) {
         let name = text_of(part, "part");
@@ -979,9 +989,10 @@ fn wrong_parts(critique: &JsonValue, departures: &[&Deviation], told: &Told) -> 
         if objections.is_empty() {
             continue;
         }
+        let round = told.round_of(part);
         let mut said: Vec<String> = objections
             .into_iter()
-            .map(|objection| told.objection(objection))
+            .map(|objection| told.objection(objection, round))
             .collect();
         if part["wrong"] != json!(true) {
             said.push("Not every reading says so.".to_string());
@@ -1225,14 +1236,6 @@ fn esc(text: &str) -> String {
         }
     }
     out
-}
-
-fn list_of(value: &JsonValue) -> &[JsonValue] {
-    value.as_array().map_or(&[], Vec::as_slice)
-}
-
-fn text_of<'a>(value: &'a JsonValue, key: &str) -> &'a str {
-    value[key].as_str().unwrap_or_default()
 }
 
 #[cfg(test)]
