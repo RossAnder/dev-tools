@@ -28,11 +28,12 @@ use crate::gate::run_dir::{NotRunReason, Outcome};
 use crate::gate::runner::{join_rel, path_scope, recognise};
 use crate::gate::{CommandResult, RunListOpts, run_list};
 use crate::gates_config::{GatesConfig, Tier};
-use crate::git_stdin::git_quiet;
+use crate::git_stdin::{git_quiet, nul_split};
 use crate::integrity::hex_lower;
 use crate::invocation::ExitWith;
 use crate::io::{repo_or_cwd_root, slashed_display};
 use crate::output::{print_json_compact, print_json_line};
+use crate::review::is_reproduce_status;
 use crate::tasks::schema::{RUN_BY_WORKER, Store, TaskRow, normal_path, unknown_task};
 
 /// The record task-check writes, named apart from the runner's `result.json`
@@ -541,15 +542,6 @@ fn deferral(check: &Check, left: &BTreeMap<usize, String>, budget_s: u64) -> Opt
         .map(|expected| format!("expected_s {expected} exceeds the {budget_s} s budget"))
 }
 
-/// Whether `command` is the milestone-wide reproduce check, whose verdicts are
-/// recorded only after every task of the milestone has returned.
-fn is_reproduce_status(command: &str) -> bool {
-    let mut words = command.split_whitespace();
-    words.next() == Some("tomlctl")
-        && words.next() == Some("review")
-        && words.next() == Some("reproduce-status")
-}
-
 /// The task's list: the files forms and test-class runs, then its worker-owned accept checks, then
 /// the gate-owned accept checks the gate list proves or keeps as commands, by
 /// entry. Every entry carries tier `task`.
@@ -841,11 +833,7 @@ fn listed_under(root: &Path, dir: &str) -> Vec<String> {
         ],
     );
     match listed {
-        Some(paths) => paths
-            .split(|b| *b == 0)
-            .filter(|path| !path.is_empty())
-            .map(|path| String::from_utf8_lossy(path).into_owned())
-            .collect(),
+        Some(paths) => nul_split(&paths),
         None => {
             let mut found = Vec::new();
             walk(root, &root.join(dir), &mut found);

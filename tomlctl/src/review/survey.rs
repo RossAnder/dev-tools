@@ -30,7 +30,7 @@ use super::cells::parent_dir;
 use super::store::{self, Run, Signal, Target};
 use crate::cli::{ReviewStore, WriteIntegrityArgs};
 use crate::generated::PathGlobs;
-use crate::git_stdin::{git_at, git_stdout, git_stdout_fed, tree_entries};
+use crate::git_stdin::{git_at, git_stdout, git_stdout_fed, nul_split, tree_entries};
 use crate::io::{repo_or_cwd_root, strip_bom};
 use crate::output::print_json_compact;
 use crate::query::compile_user_bytes_regex;
@@ -566,11 +566,7 @@ fn list_tracked(root: &Path) -> Result<Vec<String>, String> {
         git(root).args(["ls-files", "-z", "--full-name"]),
         "git ls-files",
     )?;
-    Ok(String::from_utf8_lossy(&out)
-        .split('\0')
-        .filter(|p| !p.is_empty())
-        .map(str::to_string)
-        .collect())
+    Ok(nul_split(&out))
 }
 
 /// The regular files of `rev`'s tree that `selects` accepts, with their
@@ -624,7 +620,7 @@ fn split_blob(answer: &[u8]) -> Option<(&[u8], &[u8])> {
     Some((body.get(..size)?, body.get(size + 1..)?))
 }
 
-fn line_count(bytes: &[u8]) -> i64 {
+pub(super) fn line_count(bytes: &[u8]) -> i64 {
     let newlines = bytes.iter().filter(|&&b| b == b'\n').count();
     let unterminated = bytes.last().is_some_and(|&b| b != b'\n');
     i64::try_from(newlines + usize::from(unterminated)).unwrap_or(i64::MAX)

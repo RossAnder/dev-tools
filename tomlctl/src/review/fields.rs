@@ -12,6 +12,7 @@ use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use serde_json::{Map, Value as JsonValue};
 
+use super::catalogue::CONCERNS_PER_CELL;
 use super::tier::Tier;
 use crate::convert::site_path;
 use crate::errors::{ErrorKind, tagged_err};
@@ -596,7 +597,7 @@ pub(crate) const FIELDS: &[FieldSpec] = &[
     field(Cell, "pass", Ty::Int, CELL_ASSIGNMENT).range(1, 2),
     field(Cell, "slice", Ty::StrList, CELL_ASSIGNMENT).required(),
     field(Cell, "concerns", Ty::StrList, CELL_ASSIGNMENT)
-        .items(3)
+        .items(CONCERNS_PER_CELL)
         .required(),
     field(Cell, "question", Ty::Str, CELL_ASSIGNMENT).need(Need::WhenProbe),
     field(Cell, "agent", Ty::Str, RECORD_STATE)

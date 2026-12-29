@@ -4,7 +4,7 @@
 use super::slicing::*;
 use super::*;
 use crate::layout::TASKS_FILE;
-use crate::review::catalogue::{check_depth, check_usable};
+use crate::review::catalogue::{CHECKS_PER_CELL, check_depth, check_usable, per_cell_max};
 
 pub(super) const TASKS_PER_EXECUTOR_CELL: usize = 4;
 
@@ -442,7 +442,7 @@ pub(super) fn propose(target: &Target, args: &ReviewPlanArgs) -> Result<()> {
     // sweeper.
     let held = swept.iter().filter(|l| l.pick.tier == Tier::Floor).count();
     let jroom = budget.saturating_sub(held);
-    let check_cells = checks.len().div_ceil(3);
+    let check_cells = checks.len().div_ceil(CHECKS_PER_CELL);
     // The floor tier leaves room for the checks and one context-free cell,
     // but never all of it.
     let kept_back = (check_cells + usize::from(args.context_free)).min(jroom.saturating_sub(1));
@@ -773,7 +773,7 @@ fn add_extra_cells(
     if let Some(ceiling) = cf_ceiling {
         let room = budget
             .saturating_sub(cells.len())
-            .saturating_sub(checks.len().div_ceil(3));
+            .saturating_sub(checks.len().div_ceil(CHECKS_PER_CELL));
         let limit = ceiling.div_ceil(6).max(1).min(room);
         let mut slices: Vec<Slice> = correctness
             .iter()
@@ -802,8 +802,9 @@ fn add_extra_cells(
     added
 }
 
-/// The run's cell-run checks, up to 3 per whole-scope cell on the finder,
-/// while the cells stay within `budget`; the rest are listed as `ceiling`.
+/// The run's cell-run checks, up to [`CHECKS_PER_CELL`] per whole-scope cell
+/// on the finder, while the cells stay within `budget`; the rest are listed as
+/// `ceiling`.
 pub(super) fn add_check_cells(
     cells: &mut Vec<Proposed>,
     checks: &[&Entry],
@@ -811,7 +812,7 @@ pub(super) fn add_check_cells(
     budget: usize,
     unselected: &mut Vec<JsonValue>,
 ) {
-    for batch in checks.chunks(3) {
+    for batch in checks.chunks(CHECKS_PER_CELL) {
         if cells.len() >= budget {
             for check in batch {
                 unselected

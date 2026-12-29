@@ -535,6 +535,22 @@ pub(crate) struct FacetBinding {
     pub(crate) path: String,
 }
 
+/// The most concerns a cell of any kind holds; the field table bounds a
+/// cell's `concerns` by it, so no limit below may exceed it.
+pub(super) const CONCERNS_PER_CELL: usize = 3;
+
+/// The most checks one cell runs, at any depth.
+pub(super) const CHECKS_PER_CELL: usize = CONCERNS_PER_CELL;
+
+/// The most lenses one cell bundles at `depth`.
+pub(super) fn per_cell_max(depth: Depth) -> usize {
+    if depth == Depth::Deep {
+        2
+    } else {
+        CONCERNS_PER_CELL
+    }
+}
+
 /// What [`Catalogue::bind_cell`] resolves a cell to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CellBinding {
@@ -865,9 +881,9 @@ impl Catalogue {
                 )));
             }
         } else if first.starts_with("check:") {
-            if concerns.len() > 3 {
+            if concerns.len() > CHECKS_PER_CELL {
                 return Err(refuse(format!(
-                    "a cell holds at most 3 checks, got {}",
+                    "a cell holds at most {CHECKS_PER_CELL} checks, got {}",
                     concerns.len()
                 )));
             }
@@ -892,7 +908,7 @@ impl Catalogue {
                 bound.push(binding(concern, check));
             }
         } else {
-            let max = if depth == Depth::Deep { 2 } else { 3 };
+            let max = per_cell_max(depth);
             if concerns.len() > max {
                 return Err(refuse(format!(
                     "a cell at `{}` holds at most {max} concerns, got {}",

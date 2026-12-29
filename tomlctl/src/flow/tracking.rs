@@ -22,7 +22,7 @@ use serde_json::{Value as JsonValue, json};
 
 use crate::cli::TrackingSet;
 use crate::errors::{ErrorKind, tagged_arg_err};
-use crate::git_stdin::{common_git_dir, git_at, git_quiet, git_stdout, git_stdout_fed};
+use crate::git_stdin::{common_git_dir, git_at, git_quiet, git_stdout, git_stdout_fed, nul_split};
 use crate::io::{repo_or_cwd_root, slashed_display};
 use crate::output::{print_json, print_json_compact};
 
@@ -375,11 +375,7 @@ fn still_tracked(root: &Path) -> Result<Vec<String>> {
     let mut args = vec!["ls-files".to_string(), "-z".to_string(), "--".to_string()];
     args.extend(pathspecs());
     let out = git_ok(root, &args.iter().map(String::as_str).collect::<Vec<_>>())?;
-    let mut paths: Vec<String> = out
-        .split('\0')
-        .filter(|p| !p.is_empty())
-        .map(str::to_string)
-        .collect();
+    let mut paths = nul_split(out.as_bytes());
     paths.sort();
     paths.dedup();
     Ok(paths)

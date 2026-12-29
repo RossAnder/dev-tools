@@ -41,7 +41,7 @@ use crate::integrity::hex_lower;
 use crate::io::{read_toml, repo_or_cwd_root, slashed_display};
 use crate::layout::{FLOWS_DIR, REVIEW_RUNS_DIR};
 use crate::output::{print_json_line, print_json_line_after};
-use crate::review::reproduce_state;
+use crate::review::{is_anchor_check, reproduce_state};
 use crate::tasks::schema::{
     MilestoneSpec, PREMISE_AT_BASE, Premise, RUN_BY_WORKER, Status, Store, TaskRow, VERDICT_FAILS,
     VERDICT_HOLDS, WORKER_AGENTS, premise_target,
@@ -52,7 +52,6 @@ use crate::ui_capture::{self, CaptureCommand};
 
 /// The `spec.executor` values a worker is launched for.
 pub(super) const EXECUTORS: [&str; 2] = ["lite", "deep"];
-const ANCHOR_CHECK: &str = "tomlctl review anchor ";
 const VERDICT_UNCHECKED: &str = "unchecked";
 
 pub(super) fn dispatch(op: PlanEmitOp) -> Result<()> {
@@ -1493,7 +1492,7 @@ fn read_premise<'a>(
 /// An anchor premise that fails on an apply row a worker already started reads
 /// the row's own edit, not a false premise.
 fn own_anchor_work(store: &Store, row: &TaskRow, premise: &Premise) -> bool {
-    premise.check.starts_with(ANCHOR_CHECK)
+    is_anchor_check(&premise.check)
         && WORKER_AGENTS.contains(&row.agent.as_str())
         && store
             .finding_links

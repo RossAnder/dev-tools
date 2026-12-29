@@ -23,11 +23,11 @@ use super::resolve;
 use super::run_show::ReviewRunShowArgs;
 use super::settle;
 use super::store::{self, Minted, PlanCover, Run, Signal, Store, Target, Waiver};
-use super::survey::{run_range, scope_pathspecs};
+use super::survey::{line_count, run_range, scope_pathspecs};
 use crate::cli::{ReadIntegrityArgs, ReviewStore, WriteIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::fields::FieldArgs;
-use crate::git_stdin::{commit_of, git_at, git_stdout, is_ancestor, numstat_files};
+use crate::git_stdin::{commit_of, git_at, git_stdout, is_ancestor, nul_split, numstat_files};
 use crate::io::{read_prose, relativise, relativise_under, repo_or_cwd_root, slashed_display};
 use crate::layout::PLAN_FILE;
 use crate::output::{Rows, print_json_compact, print_report};
@@ -606,13 +606,7 @@ fn project_layer_changes(root: &Path, base: &str) -> Result<Vec<String>> {
     )?;
     let paths: BTreeSet<String> = [tracked, untracked]
         .iter()
-        .flat_map(|listed| {
-            String::from_utf8_lossy(listed)
-                .split('\0')
-                .filter(|p| !p.is_empty())
-                .map(str::to_string)
-                .collect::<Vec<_>>()
-        })
+        .flat_map(|listed| nul_split(listed))
         .collect();
     Ok(paths.into_iter().collect())
 }
@@ -640,16 +634,11 @@ fn changed_lines(root: &Path, range: &str, scope: &[String]) -> Result<i64> {
         "git ls-files",
     )?;
     let mut lines: i64 = 0;
-    for rel in String::from_utf8_lossy(&listed).split('\0') {
-        if rel.is_empty() {
-            continue;
-        }
+    for rel in nul_split(&listed) {
         let Ok(bytes) = fs::read(root.join(rel)) else {
             continue;
         };
-        let newlines = bytes.iter().filter(|&&b| b == b'\n').count();
-        let unterminated = bytes.last().is_some_and(|&b| b != b'\n');
-        lines += i64::try_from(newlines + usize::from(unterminated)).unwrap_or(i64::MAX);
+        lines += line_count(&bytes);
     }
     Ok(lines)
 }

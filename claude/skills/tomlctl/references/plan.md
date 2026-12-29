@@ -6,7 +6,7 @@ verdicts, is [plan-probes.md](plan-probes.md), the `plan check` classes are
 [plan-check.md](plan-check.md), `plan run duplicates` and `plan duplicates` are
 [plan-duplicates.md](plan-duplicates.md), `plan stage`, `plan drift` and `plan emit` are
 [plan-engine.md](plan-engine.md), `plan next` and `plan checkpoint` are [plan-next.md](plan-next.md),
-`plan run notes`, `gate` and `report` are [plan-run.md](plan-run.md), `plan milestone` is
+the `plan run` leaves that record a milestone's run are [plan-run.md](plan-run.md), `plan milestone` is
 [plan-milestone.md](plan-milestone.md), `plan surface` and `plan page` are
 [plan-surface.md](plan-surface.md), `plan critique` is [plan-critique.md](plan-critique.md),
 `plan task-check` is [plan-task-check.md](plan-task-check.md) and `plan request` is [plan-request.md](plan-request.md). The shape of `plan.toml` and what its fields mean
@@ -27,8 +27,7 @@ step is owned by the [`plan-engine` skill](../../plan-engine/SKILL.md).
 - [`plan run finish`](#plan-run-finish)
 - [`plan run abandon`](#plan-run-abandon)
 - [`plan run skip`](#plan-run-skip)
-- [Run records](#run-records): [`plan run notes`](plan-run.md#plan-run-notes),
-  [`plan run gate`](plan-run.md#plan-run-gate) and [`plan run report`](plan-run.md#plan-run-report)
+- [Run records](#run-records), the other `plan run` leaves
 - [`plan milestone add`](plan-milestone.md#plan-milestone-add)
 - [`plan milestone update`](plan-milestone.md#plan-milestone-update)
 - [`plan milestone drop`](plan-milestone.md#plan-milestone-drop)
@@ -51,7 +50,7 @@ rule so that it cannot reach outside `.claude/flows/` or `docs/flows/`. The writ
 `--verify-integrity`), and `plan check`, `view`, `stage`, `checkpoint`, `gate`, `drift` and `emit` the read bundle
 (`--verify-integrity`, `--strict-read`). Neither is repeated in the tables below. Only `plan open`
 creates a `plan.toml`, because its presence is what makes a directory under `.claude/flows/` a planned flow. `plan decide`, `contract`,
-`handover set|done|reopen`, `run start|finish|abandon|skip|notes|gate|report`, `milestone add|update|drop` and `approve` refuse a flow without
+`handover set|done|reopen`, every `plan run` leaf, `milestone add|update|drop` and `approve` refuse a flow without
 one with `kind=not_found`, naming `tomlctl plan open --slug <slug>`, and write nothing, not even a
 directory. `--no-create` is accepted on them but has no effect.
 
@@ -299,8 +298,8 @@ Prints `{"ok":true}`.
 
 ## Run records
 
-`plan run notes`, `plan run gate` and `plan run report` record a milestone's attempts, gate runs and
-needs-human report in `plan.toml`; their flags and output are [plan-run.md](plan-run.md).
+The leaves that record in `plan.toml` what a milestone's run did are [plan-run.md](plan-run.md), and
+`plan run duplicates` is [plan-duplicates.md](plan-duplicates.md#plan-run-duplicates).
 
 ## `plan milestone add`
 
@@ -542,9 +541,7 @@ to run, are [plan-engine.md](plan-engine.md#plan-drift).
 
 ## `plan emit`
 
-The `schedule`, `launch-args`, `gate-list`, `reproduce-units`, `lane-check` and `commit-paths`
-leaves the execution engine picks its next milestone, builds its Workflow input, gate command list
-and reproduce launches, checks a worker's lane and stages its two commits from, and `surface-args`,
-the one object a critic of a surface is given; their flags and output are [plan-engine.md](plan-engine.md#plan-emit).
+The leaves that build what the execution engine passes on, or check a run against the stores; their
+flags and output are [plan-engine.md](plan-engine.md#plan-emit).
 
 The finding classes `plan check` reports are in [plan-check.md](plan-check.md#check-classes).

@@ -34,7 +34,7 @@ use crate::cli::{PlanEmitLaneCheckArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::integrity::{hex_lower, sidecar_name};
 use crate::io::{LAST_UPDATED, repo_or_cwd_root};
-use crate::layout::{DOCS_FLOWS_DIR, FLOWS_DIR, REVIEW_STORE_FILE};
+use crate::layout::{DOCS_FLOWS_DIR, FLOWS_DIR, IMPLEMENT_RUNS_DIR, REVIEW_STORE_FILE};
 use crate::output::print_json_line;
 use crate::tasks::schema::{
     Change, ELABORATION_DEFERRED, ELABORATION_FIELD, MILESTONE_FIELD, MILESTONE_REF_PREFIX, Status,
@@ -501,8 +501,8 @@ struct TreeLane {
 /// any row of the store counting. The backlog store, the inputs store the
 /// question loop writes during a run, the owner record, the flow registry, and
 /// every review store a finding link names are exempt with their sidecars. The
-/// flow's store directory and run notes are never read; a path under its docs
-/// directory goes to `elaborating` when `plan_session` is set and no row owns it.
+/// flow's store directory and run notes, and the run folder, are never read; a
+/// path under the flow's docs directory goes to `elaborating` when `plan_session` is set and no row owns it.
 ///
 /// `other_flows` holds the paths under another flow's directories that no
 /// row owns: that flow's own records, written by its own session.
@@ -514,8 +514,14 @@ fn tree_lane(
     plan_session: bool,
 ) -> Result<TreeLane> {
     let flow = FlowPaths::new(slug);
-    let uncommitted =
-        worktree::uncommitted(root, &[flow.store_dir.clone(), flow.run_notes_dir.clone()])?;
+    let uncommitted = worktree::uncommitted(
+        root,
+        &[
+            flow.store_dir.clone(),
+            flow.run_notes_dir.clone(),
+            format!("{IMPLEMENT_RUNS_DIR}/"),
+        ],
+    )?;
     let exempt = Claims::new(
         Vec::<(u32, String)>::new(),
         flow.exempt_stores

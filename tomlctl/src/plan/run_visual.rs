@@ -199,9 +199,9 @@ fn check_looks(tasks: &Store, milestone: &str, looks: &[WaivedLook]) -> Result<(
                     "look task {task} accept {accept}: task {task} is not a row of milestone {milestone}"
                 ))
             })?;
-        let entry = tasks
-            .spec_for(&row.r#ref)
-            .and_then(|spec| spec.accept.get(usize::try_from(*accept).ok()?));
+        let entry = usize::try_from(*accept)
+            .ok()
+            .and_then(|index| tasks.accept_of_ref(&row.r#ref, index));
         match entry {
             Some(entry) if entry.owner() == RUN_BY_LOOK => {}
             Some(_) => {

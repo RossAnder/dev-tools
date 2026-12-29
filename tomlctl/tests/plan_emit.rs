@@ -6,6 +6,7 @@
 use serde_json::{Value, json};
 use std::fs;
 use std::path::Path;
+use tomlctl::layout::IMPLEMENT_RUNS_DIR;
 
 use crate::common;
 use common::{
@@ -597,6 +598,35 @@ fn lane_check_reports_paths_and_store_writes_outside_the_run() {
         json!([{ "source": "digest", "section": "rows" }])
     );
     assert_eq!(out["digest"], "changed");
+}
+
+#[test]
+fn lane_check_leaves_out_the_run_folder() {
+    let (_dir, root) = sandbox();
+    if lane_fixture(&root).is_none() {
+        return;
+    }
+    run_start(&root, &["--step", "implement:M"]).success();
+    write(
+        &root,
+        &format!("{IMPLEMENT_RUNS_DIR}/{TASKS_SLUG}/args.json"),
+        "{}\n",
+    );
+    // tomlctl ignores the folder it creates; a project's own may not.
+    let _ = fs::remove_file(root.join(IMPLEMENT_RUNS_DIR).join(".gitignore"));
+
+    let out = stdout_json(&lane_check(&root).success());
+    assert_eq!(out["out_of_lane"], json!([]), "{out}");
+    assert_eq!(out["clean"], true, "{out}");
+
+    let preflight = cli(&root)
+        .args(["plan", "emit", "lane-check", "--slug", TASKS_SLUG])
+        .args(["--milestone", MILESTONE, "--preflight"])
+        .assert()
+        .success();
+    let out = stdout_json(&preflight);
+    assert_eq!(out["out_of_lane"], json!([]), "{out}");
+    assert_eq!(out["clean"], true, "{out}");
 }
 
 const OTHER_FLOW_PLAN: &str = ".claude/flows/other/plan.toml";

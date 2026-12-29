@@ -697,6 +697,15 @@ impl Store {
         self.specs.iter().find(|entry| entry.r#ref == r#ref)
     }
 
+    /// Accept entry `index`, counted from 0, of the row with id `task`.
+    pub(crate) fn accept_of(&self, task: u32, index: usize) -> Option<&Accept> {
+        self.accept_of_ref(&self.find(task)?.r#ref, index)
+    }
+
+    pub(crate) fn accept_of_ref(&self, r#ref: &str, index: usize) -> Option<&Accept> {
+        self.spec_for(r#ref)?.accept.get(index)
+    }
+
     /// The surface `row` builds, `None` when its spec names none.
     pub(crate) fn surface_of(&self, row: &TaskRow) -> Option<&str> {
         self.spec_for(&row.r#ref)

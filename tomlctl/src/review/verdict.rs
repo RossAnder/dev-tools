@@ -423,12 +423,8 @@ fn apply_one(
     }
     if !super::resolve::awaits_resolution(finding) && finding.status().decided_by_verdict() {
         finding.set_status(decided, &[]);
-        if decided == FindingStatus::Open
-            && let Some(slug) = slug
-        {
-            let mine = verdicts_of(&store.verdicts, id);
-            // A target that does not parse leaves the tier absent; the verdict still lands.
-            let _ = super::tier::stamp(&mut store.findings[index], slug, &mine);
+        if decided == FindingStatus::Open {
+            super::tier::stamp_tier(store, index, slug);
         }
     }
 

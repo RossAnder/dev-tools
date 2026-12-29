@@ -6,7 +6,7 @@ use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 
 use crate::errors::{ErrorKind, tagged_err};
-use crate::git_stdin::git_at;
+use crate::git_stdin::{git_at, nul_split};
 use crate::io::{join_under, path_under_root};
 
 /// The files git knows about under a root: tracked plus untracked-but-not-
@@ -73,9 +73,8 @@ pub(crate) fn tracked_files(root: &Path, exclude: &[String]) -> Result<Enumerati
     }
 
     let mut skipped_outside = 0usize;
-    let mut files: Vec<String> = String::from_utf8_lossy(&output.stdout)
-        .split('\0')
-        .filter(|entry| !entry.is_empty())
+    let mut files: Vec<String> = nul_split(&output.stdout)
+        .into_iter()
         .filter(|entry| !excluded.as_ref().is_some_and(|set| set.is_match(entry)))
         .filter(|entry| {
             let inside =
@@ -85,7 +84,6 @@ pub(crate) fn tracked_files(root: &Path, exclude: &[String]) -> Result<Enumerati
             }
             inside
         })
-        .map(str::to_string)
         .collect();
     files.sort();
     files.dedup();

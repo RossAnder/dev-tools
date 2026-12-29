@@ -1,4 +1,4 @@
-//! Union-find over dense indices, shared by `backlog cluster` and `items clusters`.
+//! Union-find over dense indices.
 
 use std::collections::BTreeMap;
 

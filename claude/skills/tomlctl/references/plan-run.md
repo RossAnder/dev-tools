@@ -160,8 +160,8 @@ the passed gate, and no closing full run is owed, when all of these hold:
 - **(d) No new commands.** Every command the milestone's gate list names now was among F's commands.
 - **(e) No new rows.** Every row of the milestone added after F is one of F's fix rows, and none was
   added after R.
-- **(f) Not the last milestone.** Another milestone, not upstream of this one and neither `done` nor
-  `empty` in [`plan emit schedule`](plan-engine.md#plan-emit), deferred ones counted, follows it. The
+- **(f) Not the last milestone.** Another milestone, not upstream of this one and none of `done`,
+  `empty` and `dropped` in [`plan emit schedule`](plan-engine.md#plan-emit), deferred ones counted, follows it. The
   flow's last milestone always runs the closing full run.
 - **(g) Held commands run.** Each held command, plan-marked or held by judgement in F or a later run,
   passed in its latest recorded run of the milestone, R included. One never recorded keeps

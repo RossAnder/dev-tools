@@ -24,7 +24,7 @@ You are the finder for one cell of a review run. The orchestrator composed the r
 Your prompt names the run, the cell, the store (`--slug` or `--scope`) and the run directory. Read the cell with `tomlctl review show <cell> --for finder` against that store. It carries:
 
 - the **slice** — paths, globs, or plan task refs. A repeat-pass cell lists its files in reverse order; read them in the order given.
-- the **concerns** — up to three catalogue lens ids, or one `probe:<slug>` with its `question`, or one `check:<id>` — each with the absolute path of its bound catalogue file.
+- the **concerns** — up to three catalogue lens ids, or one `probe:<slug>` with its `question`, or up to three `check:<id>` entries — each with the absolute path of its bound catalogue file.
 - the **facets** and **methods** attached to the cell, with absolute paths.
 - the **pack** path, the recorded **baseline** log paths, and the absolute paths of `review-method`'s worked-example references.
 

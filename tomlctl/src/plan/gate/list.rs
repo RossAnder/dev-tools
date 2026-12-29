@@ -495,8 +495,7 @@ pub(in crate::plan) fn owed_proof_entries(
 fn accept_of_source<'a>(tasks: &'a Store, source: &str) -> Option<&'a Accept> {
     let (task, index) = source.strip_prefix("accept:")?.split_once(':')?;
     let (task, index) = (task.parse::<u32>().ok()?, index.parse::<usize>().ok()?);
-    let row = tasks.find(task)?;
-    tasks.spec_for(&row.r#ref)?.accept.get(index)
+    tasks.accept_of(task, index)
 }
 
 /// Puts tier `task` before `sets.commands`: for each of the milestone's rows
@@ -757,10 +756,10 @@ fn owned_commands(
     for proof in &full.proofs {
         let check = proof["task"]
             .as_u64()
-            .and_then(|task| tasks.find(u32::try_from(task).ok()?))
-            .and_then(|row| tasks.spec_for(&row.r#ref))
             .zip(proof["accept"].as_u64())
-            .and_then(|(spec, index)| spec.accept.get(usize::try_from(index).ok()?))
+            .and_then(|(task, index)| {
+                tasks.accept_of(u32::try_from(task).ok()?, usize::try_from(index).ok()?)
+            })
             .map(|accept| accept.check.clone());
         owned.extend(check);
     }

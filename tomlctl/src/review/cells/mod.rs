@@ -33,7 +33,7 @@ use super::fields::{
 };
 use super::invalid;
 use super::store::{self, Minted, Run, Store, Target};
-use crate::git_stdin::git_quiet;
+use crate::git_stdin::{git_quiet, nul_split};
 use crate::io::{atomic_write, read_ndjson_source, relativise, repo_or_cwd_root};
 use crate::output::{print_json_compact, print_text};
 
@@ -53,10 +53,6 @@ fn depth_ceiling(depth: Depth) -> usize {
         Depth::Standard => 16,
         Depth::Deep => 32,
     }
-}
-
-fn per_cell_max(depth: Depth) -> usize {
-    if depth == Depth::Deep { 2 } else { 3 }
 }
 
 /// The run's cells in every wave other than plan-executor cells, the ones the
@@ -95,11 +91,7 @@ pub(super) fn list_tracked(root: &Path) -> Vec<String> {
         "--full-name",
     ];
     let listed = git_quiet(root, &args).unwrap_or_default();
-    String::from_utf8_lossy(&listed)
-        .split('\0')
-        .filter(|p| !p.is_empty())
-        .map(str::to_string)
-        .collect()
+    nul_split(&listed)
 }
 
 /// Paths and globs matched as `git`'s `:(glob)` pathspecs: `*` stays within a

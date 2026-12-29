@@ -54,7 +54,7 @@ The proposal slices by rule; you slice by risk.
 
 ### Bundling
 
-A cell bundles up to three concerns of one mode (two at `deep`); `review plan` refuses a mixed-mode bundle and a `probe:` or `check:` concern bundled with anything.
+A cell bundles up to three concerns of one mode (two at `deep`); `review plan` refuses a mixed-mode bundle, a `probe:` concern bundled with anything, and a `check:` concern bundled with anything but other checks, of which a cell holds three at most.
 
 - Bundle concerns that read the same code the same way (`correctness` with `type-design`; `idioms` with `duplication`), so one agent's reading serves both.
 - Separate concerns that compete for attention on a risky slice: on a hotspot, `correctness` alone beats `correctness` plus two others.

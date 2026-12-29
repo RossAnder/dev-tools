@@ -23,9 +23,9 @@ use toml::Value as TomlValue;
 
 use super::fields::{Family, Kind, Route, str_enum};
 use super::query::parse_citation;
-use super::store::{Finding, Row, Verdict};
+use super::store::{Finding, Row, Store, Verdict};
 use super::target::{self, RecordTarget};
-use super::verdict::settle;
+use super::verdict::{settle, verdicts_of};
 use crate::cli::ReadIntegrityArgs;
 use crate::convert::{json_from_text, toml_to_json};
 use crate::io::repo_or_cwd_root;
@@ -119,10 +119,20 @@ pub(super) fn compute(row: &Row, slug: &str, verdicts: &[&Verdict]) -> Result<Op
     Ok(Some(Tier::Advisory))
 }
 
+/// Stamps the tier of the finding at `at` as it opens. A store outside flow
+/// mode, or a tier that cannot be computed, leaves the finding unstamped so
+/// the caller's own change still lands.
+pub(super) fn stamp_tier(store: &mut Store, at: usize, slug: Option<&str>) {
+    let Some(slug) = slug else { return };
+    let finding = &mut store.findings[at];
+    let mine = verdicts_of(&store.verdicts, &finding.id);
+    let _ = stamp(finding, slug, &mine);
+}
+
 /// Sets `tier` on `finding` when it carries none, so a tier once stamped is
 /// frozen. A `target` that does not parse is an error; a store that cannot be
 /// read leaves `tier` absent rather than stamping a default.
-pub(super) fn stamp(finding: &mut Finding, slug: &str, verdicts: &[&Verdict]) -> Result<()> {
+fn stamp(finding: &mut Finding, slug: &str, verdicts: &[&Verdict]) -> Result<()> {
     if finding.rest.contains_key(TIER_KEY) {
         return Ok(());
     }
@@ -258,8 +268,7 @@ impl Stores {
         let at = target::match_entry(list, expect).map_err(|err| format!("{err:#}"))?;
         let probe = self
             .tasks
-            .spec_for(r#ref)
-            .and_then(|spec| spec.accept.get(at))
+            .accept_of_ref(r#ref, at)
             .and_then(|entry| entry.probe.as_ref());
         match probe {
             None => return Err("the entry has no probe verdict, which proves nothing".into()),

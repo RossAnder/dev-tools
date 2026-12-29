@@ -125,6 +125,50 @@ impl super::Verb for ReviewScheduleArgs {
 
 const VERB: &str = "review schedule";
 
+const ANCHOR_CHECK: &str = "tomlctl review anchor";
+const REPRODUCE_CHECK: &str = "tomlctl review reproduce-status";
+const GONE_FLAG: &str = "--gone";
+
+fn anchor_check(finding: &str, store_flag: &str) -> String {
+    format!("{ANCHOR_CHECK} {finding} {store_flag}")
+}
+
+fn gone_check(finding: &str, store_flag: &str) -> String {
+    format!("{} {GONE_FLAG}", anchor_check(finding, store_flag))
+}
+
+fn reproduce_check(flow: &str, milestone: &str, store_flag: &str) -> String {
+    format!("{REPRODUCE_CHECK} --flow {flow} --milestone {milestone} {store_flag} --expect gone")
+}
+
+fn opens_with(command: &str, opening: &str) -> bool {
+    let mut words = command.split_whitespace();
+    opening
+        .split_whitespace()
+        .all(|word| words.next() == Some(word))
+}
+
+/// Whether `command` asks if a finding's anchor holds, or with `--gone` if
+/// its removed text is gone.
+pub(crate) fn is_anchor_check(command: &str) -> bool {
+    opens_with(command, ANCHOR_CHECK)
+}
+
+/// Whether `check` is the anchor check `holds` with `--gone` added, so that
+/// one passes only while the other fails.
+pub(crate) fn is_gone_check_of(check: &str, holds: &str) -> bool {
+    is_anchor_check(holds)
+        && check
+            .split_whitespace()
+            .eq(holds.split_whitespace().chain([GONE_FLAG]))
+}
+
+/// Whether `command` is the milestone-wide reproduce check, whose verdicts are
+/// recorded only after every task of the milestone has returned.
+pub(crate) fn is_reproduce_status(command: &str) -> bool {
+    opens_with(command, REPRODUCE_CHECK)
+}
+
 /// A `--constraint` value: a rule a minted task carries when one of its
 /// files matches the glob, `*` staying within a path segment.
 pub(crate) struct ScopedRule {
@@ -1137,7 +1181,7 @@ impl Compose<'_> {
             .map(|f| {
                 json!({
                     "claim": format!("{}'s anchor holds", f.id),
-                    "check": format!("tomlctl review anchor {} {}", f.id, self.store_flag),
+                    "check": anchor_check(&f.id, self.store_flag),
                     "at": "base",
                 })
             })
@@ -1198,17 +1242,14 @@ impl Compose<'_> {
         if removes {
             json!({
                 "behaviour": format!("{}'s removed text is gone from its edit target", f.id),
-                "check": format!("tomlctl review anchor {} {} --gone", f.id, self.store_flag),
+                "check": gone_check(&f.id, self.store_flag),
                 "kind": "forward",
                 "writes_build": false,
             })
         } else {
             json!({
                 "behaviour": "every defect this milestone fixes no longer reproduces",
-                "check": format!(
-                    "tomlctl review reproduce-status --flow {} --milestone {} {} --expect gone",
-                    self.flow, self.milestone, self.store_flag
-                ),
+                "check": reproduce_check(self.flow, self.milestone, self.store_flag),
                 "kind": "forward",
                 "run_by": "gate",
                 "writes_build": false,
@@ -1341,4 +1382,95 @@ fn mark_scheduled(store: &mut Store, placed: &[Placed], flow: &str) -> Vec<JsonV
             .insert("apply_task_id".into(), TomlValue::Integer(p.task.into()));
     }
     stale
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const STORE: &str = r#"
+schema_version = 3
+
+[[findings]]
+id = "F1"
+run = "U1"
+cell = "C1"
+seen_in = ["U1"]
+family = "code"
+kind = "defect"
+lens = "correctness"
+route = "verifier"
+file = "src/a.rs"
+line = 1
+symbol = "a::count"
+summary = "the count is off by one"
+severity = "major"
+failure_scenario = "a two-row input returns one row"
+fix = "count from zero"
+status = "open"
+
+[[findings]]
+id = "F2"
+run = "U1"
+cell = "C1"
+seen_in = ["U1"]
+family = "code"
+kind = "cleanup"
+lens = "dry"
+route = "checker"
+file = "src/b.rs"
+line = 1
+symbol = "b::unused"
+summary = "nothing calls it"
+direction = "remove"
+edit = "delete it"
+old = "fn unused() {}"
+status = "open"
+"#;
+
+    #[test]
+    fn minted_checks_are_recognised() {
+        let doc: TomlValue = toml::from_str(STORE).expect("fixture parses");
+        let stored = store::from_toml(&doc).expect("fixture is a review store");
+        let projected = vec![Row::new(); stored.findings.len()];
+        let compose = Compose {
+            interactions: &[],
+            root: Path::new("."),
+            stored: &stored,
+            projected: &projected,
+            store_rel: ".claude/review/t.toml",
+            store_flag: "--scope t",
+            flow: "f",
+            milestone: "A",
+            settle_milestone: "",
+            rules: &[],
+        };
+        let minted = |finding: usize| {
+            let row = compose.row(&[finding], Vec::new(), &[]).row;
+            let check = |list: &str| {
+                row["spec"][list][0]["check"]
+                    .as_str()
+                    .expect("a minted check")
+                    .to_string()
+            };
+            (check("premises"), check("accept"))
+        };
+
+        let (premise, accept) = minted(0);
+        assert!(is_anchor_check(&premise), "{premise}");
+        assert!(is_reproduce_status(&accept), "{accept}");
+        assert!(!is_anchor_check(&accept), "{accept}");
+        assert!(!is_gone_check_of(&accept, &premise), "{accept}");
+
+        let (other, gone) = minted(1);
+        assert!(is_anchor_check(&other), "{other}");
+        assert!(is_gone_check_of(&gone, &other), "{gone}");
+        assert!(
+            is_gone_check_of(&gone.replace(' ', "  "), &other),
+            "spacing does not count"
+        );
+        assert!(!is_gone_check_of(&gone, &premise), "another finding's");
+        assert!(!is_gone_check_of(&other, &other), "no flag");
+        assert!(!is_reproduce_status(&gone), "{gone}");
+    }
 }

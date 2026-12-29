@@ -649,9 +649,7 @@ fn evaluate_proofs(call: &ProofCall<'_>) -> Result<Vec<GateCommand>> {
         };
         let Some(check) = call
             .tasks
-            .find(task)
-            .and_then(|row| call.tasks.spec_for(&row.r#ref))
-            .and_then(|spec| spec.accept.get(index))
+            .accept_of(task, index)
             .map(|accept| accept.check.clone())
         else {
             continue;

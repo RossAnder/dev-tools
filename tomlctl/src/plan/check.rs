@@ -35,6 +35,7 @@ use crate::generated::{PathGlobs, canonical_path};
 use crate::git_stdin::git_quiet;
 use crate::io::{relativise_under, repo_or_cwd_root};
 use crate::output::{Rows, print_report};
+use crate::review::is_gone_check_of;
 use crate::tasks::backlog_refs::linked_backlog_findings;
 use crate::tasks::check::{check, exit_code};
 use crate::tasks::finding::{
@@ -932,17 +933,9 @@ fn added_after_approval(tasks: &Store, r#ref: &str) -> bool {
 /// mints a removal. That premise passes only while the check fails, so it is
 /// the check's negative control and a probe would repeat it.
 fn premise_is_negative_control(spec: &TaskSpec, accept: &Accept) -> bool {
-    accept
-        .check
-        .trim()
-        .strip_suffix(" --gone")
-        .is_some_and(|holds| {
-            holds.starts_with("tomlctl review anchor ")
-                && spec
-                    .premises
-                    .iter()
-                    .any(|premise| premise.at == PREMISE_AT_BASE && premise.check.trim() == holds)
-        })
+    spec.premises.iter().any(|premise| {
+        premise.at == PREMISE_AT_BASE && is_gone_check_of(&accept.check, &premise.check)
+    })
 }
 
 /// `elaborated` is false for a task in a deferred milestone, whose `check`

@@ -186,11 +186,9 @@ pub(crate) struct WriteIntegrityArgs {
     pub(crate) verify_integrity: bool,
 
     /// Treat an integrity-sidecar write failure as a hard error instead of a
-    /// stderr warning. Off by default — the primary data is already durable
-    /// on disk by the time the sidecar is attempted, so a failed sidecar is
-    /// usually recoverable by re-running the write. Pass this flag on a
-    /// tight-integrity path (e.g. signed-artifact builds) where a missing or
-    /// stale sidecar must fail CI.
+    /// stderr warning. Matters only to `json set` and `json unset`, which write
+    /// the data before the sidecar. A TOML write puts the sidecar first, so its
+    /// failure is an error with or without this flag.
     #[arg(long = "strict-integrity")]
     pub(crate) strict_integrity: bool,
 

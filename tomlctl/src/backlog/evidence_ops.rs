@@ -25,7 +25,7 @@ use super::schema::{self, FIELD_SUMMARY};
 use crate::cli::ReadIntegrityArgs;
 use crate::convert::item_str;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::git_stdin::check_ignore;
+use crate::git_stdin::ignored_of;
 use crate::io::{
     atomic_write, guard_write_path, read_dir_sorted, relativise, relativise_under, repo_or_cwd_root,
 };
@@ -430,9 +430,6 @@ fn drop_box_ignored(dir: &Path) -> Option<bool> {
 /// consults the index, so a force-added file reports as NOT ignored, which is
 /// the whole signal behind the `tracked` class.
 fn ignored_set(root: &Path, paths: &[PathBuf]) -> Option<BTreeSet<PathBuf>> {
-    if paths.is_empty() {
-        return Some(BTreeSet::new());
-    }
     let mut by_rel: BTreeMap<String, PathBuf> = BTreeMap::new();
     for path in paths {
         // A path that does not resolve under `root` would go to git as an
@@ -443,10 +440,10 @@ fn ignored_set(root: &Path, paths: &[PathBuf]) -> Option<BTreeSet<PathBuf>> {
         by_rel.insert(rel, path.clone());
     }
 
-    let ignored = check_ignore(root, by_rel.keys().map(String::as_str), false).ok()?;
+    let ignored = ignored_of(root, by_rel.keys().map(String::as_str)).ok()?;
     Some(
-        String::from_utf8_lossy(&ignored)
-            .split('\0')
+        ignored
+            .iter()
             .filter_map(|rel| by_rel.get(rel).cloned())
             .collect(),
     )

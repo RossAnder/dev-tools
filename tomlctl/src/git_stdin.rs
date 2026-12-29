@@ -2,8 +2,9 @@
 //! at a given root and no other, running it with or without input on its
 //! stdin, the error a failed run gives, what git says of a commit, of the
 //! repository's shared directory and of which paths are ignored, and reading
-//! its `--numstat` and `ls-tree` output.
+//! its path lists and its `--numstat` and `ls-tree` output.
 
+use std::collections::BTreeSet;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -84,6 +85,16 @@ pub(crate) fn git_output(cmd: &mut Command, what: &str) -> Result<Output> {
 pub(crate) fn git_quiet(root: &Path, args: &[&str]) -> Option<Vec<u8>> {
     let out = git_at(root).args(args).output().ok()?;
     out.status.success().then_some(out.stdout)
+}
+
+/// The paths of a NUL-separated list from git, empty parts left out and bytes
+/// that are no UTF-8 replaced.
+pub(crate) fn nul_split(bytes: &[u8]) -> Vec<String> {
+    bytes
+        .split(|b| *b == 0)
+        .filter(|part| !part.is_empty())
+        .map(|part| String::from_utf8_lossy(part).into_owned())
+        .collect()
 }
 
 /// One file of a `--numstat` output.
@@ -210,6 +221,20 @@ pub(crate) fn check_ignore<'a>(
     }
     // Exit 1 means no path is ignored.
     git_stdout_fed(&mut cmd, &input, &[0, 1], "git check-ignore")
+}
+
+/// The ones of `paths`, relative to `root`, that git ignores, or git's refusal
+/// of the whole list, as [`check_ignore`] has it. No paths ask git nothing.
+pub(crate) fn ignored_of<'a>(
+    root: &Path,
+    paths: impl IntoIterator<Item = &'a str>,
+) -> Result<BTreeSet<String>> {
+    let mut paths = paths.into_iter().peekable();
+    if paths.peek().is_none() {
+        return Ok(BTreeSet::new());
+    }
+    let printed = check_ignore(root, paths, false)?;
+    Ok(nul_split(&printed).into_iter().collect())
 }
 
 /// The git directory every worktree of the repository at `root` shares, with
@@ -341,6 +366,23 @@ mod tests {
         assert_eq!(asked(&["a.md", "a.log"], false), "a.log\0");
         assert_eq!(asked(&["a.log"], true), ".gitignore\x001\0*.log\0a.log\0");
         assert_eq!(asked(&["a.md"], false), "");
+    }
+
+    #[test]
+    fn ignored_paths_come_back_as_a_set() {
+        if !git_available() {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        assert!(ignored_of(root, ["a.log"]).is_err());
+        assert!(ignored_of(root, []).unwrap().is_empty());
+
+        git(root, &["init", "-q"]);
+        std::fs::write(root.join(".gitignore"), "*.log\n").unwrap();
+        let ignored = ignored_of(root, ["b.log", "a.md", "a.log"]).unwrap();
+        assert_eq!(Vec::from_iter(ignored), ["a.log", "b.log"]);
+        assert!(ignored_of(root, ["a.md"]).unwrap().is_empty());
     }
 
     #[test]

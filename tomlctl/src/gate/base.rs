@@ -17,7 +17,9 @@ use sha2::{Digest, Sha256};
 
 use crate::cli::{GateBaseAddArgs, GateBaseRemoveArgs};
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
-use crate::git_stdin::{check_ignore, commit_of, git_at, git_output, git_stdout, git_stdout_fed};
+use crate::git_stdin::{
+    commit_of, git_at, git_output, git_stdout, git_stdout_fed, ignored_of, nul_split,
+};
 use crate::integrity::hex_lower;
 use crate::invocation::ExitWith;
 use crate::io::{repo_or_cwd_root, slashed_display};
@@ -358,18 +360,11 @@ fn ignored_under(root: &Path, rel: &str) -> Result<Vec<String>> {
         "git ls-files",
     )?;
     let listed: Vec<String> = nul_split(&out);
-    let dirs: Vec<&str> = listed
+    let dirs = listed
         .iter()
         .map(String::as_str)
-        .filter(|e| e.ends_with('/'))
-        .collect();
-    let ignored_dirs: HashSet<String> = if dirs.is_empty() {
-        HashSet::new()
-    } else {
-        nul_split(&check_ignore(root, dirs, false)?)
-            .into_iter()
-            .collect()
-    };
+        .filter(|e| e.ends_with('/'));
+    let ignored_dirs = ignored_of(root, dirs)?;
     let mut kept: Vec<String> = Vec::new();
     for entry in listed {
         if entry.ends_with('/') && !ignored_dirs.contains(&entry) {
@@ -384,14 +379,6 @@ fn ignored_under(root: &Path, rel: &str) -> Result<Vec<String>> {
         kept.push(entry);
     }
     Ok(kept)
-}
-
-fn nul_split(bytes: &[u8]) -> Vec<String> {
-    bytes
-        .split(|b| *b == 0)
-        .filter(|part| !part.is_empty())
-        .map(|part| String::from_utf8_lossy(part).into_owned())
-        .collect()
 }
 
 /// The object type each path has at `rev` (`tree`, `blob`, ...), `None`

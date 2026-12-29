@@ -43,7 +43,7 @@ use super::runner::{
 use crate::cli::GateRunListArgs;
 use crate::errors::refusal;
 use crate::gates_config::SETUP_TIER;
-use crate::git_stdin::{check_ignore, git_at, git_quiet, output_with_input, tree_entries};
+use crate::git_stdin::{git_at, git_quiet, ignored_of, nul_split, output_with_input, tree_entries};
 use crate::integrity::hex_lower;
 use crate::invocation::ExitWith;
 use crate::io::slashed_display;
@@ -576,16 +576,12 @@ fn names_through_links(root: &Path, path: &str) -> Vec<String> {
 /// list over one path it cannot judge, such as one inside a submodule, so each
 /// is then asked alone and a refused one counts as not ignored.
 fn ignored_paths(root: &Path, paths: &[&str]) -> BTreeSet<String> {
-    let ask = |paths: &[&str]| -> Option<Vec<String>> {
-        let printed = check_ignore(root, paths.iter().copied(), false).ok()?;
-        let printed = String::from_utf8_lossy(&printed);
-        Some(printed.split('\0').map(str::to_string).collect())
-    };
-    let ignored = ask(paths).unwrap_or_else(|| {
-        let alone = paths.iter().filter_map(|path| ask(&[path]));
+    ignored_of(root, paths.iter().copied()).unwrap_or_else(|_| {
+        let alone = paths
+            .iter()
+            .filter_map(|path| ignored_of(root, [*path]).ok());
         alone.flatten().collect()
-    });
-    ignored.into_iter().collect()
+    })
 }
 
 /// The id of each file of the repository's `HEAD`, keyed by its repo-relative
@@ -723,12 +719,10 @@ fn dirty_listing(at: &Path) -> Option<(PathBuf, DirtyFiles)> {
             "--exclude-standard",
         ],
     )?;
-    let files = changed
-        .split(|b| *b == 0)
-        .chain(untracked.split(|b| *b == 0))
-        .filter(|p| !p.is_empty())
-        .map(|p| {
-            let rel = String::from_utf8_lossy(p).into_owned();
+    let files = nul_split(&changed)
+        .into_iter()
+        .chain(nul_split(&untracked))
+        .map(|rel| {
             let digest = fs::read(top.join(&rel))
                 .ok()
                 .map(|bytes| Sha256::digest(&bytes).to_vec());

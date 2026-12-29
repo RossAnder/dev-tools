@@ -23,7 +23,8 @@ use toml::Value as TomlValue;
 use super::fields::{FindingStatus, Kind};
 use super::invalid;
 use super::store::{self, Finding, Store, Target, Verdict};
-use super::verdict::{settle, verdicts_of};
+use super::tier::stamp_tier;
+use super::verdict::settle;
 use crate::cli::{ReviewStore, WriteIntegrityArgs};
 use crate::output::print_json_compact;
 
@@ -514,16 +515,6 @@ fn apply(
         "target": target_id,
         "status": store.findings[i].status().as_str(),
     }))
-}
-
-/// Stamps the tier of the finding at `at` as it opens. A store outside flow
-/// mode, or a tier that cannot be computed, leaves the finding unstamped so
-/// the resolve still lands.
-fn stamp_tier(store: &mut Store, at: usize, slug: Option<&str>) {
-    let Some(slug) = slug else { return };
-    let id = store.findings[at].id.clone();
-    let mine = verdicts_of(&store.verdicts, &id);
-    let _ = super::tier::stamp(&mut store.findings[at], slug, &mine);
 }
 
 /// Copies the row's deciding verdicts onto the target. They are appended

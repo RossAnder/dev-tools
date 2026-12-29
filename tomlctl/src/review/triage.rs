@@ -32,7 +32,6 @@ use super::matching::{self, Site};
 use super::store::{self, Cell, Finding, Minted, Run, Store, Target, Verdict};
 use super::target;
 use super::tier::Tier;
-use super::verdict::verdicts_of;
 use crate::cli::{ItemIds, ReviewStore, WriteIntegrityArgs, ids_help, ndjson_source};
 use crate::io::{read_ndjson_source, read_prose, repo_or_cwd_root};
 use crate::output::print_json_compact;
@@ -784,12 +783,12 @@ fn dispose_all(
     for id in ids {
         match judge(store, id, mode, expect) {
             Step::Apply => {
-                let finding = store
+                let at = store
                     .findings
-                    .iter_mut()
-                    .find(|f| &f.id == id)
+                    .iter()
+                    .position(|f| &f.id == id)
                     .expect("judge applies only to a stored finding");
-                let verdicts = verdicts_of(&store.verdicts, id);
+                let finding = &mut store.findings[at];
                 let from = finding.status().as_str();
                 if let Mode::Answer(answer) = mode {
                     answer_decision(finding, answer);
@@ -808,11 +807,8 @@ fn dispose_all(
                         .rest
                         .insert("addressed".into(), TomlValue::Array(list));
                 }
-                if matches!(mode, Mode::Reopen(_))
-                    && let Some(slug) = slug
-                {
-                    // An unreadable store leaves the tier absent; the reopen still lands.
-                    let _ = super::tier::stamp(finding, slug, &verdicts);
+                if matches!(mode, Mode::Reopen(_)) {
+                    super::tier::stamp_tier(store, at, slug);
                 }
                 outcome
                     .applied

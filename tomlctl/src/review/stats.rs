@@ -33,6 +33,7 @@ use super::verdict::{AuditClass, deciding_verifier, settle_refute};
 use crate::cli::ReadIntegrityArgs;
 use crate::convert::decode_json_text;
 use crate::io::{relativise_under, repo_or_cwd_root, slashed_display};
+use crate::union_find::{root, union};
 
 #[derive(Args)]
 pub(crate) struct ReviewStatsArgs {
@@ -1145,14 +1146,6 @@ fn yield_links(finding: &Finding) -> impl Iterator<Item = &str> {
     .filter(|id| !id.is_empty())
 }
 
-fn cluster_root(parent: &mut [usize], mut at: usize) -> usize {
-    while parent[at] != at {
-        parent[at] = parent[parent[at]];
-        at = parent[at];
-    }
-    at
-}
-
 /// One run's arms. Clusters are the connected components of the `same_as`
 /// and `merged_into` links among the run's findings; a finding linked to
 /// another run's finding is counted only in `cross_run`.
@@ -1186,11 +1179,7 @@ fn run_yield(sv: &StoreView, run: &str) -> YieldTally {
     let mut parent: Vec<usize> = (0..members.len()).collect();
     for (i, (f, _)) in members.iter().enumerate() {
         for target in yield_links(f).filter_map(|id| index.get(id).copied()) {
-            let (a, b) = (
-                cluster_root(&mut parent, i),
-                cluster_root(&mut parent, target),
-            );
-            parent[a] = b;
+            union(&mut parent, i, target);
         }
     }
     #[derive(Default)]
@@ -1205,7 +1194,7 @@ fn run_yield(sv: &StoreView, run: &str) -> YieldTally {
         let slot = &mut tally.arms[*arm as usize];
         slot.findings += 1;
         slot.verified += usize::from(verified);
-        let cluster = clusters.entry(cluster_root(&mut parent, i)).or_default();
+        let cluster = clusters.entry(root(&mut parent, i)).or_default();
         cluster.verified[*arm as usize] |= verified;
         match apply_state(f) {
             Some("resolved") => cluster.resolved = true,

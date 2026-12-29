@@ -58,7 +58,9 @@ pub(crate) use schema_out::TARGETS as SCHEMA_TARGETS;
 pub(crate) use stats::AXES as STATS_AXES;
 pub(crate) use triage::CONVERT_KINDS;
 // The entry points for readers outside the review group, so that no field
-// name of the store is spelled outside it.
+// name of the store, and no check a fix row is minted with, is spelled
+// outside it.
+pub(crate) use schedule::{is_anchor_check, is_gone_check_of, is_reproduce_status};
 pub(crate) use store::{
     PlanCover, from_toml, implementer_findings, load as load_review_store, plan_family,
     reproduce_state, resolve as resolve_review_store, to_toml,

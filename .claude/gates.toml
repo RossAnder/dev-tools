@@ -31,7 +31,7 @@ paths = ["xtask/**/*.rs"]
 [[gate]]
 match = '^bash scripts/gate-stamp\.sh run workspace-clippy$'
 tier = "cheap"
-files = "cargo clippy --workspace --locked"
+files = "cargo clippy --workspace --locked --all-targets"
 paths = ["tomlctl/**/*.rs", "glimpse/**/*.rs", "xtask/**/*.rs", "xtask/Cargo.toml", "Cargo.toml", "Cargo.lock"]
 build_lock = true
 
@@ -52,8 +52,8 @@ paths = [
     "tomlctl/src/**",
 ]
 
-# The clippy form builds no test target, so only this form compiles and runs
-# xtask's tests. An entry has no rerun unless it states one.
+# The clippy form compiles xtask's tests but runs none, so only this form runs
+# them. An entry has no rerun unless it states one.
 [[gate]]
 match = '^cargo nextest run --manifest-path xtask/Cargo\.toml'
 runner = "nextest"

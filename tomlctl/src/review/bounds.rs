@@ -24,7 +24,7 @@ use super::survey::scope_pathspecs;
 use crate::cli::ReadIntegrityArgs;
 use crate::convert::{distinct, site_path};
 use crate::generated::canonical_path;
-use crate::git_stdin::{git_at, git_stdout, is_ancestor};
+use crate::git_stdin::{git_at, git_stdout, is_ancestor, nul_split};
 use crate::layout::{BACKLOG_STORE, DOCS_FLOWS_DIR, FLOWS_DIR, INPUTS_STORE, OWNERS_STORE};
 use crate::plan::claims::FlowPaths;
 
@@ -267,11 +267,7 @@ fn read_in_full(root: &Path, store: &Store, run: &Run) -> Result<bool> {
         git_at(root).args(["ls-tree", "-r", "-z", "--name-only", "--full-tree", &head]),
         "git ls-tree",
     )?;
-    let files = String::from_utf8_lossy(&listed)
-        .split('\0')
-        .filter(|path| !path.is_empty())
-        .map(str::to_string)
-        .collect();
+    let files = nul_split(&listed);
     let accounted: Vec<&String> = cells
         .iter()
         .flat_map(|c| &c.slice)
