@@ -1,5 +1,5 @@
 schema_version = 16
-last_updated = 2026-12-28
+last_updated = 2026-12-29
 
 [binding]
 branch = "main"
@@ -778,8 +778,9 @@ step = "checkpoint:B"
 run_id = ""
 session = "96e69f9c-fbec-4c3a-80b9-c0d73fe40a46"
 started = 2026-12-28T22:45:42Z
-finished = ""
+finished = 2026-12-29T05:19:09Z
 skip_reason = ""
+outcome = "ok"
 
 [[run]]
 step = "implement:apply-1"
@@ -4740,6 +4741,158 @@ summary = ""
 failed_ids = []
 log = ""
 tier = "suite"
+
+[[report]]
+at = 2026-12-29T05:19:09Z
+milestone = "B"
+why = "Milestones A and B, the fixes from their review and a cleanup round are committed; C and D were kept at the checkpoint and wait for their detailed planning"
+
+[[report.entries]]
+kind = "reconcile"
+task = 3
+text = "task 3: the note's `owns` key was dropped by the binary installed when it was recorded; the owner entry's symbol was filled in by hand"
+path = "docs/flows/v2-carry-forward/notes/run/task-3.md"
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 31
+text = "task 31: the note's `owns` keys were dropped by the binary installed when it was recorded; the owner entries' symbols were filled in by hand"
+path = "docs/flows/v2-carry-forward/notes/run/task-31.md"
+needs_person = false
+
+[[report.entries]]
+kind = "reconcile"
+task = 3
+text = "task 3 escalated: the list of finished neighbours in the worker view has a median of 11.0 KB, where the plan expected about 6 KB; the section still fell from 27.8 KB to 13.6 KB"
+path = "docs/flows/v2-carry-forward/notes/run/task-3.md"
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a60a14da50c1cdb3a: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/anchor/) or test(/concern_owners::/) or test(/^owners::/) or test(/^plan_view::.*owner/)' 2>&1 | tail -15; t... — allowed"
+ref = "agent-a60a14da50c1cdb3a:cdee541c"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a70f4ec1d36303d3b: ...tools; tomlctl plan task-check --slug v2-carry-forward --task 7 --list | head -c 3000; echo; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_duplicates::(figures|a_fix)/) | test(/... — allowed"
+ref = "agent-a70f4ec1d36303d3b:7354895b"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-acb53609c544c62fc: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_task_check::/) + test(/^plan_request::/) + test(/plan::(task_check|request|schema_request)::tests/)' 2... — allowed"
+ref = "agent-acb53609c544c62fc:5e9485e5"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ad8be39d2164ba5ec: cd /home/ross/Dev/dev-tools; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::/) | test(/concern_owners::/) | test(/holders::/) | test(/plan::page::/) | test(/convert::/)' 2>... — allowed"
+ref = "agent-ad8be39d2164ba5ec:31a2e96f"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-a363ac045f758c1cb: ...ss/Dev/dev-tools; tomlctl plan task-check --slug v2-carry-forward --task 55; echo "exit $?"; cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_duplicates::size_of_a_milestones/)' 2>... — allowed"""
+ref = "agent-a363ac045f758c1cb:7b99d7ec"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = """agent-a363ac045f758c1cb: cd /home/ross/Dev/dev-tools; b=$(cargo nextest list --manifest-path tomlctl/Cargo.toml --list-type binaries-only --message-format json 2>/dev/null | grep -o '"binary-path":"[^"]*/it-[^"]*"' | cut -d'"... — breach"""
+ref = "agent-a363ac045f758c1cb:81a4c75c"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a6b6afd10d8a0bd06: cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::usable_/) | test(/^owners::/)' 2>&1 | tail -30; git diff -- tomlctl/src/plan/view/usable.rs tomlctl/src/tasks/update.rs tomlc... — allowed"
+ref = "agent-a6b6afd10d8a0bd06:fa7e46cd"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a6b6afd10d8a0bd06: cd /home/ross/Dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_view::usable_/) | test(/^owners::/)' 2>&1 | tail -30; git diff -- tomlctl/src/plan/view/usable.rs to... — allowed"
+ref = "agent-a6b6afd10d8a0bd06:a3d666ce"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a6c8b2127933502fa: cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(fill_quotes_and_repeats_per_file)' 2>&1 | tail -20; tomlctl plan task-check --slug v2-carry-forward --task 43 --list — allowed"
+ref = "agent-a6c8b2127933502fa:b8811b54"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-a6c8b2127933502fa: cd /home/ross/Dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml --lib -E 'test(fill_quotes_and_repeats_per_file)' 2>&1 | tail -20; tomlctl plan task-check --slug v2-carry-forward -... — allowed"
+ref = "agent-a6c8b2127933502fa:b01fbd0d"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac7373bcf098e3229: cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::(spec_no_precedent_is_not_raised|precedent_use_of_a_row)/)' 2>&1 | tail -20 — allowed"
+ref = "agent-ac7373bcf098e3229:2db12b66"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-ac7373bcf098e3229: cd /home/ross/Dev/dev-tools && cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::(spec_no_precedent_is_not_raised|precedent_use_of_a_row)/)' 2>&1 | tail -20 — allowed"
+ref = "agent-ac7373bcf098e3229:bf208f90"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aeebfedb7dce19ae3: timeout 570 cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_task_check::no_checks_outcome_an_empty_list_records_no_checks_and_exits_zero)' 2>&1 | tail -15; cat .implement-runs/v2-c... — allowed"
+ref = "agent-aeebfedb7dce19ae3:bc1a79a4"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "audit"
+task = 0
+text = "agent-aeebfedb7dce19ae3: cd /home/ross/Dev/dev-tools && timeout 570 cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(=plan_task_check::no_checks_outcome_an_empty_list_records_no_checks_and_exits_zero)' 2>&1 | tai... — allowed"
+ref = "agent-aeebfedb7dce19ae3:74590c65"
+path = ""
+needs_person = false
+
+[[report.entries]]
+kind = "handover"
+task = 29
+text = "H1 from task 29 (attended): Look at the remaining milestones of the private project's flow together, the first test the brief names. 1. In that project, start a new session and run `/plan <its flow> --elaborate <its next milestone>`. 2. Read the one account of the work left. 3. Say in your own words where it should go, before anything is drafted. The test fails if the account leaves out a milestone, or names a new page without the page it would sit beside. — when: once milestone D of this flow is committed; done when: the direction of that flow's remaining milestones is recorded in your own words"
+path = ""
+needs_person = true
+
+[[report.entries]]
+kind = "handover"
+task = 29
+text = "H2 from task 29 (observe): Judge what this flow brought, after three feature milestones have run on the new pages. 1. For each, run `tomlctl plan duplicates --slug <flow> --milestone <id>`: its own copies in shipped code should be at most two (S13). 2. Set the agents, stops and size of the three beside docs/flows/v2-carry-forward/notes/growth.md (S14). 3. Say what showed no benefit, and it is taken out. Backlog item B-c3b389d3 holds the wider comparison of the copy rules. — when: after three feature milestones have run on the new pages, in any flow; done when: you have said what stays and what is taken out"
+path = ""
+needs_person = true
 
 [[request]]
 id = "Q1"
