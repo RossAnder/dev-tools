@@ -299,24 +299,6 @@ fn format_a_slip_is_applied_by_the_fix_form_and_recorded_fixed() {
 }
 
 #[test]
-fn task_result_file_sits_beside_the_runners_result_and_leaves_it_alone() {
-    let Some(repo) = repo(NO_ACCEPT) else {
-        return;
-    };
-    put(&repo.root, "src/a.txt", "BAD\n");
-    let done = repo.check(1, &[]);
-    assert_eq!(done.code, Some(1), "{}{}", done.stdout, done.stderr);
-    let result = repo.result(1);
-    assert_eq!(result["outcome"], json!("fail"), "{result}");
-    let text = fs::read_to_string(repo.run_dir(1).join("result.json")).unwrap();
-    let runner: Value = serde_json::from_str(&text).unwrap();
-    assert!(
-        runner["commands"].is_array() && runner.get("digest").is_none(),
-        "the runner's own record stays its own: {runner}"
-    );
-}
-
-#[test]
 fn no_checks_outcome_an_empty_list_records_no_checks_and_exits_zero() {
     let Some(repo) = repo(NO_ACCEPT) else {
         return;
@@ -357,6 +339,14 @@ fn lint_a_failure_is_reported_and_fails_the_call() {
     let printed = done.report();
     assert_eq!(printed["counts"]["fail"], json!(1));
     assert_eq!(printed["commands"][0]["kind"], json!("lint"));
+    let result = repo.result(1);
+    assert_eq!(result["outcome"], json!("fail"), "{result}");
+    let text = fs::read_to_string(repo.run_dir(1).join("result.json")).unwrap();
+    let runner: Value = serde_json::from_str(&text).unwrap();
+    assert!(
+        runner["commands"].is_array() && runner.get("digest").is_none(),
+        "the runner's own record stays its own: {runner}"
+    );
 }
 
 #[test]

@@ -162,7 +162,7 @@ tomlctl tasks update <n> --slug <slug> --agent <name>
 A `tangential` entry of kind `debt` or `defect` becomes a row of this milestone when all of these hold:
 
 - it names its fix in `proposal`;
-- it is clear and small and settles no direction, by the first and fourth tests of the `cleanup` tag ([in-a-flow.md, section 3](../../backlog-capture/references/in-a-flow.md#3-sort-what-a-run-raised));
+- it is clear, by [in-a-flow.md, section 3](../../backlog-capture/references/in-a-flow.md#3-sort-what-a-run-raised);
 - every file the fix edits is in the `files` of a row of this milestone;
 - it is no copy, which the duplicate check settles;
 - the milestone's `support` is not `cleanup`;

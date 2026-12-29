@@ -627,10 +627,10 @@ pub(crate) fn removed_surfaces(
         .collect()
 }
 
-/// Whether `key` is a handover field that some builds left out of the digest and
-/// no whole-plan run in `finished` holds for any handover, so there is nothing
-/// to compare it with. A run on one milestone, or a re-check, holds the field for
-/// the handovers it covers and says nothing of the rest.
+/// Whether `key` is a handover field some builds left out of the digest, with
+/// nothing to compare it with: no whole-plan run in `finished` holds the field
+/// for any handover, and one holds this handover. A run on one milestone, or a
+/// re-check, holds only what it covers and is evidence of neither.
 fn never_digested(key: &str, finished: &[(PlanCover, PlanDigest)]) -> bool {
     fn handover(key: &str) -> Option<(&str, &str)> {
         key.strip_prefix("handover:")?.split_once('.')
@@ -647,7 +647,7 @@ fn never_digested(key: &str, finished: &[(PlanCover, PlanDigest)]) -> bool {
         })
     };
     !held().any(|(cover, _, other)| cover == PlanCover::Whole && other == field)
-        && held().any(|(_, other, _)| other == id)
+        && held().any(|(cover, other, _)| cover == PlanCover::Whole && other == id)
 }
 
 #[cfg(test)]
@@ -905,6 +905,23 @@ done = false
         assert!(!digest.contains_key("task:parse-it.title"));
     }
 
+    #[test]
+    fn a_heading_in_the_request_is_not_the_section_digested() {
+        let authored = tempfile::tempdir().expect("tempdir");
+        let intent = |theirs: &str, ours: &str| {
+            fs::write(
+                authored.path().join("brief.md"),
+                format!("## Request\n## Intent\n{theirs}\n\n## Intent\n{ours}\n"),
+            )
+            .expect("brief");
+            let digest = digest_of(&plan(), &tasks(), authored.path()).expect("the digest");
+            digest["brief#Intent"].clone()
+        };
+        let before = intent("Theirs.", "Stop it.");
+        assert_ne!(intent("Theirs.", "Slow it."), before);
+        assert_eq!(intent("Changed.", "Stop it."), before);
+    }
+
     #[cfg(unix)]
     #[test]
     fn a_design_file_linked_out_of_design_is_left_out_by_every_reader() {
@@ -1066,6 +1083,15 @@ done = false
             delta(&current, &[(Whole, &whole), (Milestone, &one)]),
             ["handover:H1.blocks"],
             "a run on one milestone says nothing of a handover it does not cover"
+        );
+
+        let bare = digest(&[]);
+        let action = digest(&[("handover:H1.action", "1")]);
+        let current = digest(&[("handover:H1.action", "1"), ("handover:H1.blocks", "2")]);
+        assert_eq!(
+            delta(&current, &[(Whole, &bare), (Recheck, &action)]),
+            ["handover:H1.blocks"],
+            "a whole-plan run that saw no handover left no field out"
         );
     }
 

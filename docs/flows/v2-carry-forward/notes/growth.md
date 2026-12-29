@@ -1,17 +1,17 @@
 # What the flow costs now
 
-Before is commit 396e04bf, as in [what-to-remove.md](what-to-remove.md); after is the working tree. Sizes are bytes. Views are the ten tasks of milestone D (4 lite, 6 deep), 90th percentile by nearest rank; the older views were of other tasks. Agents and stops are counted from the pages, not from a run.
+Before is commit 396e04bf, as in [what-to-remove.md](what-to-remove.md); after is commit 51acfe71. Sizes are bytes, from `git ls-tree -r -l <commit>`. Views are tasks 22 to 29, 94 and 95 of milestone D (4 lite, 6 deep), 90th percentile by nearest rank; the older views were of other tasks. Agents and stops are counted from the pages, not from a run.
 
 | Figure | Before | After | What moved it |
 |---|---|---|---|
 | plan-engine references | 199,046 | 214,778 | elaborate.md, rest-of-flow.md, two planning pages; approve.md fell |
-| implement-engine references | 417,332 | 420,992 | small debts, picks, pages of earlier milestones; checkpoint.md fell |
+| implement-engine references | 417,332 | 421,115 | small debts, picks, pages of earlier milestones; checkpoint.md fell |
 | plan-engine SKILL.md | 16,776 | 17,256 | pointer to rest-of-flow.md |
-| implement-engine SKILL.md | 33,679 | 33,712 | step conditions |
+| implement-engine SKILL.md | 33,679 | 33,731 | step conditions |
 | plan-worker-deep.md | 42,211 | 43,253 | neighbours' work, last look (lite rose as much) |
 | elaborate.md | 39,659 | 45,493 | account, run-record and backlog reads, small review |
 | rest-of-flow.md | none | 6,857 | new: the account |
-| checkpoint.md | 14,269 | 12,254 | per-milestone questions moved out |
+| checkpoint.md | 14,269 | 12,096 | per-milestone questions moved out |
 | approve.md | 22,591 | 21,878 | keep questions out |
 | open-and-challenge.md | 33,781 | 35,623 | request copy, point-by-point read-back |
 | write-and-prove.md | 37,963 | 39,875 | listing in directions, one owner per capability |

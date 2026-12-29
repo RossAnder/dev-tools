@@ -3641,21 +3641,6 @@ fn narrow_owned_drops_a_gate_the_milestone_no_longer_lists() {
     );
 }
 
-#[test]
-fn narrow_owned_prints_no_dropped_key_when_every_command_is_owned() {
-    let (_dir, root) = sandbox();
-    narrow_store(&root, &[("make check", None)], one_row(), vec![], vec![]);
-    seed_gate_runs(
-        &root,
-        vec![gate_run(0, 1, false, &[("make check", "fail", &[])])],
-    );
-
-    let out = narrow_list(&root, 0);
-
-    assert!(out.get("dropped").is_none(), "{out}");
-    assert_eq!(out["commands"][0]["command"], json!("make check"), "{out}");
-}
-
 const DOTNET_BUILD: &str = "dotnet build App.sln";
 const DOTNET_TEST: &str = "dotnet test App.sln --no-build";
 

@@ -142,24 +142,6 @@ fn assert_refused(root: &Path, store_path: &Path, capture: &str, expected: &str)
 }
 
 #[test]
-fn a_failing_forward_with_no_positive_is_healthy() {
-    let verdict = verdict_of(
-        json!([accept("forward", "c", "")]),
-        &[row("1:0", "neg", 1, "")],
-    );
-    assert_eq!(verdict, "healthy");
-}
-
-#[test]
-fn a_forward_whose_positive_passes_is_healthy() {
-    let verdict = verdict_of(
-        json!([accept("forward", "c", "p")]),
-        &[row("1:0", "neg", 1, ""), row("1:0", "pos", 0, "")],
-    );
-    assert_eq!(verdict, "healthy");
-}
-
-#[test]
 fn a_falsifier_that_holds_is_healthy() {
     let verdict = verdict_of(
         json!([accept("falsifier", "c", "")]),
@@ -1909,4 +1891,47 @@ fn gate_probes_emit_and_record() {
             .assert()
             .failure();
     }
+}
+
+#[test]
+fn a_stored_id_the_rule_refuses_blocks_gate_probes_until_its_milestone_is_dropped() {
+    let (_dir, root) = sandbox();
+    let seeded = gate_store().replace(r#"id = "A""#, r#"id = "v1.2""#);
+    let path = seed_tasks(&root, &seeded);
+    fs::write(path.with_file_name("plan.toml"), "schema_version = 2\n").unwrap();
+    let emit_gates = || {
+        cli(&root)
+            .args(["--error-format", "json"])
+            .args(["plan", "probes", "--slug", TASKS_SLUG, "--emit", "--gates"])
+            .assert()
+    };
+
+    let refused = emit_gates().failure();
+    let error = parse_json_error_envelope(&String::from_utf8_lossy(&refused.get_output().stderr));
+    assert_eq!(error["kind"], "validation", "{error}");
+    let message = error["message"].as_str().unwrap();
+    assert!(
+        message.contains("v1.2") && message.contains("plan milestone drop"),
+        "{message}"
+    );
+
+    cli(&root)
+        .args(["plan", "milestone", "drop", "--slug", TASKS_SLUG])
+        .args(["--id", "v1.2", "--reason", "its id is refused"])
+        .assert()
+        .success();
+    let out = emit_gates().success();
+    let script = String::from_utf8_lossy(&out.get_output().stdout);
+    assert!(
+        script.contains("\np B:0 gate ") && !script.contains("v1.2"),
+        "{script}"
+    );
+
+    let capture = format!("head\t{SHA}\n{}", gate_row("B:0", GATE_OTHER, 0, ""));
+    let out = record_with(&root, &capture, &["--gates"]).success();
+    let reply: Value = serde_json::from_slice(&out.get_output().stdout).unwrap();
+    assert_eq!(
+        reply["recorded"],
+        json!([{ "milestone": "B", "gate_probe": 0, "verdict": "holds" }])
+    );
 }

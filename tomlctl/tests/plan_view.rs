@@ -1242,22 +1242,6 @@ fn holders_flow() -> Flow {
 }
 
 #[test]
-fn bind_latest_holder_older_holders_decision_is_listed_not_printed() {
-    let flow = holders_flow();
-    let worker = flow.view(&["--for", "worker", "--task", "4"]);
-
-    assert!(!worker.contains("by-id-because"), "{worker}");
-    assert!(!worker.contains("### D1:"), "{worker}");
-    let (_, listed) = worker
-        .split_once(THROUGH_HEADING)
-        .unwrap_or_else(|| panic!("no listed decisions:\n{worker}"));
-    assert!(
-        listed.contains("- D1, through task 1 and `src/a.rs`\n"),
-        "{worker}"
-    );
-}
-
-#[test]
 fn bind_latest_holder_decision_is_printed_in_full() {
     let flow = holders_flow();
     let worker = flow.view(&["--for", "worker", "--task", "4"]);

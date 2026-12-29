@@ -17,7 +17,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, OpenOptions};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -43,7 +43,7 @@ use super::runner::{
 use crate::cli::GateRunListArgs;
 use crate::errors::refusal;
 use crate::gates_config::SETUP_TIER;
-use crate::git_stdin::{git_at, git_quiet, output_with_input, tree_entries};
+use crate::git_stdin::{check_ignore, git_at, git_quiet, output_with_input, tree_entries};
 use crate::integrity::hex_lower;
 use crate::invocation::ExitWith;
 use crate::io::slashed_display;
@@ -61,6 +61,8 @@ const RERUN_SKIPPED_LONG: &str = "long";
 /// How many failed ids a block's `failed_ids:` line lists.
 const BLOCK_IDS: usize = 20;
 const LOCK_POLL: Duration = Duration::from_millis(100);
+/// How many symbolic links one path is followed through, so a loop of them ends.
+const MAX_LINKS: usize = 40;
 
 /// Each `None` leaves that bound off.
 #[derive(Clone, Debug, Default)]
@@ -489,6 +491,101 @@ pub(crate) fn content_digest(at: &Path) -> Option<String> {
         hasher.update(b"\n");
     }
     Some(hex_lower(&hasher.finalize()))
+}
+
+/// Which of `paths`, relative to `root`, can change with [`content_digest`]
+/// staying the same: those under a flow-store root, the ignored ones, those that
+/// a symbolic link leads to either, and those that are, or lie beyond, a link
+/// that leads out of the repository.
+pub(crate) fn outside_content_digest(root: &Path, paths: &[String]) -> BTreeSet<String> {
+    if paths.is_empty() {
+        return BTreeSet::new();
+    }
+    let leads_out = |link: &str| {
+        let link = root.join(link);
+        link.exists() && relative_to(root, &link).is_none()
+    };
+    let asked: Vec<(&String, Vec<String>)> = paths
+        .iter()
+        .map(|path| (path, names_through_links(root, path)))
+        .collect();
+    let names: Vec<&str> = asked
+        .iter()
+        .flat_map(|(_, names)| names.iter().map(String::as_str))
+        .collect();
+    let ignored = ignored_paths(root, &names);
+    asked
+        .iter()
+        .filter(|(path, names)| {
+            excluded(path, &[])
+                || names
+                    .iter()
+                    .any(|name| excluded(name, &[]) || ignored.contains(name))
+                || names.first().is_some_and(|first| leads_out(first))
+        })
+        .map(|(path, _)| (*path).clone())
+        .collect()
+}
+
+/// The paths under `root` that reading `path` goes by: each symbolic link met,
+/// the shallowest first, then where the last one leads, whether or not anything
+/// is there. A path with no link is the only one. None lies beyond a link, so
+/// git can judge each.
+fn names_through_links(root: &Path, path: &str) -> Vec<String> {
+    let top = root
+        .canonicalize()
+        .map_or_else(|_| root.to_path_buf(), crate::strip_verbatim_drive);
+    let name = |at: &Path| {
+        let rel = at.strip_prefix(&top).ok()?;
+        (!rel.as_os_str().is_empty()).then(|| slashed_display(rel))
+    };
+    let mut names = Vec::new();
+    let mut links = 0;
+    let mut at = top.clone();
+    let mut rest = PathBuf::from(path);
+    loop {
+        let mut parts = rest.components();
+        let Some(part) = parts.next() else { break };
+        let mut after = parts.as_path().to_path_buf();
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                at.pop();
+            }
+            // An absolute target's root replaces the whole of `at`.
+            _ => {
+                at.push(part);
+                if let Ok(target) = fs::read_link(&at) {
+                    links += 1;
+                    if links > MAX_LINKS {
+                        break;
+                    }
+                    names.extend(name(&at));
+                    at.pop();
+                    after = crate::strip_verbatim_drive(target).join(after);
+                }
+            }
+        }
+        rest = after;
+    }
+    names.extend(name(&at));
+    names
+}
+
+/// Which of `paths`, relative to `root`, git ignores. Git refuses the whole
+/// list over one path it cannot judge, such as one inside a submodule, so each
+/// is then asked alone and a refused one counts as not ignored.
+fn ignored_paths(root: &Path, paths: &[&str]) -> BTreeSet<String> {
+    let ask = |paths: &[&str]| -> Option<Vec<String>> {
+        let printed = check_ignore(root, paths.iter().copied(), false).ok()?;
+        let printed = String::from_utf8_lossy(&printed);
+        Some(printed.split('\0').map(str::to_string).collect())
+    };
+    let ignored = ask(paths).unwrap_or_else(|| {
+        let alone = paths.iter().filter_map(|path| ask(&[path]));
+        alone.flatten().collect()
+    });
+    ignored.into_iter().collect()
 }
 
 /// The id of each file of the repository's `HEAD`, keyed by its repo-relative

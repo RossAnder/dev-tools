@@ -115,9 +115,10 @@ Route each cell-return's `findings` by its `route`, which `review add` computed;
 
 | `route` | Dispatch |
 |---|---|
-| `verifier`, a `defect` of severity `minor`, depth `quick` or `standard` | one `review-verifier` minor batch per cell, holding all of that cell's minor defects |
-| `verifier`, a `cleanup`, at every depth | one `review-verifier` cleanup batch per cell, holding all of that cell's verifier-routed cleanup rows; a cell with a single such row sends it to one single-finding verifier |
-| `verifier`, a `defect` of severity `critical` or `major`, plan family under `batch_defects` | one `review-verifier` batch per cell holding all such defects when there are two or more, with the minor-batch prompt; a row carrying `same_as` stays single-finding so `--strike-same-as` still works |
+| `verifier`, any row carrying `same_as` | one `review-verifier` for that finding, never a batch below, so `--strike-same-as` still works |
+| `verifier`, a `defect` of severity `minor`, depth `quick` or `standard` | one `review-verifier` minor batch per cell, holding all of that cell's other minor defects |
+| `verifier`, a `cleanup`, at every depth | one `review-verifier` cleanup batch per cell, holding all of that cell's other verifier-routed cleanup rows; a cell with a single such row sends it to one single-finding verifier |
+| `verifier`, a `defect` of severity `critical` or `major`, plan family under `batch_defects` | one `review-verifier` batch per cell holding all other such defects when there are two or more, with the minor-batch prompt |
 | `verifier`, anything else | one `review-verifier` per finding |
 | `panel` | three `review-verifier` dispatches, seats 1, 2 and 3 (only computed at `deep`) |
 | `checker` | into the checker pool |

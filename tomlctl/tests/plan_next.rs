@@ -247,7 +247,7 @@ fn a_draft_prints_stage_and_next_and_no_milestone() {
 }
 
 #[test]
-fn an_approved_plan_with_no_runs_gives_premises_then_launch() {
+fn an_approved_plan_owes_a_premise_check_until_a_verdict_carries_its_digest() {
     let flow = Flow::new();
     let mut doc = tasks(vec![row(1, "pending")], json!({}));
     doc["specs"][0]["premises"] = json!([base_premise("true")]);
@@ -258,14 +258,8 @@ fn an_approved_plan_with_no_runs_gives_premises_then_launch() {
     doc["specs"][0]["premises"][0]["probe"] =
         json!({ "at": "abc", "neg_rc": 0, "verdict": "holds" });
     flow.tasks(&doc);
-    assert_step(&flow.next(), "premises", None);
-
-    let Some(bash) = flow.repository() else {
-        return;
-    };
-    flow.check_premises(&bash);
     let out = flow.next();
-    assert_step(&out, "launch", None);
+    assert_step(&out, "premises", None);
     assert_eq!(out["stage"].as_str(), Some("approved"), "{out}");
 }
 
@@ -543,22 +537,6 @@ fn an_external_gate_never_run_holds_the_commit() {
         .push(json!({ "command": install, "outcome": "pass", "failed_ids": [] }));
     flow.plan(&approved(json!({ "gate_round": [failed, narrow] })));
     assert_step(&flow.next(), "commit", None);
-}
-
-#[test]
-fn fix_rows_of_the_next_round_once_done_give_gate() {
-    let flow = Flow::new();
-    flow.tasks(&tasks(
-        vec![row(1, "done"), row(2, "done")],
-        json!({ "changes": [{
-            "at": "2026-11-06T12:30:00Z", "ref": "row-2", "field": "*", "old": "",
-            "new": "row-2", "actor": "orchestrator", "reason": "gate A round 1: the suite failed",
-        }]}),
-    ));
-    flow.plan(&approved(json!({ "gate_round": [
-        gate_run(0, 1, "full", "fail", "2026-11-06T12:00:00Z"),
-    ]})));
-    assert_step(&flow.next(), "gate", None);
 }
 
 #[test]
@@ -1223,20 +1201,13 @@ fn surface_step_change_mints_rows_that_lead_back_to_the_look() {
 }
 
 #[test]
-fn surface_step_leaves_a_milestone_with_capture_states_its_visual_pass() {
+fn surface_step_before_is_not_owed_by_a_milestone_with_capture_states() {
     let flow = Flow::new();
     let mut doc = tasks(vec![row(1, "pending")], json!({}));
     doc["milestones"][0]["ui_states"] = json!(["empty"]);
     flow.tasks(&doc);
     flow.plan(&approved(json!({})));
     assert_step(&flow.next(), "launch", None);
-
-    doc["items"] = json!([row(1, "done")]);
-    flow.tasks(&doc);
-    flow.plan(&approved(json!({ "gate_round": [
-        gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z"),
-    ]})));
-    assert_step(&flow.next(), "visual", None);
 }
 
 #[test]

@@ -52,7 +52,7 @@ tomlctl backlog add-many --ndjson <scratch>/implement-<id>-<round>-mint.ndjson -
 
 When the user picks one of the first two options, the work goes in by these rules. This milestone's gate has run by this step, so nothing more joins it:
 
-- **Address it now**, when it is ready, clear and small, by the first and fourth tests of the `cleanup` tag: it joins the cleanup round, by [cleanup.md](cleanup.md), section 1, "The user's picks". The option says when that round runs: at the next checkpoint, or before the close.
+- **Address it now**, when it is ready and [clear](../../backlog-capture/references/in-a-flow.md#3-sort-what-a-run-raised): it joins the cleanup round, by [cleanup.md](cleanup.md), section 1, "The user's picks". The option says when that round runs: at the next checkpoint, or before the close.
 - **Address it now**, when it is larger, or the next milestone needs it first: a milestone of its own, placed with `--before` the next unfinished one, or last when none is left, and carrying `--serves` or `--support`. Its gates are resolved as the `apply-engine` skill resolves them for a fix milestone ([step 3](../../apply-engine/SKILL.md#3-resolve-the-gates)). Its rows take the shape of [replan.md](replan.md), "New tasks", with the new milestone's id.
 - **A later milestone**: a row of that shape in it, or, when it is deferred, its goal, extended with `tomlctl plan milestone update`.
 

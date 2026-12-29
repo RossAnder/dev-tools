@@ -120,7 +120,7 @@ A `review` row that `plan stage` lists under `open_runs` is settled by the store
   tomlctl review run list --slug <slug> --open --where family=plan --where-missing recheck_milestone --lines
   ```
 
-  An open run with a `recheck_milestone`, which this listing leaves out, belongs to that milestone's elaboration: leave it alone. Take the newest run it lists, the last row, bind it as `<run>` and `.review-runs/<slug>/<run>/` at the repo root as `<run-dir>`, and resume it at the first incomplete stage by section 5's table. A run already at triage resumes at section 7. Then continue, and close the step row by section 11.
+  An open run with a `recheck_milestone`, which this listing leaves out, belongs to that milestone's elaboration: leave it alone, unless the milestone was dropped, merged or is no longer risky, when section 14's "When the milestone no longer needs it" closes it. Take the newest run it lists, the last row, bind it as `<run>` and `.review-runs/<slug>/<run>/` at the repo root as `<run-dir>`, and resume it at the first incomplete stage by section 5's table. A run already at triage resumes at section 7. Then continue, and close the step row by section 11.
 
 Abandon the row only when the user drops the review: `tomlctl plan run abandon --slug <slug> --step review --reason '<why>'`. An abandoned review run does not settle the review stage, so the plan then needs a fresh review or `plan run skip --step review` with a reason.
 
@@ -141,7 +141,7 @@ tomlctl review recheck-targets --slug <slug> --milestone <id>
 
 **Triage** in place of section 7 and of section 12's first rule, for as long as the milestone is deferred. Read every open finding as section 7 does, and each against the code and the rows as they now stand:
 
-- **An outcome, a decision, the brief or a handover.** The user's, whatever the tier: ask it as section 7's user or question tier says, and apply an accepted edit with `--user-accepted`.
+- **An outcome, a decision, the brief or a handover.** The user's, whatever the tier: ask it as section 7's user or question tier says, and apply an accepted edit with `--user-accepted`. The elaboration's own amend (`references/elaborate.md`, section 6) stamps an accepted brief edit, in place of section 12's rule that the amend is the user's to run.
 - **Anything else in this milestone's own rows.** Yours. Make the edit the finding calls for with `tasks update --ndjson`, each record with its `reason`, as the `plan-engine` skill's `references/cold-read.md` does under "Apply the results". Then record the finding, with `--targets <targets>` when the edit changed other records than its own `target`:
 
   ```bash
@@ -158,3 +158,11 @@ tomlctl review recheck-targets --slug <slug> --milestone <id>
 Keep a list of the edits made, for the elaboration's close. No second review follows them, and section 8 does not run: the elaboration probes the edited entries next.
 
 **Close** the run by section 9, before the milestone is flipped, and go back to the elaboration. Sections 10 and 11 do not follow.
+
+**When the milestone no longer needs it.** An unfinished small review whose milestone was dropped, merged or is no longer risky is closed, not resumed. Resolve any findings the first command lists, then finish the run, with that reason staged for both:
+
+```bash
+tomlctl review list --slug <slug> --run <run> --status open --select id --lines
+tomlctl review triage <ids> --slug <slug> --resolve-file <run-dir>/payloads/not-needed.md --expect-status open
+tomlctl review run finish <run> --slug <slug> --incomplete-file <run-dir>/payloads/not-needed.md
+```

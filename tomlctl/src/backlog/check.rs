@@ -693,13 +693,6 @@ mod tests {
     const RENAME_SUMMARY: &str = "the sidecar rename fails with access denied on windows";
     const UNRELATED: &str = "nothing whatever in common";
 
-    fn read_args() -> ReadIntegrityArgs {
-        ReadIntegrityArgs {
-            verify_integrity: false,
-            strict_read: false,
-        }
-    }
-
     fn set(mut row: TomlValue, key: &str, value: impl Into<TomlValue>) -> TomlValue {
         row.as_table_mut()
             .unwrap()
@@ -1270,7 +1263,7 @@ mod tests {
                 vec![],
                 ReadIntegrityArgs {
                     strict_read,
-                    ..read_args()
+                    ..ReadIntegrityArgs::unverified()
                 },
             )
         };

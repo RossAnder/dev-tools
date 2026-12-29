@@ -166,7 +166,8 @@ such as the gate's own `--dry-run`; the gate itself is never its probe.
 `gate_probes` (see [plan.md](plan.md#plan-milestone-add)), and `plan check` reports
 `plan/gate-probe-unknown` once its gate is gone.
 
-`--emit --gates` covers every milestone, or the one `--milestone` names, whatever its tasks' status.
+`--emit --gates` covers every milestone that was not dropped, or the one of them `--milestone` names,
+whatever its tasks' status.
 Each stored probe gets one line keyed `<milestone>:<index>`, `<index>` counting the milestone's
 `gate_probes`, with control `gate`; a blank probe gets `# skipped <milestone>:<index>: empty probe`.
 The milestone id reaches the script bare, so a milestone holding probes whose id is not an ASCII

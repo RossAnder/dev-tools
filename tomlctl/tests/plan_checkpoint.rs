@@ -765,6 +765,8 @@ fn direction_lists_an_agreed_milestone_whose_work_is_gone() {
             "drop_reason": "not needed",
         })
     };
+    let mut dropped_before = entry("milestone:G", "elaboration", "upfront", "dropped");
+    dropped_before["at"] = json!(BEFORE);
     flow.tasks(
         json!([
             { "id": "A", "rationale": "the base" },
@@ -772,6 +774,7 @@ fn direction_lists_an_agreed_milestone_whose_work_is_gone() {
             { "id": "C", "rationale": "emptied" },
             dropped("D"),
             { "id": "E", "rationale": "held no row when agreed" },
+            dropped("G"),
             { "id": "F", "rationale": "emptied by its own elaboration" },
             { "id": "P", "rationale": "the fixes", "support": "cleanup" },
         ]),
@@ -789,6 +792,7 @@ fn direction_lists_an_agreed_milestone_whose_work_is_gone() {
             entry("row-6", "milestone", "F", ""),
             entry("row-7", "*", "Row 7", ""),
             entry("row-7", "milestone", "P", ""),
+            dropped_before,
         ]),
     );
     let mut elaborated = finished("elaborate:F", "2026-11-06T16:00:00Z");

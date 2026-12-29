@@ -221,13 +221,13 @@ tomlctl review run finish <run> --slug <slug>
 | cell ceiling, all waves, enforced on append (`--propose` scales it to about 1 cell per 100 changed lines, floor 3, less `--reserve`) | 6 | 16 | 32 |
 | concerns per cell | ≤3 | ≤3 | ≤2 |
 | follow-up waves | 0 | 1 | 2 |
-| defect verification | one verifier per critical or major defect (the plan family batches them, see below); one batch verifier per cell for minor | as quick | one verifier per non-critical defect; a critical goes to a 3-vote panel instead, and survives on ≥2 non-refuted votes |
-| cleanup check | pooled Haiku checker batches; code-touching and test-removal rows go to one Opus verifier batch per cell, unsettled checker rows to an Opus verifier each | as quick | as quick |
+| defect verification | one verifier per critical or major defect (the plan family batches them, see below); one batch verifier per cell for minor; a row carrying `same_as` always gets its own | as quick | one verifier per non-critical defect; a critical goes to a 3-vote panel instead, and survives on ≥2 non-refuted votes |
+| cleanup check | pooled Haiku checker batches; code-touching and test-removal rows go to one Opus verifier batch per cell, or an Opus verifier each when they carry `same_as`, unsettled checker rows to an Opus verifier each | as quick | as quick |
 | repeat passes | none | hotspot cells first, then floor cells, once more from the room left after `--reserve`, files in reverse order | every high-risk cell once more |
 | plan-executor cells | ≤4 tasks | ≤12 tasks, L and M first | every task |
 | confirm the map before launch | no | no | yes |
 
-**Plan family batching.** Under the `plan-review` Workflow the pipeline runs with `batch_defects`: a cell's verifier-routed defects that would each get a single verifier go to one batch when there are two or more, and a row carrying `same_as` stays single so `--strike-same-as` still works on its verdict. Reverify follows the same split: the ids the lead lists under `reverify_single`, those carrying a `same_as`, get a verifier each, and the rest of its `reverify` list go in one batch. The code and perf families keep the per-finding rule in the table.
+**Plan family batching.** Under the `plan-review` Workflow the pipeline runs with `batch_defects`: a cell's verifier-routed defects that would each get a single verifier go to one batch when there are two or more. A row carrying `same_as` stays single, as in every family, so `--strike-same-as` still works on its verdict. Reverify follows the same split: the ids the lead lists under `reverify_single`, those carrying a `same_as`, get a verifier each, and the rest of its `reverify` list go in one batch. The code and perf families keep the per-finding rule in the table.
 
 The ceiling counts every wave's cells, repeat cells included; plan-executor cells sit outside it, and `review plan` refuses cells past it on append unless the user directs an override. At `quick`, code and perf runs have no escalation probe cell: escalations go to triage (see `references/compose.md`).
 

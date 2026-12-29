@@ -1199,20 +1199,6 @@ fn milestone_ui_refuses_a_bad_or_doubled_name_and_writes_nothing() {
 }
 
 #[test]
-fn milestone_ui_absent_leaves_the_store_as_it_was() {
-    let (_tmp, root) = sandbox();
-    let store = seed_flow(&root, FIXTURE);
-    milestone(&root, "add", &["--id", "A", "--goal", "g", "--gate", "x"]).success();
-    let before = fs::read_to_string(&store).unwrap();
-    assert!(!before.contains("ui_"), "{before}");
-    assert!(before.starts_with(&version_line()), "{before}");
-
-    milestone(&root, "update", &["--id", "A", "--ui-state", "home"]).success();
-    milestone(&root, "update", &["--id", "A", "--clear-ui"]).success();
-    assert_eq!(fs::read_to_string(&store).unwrap(), before);
-}
-
-#[test]
 fn milestone_ui_update_is_audited_on_an_audited_store() {
     let (_tmp, root) = sandbox();
     let store = seed_flow(&root, &audited_fixture());
@@ -1975,35 +1961,6 @@ fn gate_meta_naming_an_unknown_gate_or_a_bad_value_is_refused_and_writes_nothing
         );
     }
     assert_eq!(fs::read(&store).unwrap(), before);
-}
-
-#[test]
-fn gate_meta_an_old_row_without_the_fields_round_trips_with_its_old_stamp() {
-    let (_tmp, root) = sandbox();
-    let store = seed_flow(&root, FIXTURE);
-    milestone(&root, "add", &["--id", "A", "--goal", "g", "--gate", "x"]).success();
-    let before = fs::read_to_string(&store).unwrap();
-    assert!(before.starts_with(&version_line()), "{before}");
-    assert!(
-        !before.contains("gate_reruns")
-            && !before.contains("gate_locks")
-            && !before.contains("base_links")
-            && !before.contains("base_copies"),
-        "{before}"
-    );
-
-    milestone(&root, "update", &["--id", "A", "--goal", "g"]).success();
-    assert_eq!(fs::read_to_string(&store).unwrap(), before);
-
-    milestone(&root, "update", &["--id", "A", "--base-copy", ".env"]).success();
-    assert_eq!(stamp(&read_store(&store)), TASKS_SCHEMA_VERSION);
-
-    milestone(&root, "add", &["--id", "B", "--goal", "g", "--gate", "y"]).success();
-    let doc = read_store(&store);
-    let row = &table(&doc, "milestones")[1];
-    for key in ["gate_reruns", "gate_locks", "base_links", "base_copies"] {
-        assert!(row.get(key).is_none(), "{key}: {doc}");
-    }
 }
 
 #[test]

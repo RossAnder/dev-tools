@@ -310,7 +310,7 @@ fn script_header(tree: Option<&str>) -> String {
 }
 
 /// The milestones a `--gates` run covers: every one, or the one `--milestone`
-/// names.
+/// names, less any a drop finished.
 fn gate_milestones<'a>(
     store: &'a Store,
     scope: Scope<'a>,
@@ -319,6 +319,7 @@ fn gate_milestones<'a>(
         .milestones
         .iter()
         .filter(move |milestone| scope.milestone.is_none_or(|id| milestone.id == id))
+        .filter(|milestone| !store.finished_by_drop(milestone))
 }
 
 /// A milestone id reaches the script bare, as the start of its row key, so one

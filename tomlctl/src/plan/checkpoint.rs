@@ -35,8 +35,8 @@ use crate::output::print_json_line;
 use crate::review::{Family, bounds, load_review_store, resolve_review_store};
 use crate::tasks::milestones::{self, DEFERRED, DONE, ELABORATING, EMPTY, MilestoneState};
 use crate::tasks::schema::{
-    Change, ELABORATION_DROPPED, MILESTONE_FIELD, MILESTONE_REF_PREFIX, MilestoneSpec, Status,
-    Store, TaskRow, milestone_ref,
+    Change, ELABORATION_DROPPED, ELABORATION_FIELD, MILESTONE_FIELD, MILESTONE_REF_PREFIX,
+    MilestoneSpec, Status, Store, TaskRow, milestone_ref,
 };
 use crate::time::instant;
 
@@ -699,7 +699,7 @@ fn work_gone(
             .iter()
             .any(|c| {
                 c.r#ref == key
-                    && c.field == "elaboration"
+                    && c.field == ELABORATION_FIELD
                     && c.new == ELABORATION_DROPPED
                     && departs(plan, &spec.id, c, since)
             })

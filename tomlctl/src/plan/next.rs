@@ -671,10 +671,7 @@ reason = "gate A round 1: the suite failed"
         let reviews = Reviews {
             root,
             slug: "flow",
-            integrity: ReadIntegrityArgs {
-                verify_integrity: false,
-                strict_read: false,
-            },
+            integrity: ReadIntegrityArgs::unverified(),
         };
         step(plan, tasks, &reviews, "A").expect("the step reads")
     }

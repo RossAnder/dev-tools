@@ -428,13 +428,6 @@ files = ["src/b.rs"]
 needs = [1]
 "#;
 
-    fn args() -> ReadIntegrityArgs {
-        ReadIntegrityArgs {
-            verify_integrity: false,
-            strict_read: false,
-        }
-    }
-
     fn flow_dir() -> (tempfile::TempDir, PathBuf) {
         let tmp = tempfile::tempdir().unwrap();
         let store = tmp.path().join("tasks.toml");
@@ -443,7 +436,7 @@ needs = [1]
     }
 
     fn build(store: &Path) -> JsonValue {
-        snapshot("demo", store, &args(), None)
+        snapshot("demo", store, &ReadIntegrityArgs::unverified(), None)
             .unwrap()
             .expect("no known revision always builds")
     }
@@ -550,9 +543,21 @@ needs = [1]
     fn a_known_revision_skips_the_build_and_any_other_builds() {
         let (_tmp, store) = flow_dir();
         let revision = build(&store)["revision"].as_str().unwrap().to_string();
-        let same = snapshot("demo", &store, &args(), Some(&revision)).unwrap();
+        let same = snapshot(
+            "demo",
+            &store,
+            &ReadIntegrityArgs::unverified(),
+            Some(&revision),
+        )
+        .unwrap();
         assert!(same.is_none(), "matching revision yields nothing");
-        let other = snapshot("demo", &store, &args(), Some("0000000000000000")).unwrap();
+        let other = snapshot(
+            "demo",
+            &store,
+            &ReadIntegrityArgs::unverified(),
+            Some("0000000000000000"),
+        )
+        .unwrap();
         assert_eq!(other.expect("built")["revision"], json!(revision));
     }
 

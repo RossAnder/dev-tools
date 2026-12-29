@@ -84,7 +84,7 @@ For a cleanup row that removes a test, name the regression the test alone guards
 
 ## reproduce check — verifier
 
-After an apply milestone's tasks finish, and before its gate, a verifier is asked whether each finding a task fixed still reproduces in the working tree as it stands, uncommitted edits included. The method differs from a refutation:
+After an apply milestone's tasks finish, and before its gate, a verifier is asked whether each defect a task fixed still reproduces in the working tree as it stands, uncommitted edits included. The method differs from a refutation:
 
 - **Read** the findings with `tomlctl review show <ids> --for implementer`, the one cross-role read a verifier makes, so the applied `fix` is in view.
 - **Judge** each finding on its own against the current code: re-read the anchor and the task's files, trace the trigger through what changed, or run the narrowest command that exercises it. No whole-crate build or full suite.

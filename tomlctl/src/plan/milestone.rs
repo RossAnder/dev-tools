@@ -19,8 +19,8 @@ use crate::generated::canonical_path;
 use crate::output::print_json_compact;
 use crate::tasks::schema::{
     BASELINE_FAIL, BASELINE_NULL_CONTROL, BASELINE_PASS, BaselineProof, Change, DEFAULT_ACTOR,
-    ELABORATION_DEFERRED, ELABORATION_ELABORATED, ELABORATION_UPFRONT, GateLock, GateProbe,
-    GateRerun, MilestoneSpec, Store, milestone_ref,
+    ELABORATION_DEFERRED, ELABORATION_ELABORATED, ELABORATION_FIELD, ELABORATION_UPFRONT, GateLock,
+    GateProbe, GateRerun, MilestoneSpec, Store, milestone_ref,
 };
 use crate::tasks::surfaces::surfaces_json;
 use crate::tasks::{
@@ -1244,7 +1244,7 @@ fn patch_milestone(
             )));
         }
         let old = std::mem::replace(&mut spec.elaboration, elaboration.clone());
-        changes.push(("elaboration", old, elaboration.clone()));
+        changes.push((ELABORATION_FIELD, old, elaboration.clone()));
     }
     if let Some(defer_reason) = &patch.defer_reason {
         let old = std::mem::replace(&mut spec.defer_reason, defer_reason.clone());

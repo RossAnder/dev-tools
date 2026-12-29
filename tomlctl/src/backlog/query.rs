@@ -898,11 +898,7 @@ duplicate_of = "B-1"
     #[test]
     fn a_missing_store_lists_empty() {
         with_root(|_| {
-            let d = schema::read_store(&ReadIntegrityArgs {
-                verify_integrity: false,
-                strict_read: false,
-            })
-            .unwrap();
+            let d = schema::read_store(&ReadIntegrityArgs::unverified()).unwrap();
             assert!(items_array(&d, ARRAY_BACKLOG).is_empty());
             let q = build_query(&None, &None, true, false, &query_args(&[])).unwrap();
             assert_eq!(crate::query::run(&d, ARRAY_BACKLOG, &q).unwrap(), json!([]));

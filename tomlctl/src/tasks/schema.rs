@@ -84,6 +84,9 @@ pub(crate) fn milestone_ref(id: &str) -> String {
 /// with an empty `new`.
 pub(crate) const MILESTONE_FIELD: &str = "milestone";
 
+/// The trail field of a milestone deferred, elaborated or dropped.
+pub(crate) const ELABORATION_FIELD: &str = "elaboration";
+
 /// The agents whose name on a row says a worker has started it.
 pub(crate) const WORKER_AGENTS: [&str; 2] = ["plan-worker-lite", "plan-worker-deep"];
 

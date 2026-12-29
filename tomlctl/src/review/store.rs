@@ -2195,10 +2195,7 @@ verdict = "confirmed"
         ]
         .concat();
         fs::write(&path, store).unwrap();
-        let read = ReadIntegrityArgs {
-            verify_integrity: false,
-            strict_read: false,
-        };
+        let read = ReadIntegrityArgs::unverified();
 
         let state = reproduce_state(&path, "f", "A", &read).expect("the store reads");
         assert_eq!(
@@ -2227,10 +2224,7 @@ verdict = "confirmed"
             "schema_version = 3\n\n[[findings]]\nid = \"F1\"\nfamily = \"code\"\nkind = \"cleanup\"\nstatus = \"open\"\nfirst_seen = \"soon\"\n",
         )
         .unwrap();
-        let read = ReadIntegrityArgs {
-            verify_integrity: false,
-            strict_read: false,
-        };
+        let read = ReadIntegrityArgs::unverified();
 
         let err = load(&path, &read).expect_err("an undated first_seen is refused");
         let tagged = err

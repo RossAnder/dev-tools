@@ -173,6 +173,19 @@ test('review-pipeline: batch_defects batches two singles and keeps a same_as row
   assert.equal(plain.agents, 4)
 })
 
+test('review-pipeline: a minor defect or a cleanup carrying same_as stays out of its batch', async () => {
+  for (const [kind, fields] of [['minor', { severity: 'minor' }], ['cleanup', { kind: 'cleanup' }]]) {
+    const findings = [finding('F1', fields), finding('F2', { ...fields, same_as: true }), finding('F3', fields)]
+    const rt = runtime(reviewResponder({ C1: { status: 'covered', findings } }))
+    const out = await rt.run('review-pipeline', reviewArgs())
+    const batch = rt.calls.find((c) => c.opts.label === `verify C1 ${kind} x2`)
+    assert.ok(batch, `one ${kind} batch for the cell`)
+    assert.deepEqual(idsOf(batch.prompt), ['F1', 'F3'])
+    assert.deepEqual(labels(rt.calls, 'verify F'), ['verify F2'])
+    assert.equal(out.verified, 3)
+  }
+})
+
 const reproduceArgs = (units) => ({
   mode: 'reproduce',
   run_dir: '/runs/apply',
@@ -807,11 +820,11 @@ test('implement-milestone: without max_compile_parallel, every ready file-disjoi
 test('implement-milestone: two builds tasks run together beside other tasks, and a third waits for the default cap', async () => {
   const rt = runtime(null, { deferred: true })
   const done = rt.run('implement-milestone', milestoneArgs([
-    task(1, ['a.md']),
+    task(1, ['a.md'], { builds: false }),
     task(2, ['b.md'], { builds: true }),
     task(3, ['c.md'], { builds: true }),
     task(4, ['d.md'], { builds: true }),
-    task(5, ['e.md']),
+    task(5, ['e.md'], { builds: false }),
   ]))
   await tick()
   assert.deepEqual(started(rt), [1, 2, 3, 5])
@@ -883,18 +896,6 @@ test('implement-milestone: drained is absent when no worker returned drain', asy
   const out = await rt.run('implement-milestone', milestoneArgs([task(1, ['a.rs'])]))
   assert.equal('drained' in out, false)
   assert.deepEqual(out.tasks.map((t) => t.status), ['done'])
-})
-
-test('implement-milestone: builds false schedules as no flag does', async () => {
-  const rt = runtime(null, { deferred: true })
-  const done = rt.run('implement-milestone', milestoneArgs([
-    task(1, ['a.rs'], { builds: false }), task(2, ['b.rs']),
-  ]))
-  await tick()
-  assert.deepEqual(started(rt), [1, 2])
-  await finish(rt, 1)
-  await finish(rt, 2)
-  await done
 })
 
 test('implement-milestone: a non-boolean builds refuses the launch', async () => {

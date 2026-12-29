@@ -1140,6 +1140,35 @@ fn workflow_scripts_name_real_agents() {
     assert!(problems.is_empty(), "{problems:#?}");
 }
 
+/// The scripts cannot call `check_milestone_id`, so each holds its own copy of
+/// the rule; `an_id_the_workflows_cannot_run_is_refused` pins the Rust side.
+#[test]
+fn workflow_scripts_hold_the_milestone_id_rule() {
+    let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let claude_dir = crate_dir.parent().expect("repo root").join("claude");
+    if !claude_dir.exists() {
+        eprintln!("workflow_scripts: claude/ dir not found, skipping");
+        return;
+    }
+    let mut held = 0usize;
+    for script in command_lint_workflow_scripts(&claude_dir) {
+        let source = fs::read_to_string(&script).unwrap();
+        for line in source
+            .lines()
+            .filter(|l| l.starts_with("const MILESTONE_ID = "))
+        {
+            held += 1;
+            assert_eq!(
+                line,
+                "const MILESTONE_ID = /^[A-Za-z0-9][A-Za-z0-9-]*$/",
+                "{}",
+                script.display()
+            );
+        }
+    }
+    assert!(held > 0, "no script holds a `MILESTONE_ID` pattern");
+}
+
 fn workflow_scripts_fixture_dir() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let agents = dir.path().join("agents");

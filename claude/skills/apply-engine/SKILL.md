@@ -273,19 +273,19 @@ A checkpoint pass hands its picks to this skill on the reviewed flow, which is a
 
 `/apply --backlog <ids>` fixes backlog items the user picked, with no review behind them. The ids are the user's pick and the approval, so ask nothing about them. The steps run as for a flow-less review, except:
 
-- **Step 1.** The home is always a new flow, even while another is open, named `backlog-batch`, or `backlog-batch-<n>` with the smallest free `n` from 2 up.
+- **Step 1.** The home is always a new flow, even while another is open, named `backlog-batch`, or `backlog-batch-<n>` with the smallest free `n` from 2 up. While another flow is open, say in the preview, in one line, that this batch opens a flow of its own and that the open flow's cleanup round could take the items instead; do not stop for it.
 - **Step 2.** Look first for a flow this batch already has, by the last point below. Otherwise read each item with `tomlctl backlog get <ids> --text-view`, against the code as it is, in place of the `review schedule` preview. Leave out, and name with the reason:
   - one that is not `open`;
   - one the code has settled, closed on proof by [in-a-flow.md](../backlog-capture/references/in-a-flow.md), section 2;
-  - one whose `need` is not `ready`, or that fails the first or fourth test of the `cleanup` tag, in section 3 there. Name `/plan --from <id>` for it.
+  - one whose `need` is not `ready`, or that is not clear, by section 3 there. Name `/plan --from <id>` for it.
 
-  An item may change behaviour, since the user picked it. With none left, stop with nothing opened. The dirty-files check covers the files the fixes will edit. Before closing anything on proof, check `.claude/backlog.toml` too: an edit there that this batch did not make, such as a sweep's, stops it until the user commits it.
+  An item may change behaviour, since the user picked it. With none left, stop with nothing opened. When that stop follows a close on proof, name each closed item with its proof, and commit `.claude/backlog.toml` and its `.sha256` by name, by rule 5; when `tomlctl flow tracking` reads `local`, commit nothing. The dirty-files check covers the files the fixes will edit. Always check `.claude/backlog.toml` too, first of all, before an item is closed on proof or a flow is opened, since the approval promotes the items there: an edit this batch did not make, such as a sweep's, stops it until the user commits it.
 - **Step 4.** Open with `tomlctl plan open --slug <flow> --from <ids>`, the ids that passed, which writes the Intent lines itself. Request holds the line the user typed and those items' summaries. The success criteria are that each item is resolved by the commit of its task.
 - **Step 5.** The milestone is `cleanup-1`, with `--support cleanup` and step 3's gates, and there is no settle milestone. A row that fails is then taken out and its item goes back to the backlog, by the rules a cleanup milestone has.
 - **Step 6.** Write the rows by [cleanup.md](../implement-engine/references/cleanup.md), section 2, "Its rows", each item being a pick, in place of `review schedule`. The project's rules for the files go into each row's constraints. Promote nothing: the approval promotes the items the rows close.
 - **Steps 7 and 8.** No review store joins the first commit, and the stamp's reason is `the user picked these backlog items`.
 - **Step 10.** Read where each item stands with `tomlctl backlog get <ids> --template '{id} {status}: {summary}'`. Name each one not `resolved`, with why.
-- **Re-entry.** A `backlog-batch` flow whose brief names these items is this batch's own. Not yet approved, go on from the first step it still lacks. Approved and not closed, its items read `promoted` to it: go to step 9.
+- **Re-entry.** A `backlog-batch` flow whose brief names these items is this batch's own. Not yet approved, go on from the first step it still lacks. Approved and not closed, go to step 9 when one of these items is still `promoted` to it or it holds a row with no `commit`. Otherwise it is done with these items: name it as still open, with `/implement <flow>` to close it, or `tomlctl plan close --slug <flow>` when it holds no row, treat its name as taken, and go on from step 2 with a new flow for the items that read `open`.
 
 ## Re-entry
 

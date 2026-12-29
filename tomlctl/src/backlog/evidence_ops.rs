@@ -429,7 +429,7 @@ fn drop_box_ignored(dir: &Path) -> Option<bool> {
 /// had — git could not answer, or a path does not resolve under `root`. Git
 /// consults the index, so a force-added file reports as NOT ignored, which is
 /// the whole signal behind the `tracked` class.
-pub(crate) fn ignored_set(root: &Path, paths: &[PathBuf]) -> Option<BTreeSet<PathBuf>> {
+fn ignored_set(root: &Path, paths: &[PathBuf]) -> Option<BTreeSet<PathBuf>> {
     if paths.is_empty() {
         return Some(BTreeSet::new());
     }

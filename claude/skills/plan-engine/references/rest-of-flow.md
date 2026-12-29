@@ -19,6 +19,7 @@ tomlctl plan checkpoint --slug <slug> --select direction,remaining
 1. **What the finished milestones built and departed from**, by the reads elaborate.md, section 1, lists under "Read what the runs recorded".
 2. **The open backlog on the ground ahead**, by [in-a-flow.md, section 1](../../backlog-capture/references/in-a-flow.md#1-look-up-what-is-already-known), over the `files` of the rows left and the paths their goals name.
 3. **The listing**, below, near that same ground.
+4. **What was changed by hand**, by elaborate.md, section 1, "Read what was changed by hand". Put each decision or brief line that no longer holds into the account, with the text you propose.
 
 ### The listing
 
@@ -57,12 +58,12 @@ tomlctl plan milestone update --slug <slug> --id <milestone> --defer --reason '<
 
 1. Send the kept milestone back, as above, unless it is deferred: the rows it gains are not proved.
 2. Move the rows with `tomlctl tasks update --ndjson`, each with `set.milestone` and a `reason`.
-3. Update the kept milestone's goal, `serves` and gates.
+3. Update the kept milestone's goal, `serves`, gates and order. With `--after`, make it wait on each other id the emptied one's `after` names, and make every milestone whose `after` names the emptied one wait on the kept one too. `--after` replaces the whole list, so restate the ids already held. It takes only milestones stored earlier: when that refuses an edge, keep the other of the two, or add a new one in the right place, as in `Run later`.
 4. Move what those verbs leave behind: surfaces with `plan surface set` and then `remove`, the `binds` of decisions with `plan decide`, and the section of `design/direction.md` with the Edit tool.
 5. Drop the emptied milestone, as below.
 6. Run `tomlctl tasks check --slug <slug>`, and settle what it reports.
 
-**Run later**: no verb makes a milestone wait for one stored after it. Add one in the right place, move the rows as in a merge, and drop the old one.
+**Run later**: no verb makes a milestone wait for one stored after it. Add one in the right place, move the rows and the `after` edges as in a merge, except an edge that would undo the new order, and drop the old one.
 
 **Drop**: nobody needs it any more.
 
@@ -70,11 +71,11 @@ tomlctl plan milestone update --slug <slug> --id <milestone> --defer --reason '<
 tomlctl plan milestone drop --slug <slug> --id <milestone> --reason '<the answer and why>'
 ```
 
-It is refused when a worker has held one of the rows or another milestone's row stands on one: tell the user what stands in the way and ask again. Correct each record under `plan_refs` that no longer reads true. The drop has reopened the backlog items under `reopened`; reopen by hand only those under `warnings`, once the backlog is repaired, with [`backlog triage --reopen`](../../tomlctl/references/backlog.md#backlog-triage).
+It is refused when a worker has held one of the rows or another milestone's row stands on one: tell the user what stands in the way and ask again. Correct each record under `plan_refs` that no longer reads true. The drop has reopened the backlog items under `reopened`; reopen by hand only those under `warnings`, once the backlog is repaired, with [`backlog triage --reopen`](../../tomlctl/references/backlog.md#backlog-triage). Look for an unfinished small review of the milestone, by [elaborate.md, section 7](elaborate.md#7-re-entry-and-open-runs), and close it by [plan-flow-after.md, section 14](../../review-engine/references/plan-flow-after.md#14-a-small-review-of-one-milestone), "When the milestone no longer needs it".
 
 **Move to the backlog**: worthwhile, but it no longer serves this flow's goal.
 
-1. Record the work as a direction, by the "Move to the backlog" answer of [write-and-prove.md, section 1](write-and-prove.md#1-design), carrying over what the goal, rows and defer reason say. An open item its rows were to close that already holds the work is that direction.
+1. Record the work as a direction, by the "Move to the backlog" answer of [write-and-prove.md, section 1](write-and-prove.md#1-design), carrying over what the goal, rows and defer reason say. An item its rows were to close that already holds the work is that direction, so mint no other: it is `open` on a draft, and `promoted` to this flow after approval, when the drop in step 2 reopens it.
 2. Drop the milestone, with the backlog id in the reason.
 3. Correct the `plan_refs`, as for any drop.
 
@@ -82,7 +83,7 @@ It is refused when a worker has held one of the rows or another milestone's row 
 
 **Additions.** Propose a milestone or a direction only when something built or learned in this flow argues for it, and say what. A milestone the user takes is added deferred, by [Follow-up milestone](elaborate.md#follow-up-milestone) up to "Then elaborate". A direction goes by [in-a-flow.md, section 4](../../backlog-capture/references/in-a-flow.md#4-pose-a-direction).
 
-**A changed criterion**, a wider goal included, changes what the user approved. Edit the brief only on their yes, once part 5's decision holds it, then stamp it by "Amend" in [approve.md](approve.md), whose commits are its own.
+**A changed criterion**, a wider goal included, or a stale decision or brief line amended, changes what the user approved. Edit the brief only on their yes, once part 5's decision holds it, then stamp it by "Amend" in [approve.md](approve.md), whose commits are its own. The stamp moves the baseline of `plan drift`, so first settle everything part 2 found stale, by "Stale decisions" in [elaborate.md, section 2](elaborate.md#2-surface-and-decide), asking about any the answer left open.
 
 ## 5. Recording it
 

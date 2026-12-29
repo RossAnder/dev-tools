@@ -1284,6 +1284,29 @@ fn the_gate_leaf_writes_only_the_gate_round_array() {
     assert!(after.get("gate_round").is_some());
 }
 
+#[test]
+fn a_gate_run_of_a_stored_id_the_rule_refuses_is_refused() {
+    let (_dir, root) = flow(&["done"]);
+    let seeded = tasks_store(&["done"]).replace(r#""M""#, r#""v1.2""#);
+    seed_tasks(&root, &seeded);
+    let before = plan_text(&root);
+
+    let refused = cli(&root)
+        .args(["--error-format", "json"])
+        .args(["plan", "run", "gate", "--slug", TASKS_SLUG])
+        .args(["--milestone", "v1.2", "--round", "0", "--ndjson", "-"])
+        .write_stdin(format!("{}\n", command_row("cargo test", "pass", "")))
+        .assert()
+        .failure();
+
+    let message = validation_message(&refused);
+    assert!(
+        message.contains("v1.2") && message.contains("plan milestone drop"),
+        "{message}"
+    );
+    assert_eq!(plan_text(&root), before);
+}
+
 /// A flow whose milestone's gates are `cargo test` and `cargo nextest`, with
 /// rows 1 and 2 naming `src/row1.rs` and `src/row2.rs`.
 fn base_flow() -> (tempfile::TempDir, PathBuf) {

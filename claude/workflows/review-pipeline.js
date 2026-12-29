@@ -5,7 +5,7 @@ export const meta = {
   phases: [
     { title: 'Cells', detail: 'one review-finder, review-finder-cf, review-sweeper or plan-executor per cell; each writes and seals its cell' },
     { title: 'Verify', detail: 'review-verifier per routed finding (panel: three seats), per-cell minor-defect and cleanup batches (and defect batches under batch_defects), pooled review-checker batches' },
-    { title: 'Reproduce', detail: 'reproduce mode only: one review-verifier per apply task, recording whether each finding it fixed still reproduces' },
+    { title: 'Reproduce', detail: 'reproduce mode only: one review-verifier per apply task, recording whether each defect it fixed still reproduces' },
   ],
 }
 
@@ -17,7 +17,7 @@ export const meta = {
 // same-args relaunch can miss the journal from the first reshuffled batch. Store
 // writes are idempotent either way. The review-engine skill's
 // references/agent-waves.md states what recovery costs.
-const SCRIPT_VERSION = '7'
+const SCRIPT_VERSION = '8'
 const CELL_AGENTS = ['review-finder', 'review-finder-cf', 'review-sweeper', 'plan-executor']
 // The context-free correctness cell runs without the pack, so its prompt omits the `pack:` line.
 const CONTEXT_FREE_AGENT = 'review-finder-cf'
@@ -393,10 +393,11 @@ const routeCell = async (ret, cell) => {
     if (f.route === 'panel') panels.push(f.id)
     else if (f.route === 'checker') checks.push(f.id)
     else if (f.route === 'verifier') {
-      if (f.kind === 'cleanup') cleanups.push(f.id)
-      else if (f.kind === 'defect' && f.severity === 'minor' && a.depth !== 'deep') minors.push(f.id)
       // A row carrying same_as stays single: only a single verdict can strike the link.
-      else if (batchDefects && f.kind === 'defect' && f.same_as !== true) defects.push(f.id)
+      if (f.same_as === true) singles.push(f.id)
+      else if (f.kind === 'cleanup') cleanups.push(f.id)
+      else if (f.kind === 'defect' && f.severity === 'minor' && a.depth !== 'deep') minors.push(f.id)
+      else if (batchDefects && f.kind === 'defect') defects.push(f.id)
       else singles.push(f.id)
     } else if (f.route && f.route !== 'none') fail(`cell ${cell.id}: ${f.id} has unknown route ${f.route}; left unverified`)
   }

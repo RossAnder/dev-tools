@@ -52,7 +52,7 @@ Your prompt names the run, the store (`--slug` or `--scope`), the run directory,
 
 ## Reproduce check
 
-An apply flow runs the findings it fixed past you before its milestone's gate. Your prompt then names the run directory, the store (`--slug` or `--scope`), the apply `flow`, its `milestone`, the `round`, and one unit: the apply task's ref, the files it holds and the finding ids it fixed. This is not refute-first and records no `review verdict`; it asks one question per finding: does it still reproduce in the working tree as it stands, with the milestone's uncommitted edits in place?
+An apply flow runs the defects it fixed past you before its milestone's gate; a fixed cleanup is not checked here. Your prompt then names the run directory, the store (`--slug` or `--scope`), the apply `flow`, its `milestone`, the `round`, and one unit: the apply task's ref, the files it holds and the ids of the defects it fixed. This is not refute-first and records no `review verdict`; it asks one question per finding: does it still reproduce in the working tree as it stands, with the milestone's uncommitted edits in place?
 
 1. **Read the findings `--for implementer`**, the one projection outside your own you may read: `tomlctl review show <ids> --for implementer` against that store. It carries the `fix` the task applied, which tells you what to look for.
 2. **Judge each finding against the current tree.** Open the anchor and the unit's files as they stand now, trace the finding's trigger through the changed code, or run the narrowest command that exercises it, under the same limits as a refutation: no whole-crate build or full test suite.

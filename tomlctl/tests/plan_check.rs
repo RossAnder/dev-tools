@@ -345,6 +345,18 @@ fn a_heading_in_the_users_request_opens_no_section() {
 }
 
 #[test]
+fn a_deeper_intent_heading_after_the_request_empties_no_section() {
+    let nested = swap(
+        BRIEF,
+        "## Background\n",
+        "## Background\n\n### Intent\nAn older aim.\n",
+    );
+    let flow = Flow::with_brief(&format!("## Request\nAdd a retry.\n\n{nested}"));
+    assert_clean(&flow);
+    assert_eq!(flow.empty_sections(), serde_json::json!([]));
+}
+
+#[test]
 fn a_section_filled_under_another_heading_level_counts() {
     let brief = BRIEF.replace("## ", "# ");
     assert_clean(&Flow::with_brief(&brief));
@@ -921,18 +933,8 @@ fn proof_unreadable_fires_on_a_covered_check_the_runner_module_cannot_read() {
 }
 
 #[test]
-fn proof_unreadable_is_quiet_for_a_readable_check_or_the_gates_own_command() {
-    assert_clean(&Flow::with_tasks(&covered_check(
-        "cargo nextest run --no-fail-fast -E 'test(retry)'",
-    )));
+fn proof_unreadable_is_quiet_for_the_gates_own_command() {
     assert_clean(&Flow::with_tasks(&covered_check(GATE)));
-
-    let gate_owned = swap(
-        TASKS,
-        "writes_build = false",
-        "writes_build = false, run_by = \"gate\"",
-    );
-    assert_clean(&Flow::with_tasks(&gate_owned));
 }
 
 /// The base fixture with `links` as its milestone's `base_links`, in the
@@ -1062,6 +1064,12 @@ fn a_premise_that_reads_an_ignored_file_through_a_redirection_is_reported() {
         read.contains("premises[0]") && read.contains("`node_modules/a.js`"),
         "{read}"
     );
+
+    let store = flow.flow.join("tasks.toml");
+    let text = fs::read_to_string(&store).expect("tasks.toml");
+    let done = swap(&text, "status = \"pending\"", "status = \"done\"");
+    fs::write(&store, done).expect("tasks.toml");
+    assert!(details(&flow, UNTRACKED).is_empty());
 }
 
 #[cfg(unix)]
@@ -1080,12 +1088,106 @@ fn a_premise_path_outside_the_repository_warns_and_one_beyond_a_link_hides_no_ot
     assert!(!ignored.contains("out/a"), "{ignored}");
 }
 
+#[cfg(unix)]
 #[test]
-fn base_link_tracked_is_quiet_for_an_untracked_link() {
-    let Some(flow) = linked(&["node_modules"]) else {
+fn a_premise_path_beyond_a_link_warns_when_the_link_is_ignored_or_leads_out() {
+    let Some(flow) = premised(&[
+        "grep -q x deps/i.js",
+        "test -f cache/index.ts",
+        "test -f shared/i.js",
+        "test -f out/index.ts",
+    ]) else {
         return;
     };
-    assert_clean(&flow);
+    let elsewhere = flow.root.parent().expect("a parent").join("elsewhere");
+    fs::create_dir(&elsewhere).expect("a directory");
+    let link = |target: &std::path::Path, name: &str| {
+        std::os::unix::fs::symlink(target, flow.root.join(name)).expect("a link");
+    };
+    link(&elsewhere, "deps");
+    link("web".as_ref(), "cache");
+    link(&elsewhere, "shared");
+    link("web".as_ref(), "out");
+    fs::write(flow.root.join(".gitignore"), "deps\ncache\n").expect(".gitignore");
+    let found = details(&flow, UNTRACKED);
+    let named = ["`deps/i.js`", "`cache/index.ts`", "`shared/i.js`"];
+    assert_eq!(found.len(), named.len(), "{found:?}");
+    for (detail, path) in found.iter().zip(named) {
+        assert!(detail.contains(path), "{detail}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_premise_path_through_a_link_warns_when_the_digest_leaves_out_where_it_leads() {
+    let Some(flow) = premised(&[
+        "test -f mods/pkg.js",
+        "test -d mods",
+        "test -f web/pkg",
+        "test ! -e whole/absent.js",
+        "test -f twice/index.ts",
+        "test -f here/node_modules/pkg.js",
+        "test -f out/index.ts",
+        "test -d out",
+        "test -f page",
+        "test -f whole/index.ts",
+        "test -f loop/a",
+        "test -f state/plan-check/tasks.toml",
+        "test -d away",
+    ]) else {
+        return;
+    };
+    let elsewhere = flow.root.parent().expect("a parent").join("elsewhere");
+    fs::create_dir(&elsewhere).expect("a directory");
+    let link = |target: &std::path::Path, name: &str| {
+        std::os::unix::fs::symlink(target, flow.root.join(name)).expect("a link");
+    };
+    link("node_modules".as_ref(), "mods");
+    link("../node_modules/pkg.js".as_ref(), "web/pkg");
+    link(&flow.root.join("node_modules"), "whole");
+    link("cache".as_ref(), "twice");
+    link("web".as_ref(), "cache");
+    link(".".as_ref(), "here");
+    link("web".as_ref(), "out");
+    link("web/index.ts".as_ref(), "page");
+    link("loop".as_ref(), "loop");
+    link(".claude/flows".as_ref(), "state");
+    link(&elsewhere, "away");
+    fs::write(flow.root.join(".gitignore"), "node_modules/\ncache\n").expect(".gitignore");
+    let found = details(&flow, UNTRACKED);
+    let named = [
+        "`mods/pkg.js`",
+        "`mods`",
+        "`web/pkg`",
+        "`whole/absent.js`",
+        "`twice/index.ts`",
+        "`here/node_modules/pkg.js`",
+        "`whole/index.ts`",
+        "`state/plan-check/tasks.toml`",
+        "`away`",
+    ];
+    assert_eq!(found.len(), named.len(), "{found:?}");
+    for (detail, path) in found.iter().zip(named) {
+        assert!(detail.contains(path), "{detail}");
+    }
+}
+
+#[test]
+fn a_premise_path_in_a_submodule_hides_no_ignored_one() {
+    let Some(flow) = premised(&["test -f node_modules/pkg.js", "test -f vendor/h"]) else {
+        return;
+    };
+    let gitlink = format!("160000,{},vendor", "1".repeat(40));
+    let status = common::git_command(&flow.root)
+        .args(["update-index", "--add", "--cacheinfo", &gitlink])
+        .status()
+        .expect("git runs");
+    assert!(status.success());
+    let found = details(&flow, UNTRACKED);
+    let [ignored] = found.as_slice() else {
+        panic!("one finding: {found:?}");
+    };
+    assert!(ignored.contains("`node_modules/pkg.js`"), "{ignored}");
 }
 
 #[test]

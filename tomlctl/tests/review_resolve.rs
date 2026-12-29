@@ -370,6 +370,61 @@ fn confirmed_same_as_on_refuted_reopens() {
     );
 }
 
+/// `by` arguments of a complete vote on each route.
+const VERIFIER: &[&[&str]] = &[&["--by", "verifier"]];
+const PANEL: &[&[&str]] = &[
+    &["--by", "panel", "--seat", "1"],
+    &["--by", "panel", "--seat", "2"],
+    &["--by", "panel", "--seat", "3"],
+];
+
+#[test]
+fn a_reopened_target_takes_the_route_of_the_row_that_reopened_it() {
+    for (from, refuting, to, confirming) in [
+        ("verifier", VERIFIER, "panel", PANEL),
+        ("panel", PANEL, "verifier", VERIFIER),
+    ] {
+        let on = |row: String, route: &str| {
+            row.replace("route = \"verifier\"", &format!("route = \"{route}\""))
+        };
+        let repo = Repo::new(&[
+            on(target("F1", "unverified", ""), from),
+            on(row("F2", "F1", ""), to),
+        ]);
+        for by in refuting {
+            repo.vote("F1", "refuted", by);
+        }
+        for by in confirming {
+            repo.vote("F2", "confirmed", by);
+        }
+
+        repo.resolve(&[]);
+        repo.assert_merged("F2", "F1", "reopened");
+        assert_eq!(repo.field("F1", "status").as_deref(), Some("open"));
+        assert_eq!(
+            repo.field("F1", "route").as_deref(),
+            Some(to),
+            "the target is read by the verdicts that reopened it, not its {from} ones"
+        );
+    }
+}
+
+#[test]
+fn a_contested_target_keeps_its_route() {
+    let repo = Repo::new(&[
+        target("F1", "unverified", ""),
+        row("F2", "F1", "").replace("route = \"verifier\"", "route = \"panel\""),
+    ]);
+    repo.verdict("F1", "confirmed");
+    for by in PANEL {
+        repo.vote("F2", "refuted", by);
+    }
+
+    repo.resolve(&[]);
+    repo.assert_merged("F2", "F1", "contested");
+    assert_eq!(repo.field("F1", "route").as_deref(), Some("verifier"));
+}
+
 #[test]
 fn plausible_same_as_on_refuted_is_contested() {
     let repo = Repo::new(&[target("F1", "unverified", ""), row("F2", "F1", "")]);

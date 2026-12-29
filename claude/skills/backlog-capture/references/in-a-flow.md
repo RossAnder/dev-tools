@@ -88,6 +88,8 @@ setting or a message that says something false as it is for a copy. Tag an item 
    [shared-code.md](../../implement-engine/references/shared-code.md);
 4. it settles no direction: nobody would want a say in how it is done.
 
+An item that passes tests 1 and 4 is **clear**, whether or not the other two hold.
+
 This flow's open `cleanup` items are what its cleanup round takes without a pick, so the tag is
 what schedules the fix. When in doubt, leave it off and raise the item. One that turns out bigger
 than it looked loses the tag and is raised like any other:

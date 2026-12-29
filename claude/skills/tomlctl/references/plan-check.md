@@ -24,7 +24,7 @@ to the `plan/ui-controls-missing`, `plan/ui-describe-*` and `plan/ui-accept-stru
 | `plan/contract-no-check` | error | A contract has a blank `check`. |
 | `plan/contract-task-unknown` | error | A contract's `tasks` names an id no row carries. |
 | `plan/premise-task-unknown` | error | A premise's `at = after:<id>` names no row, including a non-canonical or non-numeric id. |
-| `plan/premise-untracked-path` | warning | The `check` of a `pending` row's premise names a path the [content digest](plan-probes.md#when-a-premise-verdict-stands) leaves out: a flow store, an ignored file, or one outside the repository. Its verdict stands when that path changes, so record it again by hand then. One finding per premise; `ids` names the row. |
+| `plan/premise-untracked-path` | warning | The `check` of a `pending` row's premise names a path the [content digest](plan-probes.md#when-a-premise-verdict-stands) leaves out: a flow store, an ignored file, or one outside the repository. Its verdict stands when that path changes, so record it again by hand then. A word holding `..` or `\`, or opening with `:`, is not read as a path, so a premise on `../out` gets no warning. One finding per premise; `ids` names the row. |
 | `plan/handover-task-unknown` | error | A handover's `source_task` names an id no row carries. A done handover is not checked. |
 | `plan/handover-incomplete` | error | An undone handover has no `reason`, `action`, `when` or `done_when`; one finding per handover naming the empty keys. |
 | `plan/handover-blocks-unknown` | error | A handover's `blocks` names a task id no row carries. |

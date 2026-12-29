@@ -191,8 +191,9 @@ pub(crate) fn is_ancestor(root: &Path, ancestor: &str, descendant: &str) -> Resu
 
 /// What `git check-ignore -z --stdin` prints for `paths`, relative to `root`:
 /// the ignored ones, or with `verbose` the `-v` records; nothing when none is
-/// ignored. Git fails for the whole list over one path beyond a symbolic link,
-/// so the caller keeps such paths out.
+/// ignored. Git fails for the whole list over one path beyond a symbolic link
+/// or inside a submodule, so the caller keeps such paths out or, on an error,
+/// asks for each path alone.
 pub(crate) fn check_ignore<'a>(
     root: &Path,
     paths: impl IntoIterator<Item = &'a str>,

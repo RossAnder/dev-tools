@@ -1453,7 +1453,7 @@ fn plan_outcomes(view: &View, approval: impl Fn(&str) -> Option<jiff::Timestamp>
         let approved = approval(slug);
         for run in &sv.runs {
             let mut tally = PlanTally::default();
-            let after_approval = run.text("recheck_milestone").is_none()
+            let after_approval = run.plan_cover() != store::PlanCover::Milestone
                 && approved.is_some_and(|at| {
                     run.started
                         .parse::<jiff::Timestamp>()

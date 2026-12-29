@@ -26,15 +26,14 @@ use super::claims::{FlowPaths, overlaps, owns_folded};
 use super::origin;
 use super::schema::{Bind, Contract, Decision, Handover, PlanStore, Provenance};
 use super::store::{self, BRIEF_FILE, brief_digest};
-use crate::backlog::ignored_set;
 use crate::cli::{PlanCheckArgs, ReadIntegrityArgs};
 use crate::errors::{ErrorKind, tagged_err};
-use crate::flow::tracking::excluded;
+use crate::gate::outside_content_digest;
 use crate::gate::runner::{self, Redirect, Token};
 use crate::gates_config::{self, CONFIG as GATES_CONFIG, GatesConfig, Tier};
 use crate::generated::{PathGlobs, canonical_path};
 use crate::git_stdin::git_quiet;
-use crate::io::{relativise_under, repo_or_cwd_root, slashed_display};
+use crate::io::{relativise_under, repo_or_cwd_root};
 use crate::output::{Rows, print_report};
 use crate::tasks::backlog_refs::linked_backlog_findings;
 use crate::tasks::check::{check, exit_code};
@@ -357,20 +356,24 @@ impl<'a> Outline<'a> {
     }
 
     /// The outline of a brief. What stands under `Request` is the user's own
-    /// words, so a heading in it, any before the last `Intent`, opens no section.
+    /// words, so a heading in it opens no section. They end at the last `Intent`
+    /// no deeper than `Request`, or, with none, at the last of any depth.
     fn of_brief(source: &'a str) -> Self {
         let lines: Vec<&str> = source.lines().collect();
         let mut found = titles(&lines);
         let request = found
             .iter()
             .position(|(_, _, title)| *title == derive_ref(REQUEST_SECTION));
-        let intent = found
-            .iter()
-            .rposition(|(_, _, title)| *title == derive_ref("Intent"));
-        if let (Some(request), Some(intent)) = (request, intent)
-            && request < intent
-        {
-            found.drain(request + 1..intent);
+        if let Some(request) = request {
+            let last_intent = |deepest: usize| {
+                found.iter().rposition(|(_, depth, title)| {
+                    *depth <= deepest && *title == derive_ref("Intent")
+                })
+            };
+            let intent = last_intent(found[request].1).or_else(|| last_intent(usize::MAX));
+            if let Some(intent) = intent.filter(|intent| request < *intent) {
+                found.drain(request + 1..intent);
+            }
         }
         Self::numbered(lines, found)
     }
@@ -667,20 +670,14 @@ fn untracked_premise_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
             named.extend(premises.map(|(at, p)| (row.id, at, named_paths(&p.check, root))));
         }
     }
-    // Git refuses the whole list over one path beyond a symbolic link.
-    let beyond_link = |path: &Path| {
-        let mut above = path.ancestors().skip(1);
-        above.any(|dir| root.join(dir).is_symlink())
-    };
-    let inside: Vec<PathBuf> = named
+    let inside: Vec<String> = named
         .iter()
         .flat_map(|(_, _, paths)| paths)
         .filter_map(|path| path.inside.clone())
-        .filter(|path| !beyond_link(path))
         .collect();
-    let ignored = ignored_set(root, &inside).unwrap_or_default();
+    let outside = outside_content_digest(root, &inside);
     let left_out = |path: &NamedPath| match &path.inside {
-        Some(inside) => ignored.contains(inside) || excluded(&slashed_display(inside)),
+        Some(inside) => outside.contains(inside),
         None => true,
     };
     named
@@ -710,7 +707,7 @@ fn untracked_premise_findings(tasks: &Store, root: &Path) -> Vec<Finding> {
 struct NamedPath {
     word: String,
     /// The path relative to the repository root, none when it lies outside.
-    inside: Option<PathBuf>,
+    inside: Option<String>,
 }
 
 /// The paths `check` names: each word that is no option or comment and that no
@@ -763,7 +760,7 @@ fn named_path(word: &str, root: &Path) -> Option<NamedPath> {
     let inside = match inside.map(|inside| canonical_path(&inside)) {
         // The root itself, or a path git would refuse as outside it.
         Some(inside) if inside.is_empty() || inside.starts_with('/') => return None,
-        inside => inside.map(PathBuf::from),
+        inside => inside,
     };
     Some(NamedPath {
         word: word.to_string(),
@@ -2251,6 +2248,22 @@ mod tests {
     }
 
     #[test]
+    fn a_heading_under_request_is_no_section_of_the_brief() {
+        for request in ["## Request", "# Request"] {
+            let source = format!("{request}\n## Intent\nTheirs.\n\n## Intent\nOurs.\n");
+            assert_eq!(
+                sections_titled(&source, "Intent"),
+                [(source.len() - "Ours.\n".len(), "Ours.\n")]
+            );
+            let found = sections_titled(&source, "Request");
+            let [(_, body)] = found.as_slice() else {
+                panic!("one section: {found:?}");
+            };
+            assert!(body.starts_with("## Intent\nTheirs."), "{body}");
+        }
+    }
+
+    #[test]
     fn a_title_held_twice_gives_both_sections_at_their_offsets() {
         let source = "## Intent\r\nOne.\r\n## INTENT\r\nTwo.\r\n## Intent";
         let found = sections_titled(source, "Intent");
@@ -2258,6 +2271,21 @@ mod tests {
         assert_eq!(bodies, ["One.\r\n", "Two.\r\n", ""]);
         for (at, body) in found {
             assert!(source[at..].starts_with(body));
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_word_reads_as_a_path_inside_or_outside_the_root() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path().canonicalize().expect("canonical root");
+        let absolute = root.join("web/index.ts");
+        let absolute = absolute.to_str().expect("UTF-8");
+        let inside = |word: &str| named_path(word, &root).map(|path| path.inside);
+        assert_eq!(inside(absolute), Some(Some("web/index.ts".to_string())));
+        assert_eq!(inside("~/x"), Some(None));
+        for word in [root.to_str().expect("UTF-8"), "a\\.b", ":/web"] {
+            assert_eq!(inside(word), None, "{word}");
         }
     }
 

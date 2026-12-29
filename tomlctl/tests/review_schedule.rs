@@ -641,6 +641,32 @@ fn a_test_removal_is_held_wherever_its_paths_name_the_test() {
 }
 
 #[test]
+fn a_cleanup_verified_only_plausible_is_held() {
+    let verdict = |finding: &str, by: &str, verdict: &str| {
+        format!(
+            "\n[[verdicts]]\nfinding = \"{finding}\"\nrun = \"U1\"\nby = \"{by}\"\nverdict = \"{verdict}\"\ncitation = \"src/a.rs:2\"\nrationale = \"read the anchor\"\n"
+        )
+    };
+    let repo = Repo::new(&[
+        cleanup("F1", "src/a.rs", "change", "let fast = \"--fast\";"),
+        cleanup("F2", "src/b.rs", "change", "let fast = \"--fast\";"),
+        verdict("F1", "verifier", "plausible"),
+        verdict("F1", "checker", "unsettled"),
+        verdict("F2", "verifier", "plausible"),
+        verdict("F2", "audit", "confirmed"),
+    ]);
+    let out = repo.schedule(&["--all"]);
+    assert_eq!(
+        out["held"],
+        serde_json::json!([
+            {"finding": "F1", "reason": "cleanup verified only plausible"},
+        ]),
+        "{out}"
+    );
+    scheduled_ref(&out, "F2");
+}
+
+#[test]
 fn a_medium_defect_or_a_third_file_runs_deep() {
     let repo = Repo::new(&[defect(Defect {
         id: "F1",

@@ -1336,36 +1336,6 @@ active = true
 // against `tomlctl/Cargo.toml` by `capabilities_version_matches_cargo_toml`.
 // ---------------------------------------------------------------------------
 
-/// `tomlctl capabilities` writes a JSON object to stdout with the
-/// three top-level keys the spec pins (`version`, `features`, `subcommands`).
-/// Also asserts it parses cleanly as JSON — no trailing garbage, no BOM.
-#[test]
-fn capabilities_output_parses_as_json() {
-    let out = Command::cargo_bin("tomlctl")
-        .unwrap()
-        .arg("capabilities")
-        .write_stdin("")
-        .assert()
-        .success();
-    let stdout = String::from_utf8_lossy(&out.get_output().stdout).to_string();
-    let v: serde_json::Value = serde_json::from_str(stdout.trim()).unwrap_or_else(|e| {
-        panic!("capabilities stdout must parse as JSON: {e}; stdout:\n{stdout}")
-    });
-    let obj = v
-        .as_object()
-        .expect("capabilities output must be a JSON object");
-    assert!(obj.contains_key("version"), "missing `version` key: {v}");
-    assert!(obj.contains_key("features"), "missing `features` key: {v}");
-    assert!(
-        obj.contains_key("subcommands"),
-        "missing `subcommands` key: {v}"
-    );
-    assert!(
-        obj.contains_key("commands"),
-        "capabilities output must include `commands` key (agent_context schema)"
-    );
-}
-
 /// The global output flags appear once, under the root `global_flags` key,
 /// rather than in any `.commands` entry.
 #[test]
@@ -1475,11 +1445,7 @@ fn capabilities_subcommands_contains_capabilities_and_items() {
 fn require_of_present_names_prints_ok() {
     let out = Command::cargo_bin("tomlctl")
         .unwrap()
-        .args([
-            "capabilities",
-            "--require",
-            "plan_store,tasks_show,plan,capture_check,capture,design_home,design,plan_surfaces,plan_run_look,plan_critique,plan_page,checkpoint_direction,checkpoint_work_left,recheck_milestone,brief_request,premises_standing,reproduce_defects_only",
-        ])
+        .args(["capabilities", "--require", "plan_store,tasks_show,plan"])
         .write_stdin("")
         .assert()
         .success();

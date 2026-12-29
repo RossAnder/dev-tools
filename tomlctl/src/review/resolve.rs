@@ -488,6 +488,9 @@ fn apply(
         Outcome::Contested => gain(store, &target_id, &decision.deciding),
         Outcome::Reopened => {
             gain(store, &target_id, &decision.deciding);
+            // `settle` reads verdicts by route, so the gained ones decide the
+            // target only on the route they were given on.
+            store.findings[t].route = row.route;
             store.findings[t].set_status(FindingStatus::Open, &[]);
             stamp_tier(store, t, slug);
         }

@@ -511,6 +511,40 @@ fn digest_audit_sample_goes_by_the_verifying_call() {
     assert_eq!(sample["refuted_defects"], json!([]), "{sample}");
 }
 
+#[test]
+fn digest_audit_sample_counts_a_defect_reopened_from_another_route_as_confirmed() {
+    let Some(repo) = Repo::new(&["src/a.rs"]) else {
+        return;
+    };
+    let mut rows = cell("C1", 1, "review-finder", "covered");
+    rows.push_str(&defect("F1", "C1", "refuted", ""));
+    rows.push_str(&verdict("F1", "verifier", "refuted"));
+    rows.push_str(
+        &defect("F2", "C1", "open", "")
+            .replace("route = \"verifier\"", "route = \"panel\"")
+            .replace("\"major\"", "\"critical\""),
+    );
+    for seat in 1..=3 {
+        rows.push_str(
+            &verdict("F2", "panel", "confirmed").replace("seat = 1", &format!("seat = {seat}")),
+        );
+    }
+    repo.seed(ALL_WAIVED, &rows);
+    repo.tomlctl()
+        .args(["review", "resolve", "--run", "U1", "--same-as", "F2=F1"])
+        .args(STORE)
+        .assert()
+        .success();
+
+    let sample = &repo.digest(&[])["audit_sample"];
+    assert_eq!(
+        sample["confirmed_defects"],
+        json!(["F1"]),
+        "the panel that reopened it is the call sampled: {sample}"
+    );
+    assert_eq!(sample["refuted_defects"], json!([]), "{sample}");
+}
+
 fn symbol(name: &str) -> String {
     format!("symbol = \"{name}\"\n")
 }

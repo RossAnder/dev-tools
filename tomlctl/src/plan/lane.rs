@@ -37,8 +37,8 @@ use crate::io::{LAST_UPDATED, repo_or_cwd_root};
 use crate::layout::{DOCS_FLOWS_DIR, FLOWS_DIR, REVIEW_STORE_FILE};
 use crate::output::print_json_line;
 use crate::tasks::schema::{
-    Change, ELABORATION_DEFERRED, MILESTONE_FIELD, MILESTONE_REF_PREFIX, Status, Store,
-    milestone_ref, normal_path, to_toml,
+    Change, ELABORATION_DEFERRED, ELABORATION_FIELD, MILESTONE_FIELD, MILESTONE_REF_PREFIX, Status,
+    Store, milestone_ref, normal_path, to_toml,
 };
 use crate::tasks::{load_store, resolve_store_path};
 use crate::time::instant;
@@ -112,10 +112,11 @@ impl Deferred {
             .filter(|spec| {
                 let key = milestone_ref(&spec.id);
                 let first = in_window.iter().find(|change| {
-                    change.r#ref == key && (change.field == "elaboration" || change.field == "*")
+                    change.r#ref == key
+                        && (change.field == ELABORATION_FIELD || change.field == "*")
                 });
                 match first {
-                    Some(change) if change.field == "elaboration" => {
+                    Some(change) if change.field == ELABORATION_FIELD => {
                         change.old == ELABORATION_DEFERRED
                     }
                     Some(_) => false,

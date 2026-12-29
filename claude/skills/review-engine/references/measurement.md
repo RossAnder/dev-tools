@@ -16,7 +16,7 @@ No lens, facet or activation tier is retuned on fewer than **five runs** of evid
 | Dismissals | `review stats --by lens` | Share of a lens's rows the user dismissed at triage, with reasons |
 | Coverage | `review stats --by run` | Uncovered and thin cells, waiver rates, per run |
 | Probe recurrence | `review stats --by probe` | Probes recurring under one concern tag across runs — a promotion candidate at three or more |
-| Plan outcomes | `review stats --plan-outcomes` | Per plan-family run of a flow and in total: tier by disposition (applied, applied-disclosed, user-accepted, user-vetoed, user-answered; advisory open, dismissed, parked or converted), the user-veto rate, growth from applied edits, re-check yield and cost |
+| Plan outcomes | `review stats --plan-outcomes` | Per plan-family run of a flow and in total: tier by disposition (applied, applied-disclosed, user-accepted, user-vetoed, user-answered, author-addressed, else the row's status, such as open, dismissed, parked or converted), the user-veto rate, growth from applied edits, re-check yield and cost |
 | Calibration | `review stats --calibration` | Exemplars drawn only from user dismissals and audit overturns |
 | Cost | the run record (`agents`, `waves`) and the orchestrator's transcript | Agents and waves per run; orchestrator context per run, measured as below |
 
@@ -122,7 +122,7 @@ No check has been run yet.
 
 ## Plan seeded recall
 
-`/implement` has run a plan, `human-only-handovers`, through its milestones, but that flow holds no `review.toml`, so no plan finding exists to join its deviations, reverts or post-approval changes against, and no join is built (the contract note below binds it). Plan review is measured by the run measures from `review stats --plan-outcomes` and `review stats --by model`, and by this probe, run after merge and again after any change to the plan lenses, the plan checks or the tier rules.
+Flows that `/implement` has run hold both plan findings and post-approval changes, but no join between them is built, and no deviation record carries the `plan-defect` cause the contract note below requires before one counts as an escape. Plan review is measured by the run measures from `review stats --plan-outcomes` and `review stats --by model`, and by this probe, run after merge and again after any change to the plan lenses, the plan checks or the tier rules.
 
 1. Pick a flow that was later approved, and create a scratch worktree, outside this checkout, at the commit just before its approval, so its `plan.toml` holds no `[[approval]]` and it reviews as a draft. Delete the flow's `review.toml` there if one exists, so the probe's run is the store's only one.
 2. Seed five defects into that flow through the store's own write verbs, never by hand-editing the TOML, one per row below, each on a different task or record. Note each seeded target.

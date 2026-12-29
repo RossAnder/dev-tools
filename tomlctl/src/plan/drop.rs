@@ -26,7 +26,7 @@ use crate::errors::refusal as refuse;
 use crate::io::repo_or_cwd_root;
 use crate::layout;
 use crate::output::print_json_compact;
-use crate::tasks::schema::{DEFAULT_ACTOR, ELABORATION_DROPPED, Store};
+use crate::tasks::schema::{DEFAULT_ACTOR, ELABORATION_DROPPED, ELABORATION_FIELD, Store};
 use crate::tasks::{
     milestones, mutate_store, plan_records_naming, resolve_store_path, retire_milestone,
 };
@@ -67,7 +67,7 @@ pub(super) fn run(args: PlanMilestoneDropArgs) -> Result<()> {
         if store.audit {
             let empty = || json!([]).to_string();
             let changes = [
-                ("elaboration", old, ELABORATION_DROPPED.to_string()),
+                (ELABORATION_FIELD, old, ELABORATION_DROPPED.to_string()),
                 ("drop_reason", String::new(), reason.to_string()),
                 ("dropped_rows", empty(), json!(retired.ids).to_string()),
                 ("dropped_files", empty(), json!(retired.files).to_string()),
