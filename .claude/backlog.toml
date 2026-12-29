@@ -24726,7 +24726,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-29T06:35:18Z
 last_seen = 2026-12-29T06:35:18Z
 seen_count = 1
@@ -24742,6 +24742,13 @@ evidence = [
 need = "ready"
 proposal = "Call ReadIntegrityArgs::unverified in both places."
 value = "A flag added to the read bundle is then set for these reads in one place."
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks build-the-unverified-read-flags-in-one-place)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["build-the-unverified-read-flags-in-one-place"]
+resolved_commits = ["5929327bffc8ddb1b342003af037ba6eb485c151"]
 
 [[backlog]]
 id = "B-beb1d841"
@@ -24752,7 +24759,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-29T07:17:57Z
 last_seen = 2026-12-29T07:17:57Z
 seen_count = 1
@@ -24768,6 +24775,13 @@ evidence = [
 proposal = "One function in tomlctl/src/review/recheck.rs that takes the milestone, the finished plan digests, or none, and the integrity flags, and returns the digest; both callers use it."
 value = "The list a reviewer is given cannot drift from what the run then records as reviewed."
 need = "ready"
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks build-the-targets-of-a-one-milestone-review-in-one-function)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["build-the-targets-of-a-one-milestone-review-in-one-function"]
+resolved_commits = ["5929327bffc8ddb1b342003af037ba6eb485c151"]
 
 [[backlog]]
 id = "B-22b95658"
@@ -24778,7 +24792,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-29T07:17:57Z
 last_seen = 2026-12-29T07:17:57Z
 seen_count = 1
@@ -24796,6 +24810,13 @@ evidence = [
 proposal = "A method on Run in tomlctl/src/plan/schema.rs, beside is_open, that says why an abandoned run does not count; the three callers use it. The readers that leave out only skipped runs stay as they are."
 value = "A new run state is then judged once for all three."
 need = "ready"
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks judge-which-runs-count-and-name-a-milestones-schedule-state-in-one-place-each)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["judge-which-runs-count-and-name-a-milestones-schedule-state-in-one-place-each"]
+resolved_commits = ["5929327bffc8ddb1b342003af037ba6eb485c151"]
 
 [[backlog]]
 id = "B-ca994d56"
@@ -24806,7 +24827,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-29T07:17:57Z
 last_seen = 2026-12-29T07:17:57Z
 seen_count = 1
@@ -24823,6 +24844,13 @@ evidence = [
 proposal = "Make the constants pub(crate) in tomlctl/src/tasks/milestones.rs and import them in the two readers."
 value = "A renamed state fails the build instead of a comparison."
 need = "ready"
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks judge-which-runs-count-and-name-a-milestones-schedule-state-in-one-place-each)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["judge-which-runs-count-and-name-a-milestones-schedule-state-in-one-place-each"]
+resolved_commits = ["5929327bffc8ddb1b342003af037ba6eb485c151"]
 
 [[backlog]]
 id = "B-e01c08a7"
@@ -24833,7 +24861,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-29T07:17:57Z
 last_seen = 2026-12-29T07:17:57Z
 seen_count = 1
@@ -24851,6 +24879,13 @@ evidence = [
 proposal = "One function in tomlctl/src/git_stdin.rs that runs the command and reads its exits, returning git's error, with ignore_rules as the core; each caller keeps its own mapping of a failure and of the output."
 value = "A fix to how one path spoils the list then reaches all three."
 need = "ready"
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks ask-git-which-paths-are-ignored-in-one-place)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["ask-git-which-paths-are-ignored-in-one-place"]
+resolved_commits = ["5929327bffc8ddb1b342003af037ba6eb485c151"]
 
 [[backlog]]
 id = "B-1806fe83"
@@ -24861,7 +24896,7 @@ tags = [
     "duplication",
     "cleanup",
 ]
-status = "open"
+status = "resolved"
 created = 2026-12-29T07:17:57Z
 last_seen = 2026-12-29T07:17:57Z
 seen_count = 1
@@ -24874,6 +24909,13 @@ evidence = ["tomlctl/src/cli/types/plan.rs"]
 proposal = "One constant or macro in tomlctl/src/cli/types/plan.rs for the shared sentence, used by both help strings, the printed help unchanged."
 value = "A new step name is added to the help in one place."
 need = "ready"
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks write-the-step-names-the-help-of-two-run-verbs-lists-once)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["write-the-step-names-the-help-of-two-run-verbs-lists-once"]
+resolved_commits = ["5929327bffc8ddb1b342003af037ba6eb485c151"]
 
 [[backlog]]
 id = "B-46244e57"
@@ -24881,7 +24923,7 @@ kind = "debt"
 summary = "clippy warns of a needless borrow or conversion in three places of the review module"
 area = "tomlctl/src/review"
 tags = ["cleanup"]
-status = "open"
+status = "resolved"
 created = 2026-12-29T07:17:57Z
 last_seen = 2026-12-29T07:17:57Z
 seen_count = 1
@@ -24898,3 +24940,10 @@ evidence = [
 proposal = "Make the change clippy suggests at each."
 value = "A new warning is not lost among old ones."
 need = "ready"
+promoted = 2026-12-29
+promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks clear-the-four-lint-warnings-of-the-review-module)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["clear-the-four-lint-warnings-of-the-review-module"]
+resolved_commits = ["5929327bffc8ddb1b342003af037ba6eb485c151"]

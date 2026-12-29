@@ -9,7 +9,7 @@ scope = []
 C = 5
 D = 28
 H = 2
-Q = 4
+Q = 5
 
 [[decision]]
 id = "D1"
@@ -1307,6 +1307,62 @@ started = 2026-12-29T07:20:58Z
 finished = 2026-12-29T07:22:29Z
 skip_reason = ""
 outcome = "ok"
+
+[[run]]
+step = "implement:cleanup-2"
+workflow = "implement-milestone"
+args_hash = "09b47994c5b61d29c7a0fe57568f165343c6f943bc360c9123a442b45a61cac0"
+run_id = "wf_ce11f217-fef"
+session = "689c2b43-2877-4061-9484-b565ba63067a"
+started = 2026-12-29T07:32:01Z
+finished = 2026-12-29T07:34:14Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+]
+digest_at = 2026-12-29T07:31:49Z
+
+[run.store_digest]
+changes = "48cd2708d82a7ada"
+milestones = "47c7df8565707c88"
+rest = "471bfa08246ab7af"
+rows = "dd580df8d4a8b262"
+specs = "572eefa8f593c627"
+
+[[run]]
+step = "duplicates:cleanup-2"
+run_id = ""
+session = "689c2b43-2877-4061-9484-b565ba63067a"
+started = 2026-12-29T07:34:39Z
+finished = 2026-12-29T07:37:33Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:cleanup-2"
+workflow = "implement-milestone"
+args_hash = "20b411c6a92430e1567bfe8de55e3e3c377915a8a43f5c18c06cb511984b4ba1"
+run_id = "wf_1cc27712-015"
+session = "689c2b43-2877-4061-9484-b565ba63067a"
+started = 2026-12-29T07:37:41Z
+finished = 2026-12-29T07:39:51Z
+skip_reason = ""
+outcome = "ok"
+tasks = [89]
+digest_at = 2026-12-29T07:37:34Z
+
+[run.store_digest]
+changes = "dd9941b4f19785e9"
+milestones = "47c7df8565707c88"
+rest = "6aedb5aaeb208979"
+rows = "a22c98cdc898ca6d"
+specs = "498db93c639556e1"
 
 [[handover]]
 id = "H1"
@@ -5572,6 +5628,409 @@ found = "claude/skills/implement-engine/references/drain.md step 6 and SKILL.md 
 did = "followed"
 why = ""
 
+[[attempt]]
+task = 83
+run_id = "wf_ce11f217-fef"
+milestone = "cleanup-2"
+status = "done"
+summary = "one function gives the targets of a one-milestone review, used by the verb and the run"
+block = "present"
+files_touched = [
+    "tomlctl/src/review/recheck.rs",
+    "tomlctl/src/review/runs.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/recheck.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/runs.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE '\bmilestone_digest\(' tomlctl/src/review/runs.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_runs::/)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "review::recheck::milestone_targets"
+path = "tomlctl/src/review/recheck.rs"
+use = "give the plan targets a review of one milestone covers, removed last surface included"
+changed = ""
+owns = "the plan targets a one-milestone review covers"
+
+[[attempt.reuse]]
+need = "the digest of a one-milestone review"
+found = "tomlctl/src/plan/target.rs milestone_digest and removed_surfaces"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 84
+run_id = "wf_ce11f217-fef"
+milestone = "cleanup-2"
+status = "done"
+summary = "one method judges finished-or-open runs, and the schedule's state words are written once"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/tasks/milestones.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/checkpoint.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/duplicates.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/next.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/progress.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/schema.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/tasks/milestones.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE 'RunState::(Finished \| RunState::Open|Open \| RunState::Finished)' tomlctl/src/plan/checkpoint.rs tomlctl/src/plan/duplicates.rs tomlctl/src/plan/progress.rs'''
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -nE '^const (DONE|EMPTY|UNSTAMPED): |\["deferred", "elaborating"\]' tomlctl/src/plan/checkpoint.rs tomlctl/src/plan/next.rs'''
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Run::ran_or_is_running"
+path = "tomlctl/src/plan/schema.rs"
+use = "tell a finished or open run from a skipped or abandoned one"
+changed = ""
+owns = "which runs of a step count as having run"
+
+[[attempt.provides]]
+symbol = "DONE, UNSTAMPED, DEFERRED and the other state words"
+path = "tomlctl/src/tasks/milestones.rs"
+use = "name a milestone's schedule state"
+changed = "they are now visible across the crate"
+owns = "the words for a milestone's schedule state"
+
+[[attempt.reuse]]
+need = "judge whether a run finished or is open"
+found = "tomlctl/src/plan/schema.rs Run::is_open"
+did = "followed"
+why = ""
+
+[[attempt.reuse]]
+need = "the words for a milestone's schedule state"
+found = "tomlctl/src/tasks/milestones.rs constants"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 85
+run_id = "wf_ce11f217-fef"
+milestone = "cleanup-2"
+status = "done"
+summary = "one function runs `git check-ignore` over a path list, and the three callers use it"
+block = "present"
+files_touched = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/backlog/evidence_ops.rs",
+    "tomlctl/src/plan/worktree.rs",
+    "tomlctl/src/gate/base.rs",
+]
+deviations = []
+
+[[attempt.tangential]]
+kind = "debt"
+area = "tomlctl/src/gates_config.rs"
+summary = "`ignored` at tomlctl/src/gates_config.rs:240 runs `git check-ignore -q` for the one config path and reads exits 0, 1 and other by itself"
+why = "It is a second reading of the same exits, though over one path and with an error that names the config"
+proposal = "Call git_stdin::check_ignore with the one path and test for empty output, if the error may lose the config's name"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/evidence_ops.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/gate/base.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/git_stdin.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/worktree.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """! grep -nF '"check-ignore"' tomlctl/src/backlog/evidence_ops.rs tomlctl/src/plan/worktree.rs tomlctl/src/gate/base.rs"""
+result = "pass"
+
+[[attempt.provides]]
+symbol = "git_stdin::check_ignore"
+path = "tomlctl/src/git_stdin.rs"
+use = "ask git which of a list of paths are ignored, plain or with the -v records, as git's raw NUL-separated stdout"
+changed = ""
+owns = "asking git which of a list of paths are ignored"
+
+[[attempt.provides]]
+symbol = "plan::worktree::ignore_rules"
+path = "tomlctl/src/plan/worktree.rs"
+use = "each path an ignore rule hides, with the rule"
+changed = "when git stops before reading the whole list, the error is always git's own message, where it could be a broken pipe"
+
+[[attempt.reuse]]
+need = "run git check-ignore over a list of paths and read its exits"
+found = "tomlctl/src/plan/worktree.rs ignore_rules"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "run git with input on its stdin, and its errors"
+found = "tomlctl/src/git_stdin.rs output_with_input, git_not_started, git_failed"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 86
+run_id = "wf_ce11f217-fef"
+milestone = "cleanup-2"
+status = "done"
+summary = "the step-name clause of the two `--step` helps is written once"
+block = "present"
+files_touched = ["tomlctl/src/cli/types/plan.rs"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/plan.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = """test "$(grep -c 'other plan verbs read' tomlctl/src/cli/types/plan.rs)" = 1"""
+result = "pass"
+
+[[attempt.reuse]]
+need = "a help string built from a shared part"
+found = "tomlctl/src/cli/types/shared.rs ndjson_source and json_payload, macros expanding to concat!"
+did = "followed"
+why = ""
+
+[[attempt]]
+task = 87
+run_id = "wf_ce11f217-fef"
+milestone = "cleanup-2"
+status = "done"
+summary = "the four warned forms are changed as clippy suggests"
+block = "present"
+files_touched = [
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/review/reproduce.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/reproduce.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/store.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/survey.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nF 'is_some_and(&selects)' tomlctl/src/review/survey.rs && ! grep -nF 'starts_with(review_scope_dir(&root))' tomlctl/src/review/store.rs && ! grep -nF 'scoped.path, review_scope_dir(&root)' tomlctl/src/review/store.rs && ! grep -nF 'tag.arg.as_deref()' tomlctl/src/review/reproduce.rs"
+result = "pass"
+
+[[attempt]]
+task = 88
+run_id = "wf_ce11f217-fef"
+milestone = "cleanup-2"
+status = "done"
+summary = "the two unverified reads are built with `ReadIntegrityArgs::unverified`"
+block = "present"
+files_touched = [
+    "tomlctl/src/lib.rs",
+    "tomlctl/src/plan/lane.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/lib.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/lane.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -n -A1 'ReadIntegrityArgs {' tomlctl/src/lib.rs tomlctl/src/plan/lane.rs | grep 'verify_integrity: false'"
+result = "pass"
+
+[[attempt.reuse]]
+need = "read flags with both checks off"
+found = "tomlctl/src/cli/types/shared.rs ReadIntegrityArgs::unverified"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 89
+run_id = "wf_1cc27712-015"
+milestone = "cleanup-2"
+status = "done"
+summary = "one function runs git with input on its stdin and says why it failed, git's own error first"
+block = "present"
+files_touched = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/gates_config.rs",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/flow/tracking.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/gate/base.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/gates_config.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/git_stdin.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/survey.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -nE 'output_with_input|fn git_fed' tomlctl/src/flow/tracking.rs tomlctl/src/review/survey.rs tomlctl/src/gate/base.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = """! grep -nF '"check-ignore"' tomlctl/src/gates_config.rs"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/git_stdin::tests::a_refused_run_reports_gits_own_error_before_a_failed_write$/)'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "git_stdin::git_stdout_fed"
+path = "tomlctl/src/git_stdin.rs"
+use = "the stdout of a git command fed input on its stdin, given the exit codes the caller accepts; the error says that git did not start, then why git refused, then that it left input unread"
+changed = ""
+
+[[attempt.provides]]
+symbol = "git_stdin::check_ignore"
+path = "tomlctl/src/git_stdin.rs"
+use = "ask git which of a list of paths are ignored, plain or with the -v records"
+changed = "a write cut short reads `git check-ignore did not read all of its input: <reason>` in place of `git check-ignore: <reason>`"
+
+[[attempt.reuse]]
+need = "run git with input on its stdin and turn its failure into an error"
+found = "tomlctl/src/git_stdin.rs check_ignore"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "ask whether the gates config is ignored"
+found = "tomlctl/src/git_stdin.rs check_ignore"
+did = "called"
+why = ""
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -8721,6 +9180,193 @@ failed_ids = []
 log = ""
 tier = "suite"
 
+[[gate_round]]
+milestone = "cleanup-2"
+round = 0
+seq = 1
+at = 2026-12-29T07:46:48Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/backlog/evidence_ops.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/gate/base.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/git_stdin.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/worktree.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo clippy --workspace --locked"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """! grep -nF '"check-ignore"' tomlctl/src/backlog/evidence_ops.rs tomlctl/src/plan/worktree.rs tomlctl/src/gate/base.rs"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/reproduce.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/store.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/survey.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -nF 'is_some_and(&selects)' tomlctl/src/review/survey.rs && ! grep -nF 'starts_with(review_scope_dir(&root))' tomlctl/src/review/store.rs && ! grep -nF 'scoped.path, review_scope_dir(&root)' tomlctl/src/review/store.rs && ! grep -nF 'tag.arg.as_deref()' tomlctl/src/review/reproduce.rs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 11
+summary = "Summary [  11.784s] 4379 tests run: 4379 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 19
+summary = "Summary [   0.869s] 808 tests run: 808 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 353
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[report]]
 at = 2026-12-29T05:19:09Z
 milestone = "B"
@@ -8947,6 +9593,26 @@ why = "reuse item: fix_rows compares a trail entry's time with a gate run's by h
 ruling = "granted"
 by = "orchestrator"
 reason = "the Origin::Base arm of fix_rows is the same strict later-than test on a trail entry, an undated one counting as not, so it moves to the kept Change::written_after with no change for its users; no row holds the file"
+
+[[request]]
+id = "Q5"
+run_id = "wf_ce11f217-fef"
+milestone = "cleanup-2"
+task = 88
+at = 2026-12-29T07:33:39Z
+status = "ruled"
+ruled_at = 2026-12-29T07:33:54Z
+applied = true
+
+[[request.changes]]
+field = "accept"
+what = "The check matches `verify_integrity: false` anywhere in lib.rs, so it also hits the two WriteIntegrityArgs literals (backlog_facade_write and record_agent), which are write flags the task does not cover. Match only the field that opens a ReadIntegrityArgs literal."
+evidence = "tomlctl/src/lib.rs:277"
+accept = 0
+check = "! grep -n -A1 'ReadIntegrityArgs {' tomlctl/src/lib.rs tomlctl/src/plan/lane.rs | grep 'verify_integrity: false'"
+ruling = "granted"
+by = "orchestrator"
+reason = "the two write-flag literals in lib.rs are outside the task and were there before it; the corrected check fails on both reads at HEAD and passes once they are gone, so the behaviour is still proved"
 
 [[duplicates]]
 milestone = "A"
@@ -9515,3 +10181,82 @@ outcome = "dropped"
 tasks = []
 item = ""
 why = "the test builders agree, each sets only the keys its cases need, and a change to one asks for none in the others"
+
+[[duplicates]]
+milestone = "cleanup-2"
+source = "check"
+folder = ""
+note = "docs/flows/v2-carry-forward/notes/run/duplicates-cleanup-2.md"
+at = 2026-12-29T07:37:33Z
+
+[[duplicates.found]]
+what = "how a git run fed on stdin fails: not started, a refused status with git's stderr, a write cut short, and which of the last two is reported"
+copies = [
+    "tomlctl/src/git_stdin.rs:181",
+    "tomlctl/src/flow/tracking.rs:404",
+    "tomlctl/src/review/survey.rs:602",
+    "tomlctl/src/gate/base.rs:810",
+]
+home = "tomlctl/src/git_stdin.rs"
+class = "differs"
+shipped = true
+older = true
+own = true
+outcome = "fixed"
+tasks = [89]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "asking `git check-ignore` whether a path is ignored, exit 1 read as no and any other failure as an error"
+copies = [
+    "tomlctl/src/git_stdin.rs:166",
+    "tomlctl/src/gates_config.rs:240",
+]
+home = "tomlctl/src/git_stdin.rs"
+class = "rule-twice"
+shipped = true
+older = true
+own = true
+outcome = "fixed"
+tasks = [89]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "why an abandoned run is left out: its finish is when it was given up, not when its work stopped"
+copies = [
+    "tomlctl/src/plan/schema.rs:535",
+    "tomlctl/src/plan/duplicates.rs:191",
+]
+home = "tomlctl/src/plan/schema.rs"
+class = "other"
+shipped = false
+older = true
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "two comments that agree, and the reader of the sum of run times needs the reason there"
+
+[[duplicates.found]]
+what = "the read arguments with neither integrity check, written out in tests instead of `ReadIntegrityArgs::unverified()`"
+copies = [
+    "tomlctl/src/cli/types/shared.rs:153",
+    "tomlctl/src/plan/next.rs:674",
+    "tomlctl/src/review/store.rs:2198",
+    "tomlctl/src/review/store.rs:2230",
+    "tomlctl/src/backlog/query.rs:901",
+    "tomlctl/src/backlog/cluster.rs:579",
+    "tomlctl/src/backlog/check.rs:697",
+    "tomlctl/src/tasks/snapshot.rs:432",
+]
+home = "tomlctl/src/cli/types/shared.rs"
+class = "other"
+shipped = false
+older = true
+own = false
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the copies are in tests that agree and each spells out what it reads with"

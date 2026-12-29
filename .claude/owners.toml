@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-29
-last_id = 289
+last_id = 293
 
 [[owners]]
 id = "O1"
@@ -1666,8 +1666,10 @@ paths = [
     "tomlctl/src/tasks/update.rs",
     "tomlctl/src/backlog/evidence_ops.rs",
     "xtask/src/migrate/classify.rs",
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/gates_config.rs",
 ]
-source = ".claude/flows/reuse-before-copy/review.toml F528"
+source = "v2-carry-forward task say-why-a-git-run-fed-on-stdin-failed-in-one-place"
 added = 2026-12-28
 
 [[owners]]
@@ -4354,4 +4356,58 @@ concern = "removed last surfaces in a plan digest"
 owner = "tomlctl/src/plan/target.rs"
 paths = ["tomlctl/src/review/recheck.rs"]
 source = ".claude/flows/v2-carry-forward/review.toml F125"
+added = 2026-12-29
+
+[[owners]]
+id = "O290"
+concern = "the plan targets a one-milestone review covers"
+owner = "tomlctl/src/review/recheck.rs"
+symbol = "review::recheck::milestone_targets"
+paths = ["tomlctl/src/review/runs.rs"]
+source = "v2-carry-forward task build-the-targets-of-a-one-milestone-review-in-one-function"
+added = 2026-12-29
+
+[[owners]]
+id = "O291"
+concern = "which runs of a step count as having run"
+owner = "tomlctl/src/plan/schema.rs"
+symbol = "Run::ran_or_is_running"
+paths = [
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/tasks/milestones.rs",
+]
+source = "v2-carry-forward task judge-which-runs-count-and-name-a-milestones-schedule-state-in-one-place-each"
+added = 2026-12-29
+
+[[owners]]
+id = "O292"
+concern = "the words for a milestone's schedule state"
+owner = "tomlctl/src/tasks/milestones.rs"
+paths = [
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/plan/next.rs",
+]
+source = "v2-carry-forward task judge-which-runs-count-and-name-a-milestones-schedule-state-in-one-place-each"
+added = 2026-12-29
+
+[[owners]]
+id = "O293"
+concern = "asking git which of a list of paths are ignored"
+owner = "tomlctl/src/git_stdin.rs"
+symbol = "git_stdin::check_ignore"
+paths = [
+    "tomlctl/src/backlog/evidence_ops.rs",
+    "tomlctl/src/plan/worktree.rs",
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/gates_config.rs",
+]
+source = "v2-carry-forward task ask-git-which-paths-are-ignored-in-one-place"
 added = 2026-12-29

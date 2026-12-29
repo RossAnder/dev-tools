@@ -92,6 +92,31 @@ ref = "say-on-the-page-that-owns-the-reproduce-check-that-it-covers-defects-alon
 file = "claude/skills/implement-engine/references/apply-rows.md"
 note = "(owns: when a milestone skips the reproduce check)"
 
+[[file_notes]]
+ref = "build-the-targets-of-a-one-milestone-review-in-one-function"
+file = "tomlctl/src/review/recheck.rs"
+note = "(owns: the plan targets a one-milestone review covers)"
+
+[[file_notes]]
+ref = "judge-which-runs-count-and-name-a-milestones-schedule-state-in-one-place-each"
+file = "tomlctl/src/plan/schema.rs"
+note = "(owns: which runs of a step count as having run)"
+
+[[file_notes]]
+ref = "judge-which-runs-count-and-name-a-milestones-schedule-state-in-one-place-each"
+file = "tomlctl/src/tasks/milestones.rs"
+note = "(owns: the words for a milestone's schedule state)"
+
+[[file_notes]]
+ref = "ask-git-which-paths-are-ignored-in-one-place"
+file = "tomlctl/src/git_stdin.rs"
+note = "(owns: asking git which of a list of paths are ignored)"
+
+[[file_notes]]
+ref = "say-why-a-git-run-fed-on-stdin-failed-in-one-place"
+file = "tomlctl/src/git_stdin.rs"
+note = "(owns: running git against one repository)"
+
 [[backlog_links]]
 ref = "run-a-granted-correction-to-an-accept-check-in-the-workers-own-check"
 closes = []
@@ -145,6 +170,39 @@ refs = []
 [[backlog_links]]
 ref = "report-a-removed-last-surface-in-the-review-delta"
 closes = ["B-10cf453b"]
+refs = []
+
+[[backlog_links]]
+ref = "build-the-targets-of-a-one-milestone-review-in-one-function"
+closes = ["B-beb1d841"]
+refs = []
+
+[[backlog_links]]
+ref = "judge-which-runs-count-and-name-a-milestones-schedule-state-in-one-place-each"
+closes = [
+    "B-22b95658",
+    "B-ca994d56",
+]
+refs = []
+
+[[backlog_links]]
+ref = "ask-git-which-paths-are-ignored-in-one-place"
+closes = ["B-e01c08a7"]
+refs = []
+
+[[backlog_links]]
+ref = "write-the-step-names-the-help-of-two-run-verbs-lists-once"
+closes = ["B-1806fe83"]
+refs = []
+
+[[backlog_links]]
+ref = "clear-the-four-lint-warnings-of-the-review-module"
+closes = ["B-46244e57"]
+refs = []
+
+[[backlog_links]]
+ref = "build-the-unverified-read-flags-in-one-place"
+closes = ["B-df32fcc1"]
 refs = []
 
 [[finding_links]]
@@ -3743,6 +3801,178 @@ positive = ""
 writes_build = false
 run_by = "worker"
 
+[[specs]]
+ref = "build-the-targets-of-a-one-milestone-review-in-one-function"
+outcome = "One function gives the targets of a one-milestone review, and the verb and the run both use it"
+constraints = [
+    "Touch no file outside this task's files.",
+    "No command's output changes, and `review recheck-targets --milestone` still works for a flow with no review store.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/review/recheck.rs: the module runs.rs already calls for the targets of a re-check"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "review run start builds no milestone digest of its own"
+check = '''! grep -nE '\bmilestone_digest\(' tomlctl/src/review/runs.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The verb and the run still agree"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^review_runs::/)'"
+kind = "guard"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "judge-which-runs-count-and-name-a-milestones-schedule-state-in-one-place-each"
+outcome = "A run's state is judged by one method where a finished or open run is meant, and the schedule's state words are written once"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Behaviour does not change: no command prints anything else.",
+    "The readers that leave out only skipped runs stay as they are.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/plan/schema.rs::is_open: the method beside which the new one goes",
+    "extend tomlctl/src/tasks/milestones.rs: the constants the schedule already uses",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "No caller matches the two run states by itself"
+check = '''! grep -nE 'RunState::(Finished \| RunState::Open|Open \| RunState::Finished)' tomlctl/src/plan/checkpoint.rs tomlctl/src/plan/duplicates.rs tomlctl/src/plan/progress.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "No reader of the schedule keeps its own copy of a state word"
+check = '''! grep -nE '^const (DONE|EMPTY|UNSTAMPED): |\["deferred", "elaborating"\]' tomlctl/src/plan/checkpoint.rs tomlctl/src/plan/next.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "ask-git-which-paths-are-ignored-in-one-place"
+outcome = "One function runs git check-ignore over a path list and reads its exits, and the three callers keep their own output and failure"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Behaviour does not change: each caller gives the same answer, and fails in the same way, as before.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/git_stdin.rs: the home of running git with input",
+    "follow tomlctl/src/plan/worktree.rs::ignore_rules: the reading of git's exits that is kept",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "No caller starts git check-ignore over a list by itself"
+check = """! grep -nF '"check-ignore"' tomlctl/src/backlog/evidence_ops.rs tomlctl/src/plan/worktree.rs tomlctl/src/gate/base.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "write-the-step-names-the-help-of-two-run-verbs-lists-once"
+outcome = "The clause on step names is written once, and both helps print what they print now"
+constraints = [
+    "Touch no file outside this task's files.",
+    "The printed help of both verbs is byte for byte what it is now.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/cli/types/plan.rs: the help of the two arguments"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The clause stands once in the file"
+check = """test "$(grep -c 'other plan verbs read' tomlctl/src/cli/types/plan.rs)" = 1"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "clear-the-four-lint-warnings-of-the-review-module"
+outcome = "Clippy gives no warning for the review module, its tests included"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Behaviour does not change, and no lint is silenced with an `allow`.",
+]
+precedent = ["follow tomlctl/src/review/survey.rs: each change is the one clippy prints"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "None of the four warned forms is left"
+check = "! grep -nF 'is_some_and(&selects)' tomlctl/src/review/survey.rs && ! grep -nF 'starts_with(review_scope_dir(&root))' tomlctl/src/review/store.rs && ! grep -nF 'scoped.path, review_scope_dir(&root)' tomlctl/src/review/store.rs && ! grep -nF 'tag.arg.as_deref()' tomlctl/src/review/reproduce.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "build-the-unverified-read-flags-in-one-place"
+outcome = "No shipped read writes out the flags with both checks off"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Behaviour does not change, and glimpse, which links this function, needs no edit.",
+]
+precedent = ["call tomlctl/src/cli/types/shared.rs::unverified: the flags with both checks off"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "Neither read spells out the flags"
+check = "! grep -n -A1 'ReadIntegrityArgs {' tomlctl/src/lib.rs tomlctl/src/plan/lane.rs | grep 'verify_integrity: false'"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs]]
+ref = "say-why-a-git-run-fed-on-stdin-failed-in-one-place"
+outcome = "One function says why a git run fed on stdin failed, git's own error always comes before a failed write, and one function reads the exits of git check-ignore"
+constraints = [
+    "Touch no file outside this task's files.",
+    "No present user of any of the copies is left worse off; name in the note each message that reads differently.",
+    "The error of `ignored` still names the gates config.",
+    "Add no option that no present caller uses.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/git_stdin.rs::check_ignore: its body holds the order and the errors that are kept"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "No other module reads the write and the status of a fed git run as an error by itself"
+check = "! grep -nE 'output_with_input|fn git_fed' tomlctl/src/flow/tracking.rs tomlctl/src/review/survey.rs tomlctl/src/gate/base.rs"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "The gates config asks the shared function whether it is ignored"
+check = """! grep -nF '"check-ignore"' tomlctl/src/gates_config.rs"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "A unit test in git_stdin.rs feeds a refused git command more input than a pipe holds, and the error holds git's own words and not the broken pipe"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/git_stdin::tests::a_refused_run_reports_gits_own_error_before_a_failed_write$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl records and shows what tasks share: the function an owner entry names, the unfinished tasks beside a worker, a corrected check a worker can run, minted tasks that name what they build on, which copies a milestone wrote itself, and how large its change is"
@@ -3917,6 +4147,29 @@ verdict = "holds"
 at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
 
 [[milestones]]
+id = "cleanup-2"
+rationale = "Fold seven small copies and lint warnings this flow left in tomlctl into one place each, with no change in behaviour"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "cleanup"
+
+[[milestones.gate_probes]]
+gate = "cargo xtask install"
+probe = "cargo xtask --help 2>&1 | grep -q 'usage: cargo xtask install'"
+verdict = "holds"
+at = "1a71294bf8ba3528ae2ef0f78e961b6da80d0571"
+
+[[milestones]]
 id = "D"
 rationale = "The user reads one account of the work left and answers in their own words; extending what exists is the default from the first cut; an interview adds to the request and never replaces it; riskier later milestones get a small review; small debts and picked backlog items are fixed inside the flow; architecture is judged at every checkpoint; and the four low-value checks are gone"
 gates = [
@@ -3930,6 +4183,7 @@ defer_reason = "It edits the pages milestone B edits and names the keys mileston
 after = [
     "C",
     "apply-2",
+    "cleanup-2",
 ]
 external_gates = ["bash scripts/link-claude.sh"]
 ui = false
@@ -5486,6 +5740,96 @@ old = "The words of the request go under `## Request`, the first section of the 
 new = "The words of the request go under `## Request`, the first section of the brief: copied as the user wrote them, before the Intent is written from them. `plan check` reports the section while it stands empty, and a brief written before has none. open-and-challenge.md already lists Request first among the seven sections and says that it holds the user's own words, never reworded; this task moves the copying to before the interview and builds the interview and the read-back on it. A heading inside the words opens no section of the brief."
 actor = "orchestrator"
 reason = "milestone apply-2 (b4c62d5c) already names Request in the brief's list of sections, so the task keeps only what is left"
+
+[[changes]]
+at = 2026-12-29T07:31:30Z
+ref = "milestone:cleanup-2"
+field = "*"
+old = ""
+new = "Fold seven small copies and lint warnings this flow left in tomlctl into one place each, with no change in behaviour"
+actor = "orchestrator"
+reason = "cleanup: B-df32fcc1,B-beb1d841,B-22b95658,B-ca994d56,B-e01c08a7,B-1806fe83,B-46244e57"
+
+[[changes]]
+at = 2026-12-29T07:31:30Z
+ref = "milestone:D"
+field = "after"
+old = '["C","apply-2"]'
+new = '["C","apply-2","cleanup-2"]'
+actor = "orchestrator"
+reason = "cleanup: B-df32fcc1,B-beb1d841,B-22b95658,B-ca994d56,B-e01c08a7,B-1806fe83,B-46244e57"
+
+[[changes]]
+at = 2026-12-29T07:31:30Z
+ref = "build-the-targets-of-a-one-milestone-review-in-one-function"
+field = "*"
+old = ""
+new = "Build the targets of a one-milestone review in one function"
+actor = "orchestrator"
+reason = "cleanup: B-beb1d841, the targets of a one-milestone review are built from the same two calls in recheck.rs and runs.rs"
+
+[[changes]]
+at = 2026-12-29T07:31:30Z
+ref = "judge-which-runs-count-and-name-a-milestones-schedule-state-in-one-place-each"
+field = "*"
+old = ""
+new = "Judge which runs count, and name a milestone's schedule state, in one place each"
+actor = "orchestrator"
+reason = "cleanup: B-22b95658 and B-ca994d56, three matches on the runs that count and three private copies of the schedule's state words, which share checkpoint.rs"
+
+[[changes]]
+at = 2026-12-29T07:31:30Z
+ref = "ask-git-which-paths-are-ignored-in-one-place"
+field = "*"
+old = ""
+new = "Ask git which paths are ignored in one place"
+actor = "orchestrator"
+reason = "cleanup: B-e01c08a7, three functions run git check-ignore over a path list and read its exits; ignore_rules in worktree.rs is the better, since it reports why git failed; the home is git_stdin.rs"
+
+[[changes]]
+at = 2026-12-29T07:31:30Z
+ref = "write-the-step-names-the-help-of-two-run-verbs-lists-once"
+field = "*"
+old = ""
+new = "Write the step names the help of two run verbs lists once"
+actor = "orchestrator"
+reason = "cleanup: B-1806fe83, the help of plan run start --step and plan run skip --step spells one sentence twice"
+
+[[changes]]
+at = 2026-12-29T07:31:30Z
+ref = "clear-the-four-lint-warnings-of-the-review-module"
+field = "*"
+old = ""
+new = "Clear the four lint warnings of the review module"
+actor = "orchestrator"
+reason = "cleanup: B-46244e57, clippy warns at four places of the review module"
+
+[[changes]]
+at = 2026-12-29T07:31:30Z
+ref = "build-the-unverified-read-flags-in-one-place"
+field = "*"
+old = ""
+new = "Build the unverified read flags in one place"
+actor = "orchestrator"
+reason = "cleanup: B-df32fcc1, lib.rs and plan/lane.rs still write the read flags with both checks off by hand"
+
+[[changes]]
+at = 2026-12-29T07:34:24Z
+ref = "build-the-unverified-read-flags-in-one-place"
+field = "spec.accept"
+old = """[{"behaviour":"Neither read spells out the flags","check":"! grep -n 'verify_integrity: false' tomlctl/src/lib.rs tomlctl/src/plan/lane.rs","kind":"forward","positive":"","writes_build":false,"run_by":"worker"}]"""
+new = """[{"behaviour":"Neither read spells out the flags","check":"! grep -n -A1 'ReadIntegrityArgs {' tomlctl/src/lib.rs tomlctl/src/plan/lane.rs | grep 'verify_integrity: false'","kind":"forward","positive":"","writes_build":false,"run_by":"worker"}]"""
+actor = "orchestrator"
+reason = "granted amend Q5: the check matched `verify_integrity: false` anywhere in lib.rs, so it also hit two write-flag literals the task does not cover; it now matches only a read-flag literal"
+
+[[changes]]
+at = 2026-12-29T07:37:29Z
+ref = "say-why-a-git-run-fed-on-stdin-failed-in-one-place"
+field = "*"
+old = ""
+new = "Say why a git run fed on stdin failed in one place"
+actor = "orchestrator"
+reason = "duplicates cleanup-2: check_ignore in git_stdin.rs, remove_cached in flow/tracking.rs, the blob read in review/survey.rs and git_fed in gate/base.rs each say how a git run fed on stdin failed, and remove_cached reports a failed write before git's own error; `ignored` in gates_config.rs reads the exits of git check-ignore again; check_ignore is the better of both, since it reads the status first and takes any number of paths; the home is git_stdin.rs"
 
 [[items]]
 id = 1
@@ -7668,3 +8012,160 @@ The check covers defects alone: `Finding::is_reproduced` in tomlctl/src/review/s
 Leave the rest of the page as it is, its paragraphs on units and routes included: planned work holds those."""
 agent = "plan-worker-lite"
 commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 83
+ref = "build-the-targets-of-a-one-milestone-review-in-one-function"
+title = "Build the targets of a one-milestone review in one function"
+effort = "S"
+status = "done"
+milestone = "cleanup-2"
+files = [
+    "tomlctl/src/review/recheck.rs",
+    "tomlctl/src/review/runs.rs",
+]
+needs = []
+coupling = []
+action = "Put the digest of a one-milestone review, the milestone's own records and its removed last surface, in one function `milestone_targets` of tomlctl/src/review/recheck.rs, and call it from `ReviewRecheckTargetsArgs::run` and from `start_digest` in tomlctl/src/review/runs.rs."
+detail = """
+`ReviewRecheckTargetsArgs::run` and `start_digest` each call `milestone_digest` and add `removed_surfaces` over the store's `digested_plan_runs()`. review.md promises that `review recheck-targets --milestone` prints what a `recheck_milestone` run then records.
+
+The two callers differ in two ways the function has to take: the verb passes the caller's integrity flags and works for a flow with no review store, so it has no finished runs to pass; `start_digest` reads unverified and always has a store. A run with a milestone never carries `rechecks`, so `start_digest` can return the function's result at once."""
+agent = "plan-worker-lite"
+commit = "5929327bffc8ddb1b342003af037ba6eb485c151"
+
+[[items]]
+id = 84
+ref = "judge-which-runs-count-and-name-a-milestones-schedule-state-in-one-place-each"
+title = "Judge which runs count, and name a milestone's schedule state, in one place each"
+effort = "S"
+status = "done"
+milestone = "cleanup-2"
+files = [
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/progress.rs",
+    "tomlctl/src/plan/next.rs",
+    "tomlctl/src/tasks/milestones.rs",
+]
+needs = []
+coupling = []
+action = "Add a method to `Run` in tomlctl/src/plan/schema.rs, beside `is_open`, for a run that finished or is open, and use it in `departs`, `fix_time` and `implement_runs`. Make the state words of tomlctl/src/tasks/milestones.rs `pub(crate)` and import them in tomlctl/src/plan/checkpoint.rs and tomlctl/src/plan/next.rs in place of their own constants."
+detail = """
+**Runs that count.** `departs` in checkpoint.rs, `fix_time` in duplicates.rs and `implement_runs` in progress.rs each match `RunState::Finished | RunState::Open`. A skipped run never opened, and an abandoned one's finish is when it was given up, not when its work stopped: the method's comment says so once, and the callers' comments keep only what is their own. The readers that leave out skipped runs alone (in checkpoint.rs, lane.rs, run_report.rs and emit.rs) follow another rule, since an abandoned run did launch: leave them as they are.
+
+**State words.** checkpoint.rs repeats `DONE` and `EMPTY` and spells deferred and elaborating in `UNELABORATED`; next.rs repeats `DONE` and `UNSTAMPED`. Import them, and build `UNELABORATED` from the imported words. `SCHEDULED` in next.rs is a finding's status and stays."""
+agent = "plan-worker-lite"
+commit = "5929327bffc8ddb1b342003af037ba6eb485c151"
+
+[[items]]
+id = 85
+ref = "ask-git-which-paths-are-ignored-in-one-place"
+title = "Ask git which paths are ignored in one place"
+effort = "S"
+status = "done"
+milestone = "cleanup-2"
+files = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/backlog/evidence_ops.rs",
+    "tomlctl/src/plan/worktree.rs",
+    "tomlctl/src/gate/base.rs",
+]
+needs = []
+coupling = []
+action = "Add one function to tomlctl/src/git_stdin.rs that runs `git check-ignore -z --stdin` over a list of paths, with `-v` when asked, reads exit 1 as no path ignored and returns git's error on any other failure, and use it in `ignored_set`, `ignore_rules` and `ignored_under`."
+detail = """
+`ignored_set` in tomlctl/src/backlog/evidence_ops.rs, `ignore_rules` in tomlctl/src/plan/worktree.rs and `ignored_under` in tomlctl/src/gate/base.rs each join the paths with NUL, feed `git check-ignore`, and read exits 0, 1 and other. Move that much and no more: the function returns git's raw stdout, so `ignore_rules` still parses the `-v` form and the other two split the plain one.
+
+Each caller keeps its own answer to a failure: `ignored_set` maps an error to `None`, as it does now, and refuses a path outside the root before asking; the other two return the error. Its comment says that git fails for the whole list over one path beyond a symbolic link, which every caller has to keep out.
+
+`git_fed` in base.rs has another user, so it stays."""
+agent = "plan-worker-deep"
+commit = "5929327bffc8ddb1b342003af037ba6eb485c151"
+
+[[items]]
+id = 86
+ref = "write-the-step-names-the-help-of-two-run-verbs-lists-once"
+title = "Write the step names the help of two run verbs lists once"
+effort = "S"
+status = "done"
+milestone = "cleanup-2"
+files = ["tomlctl/src/cli/types/plan.rs"]
+needs = []
+coupling = []
+action = "In tomlctl/src/cli/types/plan.rs, write the clause that names the steps other plan verbs read once, and build the `--step` help of `PlanRunStartArgs` and `PlanRunSkipArgs` from it."
+detail = 'Both help strings end with the same clause, from "other plan verbs read" to "spell them exactly", after their own opening words. A small macro that expands to the clause as a literal lets each use `concat!` in its `help`; a constant does as well when clap takes it. Follow what the file or its neighbours already do, when one of them builds a help string from a shared part.'
+agent = "plan-worker-lite"
+commit = "5929327bffc8ddb1b342003af037ba6eb485c151"
+
+[[items]]
+id = 87
+ref = "clear-the-four-lint-warnings-of-the-review-module"
+title = "Clear the four lint warnings of the review module"
+effort = "S"
+status = "done"
+milestone = "cleanup-2"
+files = [
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/review/reproduce.rs",
+]
+needs = []
+coupling = []
+action = "Make the change clippy suggests at each of its four warnings: in tomlctl/src/review/survey.rs, and in the tests of tomlctl/src/review/store.rs (two) and tomlctl/src/review/reproduce.rs."
+detail = """
+`cargo clippy --manifest-path tomlctl/Cargo.toml --all-targets` warns at:
+
+- survey.rs, `is_some_and(&selects)`: pass `selects` without the borrow;
+- store.rs, two tests that call `review_scope_dir(&root)` where `root` is already a reference: pass `root`. The call outside the tests, where `root` is owned, needs its borrow and stays;
+- reproduce.rs, the test that compares `tag.arg.as_deref()` with `Some("ndjson")`: compare `tag.arg`."""
+agent = "plan-worker-lite"
+commit = "5929327bffc8ddb1b342003af037ba6eb485c151"
+
+[[items]]
+id = 88
+ref = "build-the-unverified-read-flags-in-one-place"
+title = "Build the unverified read flags in one place"
+effort = "S"
+status = "done"
+milestone = "cleanup-2"
+files = [
+    "tomlctl/src/lib.rs",
+    "tomlctl/src/plan/lane.rs",
+]
+needs = []
+coupling = []
+action = "Build the read flags with `ReadIntegrityArgs::unverified` in place of the struct written out, in the task snapshot of tomlctl/src/lib.rs and in the store read that the run digest in tomlctl/src/plan/lane.rs makes."
+detail = "`ReadIntegrityArgs::unverified` in tomlctl/src/cli/types/shared.rs holds the value with both checks off for every read that no command line passed the flags to. These two are the last shipped reads that spell it out. The other struct in lane.rs, which passes on the caller's `verify_integrity`, stays."
+agent = "plan-worker-lite"
+commit = "5929327bffc8ddb1b342003af037ba6eb485c151"
+
+[[items]]
+id = 89
+ref = "say-why-a-git-run-fed-on-stdin-failed-in-one-place"
+title = "Say why a git run fed on stdin failed in one place"
+effort = "S"
+status = "done"
+milestone = "cleanup-2"
+files = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/flow/tracking.rs",
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/gate/base.rs",
+    "tomlctl/src/gates_config.rs",
+]
+needs = [
+    85,
+    87,
+]
+coupling = []
+action = "Add one function to tomlctl/src/git_stdin.rs that runs a git command with input on its stdin and reports, in this order, that git did not start, an exit code outside those the caller accepts, with git's stderr, and a write cut short. Use it in `check_ignore`, in `remove_cached` of tomlctl/src/flow/tracking.rs, in the `git cat-file --batch` read of tomlctl/src/review/survey.rs and in place of `git_fed` in tomlctl/src/gate/base.rs. Make `ignored` in tomlctl/src/gates_config.rs ask `check_ignore` for its one path."
+detail = """
+**The order matters.** When git refuses a command it exits before it reads a long list, so the write fails with a broken pipe. `remove_cached` returns that failure first and hides git's own reason; `check_ignore` and the read in survey.rs look at the status first; `git_fed` drops the write's failure and leaves the status to its caller, of which one is left.
+
+`check_ignore` accepts exits 0 and 1, the other three 0 alone. survey.rs carries its errors as `String`, so it maps the shared error. The two readers that turn every failure into `None`, in tomlctl/src/gate/run_list.rs and tomlctl/src/plan/gate/list.rs, hold no such order and stay on `output_with_input`.
+
+`ignored` in gates_config.rs has one caller, `load_at_head`, and returns a `String` error that names the config's path: keep the path in it."""
+agent = "plan-worker-deep"
+commit = "5929327bffc8ddb1b342003af037ba6eb485c151"
