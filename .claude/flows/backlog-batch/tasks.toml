@@ -1,5 +1,6 @@
 schema_version = 8
 last_updated = 2026-12-29
+audit = true
 
 [[backlog_links]]
 ref = "number-the-test-pairs-with-a-planted-fault-like-the-other-pairs"

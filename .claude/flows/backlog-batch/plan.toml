@@ -1,2 +1,10 @@
-schema_version = 1
+schema_version = 2
 last_updated = 2026-12-29
+
+[[approval]]
+commit = "30acdc00986aef65fc0e3107e12498aa53d638bc"
+at = 2026-12-29T12:18:15Z
+brief_sha256 = "56f7d6aca22b3b07e86b8322b5118dbf4bc68848bb4e6c3ef93e83cdb4302a2b"
+by = "user"
+review = "skipped-flag"
+reason = "the user picked these backlog items"

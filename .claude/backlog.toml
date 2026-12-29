@@ -22097,7 +22097,7 @@ kind = "defect"
 summary = "The critic round after the gate drops what the earlier round said of the parts, so the finished page can miss a part called forced"
 area = "tomlctl/src/plan/critique.rs"
 tags = ["ui"]
-status = "open"
+status = "promoted"
 created = 2026-12-24T00:03:21Z
 last_seen = 2026-12-24T00:03:21Z
 seen_count = 1
@@ -22110,6 +22110,8 @@ evidence = ["tomlctl/src/plan/critique.rs:1440"]
 need = "ready"
 proposal = "Carry the earlier round's parts over as carry_blockers does for blockers, for a part no new reading names, and leave the choice of the next step as it is."
 value = "The user judges the finished screen from that page, and a wrong part is one of the faults they named."
+promoted = 2026-12-29
+promoted_to = "backlog-batch"
 
 [[backlog]]
 id = "B-e905b54d"
@@ -22143,7 +22145,7 @@ tags = [
     "ui",
     "cleanup",
 ]
-status = "open"
+status = "promoted"
 created = 2026-12-24T00:03:21Z
 last_seen = 2026-12-24T00:03:21Z
 seen_count = 1
@@ -22156,6 +22158,8 @@ evidence = ["claude/skills/ui-critique/references/test-set.md"]
 need = "ready"
 proposal = "Move the three folders to pairs/13 to pairs/15. The [[break]] entries of answers.toml already tell them apart. draw.sh, self-test.sh, test-set.md and the flow's design/records.md name the present folder."
 value = "The test set then measures what it claims to."
+promoted = 2026-12-29
+promoted_to = "backlog-batch"
 
 [[backlog]]
 id = "B-4fe7fb59"
