@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-29
-last_id = 295
+last_id = 301
 
 [[owners]]
 id = "O1"
@@ -4436,4 +4436,124 @@ paths = [
     "tomlctl/src/review/stats.rs",
 ]
 source = "v2-carry-forward task sort-a-finding-into-its-audit-class-in-one-place"
+added = 2026-12-29
+
+[[owners]]
+id = "O296"
+concern = "the work left in a flow"
+owner = "claude/skills/plan-engine/references/rest-of-flow.md"
+symbol = "The work left in a flow"
+paths = [
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/skills/review-engine/references/plan-flow-after.md",
+    "claude/skills/review-engine/references/plan-flow.md",
+    "claude/workflows/plan-review.js",
+    "claude/agents/plan-review-lead.md",
+    "claude/workflows/tests/harness.test.mjs",
+    "docs/flows/v2-carry-forward/notes/growth.md",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/tests/plan_checkpoint.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/flow-preflight/SKILL.md",
+]
+source = "v2-carry-forward task give-the-user-one-account-of-the-work-left"
+added = 2026-12-29
+
+[[owners]]
+id = "O297"
+concern = "when a recorded premise verdict stands"
+owner = "claude/skills/tomlctl/references/plan-probes.md"
+paths = [
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/commands/backlog.md",
+    "claude/skills/implement-engine/references/cleanup.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+    "claude/skills/review-engine/references/compose.md",
+]
+source = "v2-carry-forward task say-when-a-premise-reruns-and-which-picks-a-cleanup-takes-the-same-way-everywhere"
+added = 2026-12-29
+
+[[owners]]
+id = "O298"
+concern = "when the premise step of a milestone runs"
+owner = "claude/skills/implement-engine/references/run-milestone.md"
+paths = [
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/tomlctl/references/plan-probes.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/commands/backlog.md",
+    "claude/skills/implement-engine/references/cleanup.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+    "claude/skills/review-engine/references/compose.md",
+]
+source = "v2-carry-forward task say-when-a-premise-reruns-and-which-picks-a-cleanup-takes-the-same-way-everywhere"
+added = 2026-12-29
+
+[[owners]]
+id = "O299"
+concern = "which picked backlog items a cleanup round takes"
+owner = "claude/skills/implement-engine/references/cleanup.md"
+paths = [
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/tomlctl/references/plan-probes.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/commands/backlog.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+    "claude/skills/review-engine/references/compose.md",
+]
+source = "v2-carry-forward task say-when-a-premise-reruns-and-which-picks-a-cleanup-takes-the-same-way-everywhere"
+added = 2026-12-29
+
+[[owners]]
+id = "O300"
+concern = "the order lenses are admitted under the ceiling"
+owner = "claude/skills/review-engine/references/compose.md"
+paths = [
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/tomlctl/references/plan-probes.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/commands/backlog.md",
+    "claude/skills/implement-engine/references/cleanup.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+]
+source = "v2-carry-forward task say-when-a-premise-reruns-and-which-picks-a-cleanup-takes-the-same-way-everywhere"
+added = 2026-12-29
+
+[[owners]]
+id = "O301"
+concern = "which milestones of a flow are left to begin"
+owner = "tomlctl/src/plan/checkpoint.rs"
+symbol = "direction.left"
+paths = [
+    "tomlctl/tests/plan_checkpoint.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/plan-engine/references/rest-of-flow.md",
+    "claude/skills/flow-preflight/SKILL.md",
+]
+source = "v2-carry-forward task print-the-milestones-left-with-the-direction-and-have-the-page-read-them"
 added = 2026-12-29

@@ -1631,6 +1631,78 @@ finished = 2026-12-29T08:39:29Z
 skip_reason = ""
 outcome = "ok"
 
+[[run]]
+step = "implement:D"
+workflow = "implement-milestone"
+args_hash = "34981348e4e6549763b2b501b56b2d8d4142cd43d15de32f15a15871ae414732"
+run_id = "wf_2ba5ff7c-47a"
+session = "1abe6923-4c73-4fdd-973b-06f2048efe74"
+started = 2026-12-29T08:43:32Z
+finished = 2026-12-29T08:53:16Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    94,
+    95,
+]
+digest_at = 2026-12-29T08:43:00Z
+
+[run.store_digest]
+changes = "48110e8b8446c7ea"
+milestones = "1dfd371048841169"
+rest = "ed5a73f5e42f42a3"
+rows = "d2cbf7e352f2c201"
+specs = "5bad4999391ac6fc"
+
+[[run]]
+step = "duplicates:D"
+run_id = ""
+session = "1abe6923-4c73-4fdd-973b-06f2048efe74"
+started = 2026-12-29T08:54:14Z
+finished = 2026-12-29T09:01:15Z
+skip_reason = ""
+outcome = "ok"
+
+[[run]]
+step = "implement:D"
+workflow = "implement-milestone"
+args_hash = "5f4f753dc1899039356910ac935d687b3b69edfeceb7866384157ac0fa010f6c"
+run_id = "wf_ffccb041-a47"
+session = "1abe6923-4c73-4fdd-973b-06f2048efe74"
+started = 2026-12-29T09:01:35Z
+finished = 2026-12-29T09:03:10Z
+skip_reason = ""
+outcome = "ok"
+tasks = [
+    96,
+    97,
+    98,
+]
+digest_at = 2026-12-29T09:01:21Z
+
+[run.store_digest]
+changes = "40806d336fa6e960"
+milestones = "9a2cf327dbfd5b14"
+rest = "e54abe03a698c884"
+rows = "3cc699760b7e3fe2"
+specs = "0282f4950058c975"
+
+[[run]]
+step = "checkpoint:D"
+run_id = ""
+session = "1abe6923-4c73-4fdd-973b-06f2048efe74"
+started = 2026-12-29T09:10:37Z
+finished = ""
+skip_reason = ""
+
 [[handover]]
 id = "H1"
 reason = "attended"
@@ -6571,6 +6643,811 @@ found = "tomlctl/src/review/stats.rs AuditClass, deciding_verifier"
 did = "extended"
 why = ""
 
+[[attempt]]
+task = 22
+run_id = "wf_2ba5ff7c-47a"
+milestone = "D"
+status = "done"
+summary = "one page holds the work left in a flow, and elaboration and the checkpoint both go by it"
+block = "present"
+files_touched = [
+    "claude/skills/plan-engine/references/rest-of-flow.md",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/skills/plan-engine/SKILL.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "at a checkpoint, what the reading of the goal against the built code and the review shows counts beside the entries of `changed` when judging whether a stop is due"
+why = "`changed` holds no review findings, so the reading the checkpoint makes first would otherwise lead nowhere when the direction was agreed before. The alternative, judging `changed` alone, stops less often but passes over what the review just found"
+means = ""
+
+[[attempt.deviations]]
+what = "a merge first sends the kept milestone back when it is not deferred"
+why = "the rows it gains were not proved with it, and an upfront or elaborated milestone is runnable at once"
+means = ""
+
+[[attempt.deviations]]
+what = "for a changed criterion the decision of part 5 is recorded before the brief is edited, while the run of step direction stays last"
+why = "elaborate.md already asks for the decision before the brief edit, and a changed brief counts as settled only when a decision holds the yes"
+means = ""
+
+[[attempt.deviations]]
+what = "the checkpoint's commit adds the design files step 4 changed to its path file by hand"
+why = "a merge edits design/direction.md, and `plan emit commit-paths --for flow` lists only the run notes under docs/flows"
+means = ""
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''awk '/^## 1\. Preconditions/{s=1} s&&/rest-of-flow\.md/&&!p{p=NR} /plan run start --slug <slug> --step elaborate:<id>/&&!r{r=NR} END{exit !(p&&r&&p<r)}' claude/skills/plan-engine/references/elaborate.md && grep -q 'rest-of-flow\.md' claude/skills/implement-engine/references/checkpoint.md && ! grep -q 'one question each and at most four to a round' claude/skills/implement-engine/references/checkpoint.md'''
+result = "pass"
+
+[[attempt.checks]]
+command = '''grep -q 'in-a-flow\.md' claude/skills/plan-engine/references/rest-of-flow.md && grep 'Look up the backlog on this ground' claude/skills/plan-engine/references/elaborate.md | grep -q 'rest-of-flow\.md''''
+result = "pass"
+
+[[attempt.checks]]
+command = '''f=claude/skills/plan-engine/references/rest-of-flow.md; grep -q 'plan checkpoint' $f && grep -q 'set\.milestone' $f && grep -q 'plan milestone drop' $f && grep -q 'tomlctl tasks check' $f && grep -q -- '--step direction' $f'''
+result = "pass"
+
+[[attempt.checks]]
+command = 'test "$(wc -c < claude/skills/plan-engine/references/rest-of-flow.md)" -le 7500 && test "$(wc -c < claude/skills/implement-engine/references/checkpoint.md)" -le 12100'
+result = "pass"
+
+[[attempt.provides]]
+symbol = "The work left in a flow"
+path = "claude/skills/plan-engine/references/rest-of-flow.md"
+use = "whether the user is due an account of the work left, what it holds, how the answer is carried out and how it is recorded"
+changed = ""
+owns = "the work left in a flow"
+
+[[attempt.provides]]
+symbol = "The listing"
+path = "claude/skills/plan-engine/references/rest-of-flow.md"
+use = "how to list the pages, commands, services and stored data a project already has near some work"
+changed = ""
+
+[[attempt.provides]]
+symbol = "4. Carrying it out"
+path = "claude/skills/plan-engine/references/rest-of-flow.md"
+use = "how a milestone is reshaped, made general, merged, run later, dropped, moved to the backlog or added"
+changed = ""
+
+[[attempt.provides]]
+symbol = "Step 4: reconsider the rest"
+path = "claude/skills/implement-engine/references/checkpoint.md"
+use = "the checkpoint's last look at the rest of the flow"
+changed = "one account and one open question by rest-of-flow.md, in place of a question per milestone"
+
+[[attempt.reuse]]
+need = "the procedures to reshape, drop, move to the backlog and add a milestone"
+found = "claude/skills/implement-engine/references/checkpoint.md step 4"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "the three steps of a move to the backlog"
+found = "claude/skills/plan-engine/references/approve.md, Deferred milestones first"
+did = "copied"
+why = "the file is not this task's; task 23 removes the block there"
+
+[[attempt.reuse]]
+need = "the backlog lookup over the ground ahead"
+found = "claude/skills/backlog-capture/references/in-a-flow.md section 1"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "the reads of what the runs recorded"
+found = "claude/skills/plan-engine/references/elaborate.md section 1"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "a run step started and finished together"
+found = "claude/skills/plan-engine/references/open-and-challenge.md section 5"
+did = "followed"
+why = ""
+
+[[attempt]]
+task = 23
+run_id = "wf_2ba5ff7c-47a"
+milestone = "D"
+status = "done"
+summary = "the directions start from what the project has, and two repeated questions are gone"
+block = "present"
+files_touched = [
+    "claude/skills/plan-engine/references/write-and-prove.md",
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/skills/plan-engine/SKILL.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "the line of SKILL.md that lists rest-of-flow.md now also names the directions step and approval as its readers, beside the one row the detail names"
+why = "it listed only elaboration and the checkpoint, which this change made incomplete"
+means = ""
+
+[[attempt.deviations]]
+what = "the gate says the account of the work left will come only on a first approval"
+why = "under an amend the direction may already be agreed, and the sentence could then be untrue"
+means = ""
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''s=$(awk '/^\*\*Directions\.\*\*/{p=1} /^\*\*Read-back\.\*\*/{p=0} p' claude/skills/plan-engine/references/write-and-prove.md) && printf '%s' "$s" | grep -qi 'extend' && printf '%s' "$s" | grep -q 'rest-of-flow\.md' && ! grep -q 'Deferred milestones first\|Keep it in this flow' claude/skills/plan-engine/references/approve.md'''
+result = "pass"
+
+[[attempt.checks]]
+command = '''awk '/^\*\*Read-back\.\*\*/{p=1} /^\*\*Decisions\.\*\*/{p=0} p' claude/skills/plan-engine/references/write-and-prove.md | grep -qi 'only when''''
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'the screens, commands or outputs they meet' claude/skills/plan-engine/references/open-and-challenge.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Directions"
+path = "claude/skills/plan-engine/references/write-and-prove.md"
+use = "how the directions of a new plan are drafted and put to the user"
+changed = "one direction extends what is there or the account says why none can, and each names its new pages, services and tables beside what they would sit next to"
+
+[[attempt.provides]]
+symbol = "Read-back"
+path = "claude/skills/plan-engine/references/write-and-prove.md"
+use = "the second read-back"
+changed = "given only when a point changed, was added or fell away, and holds those points alone"
+
+[[attempt.provides]]
+symbol = "3. Show the gate"
+path = "claude/skills/plan-engine/references/approve.md"
+use = "what the user sees and is asked at approval"
+changed = "no question per deferred milestone; one the user wants moved or dropped is named through Other"
+
+[[attempt.reuse]]
+need = "the listing of what the project already has"
+found = "claude/skills/plan-engine/references/rest-of-flow.md, The listing"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "moving or dropping a deferred milestone at approval"
+found = "claude/skills/plan-engine/references/rest-of-flow.md, part 4"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 24
+run_id = "wf_2ba5ff7c-47a"
+milestone = "D"
+status = "done"
+summary = "the request is copied first, answers add to it, and the read-back goes through every point"
+block = "present"
+files_touched = [
+    "claude/skills/plan-engine/references/open-and-challenge.md",
+    "claude/skills/dialogue/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''f=claude/skills/plan-engine/references/open-and-challenge.md; ! grep -q 'Ask what the discussion left open rather than what it already said' $f && awk '/^\*\*Read-back\.\*\*/{p=1} /^\*\*The backlog on this ground\.\*\*/{p=0} p' $f | grep -q 'kept, changed, added or dropped''''
+result = "pass"
+
+[[attempt.checks]]
+command = '''awk '/^## 1\. Open/{s=1} s&&/Request/&&!r{r=NR} s&&/^\*\*Interview\.\*\*/{i=NR} END{exit !(r&&i&&r<=i)}' claude/skills/plan-engine/references/open-and-challenge.md'''
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'Noted for later' claude/skills/plan-engine/references/open-and-challenge.md"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -qi 'never replaces' claude/skills/dialogue/SKILL.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "1. Open"
+path = "claude/skills/plan-engine/references/open-and-challenge.md"
+use = "how the request is kept, the interview run and the spec read back"
+changed = "the read-back covers the whole request point by point, and asides are kept under Noted for later"
+
+[[attempt.provides]]
+symbol = "Answers add"
+path = "claude/skills/dialogue/SKILL.md"
+use = "the rule that an answer adds to what the user asked for"
+changed = ""
+
+[[attempt.reuse]]
+need = "a rule that an answer never replaces the request"
+found = ""
+did = "new"
+why = ""
+
+[[attempt.reuse]]
+need = "the interview and read-back text"
+found = "claude/skills/plan-engine/references/open-and-challenge.md, section 1"
+did = "extended"
+why = ""
+
+[[attempt]]
+task = 25
+run_id = "wf_2ba5ff7c-47a"
+milestone = "D"
+status = "done"
+summary = "a risky later milestone gets a small review of its own between its cold read and its probes"
+block = "present"
+files_touched = [
+    "claude/skills/review-engine/references/plan-flow-after.md",
+    "claude/skills/review-engine/references/plan-flow.md",
+    "claude/workflows/plan-review.js",
+    "claude/skills/plan-engine/references/elaborate.md",
+    "claude/agents/plan-review-lead.md",
+    "claude/skills/plan-engine/references/approve.md",
+    "claude/workflows/tests/harness.test.mjs",
+]
+
+[[attempt.deviations]]
+what = "An edit a small review calls for outside the milestone's own rows, such as a contract, is asked of the user"
+why = "The detail lets the planner edit the milestone's own rows and names four things that are the user's; it does not say who settles the rest. The rule for an approved flow already gives every other edit to the user"
+means = ""
+
+[[attempt.deviations]]
+what = "The listings that find the plan's review and its re-check filter with `--where-missing recheck_milestone`, beside the words that say why"
+why = "A filter in the command cannot be forgotten by its reader, and it leaves out nothing else"
+means = ""
+
+[[attempt.deviations]]
+what = "The listing for a resumed elaboration has no `--open`"
+why = "The same call then shows a small review that already finished, so a resume does not run it twice"
+means = ""
+
+[[attempt.tangential]]
+kind = "defect"
+area = "tomlctl/src/review/stats.rs"
+summary = "`review stats --plan-outcomes` is documented to count a dismissed tiered finding of a run started after approval as a user's veto, and in a small review the planner dismisses such findings itself"
+why = "The veto rate would then count refusals the user never made"
+proposal = "Leave runs with `recheck_milestone` out of the veto rate, or count their dismissals apart"
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "awk '/^### 4c/{c=NR} /^### The small review/{s=NR} /^### 4d/{d=NR} END{exit !(c&&s&&d&&c<s&&s<d)}' claude/skills/plan-engine/references/elaborate.md && grep -q 'recheck-targets --slug <slug> --milestone <id>' claude/skills/review-engine/references/plan-flow-after.md && grep -q -- '--set recheck_milestone=<id>' claude/skills/review-engine/references/plan-flow-after.md"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q "^test('plan-review: a milestone run" claude/workflows/tests/harness.test.mjs && grep -q "'milestone'" claude/workflows/plan-review.js"""
+result = "pass"
+
+[[attempt.checks]]
+command = "node --test claude/workflows/tests/harness.test.mjs"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'recheck_milestone' claude/skills/plan-engine/references/approve.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "14. A small review of one milestone"
+path = "claude/skills/review-engine/references/plan-flow-after.md"
+use = "how to start, launch, triage and close a review of one deferred milestone"
+changed = ""
+
+[[attempt.provides]]
+symbol = "The small review"
+path = "claude/skills/plan-engine/references/elaborate.md"
+use = "which later milestones get a small review, and when"
+changed = ""
+
+[[attempt.provides]]
+symbol = "plan-review mode milestone"
+path = "claude/workflows/plan-review.js"
+use = "review the records tied to one milestone, with a survey of its own"
+changed = "a re-check refused for its depth now reads `recheck mode runs at depth quick`"
+
+[[attempt.reuse]]
+need = "a review of one milestone"
+found = "claude/workflows/plan-review.js, its full and recheck modes"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "how the lead composes from targets"
+found = "claude/agents/plan-review-lead.md, step 5 of compose"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "how the planner makes edits itself"
+found = "claude/skills/plan-engine/references/cold-read.md, Apply the results"
+did = "followed"
+why = ""
+
+[[attempt.reuse]]
+need = "arguments for a targeted run in the workflow tests"
+found = "claude/workflows/tests/harness.test.mjs recheckArgs"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 26
+run_id = "wf_2ba5ff7c-47a"
+milestone = "D"
+status = "done"
+summary = "small debts are fixed before the gate, and the cleanup round takes the user's picks and small findings other than copies"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/finish-reentry.md",
+    "claude/skills/implement-engine/references/cleanup.md",
+    "claude/skills/backlog-capture/references/in-a-flow.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "d=claude/skills/implement-engine/references; grep -q 'debt <id>: ' $d/replan.md && ! grep -q 'mint none and ask about none here' $d/drain.md && ! grep -q 'never into this milestone' $d/finish-reentry.md && grep -q 'backlog reconcile --flow <slug>' $d/cleanup.md"
+result = "pass"
+
+[[attempt.checks]]
+command = '''awk '/^\*\*Cleanup, without asking/{p=1} /^\*\*Everything else is raised/{p=0} p' claude/skills/backlog-capture/references/in-a-flow.md | grep -q 'dead code''''
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -qi 'at most three' claude/skills/implement-engine/references/replan.md && grep -qi 'at most eight' claude/skills/implement-engine/references/cleanup.md"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "Small debts"
+path = "claude/skills/implement-engine/references/replan.md"
+use = "when a worker's tangential entry becomes a row of its own milestone, the cap of three and the reason it carries"
+changed = "a drain with a small debt now reads replan.md and may mint up to three rows"
+
+[[attempt.provides]]
+symbol = "The user's picks"
+path = "claude/skills/implement-engine/references/cleanup.md"
+use = "which backlog items a round takes on the user's word, and what they must pass"
+changed = "a pick makes a round owed even after one was committed; tagged items are capped at eight a round"
+
+[[attempt.provides]]
+symbol = "Its rows"
+path = "claude/skills/implement-engine/references/cleanup.md"
+use = "the shape of a cleanup row"
+changed = "a row for a picked item may change behaviour, and only what the item names"
+
+[[attempt.provides]]
+symbol = "Cleanup, without asking"
+path = "claude/skills/backlog-capture/references/in-a-flow.md"
+use = "the four tests of the cleanup tag"
+changed = "the tag names stale comments and pages, dead code, unused settings and false messages; the third test lets a message or page be put right"
+
+[[attempt.reuse]]
+need = "tests for a clear, small fix"
+found = "claude/skills/backlog-capture/references/in-a-flow.md, section 3"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "the shape of a minted row"
+found = "claude/skills/implement-engine/references/replan.md, New tasks"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "list items promoted to a flow that no task closes"
+found = "claude/skills/tomlctl/references/backlog-reconcile.md, unlinked bucket"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 27
+run_id = "wf_2ba5ff7c-47a"
+milestone = "D"
+status = "done"
+summary = "the checkpoint's review is started with the architecture lens"
+block = "present"
+files_touched = ["claude/skills/implement-engine/references/checkpoint.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q -- '--flow <slug> --lens +architecture' claude/skills/implement-engine/references/checkpoint.md"
+result = "pass"
+
+[[attempt.reuse]]
+need = "how a forced lens is admitted under the ceiling"
+found = "claude/skills/review-engine/references/compose.md, the proposal's admission order"
+did = "followed"
+why = ""
+
+[[attempt]]
+task = 28
+run_id = "wf_2ba5ff7c-47a"
+milestone = "D"
+status = "done"
+summary = "premises rerun only when tomlctl says so, and pre-flight requires the five milestone C features"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/run-milestone.md",
+    "claude/skills/implement-engine/references/replan.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/flow-preflight/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''d=claude/skills/implement-engine/references; ! grep -q 'Premises run before every launch, the first and every relaunch' $d/run-milestone.md && grep -q 'plan-probes\.md#when-a-premise-verdict-stands' $d/run-milestone.md && grep -q 'asks of each fixed defect' $d/apply-rows.md'''
+result = "pass"
+
+[[attempt.checks]]
+command = "d=claude/skills/implement-engine; ! grep -q 'That re-runs the premises' $d/references/replan.md && ! grep -q 'every launch re-runs the premises' $d/references/drain.md && grep '^| Premises ' $d/SKILL.md | grep -q 'plan next'"
+result = "pass"
+
+[[attempt.checks]]
+command = 'for f in checkpoint_direction recheck_milestone brief_request premises_standing reproduce_defects_only; do grep -q "$f" claude/skills/flow-preflight/SKILL.md || exit 1; done'
+result = "pass"
+
+[[attempt.reuse]]
+need = "the rule for when a recorded premise verdict stands"
+found = "claude/skills/tomlctl/references/plan-probes.md, When a premise verdict stands"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 29
+run_id = "wf_2ba5ff7c-47a"
+milestone = "D"
+status = "done"
+summary = "the before and after figures of what the flow costs are in notes/growth.md"
+block = "present"
+files_touched = ["docs/flows/v2-carry-forward/notes/growth.md"]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """f=docs/flows/v2-carry-forward/notes/growth.md; grep -q '^| Figure | Before | After | What moved it |' $f && for w in elaborate.md rest-of-flow.md checkpoint.md plan-worker-deep.md 'no milestone has' 'three feature milestones'; do grep -qi "$w" $f || exit 1; done"""
+result = "pass"
+
+[[attempt.checks]]
+command = 'test "$(wc -c < docs/flows/v2-carry-forward/notes/growth.md)" -lt 6000'
+result = "pass"
+
+[[attempt.reuse]]
+need = "the earlier figures and how they were taken"
+found = "docs/flows/v2-carry-forward/notes/what-to-remove.md"
+did = "followed"
+why = ""
+
+[[attempt]]
+task = 94
+run_id = "wf_2ba5ff7c-47a"
+milestone = "D"
+status = "done"
+summary = "the reproduce check sends every unit to a verifier, and the checker half is removed"
+block = "present"
+files_touched = [
+    "claude/workflows/review-pipeline.js",
+    "claude/workflows/tests/harness.test.mjs",
+    "claude/agents/review-checker.md",
+    "claude/agents/review-verifier.md",
+    "claude/agents/review-finder.md",
+    "claude/agents/review-finder-cf.md",
+    "claude/agents/review-surveyor.md",
+    "claude/agents/review-sweeper.md",
+    "claude/agents/plan-executor.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "bash scripts/verify-shared-blocks.sh"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -q 'UNIT_ROUTES\|checkerReproducePrompt\|runCheckerUnits' claude/workflows/review-pipeline.js && ! grep -q '^## Reproduce check' claude/agents/review-checker.md && ! grep -q '^\*\*Routes\.\*\*' claude/skills/implement-engine/references/apply-rows.md'''
+result = "pass"
+
+[[attempt.checks]]
+command = "! grep -q 'a checker on a reproduce check' claude/agents/*.md"
+result = "pass"
+
+[[attempt.checks]]
+command = """grep -q "^test('review-pipeline reproduce: every unit goes to a verifier" claude/workflows/tests/harness.test.mjs"""
+result = "pass"
+
+[[attempt.checks]]
+command = "node --test claude/workflows/tests/harness.test.mjs"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "review-pipeline reproduce mode"
+path = "claude/workflows/review-pipeline.js"
+use = "check each apply task's fixed defects with one review-verifier per unit"
+changed = "a unit's route key is ignored, no checker is launched, and the script version is 7"
+
+[[attempt]]
+task = 95
+run_id = "wf_2ba5ff7c-47a"
+milestone = "D"
+status = "done"
+summary = "`/apply --backlog <ids>` opens a small flow for a batch of picked backlog items and runs it as one gated milestone, and `/backlog` names it"
+block = "present"
+files_touched = [
+    "claude/skills/apply-engine/SKILL.md",
+    "claude/commands/apply.md",
+    "claude/commands/backlog.md",
+    "CLAUDE.md",
+]
+tangential = []
+
+[[attempt.deviations]]
+what = "The brief's Intent lines come from `plan open --from <ids>`, not from pasting the output of `backlog get`"
+why = "`plan open --from` already writes one `<id>: <summary>` line an item, with each item's problem and proposal under Background, so nothing is pasted or typed"
+means = "Intent printed by `backlog get`, from the task's detail"
+
+[[attempt.deviations]]
+what = "The preview also stops on edits to `.claude/backlog.toml` that the batch did not make, and `/backlog` says its changes have to be committed first"
+why = "`/backlog` commits nothing, and approve.md section 4 refuses to sweep such edits into the approval's commit, so without this the batch would stop after its flow was opened"
+means = "the uncommitted-edits check over the files the fixes will edit alone, from the task's detail"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q -- '--backlog <ids>' claude/commands/apply.md && grep -q '^## A batch of backlog items' claude/skills/apply-engine/SKILL.md && grep -q '/apply --backlog' claude/commands/backlog.md"
+result = "pass"
+
+[[attempt.checks]]
+command = '''s=$(awk '/^## A batch of backlog items/{p=1;next} /^## /{p=0} p' claude/skills/apply-engine/SKILL.md) && printf '%s' "$s" | grep -q 'cleanup\.md' && test "$(printf '%s' "$s" | wc -c)" -le 3200'''
+result = "pass"
+
+[[attempt.checks]]
+command = "awk '/^## Apply/{p=1;next} /^## /{p=0} p' CLAUDE.md | grep -q -- '--backlog'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "A batch of backlog items"
+path = "claude/skills/apply-engine/SKILL.md"
+use = "how picked backlog items run as one gated milestone of a flow opened for them"
+changed = "`--backlog <ids>` is a new argument; an apply of review findings is unchanged"
+
+[[attempt.reuse]]
+need = "open, gate, approve and hand over a small flow"
+found = "claude/skills/apply-engine/SKILL.md, steps 3 to 9"
+did = "extended"
+why = ""
+
+[[attempt.reuse]]
+need = "the shape of the rows"
+found = "claude/skills/implement-engine/references/cleanup.md, section 2, Its rows"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "the tests an item has to pass and closing on proof"
+found = "claude/skills/backlog-capture/references/in-a-flow.md, sections 2 and 3"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "a brief seeded from backlog items"
+found = "tomlctl plan open --from"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 96
+run_id = "wf_ffccb041-a47"
+milestone = "D"
+status = "done"
+summary = "the pages now agree on when a premise reruns and which picks a cleanup round takes"
+block = "present"
+files_touched = [
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/apply-rows.md",
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/reentry.md",
+    "claude/commands/backlog.md",
+    "claude/skills/implement-engine/references/checkpoint.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = '''d=claude/skills/implement-engine/references; ! grep -q 'a premise whose files changed' $d/drain.md && ! grep -q 'once a file it was checked against has changed' $d/apply-rows.md && grep -q 'plan-probes\.md#when-a-premise-verdict-stands' $d/drain.md && grep -q 'plan-probes\.md#when-a-premise-verdict-stands' $d/apply-rows.md'''
+result = "pass"
+
+[[attempt.checks]]
+command = "d=claude/skills/implement-engine; grep '^| Premises ' $d/SKILL.md | grep -q 'plan next` names a later step for this milestone' && ! grep -q 'after section 3 when the dispatch set has premises' $d/references/reentry.md"
+result = "pass"
+
+[[attempt.checks]]
+command = '''! grep -q "is worked through by that flow's cleanup round\." claude/commands/backlog.md && grep -q 'implement-engine/references/cleanup\.md' claude/commands/backlog.md'''
+result = "pass"
+
+[[attempt.checks]]
+command = """f=claude/skills/implement-engine/references/checkpoint.md; ! grep -q 'admitted right after the floor lenses' $f && grep -q -- '--flow <slug> --lens +architecture' $f && test "$(wc -c < $f)" -le 12100"""
+result = "pass"
+
+[[attempt.reuse]]
+need = "say when a premise verdict stands"
+found = "claude/skills/tomlctl/references/plan-probes.md, When a premise verdict stands"
+did = "called"
+why = ""
+
+[[attempt.reuse]]
+need = "say which picked backlog items a cleanup round takes"
+found = "claude/skills/implement-engine/references/cleanup.md, section 1"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 97
+run_id = "wf_ffccb041-a47"
+milestone = "D"
+status = "done"
+summary = "`plan checkpoint` prints `direction.left`, and the page on the work left reads it from there"
+block = "present"
+files_touched = [
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/tests/plan_checkpoint.rs",
+    "tomlctl/src/cli/types/mod.rs",
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/README.md",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "claude/skills/tomlctl/references/capabilities.md",
+    "claude/skills/plan-engine/references/rest-of-flow.md",
+    "claude/skills/flow-preflight/SKILL.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/cli/types/mod.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/plan/checkpoint.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/capabilities.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/tests/plan_checkpoint.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_checkpoint::/) or test(/^capabilities::/)'"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'fn direction_lists_the_milestones_left' tomlctl/tests/plan_checkpoint.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = '''f=claude/skills/plan-engine/references/rest-of-flow.md; ! grep -q '^\*\*The work left\*\* is `remaining` without' $f && grep -q 'direction\.left' $f && test "$(wc -c < $f)" -le 7500'''
+result = "pass"
+
+[[attempt.checks]]
+command = """for f in tomlctl/src/cli/types/mod.rs tomlctl/README.md claude/skills/tomlctl/references/capabilities.md; do grep -q 'checkpoint_work_left' $f || exit 1; done; test "$(grep -c 'checkpoint_work_left' claude/skills/flow-preflight/SKILL.md)" -eq 2 && grep -q '`left`' claude/skills/tomlctl/references/plan-next.md"""
+result = "pass"
+
+[[attempt.provides]]
+symbol = "direction.left"
+path = "tomlctl/src/plan/checkpoint.rs"
+use = "list the milestones of a flow that no work has begun on, from plan checkpoint"
+changed = "plan checkpoint prints a left key in direction, whether or not a direction was agreed; feature checkpoint_work_left"
+
+[[attempt.reuse]]
+need = "which milestones of a flow are left to begin"
+found = "tomlctl/src/plan/checkpoint.rs WorkLeft"
+did = "called"
+why = ""
+
+[[attempt]]
+task = 98
+run_id = "wf_ffccb041-a47"
+milestone = "D"
+status = "done"
+summary = "a small review's dismissals count as vetoes only on `user` rows"
+block = "present"
+files_touched = [
+    "tomlctl/src/review/stats.rs",
+    "claude/skills/tomlctl/references/review.md",
+    "claude/skills/review-engine/references/measurement.md",
+]
+deviations = []
+tangential = []
+
+[[attempt.checks]]
+command = """out=$(rustfmt --edition 2024 --check < tomlctl/src/review/stats.rs) && ! printf '%s' "$out" | grep -q 'Diff in'"""
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo clippy --workspace --locked"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+result = "pass"
+
+[[attempt.checks]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- review::stats::tests::a_small_review_counts_only_user_tier_dismissals_as_vetoes review::stats::tests::plan_outcomes_derive_dispositions_growth_and_cost"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep -q 'fn a_small_review_counts_only_user_tier_dismissals_as_vetoes' tomlctl/src/review/stats.rs"
+result = "pass"
+
+[[attempt.checks]]
+command = "grep 'user-vetoed' claude/skills/tomlctl/references/review.md | grep -q 'small review' && grep 'user-vetoed' claude/skills/review-engine/references/measurement.md | grep -q 'small review'"
+result = "pass"
+
+[[attempt.provides]]
+symbol = "plan_outcomes"
+path = "tomlctl/src/review/stats.rs"
+use = "per plan run tier by disposition and user-veto rate, in `review stats --plan-outcomes`"
+changed = "in a run with `recheck_milestone`, a dismissed non-`user` row reads as `dismissed`, not `user-vetoed`"
+
+[[attempt.reuse]]
+need = "read a dismissed row of a small review as on a draft"
+found = "tomlctl/src/review/stats.rs plan_outcomes and disposition"
+did = "extended"
+why = ""
+
 [[gate_round]]
 milestone = "A"
 round = 0
@@ -10094,6 +10971,343 @@ failed_ids = []
 log = ""
 tier = "suite"
 
+[[gate_round]]
+milestone = "D"
+round = 0
+seq = 1
+at = 2026-12-29T09:09:54Z
+outcome = "pass"
+
+[[gate_round.commands]]
+command = "cargo test --manifest-path tomlctl/Cargo.toml --lib -- cli::dispatch::tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''awk '/^## 1\. Preconditions/{s=1} s&&/rest-of-flow\.md/&&!p{p=NR} /plan run start --slug <slug> --step elaborate:<id>/&&!r{r=NR} END{exit !(p&&r&&p<r)}' claude/skills/plan-engine/references/elaborate.md && grep -q 'rest-of-flow\.md' claude/skills/implement-engine/references/checkpoint.md && ! grep -q 'one question each and at most four to a round' claude/skills/implement-engine/references/checkpoint.md'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''grep -q 'in-a-flow\.md' claude/skills/plan-engine/references/rest-of-flow.md && grep 'Look up the backlog on this ground' claude/skills/plan-engine/references/elaborate.md | grep -q 'rest-of-flow\.md''''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''f=claude/skills/plan-engine/references/rest-of-flow.md; grep -q 'plan checkpoint' $f && grep -q 'set\.milestone' $f && grep -q 'plan milestone drop' $f && grep -q 'tomlctl tasks check' $f && grep -q -- '--step direction' $f'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = 'test "$(wc -c < claude/skills/plan-engine/references/rest-of-flow.md)" -le 7500 && test "$(wc -c < claude/skills/implement-engine/references/checkpoint.md)" -le 12100'
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''s=$(awk '/^\*\*Directions\.\*\*/{p=1} /^\*\*Read-back\.\*\*/{p=0} p' claude/skills/plan-engine/references/write-and-prove.md) && printf '%s' "$s" | grep -qi 'extend' && printf '%s' "$s" | grep -q 'rest-of-flow\.md' && ! grep -q 'Deferred milestones first\|Keep it in this flow' claude/skills/plan-engine/references/approve.md'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''awk '/^\*\*Read-back\.\*\*/{p=1} /^\*\*Decisions\.\*\*/{p=0} p' claude/skills/plan-engine/references/write-and-prove.md | grep -qi 'only when''''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -q 'the screens, commands or outputs they meet' claude/skills/plan-engine/references/open-and-challenge.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "awk '/^### 4c/{c=NR} /^### The small review/{s=NR} /^### 4d/{d=NR} END{exit !(c&&s&&d&&c<s&&s<d)}' claude/skills/plan-engine/references/elaborate.md && grep -q 'recheck-targets --slug <slug> --milestone <id>' claude/skills/review-engine/references/plan-flow-after.md && grep -q -- '--set recheck_milestone=<id>' claude/skills/review-engine/references/plan-flow-after.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """grep -q "^test('plan-review: a milestone run" claude/workflows/tests/harness.test.mjs && grep -q "'milestone'" claude/workflows/plan-review.js"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "node --test claude/workflows/tests/harness.test.mjs"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q 'recheck_milestone' claude/skills/plan-engine/references/approve.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "d=claude/skills/implement-engine/references; grep -q 'debt <id>: ' $d/replan.md && ! grep -q 'mint none and ask about none here' $d/drain.md && ! grep -q 'never into this milestone' $d/finish-reentry.md && grep -q 'backlog reconcile --flow <slug>' $d/cleanup.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''awk '/^\*\*Cleanup, without asking/{p=1} /^\*\*Everything else is raised/{p=0} p' claude/skills/backlog-capture/references/in-a-flow.md | grep -q 'dead code''''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -qi 'at most three' claude/skills/implement-engine/references/replan.md && grep -qi 'at most eight' claude/skills/implement-engine/references/cleanup.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q -- '--flow <slug> --lens +architecture' claude/skills/implement-engine/references/checkpoint.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''d=claude/skills/implement-engine/references; ! grep -q 'Premises run before every launch, the first and every relaunch' $d/run-milestone.md && grep -q 'plan-probes\.md#when-a-premise-verdict-stands' $d/run-milestone.md && grep -q 'asks of each fixed defect' $d/apply-rows.md'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "d=claude/skills/implement-engine; ! grep -q 'That re-runs the premises' $d/references/replan.md && ! grep -q 'every launch re-runs the premises' $d/references/drain.md && grep '^| Premises ' $d/SKILL.md | grep -q 'plan next'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = 'for f in checkpoint_direction recheck_milestone brief_request premises_standing reproduce_defects_only; do grep -q "$f" claude/skills/flow-preflight/SKILL.md || exit 1; done'
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''! grep -q 'UNIT_ROUTES\|checkerReproducePrompt\|runCheckerUnits' claude/workflows/review-pipeline.js && ! grep -q '^## Reproduce check' claude/agents/review-checker.md && ! grep -q '^\*\*Routes\.\*\*' claude/skills/implement-engine/references/apply-rows.md'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "! grep -q 'a checker on a reproduce check' claude/agents/*.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = """grep -q "^test('review-pipeline reproduce: every unit goes to a verifier" claude/workflows/tests/harness.test.mjs"""
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "grep -q -- '--backlog <ids>' claude/commands/apply.md && grep -q '^## A batch of backlog items' claude/skills/apply-engine/SKILL.md && grep -q '/apply --backlog' claude/commands/backlog.md"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = '''s=$(awk '/^## A batch of backlog items/{p=1;next} /^## /{p=0} p' claude/skills/apply-engine/SKILL.md) && printf '%s' "$s" | grep -q 'cleanup\.md' && test "$(printf '%s' "$s" | wc -c)" -le 3200'''
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "awk '/^## Apply/{p=1;next} /^## /{p=0} p' CLAUDE.md | grep -q -- '--backlog'"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "task"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run fmt-tomlctl"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run workspace-clippy"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/verify-shared-blocks.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "cheap"
+
+[[gate_round.commands]]
+command = "bash scripts/gate-stamp.sh run dispatch-tests"
+outcome = "pass"
+exit = 0
+duration_s = 2
+summary = "libtest x1: 57 passed; 0 failed"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 12
+summary = "Summary [  11.800s] 4385 tests run: 4385 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast"
+outcome = "pass"
+exit = 0
+duration_s = 11
+summary = "Summary [   0.875s] 808 tests run: 808 passed, 0 skipped"
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "cargo xtask install"
+outcome = "pass"
+exit = 0
+duration_s = 347
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
+[[gate_round.commands]]
+command = "bash scripts/link-claude.sh"
+outcome = "pass"
+exit = 0
+duration_s = 0
+summary = ""
+failed_ids = []
+log = ""
+tier = "suite"
+
 [[report]]
 at = 2026-12-29T05:19:09Z
 milestone = "B"
@@ -12103,3 +13317,179 @@ outcome = "dropped"
 tasks = []
 item = ""
 why = "both walks stand in one function and share the rule and the id form, and a test compares what they give"
+
+[[duplicates]]
+milestone = "D"
+source = "check"
+folder = ""
+note = "docs/flows/v2-carry-forward/notes/run/duplicates-D.md"
+at = 2026-12-29T09:01:01Z
+
+[[duplicates.found]]
+what = "which change to the tree makes a recorded premise verdict stale"
+copies = [
+    "claude/skills/implement-engine/references/drain.md:84",
+    "claude/skills/implement-engine/references/apply-rows.md:35",
+    "claude/skills/tomlctl/references/plan-probes.md:145",
+]
+home = "claude/skills/tomlctl/references/plan-probes.md"
+class = "differs"
+shipped = false
+older = true
+own = true
+outcome = "fixed"
+tasks = [96]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "when the premise step of a milestone is run and when it is passed over"
+copies = [
+    "claude/skills/implement-engine/references/run-milestone.md:177",
+    "claude/skills/implement-engine/SKILL.md:57",
+    "claude/skills/implement-engine/references/reentry.md:23",
+]
+home = "claude/skills/implement-engine/references/run-milestone.md"
+class = "differs"
+shipped = false
+older = true
+own = true
+outcome = "fixed"
+tasks = [96]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "which milestones count as the work left, on which nothing has begun"
+copies = [
+    "claude/skills/plan-engine/references/rest-of-flow.md:11",
+    "tomlctl/src/plan/checkpoint.rs:568",
+    "claude/skills/tomlctl/references/plan-next.md:88",
+]
+home = "tomlctl/src/plan/checkpoint.rs"
+class = "differs"
+shipped = true
+older = true
+own = true
+outcome = "fixed"
+tasks = [97]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "which backlog items the user picked may go into a cleanup milestone"
+copies = [
+    "claude/skills/implement-engine/references/cleanup.md:20",
+    "claude/skills/apply-engine/SKILL.md:278",
+    "claude/skills/implement-engine/references/finish-reentry.md:55",
+    "claude/commands/backlog.md:119",
+]
+home = "claude/skills/implement-engine/references/cleanup.md"
+class = "differs"
+shipped = false
+older = false
+own = true
+outcome = "fixed"
+tasks = [96]
+item = ""
+why = ""
+
+[[duplicates.found]]
+what = "finding the review of the plan among its runs, why a small review is left out, and whether the one re-check is spent"
+copies = [
+    "claude/skills/plan-engine/references/approve.md:47",
+    "claude/skills/review-engine/references/plan-flow-after.md:18",
+]
+home = "claude/skills/plan-engine/references/approve.md"
+class = "other"
+shipped = false
+older = true
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the two pages agree, and each reader needs the listing at its own step: approval to see whether a re-check is left, the review engine to find the run it re-checks"
+
+[[duplicates.found]]
+what = "the command that sends a milestone back, what its reason is for, and changing its goal on the same verb"
+copies = [
+    "claude/skills/plan-engine/references/rest-of-flow.md:48",
+    "claude/skills/plan-engine/references/elaborate.md:17",
+]
+home = "claude/skills/plan-engine/references/elaborate.md"
+class = "other"
+shipped = false
+older = true
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the two pages agree, and rest-of-flow.md already sends its reader to elaborate.md for when a milestone may be sent back"
+
+[[duplicates.found]]
+what = "when dropping a milestone is refused, and what to do with its plan_refs, reopened and warnings"
+copies = [
+    "claude/skills/plan-engine/references/rest-of-flow.md:73",
+    "claude/skills/implement-engine/references/area-cleanup.md:173",
+    "claude/skills/tomlctl/references/plan-milestone.md:102",
+]
+home = "claude/skills/tomlctl/references/plan-milestone.md"
+class = "other"
+shipped = false
+older = true
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the three pages agree, and each says what its own reader does next after a drop"
+
+[[duplicates.found]]
+what = "an answer adds to the request, nothing is dropped unasked, and an aside is a note until the user says it belongs"
+copies = [
+    "claude/skills/dialogue/SKILL.md:34",
+    "claude/skills/plan-engine/references/open-and-challenge.md:81",
+    "claude/skills/plan-engine/references/open-and-challenge.md:87",
+    "claude/skills/plan-engine/references/open-and-challenge.md:91",
+]
+home = "claude/skills/dialogue/SKILL.md"
+class = "other"
+shipped = false
+older = false
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the pages agree: dialogue holds the general rule, and the interview says how to carry it out"
+
+[[duplicates.found]]
+what = "the limit of three small debts a milestone"
+copies = [
+    "claude/skills/implement-engine/references/replan.md:180",
+    "claude/skills/implement-engine/references/replan.md:22",
+    "claude/skills/implement-engine/references/drain.md:70",
+]
+home = "claude/skills/implement-engine/references/replan.md"
+class = "other"
+shipped = false
+older = false
+own = true
+outcome = "dropped"
+tasks = []
+item = ""
+why = "the three mentions of the limit agree, and the two short ones link to the section that says how to count"
+
+[[duplicates.found]]
+what = "where a forced lens stands in the order lenses are admitted under the cell ceiling"
+copies = [
+    "claude/skills/implement-engine/references/checkpoint.md:64",
+    "claude/skills/review-engine/references/compose.md:38",
+]
+home = "claude/skills/review-engine/references/compose.md"
+class = "other"
+shipped = false
+older = true
+own = true
+outcome = "fixed"
+tasks = [96]
+item = ""
+why = ""

@@ -21102,7 +21102,7 @@ tags = [
     "implement",
     "dead-code",
 ]
-status = "promoted"
+status = "resolved"
 created = 2026-12-16T18:10:43Z
 last_seen = 2026-12-16T18:10:43Z
 seen_count = 1
@@ -21118,6 +21118,11 @@ related = ["B-152f2d5c"]
 taken = 2026-12-28
 promoted = 2026-12-28
 promoted_to = "v2-carry-forward"
+resolved = 2026-12-29
+resolution = "resolved by flow `v2-carry-forward` (tasks fix-small-debts-and-picked-backlog-items-inside-the-flow)"
+resolved_flow = "v2-carry-forward"
+resolved_tasks = ["fix-small-debts-and-picked-backlog-items-inside-the-flow"]
+resolved_commits = ["51acfe7147d3b9586a78747eb03378a667b49c04"]
 
 [[backlog]]
 id = "B-f6e21ceb"
