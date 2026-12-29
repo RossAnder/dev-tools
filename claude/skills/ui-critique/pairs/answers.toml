@@ -1,101 +1,101 @@
-# The answers to the pairs, one entry each. Those marked `by = "drafter"` are what the pairs were
-# drawn for, and stand only until the user has answered.
+# The answers to the pairs, one entry each. An entry by the drafter is what its pair was drawn for,
+# and stands only until the user has answered.
 
 [[answer]]
 pair = "01"
 better = "two"
 dull = ["one"]
 wrong_part = []
-by = "drafter"
-at = 2026-12-24
+by = "user"
+at = 2026-12-29
 
 [[answer]]
 pair = "02"
-better = "one"
-dull = []
-wrong_part = ["two"]
-by = "drafter"
-at = 2026-12-24
+better = "two"
+dull = ["one"]
+wrong_part = []
+by = "user"
+at = 2026-12-29
 
 [[answer]]
 pair = "03"
 better = "one"
-dull = ["two"]
+dull = []
 wrong_part = []
-by = "drafter"
-at = 2026-12-24
+by = "user"
+at = 2026-12-29
 
 [[answer]]
 pair = "04"
-better = "two"
-dull = []
+better = "one"
+dull = ["two"]
 wrong_part = []
-by = "drafter"
-at = 2026-12-24
+by = "user"
+at = 2026-12-29
 
 [[answer]]
 pair = "05"
-better = "one"
-dull = []
-wrong_part = ["two"]
-by = "drafter"
-at = 2026-12-24
+better = "two"
+dull = ["one"]
+wrong_part = ["one"]
+by = "user"
+at = 2026-12-29
 
 [[answer]]
 pair = "06"
 better = "none"
 dull = []
 wrong_part = []
-by = "drafter"
-at = 2026-12-24
+by = "user"
+at = 2026-12-29
 
 [[answer]]
 pair = "07"
-better = "one"
-dull = ["two"]
+better = "two"
+dull = ["one", "two"]
 wrong_part = []
-by = "drafter"
-at = 2026-12-24
+by = "user"
+at = 2026-12-29
 
 [[answer]]
 pair = "08"
 better = "two"
 dull = []
-wrong_part = ["one"]
-by = "drafter"
-at = 2026-12-24
+wrong_part = []
+by = "user"
+at = 2026-12-29
 
 [[answer]]
 pair = "09"
-better = "none"
+better = "two"
 dull = []
 wrong_part = []
-by = "drafter"
-at = 2026-12-24
+by = "user"
+at = 2026-12-29
 
 [[answer]]
 pair = "10"
 better = "two"
-dull = []
+dull = ["one", "two"]
 wrong_part = ["one"]
-by = "drafter"
-at = 2026-12-24
+by = "user"
+at = 2026-12-29
 
 [[answer]]
 pair = "11"
-better = "two"
+better = "one"
 dull = ["one"]
-wrong_part = []
-by = "drafter"
-at = 2026-12-24
+wrong_part = ["two"]
+by = "user"
+at = 2026-12-29
 
 [[answer]]
 pair = "12"
 better = "one"
 dull = []
 wrong_part = []
-by = "drafter"
-at = 2026-12-24
+by = "user"
+at = 2026-12-29
 
 [[break]]
 pair = "breaks/1"
