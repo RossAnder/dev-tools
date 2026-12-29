@@ -300,18 +300,18 @@ tomlctl plan run look --slug <slug> --milestone <id> --json @<path>
 | `answer` | `land` when every surface named lands, otherwise `change`; refused when the surfaces say the other. | required |
 | `why` | The user's own words, or the picked option's label when they wrote none; refused when blank. | required |
 | `backlog` | The backlog item that follows up a blocker landed standing. | `""` |
-| `surfaces` | At least one entry with the keys below, each surface named once. A surface of the milestone may be left out only when its newest answer is `land` or `keep-old`. | required |
+| `surfaces` | At least one entry with the keys below, each surface named once. A surface of the milestone may be left out only when an earlier look answered it and its newest answer is not `change`. | required |
 
 | `surfaces` key | Meaning | Default |
 |---|---|---|
 | `id` | A surface of the milestone. | required |
-| `answer` | `land`, `change`, or `keep-old` to go back to the screen it replaces, refused for a surface without `replaces`. | required |
+| `answer` | `land`; `change`; `keep-old` to go back to the screen it replaces, refused for a surface without `replaces`; or `other-version` to take the version [`plan next`](plan-next.md#the-version-that-landed) prints as `other_version`, refused where that is `null`. Recorded twice, `other-version` takes the first pick back. | required |
 | `blockers` | What still blocks the surface, each a line; `[]` says nothing does. `land` with one standing is refused without a `backlog`. | required |
 | `word` | The critic's word on the surface; leave it out when no critic read it. | `""` |
 | `departures` | What the build changed from the picked direction. | the `what` of each deviation in the builders' notes |
 | `new_patterns` | The patterns the build added, by name. | the `new_patterns` of the builders' notes |
 
-The builders' notes are the newest `[[attempt]]` of each row of the milestone whose spec names the surface as `surface`, so run [`plan run notes`](#plan-run-notes) first; a list given, `[]` included, is stored as given.
+The builders' notes are the newest `[[attempt]]` of each row of the milestone whose spec names the surface as `surface`, so run [`plan run notes`](#plan-run-notes) first; a list given, `[]` included, is stored as given. They tell of the version the builder left in the tree, so `other-version` is refused without both lists. A later answer that leaves one out takes it from the look that last picked `other-version`, with what the notes of the rows minted for a change since then add.
 
 An unknown key, in the payload or in an entry, is refused naming the accepted set. Each refusal above is `kind=validation` and writes nothing.
 

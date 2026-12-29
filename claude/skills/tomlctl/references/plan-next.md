@@ -21,10 +21,10 @@ and the step inside it. Read-only; it takes `--slug` and the read bundle.
 tomlctl plan next --slug <slug>
 ```
 
-Prints `{stage, next, settle, checkpoint, milestone, step, round, beside}`:
+Prints `{stage, next, settle, checkpoint, milestone, step, round, beside, surfaces}`:
 
 ```json
-{"stage": "running", "next": "plan drift", "settle": [{"kind": "parked", "ids": [7]}], "checkpoint": null, "milestone": "B", "step": "gate-fix", "round": 1, "beside": []}
+{"stage": "running", "next": "plan drift", "settle": [{"kind": "parked", "ids": [7]}], "checkpoint": null, "milestone": "B", "step": "gate-fix", "round": 1, "beside": [], "surfaces": [{"surface": "library", "landed": "2", "other_version": "1", "judged": "after-0"}]}
 ```
 
 | Key | Holds |
@@ -36,8 +36,9 @@ Prints `{stage, next, settle, checkpoint, milestone, step, round, beside}`:
 | `step` | The step inside `milestone`, by the rules below, or `null` with no milestone or once it is past every rule. |
 | `round` | For `gate-fix`, the round of the gate run that failed; otherwise `null`. |
 | `beside` | The checks to settle together with `step`: `["duplicates"]` when `step` is `reproduce` or `settle` and the milestone owes its duplicate check too, by the `duplicates` rule's conditions; otherwise `[]`. An open `duplicates:<id>` run is also listed under `settle`. |
+| `surfaces` | For each surface of `milestone` with a version saved, `{surface, landed, other_version, judged}`, by the rules under [The version that landed](#the-version-that-landed); otherwise `[]`. |
 
-On a plan not yet approved, `settle` and `beside` are empty and `checkpoint`, `milestone`, `step` and `round` are `null`, so `stage`
+On a plan not yet approved, `settle`, `beside` and `surfaces` are empty and `checkpoint`, `milestone`, `step` and `round` are `null`, so `stage`
 and `next` say what to do. The verb names no reference: the implement engine's `SKILL.md` maps each
 step to the reference it needs.
 
@@ -59,7 +60,7 @@ step to the reference it needs.
 | `gate-fix` | The latest gate run failed or timed out, and its failing commands are neither all named by an `accept` of its round (a failing row a later `--rerun` merged into an accepted run still sends it here) nor all base failures a `base` acceptance of the milestone names. A held command or an unjudged proof never fails a run, so a run that owes only those is never sent here. |
 | `visual` | The gate stands passed, the milestone declares `ui_states`, it has no `[[visual_accept]]`, and no `visual:<id>` run that finished `ok` started after the latest gate run; a run that finished `failed`, `errors` or `stopped` never counts as a pass. After a visual fix round it does not hold while a `visual:<id>` run that finished `ok` started after the milestone's latest row add entry, so the one closing full gate leads to `commit`. |
 | `change` | The gate stands passed, the milestone has surfaces, its newest `[[look]]` row answers `change`, and no row whose add entry's reason opens `look <id> round ` was added at or after that look: the rows it asked for are still to be minted, and the user is not asked again. |
-| `look` | The gate stands passed, the milestone has surfaces, and it has no `[[look]]` row; or the newest answers `land` but is no newer than the latest gate run, or a row was added after it; or the newest answers `change`, its rows are minted, and a surface in it was answered `change`. Where its surfaces were answered only `land` or `keep-old`, the gate that passes after its rows leads to `commit` with no second look. |
+| `look` | The gate stands passed, the milestone has surfaces, and it has no `[[look]]` row; or the newest answers `land` but is no newer than the latest gate run, or a row was added after it; or the newest answers `change`, its rows are minted, and a surface in it was answered `change`. Where its surfaces were answered only `land`, `keep-old` or `other-version`, the gate that passes after its rows leads to `commit` with no second look. |
 | `commit` | A row has no `commit` stamp. |
 | `reconcile` | A finding a row of the milestone fixes or settles is still `scheduled` into this flow on that row, as `review reconcile` leaves it until it runs. |
 
@@ -70,6 +71,20 @@ entry is its `[[changes]]` entry with field `*` and an empty `old`. The `reprodu
 `reconcile` rules read only review stores that exist, so with none they never hold. `reproduce` and
 `settle` pass over cleanups, and count a finding its store does not hold as a defect; `reconcile`
 counts a finding that cannot be read as reconciled.
+
+### The version that landed
+
+A version is a build saved as the `changes.patch` of its [round](plan-critique.md#rounds): `1`, `2` or a
+`change-<n>`. An `after-<n>` is a capture of a version and never one itself.
+
+| `surfaces` key | Holds |
+|---|---|
+| `landed` | The newest `change-<n>` saved. Before any change, round `2` when it is saved and not read, else the one the `keep` of the newer of the two rounds read names, with the two swapped once for each look that answered `other-version`. No other answer moves it, so a `land` after a pick keeps the picked version. |
+| `other_version` | The one of rounds `1` and `2` that did not land. `null` unless both are saved and read, no blocker stands in either or in the newest `after-<n>` that judged it, and the surface was never answered `change` nor last answered `keep-old`. |
+| `judged` | The round that judged `landed` last, which a new capture is compared with: the newest `after-<n>` whose `previous`, followed back through any earlier `after-<n>`, is `landed`, else `landed` itself. `null` when no critic read it. |
+
+An `other-version` counts from the moment it is recorded. Until the row it mints is done, the tree still
+holds what is printed as `other_version`.
 
 ## `plan checkpoint`
 

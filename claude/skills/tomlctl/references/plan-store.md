@@ -462,7 +462,7 @@ invocation.
 | `answer` | `land` when every surface of the row lands, otherwise `change`. An unknown value is refused. |
 | `why` | The user's own words, or the picked option's label when they wrote none. |
 | `backlog` | The backlog item that follows up a blocker landed standing, `""` when none. |
-| `surfaces` | Each `{id, answer, word, blockers, departures, new_patterns}`: `answer` is `land`, `change` or `keep-old`, `word` the critic's word or `""`, `blockers` what still blocked, `departures` what the build changed from the picked direction and `new_patterns` the patterns it added. A surface settled in an earlier row may be missing. |
+| `surfaces` | Each `{id, answer, word, blockers, departures, new_patterns}`: `answer` is `land`, `change`, `keep-old` or `other-version`, `word` the critic's word or `""`, `blockers` what still blocked, `departures` what the build changed from the picked direction and `new_patterns` the patterns it added. A surface settled in an earlier row may be missing. |
 
 `[[duplicates]]` is what one duplicate check or survey found and what became of it, written by `plan run duplicates` ([plan-duplicates.md](plan-duplicates.md)) and keyed on (`milestone`, `source`, `folder`): recording the same one again replaces the row. A milestone with no row has no recorded check, which is not a check that found none.
 

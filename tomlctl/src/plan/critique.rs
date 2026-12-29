@@ -19,7 +19,7 @@ use toml::{Table, Value as TomlValue};
 use super::emit::{load_milestone_store, optional_plan, parse_round, surface_in};
 use super::run_note::{self, Placement};
 use super::schema::PlanStore;
-use super::schema_look::SurfaceAnswer;
+use super::schema_look::{SurfaceAnswer, answers_on};
 use super::surface_brief::{self, Standing};
 use super::surface_round::{self, LETTERS, Round, SurfacePaths};
 use crate::capture::{self, Report, state_names};
@@ -149,16 +149,12 @@ impl Target {
 }
 
 /// How often the user has asked for a change of the milestone's surfaces.
-pub(super) fn changes_asked(plan: Option<&PlanStore>, milestone: &str) -> u32 {
+fn changes_asked(plan: Option<&PlanStore>, milestone: &str) -> u32 {
     let asked = plan
         .into_iter()
         .flat_map(|plan| &plan.looks)
         .filter(|look| look.milestone == milestone)
-        .filter(|look| {
-            look.surfaces
-                .iter()
-                .any(|surface| surface.answer == SurfaceAnswer::Change)
-        })
+        .filter(|look| look.asks_change())
         .count();
     u32::try_from(asked).unwrap_or(u32::MAX)
 }
@@ -185,37 +181,153 @@ pub(super) fn critique_of(
     Ok(Some(critique))
 }
 
-/// The round whose build was to land when `round` opens, by the `keep` of the
-/// newest round read before it, and what was made of that build.
-pub(super) fn landed_before(
-    root: &Path,
-    paths: &SurfacePaths<'_>,
-    round: Round,
-) -> Result<Option<(Round, JsonValue)>> {
-    for earlier in rounds_before(round) {
-        let Some(critique) = critique_of(root, paths, earlier)? else {
-            continue;
-        };
-        let kept = critique["keep"]
-            .as_str()
-            .and_then(Round::parse)
-            .ok_or_else(|| {
-                refuse(format!(
-                    "{} names no round to keep",
-                    paths.critique(earlier)
-                ))
-            })?;
-        if kept == earlier {
-            return Ok(Some((earlier, critique)));
-        }
-        let critique = critique_of(root, paths, kept)?.ok_or_else(|| {
-            refuse(format!(
-                "round {earlier} keeps round {kept}, which has no critique"
-            ))
-        })?;
-        return Ok(Some((kept, critique)));
+/// Which build of a surface landed, and which other one the user may still pick.
+/// A version is a build a builder saved, round 1, round 2 or a `change-<n>`; an
+/// `after-<n>` is a capture of one.
+pub(super) struct Versions {
+    /// The version the tree holds once the user's last answer is carried out.
+    pub(super) landed: Round,
+    /// The one of rounds 1 and 2 that did not land, while it can take its place.
+    pub(super) other: Option<Round>,
+    /// The round that judged the landed version last, with its critique; `None`
+    /// where no critic read it.
+    pub(super) judged: Option<(Round, JsonValue)>,
+}
+
+impl Versions {
+    /// As the rounds and the looks stand now, `None` before the first build.
+    pub(super) fn now(
+        root: &Path,
+        paths: &SurfacePaths<'_>,
+        plan: Option<&PlanStore>,
+    ) -> Result<Option<Self>> {
+        // `after-<asked>` is the newest round there can be, so what stands
+        // before the one that would follow it is everything.
+        let asked = changes_asked(plan, paths.milestone);
+        Self::before(root, paths, plan, Round::After(asked.saturating_add(1)))
     }
-    Ok(None)
+
+    /// As they stood when `round` opens, which is never compared with itself.
+    fn before(
+        root: &Path,
+        paths: &SurfacePaths<'_>,
+        plan: Option<&PlanStore>,
+        round: Round,
+    ) -> Result<Option<Self>> {
+        let rounds = rounds_before(round);
+        let mut read = ReadRounds(Vec::new());
+        for earlier in &rounds {
+            if let Some(critique) = critique_of(root, paths, *earlier)? {
+                read.0.push((*earlier, critique));
+            }
+        }
+        let is_built =
+            |round: Round| is_saved(root, paths, round) || read.critique(round).is_some();
+        let answers: Vec<SurfaceAnswer> = plan
+            .into_iter()
+            .flat_map(|plan| answers_on(&plan.looks, paths.milestone, paths.surface))
+            .map(|(_, surface)| surface.answer)
+            .collect();
+
+        let change = rounds
+            .iter()
+            .copied()
+            .find(|round| matches!(round, Round::Change(_)) && is_built(*round));
+        let first_two: Vec<Round> = [Round::Second, Round::First]
+            .into_iter()
+            .filter(|round| rounds.contains(round) && is_built(*round))
+            .collect();
+        let (landed, passed_over) = if let Some(change) = change {
+            (change, None)
+        } else {
+            let Some(newest) = first_two.first() else {
+                return Ok(None);
+            };
+            let kept = match read.critique(*newest) {
+                Some(critique) => kept_by(paths, *newest, critique)?,
+                None => *newest,
+            };
+            let passed_over = first_two.iter().copied().find(|round| *round != kept);
+            let picks = answers
+                .iter()
+                .filter(|answer| **answer == SurfaceAnswer::OtherVersion)
+                .count();
+            match passed_over {
+                Some(picked) if picks % 2 == 1 => (picked, Some(kept)),
+                _ => (kept, passed_over),
+            }
+        };
+
+        // Neither of the two can take the place of a changed build or of the
+        // old screen.
+        let is_gone = answers.contains(&SurfaceAnswer::Change)
+            || answers.last() == Some(&SurfaceAnswer::KeepOld);
+        let can_land = |round: Round| is_saved(root, paths, round) && read.is_clean(round);
+        let other = passed_over.filter(|other| !is_gone && can_land(*other) && can_land(landed));
+        let judged = read.last_judged(landed).cloned();
+        Ok(Some(Self {
+            landed,
+            other,
+            judged,
+        }))
+    }
+}
+
+/// Whether the build of `round` can be put in and taken out of the tree.
+pub(super) fn is_saved(root: &Path, paths: &SurfacePaths<'_>, round: Round) -> bool {
+    root.join(paths.patch(round)).is_file()
+}
+
+/// The round the critique of `round` names to land.
+fn kept_by(paths: &SurfacePaths<'_>, round: Round, critique: &JsonValue) -> Result<Round> {
+    Round::parse(text_of(critique, "keep"))
+        .ok_or_else(|| refuse(format!("{} names no round to keep", paths.critique(round))))
+}
+
+/// The rounds of a surface that are read, the newest first.
+struct ReadRounds(Vec<(Round, JsonValue)>);
+
+impl ReadRounds {
+    fn critique(&self, round: Round) -> Option<&JsonValue> {
+        let (_, critique) = self.0.iter().find(|(read, _)| *read == round)?;
+        Some(critique)
+    }
+
+    /// The version `round` shows: itself, or for an `after-<n>` the one its
+    /// `previous` goes back to.
+    fn version_of(&self, mut round: Round) -> Option<Round> {
+        while let Round::After(n) = round {
+            let previous = Round::parse(text_of(self.critique(round)?, "previous"))?;
+            if matches!(previous, Round::After(earlier) if earlier >= n) {
+                return None;
+            }
+            round = previous;
+        }
+        Some(round)
+    }
+
+    /// The newest round that judged `version`.
+    fn last_judged(&self, version: Round) -> Option<&(Round, JsonValue)> {
+        self.0
+            .iter()
+            .find(|(round, _)| self.version_of(*round) == Some(version))
+    }
+
+    /// Whether `version` is read and no blocker stands in it, neither in its own
+    /// round nor in the one that judged it last.
+    fn is_clean(&self, version: Round) -> bool {
+        self.critique(version).is_some_and(|own| !is_blocked(own))
+            && self
+                .last_judged(version)
+                .is_some_and(|(_, last)| !is_blocked(last))
+    }
+}
+
+/// Whether `critique` holds a blocker, or does not say.
+fn is_blocked(critique: &JsonValue) -> bool {
+    critique["blockers"]
+        .as_array()
+        .is_none_or(|blockers| !blockers.is_empty())
 }
 
 /// The folders of the directions round that can hold a direction, by name.
@@ -488,11 +600,14 @@ fn open(args: &PlanCritiqueRoundArgs) -> Result<()> {
     if is_read && !matches!(round, Round::After(_)) {
         return Err(already_read());
     }
-    let landed = landed_before(&target.root, &paths, round)?;
+    let landed = Versions::before(&target.root, &paths, plan.as_ref(), round)?
+        .and_then(|versions| versions.judged);
     if landed.is_none() {
         let first = match round {
             Round::Second => Some("round 1 is not read yet: run `plan critique read` on it"),
-            Round::After(_) => Some("no round before it is read, so no build was to land"),
+            Round::After(_) => {
+                Some("no round before it is read that judged the version which landed")
+            }
             Round::Directions | Round::First | Round::Change(_) => None,
         };
         if let Some(reason) = first {
@@ -559,7 +674,8 @@ fn open(args: &PlanCritiqueRoundArgs) -> Result<()> {
     };
     let key_path = target.at(&paths.key(round));
     let was = Key::load(&key_path).ok().flatten();
-    let is_same = was.is_some_and(|was| was.layout == key.layout);
+    // The same pictures beside another version are another round to judge.
+    let is_same = was.is_some_and(|was| was.layout == key.layout && was.previous == key.previous);
     if is_read && is_same {
         return Err(already_read());
     }
@@ -1454,14 +1570,12 @@ fn read_build(target: &Target, key: &Key, heard: &[Heard<'_>]) -> Result<JsonVal
     let (states, worse_states) = states_of(target, key, &whole, prior.as_ref(), rival);
 
     let blockers = sorted.blockers_json();
-    let is_blocked = !blockers.is_empty();
-    let first_blocked = prior.as_ref().is_some_and(|(_, critique)| {
-        critique["blockers"]
-            .as_array()
-            .is_none_or(|b| !b.is_empty())
-    });
-    let kept = keep(round, against, is_blocked, first_blocked);
-    let next = next_step(round, dull, against, has_wrong_part, is_blocked);
+    let has_blocker = !blockers.is_empty();
+    let first_blocked = prior
+        .as_ref()
+        .is_some_and(|(_, critique)| is_blocked(critique));
+    let kept = keep(round, against, has_blocker, first_blocked);
+    let next = next_step(round, dull, against, has_wrong_part, has_blocker);
     let (particular, bolder) = told_of(&whole, BUILD);
     Ok(json!({
         "previous": prior.map(|(round, _)| round.to_string()),

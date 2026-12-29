@@ -188,9 +188,18 @@ impl Rig {
     }
 
     fn asked_for_changes(&self, times: usize) {
-        let look = "[[look]]\nmilestone = \"M\"\nat = 2026-11-06T12:30:00Z\nanswer = \"change\"\n\
-                    why = \"w\"\nsurfaces = [{ id = \"library\", answer = \"change\" }]\n";
-        let text = format!("schema_version = 11\n\n{}", look.repeat(times));
+        self.answered(&vec!["change"; times]);
+    }
+
+    /// One look for each of `answers`, none of which lands the surface.
+    fn answered(&self, answers: &[&str]) {
+        let mut text = "schema_version = 11\n".to_string();
+        for answer in answers {
+            text.push_str(&format!(
+                "\n[[look]]\nmilestone = \"M\"\nat = 2026-11-06T12:30:00Z\nanswer = \"change\"\n\
+                 why = \"w\"\nsurfaces = [{{ id = \"library\", answer = \"{answer}\" }}]\n"
+            ));
+        }
         fs::write(flow_dir(&self.root, TASKS_SLUG).join("plan.toml"), text).unwrap();
     }
 }
@@ -603,6 +612,57 @@ fn open_follows_the_round_that_was_landed() {
     assert_eq!(out["unchanged"], json!(["s2"]));
     assert_eq!(out["keep"], json!("change-1"));
     assert!(rig.refusal("open", "change-2").contains("asked for 1"));
+}
+
+#[test]
+fn open_follows_the_version_the_user_took() {
+    let rig = Rig::new("settled");
+    rig.capture("before", &[("s1", "old 1", ""), ("s2", "old 2", "")]);
+    rig.capture("round-1", &[("s1", "one 1", ""), ("s2", "both 2", "")]);
+    rig.judge("1", BUILD_FIRST);
+    rig.capture("round-2", &[("s1", "two 1", ""), ("s2", "both 2", "")]);
+    assert_eq!(rig.judge("2", BUILD_FIRST)["keep"], json!("2"));
+    rig.capture("final", &[("s1", "two 1", ""), ("s2", "end 2", "")]);
+    assert_eq!(rig.judge("after-0", BUILD_FIRST)["previous"], json!("2"));
+
+    // The one picture to judge is the same, but beside another version.
+    rig.answered(&["other-version"]);
+    rig.capture("final", &[("s1", "one 1", ""), ("s2", "end 2", "")]);
+    assert_eq!(rig.open("after-0")["unchanged"], json!(["s1"]));
+    let out = rig.judge("after-0", BUILD_FIRST);
+    assert_eq!(out["previous"], json!("1"));
+    assert_eq!(out["states"][0]["carried"], json!("1"));
+    assert!(rig.refusal("open", "after-0").contains("is read already"));
+}
+
+#[test]
+fn open_never_compares_a_round_opened_again_with_itself() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    let extra = blocker("s2", "rule", "Cards hold one thing each.");
+    let blocked = Say {
+        extra: &extra,
+        ..BUILD_FIRST
+    };
+    rig.judge("1", blocked);
+    for shown in ["end 1", "later 1"] {
+        rig.capture("final", &[("s1", shown, ""), ("s2", "one 2", "")]);
+        let out = rig.judge("after-0", BUILD_FIRST);
+        assert_eq!(out["previous"], json!("1"), "{shown}");
+        assert_eq!(out["blockers"][0]["by"], json!(["round-1"]), "{shown}");
+    }
+}
+
+#[test]
+fn open_refuses_to_compare_with_a_build_that_did_not_land() {
+    let rig = Rig::new("settled");
+    rig.first_round();
+    rig.judge("1", BUILD_FIRST);
+    // No critic could be started on the second build, which stands all the same.
+    rig.capture("round-2", &[("s1", "two 1", ""), ("s2", "two 2", "")]);
+    rig.write(&format!("{SURFACE}/round-2/changes.patch"), "two\n");
+    rig.capture("final", &[("s1", "two 1", ""), ("s2", "two 2", "")]);
+    assert!(rig.refusal("open", "after-0").contains("no round before"));
 }
 
 #[test]

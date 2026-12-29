@@ -18,6 +18,11 @@ First look at `by` in `answers.toml`. While an entry says `drafter`, the user ha
 
 ## Run it
 
+**Run it only from a new session.** The harness hands each critic of the Workflow more than its assignment: the user's message that launched the run, often earlier messages of theirs in the same session too, the project's CLAUDE.md, the memory index, and the names of changed files with the subjects of the latest commits. So before you launch:
+
+- no message of the session holds an answer or a score. When the user has just given their answers here, or a score was talked over, ask them to start a new session for the run;
+- the memory index holds none either, and nor does a commit subject. The index may say where the scores are, never what they are.
+
 Launch the saved Workflow `ui-judge` from the repository root with every folder and a **new** run directory, since a note left by an earlier run would be scored as this one's:
 
 ```json
@@ -33,6 +38,14 @@ Launch the saved Workflow `ui-judge` from the repository root with every folder 
 `pairs` lists all fifteen folders, `01` to `15`, as plain paths. The script refuses an entry that holds anything more, so that no answer reaches a critic. Each folder is judged twice, with its sides swapped the second time.
 
 The result lists the `notes`, and under `died` every reading that left none. Launch the pairs named there once more, those alone and into the same run directory. Do this only for a critic that died, never for an answer you did not like.
+
+**Throw out a run that was not blind.** Before you score, look for the section in which a critic says what it should not have known:
+
+```bash
+grep -l '^## Seen by mistake' <run_dir>/*.md
+```
+
+When it names any note, score nothing of that run, not even the other pairs. Find what told the critic, put it right, and run the whole set again from a new session into a new run directory.
 
 ## Score it
 
@@ -71,7 +84,7 @@ Then read the notes on those pairs, for the reasons it gave.
 
 **A pass shows a critic that is not broken, and no more.** Twelve pairs are few, and they are one person's taste. It does not show that the critic is good, nor that its next verdict is right.
 
-**Tell the user about a failure**, with the score, the pairs it missed and what kind they are. Let them say what happens next.
+**Tell the user about a failure**, with the score, the pairs it missed and what kind they are. Let them say what happens next with the critic. A failed run holds up no other work: the critic's preference decides nothing alone, and the score says how much its word is worth.
 
 Never tune a failure away:
 

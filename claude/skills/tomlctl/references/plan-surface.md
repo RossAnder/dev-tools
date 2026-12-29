@@ -126,4 +126,16 @@ changed since. Departures and new patterns come from the recorded attempts, so r
 first; the builder's answer on a part is each departure that names the part. When no row of the
 document's table has a new part's very job, the page shows the closest by shared words and says so.
 
+A surface with an [`other_version`](plan-next.md#the-version-that-landed) shows, in every state, the old
+screen where there is one, "the version in place" and "the other version", in that order. The first is
+the capture in `final/`, the second that of its own round.
+
+- One sentence ahead of the pictures says which of the two the critic prefers, that it sees no clear
+  difference, or that it did not compare them, and that the choice is the user's. It goes by the `against`
+  of round 2, whichever version is in place, and round 2's reasons stand beside each state.
+- What the critic calls dull, particular or a wrong part is told of each version by its name.
+- Departures, new patterns and looks outside the tokens are those of the version in place. After an
+  `other-version` answer the first two come from the look that gave it, and from the notes of any later
+  change.
+
 Prints `{"ok":true,"kind":"finished","milestone":"B","path":".implement-runs/<slug>/pages/B-finished.html","surfaces":["library"]}`.

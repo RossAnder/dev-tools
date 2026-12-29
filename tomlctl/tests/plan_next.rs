@@ -1239,6 +1239,208 @@ fn surface_keep_old_leads_from_the_next_passed_gate_to_the_commit() {
 }
 
 #[test]
+fn surface_other_version_leads_from_the_next_passed_gate_to_the_commit() {
+    let flow = Flow::new();
+    let first = gate_run(0, 1, "full", "pass", "2026-11-06T12:00:00Z");
+    let second = gate_run(0, 2, "full", "pass", "2026-11-06T13:00:00Z");
+    let taken = look("2026-11-06T12:30:00Z", "other-version", "land");
+    let plan = |gates: Value, looks: Value| {
+        flow.plan(&surface_plan(json!({ "gate_round": gates, "look": looks })));
+    };
+
+    plan(json!([first]), json!([taken]));
+    flow.tasks(&surface_tasks(vec![row(1, "done")], json!([])));
+    assert_step(&flow.next(), "change", None);
+
+    flow.tasks(&surface_tasks(
+        vec![row(1, "done"), row(2, "done")],
+        json!([look_row("2026-11-06T12:40:00Z", 0)]),
+    ));
+    assert_step(&flow.next(), "gate", None);
+    plan(json!([first, second]), json!([taken]));
+    assert_step(&flow.next(), "commit", None);
+
+    let mixed = look("2026-11-06T12:30:00Z", "other-version", "change");
+    plan(json!([first, second]), json!([mixed]));
+    assert_step(&flow.next(), "look", None);
+}
+
+/// A flow whose surface `library` has rounds on the disk.
+struct Rounds(Flow);
+
+impl Rounds {
+    /// Rounds 1 and 2 saved and read clean, round 2 to land.
+    fn two() -> Self {
+        let rounds = Self::none();
+        rounds.build("1", None, "1");
+        rounds.build("2", Some("1"), "2");
+        rounds
+    }
+
+    fn none() -> Self {
+        let flow = Flow::new();
+        flow.tasks(&surface_tasks(vec![row(1, "done")], json!([])));
+        Self(flow)
+    }
+
+    fn write(&self, round: &str, file: &str, text: &str) {
+        let folder = format!(".implement-runs/{SLUG}/ui/{MILESTONE}/library/round-{round}");
+        write(&self.0.root, &format!("{folder}/{file}"), text);
+    }
+
+    fn save(&self, round: &str) {
+        self.write(round, "changes.patch", "a patch\n");
+    }
+
+    fn read(&self, round: &str, previous: Option<&str>, keep: &str, blockers: Value) {
+        let critique = json!({
+            "round": round, "previous": previous, "keep": keep, "blockers": blockers,
+        });
+        self.write(round, "critique.json", &critique.to_string());
+    }
+
+    fn build(&self, round: &str, previous: Option<&str>, keep: &str) {
+        self.save(round);
+        self.read(round, previous, keep, json!([]));
+    }
+
+    /// What is printed of the surfaces after the user answered `library` so.
+    fn after(&self, answers: &[&str]) -> Value {
+        let looks: Vec<Value> = answers
+            .iter()
+            .map(|answer| look("2026-11-06T12:30:00Z", answer, "land"))
+            .collect();
+        self.0.plan(&surface_plan(json!({ "look": looks })));
+        self.0.next()["surfaces"].clone()
+    }
+}
+
+fn versions(landed: &str, other: Option<&str>, judged: Option<&str>) -> Value {
+    json!([{
+        "surface": "library", "landed": landed, "other_version": other, "judged": judged,
+    }])
+}
+
+fn blocked() -> Value {
+    json!([{ "state": "s1", "kind": "break", "evidence": "nav", "detail": "d" }])
+}
+
+#[test]
+fn other_version_is_printed_beside_the_one_that_landed() {
+    let rounds = Rounds::two();
+    assert_eq!(rounds.after(&[]), versions("2", Some("1"), Some("2")));
+    assert_eq!(rounds.after(&["land"]), versions("2", Some("1"), Some("2")));
+    // The critic preferred the first.
+    rounds.build("2", Some("1"), "1");
+    assert_eq!(rounds.after(&[]), versions("1", Some("2"), Some("1")));
+
+    let none = Rounds::none();
+    assert_eq!(none.after(&[]), json!([]));
+    none.read("1", None, "1", json!([]));
+    assert_eq!(none.after(&[]), json!([]), "no version is saved");
+}
+
+#[test]
+fn other_version_is_null_while_a_blocker_stands_in_either() {
+    for round in ["1", "2"] {
+        for keep in ["1", "2"] {
+            let rounds = Rounds::two();
+            rounds.build("2", Some("1"), keep);
+            rounds.read(round, None, keep, blocked());
+            let out = rounds.after(&[]);
+            assert!(out[0]["other_version"].is_null(), "{round} {keep}: {out}");
+        }
+    }
+    let rounds = Rounds::two();
+    rounds.read("after-0", Some("2"), "after-0", blocked());
+    let blocked_after = versions("2", None, Some("after-0"));
+    assert_eq!(rounds.after(&[]), blocked_after);
+    // After a pick that capture speaks for the version passed over.
+    let out = rounds.after(&["other-version"]);
+    assert_eq!(out, versions("1", None, Some("1")));
+}
+
+#[test]
+fn other_version_is_null_with_one_round_a_change_or_the_old_screen() {
+    let one = Rounds::none();
+    one.build("1", None, "1");
+    assert_eq!(one.after(&[]), versions("1", None, Some("1")));
+
+    let two = Rounds::two();
+    for answers in [
+        &["change"][..],
+        &["change", "land"],
+        &["keep-old"],
+        &["land", "keep-old"],
+        &["other-version", "keep-old"],
+    ] {
+        let out = two.after(answers);
+        assert!(out[0]["other_version"].is_null(), "{answers:?}: {out}");
+    }
+    fs::remove_file(two.0.root.join(format!(
+        ".implement-runs/{SLUG}/ui/{MILESTONE}/library/round-1/changes.patch"
+    )))
+    .unwrap();
+    assert_eq!(two.after(&[]), versions("2", None, Some("2")));
+}
+
+#[test]
+fn landed_version_counts_a_build_no_critic_read() {
+    let rounds = Rounds::none();
+    rounds.save("1");
+    assert_eq!(rounds.after(&[]), versions("1", None, None));
+    rounds.build("1", None, "1");
+    rounds.save("2");
+    assert_eq!(rounds.after(&[]), versions("2", None, None));
+
+    let changed = Rounds::two();
+    changed.read("after-0", Some("2"), "after-0", json!([]));
+    changed.save("change-1");
+    assert_eq!(changed.after(&["change"]), versions("change-1", None, None));
+}
+
+#[test]
+fn picked_version_changes_places_with_the_other() {
+    let rounds = Rounds::two();
+    let picks = ["other-version"; 2];
+    let once = rounds.after(&picks[..1]);
+    assert_eq!(once, versions("1", Some("2"), Some("1")));
+    assert_eq!(rounds.after(&picks), versions("2", Some("1"), Some("2")));
+}
+
+#[test]
+fn picked_version_stays_after_a_later_land() {
+    let rounds = Rounds::two();
+    let out = rounds.after(&["other-version", "land"]);
+    assert_eq!(out, versions("1", Some("2"), Some("1")));
+}
+
+#[test]
+fn judged_round_is_the_newest_that_goes_back_to_the_landed_version() {
+    let rounds = Rounds::two();
+    rounds.read("after-0", Some("2"), "after-0", json!([]));
+    assert_eq!(rounds.after(&[]), versions("2", Some("1"), Some("after-0")));
+    let picked = rounds.after(&["other-version"]);
+    assert_eq!(picked, versions("1", Some("2"), Some("1")));
+
+    // The change was asked of the other surface, so this one has no build of it.
+    rounds.read("after-1", Some("after-0"), "after-1", json!([]));
+    let elsewhere = look("2026-11-06T12:30:00Z", "land", "change");
+    let plan = surface_plan(json!({ "look": [elsewhere] }));
+    rounds.0.plan(&plan);
+    assert_eq!(
+        rounds.0.next()["surfaces"],
+        versions("2", Some("1"), Some("after-1"))
+    );
+
+    rounds.build("change-1", Some("after-0"), "change-1");
+    assert_eq!(
+        rounds.after(&["change"]),
+        versions("change-1", None, Some("change-1"))
+    );
+}
+
+#[test]
 fn all_rows_done_and_gated_give_commit() {
     let flow = Flow::new();
     flow.tasks(&tasks(vec![row(1, "done"), row(2, "done")], json!({})));

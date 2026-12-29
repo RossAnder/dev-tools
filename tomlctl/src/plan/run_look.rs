@@ -4,19 +4,28 @@
 //! What the builders wrote stays theirs: a surface given without `departures`
 //! or `new_patterns` takes them from the recorded attempts of the rows that
 //! build it. `blockers` is always asked for, since a surface landed with one
-//! standing owes a backlog item.
+//! standing owes a backlog item. Those notes speak for the version the builder
+//! left in the tree, so the answer that takes the other one gives both lists
+//! itself, and a later answer goes by them.
+
+use std::path::Path;
 
 use anyhow::{Context, Result};
 use serde_json::{Map, Value as JsonValue, json};
 
+use super::critique::Versions;
 use super::emit::load_milestone_store;
+use super::origin::Origin;
 use super::schema::{Attempt, PlanStore, Vocabulary};
-use super::schema_look::{Look, LookAnswer, LookedSurface, SurfaceAnswer, newest_answer};
+use super::schema_look::{
+    Look, LookAnswer, LookedSurface, SurfaceAnswer, last_pick, newest_answer,
+};
 use super::store;
+use super::surface_round::SurfacePaths;
 use crate::cli::PlanRunLookArgs;
 use crate::convert::distinct;
 use crate::errors::refusal as refuse;
-use crate::io::read_json_value_from_arg;
+use crate::io::{read_json_value_from_arg, repo_or_cwd_root};
 use crate::items::unknown_keys;
 use crate::output::{Rows, print_rows_compact};
 use crate::tasks::schema::{MilestoneSpec, Store};
@@ -63,10 +72,11 @@ pub(super) fn run(args: PlanRunLookArgs) -> Result<()> {
     let spec = tasks
         .milestone(&milestone)
         .with_context(|| format!("milestone {milestone} left the store"))?;
-    check_surfaces(spec, &payload.surfaces)?;
+    let root = repo_or_cwd_root()?;
     let at = crate::time::now_toml_datetime()?;
 
     let surfaces = store::mutate(&store::resolve(slug)?, &integrity, |plan| {
+        check_surfaces(&root, slug, plan, spec, &payload.surfaces)?;
         check_none_unanswered(plan, spec, &payload.surfaces)?;
         let surfaces: Vec<LookedSurface> = payload
             .surfaces
@@ -107,7 +117,13 @@ pub(super) fn run(args: PlanRunLookArgs) -> Result<()> {
     )
 }
 
-fn check_surfaces(spec: &MilestoneSpec, given: &[Given]) -> Result<()> {
+fn check_surfaces(
+    root: &Path,
+    slug: &str,
+    plan: &PlanStore,
+    spec: &MilestoneSpec,
+    given: &[Given],
+) -> Result<()> {
     let milestone = &spec.id;
     if !spec.ui_states.is_empty() {
         return Err(refuse(format!(
@@ -135,12 +151,28 @@ fn check_surfaces(spec: &MilestoneSpec, given: &[Given]) -> Result<()> {
                 one.id
             )));
         }
+        if one.answer == SurfaceAnswer::OtherVersion {
+            let paths = SurfacePaths {
+                slug,
+                milestone,
+                surface: &one.id,
+            };
+            let versions = Versions::now(root, &paths, Some(plan))?;
+            if versions.is_none_or(|versions| versions.other.is_none()) {
+                return Err(refuse(format!(
+                    "surface `{}` has no other version to take: `plan next` prints the one there \
+                     is as `other_version`",
+                    one.id
+                )));
+            }
+        }
     }
     Ok(())
 }
 
-/// A surface the look leaves out must have landed or gone back in an earlier
-/// one, or the milestone could be committed with a surface nobody answered for.
+/// A surface the look leaves out must have been settled in an earlier one, by
+/// any answer but `change`, or the milestone could be committed with a surface
+/// nobody answered for.
 fn check_none_unanswered(plan: &PlanStore, spec: &MilestoneSpec, given: &[Given]) -> Result<()> {
     let settled = |id: &str| {
         newest_answer(&plan.looks, &spec.id, id)
@@ -156,8 +188,8 @@ fn check_none_unanswered(plan: &PlanStore, spec: &MilestoneSpec, given: &[Given]
         return Ok(());
     }
     Err(refuse(format!(
-        "the look gives no answer for {}: name every surface of milestone {} that has not landed \
-         or gone back already",
+        "the look gives no answer for {}: name every surface of milestone {} that no earlier look \
+         settled",
         open.join(", "),
         spec.id
     )))
@@ -172,20 +204,23 @@ fn looked(plan: &PlanStore, tasks: &Store, milestone: &str, given: Given) -> Loo
         departures,
         new_patterns,
     } = given;
-    let attempts = attempts_building(plan, tasks, milestone, &id);
+    let (picked, attempts) = speaking_for(plan, tasks, milestone, &id);
     LookedSurface {
         departures: departures.unwrap_or_else(|| {
+            let noted = attempts.iter().flat_map(|a| &a.deviations);
             told(
-                attempts
-                    .iter()
-                    .flat_map(|a| a.deviations.iter().map(|d| d.what.as_str())),
+                picked
+                    .into_iter()
+                    .flat_map(|picked| &picked.departures)
+                    .chain(noted.map(|deviation| &deviation.what)),
             )
         }),
         new_patterns: new_patterns.unwrap_or_else(|| {
             told(
-                attempts
-                    .iter()
-                    .flat_map(|a| a.new_patterns.iter().map(String::as_str)),
+                picked
+                    .into_iter()
+                    .flat_map(|picked| &picked.new_patterns)
+                    .chain(attempts.iter().flat_map(|a| &a.new_patterns)),
             )
         }),
         id,
@@ -195,31 +230,36 @@ fn looked(plan: &PlanStore, tasks: &Store, milestone: &str, given: Given) -> Loo
     }
 }
 
-/// The last attempt of each row of the milestone whose spec names the surface,
-/// those minted for a change the user asked for included.
-pub(super) fn attempts_building<'a>(
+/// What speaks for the version of the surface in place: the user's last pick of
+/// the other version, if any, and the last attempt of each of the milestone's
+/// rows that names the surface. After a pick only rows minted for a change the
+/// user asked for count, since earlier notes speak for the version taken out.
+pub(super) fn speaking_for<'a>(
     plan: &'a PlanStore,
     tasks: &Store,
     milestone: &str,
     surface: &str,
-) -> Vec<&'a Attempt> {
-    tasks
+) -> (Option<&'a LookedSurface>, Vec<&'a Attempt>) {
+    let picked = last_pick(&plan.looks, milestone, surface);
+    let attempts = tasks
         .items
         .iter()
         .filter(|row| row.milestone == milestone && tasks.surface_of(row) == Some(surface))
+        .filter(|row| picked.is_none() || matches!(Origin::of(tasks, row), Origin::Look(_)))
         .filter_map(|row| {
             plan.attempts
                 .iter()
                 .rfind(|attempt| attempt.task == row.id && attempt.milestone == milestone)
         })
-        .collect()
+        .collect();
+    (picked, attempts)
 }
 
 /// `texts` trimmed, less the blank ones and the repeats.
-fn told<'a>(texts: impl Iterator<Item = &'a str>) -> Vec<String> {
+fn told<'a>(texts: impl Iterator<Item = &'a String>) -> Vec<String> {
     distinct(
         texts
-            .map(str::trim)
+            .map(|text| text.trim())
             .filter(|text| !text.is_empty())
             .map(str::to_string),
     )
@@ -281,16 +321,25 @@ fn parse_payload(value: &JsonValue) -> Result<Payload> {
 fn parse_surface(entry: &JsonValue, at: &str) -> Result<Given> {
     let object = object_of(entry, at, &SURFACE_KEYS)?;
     let id = text(object, "id", at)?;
+    let answer = word_of(object, "answer", at)?;
+    let departures = texts(object, "departures", at)?;
+    let new_patterns = texts(object, "new_patterns", at)?;
+    if answer == SurfaceAnswer::OtherVersion && (departures.is_none() || new_patterns.is_none()) {
+        return Err(refuse(format!(
+            "{at}: `other-version` needs `departures` and `new_patterns` of its own, `[]` for \
+             none: the builder's note tells of the version that is taken out"
+        )));
+    }
     Ok(Given {
-        answer: word_of(object, "answer", at)?,
+        answer,
         word: text_or_empty(object, "word", at)?,
         blockers: texts(object, "blockers", at)?.ok_or_else(|| {
             refuse(format!(
                 "{at}: `blockers` is missing: list what still blocks `{id}`, or `[]` for nothing"
             ))
         })?,
-        departures: texts(object, "departures", at)?,
-        new_patterns: texts(object, "new_patterns", at)?,
+        departures,
+        new_patterns,
         id,
     })
 }

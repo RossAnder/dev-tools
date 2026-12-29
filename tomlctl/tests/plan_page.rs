@@ -696,6 +696,297 @@ why = "the titles read first"
     assert!(row.contains("</strong>. Round 1, reading 1<br>"), "{row}");
 }
 
+/// The note on a first build nothing blocks.
+const SOUND: &str = r#"
+better = "{build}"
+order = ["{build}", "{before}"]
+
+[[candidate]]
+letter = "{build}"
+dull = true
+particular = "one plain list"
+bolder = "give the newest book room"
+
+[[candidate]]
+letter = "{before}"
+dull = false
+particular = "none"
+bolder = ""
+
+[[state]]
+name = "library-02"
+better = "{build}"
+order = ["{build}", "{before}"]
+why = "the list is read at a glance"
+
+[[part]]
+candidate = "{build}"
+part = "BookCard"
+verdict = "forced"
+instead = "BookRow"
+why = "a card for each line"
+"#;
+
+/// The note on a second build. `BEST` and `NEXT` stand for the builds in the
+/// order the critic has them, or for letters.
+const COMPARED: &str = r#"
+better = "BEST"
+order = ["BEST", "NEXT", "{before}"]
+
+[[candidate]]
+letter = "{build}"
+dull = false
+particular = "the shelf the covers stand on"
+bolder = ""
+
+[[candidate]]
+letter = "{previous}"
+dull = false
+particular = "none"
+bolder = ""
+
+[[candidate]]
+letter = "{before}"
+dull = false
+particular = "none"
+bolder = ""
+
+[[state]]
+name = "library-02"
+better = "BEST"
+order = ["BEST", "NEXT", "{before}"]
+why = "the covers <pull> the eye"
+
+[[part]]
+candidate = "{build}"
+part = "Ledge"
+verdict = "needless-new"
+instead = "Divider"
+why = "a line would do"
+"#;
+
+const GRIDS: [(&str, &[u8]); 2] = [
+    ("library-02.txt", b"FIRST full"),
+    ("library-none.txt", b"FIRST empty"),
+];
+const SECOND_GRIDS: [(&str, &[u8]); 2] = [
+    ("library-02.txt", b"SECOND full"),
+    ("library-none.txt", b"SECOND empty"),
+];
+
+fn prefers(best: &str, next: &str) -> String {
+    COMPARED.replace("BEST", best).replace("NEXT", next)
+}
+
+/// `library` built twice, both builds saved and judged, with `landed` captured
+/// after the gate. Round 2 also holds a capture at a size between the declared.
+fn built_twice(second: &[(&str, &[u8])], note: &str, landed: &[(&str, &[u8])]) -> Rig {
+    let rig = Rig::new();
+    rig.capture("library", "before", &[("library-02.txt", b"OLD full")]);
+    rig.capture("loans", "final", &[("loans-01.txt", NEW_LOANS.as_bytes())]);
+    let between = ("library-02-900.txt", b"BETWEEN".as_slice());
+    let second = [second, &[between]].concat();
+    for (round, files, whole) in [("1", &GRIDS[..], SOUND), ("2", &second, note)] {
+        rig.capture("library", &format!("round-{round}"), files);
+        let patch = format!("{}/round-{round}/changes.patch", Rig::surface("library"));
+        rig.write(&patch, "a patch\n");
+        rig.judge("library", round, whole, ALONE);
+    }
+    rig.capture("library", "final", landed);
+    rig
+}
+
+fn state_of<'a>(page: &'a str, name: &str) -> &'a str {
+    between(
+        section(page, "library"),
+        &format!("<h3>{name} "),
+        "<div class=\"state\">",
+    )
+}
+
+/// Panics unless `texts` stand in `html` in this order.
+fn assert_in_order(html: &str, texts: &[&str]) {
+    let mut rest = html;
+    for text in texts {
+        let at = rest
+            .find(text)
+            .unwrap_or_else(|| panic!("no {text} in its place: {html}"));
+        rest = &rest[at + text.len()..];
+    }
+}
+
+#[test]
+fn finished_page_shows_both_versions_of_a_surface() {
+    let better = prefers("{build}", "{previous}");
+    let worse = prefers("{previous}", "{build}");
+    for (note, landed, texts, second) in [
+        (
+            &better,
+            SECOND_GRIDS,
+            ["SECOND", "FIRST"],
+            "the version in place",
+        ),
+        (&worse, GRIDS, ["FIRST", "SECOND"], "the other version"),
+    ] {
+        let page = built_twice(&SECOND_GRIDS, note, &landed).page("finished");
+        let library = section(&page, "library");
+        let ahead = &library[..library.find("<h3>").unwrap()];
+        // The critic's pick stands in the tree, whichever round it is.
+        assert!(
+            ahead.contains(
+                "The critic prefers the version in place, for the reasons beside each state, \
+                 and which one lands is your choice."
+            ),
+            "{ahead}"
+        );
+        assert!(!library.contains("first version"));
+
+        let [now, other] = texts;
+        let full = state_of(&page, "library-02");
+        assert_in_order(
+            full,
+            &[
+                "The critic prefers the version in place here.",
+                "--across: 3",
+                "The old screen<",
+                "OLD full",
+                "The version in place<",
+                &format!("{now} full"),
+                "The other version<",
+                &format!("{other} full"),
+                "Round 2, reading 1: the covers &lt;pull&gt; the eye",
+                "Round 2, reading 2: ",
+            ],
+        );
+        assert!(!full.contains("read at a glance"), "{full}");
+        let empty = state_of(&page, "library-none");
+        assert_in_order(
+            empty,
+            &[
+                "did not compare the two versions here",
+                "New: the old screen had no such state.",
+                &format!("{now} empty"),
+                &format!("{other} empty"),
+            ],
+        );
+        assert!(!library.contains("BETWEEN"));
+
+        let legend = between(library, "What the critic's letters stand for", "</details>");
+        assert!(legend.contains(&format!("was {second}")), "{legend}");
+        assert!(!legend.contains("the build"), "{legend}");
+    }
+}
+
+#[test]
+fn finished_page_after_a_pick_shows_the_picked_version_in_place() {
+    let rig = built_twice(&SECOND_GRIDS, &prefers("{build}", "{previous}"), &GRIDS);
+    // Until the pick is recorded the capture is compared with round 2.
+    assert!(rig.page("finished").contains("Changed since the critic"));
+    rig.plan(
+        "[[look]]\nmilestone = \"M\"\nat = 2026-11-06T12:30:00Z\nanswer = \"change\"\n\
+         why = \"the plain one\"\nsurfaces = [{ id = \"library\", answer = \"other-version\", \
+         departures = [\"the list lost its <lines>\"], new_patterns = [\"Strip\"] }]\n",
+    );
+    let page = rig.page("finished");
+    let library = section(&page, "library");
+    assert!(library.contains("The critic prefers the other version, for the reasons"));
+    assert!(!library.contains("Changed since the critic"), "{library}");
+    assert_in_order(
+        state_of(&page, "library-02"),
+        &[
+            "The version in place<",
+            "FIRST",
+            "The other version<",
+            "SECOND",
+        ],
+    );
+    let left = between(library, "Where the builder left the direction", "<h4>");
+    assert!(left.contains("the list lost its &lt;lines&gt;"), "{left}");
+    assert!(!library.contains("the filters moved into the heading"));
+    let parts = between(library, "New parts and patterns", "<h4>");
+    assert!(parts.contains("<td>Strip</td>"), "{parts}");
+    assert!(!parts.contains("Ledge"), "{parts}");
+}
+
+#[test]
+fn finished_versions_without_a_clear_difference_are_said_to_have_none() {
+    // The letters change places between the two readings.
+    let note = COMPARED
+        .replace(
+            "[\"BEST\", \"NEXT\", \"{before}\"]",
+            "[\"a\", \"b\", \"c\"]",
+        )
+        .replace("BEST", "a");
+    let page = built_twice(&SECOND_GRIDS, &note, &SECOND_GRIDS).page("finished");
+    let library = section(&page, "library");
+    assert!(library.contains(
+        "The critic sees no clear difference between the two versions, and which one lands is \
+         your choice."
+    ));
+    assert!(state_of(&page, "library-02").contains("sees no clear difference here"));
+    assert!(!library.contains("The critic prefers"));
+}
+
+#[test]
+fn finished_versions_never_compared_are_said_to_be_so() {
+    let second = [GRIDS[0], SECOND_GRIDS[1]];
+    let page = built_twice(&second, ALONE, &second).page("finished");
+    let library = section(&page, "library");
+    assert!(library.contains(
+        "The critic did not compare the two versions, and which one lands is your choice."
+    ));
+    assert!(!library.contains("no clear difference between"));
+    assert!(!library.contains("The critic prefers"));
+    assert!(state_of(&page, "library-02").contains("The two versions were the same here"));
+    assert!(state_of(&page, "library-none").contains("did not compare the two versions here"));
+}
+
+#[test]
+fn finished_versions_leave_out_a_blocked_one() {
+    let blocked = format!(
+        "{}\n[[blocker]]\ncandidate = \"{{build}}\"\nstate = \"library-02\"\n\
+         kind = \"must-have\"\ntext = \"the title stays readable\"\ndetail = \"cut\"\n",
+        prefers("{build}", "{previous}")
+    );
+    let page = built_twice(&SECOND_GRIDS, &blocked, &GRIDS).page("finished");
+    let library = section(&page, "library");
+    assert!(state_of(&page, "library-02").contains("--across: 2"));
+    assert!(library.contains("<figcaption>Finished</figcaption>"));
+    for words in ["other version", "version in place", "SECOND"] {
+        assert!(!library.contains(words), "{words}");
+    }
+}
+
+#[test]
+fn finished_page_tells_of_each_version_by_its_name() {
+    let note = prefers("{build}", "{previous}");
+    let page = built_twice(&SECOND_GRIDS, &note, &SECOND_GRIDS).page("finished");
+    let library = section(&page, "library");
+    assert_in_order(
+        library,
+        &[
+            "The critic does not call the version in place dull.",
+            "Particular to it: the shelf the covers stand on",
+            "The critic calls the other version dull.",
+            "Particular to it: one plain list",
+            "To make it bolder: give the newest book room",
+            "<h3>",
+        ],
+    );
+    let parts = |version: &str| {
+        let heading = format!("Parts the critic calls other than right: {version}<");
+        between(library, &heading, "<h4>")
+    };
+    let now = parts("the version in place");
+    assert!(now.contains("<td>Ledge</td>"), "{now}");
+    assert!(now.contains("The builder's note gives none."), "{now}");
+    assert!(!now.contains("BookCard"), "{now}");
+    let other = parts("the other version");
+    assert!(other.contains("<td>BookCard</td>"), "{other}");
+    assert!(other.contains("Round 1, reading 1: a card for each line"));
+    assert!(!other.contains("The builder's answer"), "{other}");
+}
+
 fn drawn() -> Rig {
     let rig = Rig::new();
     let (old, new, empty) = (old_library(), new_library(), empty_library());

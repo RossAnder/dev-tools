@@ -330,6 +330,8 @@ pub(crate) const FEATURES: &[&str] = &[
     "plan_run_look",
     // `plan critique open`, `read` and `score`.
     "plan_critique",
+    // The `surfaces` key of `plan next` and the look answer `other-version`.
+    "other_version",
     // `plan page`: the local pages the user looks at.
     "plan_page",
     // `plan run duplicates` and `plan duplicates`.

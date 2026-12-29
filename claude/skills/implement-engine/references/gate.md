@@ -96,7 +96,7 @@ The record's `gate_passed` says whether the gate stands passed; never judge it f
 | `visual` | [visual.md](visual.md): the milestone has `ui_states` |
 | `look` or `change` | [finished-look.md](finished-look.md): the milestone has surfaces |
 
-**A finished look that asks for a change, or keeps an old screen**, mints rows and comes back to this step once they are `done`. They are ordinary rows and no fix round: write the full list, and record the run under `<n>` as counted above, which a passed run never raises.
+**A finished look that asks for a change, keeps an old screen, or takes the other version**, mints rows and comes back to this step once they are `done`. They are ordinary rows and no fix round: write the full list, and record the run under `<n>` as counted above, which a passed run never raises.
 
 **The visual pass** may mint fix tasks and come back through run-milestone step 3, but not through this gate: once a visual fix round's rows are `done`, the drain re-captures in place of the gate ([drain.md](drain.md), step 6, "When every row is done"), and the full list runs once, after the captured states pass, as [visual.md](visual.md), section "The closing gate", asks. A full run that closing gate asked for goes back to it: on a pass, to the commit, and after fix rounds of its own, once their full run passes, to [visual.md](visual.md), step 1, under the same visual round.
 

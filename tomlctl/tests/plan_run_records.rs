@@ -3171,6 +3171,153 @@ fn look_row_refuses_what_the_milestone_or_the_answers_do_not_bear_out() {
     }
 }
 
+/// Rounds 1 and 2 of `library` on the disk, saved and read clean, round 2 to
+/// land.
+fn two_versions(root: &Path) {
+    for (round, previous) in [("1", Value::Null), ("2", json!("1"))] {
+        let folder = implement_runs_dir(root, TASKS_SLUG)
+            .join(format!("ui/{MILESTONE}/library/round-{round}"));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("changes.patch"), "a patch\n").unwrap();
+        let critique = json!({
+            "round": round, "previous": previous, "keep": round, "blockers": [],
+        });
+        fs::write(folder.join("critique.json"), critique.to_string()).unwrap();
+    }
+}
+
+/// `library` answered with its other version, which has the pattern `Ledger`.
+fn taken() -> Value {
+    landed(
+        "change",
+        &json!({
+            "answer": "other-version",
+            "departures": ["the count left the heading"],
+            "new_patterns": ["Ledger"],
+        }),
+    )
+}
+
+#[test]
+fn look_row_other_version_is_recorded_with_what_it_was_given() {
+    let (_dir, root) = look_flow();
+    two_versions(&root);
+    write_note(&root, 1, PATTERN_NOTE);
+    notes(&root).success();
+    let out = stdout_json(&look(&root, &taken()).success());
+    assert_eq!(out["answer"], json!("change"));
+
+    let doc = plan_doc(&root);
+    assert_eq!(doc["schema_version"].as_integer(), Some(11), "{doc}");
+    assert_eq!(doc["look"][0]["answer"].as_str(), Some("change"));
+    let library = serde_json::to_value(&doc["look"][0]["surfaces"][0]).unwrap();
+    assert_eq!(library["answer"], json!("other-version"));
+    assert_eq!(library["departures"], json!(["the count left the heading"]));
+    assert_eq!(library["new_patterns"], json!(["Ledger"]));
+
+    // The surface is settled, so a later look may leave it out.
+    let only_loans = json!({
+        "answer": "land",
+        "why": "fine",
+        "surfaces": [{ "id": "loans", "answer": "land", "blockers": [] }],
+    });
+    look(&root, &only_loans).success();
+}
+
+#[test]
+fn look_row_other_version_is_refused_as_a_landing_unnamed_or_with_none() {
+    let (_dir, root) = look_flow();
+    look_refused(&root, &taken(), "`library` has no other version");
+    two_versions(&root);
+
+    let mut whole = taken();
+    whole["answer"] = json!("land");
+    look_refused(&root, &whole, "make it `change`");
+    for key in ["departures", "new_patterns"] {
+        let mut silent = taken();
+        silent["surfaces"][0].as_object_mut().unwrap().remove(key);
+        look_refused(&root, &silent, "of its own");
+    }
+    let mut new_one = taken();
+    new_one["surfaces"][1]["answer"] = json!("other-version");
+    new_one["surfaces"][1]["departures"] = json!([]);
+    new_one["surfaces"][1]["new_patterns"] = json!([]);
+    look_refused(&root, &new_one, "`loans` has no other version");
+}
+
+#[test]
+fn look_row_after_a_pick_keeps_what_was_picked() {
+    let (_dir, root) = look_flow();
+    two_versions(&root);
+    write_note(&root, 1, PATTERN_NOTE);
+    notes(&root).success();
+    look(&root, &taken()).success();
+
+    let land = |change: Value| {
+        let out = stdout_json(&look(&root, &landed("land", &change)).success());
+        out["surfaces"][0].clone()
+    };
+    let refused_one = land(json!({ "new_patterns": [] }));
+    assert_eq!(refused_one["new_patterns"], json!([]));
+    assert_eq!(
+        refused_one["departures"],
+        json!(["the count left the heading"])
+    );
+    let later = land(json!({}));
+    assert_eq!(later["new_patterns"], json!(["Ledger"]));
+    assert_eq!(later["departures"], json!(["the count left the heading"]));
+
+    // Going back to the first pick's rival gives that one's own lists.
+    let mut back = taken();
+    back["surfaces"][0]["new_patterns"] = json!(["Shelf"]);
+    look(&root, &back).success();
+    assert_eq!(land(json!({}))["new_patterns"], json!(["Shelf"]));
+}
+
+#[test]
+fn look_row_after_a_pick_adds_what_a_later_change_brought() {
+    let (_dir, root) = look_flow();
+    two_versions(&root);
+    look(&root, &taken()).success();
+
+    // Row 2 is minted for a change the user asks for after the pick.
+    let path = flow_dir(&root).join("tasks.toml");
+    let mut doc: toml::Table = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    let minted = json!({
+        "items": row(2, "done"),
+        "specs": {
+            "ref": "row-2", "outcome": "a calmer count", "executor": "deep", "surface": "library",
+        },
+        "changes": {
+            "at": "2026-12-06T12:00:00Z", "ref": "row-2", "field": "*", "old": "",
+            "new": "row-2", "actor": "orchestrator", "reason": "look M round 1: a calmer count",
+        },
+    });
+    for (key, entry) in minted.as_object().unwrap() {
+        let entry: toml::Value = serde_json::from_value(entry.clone()).unwrap();
+        let rows = doc
+            .entry(key.clone())
+            .or_insert_with(|| toml::Value::Array(Vec::new()));
+        rows.as_array_mut().unwrap().push(entry);
+    }
+    seed_tasks(&root, &toml::to_string(&doc).unwrap());
+    let mut plan = plan_text(&root);
+    for (task, pattern) in [(1, "Shelf"), (2, "Tally")] {
+        plan.push_str(&format!(
+            "\n[[attempt]]\ntask = {task}\nrun_id = \"{RUN_ID}\"\nmilestone = \"{MILESTONE}\"\n\
+             status = \"done\"\nblock = \"present\"\nnew_patterns = [\"{pattern}\"]\n"
+        ));
+    }
+    fs::write(flow_dir(&root).join("plan.toml"), plan).unwrap();
+
+    let out = stdout_json(&look(&root, &landed("land", &json!({}))).success());
+    assert_eq!(
+        out["surfaces"][0]["new_patterns"],
+        json!(["Ledger", "Tally"]),
+        "the note of row 1 tells of the version that was taken out"
+    );
+}
+
 #[test]
 fn look_row_is_refused_on_a_milestone_with_ui_states() {
     let (_dir, root) = visual_flow();

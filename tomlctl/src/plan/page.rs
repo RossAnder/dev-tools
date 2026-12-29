@@ -13,13 +13,13 @@ use anyhow::{Context, Result};
 use serde_json::{Value as JsonValue, json};
 
 use super::critique::{
-    self, BEFORE, BREAK, BUILD, Key, MUST_HAVE, PREVIOUS, RIGHT, RULE, TODAY, entry_of, list_of,
-    text_of,
+    self, BEFORE, BREAK, BUILD, Key, MUST_HAVE, PREVIOUS, RIGHT, RULE, TODAY, Versions, entry_of,
+    list_of, text_of,
 };
 use super::emit::{load_milestone_store, optional_plan};
 use super::holders::run_dir;
-use super::run_look::attempts_building;
-use super::schema::{Attempt, Deviation, PlanStore};
+use super::run_look::speaking_for;
+use super::schema::PlanStore;
 use super::schema_look::{SurfaceAnswer, newest_answer};
 use super::surface_brief::{self, users_first};
 use super::surface_round::{Round, SurfacePaths};
@@ -46,6 +46,10 @@ pub(crate) const PAGE_KINDS: &[&str] = &[DIRECTIONS, FINISHED];
 const LOOKS_SHOWN: usize = 12;
 /// Rows of the document's table named when none has the very job.
 const CLOSEST_ROWS: usize = 2;
+/// What the page calls the two versions of a surface.
+const IN_PLACE: &str = "the version in place";
+const OTHER: &str = "the other version";
+const NONE_AT_THE_PICK: &str = "None was recorded when you took this version.";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -394,6 +398,11 @@ impl<'a> Shown<'a> {
             Some((SurfaceAnswer::Land, _)) => {
                 out.push_str(&para("You landed this surface at an earlier look."));
             }
+            Some((SurfaceAnswer::OtherVersion, _)) => {
+                out.push_str(&para(
+                    "You took this version in place of the other at an earlier look.",
+                ));
+            }
             Some((SurfaceAnswer::Change, why)) => {
                 out.push_str(&para(&format!("You asked for a change: {why}")));
             }
@@ -421,14 +430,19 @@ impl<'a> Shown<'a> {
         };
 
         let root = &self.page.root;
-        let asked = critique::changes_asked(self.page.plan.as_ref(), &self.page.milestone);
-        // The newest round there can be after the looks so far is `after-<asked>`,
-        // so what stands before the one that would follow it is what landed.
-        let next = Round::After(asked.saturating_add(1));
-        let landed = critique::landed_before(root, &self.paths, next)?;
-        let round = landed.as_ref().map(|(round, _)| *round);
-        let critique = landed.as_ref().map(|(_, critique)| critique);
+        let versions = Versions::now(root, &self.paths, self.page.plan.as_ref())?;
+        let rival = match &versions {
+            Some(versions) => self.rival(versions)?,
+            None => None,
+        };
+        let judged = versions.and_then(|versions| versions.judged);
+        let round = judged.as_ref().map(|(round, _)| *round);
+        let critique = judged.as_ref().map(|(_, critique)| critique);
         let mut told = Told::new(self, round.unwrap_or(Round::First));
+        if let Some(rival) = &rival {
+            told.tell_apart(rival.landed);
+        }
+        let in_place = rival.as_ref().map(|_| IN_PLACE);
         let measured = capture::measure(
             root,
             &CaptureCheckArgs {
@@ -441,20 +455,26 @@ impl<'a> Shown<'a> {
         let same = measured.unchanged.unwrap_or_default();
         let is_changed = |state: &String| !same.contains(state);
 
+        if let Some(rival) = &rival {
+            out.push_str(&rival.preference());
+        }
         out.push_str(&match (round, critique) {
             (Some(round), Some(critique)) => {
                 let changed: Vec<String> =
                     self.state_names().into_iter().filter(is_changed).collect();
-                self.critic_word(round, critique, &changed)
+                critic_word(round, critique, &changed, in_place)
             }
             _ => "<p class=\"word\">No critic has read this surface.</p>\n".to_string(),
         });
+        if let Some(rival) = &rival {
+            out.push_str(&critic_word(rival.round, &rival.critique, &[], Some(OTHER)));
+        }
         let unread_breaks: Vec<&Entry> = measured
             .breaks
             .iter()
             .filter(|entry| is_changed(&entry.state))
             .collect();
-        out.push_str(&blocks(critique, &unread_breaks));
+        out.push_str(&blocks(critique, &unread_breaks, in_place));
 
         for (name, state) in &self.states {
             let mut figures = Vec::new();
@@ -467,47 +487,91 @@ impl<'a> Shown<'a> {
                     }
                 });
             }
-            figures.push(now.figure(name, "Finished", "Not captured after the gate."));
-            let entry = critique.and_then(|critique| entry_of(&critique["states"], name));
-            let word = critique.map_or("", |critique| state_word(critique, name, round));
-            out.push_str(&state_block(name, state, word, &figures));
-            if let Some(entry) = entry {
-                out.push_str(&told.whys(entry));
+            let caption = in_place.unwrap_or("Finished");
+            figures.push(now.figure(name, caption, "Not captured after the gate."));
+            // Only round 2 compares the two versions, so its reasons are the
+            // ones to choose by, whichever version is in place.
+            let (word, reasons) = match &rival {
+                Some(rival) => {
+                    figures.push(rival.shots.figure(
+                        name,
+                        OTHER,
+                        "This version was not captured here.",
+                    ));
+                    let word = rival.state_word(critique, name);
+                    (word, Some((Round::Second, &rival.second)))
+                }
+                None => {
+                    let word = critique.map_or("", |critique| state_word(critique, name, round));
+                    (word.to_string(), round.zip(critique))
+                }
+            };
+            out.push_str(&state_block(name, state, &word, &figures));
+            if let Some((round, critique)) = reasons
+                && let Some(entry) = entry_of(&critique["states"], name)
+            {
+                out.push_str(&told.whys(entry, round));
             }
         }
 
-        let attempts = self.attempts();
-        let departures: Vec<&Deviation> = attempts
-            .iter()
-            .flat_map(|attempt| &attempt.deviations)
-            .collect();
-        out.push_str("<h4>Where the builder left the direction</h4>\n");
-        out.push_str(&if attempts.is_empty() {
+        let noted = self.noted();
+        out.push_str(&heading("Where the builder left the direction", in_place));
+        out.push_str(&if !noted.is_recorded {
             para("No note of the builder is recorded, so its departures and new patterns are not known.")
-        } else if departures.is_empty() {
-            para("The builder names nothing.")
+        } else if noted.departures.is_empty() {
+            para(if noted.is_picked {
+                NONE_AT_THE_PICK
+            } else {
+                "The builder names nothing."
+            })
         } else {
-            let items: Vec<String> = departures.iter().map(|d| departure(d)).collect();
+            let items: Vec<String> = noted.departures.iter().map(Departure::line).collect();
             list(&items)
         });
-        out.push_str(&self.new_parts(&attempts));
-        if let Some(critique) = critique {
-            out.push_str(&wrong_parts(critique, &departures, &mut told));
-            let remarks: Vec<String> = list_of(&critique["remarks"])
-                .iter()
-                .map(|remark| {
-                    let (text, change) = (text_of(remark, "text"), text_of(remark, "change"));
-                    joined_by(": ", &[text, change])
-                })
-                .collect();
-            if !remarks.is_empty() {
-                out.push_str("<h4>Remarks of the critic, which block nothing</h4>\n");
-                out.push_str(&list(&remarks));
-            }
+        out.push_str(&self.new_parts(&noted, in_place));
+        if let Some((round, critique)) = round.zip(critique) {
+            out.push_str(&wrong_parts(
+                critique,
+                round,
+                Some(&noted),
+                in_place,
+                &mut told,
+            ));
+            out.push_str(&remarks(critique, in_place));
         }
-        out.push_str(&self.looks());
+        if let Some(rival) = &rival {
+            // What the builder's note answers for is the version in place.
+            out.push_str(&wrong_parts(
+                &rival.critique,
+                rival.round,
+                None,
+                Some(OTHER),
+                &mut told,
+            ));
+            out.push_str(&remarks(&rival.critique, Some(OTHER)));
+        }
+        out.push_str(&self.looks(in_place));
         out.push_str(&told.legend());
         Ok(out)
+    }
+
+    /// The version the user may take in place of the one that landed.
+    fn rival(&self, versions: &Versions) -> Result<Option<Rival>> {
+        let Some(round) = versions.other else {
+            return Ok(None);
+        };
+        let read = |round| critique::critique_of(&self.page.root, &self.paths, round);
+        let (Some(critique), Some(second)) = (read(round)?, read(Round::Second)?) else {
+            return Ok(None);
+        };
+        let shots = self.shots(&self.paths.round(round))?;
+        Ok(Some(Rival {
+            landed: versions.landed,
+            round,
+            critique,
+            second,
+            shots: shots.unwrap_or_else(|| Shots(BTreeMap::new())),
+        }))
     }
 
     /// The user's newest answer on the surface, with their words.
@@ -517,68 +581,49 @@ impl<'a> Shown<'a> {
         Some((surface.answer, look.why.as_str()))
     }
 
-    fn attempts(&self) -> Vec<&Attempt> {
-        self.page.plan.as_ref().map_or_else(Vec::new, |plan| {
-            attempts_building(
-                plan,
-                self.page.tasks,
-                &self.page.milestone,
-                &self.surface.id,
-            )
-        })
-    }
-
-    /// The critic's word on the whole surface. `changed` names the states whose
-    /// picture it never saw.
-    fn critic_word(&self, round: Round, critique: &JsonValue, changed: &[String]) -> String {
-        let mut sentences = vec![dull_word(critique, "this surface")];
-        let rival = match round {
-            Round::First => "the old screen",
-            Round::Second => "the builder's first version",
-            Round::Change(_) => "the version you saw last",
-            Round::After(_) => "the builder's own last capture",
-            Round::Directions => "the other directions",
+    /// What is recorded of the version in place: by the look that picked it,
+    /// when one did, and by the builders whose notes speak for it.
+    fn noted(&self) -> Noted<'_> {
+        let Some(plan) = &self.page.plan else {
+            return Noted::default();
         };
-        match critique["against"].as_str() {
-            Some("better") => sentences.push(format!("It is better than {rival}.")),
-            Some("worse") => sentences.push(format!(
-                "<span class=\"bad\">It is worse than {rival}.</span>"
-            )),
-            Some(_) => sentences.push(format!("There is no clear difference from {rival}.")),
-            None => {}
-        }
-        let worse: Vec<&str> = list_of(&critique["worse_states"])
-            .iter()
-            .filter_map(JsonValue::as_str)
-            .collect();
-        if !worse.is_empty() {
-            sentences.push(format!(
-                "<span class=\"bad\">Worse than before in {}.</span>",
-                esc(&worse.join(", "))
-            ));
-        } else if critique["old_screen"] == "compared" {
-            sentences.push("No state is clearly worse than before.".to_string());
-        } else if critique["old_screen"] == "not-compared" {
-            sentences.push(
-                "It was not compared with the old screen, which was not captured.".to_string(),
+        let (milestone, surface) = (&self.page.milestone, &self.surface.id);
+        let (picked, attempts) = speaking_for(plan, self.page.tasks, milestone, surface);
+        let mut noted = Noted {
+            is_recorded: picked.is_some() || !attempts.is_empty(),
+            is_picked: picked.is_some(),
+            ..Noted::default()
+        };
+        if let Some(picked) = picked {
+            noted.departures.extend(
+                picked
+                    .departures
+                    .iter()
+                    .map(|what| Departure { what, why: "" }),
+            );
+            let named = picked.new_patterns.iter();
+            noted.new_patterns.extend(
+                named.map(|pattern| (pattern.as_str(), "named when you took this version")),
             );
         }
-        let mut out = format!("<p class=\"word\">{}</p>\n", sentences.join(" "));
-        out.push_str(&list(&particulars(critique)));
-        out.push_str(&unread(critique));
-        if !changed.is_empty() {
-            out.push_str(&format!(
-                "<p class=\"bad\">Changed since the critic read it: {}. Its word may not fit \
-                 there.</p>\n",
-                esc(&changed.join(", "))
-            ));
+        for attempt in attempts {
+            noted
+                .departures
+                .extend(attempt.deviations.iter().map(|deviation| Departure {
+                    what: &deviation.what,
+                    why: &deviation.why,
+                }));
+            let named = attempt.new_patterns.iter();
+            noted
+                .new_patterns
+                .extend(named.map(|pattern| (pattern.as_str(), "named in the builder's note")));
         }
-        out
+        noted
     }
 
     /// The parts and patterns made for the surface, each beside what the design
     /// document has for the same job.
-    fn new_parts(&self, attempts: &[&Attempt]) -> String {
+    fn new_parts(&self, noted: &Noted, of: Option<&str>) -> String {
         let mut made: Vec<(&str, &str, &str)> = self
             .surface
             .parts
@@ -586,12 +631,12 @@ impl<'a> Shown<'a> {
             .filter(|part| part.how == HOW_NEW)
             .map(|part| (part.part.as_str(), part.r#use.as_str(), part.why.as_str()))
             .collect();
-        for pattern in attempts.iter().flat_map(|attempt| &attempt.new_patterns) {
+        for (pattern, source) in &noted.new_patterns {
             if !made.iter().any(|(name, ..)| says(pattern, name)) {
-                made.push((pattern, "", "named in the builder's note"));
+                made.push((pattern, "", source));
             }
         }
-        let mut out = String::from("<h4>New parts and patterns</h4>\n");
+        let mut out = heading("New parts and patterns", of);
         if made.is_empty() {
             out.push_str(&para("None."));
             return out;
@@ -630,8 +675,8 @@ impl<'a> Shown<'a> {
     }
 
     /// The looks in the surface's files that no token and no shared part holds.
-    fn looks(&self) -> String {
-        let mut out = String::from("<h4>Looks written outside the tokens</h4>\n");
+    fn looks(&self, of: Option<&str>) -> String {
+        let mut out = heading("Looks written outside the tokens", of);
         // With no path the search would read the whole project.
         if self.surface.paths.is_empty() {
             out.push_str(&para(
@@ -701,13 +746,120 @@ impl<'a> Shown<'a> {
     }
 }
 
+/// The version of a surface that did not land, which the user may take.
+struct Rival {
+    /// The round of the version in place, the other of rounds 1 and 2.
+    landed: Round,
+    round: Round,
+    critique: JsonValue,
+    /// Round 2's critique, the one that compares the two.
+    second: JsonValue,
+    shots: Shots,
+}
+
+impl Rival {
+    /// Which version the critic prefers, as the user can tell them apart.
+    fn preference(&self) -> String {
+        let has_reasons = list_of(&self.second["states"])
+            .iter()
+            .any(|entry| entry["carried"].is_null() && !list_of(&entry["why"]).is_empty());
+        let reasons = if has_reasons {
+            ", for the reasons beside each state"
+        } else {
+            ""
+        };
+        let said = match self.preferred(&self.second) {
+            Compared::Prefers(version) => format!("The critic prefers {version}{reasons}"),
+            Compared::NoDifference => {
+                "The critic sees no clear difference between the two versions".to_string()
+            }
+            Compared::Never => "The critic did not compare the two versions".to_string(),
+        };
+        format!("<p class=\"word\">{said}, and which one lands is your choice.</p>\n")
+    }
+
+    /// `told` is round 2's critique or its entry for a state.
+    fn preferred(&self, told: &JsonValue) -> Compared {
+        match told["against"].as_str() {
+            Some("better") => Compared::Prefers(version_name(Round::Second, self.landed)),
+            Some("worse") => Compared::Prefers(version_name(Round::First, self.landed)),
+            Some(_) => Compared::NoDifference,
+            None => Compared::Never,
+        }
+    }
+
+    /// How the two versions stand in `state`, and which is worse there than the
+    /// old screen. `landed` is the critique of the version in place.
+    fn state_word(&self, landed: Option<&JsonValue>, state: &str) -> String {
+        let compared = entry_of(&self.second["states"], state)
+            .map_or(Compared::Never, |entry| self.preferred(entry));
+        let mut sentences = vec![if names_state(&self.second["unchanged"], state) {
+            "The two versions were the same here when the critic read them.".to_string()
+        } else {
+            match compared {
+                Compared::Prefers(version) => format!("The critic prefers {version} here."),
+                Compared::NoDifference => "The critic sees no clear difference here.".to_string(),
+                Compared::Never => "The critic did not compare the two versions here.".to_string(),
+            }
+        }];
+        for (critique, version) in [(landed, IN_PLACE), (Some(&self.critique), OTHER)] {
+            if critique.is_some_and(|critique| names_state(&critique["worse_states"], state)) {
+                sentences.push(format!(
+                    "<span class=\"bad\">Worse than before in {version}.</span>"
+                ));
+            }
+        }
+        sentences.join(" ")
+    }
+}
+
+/// What round 2 says of the two versions.
+enum Compared {
+    Prefers(&'static str),
+    NoDifference,
+    Never,
+}
+
+/// What the user is told `round`, the first or second build, is.
+fn version_name(round: Round, landed: Round) -> &'static str {
+    if round == landed { IN_PLACE } else { OTHER }
+}
+
+fn names_state(states: &JsonValue, state: &str) -> bool {
+    list_of(states).iter().any(|named| named == state)
+}
+
+/// What is recorded of a version beside its pictures.
+#[derive(Default)]
+struct Noted<'a> {
+    is_recorded: bool,
+    /// The user took the version in place of the one that had landed.
+    is_picked: bool,
+    departures: Vec<Departure<'a>>,
+    /// Each with where it was named.
+    new_patterns: Vec<(&'a str, &'static str)>,
+}
+
+struct Departure<'a> {
+    what: &'a str,
+    why: &'a str,
+}
+
+impl Departure<'_> {
+    fn line(&self) -> String {
+        joined_by(": ", &[self.what, self.why])
+    }
+}
+
 /// What the critic wrote, with the pictures its letters stood for. A critic is
 /// shown candidates by letter alone and may call them so in its own words.
 struct Told<'a> {
     shown: &'a Shown<'a>,
     round: Round,
-    /// The other rounds a word was carried over from.
-    carried: BTreeSet<String>,
+    /// The other rounds a word comes from.
+    others: BTreeSet<String>,
+    /// The version in place, where the page shows two.
+    landed: Option<Round>,
 }
 
 impl<'a> Told<'a> {
@@ -715,7 +867,37 @@ impl<'a> Told<'a> {
         Self {
             shown,
             round,
-            carried: BTreeSet::new(),
+            others: BTreeSet::new(),
+            landed: None,
+        }
+    }
+
+    /// Calls the first two builds by what the page calls them, and covers the
+    /// words of both.
+    fn tell_apart(&mut self, landed: Round) {
+        self.landed = Some(landed);
+        for round in [Round::First, Round::Second] {
+            self.cover(round);
+        }
+    }
+
+    fn cover(&mut self, round: Round) {
+        if round != self.round {
+            self.others.insert(round.to_string());
+        }
+    }
+
+    /// What the page calls the candidate `name` of `round`.
+    fn called<'n>(&self, name: &'n str, round: Round) -> &'n str {
+        let Some(landed) = self.landed else {
+            return in_words(name);
+        };
+        match (round, name) {
+            (Round::First | Round::Second, BUILD) => version_name(round, landed),
+            (Round::Second, PREVIOUS) => version_name(Round::First, landed),
+            (Round::After(_), BUILD) => IN_PLACE,
+            (Round::After(_), PREVIOUS) => "an earlier capture of the version in place",
+            _ => in_words(name),
         }
     }
 
@@ -724,20 +906,19 @@ impl<'a> Told<'a> {
         Key::load(&path).ok().flatten()
     }
 
-    /// The round `entry` was said in, which the legend then covers.
-    fn round_of(&mut self, entry: &JsonValue) -> Round {
+    /// The round `entry` of the critique of `round` was first said in, which the
+    /// legend then covers.
+    fn round_of(&mut self, entry: &JsonValue, round: Round) -> Round {
         let carried = entry["carried"].as_str().and_then(Round::parse);
-        let round = carried.unwrap_or(self.round);
-        if round != self.round {
-            self.carried.insert(round.to_string());
-        }
+        let round = carried.unwrap_or(round);
+        self.cover(round);
         round
     }
 
     /// Why each reading ranks a state as it does. The critique holds the words
     /// of the readings that compare, in their order, and leaves out an empty
     /// one, so a reading is named only when none is missing.
-    fn whys(&mut self, entry: &JsonValue) -> String {
+    fn whys(&mut self, entry: &JsonValue, round: Round) -> String {
         let whys: Vec<&str> = list_of(&entry["why"])
             .iter()
             .filter_map(JsonValue::as_str)
@@ -745,7 +926,7 @@ impl<'a> Told<'a> {
         if whys.is_empty() {
             return String::new();
         }
-        let round = self.round_of(entry);
+        let round = self.round_of(entry, round);
         let numbers: Vec<u32> = self
             .key(round)
             .iter()
@@ -816,9 +997,9 @@ impl<'a> Told<'a> {
 
     /// Which candidate each letter was, reading by reading.
     fn legend(&self) -> String {
-        let carried = self.carried.iter().filter_map(|name| Round::parse(name));
+        let others = self.others.iter().filter_map(|name| Round::parse(name));
         let mut lines = Vec::new();
-        for round in std::iter::once(self.round).chain(carried) {
+        for round in std::iter::once(self.round).chain(others) {
             let Some(key) = self.key(round) else {
                 continue;
             };
@@ -826,7 +1007,7 @@ impl<'a> Told<'a> {
                 let letters: Vec<String> = reading
                     .letters
                     .iter()
-                    .map(|(letter, name)| format!("{letter} was {}", in_words(name)))
+                    .map(|(letter, name)| format!("{letter} was {}", self.called(name, round)))
                     .collect();
                 lines.push(format!(
                     "{}: {}",
@@ -870,6 +1051,60 @@ fn in_words(name: &str) -> &str {
     }
 }
 
+/// The critic's word on the whole surface, or on the one of two versions called
+/// `version`. `changed` names the states whose picture it never saw.
+fn critic_word(
+    round: Round,
+    critique: &JsonValue,
+    changed: &[String],
+    version: Option<&str>,
+) -> String {
+    let mut sentences = vec![dull_word(critique, version.unwrap_or("this surface"))];
+    let rival = match round {
+        Round::First => "the old screen",
+        Round::Second => "the builder's first version",
+        Round::Change(_) => "the version you saw last",
+        Round::After(_) => "the builder's own last capture",
+        Round::Directions => "the other directions",
+    };
+    // Of two versions shown, the page says ahead which one is preferred.
+    let is_told = version.is_some() && round == Round::Second;
+    match critique["against"].as_str().filter(|_| !is_told) {
+        Some("better") => sentences.push(format!("It is better than {rival}.")),
+        Some("worse") => sentences.push(format!(
+            "<span class=\"bad\">It is worse than {rival}.</span>"
+        )),
+        Some(_) => sentences.push(format!("There is no clear difference from {rival}.")),
+        None => {}
+    }
+    let worse: Vec<&str> = list_of(&critique["worse_states"])
+        .iter()
+        .filter_map(JsonValue::as_str)
+        .collect();
+    if !worse.is_empty() {
+        sentences.push(format!(
+            "<span class=\"bad\">Worse than before in {}.</span>",
+            esc(&worse.join(", "))
+        ));
+    } else if critique["old_screen"] == "compared" {
+        sentences.push("No state is clearly worse than before.".to_string());
+    } else if critique["old_screen"] == "not-compared" {
+        sentences
+            .push("It was not compared with the old screen, which was not captured.".to_string());
+    }
+    let mut out = format!("<p class=\"word\">{}</p>\n", sentences.join(" "));
+    out.push_str(&list(&particulars(critique)));
+    out.push_str(&unread(critique));
+    if !changed.is_empty() {
+        out.push_str(&format!(
+            "<p class=\"bad\">Changed since the critic read it: {}. Its word may not fit \
+             there.</p>\n",
+            esc(&changed.join(", "))
+        ));
+    }
+    out
+}
+
 fn dull_word(entry: &JsonValue, what: &str) -> String {
     if entry["dull"] == json!(true) {
         format!("<span class=\"bad\">The critic calls {what} dull.</span>")
@@ -905,8 +1140,8 @@ fn unread(critique: &JsonValue) -> String {
 }
 
 /// What still blocks: what the critique lists, and each break measured in a
-/// picture no critic has seen.
-fn blocks(critique: Option<&JsonValue>, unread_breaks: &[&Entry]) -> String {
+/// picture no critic has seen. `version` is whose they are, where there are two.
+fn blocks(critique: Option<&JsonValue>, unread_breaks: &[&Entry], version: Option<&str>) -> String {
     let mut items: Vec<String> = critique
         .into_iter()
         .flat_map(|critique| list_of(&critique["blockers"]))
@@ -920,7 +1155,8 @@ fn blocks(critique: Option<&JsonValue>, unread_breaks: &[&Entry]) -> String {
             items.push(item);
         }
     }
-    let mut out = String::from("<h4>What still blocks</h4>\n");
+    // Nothing blocks the other of two versions, or it would not be shown.
+    let mut out = heading("What still blocks", version.filter(|_| !items.is_empty()));
     out.push_str(&if !items.is_empty() {
         format!("<div class=\"blocks\">{}</div>\n", list(&items))
     } else if critique.is_some() {
@@ -964,10 +1200,7 @@ fn blocker_text(state: &str, kind: &str, evidence: &str, detail: &str) -> String
 /// How the state stands against the old screen. A comparison with an earlier
 /// build, which the user never saw, is left out.
 fn state_word(critique: &JsonValue, state: &str, round: Option<Round>) -> &'static str {
-    if list_of(&critique["worse_states"])
-        .iter()
-        .any(|s| s == state)
-    {
+    if names_state(&critique["worse_states"], state) {
         return "<span class=\"bad\">Worse than before</span>";
     }
     let entry = entry_of(&critique["states"], state);
@@ -979,9 +1212,31 @@ fn state_word(critique: &JsonValue, state: &str, round: Option<Round>) -> &'stat
     }
 }
 
-/// The parts the critic calls other than right, each with what the builder's
-/// note says of it.
-fn wrong_parts(critique: &JsonValue, departures: &[&Deviation], told: &mut Told) -> String {
+fn remarks(critique: &JsonValue, version: Option<&str>) -> String {
+    let remarks: Vec<String> = list_of(&critique["remarks"])
+        .iter()
+        .map(|remark| {
+            let (text, change) = (text_of(remark, "text"), text_of(remark, "change"));
+            joined_by(": ", &[text, change])
+        })
+        .collect();
+    if remarks.is_empty() {
+        return String::new();
+    }
+    let mut out = heading("Remarks of the critic, which block nothing", version);
+    out.push_str(&list(&remarks));
+    out
+}
+
+/// The parts the critique of `round` calls other than right, each with what
+/// `noted` says of it, or without an answer where nothing is noted of `version`.
+fn wrong_parts(
+    critique: &JsonValue,
+    round: Round,
+    noted: Option<&Noted>,
+    version: Option<&str>,
+    told: &mut Told,
+) -> String {
     let mut rows = Vec::new();
     for part in list_of(&critique["parts"]) {
         let name = text_of(part, "part");
@@ -989,7 +1244,7 @@ fn wrong_parts(critique: &JsonValue, departures: &[&Deviation], told: &mut Told)
         if objections.is_empty() {
             continue;
         }
-        let round = told.round_of(part);
+        let round = told.round_of(part, round);
         let mut said: Vec<String> = objections
             .into_iter()
             .map(|objection| told.objection(objection, round))
@@ -997,25 +1252,32 @@ fn wrong_parts(critique: &JsonValue, departures: &[&Deviation], told: &mut Told)
         if part["wrong"] != json!(true) {
             said.push("Not every reading says so.".to_string());
         }
-        let answers: Vec<String> = departures
-            .iter()
-            .filter(|d| says(&d.what, name) || says(&d.why, name))
-            .map(|d| departure(d))
-            .collect();
-        let answer = if answers.is_empty() {
-            "The builder's note gives none.".to_string()
-        } else {
-            answers.join("<br>")
-        };
-        rows.push(vec![esc(name), said.join("<br>"), answer]);
+        let mut row = vec![esc(name), said.join("<br>")];
+        if let Some(noted) = noted {
+            let answers: Vec<String> = noted
+                .departures
+                .iter()
+                .filter(|d| says(d.what, name) || says(d.why, name))
+                .map(Departure::line)
+                .collect();
+            row.push(if !answers.is_empty() {
+                answers.join("<br>")
+            } else if noted.is_picked {
+                NONE_AT_THE_PICK.to_string()
+            } else {
+                "The builder's note gives none.".to_string()
+            });
+        }
+        rows.push(row);
     }
     if rows.is_empty() {
         return String::new();
     }
-    format!(
-        "<h4>Parts the critic calls other than right</h4>\n{}",
-        table(&["Part", "The critic", "The builder's answer"], &rows)
-    )
+    let heads = ["Part", "The critic", "The builder's answer"];
+    let shown = if noted.is_some() { 3 } else { 2 };
+    let mut out = heading("Parts the critic calls other than right", version);
+    out.push_str(&table(&heads[..shown], &rows));
+    out
 }
 
 /// What the readings say of a part, but for those that call it right.
@@ -1024,10 +1286,6 @@ fn objections(part: &JsonValue) -> Vec<&JsonValue> {
         .iter()
         .filter(|said| said["verdict"] != RIGHT)
         .collect()
-}
-
-fn departure(deviation: &Deviation) -> String {
-    joined_by(": ", &[&deviation.what, &deviation.why])
 }
 
 /// The rows of the document's table for `job`: the one that names it, else the
@@ -1172,6 +1430,12 @@ fn state_block(name: &str, state: &SurfaceState, word: &str, figures: &[Figure])
         esc(&about.join(", ")),
         figures.len()
     )
+}
+
+/// `version` is the one of two versions that what follows tells of.
+fn heading(text: &str, version: Option<&str>) -> String {
+    let of = version.map_or(String::new(), |version| format!(": {version}"));
+    format!("<h4>{}</h4>\n", esc(&format!("{text}{of}")))
 }
 
 /// A paragraph of plain text.

@@ -24,15 +24,17 @@ the surface's folder and the round's.
 | `directions` | Every folder of the round holding a capture of the surface's states, and `today/`: four at most | No folder holds one |
 | `1` | The capture in the round's folder, and `before/` | |
 | `2` | Its capture and round 1's | Round 1 has no `critique.json` |
-| `after-<n>` | `final/` and the build that was to land. `n` is how many of the milestone's looks asked for a change | `n` is another number, or no round before it is read |
+| `after-<n>` | `final/` and the version that landed, as last judged. `n` is how many of the milestone's looks asked for a change | `n` is another number, or no round before it is read that judged that version |
 | `change-<n>` | Its capture and `final/` | Fewer than `n` looks asked for a change |
 
 No other round exists, and one that is read does not open again, so a builder has two builds and one
-more for each change the user asks for. Only `after-<n>` opens again, when `final/` has changed since.
+more for each change the user asks for. Only `after-<n>` opens again, when `final/` has changed since or
+the user took the other version. It is then compared with the round before it, never with itself.
 
-`before/` and `today/` are candidates only for a surface with `replaces`, and in every round. The build
-that was to land is the one the newest critique before the round names as `keep`, so a build that was
-given up is never compared with.
+`before/` and `today/` are candidates only for a surface with `replaces`, and in every round. Which
+version landed, and which round judged it last, is worked out from the rounds before this one and the
+user's looks as [`plan next`](plan-next.md#the-version-that-landed) does, so a build that was given up is
+never compared with.
 
 ## `plan critique open`
 

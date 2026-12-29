@@ -15,14 +15,16 @@ use serde_json::{Value as JsonValue, json};
 use toml::value::Datetime;
 
 use super::checkpoint::{implement_step, last_reproduce};
+use super::critique::{Versions, is_saved};
 use super::gate::list::{gate_sets, latest_gate};
 use super::gate::verdict::{self, Standing};
 use super::origin::{Origin, added_rows, latest_added};
 use super::probes::premises_to_run;
 use super::schema::{GateOutcome, GateRound, GateScope, PlanStore, RunOutcome, RunState};
-use super::schema_look::{LookAnswer, SurfaceAnswer};
+use super::schema_look::LookAnswer;
 use super::stage::{self, BEFORE_PREFIX, VISUAL_PREFIX};
 use super::store;
+use super::surface_round::SurfacePaths;
 use crate::cli::{PlanNextArgs, ReadIntegrityArgs};
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_line;
@@ -47,6 +49,7 @@ pub(super) fn run(args: PlanNextArgs) -> Result<()> {
         "step": null,
         "round": null,
         "beside": [],
+        "surfaces": [],
     });
     let plan = store::load(
         &store::resolve(slug)?,
@@ -109,9 +112,50 @@ pub(super) fn run(args: PlanNextArgs) -> Result<()> {
                 out["beside"] = json!(["duplicates"]);
             }
         }
+        out["surfaces"] = json!(versions_saved(&root, slug, &plan, &tasks, &id)?);
         out["milestone"] = json!(id);
     }
     print_json_line(&out)
+}
+
+/// For each surface of `milestone` with a version saved, which one landed, which
+/// other the user may pick and which round judged the landed one last.
+fn versions_saved(
+    root: &Path,
+    slug: &str,
+    plan: &PlanStore,
+    tasks: &Store,
+    milestone: &str,
+) -> Result<Vec<JsonValue>> {
+    let mut saved = Vec::new();
+    for surface in tasks
+        .milestone(milestone)
+        .into_iter()
+        .flat_map(|spec| &spec.surfaces)
+    {
+        let paths = SurfacePaths {
+            slug,
+            milestone,
+            surface: &surface.id,
+        };
+        let Some(versions) = Versions::now(root, &paths, Some(plan))? else {
+            continue;
+        };
+        let Versions {
+            landed,
+            other,
+            judged,
+        } = versions;
+        if is_saved(root, &paths, landed) {
+            saved.push(json!({
+                "surface": surface.id,
+                "landed": landed.to_string(),
+                "other_version": other.map(|other| other.to_string()),
+                "judged": judged.map(|(round, _)| round.to_string()),
+            }));
+        }
+    }
+    Ok(saved)
 }
 
 /// The oldest open checkpoint, with the session that started it.
@@ -449,11 +493,9 @@ fn look_step(
     if minted.is_none() || minted < looked {
         return Some("change");
     }
-    // Where every surface landed or went back, the user has already chosen.
-    look.surfaces
-        .iter()
-        .any(|surface| surface.answer == SurfaceAnswer::Change)
-        .then_some("look")
+    // Where every surface landed, went back or gave way to the version the user
+    // took in its place, they have already chosen.
+    look.asks_change().then_some("look")
 }
 
 /// Whether the duplicate check is still owed: the milestone has gate commands,

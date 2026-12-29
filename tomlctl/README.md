@@ -308,7 +308,7 @@ downstream flow-command templates can feature-gate at boot without parsing
                "survey_test_lines", "launch_conflicts", "tasks_owner_notes",
                "plan_next_duplicates", "capture_check", "design_home",
                "plan_surfaces", "plan_run_look", "plan_critique",
-               "plan_page", "plan_duplicates", "run_note_reuse",
+               "other_version", "plan_page", "plan_duplicates", "run_note_reuse",
                "precedent_use", "plan_view_usable", "plan_next_beside",
                "owner_symbol", "run_note_owns", "plan_view_planned",
                "request_accept_check", "minted_precedent", "duplicates_own",
@@ -606,6 +606,7 @@ Feature meanings:
 | `plan_surfaces` | a milestone may hold its surfaces as `[[milestones.surfaces]]`, written by `plan surface set` and `remove` and printed by `plan surface list`, in place of `ui_states`; a row's spec may name the one it builds as `surface`. A binary without this drops both at its next write |
 | `plan_run_look` | `plan run look` records what the user said of a milestone's finished surfaces as a `[[look]]` in the plan store, and a run note's block may list `new_patterns`, which a binary without this reads as malformed |
 | `plan_critique` | `plan critique open` lays out a surface's round for a critic who is not told which candidate is new, `plan critique read` joins its notes into what blocks, which build to keep and what to do next, and `plan critique score` counts a critic's notes on the stored test pairs against their answers |
+| `other_version` | `plan next` prints `surfaces`: for each surface with a version saved, which one landed, which other the user may still pick and which round judged the landed one last; and `plan run look` takes the answer `other-version`, a word a binary without this refuses to read in a plan store |
 | `plan_page` | `plan page --kind directions` or `finished` writes `.implement-runs/<slug>/pages/<milestone>-<kind>.html`, one file that loads nothing, showing a milestone's drawn directions beside today's screens or its finished surfaces beside what they replace |
 | `plan_duplicates` | `plan run duplicates` stores what became of every duplicate a check or a survey named as a `[[duplicates]]` row of the plan store, and `plan duplicates` prints the figures drawn from those rows and the folders a larger cleanup is due for |
 | `run_note_reuse` | a run note's block may list `[[provides]]` and `[[reuse]]` entries, which `plan run notes` records on the attempt; a binary without this reads them as a malformed block |
