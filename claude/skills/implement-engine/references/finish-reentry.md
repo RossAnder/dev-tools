@@ -28,7 +28,7 @@ Run in-a-flow.md, section 1, over them, giving a directory once in place of seve
 - each command whose outcome is `flaky` in the compact result of each gate run this milestone recorded ([gate.md](gate.md), step 7), or in that run directory's `result.json` when the result is no longer in this conversation. It is a `defect` tagged `flaky-test`: its `area` is the path the failed test lives in when its id names one, else the command's crate or package, its `summary` names the command and its `failed_ids`, and its `problem` says the test failed and then passed on a narrow rerun or a retry;
 - whatever another step sent here.
 
-An entry that reports breakage this milestone's own work caused in a file no row holds, such as a test a task's rename broke, is a replan input ([replan.md](replan.md)) and not a candidate. Nor is one that reports a copy the milestone's duplicate check already settled, whatever the outcome: `tomlctl items list .claude/flows/<slug>/plan.toml --array duplicates --where milestone=<id> --lines` prints what it recorded.
+An entry that reports breakage this milestone's own work caused in a file no row holds, such as a test a task's rename broke, is a replan input ([replan.md](replan.md)) and not a candidate. Nor is one that a `done` row fixed before the gate, by [replan.md](replan.md), "Small debts", whose second command prints those rows. Nor is one that reports a copy the milestone's duplicate check already settled, whatever the outcome: `tomlctl items list .claude/flows/<slug>/plan.toml --array duplicates --where milestone=<id> --lines` prints what it recorded.
 
 **Check them** in one read. Stage one object per candidate with the Write tool, holding only `summary`, `kind`, `area`, `evidence` and `tags`, the keys a probe takes:
 
@@ -50,12 +50,13 @@ tomlctl backlog add-many --ndjson <scratch>/implement-<id>-<round>-mint.ndjson -
 
 **Raise the rest** with section 3's options: each new item without the `cleanup` tag, and each one the lookup sent here. Leave out an item that records a pick the user has already made, such as a base failure they chose to backlog, a defect they accepted or a blocker they landed a surface with. Ask now or hold by the same section: a held item goes in the debrief ([report.md](report.md)) with your recommendation.
 
-When the user picks one of the first two options, the work goes in by these rules, never into this milestone, whose gate has already run:
+When the user picks one of the first two options, the work goes in by these rules. This milestone's gate has run by this step, so nothing more joins it:
 
-- **Address it now**: a milestone of its own, placed with `--before` the next unfinished one, or last when none is left, and carrying `--serves` or `--support`. Its gates are resolved as the `apply-engine` skill resolves them for a fix milestone ([step 3](../../apply-engine/SKILL.md#3-resolve-the-gates)). Its rows take the shape of [replan.md](replan.md), "New tasks", with the new milestone's id.
+- **Address it now**, when it is ready, clear and small, by the first and fourth tests of the `cleanup` tag: it joins the cleanup round, by [cleanup.md](cleanup.md), section 1, "The user's picks". The option says when that round runs: at the next checkpoint, or before the close.
+- **Address it now**, when it is larger, or the next milestone needs it first: a milestone of its own, placed with `--before` the next unfinished one, or last when none is left, and carrying `--serves` or `--support`. Its gates are resolved as the `apply-engine` skill resolves them for a fix milestone ([step 3](../../apply-engine/SKILL.md#3-resolve-the-gates)). Its rows take the shape of [replan.md](replan.md), "New tasks", with the new milestone's id.
 - **A later milestone**: a row of that shape in it, or, when it is deferred, its goal, extended with `tomlctl plan milestone update`.
 
-Each of these writes carries a `--reason`, or a `reason` on the row, naming the item and the pick.
+Each of these plan writes carries a `--reason`, or a `reason` on the row, naming the item and the pick.
 
 ### Sources
 

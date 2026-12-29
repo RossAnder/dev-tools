@@ -81,11 +81,13 @@ The facts a checkpoint between milestones rests on, for the orchestrator to judg
 | `unreviewed`, `base_for` | Done, committed milestones no finished code review of the flow covers, in store order, and per such milestone the unfinished milestones downstream of it. |
 | `next`, `next_builds_on` | The schedule's pick (else the first deferred milestone with nothing to wait for), and the unreviewed milestones upstream of it. |
 | `raised`, `remaining`, `rough` | `items`, the live backlog items this flow minted since the last finished checkpoint (`id`, `summary`, `kind`, `need`, `tags`), `decisions`, the plan's decisions still unanswered (`id`, `decision`), and `questions`, the flow's input-store questions still pending (`id`, `prompt`). `remaining` lists each unfinished milestone: state, goal, `serves`, `support`. `rough` gives per unreviewed milestone `failed_gate_rounds` (the rounds whose last gate run stands failed, so one that owes only held commands, closes as a narrow run, or an `accept` settled is not counted), `visual_fix_rounds`, on a milestone with surfaces only `surface_rounds` (the rounds the critic's notes show, summed over its surfaces, each once however often it was read, the `directions` round left out), and the `failed`, `parked` and `respecified` rows. |
-| `direction` | When the user last agreed the direction of the work left, and what has changed since: `{agreed, changed, elsewhere}`, below. |
+| `direction` | When the user last agreed the direction of the work left, what has changed since, and which milestones are left: `{agreed, changed, elsewhere, left}`, below. |
 
 **`direction`.** `agreed` is when the newest finished run of step `direction` finished. It is `null` when the direction was never agreed; `changed` is then empty and both counts are 0. The list gives facts and no recommendation: whether an entry bears on the work left is for its reader to judge.
 
-`changed` covers the milestones left on which nothing has begun: unfinished, every row `pending` or `deferred`, no open `elaborate:<id>` run, and `support` not `settle`, `apply` or `cleanup`. It also covers a milestone dropped, or emptied of its rows, since `agreed`, unless it was added since or has such a `support`. Its entries come in this order:
+`left` lists the ids of the milestones left on which nothing has begun, in store order, whether or not the direction was ever agreed: unfinished, every row `pending` or `deferred`, no open `elaborate:<id>` run, and `support` not `settle`, `apply` or `cleanup`.
+
+`changed` covers those milestones. It also covers a milestone dropped, or emptied of its rows, since `agreed`, unless it was added since or has such a `support`. Its entries come in this order:
 
 | `kind` | Listed when | Keys |
 |---|---|---|

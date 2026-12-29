@@ -1,6 +1,6 @@
 # Plan review on a flow: after the first run
 
-Sections 10 to 13 of [plan-flow.md](plan-flow.md), each read only when the stub that keeps its heading there says its trigger fired: the re-check once section 9 has closed the first run, or from approval; the finish once the last run of the review has closed; an approved flow when `plan stage` reads `approved`, `running` or `done`; and re-entry when `plan stage` lists a `review` row under `open_runs`. A section number below that this file does not hold, 1 to 9, is plan-flow.md's, and so are `<slug>`, `<run>`, `<run-dir>`, `<scratch>` and the role rules.
+Sections 10 to 13 of [plan-flow.md](plan-flow.md), each read only when the stub that keeps its heading there says its trigger fired: the re-check once section 9 has closed the first run, or from approval; the finish once the last run of the review has closed; an approved flow when `plan stage` reads `approved`, `running` or `done`; and re-entry when `plan stage` lists a `review` row under `open_runs`. Section 14, the small review of one later milestone, is read when that milestone's elaboration sends you there. A section number below that this file does not hold, 1 to 9, is plan-flow.md's, and so are `<slug>`, `<run>`, `<run-dir>`, `<scratch>` and the role rules.
 
 ## 10. Re-check
 
@@ -12,11 +12,13 @@ tomlctl review recheck-targets --run <run> --slug <slug>
 
 It prints `{run, targets}`: the distinct `applied.target` of every finding `review apply` wrote in `<run>` and every `addressed` entry, sorted. With `targets` empty, skip to section 11.
 
-**From approval.** `/plan`'s Approve step opens the re-check instead, by its `references/approve.md`, only when this section ran none: when `plan stage` prints a non-empty `review_delta` and no finished plan-family run since the review's first run carries `rechecks`. The delta is the plan records changed since the latest finished review run that covered them other than by a verified `review apply`, such as hand fixes, revised questions and rows added or moved. When a re-check already ran, approval opens none and offers the waiver. There is no first run: `<run>` is the newest finished plan-family run, the one the delta was measured against, the last row of:
+**From approval.** `/plan`'s Approve step opens the re-check instead, by its `references/approve.md`, only when this section ran none: when `plan stage` prints a non-empty `review_delta` and no finished plan-family run since the review's first run carries `rechecks`. The delta is the plan records changed since the latest finished review run that covered them other than by a verified `review apply`, such as hand fixes, revised questions and rows added or moved. When a re-check already ran, approval opens none and offers the waiver. There is no first run: `<run>` is the newest finished run that reviewed or re-checked the plan, the last row of:
 
 ```bash
-tomlctl review run list --slug <slug> --finished --where family=plan --lines
+tomlctl review run list --slug <slug> --finished --where family=plan --where-missing recheck_milestone --lines
 ```
+
+The listing leaves out every small review of one milestone (section 14), a row whose `recheck_milestone` is not null, though its `rechecks` is null too. Such a run is neither the plan's review nor its one re-check, and `run start` refuses a `rechecks` naming it. With no row left, the plan was never reviewed and there is nothing to re-check. Judge whether the re-check is spent from this same listing.
 
 Its targets are the `review_delta` array `plan stage` printed, copied as it stands, in place of `review recheck-targets`; and its run start adds `--set recheck_scope=delta`, so the new run's `plan_digest` covers the delta and a clean finish empties it. Every other step below is unchanged.
 
@@ -97,7 +99,7 @@ Draw on the rest where it says something: the edits made without asking and thos
 
 ## 12. An approved flow
 
-When `plan.toml` holds an `[[approval]]` (stage `approved`, `running` or `done`), intent is frozen. Every edit is the user's, whatever its tier, and `review apply` refuses any call without `--user-accepted`.
+When `plan.toml` holds an `[[approval]]` (stage `approved`, `running` or `done`), intent is frozen. Every edit is the user's, whatever its tier, and `review apply` refuses any call without `--user-accepted`. The one exception is a small review of a milestone still deferred, whose own rows the planner edits by section 14.
 
 - Section 7's mechanical and cited rows are asked like user-tier rows, in the same `AskUserQuestion` batches. The question names the tier, so the user sees which edits the tool would have made alone. Accepted ids are applied with `--user-accepted`; vetoed ones are dismissed. `review stats --plan-outcomes` counts every dismissed tiered row other than `advisory` as a veto once its run started after the first approval; before it, only a dismissed user-tier row is one.
 - Task rows, specs and milestones are written through the audited path on an approved plan, so each edit also leaves a `[[changes]]` row.
@@ -115,9 +117,44 @@ A `review` row that `plan stage` lists under `open_runs` is settled by the store
 - **From a dead session.** Read the flow's plan-family review runs:
 
   ```bash
-  tomlctl review run list --slug <slug> --open --where family=plan --lines
+  tomlctl review run list --slug <slug> --open --where family=plan --where-missing recheck_milestone --lines
   ```
 
-  Take the newest run it lists, the last row, bind it as `<run>` and `.review-runs/<slug>/<run>/` at the repo root as `<run-dir>`, and resume it at the first incomplete stage by section 5's table. A run already at triage resumes at section 7. Then continue, and close the step row by section 11.
+  An open run with a `recheck_milestone`, which this listing leaves out, belongs to that milestone's elaboration: leave it alone. Take the newest run it lists, the last row, bind it as `<run>` and `.review-runs/<slug>/<run>/` at the repo root as `<run-dir>`, and resume it at the first incomplete stage by section 5's table. A run already at triage resumes at section 7. Then continue, and close the step row by section 11.
 
 Abandon the row only when the user drops the review: `tomlctl plan run abandon --slug <slug> --step review --reason '<why>'`. An abandoned review run does not settle the review stage, so the plan then needs a fresh review or `plan run skip --step review` with a reason.
+
+## 14. A small review of one milestone
+
+The elaboration of a later milestone `<id>` opens this for a risky one, between its cold read and its probes, by the `plan-engine` skill's `references/elaborate.md`, "The small review". It works whether or not the plan was ever reviewed, and it is never the review of the plan nor its one re-check.
+
+**Setup.** Do step 1 of section 1, then sections 2 and 3, with a run start at `quick` that names the milestone and carries neither `rechecks` nor `recheck_scope`:
+
+```bash
+tomlctl review run start --slug <slug> --command review-plan --family plan --depth quick --base HEAD --set-json 'scope=@<scratch>/review-scope.json' --set recheck_milestone=<id> --set-json models=@<scratch>/review-models.json --set substrate=<workflow|agent-waves>
+tomlctl review recheck-targets --slug <slug> --milestone <id>
+```
+
+**Launch** by section 4, with `mode: "milestone"`, `depth: "quick"` and `targets`, the `targets` array the second command printed, copied as it stands. Copy no pack: this mode runs its own survey. Record nothing with `plan run start`, since the open `elaborate:<id>` run stands for this one and a `review` row would hold up a run in another session. End the turn, and change no record of the plan until the run has returned.
+
+**On the return**, go by section 5, then mop up by section 6. A fallback that composes on the engine keeps to the targets, by step 5 of the `compose` phase in the `plan-review-lead` agent's file.
+
+**Triage** in place of section 7 and of section 12's first rule, for as long as the milestone is deferred. Read every open finding as section 7 does, and each against the code and the rows as they now stand:
+
+- **An outcome, a decision, the brief or a handover.** The user's, whatever the tier: ask it as section 7's user or question tier says, and apply an accepted edit with `--user-accepted`.
+- **Anything else in this milestone's own rows.** Yours. Make the edit the finding calls for with `tasks update --ndjson`, each record with its `reason`, as the `plan-engine` skill's `references/cold-read.md` does under "Apply the results". Then record the finding, with `--targets <targets>` when the edit changed other records than its own `target`:
+
+  ```bash
+  tomlctl review triage <ids> --slug <slug> --addressed-file <run-dir>/payloads/addressed.md --expect-status open
+  ```
+
+- **An edit to any other record**, such as a contract or another milestone's row, stays the user's by section 12.
+- **One you do not follow** is dismissed with the reason, staged first. A finding on something the user owns is never yours to dismiss.
+
+  ```bash
+  tomlctl review triage <ids> --slug <slug> --dismiss-file <run-dir>/payloads/dismissed.md --expect-status open
+  ```
+
+Keep a list of the edits made, for the elaboration's close. No second review follows them, and section 8 does not run: the elaboration probes the edited entries next.
+
+**Close** the run by section 9, before the milestone is flipped, and go back to the elaboration. Sections 10 and 11 do not follow.

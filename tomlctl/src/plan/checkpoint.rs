@@ -480,14 +480,20 @@ fn direction(
     states: &[MilestoneState],
     backlog: &TomlValue,
 ) -> JsonValue {
+    let left = WorkLeft::of(plan, tasks, states);
+    let ids: Vec<&str> = left
+        .milestones
+        .iter()
+        .map(|spec| spec.id.as_str())
+        .collect();
     let Some(agreed) = last_finish(plan, |step| step == DIRECTION_STEP) else {
         return json!({
             "agreed": null,
             "changed": [],
             "elsewhere": { "departures": 0, "items": 0 },
+            "left": ids,
         });
     };
-    let left = WorkLeft::of(plan, tasks, states);
 
     let (departures, departures_elsewhere): (Vec<&Attempt>, Vec<&Attempt>) = plan
         .attempts
@@ -545,6 +551,7 @@ fn direction(
             "departures": departures_elsewhere.len(),
             "items": items_elsewhere.len(),
         },
+        "left": ids,
     })
 }
 

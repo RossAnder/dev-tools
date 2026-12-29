@@ -26,8 +26,9 @@ The engine's role rules hold throughout: read digests and projections, never row
 11. Finish, in [plan-flow-after.md](plan-flow-after.md)
 12. An approved flow, in [plan-flow-after.md](plan-flow-after.md)
 13. Re-entry, in [plan-flow-after.md](plan-flow-after.md)
+14. A small review of one milestone, in [plan-flow-after.md](plan-flow-after.md)
 
-Sections 10 to 13 keep a stub here naming the trigger on which their file is read.
+Sections 10 to 13 keep a stub here naming the trigger on which their file is read. Section 14 has none: only the elaboration of a later milestone opens it.
 
 ## 1. Pre-flight
 

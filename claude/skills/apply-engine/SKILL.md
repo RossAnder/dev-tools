@@ -1,6 +1,6 @@
 ---
 name: apply-engine
-description: "Orchestrator contract for applying the findings a review's triage selected — the argument rules, resolving the flow the fixes go to, the preview, opening and approving a new flow for a flow-less review, the settle milestone, the fix milestone and its gates, `review schedule`, the commits, the hand-over to `implement-engine` and the close summary, with re-entry. Invoked by the /apply carrier after its pre-flight, before the first `tomlctl` call; not for direct use."
+description: "Orchestrator contract for applying the findings a review's triage selected — the argument rules, resolving the flow the fixes go to, the preview, opening and approving a new flow for a flow-less review, the settle milestone, the fix milestone and its gates, `review schedule`, the commits, the hand-over to `implement-engine` and the close summary, with re-entry; and the same for a batch of backlog items the user picked. Invoked by the /apply carrier after its pre-flight, before the first `tomlctl` call; not for direct use."
 ---
 
 # Apply engine
@@ -30,6 +30,7 @@ This is the orchestrator's half of applying triaged review findings. The `/apply
 
 Read the arguments before anything else:
 
+- `--backlog <ids>`: a batch of backlog items, comma- or space-separated, by [A batch of backlog items](#a-batch-of-backlog-items). It excludes every other argument below: with one of them, or with no ids, stop and say so.
 - `<slug>` or `--scope <scope>`: exactly one. With neither, or both, stop and say `/apply` needs one store.
 - `<finding ids>` or `--all`: at most one. With both, stop and say they exclude each other. With neither, take the apply picks the user made at the last triage, below; never choose the findings yourself.
 
@@ -267,6 +268,24 @@ A checkpoint pass hands its picks to this skill on the reviewed flow, which is a
 - **Step 5** adds each settle and fix milestone with `--before <id>`, the next unfinished milestone of the flow that the schedule reports neither `started` nor `unstamped`, so they run ahead of it: one with work in it lands first. With none left they go last, with no `--before`. The `--support` words are the same as outside a checkpoint.
 - **Step 9** runs each of those milestones through the `implement-engine` skill with `--milestone <id>`, settle first, and runs no other milestone.
 - **Step 10** is left to the checkpoint: return to it once those milestones are finished.
+
+## A batch of backlog items
+
+`/apply --backlog <ids>` fixes backlog items the user picked, with no review behind them. The ids are the user's pick and the approval, so ask nothing about them. The steps run as for a flow-less review, except:
+
+- **Step 1.** The home is always a new flow, even while another is open, named `backlog-batch`, or `backlog-batch-<n>` with the smallest free `n` from 2 up.
+- **Step 2.** Look first for a flow this batch already has, by the last point below. Otherwise read each item with `tomlctl backlog get <ids> --text-view`, against the code as it is, in place of the `review schedule` preview. Leave out, and name with the reason:
+  - one that is not `open`;
+  - one the code has settled, closed on proof by [in-a-flow.md](../backlog-capture/references/in-a-flow.md), section 2;
+  - one whose `need` is not `ready`, or that fails the first or fourth test of the `cleanup` tag, in section 3 there. Name `/plan --from <id>` for it.
+
+  An item may change behaviour, since the user picked it. With none left, stop with nothing opened. The dirty-files check covers the files the fixes will edit. Before closing anything on proof, check `.claude/backlog.toml` too: an edit there that this batch did not make, such as a sweep's, stops it until the user commits it.
+- **Step 4.** Open with `tomlctl plan open --slug <flow> --from <ids>`, the ids that passed, which writes the Intent lines itself. Request holds the line the user typed and those items' summaries. The success criteria are that each item is resolved by the commit of its task.
+- **Step 5.** The milestone is `cleanup-1`, with `--support cleanup` and step 3's gates, and there is no settle milestone. A row that fails is then taken out and its item goes back to the backlog, by the rules a cleanup milestone has.
+- **Step 6.** Write the rows by [cleanup.md](../implement-engine/references/cleanup.md), section 2, "Its rows", each item being a pick, in place of `review schedule`. The project's rules for the files go into each row's constraints. Promote nothing: the approval promotes the items the rows close.
+- **Steps 7 and 8.** No review store joins the first commit, and the stamp's reason is `the user picked these backlog items`.
+- **Step 10.** Read where each item stands with `tomlctl backlog get <ids> --template '{id} {status}: {summary}'`. Name each one not `resolved`, with why.
+- **Re-entry.** A `backlog-batch` flow whose brief names these items is this batch's own. Not yet approved, go on from the first step it still lacks. Approved and not closed, its items read `promoted` to it: go to step 9.
 
 ## Re-entry
 

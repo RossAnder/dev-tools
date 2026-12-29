@@ -116,7 +116,7 @@ The three views, `area`, `tags` and `relations`, are candidates to read, not ans
    tomlctl backlog list --open --need decision --where-not kind=direction --select id,kind,area,summary --ndjson
    ```
 
-Then the corrections, promotions and relations Step 0 held for the user. Nothing else is posed item by item: an item that is ready, waiting, to be investigated or still unsorted stays as it is. Where a group of ready items makes a real case, offer once to plan it, promote it to a flow that is already open, or queue it for pickup, and say why that group.
+Then the corrections, promotions and relations Step 0 held for the user. Nothing else is posed item by item: an item that is ready, waiting, to be investigated or still unsorted stays as it is. Where a group of ready items makes a real case, offer once to fix it now as one batch, plan it, promote it to a flow that is already open, or queue it for pickup, and say why that group. Offer the batch only for small, clear fixes. On that pick leave the items `open` and give the user the line to run, `/apply --backlog <ids>`, which opens a small flow for them, saying that this sweep's changes to the backlog have to be committed first. For a group promoted to an open flow, that flow's cleanup round takes the items that are ready and clear by the tests of [cleanup.md, section 1](../skills/implement-engine/references/cleanup.md#1-is-a-round-owed); a larger group is planned instead.
 
 **Stop at about twenty picks.** Say how many directions and decisions are left and offer to go on; what is not reached stays open for the next sweep.
 
@@ -253,7 +253,7 @@ Close with a report by the `dialogue` skill's [Reports](../skills/dialogue/SKILL
 - what still waits on the user: directions and decisions not reached or not answered, and questions posted;
 - the "changed during the run" ids, and any swept input record you declined, with why;
 - what was sorted, and how many items you could not sort;
-- where the user's picks went, with any ids to plan by `/plan --from`;
+- where the user's picks went, with any ids to plan by `/plan --from` or to fix by `/apply --backlog`;
 - promotions resolved, adopted or reopened, real evidence findings, and whether compaction ran.
 
 ```bash

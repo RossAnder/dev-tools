@@ -102,6 +102,7 @@ Representative entries:
 | `duplicates_own` | the `own` key of a duplicate and the own-copies figure of `plan duplicates` ([references/plan-duplicates.md](plan-duplicates.md)) |
 | `milestone_size` | the `size` key of each milestone in `plan duplicates` ([references/plan-duplicates.md](plan-duplicates.md)) |
 | `checkpoint_direction` | the `direction` key of `plan checkpoint` ([references/plan-next.md](plan-next.md)) |
+| `checkpoint_work_left` | the `direction.left` key of `plan checkpoint` ([references/plan-next.md](plan-next.md)) |
 | `recheck_milestone` | `review recheck-targets --milestone` and the run field `recheck_milestone` ([references/review.md](review.md#tomlctl-review-recheck-targets), [references/review-runs.md](review-runs.md#tomlctl-review-run-start)) |
 | `brief_request` | the brief's Request section and the check on an empty one ([references/plan.md](plan.md), [references/plan-check.md](plan-check.md#check-classes)) |
 | `premises_standing` | `plan next` and the launch args reading a premise verdict's `tree` ([references/plan-probes.md](plan-probes.md#when-a-premise-verdict-stands)) |

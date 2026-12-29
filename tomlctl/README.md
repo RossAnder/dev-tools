@@ -312,8 +312,8 @@ downstream flow-command templates can feature-gate at boot without parsing
                "precedent_use", "plan_view_usable", "plan_next_beside",
                "owner_symbol", "run_note_owns", "plan_view_planned",
                "request_accept_check", "minted_precedent", "duplicates_own",
-               "milestone_size", "checkpoint_direction", "recheck_milestone",
-               "brief_request", "premises_standing",
+               "milestone_size", "checkpoint_direction", "checkpoint_work_left",
+               "recheck_milestone", "brief_request", "premises_standing",
                "reproduce_defects_only"],
   "subcommands": ["parse", "get", "set", "set-json", "validate",
                   "items", "blocks", "capabilities", "flow", "json",
@@ -620,6 +620,7 @@ Feature meanings:
 | `duplicates_own` | a duplicate may carry `own`, saying the checked change wrote a copy of it, and `plan duplicates` counts a milestone's own shipped copies when every duplicate says |
 | `milestone_size` | `plan duplicates` prints each milestone's `size`, the lines and files its stamped commits changed, `null` when git or the stamps cannot give it |
 | `checkpoint_direction` | `plan checkpoint` prints `direction`: when the direction of the work left was last agreed, what has changed since in the milestones not yet begun, and how many departures and items touch nothing left |
+| `checkpoint_work_left` | `direction.left` in `plan checkpoint` lists the ids of the milestones not yet begun, whether or not a direction was ever agreed |
 | `recheck_milestone` | `review recheck-targets --milestone <ID>` prints the plan records a small review of one milestone covers, and a plan-family run started with `recheck_milestone` digests those records and never counts as the review of the plan |
 | `brief_request` | a new brief opens with `## Request`, the user's own words; `plan check` reports it when its heading stands empty, and an edit to it is the user's |
 | `premises_standing` | `plan probes --record --premises` stores the `tree` digest each verdict was taken on, and `plan next` and `plan emit launch-args` ask for a new run only of a premise whose verdict does not stand on the tree as it reads now |

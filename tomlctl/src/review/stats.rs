@@ -1258,9 +1258,10 @@ fn yields(view: &View) -> JsonValue {
 /// A plan finding's disposition, from its frozen `tier`, its status and who
 /// applied it. A dismissed `user` row, or a dismissed tiered non-advisory row
 /// of a run started once the plan was approved, was put to the user and
-/// refused; on a draft the author dismisses those freely, so they read as
-/// `dismissed`. A row resolved with `addressed` and no tool edit was fixed by
-/// the author's hand; a `question` row resolved without an edit was answered.
+/// refused; on a draft, and in a small review of one milestone, the author
+/// dismisses those freely, so they read as `dismissed`. A row resolved with
+/// `addressed` and no tool edit was fixed by the author's hand; a `question`
+/// row resolved without an edit was answered.
 fn disposition(tier: &str, finding: &Finding, after_approval: bool) -> &'static str {
     let status = finding.status();
     let applied_by = finding
@@ -1452,11 +1453,12 @@ fn plan_outcomes(view: &View, approval: impl Fn(&str) -> Option<jiff::Timestamp>
         let approved = approval(slug);
         for run in &sv.runs {
             let mut tally = PlanTally::default();
-            let after_approval = approved.is_some_and(|at| {
-                run.started
-                    .parse::<jiff::Timestamp>()
-                    .is_ok_and(|started| started >= at)
-            });
+            let after_approval = run.text("recheck_milestone").is_none()
+                && approved.is_some_and(|at| {
+                    run.started
+                        .parse::<jiff::Timestamp>()
+                        .is_ok_and(|started| started >= at)
+                });
             let minted: Vec<&&Finding> = sv.findings.iter().filter(|f| f.run == run.id).collect();
             for finding in &minted {
                 tally.add_finding(finding, after_approval);
@@ -1754,6 +1756,46 @@ verdict = "refuted"
         assert_eq!(out["total"]["runs"], 3);
         assert_eq!(out["total"]["recheck_yield"], 1);
         assert_eq!(out["total"]["growth"]["edits"], 3);
+    }
+
+    #[test]
+    fn a_small_review_counts_only_user_tier_dismissals_as_vetoes() {
+        let row = |id: &str, run: &str, tier: &str| {
+            format!(
+                r#"
+[[findings]]
+id = "{id}"
+run = "{run}"
+family = "plan"
+kind = "defect"
+lens = "intent"
+route = "verifier"
+tier = "{tier}"
+status = "dismissed"
+dismiss_reason = "no"
+"#
+            )
+        };
+        let text = [
+            PLAN_STORE.to_string(),
+            row("F7", "U2", "mechanical"),
+            row("F8", "U3", "mechanical"),
+            row("F9", "U3", "user"),
+        ]
+        .concat();
+        let doc: toml::Value = toml::from_str(&text).expect("fixture parses");
+        let mut stores = plan_loaded();
+        stores[0].store = store::from_toml(&doc).expect("fixture loads");
+        let approved: jiff::Timestamp = "2026-11-09T09:00:00Z".parse().expect("stamp parses");
+        let out = plan_outcomes(&View::new(&stores, Some(Family::Plan)), |_| Some(approved));
+        assert_eq!(
+            out["runs"][1]["tiers"]["mechanical"],
+            json!({"user-vetoed": 1})
+        );
+        assert_eq!(
+            out["runs"][2]["tiers"],
+            json!({"mechanical": {"dismissed": 1}, "user": {"user-vetoed": 1}})
+        );
     }
 
     #[test]

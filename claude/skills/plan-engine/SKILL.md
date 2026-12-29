@@ -56,7 +56,7 @@ Anything else is the discussion being planned.
 | Investigate | `investigate` | No Unknowns, the backlog evidence already answers them, or `--depth quick` | [open-and-challenge.md](references/open-and-challenge.md) |
 | Structure challenge | `challenge` | No structure to challenge, such as a one-file fix, or `--depth quick` | [open-and-challenge.md](references/open-and-challenge.md) |
 | Surface | `surface` | Nothing passes the three tests, recorded with its reason | [open-and-challenge.md](references/open-and-challenge.md) |
-| Directions | — | Never: two or three directions and the second read-back, at a length scaled to the work's complexity and ambiguity | [write-and-prove.md](references/write-and-prove.md) |
+| Directions | — | Never for the two or three directions, at a length scaled to the work's complexity and ambiguity; the second read-back when no point changed since the first | [write-and-prove.md](references/write-and-prove.md) |
 | Design | — | Never for decisions; `design/` files when no task needs prose | [write-and-prove.md](references/write-and-prove.md) |
 | Surface again | — | Nothing Design raised passes the tests | [write-and-prove.md](references/write-and-prove.md) |
 | Write | — | Never | [write-and-prove.md](references/write-and-prove.md) |
@@ -76,6 +76,7 @@ The references hold the procedure:
 - [references/ui-layout.md](references/ui-layout.md): the older layout step, only for a milestone whose store row already holds `ui_states`, which finishes as it was planned, one being elaborated included. No other milestone starts there.
 - [references/approve.md](references/approve.md): the Review step with its skip table, the gate, the two commits, the approval stamp, and the status transition.
 - [references/elaborate.md](references/elaborate.md): `--elaborate <id>`, the procedure for elaborating a deferred milestone of an approved or running plan, sending one back to be reshaped, and `--add-milestone`, which adds a follow-up milestone, after the others or `--before` one not yet run, and elaborates it.
+- [references/rest-of-flow.md](references/rest-of-flow.md): the work left in a flow — whether the user is due an account of it, the fresh listing of what the project already has, the one question, how to merge, reshape, drop or add milestones, and the record of the direction agreed. Read by elaboration before it records its run, and by the implement engine's checkpoint; the directions step uses its listing, and approval its part 4.
 
 ## Depth
 

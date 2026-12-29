@@ -5,7 +5,7 @@ export const meta = {
   phases: [
     { title: 'Cells', detail: 'one review-finder, review-finder-cf, review-sweeper or plan-executor per cell; each writes and seals its cell' },
     { title: 'Verify', detail: 'review-verifier per routed finding (panel: three seats), per-cell minor-defect and cleanup batches (and defect batches under batch_defects), pooled review-checker batches' },
-    { title: 'Reproduce', detail: 'reproduce mode only: pooled review-checker batches for checker-routed apply tasks, and one review-verifier per other task or per task the checker leaves unsettled, recording whether each finding it fixed still reproduces' },
+    { title: 'Reproduce', detail: 'reproduce mode only: one review-verifier per apply task, recording whether each finding it fixed still reproduces' },
   ],
 }
 
@@ -17,7 +17,7 @@ export const meta = {
 // same-args relaunch can miss the journal from the first reshuffled batch. Store
 // writes are idempotent either way. The review-engine skill's
 // references/agent-waves.md states what recovery costs.
-const SCRIPT_VERSION = '6'
+const SCRIPT_VERSION = '7'
 const CELL_AGENTS = ['review-finder', 'review-finder-cf', 'review-sweeper', 'plan-executor']
 // The context-free correctness cell runs without the pack, so its prompt omits the `pack:` line.
 const CONTEXT_FREE_AGENT = 'review-finder-cf'
@@ -103,8 +103,6 @@ const readStore = (store) => {
 if (a.mode === 'reproduce') {
   const TASK_REF = /^[a-z0-9_-]+$/
   const REPRODUCE_VERDICTS = ['gone', 'reproduces', 'unsettled']
-  const CHECKER_VERDICTS = ['gone', 'unsettled']
-  const UNIT_ROUTES = ['verifier', 'checker']
 
   const { flag: rStoreFlag, problem: storeProblem } = readStore(a.store)
   const units = Array.isArray(a.units) ? a.units : []
@@ -127,7 +125,6 @@ if (a.mode === 'reproduce') {
     if (!Array.isArray(u.findings) || !u.findings.length || !u.findings.every((f) => matches(FINDING, f))) {
       problems.push(`units[${i}].findings must be a non-empty array of ids matching ${FINDING.source}`)
     }
-    if (u.route != null && !UNIT_ROUTES.includes(u.route)) problems.push(`units[${i}].route ${JSON.stringify(u.route)} is not one of ${UNIT_ROUTES.join(', ')}`)
   })
   if (problems.length) {
     problems.forEach(fail)
@@ -168,41 +165,7 @@ files: ${u.files.length ? u.files.join(', ') : 'none'}
 findings: ${u.findings.join(', ')}
 run directory: ${rRunDir}
 
-The apply task \`${u.task}\` has landed a fix for each finding above. Read them with \`tomlctl review show ${u.findings.join(',')} ${rStoreFlag} --for implementer\`, then judge against the working tree, as it stands now, whether each still reproduces: \`gone\` when the cited failure or cleanup can no longer occur, \`reproduces\` when it still can, \`unsettled\` when the decisive check is out of reach. Write one JSON line per finding to \`${payload}\` with the keys finding, flow (\`${a.flow}\`), milestone (\`${a.milestone}\`), round (${a.round}), task (\`${u.task}\`), verdict, by (\`verifier\`) and citation (a file:line or a command and its decisive output), and record them with \`tomlctl review reproduce ${rStoreFlag} --ndjson ${payload}\`. Change no other file: no source edit, no other store write. Return \`{task, reproductions: [{finding, verdict}]}\` for this task.`
-  }
-
-  const checkerSchema = {
-    type: 'object',
-    properties: {
-      reproductions: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: { finding: { type: 'string' }, verdict: { type: 'string', enum: CHECKER_VERDICTS } },
-          required: ['finding', 'verdict'],
-          additionalProperties: false,
-        },
-      },
-    },
-    required: ['reproductions'],
-    additionalProperties: false,
-  }
-
-  const taskOf = new Map()
-  units.forEach((u) => u.findings.forEach((id) => taskOf.set(id, u.task)))
-
-  const checkerReproducePrompt = (ids, batch) => {
-    const payload = `${rRunDir}/payloads/reproduce-checker-${batch}.ndjson`
-    return `${rLedger}mode: reproduce
-store: ${rStoreFlag}
-flow: ${a.flow}
-milestone: ${a.milestone}
-round: ${a.round}
-run directory: ${rRunDir}
-batch: ${batch}
-findings: ${ids.join(', ')}
-
-An apply task has landed a fix for each finding above; the task that fixed each is ${ids.map((id) => `${id} \`${taskOf.get(id)}\``).join(', ')}. Read them with \`tomlctl review show ${ids.join(',')} ${rStoreFlag} --for checker\`, then judge each finding against the working tree, as it stands now, as your **Reproduce check** says. Write one JSON line per \`gone\` finding and none for an \`unsettled\` one to \`${payload}\` with the keys finding, flow (\`${a.flow}\`), milestone (\`${a.milestone}\`), round (${a.round}), task (the task named above for it), verdict, by (\`checker\`) and citation (a file:line or a command and its decisive output), and record them with \`tomlctl review reproduce ${rStoreFlag} --ndjson ${payload}\`. Change no other file: no source edit, no other store write. Return \`{reproductions: [{finding, verdict}]}\`, one entry per finding above.`
+The apply task \`${u.task}\` has landed a fix for each finding above. Read them with \`tomlctl review show ${u.findings.join(',')} ${rStoreFlag} --for implementer\`, then judge against the working tree, as it stands now, whether each still reproduces: \`gone\` when the cited failure can no longer occur, \`reproduces\` when it still can, \`unsettled\` when the decisive check is out of reach. Write one JSON line per finding to \`${payload}\` with the keys finding, flow (\`${a.flow}\`), milestone (\`${a.milestone}\`), round (${a.round}), task (\`${u.task}\`), verdict, by (\`verifier\`) and citation (a file:line or a command and its decisive output), and record them with \`tomlctl review reproduce ${rStoreFlag} --ndjson ${payload}\`. Change no other file: no source edit, no other store write. Return \`{task, reproductions: [{finding, verdict}]}\` for this task.`
   }
 
   const runUnit = async (u) => {
@@ -233,52 +196,10 @@ An apply task has landed a fix for each finding above; the task that fixed each 
     return { task: u.task, status: 'ok', reproductions: list, error: null }
   }
 
-  // A checker batch can only settle a finding as gone; a unit with any finding it
-  // leaves unsettled, or does not return, goes whole to a verifier.
-  const runCheckerBatch = async (ids, batch) => {
-    agents++
-    let ret
-    try {
-      ret = await agent(checkerReproducePrompt(ids, batch), { agentType: 'review-checker', schema: checkerSchema, label: `reproduce check batch ${batch} x${ids.length}`, phase: 'Reproduce' })
-    } catch (e) {
-      log(`reproduce check batch ${batch}: ${String((e && e.message) || e)}; ${ids.join(', ')} → review-verifier`)
-      return []
-    }
-    if (!ret) {
-      log(`reproduce check batch ${batch}: agent returned nothing; ${ids.join(', ')} → review-verifier`)
-      return []
-    }
-    return Array.isArray(ret.reproductions) ? ret.reproductions.filter((r) => r && ids.includes(r.finding)) : []
-  }
-
-  const runCheckerUnits = async (checkerUnits) => {
-    const ids = [...new Set(checkerUnits.flatMap((u) => u.findings))]
-    const batches = []
-    for (let i = 0; i < ids.length; i += CHECKER_BATCH) batches.push(ids.slice(i, i + CHECKER_BATCH))
-    const results = await parallel(batches.map((b, i) => () => runCheckerBatch(b, i + 1)))
-    const gone = new Set()
-    for (const list of results) for (const r of list || []) if (r.verdict === 'gone') gone.add(r.finding)
-    return parallel(checkerUnits.map((u) => async () => {
-      const left = u.findings.filter((id) => !gone.has(id))
-      if (!left.length) return { task: u.task, status: 'ok', reproductions: u.findings.map((finding) => ({ finding, verdict: 'gone' })), error: null }
-      log(`reproduce ${u.task}: ${left.join(', ')} not settled gone by the checker → review-verifier`)
-      return runUnit(u)
-    }))
-  }
-
   phase(`reproduce ${a.milestone}`)
   phase('Reproduce')
-  const isChecker = (u) => u.route === 'checker'
-  const verifierUnits = units.filter((u) => !isChecker(u))
-  const checkerUnits = units.filter(isChecker)
-  const [verifierRows, checkerRows] = await Promise.all([
-    verifierUnits.length ? parallel(verifierUnits.map((u) => () => runUnit(u))) : Promise.resolve([]),
-    checkerUnits.length ? runCheckerUnits(checkerUnits) : Promise.resolve([]),
-  ])
-  const byTask = new Map()
-  verifierUnits.forEach((u, i) => byTask.set(u.task, verifierRows[i]))
-  checkerUnits.forEach((u, i) => byTask.set(u.task, checkerRows[i]))
-  return reproduceIndex(units.map((u) => byTask.get(u.task) || { task: u.task, status: 'error', reproductions: [], error: 'unit did not settle' }))
+  const rows = await parallel(units.map((u) => () => runUnit(u)))
+  return reproduceIndex(units.map((u, i) => rows[i] || { task: u.task, status: 'error', reproductions: [], error: 'unit did not settle' }))
 }
 
 // Finding id to the summary its cell returned, for the labels of the agents that check it.

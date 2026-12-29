@@ -20,7 +20,7 @@ It prints `{stage, next, settle, checkpoint, milestone, step, round, beside}` (t
 |---|---|
 | `premises` | [run-milestone.md](run-milestone.md), section 3; an apply row's anchor premises by [apply-rows.md](apply-rows.md), section "Anchor premises on a started row" |
 | `before` | [finished-look.md](finished-look.md), section "Before the first launch", then [run-milestone.md](run-milestone.md), section 4 |
-| `launch` | [run-milestone.md](run-milestone.md), section 4, after section 3 when the dispatch set has premises |
+| `launch` | [run-milestone.md](run-milestone.md), section 4; section 3 first when its own opening says to run it |
 | `drain` | [drain.md](drain.md), steps 1 to 6, with step 6's replan in [replan.md](replan.md), for the run the open-run rule settled; rows left `failed` or `parked` with no open run are settled first by their `settle` kind |
 | `reproduce` | [apply-rows.md](apply-rows.md), section "Reproduce check"; when `beside` lists `duplicates`, together with [duplicate-check.md](duplicate-check.md), section 3 |
 | `settle` | [apply-rows.md](apply-rows.md), "Read the store and act", for the findings the milestone's rows fix; when `beside` lists `duplicates`, together with [duplicate-check.md](duplicate-check.md), section 3. Its section "Settle drain" follows only when a row's link carries `settles` |

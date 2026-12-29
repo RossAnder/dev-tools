@@ -546,6 +546,7 @@ fn missing_stores_read_as_empty() {
             "remaining": [],
             "direction": {
                 "agreed": null, "changed": [], "elsewhere": { "departures": 0, "items": 0 },
+                "left": [],
             },
         })
     );
@@ -687,6 +688,7 @@ fn direction_lists_what_changed_on_the_work_left() {
         out["direction"],
         json!({
             "agreed": AGREED, "changed": [], "elsewhere": { "departures": 0, "items": 0 },
+            "left": ["B", "C"],
         }),
         "a milestone that landed as planned is no change: {out}"
     );
@@ -851,6 +853,7 @@ fn direction_lists_a_changed_file_shared_with_a_departure() {
                 { "kind": "item", "id": "B-00000001", "summary": "item B-00000001" },
             ],
             "elsewhere": { "departures": 0, "items": 0 },
+            "left": ["B", "C"],
         }),
         "{out}"
     );
@@ -915,6 +918,7 @@ fn direction_leaves_out_what_touches_nothing_left() {
         out["direction"],
         json!({
             "agreed": AGREED, "changed": [], "elsewhere": { "departures": 1, "items": 3 },
+            "left": ["B", "C"],
         }),
         "{out}"
     );
@@ -966,9 +970,34 @@ fn direction_never_agreed_prints_no_time_and_no_change() {
         out["direction"],
         json!({
             "agreed": null, "changed": [], "elsewhere": { "departures": 0, "items": 0 },
+            "left": ["B", "C"],
         }),
         "{out}"
     );
+}
+
+#[test]
+fn direction_lists_the_milestones_left() {
+    let Some(flow) = Flow::new() else { return };
+    let a = flow.commit("a");
+    flow.tasks(
+        json!([
+            { "id": "A", "rationale": "the base" },
+            { "id": "B", "rationale": "parked" },
+            { "id": "C", "rationale": "untouched" },
+        ]),
+        json!([
+            row(1, "A", "done", &a),
+            row(2, "B", "parked", ""),
+            row(3, "C", "pending", ""),
+        ]),
+        json!([]),
+    );
+    for runs in [json!([]), json!([finished("direction", AGREED)])] {
+        flow.plan(json!({ "run": runs }));
+        let out = flow.checkpoint();
+        assert_eq!(out["direction"]["left"], json!(["C"]), "{out}");
+    }
 }
 
 #[test]

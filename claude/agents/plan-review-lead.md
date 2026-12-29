@@ -28,16 +28,16 @@ The prompt is a list of `key: value` lines. Every phase receives these:
 - `run:` — the run id, `U<n>`.
 - `store:` — the store flag, `--slug <slug>`, passed unchanged on every `tomlctl review` call.
 - `run directory:` — the run directory. Every file you write goes in its `payloads/` subdirectory.
-- `mode:` — `full`, or `recheck` for a run that re-checks applied edits.
+- `mode:` — `full`, `recheck` for a run that re-checks applied edits, or `milestone` for a small review of one later milestone before it is opened to workers.
 - `depth:` — `quick`, `standard` or `deep`.
 - `wave:` — for `compose`, the wave you are about to write; for `settle`, the wave that just ran. `audit` has none.
 
 `compose` may also receive, each as a key on its own line followed by one indented entry per line:
 
 - `steering:` — the user's `--lens +id`, `--lens -id` and `--probe "<question>"` flags as given, or `none`.
-- `targets:` — `recheck` only: every target an applied finding edited, such as `task:<ref>.spec.accept[1]` or `brief#Background`.
-- `baselines:` — `full` only: `<key>: <log path>` or `<key>: none — <reason>`, one per baseline the Workflow's `verification` agents ran. A lone `none` line means the survey resolved no verification checks, so there are no baselines to record.
-- `survey:` — `full` only, always last: the review-surveyor's digest as it returned it.
+- `targets:` — not in `full`: the records under review, such as `task:<ref>.spec.accept[1]` or `brief#Background`. In `recheck`, every target an applied finding edited; in `milestone`, every field of the milestone, its rows and the records tied to them.
+- `baselines:` — not in `recheck`: `<key>: <log path>` or `<key>: none — <reason>`, one per baseline the Workflow's `verification` agents ran. A lone `none` line means the survey resolved no verification checks, so there are no baselines to record.
+- `survey:` — not in `recheck`, always last: the review-surveyor's digest as it returned it.
 
 `settle` also receives `escalations:`, followed by one indented `<cell>: <text>` line per escalation the wave's cells returned, each text cut to 2000 characters, or a lone `none`.
 
@@ -62,16 +62,16 @@ Follow `compose.md` sections 1 to 6, with these differences.
    tomlctl review plan --run <run> --slug <slug> --propose --accept-signals trust-boundary --lens +contrarian --out <run-dir>/proposal.ndjson
    ```
 
-   At `quick` and in `recheck` mode, add `--reserve 1` so the escalation probe cell of step 6 fits under the ceiling. Never pass `--over-ceiling-file`: only the attended orchestrator can ask the user for an override.
+   At `quick`, the only depth of `recheck` and `milestone` modes, add `--reserve 1` so the escalation probe cell of step 6 fits under the ceiling. Never pass `--over-ceiling-file`: only the attended orchestrator can ask the user for an override.
 
    Each `steering:` probe becomes one probe cell with the reason `user probe`, as `compose.md` says for user probes.
 4. **Edit the map** within the depth envelope, keeping the plan-family rules: the proposed `plan-executor` cells with only their task selection edited, and the `plan-checks` cell exactly as proposed.
-5. **`recheck` mode.** Re-check only what the edits changed, at `quick`, in one wave:
+5. **`recheck` and `milestone` modes.** Review only what the `targets:` name, at `quick`, in one wave:
    - keep a `plan-executor` cell only for the tasks a `task:<ref>` target names, sliced to those refs;
-   - slice each lens cell you keep to the brief or design files the `brief#` and `design/` targets name; when a target is a `decision:`, `contract:` or `milestone:` record, keep one plan lens cell over the run's scope and name the records in its `reason`;
-   - drop every other row, and waive each concern and file the digest then lists with the reason `recheck: no applied edit touched it`.
+   - slice each lens cell you keep to the brief or design files the `brief#` and `design/` targets name; when a target is a `decision:`, `contract:`, `handover:` or `milestone:` record, keep one plan lens cell over the run's scope and name the records in its `reason`;
+   - drop every other row, and waive each concern and file the digest then lists with the reason `recheck: no applied edit touched it`, or `milestone: outside the milestone under review`.
 
-   Give every kept row a `reason` that names the targets it re-checks.
+   Give every kept row a `reason` that names the targets it covers.
 6. **No confirmation.** At `deep`, the confirm step takes its headless answer: write the map as composed. The orchestrator's close summary records that it was not confirmed. When the expected agent count exceeds 25, cut cells until you can justify the rest, and put that one-sentence justification in the `reason` of the cells beyond the 25.
 7. **Write** the cells with `review plan --ndjson <run-dir>/payloads/cells-w<wave>.ndjson`, fix and resubmit any refused rows as `compose.md` section 6 says, then write the waivers until `review digest` lists nothing unwaived.
 
@@ -108,7 +108,7 @@ Follow `compose.md` sections 1 to 6, with these differences.
    A refused pair refuses the whole call and writes nothing: drop or fix that pair and rerun once.
 4. **Rule-out hits.** Read every finding step 3's `ruled_out_hits` array names in one `tomlctl review show <ids> --slug <slug> --for audit` call. Decide each hit by `compose.md` section 7, Rule-out hits, except that you cannot dispatch: put each id it would re-verify under `reverify`, and the Workflow re-verifies those in one `review-verifier` batch. An id already under `unverified` is verified at the orchestrator's mop-up instead, so leave it out of `reverify`. The same `--for audit` read prints each row's `same_as`: list under `reverify_single` every `reverify` id whose row carries one, because only a single verdict can strike the link, and the Workflow gives each of those a `review-verifier` of its own.
 5. **Escalations.** Give each `escalations:` line exactly one disposition by `compose.md` section 7, Escalations: a follow-up cell, a mechanical row asked of a cell in the follow-up wave you write, or a close-summary item. You cannot write the close summary or capture a backlog item, so write each close-summary item as `<cell>: <text> — <why no follow-up>` to `payloads/escalations-w<wave>.md` for the orchestrator's close; with none, write no file.
-6. **Follow-up.** Decide it by `compose.md` section 7, Follow-up, counting the escalations step 5 turned into follow-up cells. The allowance is `quick` 0, `standard` 1, `deep` 2 follow-up waves, and the waves this run has already had after its first count against it; the cell ceiling counts every wave. At `quick`, collect the run's escalated sweeper candidates into the one probe cell that section allows. In `recheck` mode that one `review-finder` escalation probe cell is the only follow-up allowed; write no other. When one is warranted, write it through `review plan --ndjson <run-dir>/payloads/cells-w<next wave>.ndjson`, each row with its trigger as its `reason`, and waive what the digest then lists. Never pass `--over-ceiling-file`; when `review plan` refuses cells past the ceiling, cut a candidate or repeat cell and write again, or return.
+6. **Follow-up.** Decide it by `compose.md` section 7, Follow-up, counting the escalations step 5 turned into follow-up cells. The allowance is `quick` 0, `standard` 1, `deep` 2 follow-up waves, and the waves this run has already had after its first count against it; the cell ceiling counts every wave. At `quick`, collect the run's escalated sweeper candidates into the one probe cell that section allows. In `recheck` and `milestone` modes that one `review-finder` escalation probe cell is the only follow-up allowed; write no other. When one is warranted, write it through `review plan --ndjson <run-dir>/payloads/cells-w<next wave>.ndjson`, each row with its trigger as its `reason`, and waive what the digest then lists. Never pass `--over-ceiling-file`; when `review plan` refuses cells past the ceiling, cut a candidate or repeat cell and write again, or return.
 
 **Return** exactly this object:
 

@@ -61,7 +61,7 @@ First look for a run an earlier session left open, and continue that one at its 
 tomlctl review run list --slug <slug> --open --where family=code --select id,started,scope --lines
 ```
 
-With none, run the `/review` carrier ([review.md](../../../commands/review.md)) with `--flow <slug>` and no scope, which bounds the run to the milestones no review has covered. Triage is the review's own, with the user. Its close returns here with the picks recorded.
+With none, run the `/review` carrier ([review.md](../../../commands/review.md)) with `--flow <slug> --lens +architecture` and no scope, which bounds the run to the milestones no review has covered and judges the architecture of what they built. Triage is the review's own, with the user. Its close returns here with the picks recorded.
 
 ### Step 2: the backlog on that ground
 
@@ -93,36 +93,11 @@ tomlctl plan checkpoint --slug <slug> --rows remaining --template '{id} {state} 
 
 ### Step 4: reconsider the rest
 
-Read the Intent and Success criteria in `docs/flows/<slug>/brief.md` against what was built, what the review found and what the run taught. Then read `remaining` again and put each milestone in it to the user, one question each and at most four to a round, with your recommendation first and why. Leave out one whose `state` is `started`, `unstamped` or `elaborating`: work on it is already under way.
+Read the Intent and Success criteria in `docs/flows/<slug>/brief.md` against what was built, what the review found and what the run taught. Then go by the plan engine's [rest-of-flow.md](../../plan-engine/references/rest-of-flow.md): what this reading shows counts in its part 1 beside the entries of `changed`. When a stop is due, the turn ends on its question and the checkpoint stays open.
 
-| Answer | What it means | What you do |
-|---|---|---|
-| Keep | It still serves the goal as planned. The leave-it option | Nothing |
-| Reshape | Its goal holds, but its tasks no longer fit what was built | Send it back, below |
-| Drop | Nobody needs it any more | Drop it, below |
-| Move to the backlog | Worthwhile, but it no longer serves this flow's goal | Record it, then drop it, below |
+The debrief names `/plan <slug> --elaborate <milestone>` for each milestone the answer sent back or added.
 
-A keep is recorded nowhere, so a pass that resumes here asks again about each milestone still remaining.
-
-**Reshape** follows the plan engine's [A milestone sent back](../../plan-engine/references/elaborate.md#a-milestone-sent-back), which says when it is allowed. The reason is what the elaboration starts from, so say what changed. The milestone then waits for `/plan <slug> --elaborate <milestone>`, which the debrief names:
-
-```bash
-tomlctl plan milestone update --slug <slug> --id <milestone> --defer --reason '<what changed and what to reshape>'
-```
-
-**Drop**:
-
-```bash
-tomlctl plan milestone drop --slug <slug> --id <milestone> --reason '<the pick and why>'
-```
-
-It is refused when a worker has held one of the rows or another milestone's row stands on one. Tell the user what stands in the way and ask again. Correct each record under `plan_refs` that no longer reads true. The drop has reopened the backlog items it lists under `reopened`, with `--reason` as the rationale. Reopen by hand only the items under `warnings`, once the backlog is repaired, with [`backlog triage --reopen`](../../tomlctl/references/backlog.md#backlog-triage).
-
-**Move to the backlog** takes the three steps of the plan engine's [approve.md](../../plan-engine/references/approve.md), "Deferred milestones first", under "On a move". Its drop reopens items as the one above does, and those under `warnings` are reopened by hand in the same way. An item the milestone was to close that already holds the work is reused, never minted again.
-
-**Additions.** Propose a milestone or a direction only when something built or learned in this flow argues for it, and say what. With nothing of that kind, propose nothing. A milestone the user takes is added deferred, by the plan engine's [Follow-up milestone](../../plan-engine/references/elaborate.md#follow-up-milestone) up to "Then elaborate", and waits for `/plan <slug> --elaborate <milestone>`. A direction goes by [in-a-flow.md, section 4](../../backlog-capture/references/in-a-flow.md#4-pose-a-direction).
-
-**A changed criterion**, a wider goal included, changes what the user approved. Edit the brief only on their yes, then stamp it by "Amend" in [approve.md](../../plan-engine/references/approve.md), whose commits are its own.
+**Finished** when that page finds no stop due, which holds once the user's answer is recorded.
 
 ### Step 5: finish
 
@@ -145,7 +120,7 @@ One commit of the flow's stores, with its message and its path file made as fini
 tomlctl plan emit commit-paths --slug <slug> --milestone <id> --for flow
 ```
 
-Make no commit when it lists no path.
+The verb never prints `docs/flows/<slug>/design/`, so add each file step 4 changed there to the path file, as finish.md does for its reference files. Make no commit when there is no path.
 
 ## 5. Resuming
 
@@ -154,7 +129,7 @@ This is the way into the pass from a later session, which finds the open checkpo
 **Ending it early.** When the user says to stop the checkpoint, at any step, end it rather than leave it to be resumed:
 
 1. A milestone of the pass already `started` runs to its commit first. When it cannot land, leave it and name it in the report; a later `/implement <slug>` picks it up as an ordinary milestone.
-2. Tell the user which milestones of the pass have not started. They stay in the flow, and the schedule runs them like any other, unless the user wants one dropped: do that by section 3, step 4, "Drop", then run the reconcile of [apply-rows.md](apply-rows.md), section "Reconcile", on the flow's review store when it held apply rows, which returns their findings to `open`.
+2. Tell the user which milestones of the pass have not started. They stay in the flow, and the schedule runs them like any other, unless the user wants one dropped: do that by "Drop" in [rest-of-flow.md, part 4](../../plan-engine/references/rest-of-flow.md#4-carrying-it-out), then run the reconcile of [apply-rows.md](apply-rows.md), section "Reconcile", on the flow's review store when it held apply rows, which returns their findings to `open`.
 3. Close the checkpoint:
 
    ```bash

@@ -32,7 +32,7 @@ The worker's view, `tomlctl plan view --slug <slug> --for worker --task <n>`, pr
 
 ## Anchor premises on a started row
 
-`review schedule` gives each apply row one `base` premise per finding, whose check is `tomlctl review anchor <finding> <store-flag>` (with `--gone` for a `remove` cleanup): it holds while the code the finding cites still reads as the finding says. Premises rerun before every launch ([run-milestone.md](run-milestone.md), step 3), and a row whose first worker already made the edit no longer matches its anchor.
+`review schedule` gives each apply row one `base` premise per finding, whose check is `tomlctl review anchor <finding> <store-flag>` (with `--gone` for a `remove` cleanup): it holds while the code the finding cites still reads as the finding says. A premise is run again before the next launch once any file outside the flow stores has changed (["When a premise verdict stands"](../../tomlctl/references/plan-probes.md#when-a-premise-verdict-stands); [run-milestone.md](run-milestone.md), step 3), and a row whose first worker already made the edit no longer matches its anchor.
 
 So when acting on the recorded verdicts, read a `fails` verdict on an anchor premise, one whose `check` opens `tomlctl review anchor `, by whether its row is started, as the pre-flight's listing defines it (an `agent` of `plan-worker-lite` or `plan-worker-deep`):
 
@@ -74,7 +74,7 @@ One call prints the launches, units and rounds; nothing is read from the task or
 tomlctl plan emit reproduce-units --slug <slug> --milestone <id>
 ```
 
-It prints `{"launches": [...]}`, one entry per review store the milestone's `[[finding_links]]` name. Each entry is the whole `review-pipeline` args object: `mode`, `store`, `flow`, `milestone`, `round`, `run_dir` and `units`, each unit holding `task` (the row's `ref`), `files`, `findings` (the row's `fixes`) and `route`. The verb settles what the check needs and you do not recompute it: a finding that more than one row fixes, as a reproduce fix task's finding does (below), belongs only to the highest-id row's unit; a `settles` link is never a unit, since its row brings back a proposal, not a fix; `round` is one more than the highest `round` among that store's reproductions for the flow and milestone; and `run_dir` names the round and, when the milestone links more than one store, the store.
+It prints `{"launches": [...]}`, one entry per review store the milestone's `[[finding_links]]` name. Each entry is the whole `review-pipeline` args object: `mode`, `store`, `flow`, `milestone`, `round`, `run_dir` and `units`, each unit holding `task` (the row's `ref`), `files` and `findings` (the row's `fixes`). The verb settles what the check needs and you do not recompute it: a finding that more than one row fixes, as a reproduce fix task's finding does (below), belongs only to the highest-id row's unit; a `settles` link is never a unit, since its row brings back a proposal, not a fix; `round` is one more than the highest `round` among that store's reproductions for the flow and milestone; and `run_dir` names the round and, when the milestone links more than one store, the store.
 
 On the first check of the milestone in this invocation, call it as above, so every unit is checked. On a later pass, after a reproduce or gate fix round or the duplicate check's fix rows, add `--since-launch`: a unit is then kept only when one of its findings' latest reproduction is not `gone`, or its `files` share a path with a row that any `implement:<id>` run has dispatched since the latest `reproduce:<id>` run that finished `ok` started, so a fix round launched in several parts counts whole.
 
@@ -83,8 +83,6 @@ tomlctl plan emit reproduce-units --slug <slug> --milestone <id> --since-launch
 ```
 
 An empty `launches` means no unit is left: go on by [drain.md](drain.md), step 6, to the settle drain, the duplicate check and the gate.
-
-**Routes.** A unit whose `route` is `checker` holds only grep-decidable findings, and the pipeline settles it with pooled `review-checker` agents rather than one `review-verifier` per unit; a checker records `gone` only when the finding's cited text is absent at its anchor, with `by = "checker"`. A finding a checker leaves `unsettled` goes on to a `review-verifier` in the same launch, so a `checker` unit needs no second launch of yours. A unit whose `route` is `verifier` goes to a `review-verifier` directly.
 
 ### Round and launch
 
@@ -105,7 +103,7 @@ Launch `review-pipeline` once per `launches` entry, with that entry as its args,
    tomlctl plan run start --slug <slug> --step reproduce:<id> --workflow review-pipeline --args-hash "$hash" --run-id <runId> --session "$CLAUDE_CODE_SESSION_ID"
    ```
 
-3. **What comes back.** Each checker and verifier reads its findings through the implementer projection, judges against the working tree whether each still reproduces, records its rows with `review reproduce --ndjson`, and changes no other file. The notification's result is `{mode, units: [{task, status, reproductions, error}], agents, errors, script_version}`, where a unit's `status` is `ok`, `no-return` or `error`, and `agents` counts the agents the launch started. An index whose `units` is empty and whose `errors` ends `no agent launched` is a refusal: close the run as `errors`, fix the args and launch again; never relaunch the same args. A notification with no index, the run stopped or failed before returning, closes the run with `plan run abandon --slug <slug> --step reproduce:<id> --reason '<why>'` and stops the engine, as a failed worker launch does. Otherwise close the run before the next launch:
+3. **What comes back.** Each verifier reads its findings through the implementer projection, judges against the working tree whether each still reproduces, records its rows with `review reproduce --ndjson`, and changes no other file. The notification's result is `{mode, units: [{task, status, reproductions, error}], agents, errors, script_version}`, where a unit's `status` is `ok`, `no-return` or `error`, and `agents` counts the agents the launch started. An index whose `units` is empty and whose `errors` ends `no agent launched` is a refusal: close the run as `errors`, fix the args and launch again; never relaunch the same args. A notification with no index, the run stopped or failed before returning, closes the run with `plan run abandon --slug <slug> --step reproduce:<id> --reason '<why>'` and stops the engine, as a failed worker launch does. Otherwise close the run before the next launch:
 
    ```bash
    tomlctl plan run finish --slug <slug> --step reproduce:<id> --outcome ok
@@ -123,7 +121,7 @@ Launch `review-pipeline` once per `launches` entry, with that entry as its args,
 
 ### Read the store and act
 
-Read the store, never the return: the return says what the checker or verifier meant to record, the store what it did. Once the launches of every store are done, read every verdict of the milestone with one call per store:
+Read the store, never the return: the return says what the verifier meant to record, the store what it did. Once the launches of every store are done, read every verdict of the milestone with one call per store:
 
 ```bash
 tomlctl review reproduce-status --flow <slug> --milestone <id> <store-flag> --expect gone

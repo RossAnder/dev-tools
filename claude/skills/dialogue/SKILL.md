@@ -31,6 +31,7 @@ This is the one rule for every question you put to the user and every report you
 
    Ask a relayed question in chat instead when it has no options, more than four, an option over five words, or an option that would need typing. Quote its options there, and record the pick as the option's text.
 8. **Platform limits.** A header is at most 12 characters and a label 1 to 5 words, so a longer default reason goes in the description. A call holds at most four questions, each of 2 to 4 options. The client rejects option previews with an input validation error, so give an option none.
+9. **Answers add.** An answer adds to what the user asked for and never replaces it. Nothing they asked for is dropped unless they say so. What they say in passing is a note until they say it belongs.
 
 ## When to ask
 

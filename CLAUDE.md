@@ -56,7 +56,7 @@ A project's design has one home, a design document and `.claude/design.toml`, wh
 
 ## Apply
 
-`/apply` fixes the code and perf findings the user picked at a review's triage, by scheduling them as fix tasks in a flow that `/implement`'s engine runs. The `apply-engine` skill owns the procedure, and `claude/skills/tomlctl/references/review-apply.md` the verbs. Triage is the user's gate, so it asks nothing more about the selection.
+`/apply` fixes the code and perf findings the user picked at a review's triage, by scheduling them as fix tasks in a flow that `/implement`'s engine runs; `/apply --backlog <ids>` does the same for a batch of picked backlog items, in a small flow of its own. The `apply-engine` skill owns the procedure, and `claude/skills/tomlctl/references/review-apply.md` the verbs. Triage is the user's gate, so it asks nothing more about the selection.
 
 ## Build discipline in multi-agent flows
 

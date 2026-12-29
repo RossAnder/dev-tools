@@ -19,6 +19,7 @@ The replan turns what the run found into task changes, through audited verbs, ea
 | An out-of-lane edit a note accounts for | Widen that task's `files` |
 | A note reporting breakage the milestone's work caused in a file no row holds | Mint a fix task holding that file in this milestone (New tasks, below) before the gate, which would otherwise spend a fix round finding it |
 | A project-required check an attempt records as `not-run`, found by [drain.md](drain.md), step 3's "Required checks left not run" | Mint the fix task that section describes, before the gate, unless only a person can lift the reason it was not run |
+| A clear, small debt a worker reported in the milestone's own files | Mint a row that fixes it, at most three a milestone, by "Small debts", below |
 | An escalation naming something wrong with a task of this milestone | Treat it as the input it describes: a re-spec, a widened `files` or a new task |
 | A row with an empty `files` or no spec, dropped at launch | Give it its files or its spec. A row with no spec has no executor, so it cannot be dispatched |
 
@@ -156,9 +157,31 @@ tomlctl tasks update <n> --slug <slug> --agent <name>
 
 `agent` is not a plan field, so this needs no `reason`.
 
+## Small debts
+
+A `tangential` entry of kind `debt` or `defect` becomes a row of this milestone when all of these hold:
+
+- it names its fix in `proposal`;
+- it is clear and small and settles no direction, by the first and fourth tests of the `cleanup` tag ([in-a-flow.md, section 3](../../backlog-capture/references/in-a-flow.md#3-sort-what-a-run-raised));
+- every file the fix edits is in the `files` of a row of this milestone;
+- it is no copy, which the duplicate check settles;
+- the milestone's `support` is not `cleanup`;
+- the milestone has no finished `duplicates:<id>` run and no recorded gate run, since the row has to come before both.
+
+These print the entries of every run of the milestone, the rows already minted for one, in any session, and what the last test asks:
+
+```bash
+tomlctl items list .claude/flows/<slug>/plan.toml --array attempt --where milestone=<id> --where-has tangential --select task,tangential --lines
+tomlctl items list .claude/flows/<slug>/tasks.toml --array changes --where-prefix "reason=debt <id>: " --select ref,reason --lines
+tomlctl items list .claude/flows/<slug>/plan.toml --array run --where step=duplicates:<id> --select finished,outcome --lines
+tomlctl items list .claude/flows/<slug>/plan.toml --array gate_round --where milestone=<id> --select round,outcome --lines
+```
+
+Take at most three a milestone, those already minted included, the clearest first. Each is a row by "New tasks", above. Its `reason` reads `debt <id>: task <n>: <the entry's summary>`, and a constraint says that nothing but what the entry names may change. Every other entry waits for [finish.md](finish.md), step 8.
+
 ## Relaunch or stop
 
-After the replan, go back to run-milestone step 3 with `<round>` raised by one when at least one row of the milestone is `pending` with every need `done` or itself pending in the milestone. That re-runs the premises, rebuilds the dispatch set and confirms it with `tasks ready --milestone`.
+After the replan, go back to run-milestone step 3 with `<round>` raised by one when at least one row of the milestone is `pending` with every need `done` or itself pending in the milestone. Step 3 runs the premises that need it; the launch rebuilds the dispatch set and confirms it with `tasks ready --milestone`.
 
 Stop relaunching when a launch moved no row to `done` and the replan moved no field: the same args would run the same way. A grant [drain.md](drain.md), step 5a, wrote on a `done` row is not a moved field, since it records work already done; one written on a `failed` or `parked` row is, so that row relaunches once on its widened files or amended spec, a `parked` one once it is unparked. Go on from [finish.md](finish.md), step 8, with what is left; the commit does not run, and each row still `failed` goes under the report's `failed:` section with that as the reason relaunching stopped.
 

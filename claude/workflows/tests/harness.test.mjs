@@ -183,33 +183,27 @@ const reproduceArgs = (units) => ({
   units,
 })
 
-const reproduceResponder = (checkerVerdicts) => (prompt, opts) => {
+const reproduceResponder = () => (prompt, opts) => {
   const ids = idsOf(prompt)
-  if (opts.agentType === 'review-checker') {
-    return { reproductions: ids.filter((f) => checkerVerdicts[f]).map((f) => ({ finding: f, verdict: checkerVerdicts[f] })) }
-  }
   if (opts.agentType === 'review-verifier') {
     return { task: lineOf(prompt, 'task'), reproductions: ids.map((f) => ({ finding: f, verdict: 'gone' })) }
   }
   throw new Error(`no canned return for ${opts.agentType}`)
 }
 
-test('review-pipeline reproduce: a checker unit goes to the checker; an unsettled checker finding goes to a verifier', async () => {
-  const rt = runtime(reproduceResponder({ F1: 'gone', F2: 'unsettled', F3: 'gone' }))
+test('review-pipeline reproduce: every unit goes to a verifier, whatever route it carries', async () => {
+  const rt = runtime(reproduceResponder())
   const out = await rt.run('review-pipeline', reproduceArgs([
     { task: 'fix-a', files: ['a.rs'], findings: ['F1', 'F2'], route: 'checker' },
-    { task: 'fix-b', files: ['b.rs'], findings: ['F3'], route: 'checker' },
+    { task: 'fix-b', files: ['b.rs'], findings: ['F3'], route: 'verifier' },
     { task: 'fix-c', files: ['c.rs'], findings: ['F4'] },
   ]))
-  const checks = rt.calls.filter((c) => c.opts.agentType === 'review-checker')
-  assert.equal(checks.length, 1)
-  assert.deepEqual(idsOf(checks[0].prompt), ['F1', 'F2', 'F3'])
-  assert.deepEqual(labels(rt.calls, 'reproduce fix').sort(), ['reproduce fix-a', 'reproduce fix-c'])
+  assert.deepEqual(rt.calls.map((c) => c.opts.agentType), ['review-verifier', 'review-verifier', 'review-verifier'])
+  assert.deepEqual(labels(rt.calls, 'reproduce fix').sort(), ['reproduce fix-a', 'reproduce fix-b', 'reproduce fix-c'])
   assert.equal(out.agents, 3)
   assert.deepEqual(out.units.map((u) => [u.task, u.status]), [['fix-a', 'ok'], ['fix-b', 'ok'], ['fix-c', 'ok']])
   assert.deepEqual(out.units[1].reproductions, [{ finding: 'F3', verdict: 'gone' }])
   assert.deepEqual(out.errors, [])
-  assert.ok(rt.logs.some((l) => l.includes('fix-a: F2 not settled gone by the checker')))
 })
 
 test('review-pipeline: a wave given both a slug and a scope is refused, as is any store but one slug or scope, in both modes', async () => {
@@ -237,7 +231,7 @@ test('review-pipeline: a scope store reaches the prompts of both modes', async (
   const store = { scope: 'sweep' }
   const wave = runtime(reviewResponder({}))
   assert.deepEqual((await wave.run('review-pipeline', reviewArgs({ store }))).errors, [])
-  const repro = runtime(reproduceResponder({}))
+  const repro = runtime(reproduceResponder())
   const units = [{ task: 'fix-a', files: ['a.rs'], findings: ['F1'] }]
   assert.deepEqual((await repro.run('review-pipeline', { ...reproduceArgs(units), store })).errors, [])
   for (const { calls } of [wave, repro]) {
@@ -247,10 +241,10 @@ test('review-pipeline: a scope store reaches the prompts of both modes', async (
 })
 
 test('review-pipeline reproduce: a slug store opens every prompt with its ledger line', async () => {
-  const rt = runtime(reproduceResponder({ F2: 'gone' }))
+  const rt = runtime(reproduceResponder())
   await rt.run('review-pipeline', reproduceArgs([
     { task: 'fix-a', files: ['a.rs'], findings: ['F1'] },
-    { task: 'fix-b', files: ['b.rs'], findings: ['F2'], route: 'checker' },
+    { task: 'fix-b', files: ['b.rs'], findings: ['F2'] },
   ]))
   assert.equal(rt.calls.length, 2)
   for (const { prompt } of rt.calls) assert.equal(prompt.split('\n')[0], LEDGER)
@@ -338,6 +332,7 @@ const planArgs = (extra) => ({
   ...extra,
 })
 const recheckArgs = (extra) => planArgs({ mode: 'recheck', depth: 'quick', targets: ['D3'], ...extra })
+const milestonePlanArgs = (extra) => recheckArgs({ mode: 'milestone', ...extra })
 
 // The lead composes one review-finder cell and settles with the test's return;
 // everything else falls through to the review responder.
@@ -401,6 +396,49 @@ test('plan-review: the agent total adds the child pipeline\'s agents', async () 
   assert.equal(rt.calls.length, out.agents)
   assert.deepEqual(out.audit, { sampled: 2, overturned: [], contested: [] })
   assert.deepEqual(out.errors, [])
+})
+
+test('plan-review: a milestone run surveys, hands the lead its targets and allows only the escalation probe as a follow-up', async () => {
+  const targets = ['milestone:B.goal', 'task:add-guard.spec.accept']
+  const survey = { digest: 'profile: plan', verification: [{ key: 'tests', command: 'cargo test' }] }
+  const baselines = () => ({ baselines: [{ key: 'tests', outcome: 'pass', log: '/logs/tests.log' }] })
+  const runWith = async (cells) => {
+    const plan = planResponder({ survey, baselines })
+    const rt = runtime((prompt, opts) => (opts.label === 'lead settle wave 1'
+      ? { next: { wave: 2, cells }, unverified: [] }
+      : plan(prompt, opts)))
+    const out = await rt.run('plan-review', milestonePlanArgs({ targets }))
+    return { rt, out }
+  }
+
+  const { rt, out } = await runWith([{ id: 'C2', agentType: 'review-finder' }])
+  const compose = rt.calls.find((c) => c.opts.label.startsWith('lead compose')).prompt
+  assert.equal(lineOf(compose, 'mode'), 'milestone')
+  assert.match(compose, /^targets:\n {2}milestone:B\.goal\n {2}task:add-guard\.spec\.accept$/m)
+  assert.match(compose, /^ {2}tests: \/logs\/tests\.log$/m)
+  assert.match(compose, /^survey:\n {2}profile: plan$/m)
+  assert.equal(labels(rt.calls, 'surveyor').length, 1)
+  assert.deepEqual(out.waves.map((w) => w.wave), [1, 2])
+  assert.equal(out.mode, 'milestone')
+  assert.deepEqual(out.errors, [])
+
+  const wide = await runWith([{ id: 'C2', agentType: 'review-finder' }, { id: 'C3', agentType: 'review-finder' }])
+  assert.deepEqual(wide.out.waves.map((w) => w.wave), [1])
+  assert.ok(wide.out.errors.some((e) => e.includes('in milestone mode, which allows only one')), JSON.stringify(wide.out.errors))
+})
+
+test('plan-review: a milestone run with no targets or another depth is refused before any agent starts', async () => {
+  const cases = [
+    [{ targets: undefined }, 'targets must be a non-empty array of one-line targets in milestone mode'],
+    [{ targets: [] }, 'targets must be a non-empty array of one-line targets in milestone mode'],
+    [{ depth: 'standard' }, 'milestone mode runs at depth quick'],
+  ]
+  for (const [extra, problem] of cases) {
+    const rt = runtime(() => { throw new Error('no agent should start') })
+    const out = await rt.run('plan-review', milestonePlanArgs(extra))
+    assert.deepEqual(rt.calls, [])
+    assert.deepEqual(out.errors, [problem, 'no agent launched'])
+  }
 })
 
 test('plan-review: escalations is empty by default and collects a lead escalate, capped', async () => {
@@ -1052,7 +1090,7 @@ test('label: a cell given a slice or lenses carries them, and one without keeps 
 })
 
 test('label: a reproduce unit keeps its id alone under its own stage', async () => {
-  const rt = runtime(reproduceResponder({}))
+  const rt = runtime(reproduceResponder())
   await rt.run('review-pipeline', reproduceArgs([{ task: 'fix-a', files: ['a.rs'], findings: ['F1'] }]))
   assert.deepEqual(rt.calls.map((c) => c.opts.label), ['reproduce fix-a'])
   assert.deepEqual(rt.phases, ['reproduce D', 'Reproduce'])

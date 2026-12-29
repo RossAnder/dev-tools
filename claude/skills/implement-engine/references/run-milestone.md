@@ -2,7 +2,7 @@
 
 The four steps from an invocation to a running milestone: pre-flight, picking the milestone, checking its premises, and launching its dispatchable tasks through the `implement-milestone` Workflow. What happens when the run's notification arrives, from `plan run finish` to the milestone commit, is the engine's `references/drain.md`.
 
-`<slug>` is the flow, `<id>` the milestone being run and `<scratch>` the session scratchpad. `<runs>` is the flow's run directory, `.implement-runs/<slug>` under the repository root, written as an absolute path: the root `git rev-parse --show-toplevel` prints, joined with it. It is git-ignored and kept until the flow completes, so a `/clear` or a scratchpad wipe loses none of it. What a later drain needs, the transcript-path file and the self-edit snapshot, goes in `<runs>`; every other scratch file below — the premise script and its capture, the launch output, the args file and any record file — goes in `<scratch>`, never under `.claude/`, where a Write is a protected-path write, and never under `docs/flows/<slug>/`, which is committed. Payloads for `tomlctl` are `.toml` record files staged there with the Write tool; no heredocs, no pipes out of `tomlctl`.
+`<slug>` is the flow, `<id>` the milestone being run and `<scratch>` the session scratchpad. `<runs>` is the flow's run directory, `.implement-runs/<slug>` under the repository root, written as an absolute path: the root `git rev-parse --show-toplevel` prints, joined with it. It is git-ignored and kept until the flow completes, so a `/clear` or a scratchpad wipe loses none of it. What a later drain needs, the transcript-path file and the self-edit snapshot, goes in `<runs>`; every other scratch file below — the premise script and its capture, the launch output, the args file and any record file — goes in `<scratch>`, never under `.claude/` or `docs/flows/<slug>/`. Payloads for `tomlctl` are `.toml` record files staged there with the Write tool; no heredocs, no pipes out of `tomlctl`.
 
 ## 1. Pre-flight
 
@@ -174,7 +174,7 @@ Every settled handover is committed in the same turn by rule 7, before step 3 ru
 
 ## 3. Premises
 
-A premise is a code fact a task stands on, with a `check` that exits 0 while the fact holds. Premises run before every launch, the first and every relaunch, because the code under a task moves as earlier tasks land and as commits arrive since approval. tomlctl executes only the script files in the run directory a gate or task-check call is given, written from the approved plan's stored checks and the forms the project's `.claude/gates.toml` declares, and no stored command anywhere else, a premise included: it emits the premise script, and you run it, with your own rights.
+A premise is a code fact a task stands on, with a `check` that exits 0 while the fact holds. Run this step when `tomlctl plan next --slug <slug>` names the step `premises`, or its `milestone` is not `<id>`; otherwise the recorded verdicts stand, by ["When a premise verdict stands"](../../tomlctl/references/plan-probes.md#when-a-premise-verdict-stands). A premise that reads a path outside that digest (`plan/premise-untracked-path`) is run and recorded again by hand once the path changes. tomlctl runs no premise: it emits the script, and you run it, with your own rights.
 
 **Emit** the milestone's premise script:
 
@@ -182,7 +182,7 @@ A premise is a code fact a task stands on, with a `check` that exits 0 while the
 tomlctl plan probes --slug <slug> --emit --premises --milestone <id> > <scratch>/premises-<id>.sh
 ```
 
-It covers each pending row of the milestone: every `base` premise, and every `after:<n>` premise whose task `<n>` is `done`. `--milestone` names a milestone the store carries, or the call is refused.
+It covers each pending row of the milestone: every `base` premise, and every `after:<n>` premise whose task `<n>` is `done`.
 
 **Read the script before running it.** Each `p` line runs a stored command, and `bash <file>` puts none of them in front of a permission prompt, so this read is the review. A line that does anything but read, such as a write, a network call or a build, is not a premise check: stop and replan that premise rather than run it.
 
@@ -231,13 +231,13 @@ Only for a milestone where a surface has `replaces`, and only before its first l
 
 ### Build the args
 
-The args come from one call, made after step 3 has recorded the premises:
+The args come from one call, made once step 3 has recorded the premises or their verdicts stand:
 
 ```bash
 tomlctl plan emit launch-args --slug <slug> --milestone <id> [--max-compile-parallel <c>] > <scratch>/implement-<id>-<round>-launch.json
 ```
 
-`<round>` counts the launches of this milestone in the session, starting at 1, so a relaunch never overwrites the launch output or args a drain still needs. The pool has no size cap: the dependency graph and file ownership decide how many workers run at once. A worker checks its task with one call, `tomlctl plan task-check`, which formats, lints and runs the task's own checks and records what passed; a worker never runs by hand a check that call runs. When the milestone's tasks are mostly `deep` or share one crate, where those calls contend on the build lock, bound those with `--max-compile-parallel`, a positive integer: it caps only the running tasks whose `files` hold a `.rs` path or a `Cargo.toml`, so a row that compiles nothing still starts beside them. Without it, they are not capped.
+`<round>` counts the launches of this milestone in the session, starting at 1, so a relaunch never overwrites the launch output or args a drain still needs. When the milestone's tasks are mostly `deep` or share one crate, where the workers' `tomlctl plan task-check` calls contend on the build lock, bound those with `--max-compile-parallel`, a positive integer: it caps only the running tasks whose `files` hold a `.rs` path or a `Cargo.toml`, so a row that compiles nothing still starts beside them. Without it, they are not capped.
 
 It prints `{args, args_sha256, store_digest, digest_at, after_checks, dropped}` and writes nothing. `args` is the object the Workflow takes, built from the milestone's membership rather than the frontier: every `pending` member that survives the drops below, with `executor` from its spec, `needs` narrowed to ids inside the set, `after` naming the tasks its released `after:` premises wait on, and `files` from its row. `args_sha256` is the SHA-256 of `args` as compact JSON, `max_compile_parallel` included, the digest `plan run start` records. `store_digest` is the task store's digest for the tasks in `args`, taken before the launch, and `digest_at` when it was taken; both go to `plan run start` unchanged. Never edit `args` by hand: anything wrong in `args` is fixed in the store, or in the flags, and emitted again.
 

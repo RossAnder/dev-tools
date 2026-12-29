@@ -67,7 +67,7 @@ Each worker's note is `docs/flows/<slug>/notes/run/task-<n>.md`, and opens with 
 Nothing else is taken from a note by reading or grepping it. Step 3 records every note of the run as an attempt, after the lane check, and what the drain needs from the rest comes from that record once it is written:
 
 - the `problem` of each row `plan run notes` prints names a note that is missing or malformed, a check it left out for a `result` outside the vocabulary (the rest of that block is recorded), or a `Status:` word that disagrees with the task row. The same line is stored on the attempt as `problem`, so a later invocation reads it from the store. A disagreement is a worker that wrote one status and returned another: trust the row, read the note, and report the disagreement, except a `done` return over a row its worker never moved, which step 4 settles;
-- tangential entries ([finish.md](finish.md), step 8), deviations and handover proposals are read from the recorded attempts, with the command in step 3. A tangential entry that reports breakage this milestone's own work caused in a file no row holds, such as a test a task's rename broke, is a replan input (step 6) and not a backlog candidate. Every other entry waits for step 8, which checks, sorts and raises them together: mint none and ask about none here, unless its answer changes what this milestone runs next.
+- tangential entries ([finish.md](finish.md), step 8), deviations and handover proposals are read from the recorded attempts, with the command in step 3. A tangential entry that reports breakage this milestone's own work caused in a file no row holds, such as a test a task's rename broke, is a replan input (step 6) and not a backlog candidate. So is a clear, small debt in the milestone's own files, by [replan.md](replan.md), "Small debts", which fixes at most three a milestone before its gate. Every other entry waits for step 8, which checks, sorts and raises them together: ask about one here only when its answer changes what this milestone runs next.
 
 **The note of a row that builds a surface.** A blocker the critic left standing, a page it still calls dull, a state worse than before, a critic that never ran and a capture that failed are no failed row and no replan input: the row is `done`, and the user judges the screen at the finished look ([finished-look.md](finished-look.md)). Its deviations from the picked direction or from the plan's parts, and its new patterns, are for that look too. Mint, re-spec and ask nothing about them here. Only a deviation that changes what another row stands on, such as a token or a shared part it builds with, is a replan input. The critics' notes, `ui-<id>-<surface>-<round>-<reading>.md` in the same folder, belong to no task, and the drain reads none of them.
 
@@ -81,7 +81,7 @@ tomlctl plan drift --slug <slug> --uncommitted
 
 `plan drift` counts as the run's own work the files of every row with a set `agent` and no `commit`, whatever its status, so a started row reset to `pending` still owns its partial edits. It prints `{ok, approved_commit, changed_files, affected, uncommitted_files}`; each `affected` entry is `{id, ref, files, premises}`, plus an `uncommitted` array when an uncommitted path hits that row.
 
-**Committed drift.** `changed_files` and the `affected` entries without `uncommitted` are commits since approval that no row owns. They need no action here: every launch re-runs the premises of the rows they touch, which is what answers them.
+**Committed drift.** `changed_files` and the `affected` entries without `uncommitted` are commits since approval that no row owns. They need no action here: a premise is run again before the next launch once any file outside the flow stores has changed, by ["When a premise verdict stands"](../../tomlctl/references/plan-probes.md#when-a-premise-verdict-stands).
 
 ### The lane check
 
@@ -180,7 +180,7 @@ Then run the audit of step 3's "What the run's agents ran", which waits for this
 
 ## 6. Replan
 
-The replan, with the audited update, widening a row from `needs_files`, new tasks and the relaunch-or-stop rule, is [replan.md](replan.md): read it only when a row of the milestone is not `done`, or the run left a replan input, such as a deviation, a handover, an escalation, an out-of-lane edit or a required check left not run; otherwise go straight to "When every row is done", below.
+The replan, with the audited update, widening a row from `needs_files`, new tasks and the relaunch-or-stop rule, is [replan.md](replan.md): read it only when a row of the milestone is not `done`, or the run left a replan input, such as a deviation, a handover, an escalation, an out-of-lane edit, a required check left not run or a small debt; otherwise go straight to "When every row is done", below.
 
 ### When every row is done
 

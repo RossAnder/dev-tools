@@ -44,21 +44,21 @@ Plan records can change after a review run digested them. `plan stage` prints th
 A plan review gets one re-check in total. When the review's triage changed records, `plan-flow.md` section 10 ran it, and that is the one. Find out whether it is spent:
 
 ```bash
-tomlctl review run list --slug <slug> --finished --where family=plan --lines
+tomlctl review run list --slug <slug> --finished --where family=plan --where-missing recheck_milestone --lines
 ```
 
-It is spent when a row after the newest row whose `rechecks` is `null` names a run in `rechecks`: a re-check has already run over this review's first run.
+The listing leaves out each row whose `recheck_milestone` is not null, a small review of one later milestone: it is neither the review of the plan nor its re-check. With no row left the plan was never reviewed, so there is no re-check to offer, and the gate reads as with a spent one. Otherwise the re-check is spent when a row after the newest row whose `rechecks` is `null` names a run in `rechecks`: a re-check has already run over this review's first run.
 
 Approve step 1 reads the delta. When it is non-empty, the review ran and the re-check is unspent, re-check exactly those records before the gate:
 
 1. Record a new step row, by the Run section's launch rule: `tomlctl plan run start --slug <slug> --step review --workflow plan-review --run-id <runId> --session "$CLAUDE_CODE_SESSION_ID"` once the launch reports `async_launched`, or without `--workflow` and `--run-id` before a fallback.
-2. Run the re-check by `plan-flow.md` section 10, **From approval**: `rechecks=` names the newest finished plan-family run, the one the delta was measured against; the run start adds `--set recheck_scope=delta`; copy that run's `pack.md` and `profile.md`; and the launch's `targets` is the `review_delta` array `plan stage` printed, never one assembled by hand.
+2. Run the re-check by `plan-flow.md` section 10, **From approval**: `rechecks=` names the last row of the listing above; the run start adds `--set recheck_scope=delta`; copy that run's `pack.md` and `profile.md`; and the launch's `targets` is the `review_delta` array `plan stage` printed, never one assembled by hand.
 3. Triage its findings and close it by sections 10 and 9, then finish the row by section 11.
 4. Start Approve again from step 1. The re-check is now spent.
 
 When the re-check is spent and the delta is still non-empty, open no other re-check. Go to the gate with the delta: `plan gate` shows it under `risks` as the `review-delta` row, and the gate question offers **Approve, waive the delta**, whose label is the waiver reason, and a leave-it option, by step 3. A waiver is never yours to give: only the user's pick gives it.
 
-A review that was skipped digests nothing, so its `review_delta` is empty. Under `plan approve --amend` the delta never refuses: show it at the gate, and offer the re-check while it is unspent, which then runs by `plan-flow.md` section 12.
+A review that was skipped digests nothing, so `review_delta` is then empty, or holds only records a small review covered. Under `plan approve --amend` the delta never refuses: show it at the gate, and offer the re-check while it is unspent, which then runs by `plan-flow.md` section 12.
 
 ## Approve
 
@@ -97,26 +97,10 @@ These must be on the screen, what needs thought first:
 - each secret-scan hit, as `file:line` with the matched text, for the user to call a secret, a home path worth removing, or harmless;
 - the assumed decisions from `assumptions`, which are ranked by how much they bind: what was assumed, why, and what follows if it is wrong. Give the ones the user could reasonably call differently in full; group the rest by kind of call (structure, look, UX, cost, vocabulary, architecture, compromise), one line each, so every assumption is still visible;
 - each edit the review made without asking, from `review_edits`: one that changed a decision or what the user asked for in full, the cited and mechanical ones together in a line;
-- the milestones, what each delivers and what it serves: the criterion in its own words, or the kind of support work it is. Each deferred one also with why it waits and what it is expected to add, since each is a pick below;
+- the milestones, what each delivers and what it serves: the criterion in its own words, or the kind of support work it is. Each deferred one also with why it waits and what it is expected to add. On a first approval that has any, say too that the user is given an account of all the work left, and asked where it should go, before the first of them is detailed;
 - each undone handover from `handovers` that blocks a task, with when and how the user will know it is done. One that only follows the work is named in a line and comes back when it is due.
 
 Draw on the rest only where it says something: the task count and mix from `task_mix`, and the gate commands from `stops` with the size of each list from `gate_lists`. Where the user would take silence for an omission, say plainly that there is none: no one-way doors, no open findings, a clean secret scan. One sentence can carry all three.
-
-**Deferred milestones first.** On a first approval with a deferred milestone, put each one to the user before the approval question, through `AskUserQuestion`, one question per milestone and up to four a call, with two options: **Keep it in this flow** and **Move it to the backlog**. A deferred milestone that serves the goal stays, so recommend keeping it; waiting for earlier work is no reason to move it. Recommend the backlog only where what it serves has become doubtful, and say why. Under `--amend` ask nothing here, since an earlier approval settled them.
-
-Keeping one changes nothing. On a move, in this order:
-
-1. Record the work as a direction, by the "Move to the backlog" answer of [write-and-prove.md, section 1](write-and-prove.md#1-design), "What belongs", carrying over what the milestone's goal, rows and defer reason say. An open item its rows were to close that already holds the work is that direction.
-2. Drop the milestone, which removes its rows:
-
-   ```bash
-   tomlctl plan milestone drop --slug <slug> --id <id> --reason '<the pick, and the backlog id>'
-   ```
-
-   It is refused while a row of another milestone needs one of its rows, naming them. Tell the user which work stands on it and ask whether that moves too, or the milestone stays after all.
-3. Correct each record under `plan_refs` that no longer reads true without the milestone.
-
-Once every move is made, start this step again from step 1, without asking again about a milestone the user kept.
 
 **The approval question.** Ask with `AskUserQuestion`, by the `dialogue` skill's question rules, ending the question with "or pick Other and tell me what to change". The options depend on the gate:
 
@@ -132,7 +116,7 @@ Once every move is made, start this step again from step 1, without asking again
 - **Review now** runs the Review step's Run section, then this step starts again from step 1, approving with `--review ran`; the skip row stays in `plan.toml` and still shows under `risks`.
 - **Re-check the delta** runs the Review delta section, then this step starts again from step 1.
 - **Not yet** approves nothing and ends the step: say the plan is ready and waiting for approval.
-- **Other**, a secret-scan hit to remove included, routes back into the plan: the step that owns the change (Surface, Design, Write or Prove) makes it, Prove re-runs as far as the change unprobes, and this step starts again from step 1.
+- **Other**, a secret-scan hit to remove included, routes back into the plan: the step that owns the change (Surface, Design, Write or Prove) makes it, Prove re-runs as far as the change unprobes, and this step starts again from step 1. A deferred milestone to move or drop is carried out by [rest-of-flow.md, part 4](rest-of-flow.md#4-carrying-it-out), and by no other part of that page: record no run of step `direction` at approval, since it would mark the direction as agreed and the user would never be given the account.
 
 ### 4. Commit the plan
 

@@ -76,16 +76,19 @@ of a known item is recorded with `backlog seen` and goes no further here. Mint e
 you ask about it, with `flow` set to this flow and an honest `need`, so that a question held for
 later, or a session that ends, loses nothing.
 
-**Cleanup, without asking.** Tag an item `cleanup`, with `need` at `ready`, only when all four hold:
+**Cleanup, without asking.** The tag is as much for a stale comment or page, dead code, an unused
+setting or a message that says something false as it is for a copy. Tag an item `cleanup`, with
+`need` at `ready`, only when all four hold:
 
 1. the fix is clear and small: you could say now exactly what to change, and nothing is left to
    find out;
 2. it is in code this flow touched;
-3. it changes no behaviour, or it folds copies of one thing into the better one and leaves no user
-   of them worse off, by [shared-code.md](../../implement-engine/references/shared-code.md);
+3. it changes no behaviour, beyond putting right what a message or a page says, or it folds copies
+   of one thing into the better one and leaves no user of them worse off, by
+   [shared-code.md](../../implement-engine/references/shared-code.md);
 4. it settles no direction: nobody would want a say in how it is done.
 
-This flow's open `cleanup` items are the queue its cleanup round works through, so the tag is
+This flow's open `cleanup` items are what its cleanup round takes without a pick, so the tag is
 what schedules the fix. When in doubt, leave it off and raise the item. One that turns out bigger
 than it looked loses the tag and is raised like any other:
 

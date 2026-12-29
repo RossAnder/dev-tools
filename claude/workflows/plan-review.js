@@ -1,9 +1,9 @@
 export const meta = {
   name: 'plan-review',
   description: 'Review a plan over its flow directory: survey and baselines, a lead-composed coverage map, review-pipeline waves the lead settles, then the lead audit',
-  whenToUse: 'Launched by the plan-engine skill review procedure and by /review-plan in flow mode, full or recheck, with the slug, the started run and the run directory as args; not for direct use',
+  whenToUse: 'Launched by the plan-engine skill review procedure and by /review-plan in flow mode, full, recheck or one milestone, with the slug, the started run and the run directory as args; not for direct use',
   phases: [
-    { title: 'Survey', detail: 'full mode: one review-surveyor, then one verification agent for every resolved baseline' },
+    { title: 'Survey', detail: 'full and milestone modes: one review-surveyor, then one verification agent for every resolved baseline' },
     { title: 'Compose', detail: 'plan-review-lead writes the coverage map, its cells and waivers' },
     { title: 'Waves', detail: 'review-pipeline per wave, then plan-review-lead settles it and decides a follow-up, and review-verifier re-verifies what it names' },
     { title: 'Audit', detail: 'plan-review-lead audits the digest sample' },
@@ -18,11 +18,13 @@ export const meta = {
 // `escalations` holds what this script's own agents returned under `escalate`, not
 // the waves' cell escalations, which the lead's settle phase disposes of; it sits
 // last so a cut result loses those texts first.
-const SCRIPT_VERSION = '5'
+const SCRIPT_VERSION = '6'
 const RUN = /^U[1-9][0-9]*$/
 const CELL = /^C[1-9][0-9]*$/
 const BASELINE_KEY = /^[a-z0-9][a-z0-9-]*$/
-const MODES = ['full', 'recheck']
+const MODES = ['full', 'recheck', 'milestone']
+// The modes that review only the records `targets` names.
+const TARGETED = ['recheck', 'milestone']
 const DEPTHS = ['quick', 'standard', 'deep']
 // The first wave plus the follow-up allowance; `quick` adds its one escalation probe wave.
 const MAX_WAVES = { quick: 2, standard: 2, deep: 3 }
@@ -124,10 +126,10 @@ const argProblems = () => {
   if (a.mechanical_lenses !== undefined && !lineList(a.mechanical_lenses)) {
     problems.push('mechanical_lenses must be an array of one-line lens ids, the `mode = "mechanical"` lenses `review catalogue` lists')
   }
-  if (a.mode === 'full' && a.targets !== undefined && !(Array.isArray(a.targets) && !a.targets.length)) problems.push('targets is for recheck mode only')
-  if (a.mode === 'recheck') {
-    if (!lineList(a.targets) || !a.targets.length) problems.push('targets must be a non-empty array of one-line targets in recheck mode')
-    if (a.depth !== 'quick') problems.push('a recheck runs at depth quick')
+  if (a.mode === 'full' && a.targets !== undefined && !(Array.isArray(a.targets) && !a.targets.length)) problems.push(`targets is for ${TARGETED.join(' and ')} mode only`)
+  if (TARGETED.includes(a.mode)) {
+    if (!lineList(a.targets) || !a.targets.length) problems.push(`targets must be a non-empty array of one-line targets in ${a.mode} mode`)
+    if (a.depth !== 'quick') problems.push(`${a.mode} mode runs at depth quick`)
   }
   return problems
 }
@@ -142,6 +144,7 @@ if (problems.length) {
 phase('plan review')
 
 const recheck = a.mode === 'recheck'
+const targeted = TARGETED.includes(a.mode)
 const storeFlag = `--slug ${a.slug}`
 const runDir = a.run_dir.replace(/[\\/]+$/, '')
 const steering = signals.steering && signals.steering.length ? signals.steering : ['none']
@@ -295,7 +298,7 @@ const reverifyBatch = (ids, wave) => caught(() => {
 const validWave = (w) => w && Number.isInteger(w.wave) && w.wave >= 1 && Array.isArray(w.cells) && w.cells.length > 0
   && w.cells.every((c) => matches(CELL, c.id))
 
-// Full mode: the surveyor's digest and the recorded baseline lines the lead's compose phase receives.
+// Every mode but recheck: the surveyor's digest and the recorded baseline lines the lead's compose phase receives.
 let survey = null
 const baselineLines = []
 
@@ -379,7 +382,7 @@ if (!recheck) {
 phase('Compose')
 const composeExtra = [
   ...block('steering', steering),
-  ...(recheck ? block('targets', a.targets) : []),
+  ...(targeted ? block('targets', a.targets) : []),
   ...(!recheck ? block('baselines', baselineLines.length ? baselineLines : ['none']) : []),
   ...(!recheck ? block('survey', survey.split(/\r?\n/)) : []),
 ]
@@ -394,7 +397,7 @@ if (!validWave(composed)) {
 }
 
 const maxWaves = MAX_WAVES[a.depth]
-// A recheck runs at quick, so its only follow-up is the one escalation probe cell.
+// A targeted mode runs at quick, so its only follow-up is the one escalation probe cell.
 const escalationProbe = (w) => Array.isArray(w.cells) && w.cells.length === 1 && w.cells[0].agentType === 'review-finder'
 let current = { wave: composed.wave, cells: composed.cells }
 let halted = false
@@ -498,8 +501,8 @@ while (current) {
 
   const next = settled.next
   if (!next) { current = null; continue }
-  if (recheck && !escalationProbe(next)) {
-    fail(`lead settle wave ${current.wave} wrote follow-up wave ${next.wave} in recheck mode, which allows only one review-finder escalation probe cell; not launched`)
+  if (targeted && !escalationProbe(next)) {
+    fail(`lead settle wave ${current.wave} wrote follow-up wave ${next.wave} in ${a.mode} mode, which allows only one review-finder escalation probe cell; not launched`)
     current = null
   } else if (!validWave(next) || next.wave <= current.wave) {
     fail(`lead settle wave ${current.wave} returned an unusable follow-up ${JSON.stringify(next)}; not launched`)

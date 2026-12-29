@@ -358,6 +358,8 @@ pub(crate) const FEATURES: &[&str] = &[
     "milestone_size",
     // The `direction` key of `plan checkpoint`.
     "checkpoint_direction",
+    // The `direction.left` key of `plan checkpoint`.
+    "checkpoint_work_left",
     // `review recheck-targets --milestone` and the run's `recheck_milestone`.
     "recheck_milestone",
     // The brief's Request section.
