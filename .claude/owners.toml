@@ -1,6 +1,6 @@
 schema_version = 1
 last_updated = 2026-12-29
-last_id = 284
+last_id = 289
 
 [[owners]]
 id = "O1"
@@ -4305,4 +4305,53 @@ paths = [
     "tomlctl/src/gate/run.rs",
 ]
 source = "v2-carry-forward task keep-one-reader-of-gits-ls-tree-listing"
+added = 2026-12-29
+
+[[owners]]
+id = "O285"
+concern = "what a shell redirection does with the word it names"
+owner = "tomlctl/src/gate/runner/mod.rs"
+symbol = "gate::runner::Redirect::of"
+paths = [
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/tests/plan_check.rs",
+]
+source = "v2-carry-forward task read-what-a-shell-redirection-does-with-its-word-in-one-place-so-a-premise-that-reads-an-ignored-file-with-is-reported"
+added = 2026-12-29
+
+[[owners]]
+id = "O286"
+concern = "when a milestone skips the reproduce check"
+owner = "claude/skills/implement-engine/references/apply-rows.md"
+source = "v2-carry-forward task say-on-the-page-that-owns-the-reproduce-check-that-it-covers-defects-alone"
+added = 2026-12-29
+
+[[owners]]
+id = "O287"
+concern = "finding the sections of a plan's brief"
+owner = "tomlctl/src/plan/check.rs"
+paths = ["tomlctl/src/plan/check.rs"]
+source = ".claude/flows/v2-carry-forward/review.toml F108"
+added = 2026-12-29
+
+[[owners]]
+id = "O288"
+concern = "the trail key and field of a milestone"
+owner = "tomlctl/src/tasks/schema.rs"
+paths = [
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/review/target.rs",
+]
+source = ".claude/flows/v2-carry-forward/review.toml F124"
+added = 2026-12-29
+
+[[owners]]
+id = "O289"
+concern = "removed last surfaces in a plan digest"
+owner = "tomlctl/src/plan/target.rs"
+paths = ["tomlctl/src/review/recheck.rs"]
+source = ".claude/flows/v2-carry-forward/review.toml F125"
 added = 2026-12-29

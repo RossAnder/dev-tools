@@ -24742,3 +24742,159 @@ evidence = [
 need = "ready"
 proposal = "Call ReadIntegrityArgs::unverified in both places."
 value = "A flag added to the read bundle is then set for these reads in one place."
+
+[[backlog]]
+id = "B-beb1d841"
+kind = "debt"
+summary = "review recheck-targets and review run start each build the targets of a one-milestone review from the same two calls"
+area = "tomlctl/src/review"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-29T07:17:57Z
+last_seen = 2026-12-29T07:17:57Z
+seen_count = 1
+fingerprints = ["beb1d8419fbaa40f"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "ReviewRecheckTargetsArgs::run in tomlctl/src/review/recheck.rs and start_digest in tomlctl/src/review/runs.rs both call milestone_digest and add removed_surfaces over digested_plan_runs. review.md promises that the two agree, and a change to one has already had to be repeated in the other. recheck.rs also works with no review store and passes the caller's integrity flags."
+base_sha = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+evidence = [
+    "tomlctl/src/review/recheck.rs",
+    "tomlctl/src/review/runs.rs",
+]
+proposal = "One function in tomlctl/src/review/recheck.rs that takes the milestone, the finished plan digests, or none, and the integrity flags, and returns the digest; both callers use it."
+value = "The list a reviewer is given cannot drift from what the run then records as reviewed."
+need = "ready"
+
+[[backlog]]
+id = "B-22b95658"
+kind = "debt"
+summary = "Which runs count as having run, finished or still open, is matched in three places"
+area = "tomlctl/src/plan"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-29T07:17:57Z
+last_seen = 2026-12-29T07:17:57Z
+seen_count = 1
+fingerprints = ["22b956588f8f9959"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "departs in checkpoint.rs, fix_time in duplicates.rs and implement_runs in progress.rs each match RunState::Finished or RunState::Open, leaving out skipped and abandoned runs. Other readers, such as those in lane.rs, run_report.rs and emit.rs, leave out skipped runs alone, which is another rule."
+base_sha = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+evidence = [
+    "tomlctl/src/plan/schema.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/duplicates.rs",
+    "tomlctl/src/plan/progress.rs",
+]
+proposal = "A method on Run in tomlctl/src/plan/schema.rs, beside is_open, that says why an abandoned run does not count; the three callers use it. The readers that leave out only skipped runs stay as they are."
+value = "A new run state is then judged once for all three."
+need = "ready"
+
+[[backlog]]
+id = "B-ca994d56"
+kind = "debt"
+summary = "The words for a milestone's schedule state are private constants in the schedule and written again by two readers"
+area = "tomlctl/src/tasks/milestones.rs"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-29T07:17:57Z
+last_seen = 2026-12-29T07:17:57Z
+seen_count = 1
+fingerprints = ["ca994d56981cb4fc"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "tomlctl/src/tasks/milestones.rs keeps the state words private. checkpoint.rs repeats done and empty and, in UNELABORATED, deferred and elaborating; next.rs repeats done and unstamped. The state is a plain string, so a renamed word would make a reader's comparison silently false."
+base_sha = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+evidence = [
+    "tomlctl/src/tasks/milestones.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/next.rs",
+]
+proposal = "Make the constants pub(crate) in tomlctl/src/tasks/milestones.rs and import them in the two readers."
+value = "A renamed state fails the build instead of a comparison."
+need = "ready"
+
+[[backlog]]
+id = "B-e01c08a7"
+kind = "debt"
+summary = "Three functions feed a path list to git check-ignore and read its exit status each their own way"
+area = "tomlctl/src/git_stdin.rs"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-29T07:17:57Z
+last_seen = 2026-12-29T07:17:57Z
+seen_count = 1
+fingerprints = ["e01c08a79c8767e1"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "ignored_set in evidence_ops.rs, ignore_rules in worktree.rs and ignored_under in gate/base.rs each join the paths with NUL, run git check-ignore --stdin and read exit 0, 1 and other. ignored_set answers none on any failure, where the other two return git's error, and git fails for the whole list over one path beyond a symbolic link."
+base_sha = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+evidence = [
+    "tomlctl/src/git_stdin.rs",
+    "tomlctl/src/backlog/evidence_ops.rs",
+    "tomlctl/src/plan/worktree.rs",
+    "tomlctl/src/gate/base.rs",
+]
+proposal = "One function in tomlctl/src/git_stdin.rs that runs the command and reads its exits, returning git's error, with ignore_rules as the core; each caller keeps its own mapping of a failure and of the output."
+value = "A fix to how one path spoils the list then reaches all three."
+need = "ready"
+
+[[backlog]]
+id = "B-1806fe83"
+kind = "debt"
+summary = "The help of plan run start --step and plan run skip --step spells one sentence twice"
+area = "tomlctl/src/cli/types/plan.rs"
+tags = [
+    "duplication",
+    "cleanup",
+]
+status = "open"
+created = 2026-12-29T07:17:57Z
+last_seen = 2026-12-29T07:17:57Z
+seen_count = 1
+fingerprints = ["1806fe83bb596946"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "Both help strings hold the sentence naming the step names that other plan verbs read. It was wrong in both places at once until 2026-12-29."
+base_sha = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+evidence = ["tomlctl/src/cli/types/plan.rs"]
+proposal = "One constant or macro in tomlctl/src/cli/types/plan.rs for the shared sentence, used by both help strings, the printed help unchanged."
+value = "A new step name is added to the help in one place."
+need = "ready"
+
+[[backlog]]
+id = "B-46244e57"
+kind = "debt"
+summary = "clippy warns of a needless borrow or conversion in three places of the review module"
+area = "tomlctl/src/review"
+tags = ["cleanup"]
+status = "open"
+created = 2026-12-29T07:17:57Z
+last_seen = 2026-12-29T07:17:57Z
+seen_count = 1
+fingerprints = ["46244e5750bbfd36"]
+origin = "implement"
+flow = "v2-carry-forward"
+problem = "cargo clippy --all-targets over tomlctl warns at survey.rs (is_some_and with a borrowed closure), and in the tests of store.rs (needless_borrow) and reproduce.rs (needless_option_as_deref)."
+base_sha = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+evidence = [
+    "tomlctl/src/review/survey.rs",
+    "tomlctl/src/review/store.rs",
+    "tomlctl/src/review/reproduce.rs",
+]
+proposal = "Make the change clippy suggests at each."
+value = "A new warning is not lost among old ones."
+need = "ready"

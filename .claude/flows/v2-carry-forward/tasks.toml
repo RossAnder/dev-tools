@@ -82,6 +82,16 @@ ref = "keep-one-reader-of-gits-ls-tree-listing"
 file = "tomlctl/src/integrity.rs"
 note = "(owns: encoding bytes as lowercase hex)"
 
+[[file_notes]]
+ref = "read-what-a-shell-redirection-does-with-its-word-in-one-place-so-a-premise-that-reads-an-ignored-file-with-is-reported"
+file = "tomlctl/src/gate/runner/mod.rs"
+note = "(owns: what a shell redirection does with the word it names)"
+
+[[file_notes]]
+ref = "say-on-the-page-that-owns-the-reproduce-check-that-it-covers-defects-alone"
+file = "claude/skills/implement-engine/references/apply-rows.md"
+note = "(owns: when a milestone skips the reproduce check)"
+
 [[backlog_links]]
 ref = "run-a-granted-correction-to-an-accept-check-in-the-workers-own-check"
 closes = []
@@ -242,6 +252,143 @@ settles = []
 ref = "plan-duplicates-calls-any-path-holding-test-or-spec-a-test-a-second-definition-that-disagrees-with-the-review-catalogues-test-globs"
 store = ".claude/flows/v2-carry-forward/review.toml"
 fixes = ["F104"]
+settles = []
+
+[[finding_links]]
+ref = "apply-rows-example-quotes-the-old-every-finding-behaviour-text-that-review-schedule-now-emits-as-every-defect"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = ["F105"]
+settles = []
+
+[[finding_links]]
+ref = "a-finished-one-milestone-run-makes-the-review-delta-list-untouched-handovers-blocks-and-ready_check-as-changed-and-9-more"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = [
+    "F106",
+    "F122",
+    "F108",
+    "F155",
+    "F113",
+    "F116",
+    "F117",
+    "F118",
+    "F119",
+    "F123",
+]
+settles = []
+
+[[finding_links]]
+ref = "goal_change-builds-a-milestones-changes-key-by-hand-a-fourth-copy-past-milestone_ref-in-laners-milestone_field-is-copied-from-there-too-and-9-more"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = [
+    "F124",
+    "F153",
+    "F154",
+    "F128",
+    "F137",
+    "F138",
+    "F139",
+    "F140",
+    "F141",
+    "F142",
+]
+settles = []
+
+[[finding_links]]
+ref = "plan-checkpoint-help-lists-what-the-verb-prints-but-leaves-out-direction-what-has-changed-since-the-user-agreed-the-direction-and-2-more"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = [
+    "F109",
+    "F110",
+    "F112",
+]
+settles = []
+
+[[finding_links]]
+ref = "run-milestonemd-still-says-launch-args-refuses-a-premise-verdict-not-recorded-at-the-current-head"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = ["F115"]
+settles = []
+
+[[finding_links]]
+ref = "the-one-assertion-on-recheck_milestone-in-the-plan-outcomes-also-passes-when-the-key-is-never-written"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = ["F120"]
+settles = []
+
+[[finding_links]]
+ref = "no-test-covers-a-finding-link-the-review-store-does-not-hold-which-must-still-owe-the-reproduce-check-and-be-refused-there-and-4-more"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = [
+    "F121",
+    "F143",
+    "F144",
+    "F145",
+    "F146",
+]
+settles = []
+
+[[finding_links]]
+ref = "recheck-targets-milestone-omits-a-removed-last-surface-that-the-milestone-run-then-records-as-reviewed"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = ["F125"]
+settles = []
+
+[[finding_links]]
+ref = "the-implement-engine-still-says-the-reproduce-check-covers-every-fixed-finding-it-now-covers-defects-alone-three-pages"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = ["F129"]
+settles = []
+
+[[finding_links]]
+ref = "open-tells-the-planner-to-fill-six-brief-sections-so-the-new-request-section-stays-empty-and-the-store-check-fails-only-at-prove"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = ["F130"]
+settles = []
+
+[[finding_links]]
+ref = "three-tests-of-the-capabilities-commands-tree-repeat-unit-tests-and-two-other-binary-tests-that-already-read-it-and-3-more"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = [
+    "F131",
+    "F132",
+    "F133",
+    "F134",
+]
+settles = []
+
+[[finding_links]]
+ref = "six-single-verdict-probe-tests-repeat-cases-of-each_unhealthy_verdict_names_the_control_and_the_rule-and-1-more"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = [
+    "F135",
+    "F136",
+]
+settles = []
+
+[[finding_links]]
+ref = "a_finding_is_read_from_the_store_at_view_time-rewrites-the-store-before-any-view-so-it-only-repeats-the-linked-finding-test-and-2-more"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = [
+    "F147",
+    "F148",
+    "F149",
+]
+settles = []
+
+[[finding_links]]
+ref = "the-empty-expect-and-removal-round-trip-test-repeats-two-rows-of-every_target_kind_is_accepted_and_stored_as_json_text"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = ["F150"]
+settles = []
+
+[[finding_links]]
+ref = "reproduce_accepts_by_checker-repeats-a-step-of-reproduce_status_selects_by_milestone-which-records-and-then-reads-a-checkers-row-and-1-more"
+store = ".claude/flows/v2-carry-forward/review.toml"
+fixes = [
+    "F151",
+    "F152",
+]
 settles = []
 
 [[specs]]
@@ -2571,6 +2718,1031 @@ positive = ""
 writes_build = true
 run_by = "worker"
 
+[[specs]]
+ref = "apply-rows-example-quotes-the-old-every-finding-behaviour-text-that-review-schedule-now-emits-as-every-defect"
+outcome = "F105: the change is made: Apply-rows example quotes the old 'every finding' behaviour text that review schedule now emits as 'every defect'"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Change what the finding names and add no other text, since this flow allows only small growth in what agents read (docs/flows/v2-carry-forward/brief.md, Scope budget)",
+    "A placeholder in a fenced tomlctl command is a single token, such as <store-flag> (CLAUDE.md, Build discipline)",
+]
+precedent = [
+    "extend claude/skills/implement-engine/references/apply-rows.md: its copy of the milestone-wide accept entry",
+    "follow tomlctl/src/review/schedule.rs: the words the verb writes on each row",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow v2-carry-forward --milestone apply-2 --slug v2-carry-forward --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F105's anchor holds"
+check = "tomlctl review anchor F105 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "a-finished-one-milestone-run-makes-the-review-delta-list-untouched-handovers-blocks-and-ready_check-as-changed-and-9-more"
+outcome = """
+F106: the failure no longer happens: A plan whose whole review was digested by a build that left out handover `blocks` and `ready_check` (every whole run stored in this repo that digested handovers). A `recheck_milestone` run then finishes on a milestone one handover touches, and its digest holds that handover's `blocks`. never_digested sees the field held for some handover and returns false for all the others, so `plan stage` and `plan approve` list `handover:<other>.blocks` and `.ready_check` as changed though nobody edited them, and a first `plan approve --review ran` is refused over them.
+F122: the change is made: No test covers a removed surface seen from a run on another milestone, or a milestone that was itself removed
+F108: the failure no longer happens: The user's request, copied under `## Request` as they wrote it, holds Markdown headings. (1) It opens with `## Goals`: `plan check` fails with "`brief.md` has no content under `Request`" though the words stand there. (2) It holds `## Success criteria`: that heading comes first, so the brief's own section is never read. Left empty it is not reported, and filled with `- S1: ...` it makes `plan check` fail with `plan/serves-unknown`, saying the brief does not number S1. The `brief#Success criteria` review digest also hashes the user's text.
+F155: the change is made: A recorded premise verdict still stands after an ignored file, a flow file or an installed tool its check reads has changed
+F113: the failure no longer happens: The repository holds an unignored file this user cannot read (a root-owned 0600 file a container wrote, or a file another Windows process holds exclusively) and a pending row has a base premise. `git hash-object --stdin-paths` exits 128 on it, so content_digest is None. The script prints no `tree` line, --record stores `holds` without one, and premises_to_run counts the premise as due. `plan emit launch-args` refuses and says to run the premises again, which gives the same refusal every time, while `plan next` stays on `premises`. Nothing names the file.
+F116: the change is made: The test for work under way puts its started row in a milestone the fixture never declares, so the `begun` filter runs untested
+F117: the change is made: No test covers a row an elaboration added, a row added and removed since the agreement, or a move between two milestones left
+F118: the change is made: No test fails if the plan's first approval is reported as a changed brief
+F119: the change is made: No test covers a departure that reaches the work left only through the files its attempt touched
+F123: the failure no longer happens: Milestone A is done and C, left, is deferred with no rows, as elaborate.md adds one. After the agreed direction, a worker's departure on src/parser.rs and a new open item there are recorded. `plan checkpoint` prints `changed: []` and `elsewhere: {departures: 1, items: 1}`, documented as touching nothing left. By D22 the planner stops the user only for a listed entry, so C is detailed with no stop and the departure's words are never shown. With one row on that file in C, both are listed."""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that tomlctl/src/plan/check.rs may be improved for all its users; name in your note what they will see changed.",
+    "Task 68 changes tomlctl/src/plan/checkpoint.rs::goal_change; once it is done, check this edit against that code and return failed if the finding no longer holds.",
+    "F108: `sections_titled` in tomlctl/src/plan/check.rs is how the brief view (plan/view.rs) and a review's edit of the brief (review/target.rs) find a section. It takes the same outline of a brief, so both find the brief's own section and neither of those files is edited.",
+    "F155: `evidence_ops` is a private module, so `ignored_set` is re-exported from tomlctl/src/backlog/mod.rs for the plan check.",
+    "F155: count an absolute word only when its first folder exists on this machine, so a sed address such as `/^pub struct A {/,/^}/p` is no path. Leave out an empty word, one that opens with `:` and one that climbs out of the repository with `..` before asking git, since one such word makes `git check-ignore` fail for all of them.",
+    "F155: list the new class where the header of tomlctl/src/plan/check.rs lists the others, and write it as a string literal at its call.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+    "Change what the finding names and add no other text, since this flow allows only small growth in what agents read (docs/flows/v2-carry-forward/brief.md, Scope budget)",
+    "A placeholder in a fenced tomlctl command is a single token, such as <store-flag> (CLAUDE.md, Build discipline)",
+]
+precedent = ["extend tomlctl/src/plan/check.rs: finding the sections of a plan's brief"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow v2-carry-forward --milestone apply-2 --slug v2-carry-forward --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F106's anchor holds"
+check = "tomlctl review anchor F106 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F122's anchor holds"
+check = "tomlctl review anchor F122 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F108's anchor holds"
+check = "tomlctl review anchor F108 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F155's anchor holds"
+check = "tomlctl review anchor F155 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F113's anchor holds"
+check = "tomlctl review anchor F113 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F116's anchor holds"
+check = "tomlctl review anchor F116 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F117's anchor holds"
+check = "tomlctl review anchor F117 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F118's anchor holds"
+check = "tomlctl review anchor F118 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F119's anchor holds"
+check = "tomlctl review anchor F119 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F123's anchor holds"
+check = "tomlctl review anchor F123 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "goal_change-builds-a-milestones-changes-key-by-hand-a-fourth-copy-past-milestone_ref-in-laners-milestone_field-is-copied-from-there-too-and-9-more"
+outcome = """
+F124: the change is made: `goal_change` builds a milestone's `[[changes]]` key by hand, a fourth copy, past `milestone_ref` in lane.rs; `MILESTONE_FIELD` is copied from there too
+F153: the change is made: direction reports nothing when all the rows of an agreed milestone are taken out or the milestone is dropped
+F154: the change is made: An abandoned elaboration hides every goal and row change made to its milestone from its start until it was abandoned
+F128: the change is made: The digest is said to leave out only the flow's own stores and notes; it leaves out all of docs/flows/ and every flow-data store in the repository
+F137: the change is made: no_generated_config_is_clean is the same single assertion as a_complete_plan_reports_nothing_and_exits_zero
+F138: the change is made: The two not-raised-once-approved milestone tests check the same approved plan clean
+F139: the change is made: an_unapproved_brief_can_change_freely checks an unapproved plan clean, as every other clean fixture with its own brief does
+F140: the change is made: a_renamed_design_heading_kills_its_citation repeats the unknown-anchor case of a_citation_that_resolves_to_no_section_is_a_dead_anchor
+F141: the change is made: check_ui_an_elaborated_look_entry_raises_no_accept_no_check checks a fixture clean that two later UI tests also check clean
+F142: the change is made: a_need_on_a_row_with_no_external_accept_does_not_warn repeats the disjoint-files case of the shared-file link test"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name, except that tomlctl/src/tasks/schema.rs may be improved for all its users; name in your note what they will see changed.",
+    "F153: a milestone that held no row at the time the direction was agreed, and gained and lost one since, is no `emptied` entry, as `row_changes` treats a row added and taken out again.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+    "Change what the finding names and add no other text, since this flow allows only small growth in what agents read (docs/flows/v2-carry-forward/brief.md, Scope budget)",
+    "A placeholder in a fenced tomlctl command is a single token, such as <store-flag> (CLAUDE.md, Build discipline)",
+]
+precedent = ["extend tomlctl/src/tasks/schema.rs: the trail key and field of a milestone"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow v2-carry-forward --milestone apply-2 --slug v2-carry-forward --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "F137's removed text is gone from its edit target"
+check = "tomlctl review anchor F137 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F138's removed text is gone from its edit target"
+check = "tomlctl review anchor F138 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F139's removed text is gone from its edit target"
+check = "tomlctl review anchor F139 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F140's removed text is gone from its edit target"
+check = "tomlctl review anchor F140 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F141's removed text is gone from its edit target"
+check = "tomlctl review anchor F141 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F142's removed text is gone from its edit target"
+check = "tomlctl review anchor F142 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "F124's anchor holds"
+check = "tomlctl review anchor F124 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F153's anchor holds"
+check = "tomlctl review anchor F153 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F154's anchor holds"
+check = "tomlctl review anchor F154 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F128's anchor holds"
+check = "tomlctl review anchor F128 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F137's anchor holds"
+check = "tomlctl review anchor F137 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F138's anchor holds"
+check = "tomlctl review anchor F138 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F139's anchor holds"
+check = "tomlctl review anchor F139 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F140's anchor holds"
+check = "tomlctl review anchor F140 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F141's anchor holds"
+check = "tomlctl review anchor F141 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F142's anchor holds"
+check = "tomlctl review anchor F142 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "plan-checkpoint-help-lists-what-the-verb-prints-but-leaves-out-direction-what-has-changed-since-the-user-agreed-the-direction-and-2-more"
+outcome = """
+F109: the change is made: `plan checkpoint` help lists what the verb prints but leaves out `direction`, what has changed since the user agreed the direction
+F110: the change is made: `plan emit reproduce-units` help promises one launch per store the finding links name, but a store whose linked findings are all cleanups gets none
+F112: the change is made: `plan run start --step` and `plan run skip --step` help say `review` is the only step name read elsewhere, but `direction` and the prefixed steps are read too"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/cli/types/plan.rs: the help of the verbs named"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow v2-carry-forward --milestone apply-2 --slug v2-carry-forward --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F109's anchor holds"
+check = "tomlctl review anchor F109 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F110's anchor holds"
+check = "tomlctl review anchor F110 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F112's anchor holds"
+check = "tomlctl review anchor F112 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "run-milestonemd-still-says-launch-args-refuses-a-premise-verdict-not-recorded-at-the-current-head"
+outcome = "F115: the change is made: run-milestone.md still says launch-args refuses a premise verdict not recorded at the current HEAD"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Change what the finding names and add no other text, since this flow allows only small growth in what agents read (docs/flows/v2-carry-forward/brief.md, Scope budget)",
+    "A placeholder in a fenced tomlctl command is a single token, such as <store-flag> (CLAUDE.md, Build discipline)",
+]
+precedent = [
+    "extend claude/skills/implement-engine/references/run-milestone.md: its sentence on a refused launch",
+    "follow tomlctl/src/plan/emit.rs::refuse_stale_premises: the words of the refusal",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow v2-carry-forward --milestone apply-2 --slug v2-carry-forward --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F115's anchor holds"
+check = "tomlctl review anchor F115 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "the-one-assertion-on-recheck_milestone-in-the-plan-outcomes-also-passes-when-the-key-is-never-written"
+outcome = "F120: the change is made: The one assertion on `recheck_milestone` in the plan outcomes also passes when the key is never written"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/src/review/stats.rs::PLAN_STORE: the fixture the plan outcomes are read from"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow v2-carry-forward --milestone apply-2 --slug v2-carry-forward --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F120's anchor holds"
+check = "tomlctl review anchor F120 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "no-test-covers-a-finding-link-the-review-store-does-not-hold-which-must-still-owe-the-reproduce-check-and-be-refused-there-and-4-more"
+outcome = """
+F121: the change is made: No test covers a finding link the review store does not hold, which must still owe the reproduce check and be refused there
+F143: the change is made: base_overlay_absent_leaves_the_base_object_as_it_was is a copy of the second half of gate_meta_base_prints_links_and_copies
+F144: the change is made: gate_list_visual_is_absent_without_ui_states repeats the exact-keys assertion of gate_list_orders_gates_then_gate_owned_checks
+F145: the change is made: Three commit-notes tests seed the same attempts and run the same command, each reading one row of the one answer
+F146: the change is made: Two plan-next tests of the reproduce and settle steps repeat steps that neighbouring tests walk with the same fixture"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "F146 deletes the test that F121 would extend: delete it, and put a test of its own in its place for F121's case alone, one linked finding that the review store does not hold, named for that case.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/tests/plan_next.rs: its tests of the reproduce and settle steps",
+    "extend tomlctl/tests/plan_emit.rs::commit_notes_list_the_newest_attempts_not_run_checks: the test that takes in the two others",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow v2-carry-forward --milestone apply-2 --slug v2-carry-forward --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.accept]]
+behaviour = "F143's removed text is gone from its edit target"
+check = "tomlctl review anchor F143 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F144's removed text is gone from its edit target"
+check = "tomlctl review anchor F144 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F146's removed text is gone from its edit target"
+check = "tomlctl review anchor F146 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "F121's anchor holds"
+check = "tomlctl review anchor F121 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F143's anchor holds"
+check = "tomlctl review anchor F143 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F144's anchor holds"
+check = "tomlctl review anchor F144 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F145's anchor holds"
+check = "tomlctl review anchor F145 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F146's anchor holds"
+check = "tomlctl review anchor F146 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "recheck-targets-milestone-omits-a-removed-last-surface-that-the-milestone-run-then-records-as-reviewed"
+outcome = 'F125: the failure no longer happens: A finished plan run digested milestone B with one surface, then `plan surface remove` takes it out, so review_delta is ["milestone:B.surfaces"]. `recheck-targets --milestone B` prints no surfaces key, so the review is never told of the removal. `run start --set recheck_milestone=B` still records that key through removed_surfaces, and finishing the run empties review_delta. `plan approve --review ran` then no longer reports a change no reviewer was shown.'
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+    "Change what the finding names and add no other text, since this flow allows only small growth in what agents read (docs/flows/v2-carry-forward/brief.md, Scope budget)",
+    "A placeholder in a fenced tomlctl command is a single token, such as <store-flag> (CLAUDE.md, Build discipline)",
+]
+precedent = ["call tomlctl/src/plan/target.rs: removed last surfaces in a plan digest"]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow v2-carry-forward --milestone apply-2 --slug v2-carry-forward --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F125's anchor holds"
+check = "tomlctl review anchor F125 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "the-implement-engine-still-says-the-reproduce-check-covers-every-fixed-finding-it-now-covers-defects-alone-three-pages"
+outcome = "F129: the change is made: The implement engine still says the reproduce check covers every fixed finding; it now covers defects alone (three pages)"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Change what the finding names and add no other text, since this flow allows only small growth in what agents read (docs/flows/v2-carry-forward/brief.md, Scope budget)",
+    "A placeholder in a fenced tomlctl command is a single token, such as <store-flag> (CLAUDE.md, Build discipline)",
+]
+precedent = [
+    "extend claude/skills/implement-engine/SKILL.md: its two sentences on the reproduce check",
+    "follow tomlctl/src/review/store.rs::is_reproduced: which findings the check covers",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow v2-carry-forward --milestone apply-2 --slug v2-carry-forward --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F129's anchor holds"
+check = "tomlctl review anchor F129 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "open-tells-the-planner-to-fill-six-brief-sections-so-the-new-request-section-stays-empty-and-the-store-check-fails-only-at-prove"
+outcome = "F130: the failure no longer happens: Any new `/plan`: `plan open` writes a brief headed by an empty `## Request`, and the planner fills the six sections this line names. From then on `plan stage` reads `open` with `next` `edit <brief>`, though Open is done, so a session resumed after Surface is sent back to the brief instead of to Design. `plan check` exits 1 at Prove, where the page says to fix every error. By then, often after a compaction or in another session, the user's message is gone, so Request is filled with a paraphrase and the brief changes after both read-backs."
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "Change what the finding names and add no other text, since this flow allows only small growth in what agents read (docs/flows/v2-carry-forward/brief.md, Scope budget)",
+    "A placeholder in a fenced tomlctl command is a single token, such as <store-flag> (CLAUDE.md, Build discipline)",
+]
+precedent = [
+    "extend claude/skills/plan-engine/references/open-and-challenge.md: its list of the brief's sections",
+    "follow claude/skills/apply-engine/SKILL.md: how it already says what goes under Request",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow v2-carry-forward --milestone apply-2 --slug v2-carry-forward --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F130's anchor holds"
+check = "tomlctl review anchor F130 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "three-tests-of-the-capabilities-commands-tree-repeat-unit-tests-and-two-other-binary-tests-that-already-read-it-and-3-more"
+outcome = """
+F131: the change is made: Three tests of the capabilities `commands` tree repeat unit tests and two other binary tests that already read it
+F132: the change is made: Two --count-distinct conflict tests repeat clap's refusal for one ArgGroup whose membership and refusal are already pinned
+F133: the change is made: The --count-distinct with --where test expects 4, which is also the unfiltered count, so it passes when the filter is ignored
+F134: the change is made: The --raw with --strict-read missing-file test repeats strict_read_items_list_missing_file_json_envelope_is_not_found"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "The section comment above the deleted tests of the `commands` tree says they pin `--count` and the shape group: cut that clause with them.",
+    "A comment in `Query::from_query_input` of tomlctl/src/query.rs names the deleted `count_distinct_and_pluck_are_mutex_at_parse_time` as the test that pins the contract: name `items_list_shape_flags_are_mutually_exclusive_at_parse_time` there, and change nothing else in that file.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/tests/capabilities.rs: the file the repeated tests are taken out of"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "F131's removed text is gone from its edit target"
+check = "tomlctl review anchor F131 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F132's removed text is gone from its edit target"
+check = "tomlctl review anchor F132 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F133's removed text is gone from its edit target"
+check = "tomlctl review anchor F133 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F134's removed text is gone from its edit target"
+check = "tomlctl review anchor F134 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "F131's anchor holds"
+check = "tomlctl review anchor F131 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F132's anchor holds"
+check = "tomlctl review anchor F132 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F133's anchor holds"
+check = "tomlctl review anchor F133 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F134's anchor holds"
+check = "tomlctl review anchor F134 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "six-single-verdict-probe-tests-repeat-cases-of-each_unhealthy_verdict_names_the_control_and_the_rule-and-1-more"
+outcome = """
+F135: the change is made: Six single-verdict probe tests repeat cases of each_unhealthy_verdict_names_the_control_and_the_rule
+F136: the change is made: emit_on_a_missing_store_is_not_found runs the same command on the same empty sandbox as emit_on_a_flow_with_no_stores_names_plan_open"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/tests/plan_probes.rs::each_unhealthy_verdict_names_the_control_and_the_rule: the test that keeps the cases"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "F135's removed text is gone from its edit target"
+check = "tomlctl review anchor F135 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F136's removed text is gone from its edit target"
+check = "tomlctl review anchor F136 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "F135's anchor holds"
+check = "tomlctl review anchor F135 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F136's anchor holds"
+check = "tomlctl review anchor F136 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "a_finding_is_read_from_the_store_at_view_time-rewrites-the-store-before-any-view-so-it-only-repeats-the-linked-finding-test-and-2-more"
+outcome = """
+F147: the change is made: a_finding_is_read_from_the_store_at_view_time rewrites the store before any view, so it only repeats the linked-finding test
+F148: the change is made: a_task_bind_reaches_a_row_on_the_bound_tasks_files repeats assertions of the bind_latest_holder and bound-decision tests
+F149: the change is made: Two of the three cases of the writes-build view test repeat cases of worker_view_prints_run_by on the same fixtures"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/tests/plan_view.rs::worker_view_prints_run_by: the test that takes in the check line"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "F147's removed text is gone from its edit target"
+check = "tomlctl review anchor F147 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F148's removed text is gone from its edit target"
+check = "tomlctl review anchor F148 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "every defect this milestone fixes no longer reproduces"
+check = "tomlctl review reproduce-status --flow v2-carry-forward --milestone apply-2 --slug v2-carry-forward --expect gone"
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "gate"
+
+[[specs.premises]]
+claim = "F147's anchor holds"
+check = "tomlctl review anchor F147 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F148's anchor holds"
+check = "tomlctl review anchor F148 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F149's anchor holds"
+check = "tomlctl review anchor F149 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "the-empty-expect-and-removal-round-trip-test-repeats-two-rows-of-every_target_kind_is_accepted_and_stored_as_json_text"
+outcome = "F150: the change is made: The empty-expect and removal round-trip test repeats two rows of every_target_kind_is_accepted_and_stored_as_json_text"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/tests/review_plan_records.rs::every_target_kind_is_accepted_and_stored_as_json_text: the test that keeps both rows"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "F150's removed text is gone from its edit target"
+check = "tomlctl review anchor F150 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "F150's anchor holds"
+check = "tomlctl review anchor F150 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "reproduce_accepts_by_checker-repeats-a-step-of-reproduce_status_selects_by_milestone-which-records-and-then-reads-a-checkers-row-and-1-more"
+outcome = """
+F151: the change is made: reproduce_accepts_by_checker repeats a step of reproduce_status_selects_by_milestone, which records and then reads a checker's row
+F152: the change is made: a_batch_with_nothing_valid_writes_nothing repeats the unit test a_reproduce_batch_that_lands_nothing_names_its_argument"""
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change no behaviour the finding does not name.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = ["extend tomlctl/tests/review_reproduce.rs::reproduce_status_selects_by_milestone: the test that keeps the checker's row"]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "F151's removed text is gone from its edit target"
+check = "tomlctl review anchor F151 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.accept]]
+behaviour = "F152's removed text is gone from its edit target"
+check = "tomlctl review anchor F152 --slug v2-carry-forward --gone"
+kind = "forward"
+positive = ""
+writes_build = false
+
+[[specs.premises]]
+claim = "F151's anchor holds"
+check = "tomlctl review anchor F151 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs.premises]]
+claim = "F152's anchor holds"
+check = "tomlctl review anchor F152 --slug v2-carry-forward"
+at = "base"
+
+[specs.premises.probe]
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+neg_rc = 0
+verdict = "holds"
+tree = "6ef72911ef20d5a63c2f3e8b7b7b2f11e27cf007c68ffd298460528616470acb"
+
+[[specs]]
+ref = "read-what-a-shell-redirection-does-with-its-word-in-one-place-so-a-premise-that-reads-an-ignored-file-with-is-reported"
+outcome = "One function in the runner says what a redirection does with the word it names, the audit and the plan check both call it, and a premise whose check reads an ignored file with `<` is reported"
+constraints = [
+    "Touch no file outside this task's files.",
+    "No present user of either copy is left worse off: what `agents audit` and `agents guard` report does not change. Name in your note what a user of the plan check will see changed.",
+    "Write no second lexer and no new walk over the tokens: only the reading of one operator moves.",
+    "No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)",
+]
+precedent = [
+    "extend tomlctl/src/gate/runner/mod.rs: the lexer both callers already use",
+    "follow tomlctl/src/agents/audit.rs::simple_commands: the reading that is kept",
+]
+executor = "deep"
+
+[[specs.accept]]
+behaviour = "Neither the audit nor the plan check reads a redirection operator by itself"
+check = '''! grep -nE "enum Redirect|contains\(\['<', '>'\]\) && text" tomlctl/src/agents/audit.rs tomlctl/src/plan/check.rs'''
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
+[[specs.accept]]
+behaviour = "A premise whose check reads an ignored file through a redirection is reported, and one that only writes there is not"
+check = "cargo nextest run --manifest-path tomlctl/Cargo.toml -E 'test(/^plan_check::a_premise_that_reads_an_ignored_file_through_a_redirection_is_reported$/)'"
+kind = "forward"
+positive = ""
+writes_build = true
+run_by = "worker"
+
+[[specs]]
+ref = "say-on-the-page-that-owns-the-reproduce-check-that-it-covers-defects-alone"
+outcome = "apply-rows.md, SKILL.md and drain.md give one rule for when the reproduce check runs and what it asks"
+constraints = [
+    "Touch no file outside this task's files.",
+    "Change what this task names and add no other text, since this flow allows only small growth in what agents read (docs/flows/v2-carry-forward/brief.md, Scope budget)",
+    "A placeholder in a fenced tomlctl command is a single token, such as <store-flag> (CLAUDE.md, Build discipline)",
+]
+precedent = [
+    "extend claude/skills/implement-engine/references/apply-rows.md: the section that owns the check",
+    "follow claude/skills/implement-engine/references/drain.md: the wording it now uses",
+]
+executor = "lite"
+
+[[specs.accept]]
+behaviour = "The page no longer says that the check covers every finding or a cleanup"
+check = """! grep -nE "no row fixes a finding skips it|failure or cleanup it describes|one entry per finding the milestone's rows fix|covers every finding the milestone's rows fix" claude/skills/implement-engine/references/apply-rows.md"""
+kind = "forward"
+positive = ""
+writes_build = false
+run_by = "worker"
+
 [[milestones]]
 id = "A"
 rationale = "tomlctl records and shows what tasks share: the function an owner entry names, the unfinished tasks beside a worker, a corrected check a worker can run, minted tasks that name what they build on, which copies a milestone wrote itself, and how large its change is"
@@ -2722,6 +3894,29 @@ verdict = "holds"
 at = "2c15f6b91dc1a5fcdd4a7be5703a2e2c9923623a"
 
 [[milestones]]
+id = "apply-2"
+rationale = "Fix the 46 findings the user picked from the review of milestones apply-1, cleanup-1 and C, from .claude/flows/v2-carry-forward/review.toml"
+gates = [
+    "bash scripts/gate-stamp.sh run fmt-tomlctl",
+    "bash scripts/gate-stamp.sh run workspace-clippy",
+    "bash scripts/verify-shared-blocks.sh",
+    "bash scripts/gate-stamp.sh run dispatch-tests",
+    "cargo nextest run --manifest-path tomlctl/Cargo.toml --no-fail-fast",
+    "cargo nextest run --manifest-path glimpse/Cargo.toml --no-fail-fast",
+    "cargo xtask install",
+]
+elaboration = "upfront"
+defer_reason = ""
+external_gates = ["cargo xtask install"]
+support = "apply"
+
+[[milestones.gate_probes]]
+gate = "cargo xtask install"
+probe = "cargo xtask --help 2>&1 | grep -q 'usage: cargo xtask install'"
+verdict = "holds"
+at = "d7c3522e2da7e49744e545493733e98cfbace8d3"
+
+[[milestones]]
 id = "D"
 rationale = "The user reads one account of the work left and answers in their own words; extending what exists is the default from the first cut; an interview adds to the request and never replaces it; riskier later milestones get a small review; small debts and picked backlog items are fixed inside the flow; architecture is judged at every checkpoint; and the four low-value checks are gone"
 gates = [
@@ -2732,7 +3927,10 @@ gates = [
 ]
 elaboration = "deferred"
 defer_reason = "It edits the pages milestone B edits and names the keys milestone C adds, so its wording depends on both as built"
-after = ["C"]
+after = [
+    "C",
+    "apply-2",
+]
 external_gates = ["bash scripts/link-claude.sh"]
 ui = false
 serves = [
@@ -3923,6 +5121,372 @@ Once tidy-ups leave the reproduce check, its checker half can never run, since a
 actor = "orchestrator"
 reason = "carried from milestone C, the tangential entry of task 21: run-milestone.md still describes a refusal of the launch args that no longer exists"
 
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "milestone:apply-2"
+field = "*"
+old = ""
+new = "Fix the 46 findings the user picked from the review of milestones apply-1, cleanup-1 and C, from .claude/flows/v2-carry-forward/review.toml"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F105,F106,F108,F109,F110,F112,F113,F115,F116,F117,F118,F119,F120,F121,F122,F123,F124,F125,F128,F129,F130,F131,F132,F133,F134,F135,F136,F137,F138,F139,F140,F141,F142,F143,F144,F145,F146,F147,F148,F149,F150,F151,F152,F153,F154,F155"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "milestone:D"
+field = "after"
+old = '["C"]'
+new = '["C","apply-2"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F105,F106,F108,F109,F110,F112,F113,F115,F116,F117,F118,F119,F120,F121,F122,F123,F124,F125,F128,F129,F130,F131,F132,F133,F134,F135,F136,F137,F138,F139,F140,F141,F142,F143,F144,F145,F146,F147,F148,F149,F150,F151,F152,F153,F154,F155"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "apply-rows-example-quotes-the-old-every-finding-behaviour-text-that-review-schedule-now-emits-as-every-defect"
+field = "*"
+old = ""
+new = "Apply-rows example quotes the old 'every finding' behaviour text that review schedule now emits as 'every defect'"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F105"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "a-finished-one-milestone-run-makes-the-review-delta-list-untouched-handovers-blocks-and-ready_check-as-changed-and-9-more"
+field = "*"
+old = ""
+new = "A finished one-milestone run makes the review delta list untouched handovers' `blocks` and `ready_check` as changed (and 9 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F106, F122, F108, F155, F113, F116, F117, F118, F119, F123"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "goal_change-builds-a-milestones-changes-key-by-hand-a-fourth-copy-past-milestone_ref-in-laners-milestone_field-is-copied-from-there-too-and-9-more"
+field = "*"
+old = ""
+new = "`goal_change` builds a milestone's `[[changes]]` key by hand, a fourth copy, past `milestone_ref` in lane.rs; `MILESTONE_FIELD` is copied from there too (and 9 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F124, F153, F154, F128, F137, F138, F139, F140, F141, F142"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "plan-checkpoint-help-lists-what-the-verb-prints-but-leaves-out-direction-what-has-changed-since-the-user-agreed-the-direction-and-2-more"
+field = "*"
+old = ""
+new = "`plan checkpoint` help lists what the verb prints but leaves out `direction`, what has changed since the user agreed the direction (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F109, F110, F112"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "run-milestonemd-still-says-launch-args-refuses-a-premise-verdict-not-recorded-at-the-current-head"
+field = "*"
+old = ""
+new = "run-milestone.md still says launch-args refuses a premise verdict not recorded at the current HEAD"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F115"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "the-one-assertion-on-recheck_milestone-in-the-plan-outcomes-also-passes-when-the-key-is-never-written"
+field = "*"
+old = ""
+new = "The one assertion on `recheck_milestone` in the plan outcomes also passes when the key is never written"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F120"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "no-test-covers-a-finding-link-the-review-store-does-not-hold-which-must-still-owe-the-reproduce-check-and-be-refused-there-and-4-more"
+field = "*"
+old = ""
+new = "No test covers a finding link the review store does not hold, which must still owe the reproduce check and be refused there (and 4 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F121, F143, F144, F145, F146"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "recheck-targets-milestone-omits-a-removed-last-surface-that-the-milestone-run-then-records-as-reviewed"
+field = "*"
+old = ""
+new = "recheck-targets --milestone omits a removed last surface that the milestone run then records as reviewed"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F125"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "the-implement-engine-still-says-the-reproduce-check-covers-every-fixed-finding-it-now-covers-defects-alone-three-pages"
+field = "*"
+old = ""
+new = "The implement engine still says the reproduce check covers every fixed finding; it now covers defects alone (three pages)"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F129"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "open-tells-the-planner-to-fill-six-brief-sections-so-the-new-request-section-stays-empty-and-the-store-check-fails-only-at-prove"
+field = "*"
+old = ""
+new = "Open tells the planner to fill six brief sections, so the new Request section stays empty and the store check fails only at Prove"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F130"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "three-tests-of-the-capabilities-commands-tree-repeat-unit-tests-and-two-other-binary-tests-that-already-read-it-and-3-more"
+field = "*"
+old = ""
+new = "Three tests of the capabilities `commands` tree repeat unit tests and two other binary tests that already read it (and 3 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F131, F132, F133, F134"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "six-single-verdict-probe-tests-repeat-cases-of-each_unhealthy_verdict_names_the_control_and_the_rule-and-1-more"
+field = "*"
+old = ""
+new = "Six single-verdict probe tests repeat cases of each_unhealthy_verdict_names_the_control_and_the_rule (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F135, F136"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "a_finding_is_read_from_the_store_at_view_time-rewrites-the-store-before-any-view-so-it-only-repeats-the-linked-finding-test-and-2-more"
+field = "*"
+old = ""
+new = "a_finding_is_read_from_the_store_at_view_time rewrites the store before any view, so it only repeats the linked-finding test (and 2 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F147, F148, F149"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "the-empty-expect-and-removal-round-trip-test-repeats-two-rows-of-every_target_kind_is_accepted_and_stored_as_json_text"
+field = "*"
+old = ""
+new = "The empty-expect and removal round-trip test repeats two rows of every_target_kind_is_accepted_and_stored_as_json_text"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F150"
+
+[[changes]]
+at = 2026-12-29T07:01:29Z
+ref = "reproduce_accepts_by_checker-repeats-a-step-of-reproduce_status_selects_by_milestone-which-records-and-then-reads-a-checkers-row-and-1-more"
+field = "*"
+old = ""
+new = "reproduce_accepts_by_checker repeats a step of reproduce_status_selects_by_milestone, which records and then reads a checker's row (and 1 more)"
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F151, F152"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "apply-rows-example-quotes-the-old-every-finding-behaviour-text-that-review-schedule-now-emits-as-every-defect"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/skills/implement-engine/references/apply-rows.md: its copy of the milestone-wide accept entry","follow tomlctl/src/review/schedule.rs: the words the verb writes on each row"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F105"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "plan-checkpoint-help-lists-what-the-verb-prints-but-leaves-out-direction-what-has-changed-since-the-user-agreed-the-direction-and-2-more"
+field = "spec.precedent"
+old = "[]"
+new = '["extend tomlctl/src/cli/types/plan.rs: the help of the verbs named"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F109,F110,F112"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "run-milestonemd-still-says-launch-args-refuses-a-premise-verdict-not-recorded-at-the-current-head"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/skills/implement-engine/references/run-milestone.md: its sentence on a refused launch","follow tomlctl/src/plan/emit.rs::refuse_stale_premises: the words of the refusal"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F115"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "the-one-assertion-on-recheck_milestone-in-the-plan-outcomes-also-passes-when-the-key-is-never-written"
+field = "spec.precedent"
+old = "[]"
+new = '["extend tomlctl/src/review/stats.rs::PLAN_STORE: the fixture the plan outcomes are read from"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F120"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "no-test-covers-a-finding-link-the-review-store-does-not-hold-which-must-still-owe-the-reproduce-check-and-be-refused-there-and-4-more"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","Change no behaviour the finding does not name.","No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)"]"""
+new = """["Touch no file outside this task's files.","Change no behaviour the finding does not name.","F146 deletes the test that F121 would extend: delete it, and put a test of its own in its place for F121's case alone, one linked finding that the review store does not hold, named for that case.","No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)"]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F121,F143,F144,F145,F146"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "no-test-covers-a-finding-link-the-review-store-does-not-hold-which-must-still-owe-the-reproduce-check-and-be-refused-there-and-4-more"
+field = "spec.precedent"
+old = "[]"
+new = '["extend tomlctl/tests/plan_next.rs: its tests of the reproduce and settle steps","extend tomlctl/tests/plan_emit.rs::commit_notes_list_the_newest_attempts_not_run_checks: the test that takes in the two others"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F121,F143,F144,F145,F146"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "the-implement-engine-still-says-the-reproduce-check-covers-every-fixed-finding-it-now-covers-defects-alone-three-pages"
+field = "spec.precedent"
+old = "[]"
+new = '["extend claude/skills/implement-engine/SKILL.md: its two sentences on the reproduce check","follow tomlctl/src/review/store.rs::is_reproduced: which findings the check covers"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F129"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "open-tells-the-planner-to-fill-six-brief-sections-so-the-new-request-section-stays-empty-and-the-store-check-fails-only-at-prove"
+field = "spec.precedent"
+old = "[]"
+new = """["extend claude/skills/plan-engine/references/open-and-challenge.md: its list of the brief's sections","follow claude/skills/apply-engine/SKILL.md: how it already says what goes under Request"]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F130"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "three-tests-of-the-capabilities-commands-tree-repeat-unit-tests-and-two-other-binary-tests-that-already-read-it-and-3-more"
+field = "files"
+old = '["tomlctl/tests/capabilities.rs"]'
+new = '["tomlctl/tests/capabilities.rs","tomlctl/src/query.rs"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F131,F132,F133,F134"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "three-tests-of-the-capabilities-commands-tree-repeat-unit-tests-and-two-other-binary-tests-that-already-read-it-and-3-more"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","Change no behaviour the finding does not name.","No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)"]"""
+new = """["Touch no file outside this task's files.","Change no behaviour the finding does not name.","The section comment above the deleted tests of the `commands` tree says they pin `--count` and the shape group: cut that clause with them.","A comment in `Query::from_query_input` of tomlctl/src/query.rs names the deleted `count_distinct_and_pluck_are_mutex_at_parse_time` as the test that pins the contract: name `items_list_shape_flags_are_mutually_exclusive_at_parse_time` there, and change nothing else in that file.","No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)"]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F131,F132,F133,F134"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "three-tests-of-the-capabilities-commands-tree-repeat-unit-tests-and-two-other-binary-tests-that-already-read-it-and-3-more"
+field = "spec.precedent"
+old = "[]"
+new = '["extend tomlctl/tests/capabilities.rs: the file the repeated tests are taken out of"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F131,F132,F133,F134"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "six-single-verdict-probe-tests-repeat-cases-of-each_unhealthy_verdict_names_the_control_and_the_rule-and-1-more"
+field = "spec.precedent"
+old = "[]"
+new = '["extend tomlctl/tests/plan_probes.rs::each_unhealthy_verdict_names_the_control_and_the_rule: the test that keeps the cases"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F135,F136"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "a_finding_is_read_from_the_store_at_view_time-rewrites-the-store-before-any-view-so-it-only-repeats-the-linked-finding-test-and-2-more"
+field = "spec.precedent"
+old = "[]"
+new = '["extend tomlctl/tests/plan_view.rs::worker_view_prints_run_by: the test that takes in the check line"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F147,F148,F149"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "the-empty-expect-and-removal-round-trip-test-repeats-two-rows-of-every_target_kind_is_accepted_and_stored_as_json_text"
+field = "spec.precedent"
+old = "[]"
+new = '["extend tomlctl/tests/review_plan_records.rs::every_target_kind_is_accepted_and_stored_as_json_text: the test that keeps both rows"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F150"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "reproduce_accepts_by_checker-repeats-a-step-of-reproduce_status_selects_by_milestone-which-records-and-then-reads-a-checkers-row-and-1-more"
+field = "spec.precedent"
+old = "[]"
+new = """["extend tomlctl/tests/review_reproduce.rs::reproduce_status_selects_by_milestone: the test that keeps the checker's row"]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F151,F152"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "goal_change-builds-a-milestones-changes-key-by-hand-a-fourth-copy-past-milestone_ref-in-laners-milestone_field-is-copied-from-there-too-and-9-more"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","Change no behaviour the finding does not name, except that tomlctl/src/tasks/schema.rs may be improved for all its users; name in your note what they will see changed.","No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)","Change what the finding names and add no other text, since this flow allows only small growth in what agents read (docs/flows/v2-carry-forward/brief.md, Scope budget)","A placeholder in a fenced tomlctl command is a single token, such as <store-flag> (CLAUDE.md, Build discipline)"]"""
+new = """["Touch no file outside this task's files.","Change no behaviour the finding does not name, except that tomlctl/src/tasks/schema.rs may be improved for all its users; name in your note what they will see changed.","F153: a milestone that held no row at the time the direction was agreed, and gained and lost one since, is no `emptied` entry, as `row_changes` treats a row added and taken out again.","No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)","Change what the finding names and add no other text, since this flow allows only small growth in what agents read (docs/flows/v2-carry-forward/brief.md, Scope budget)","A placeholder in a fenced tomlctl command is a single token, such as <store-flag> (CLAUDE.md, Build discipline)"]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F153"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "a-finished-one-milestone-run-makes-the-review-delta-list-untouched-handovers-blocks-and-ready_check-as-changed-and-9-more"
+field = "files"
+old = '["tomlctl/src/plan/target.rs","tomlctl/src/plan/check.rs","tomlctl/src/plan/check/serves.rs","tomlctl/tests/plan_check.rs","claude/skills/tomlctl/references/plan.md","tomlctl/src/backlog/evidence_ops.rs","claude/skills/tomlctl/references/plan-check.md","claude/skills/tomlctl/references/plan-probes.md","tomlctl/src/gate/run_list.rs","tomlctl/tests/plan_checkpoint.rs","tomlctl/src/plan/checkpoint.rs","claude/skills/tomlctl/references/plan-next.md"]'
+new = '["tomlctl/src/plan/target.rs","tomlctl/src/plan/check.rs","tomlctl/src/plan/check/serves.rs","tomlctl/tests/plan_check.rs","claude/skills/tomlctl/references/plan.md","tomlctl/src/backlog/evidence_ops.rs","claude/skills/tomlctl/references/plan-check.md","claude/skills/tomlctl/references/plan-probes.md","tomlctl/src/gate/run_list.rs","tomlctl/tests/plan_checkpoint.rs","tomlctl/src/plan/checkpoint.rs","claude/skills/tomlctl/references/plan-next.md","tomlctl/src/backlog/mod.rs"]'
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F108,F155"
+
+[[changes]]
+at = 2026-12-29T07:02:31Z
+ref = "a-finished-one-milestone-run-makes-the-review-delta-list-untouched-handovers-blocks-and-ready_check-as-changed-and-9-more"
+field = "spec.constraints"
+old = """["Touch no file outside this task's files.","Change no behaviour the finding does not name, except that tomlctl/src/plan/check.rs may be improved for all its users; name in your note what they will see changed.","Task 68 changes tomlctl/src/plan/checkpoint.rs::goal_change; once it is done, check this edit against that code and return failed if the finding no longer holds.","No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)","Change what the finding names and add no other text, since this flow allows only small growth in what agents read (docs/flows/v2-carry-forward/brief.md, Scope budget)","A placeholder in a fenced tomlctl command is a single token, such as <store-flag> (CLAUDE.md, Build discipline)"]"""
+new = """["Touch no file outside this task's files.","Change no behaviour the finding does not name, except that tomlctl/src/plan/check.rs may be improved for all its users; name in your note what they will see changed.","Task 68 changes tomlctl/src/plan/checkpoint.rs::goal_change; once it is done, check this edit against that code and return failed if the finding no longer holds.","F108: `sections_titled` in tomlctl/src/plan/check.rs is how the brief view (plan/view.rs) and a review's edit of the brief (review/target.rs) find a section. It takes the same outline of a brief, so both find the brief's own section and neither of those files is edited.","F155: `evidence_ops` is a private module, so `ignored_set` is re-exported from tomlctl/src/backlog/mod.rs for the plan check.","F155: count an absolute word only when its first folder exists on this machine, so a sed address such as `/^pub struct A {/,/^}/p` is no path. Leave out an empty word, one that opens with `:` and one that climbs out of the repository with `..` before asking git, since one such word makes `git check-ignore` fail for all of them.","F155: list the new class where the header of tomlctl/src/plan/check.rs lists the others, and write it as a string literal at its call.","No comment, test name or string names a finding id, task, review round or agent (.claude/rules/documentation.md)","Change what the finding names and add no other text, since this flow allows only small growth in what agents read (docs/flows/v2-carry-forward/brief.md, Scope budget)","A placeholder in a fenced tomlctl command is a single token, such as <store-flag> (CLAUDE.md, Build discipline)"]"""
+actor = "orchestrator"
+reason = "apply .claude/flows/v2-carry-forward/review.toml: F108,F155"
+
+[[changes]]
+at = 2026-12-29T07:17:57Z
+ref = "read-what-a-shell-redirection-does-with-its-word-in-one-place-so-a-premise-that-reads-an-ignored-file-with-is-reported"
+field = "*"
+old = ""
+new = "Read what a shell redirection does with its word in one place, so a premise that reads an ignored file with `<` is reported"
+actor = "orchestrator"
+reason = "duplicates apply-2: plan/check.rs named_paths and agents/audit.rs simple_commands each read which word a redirection names; audit.rs is the better, since it tells a file read with `<` from one written, and check.rs drops both, so `grep -q x < ignored/a` raises no warning; the home is gate/runner/mod.rs, beside lex"
+
+[[changes]]
+at = 2026-12-29T07:17:57Z
+ref = "say-on-the-page-that-owns-the-reproduce-check-that-it-covers-defects-alone"
+field = "*"
+old = ""
+new = "Say on the page that owns the reproduce check that it covers defects alone"
+actor = "orchestrator"
+reason = "duplicates apply-2: apply-rows.md:63 still skips the reproduce check only where no row fixes a finding and asks about a cleanup too, while SKILL.md:61 and drain.md:197 now say a defect; the new wording is right, since a cleanup is never reproduced; the home is apply-rows.md"
+
+[[changes]]
+at = 2026-12-29T07:29:55Z
+ref = "use-the-shorter-rechecks-and-require-the-new-keys"
+field = "action"
+old = "Have the launch skip premises tomlctl says still stand, say that the reproduce check covers defects, and add milestone C's features to pre-flight: `checkpoint_direction`, `recheck_milestone`, `brief_request`, `premises_standing` and `reproduce_defects_only`, as milestone C's last task names them."
+new = "Have the launch skip premises tomlctl says still stand, take the checker half out of the reproduce check, and add milestone C's features to pre-flight: `checkpoint_direction`, `recheck_milestone`, `brief_request`, `premises_standing` and `reproduce_defects_only`, as milestone C's last task names them."
+actor = "orchestrator"
+reason = "milestone apply-2 (b4c62d5c) already reworded these pages, so the task keeps only what is left"
+
+[[changes]]
+at = 2026-12-29T07:29:55Z
+ref = "use-the-shorter-rechecks-and-require-the-new-keys"
+field = "detail"
+old = """
+The launch step runs the premises only when `plan next` names the step `premises`; when it names `launch`, their verdicts stand and `plan emit launch-args` takes them (task 21). In run-milestone.md, "Build the args" says the call fails when a premise has no verdict recorded at the current `HEAD`. It now refuses when a file outside the flow's own changed since the verdict, whatever was committed, so reword that sentence and link "When a premise verdict stands" in plan-probes.md.
+
+Once tidy-ups leave the reproduce check, its checker half can never run, since a defect always goes to a verifier. Take it out: the Reproduce check section of review-checker.md, the checker batches of the reproduce mode in review-pipeline.js with their harness cases, and the Routes paragraph of apply-rows.md. Reproductions already stored as the checker's stay readable, and the checker keeps its part in reviews. The check apply-rows.md gives a reproduce fix row reads "every defect this milestone fixes no longer reproduces", the words task 59 has `review schedule` write."""
+new = """
+The launch step runs the premises only when `plan next` names the step `premises`; when it names `launch`, their verdicts stand and `plan emit launch-args` takes them (task 21). The sentence under "Build the args" in run-milestone.md already says that the call refuses when a file changed since the verdict; it does not yet link "When a premise verdict stands" in plan-probes.md. `plan check` now warns, with `plan/premise-untracked-path`, of a premise that reads a path outside that digest: say in step 3 that such a premise is recorded again by hand once the path changes.
+
+Once tidy-ups leave the reproduce check, its checker half can never run, since a defect always goes to a verifier. Take it out: the Reproduce check section of review-checker.md, the checker batches of the reproduce mode in review-pipeline.js with their harness cases, and in apply-rows.md the Routes paragraph and the `route` key in the paragraph on units. Reproductions already stored as the checker's stay readable, and the checker keeps its part in reviews. SKILL.md, drain.md, duplicate-check.md and the rest of apply-rows.md already say that the check covers defects alone."""
+actor = "orchestrator"
+reason = "milestone apply-2 (b4c62d5c) already reworded these pages, so the task keeps only what is left"
+
+[[changes]]
+at = 2026-12-29T07:29:55Z
+ref = "let-an-interview-add-to-the-request-and-never-replace-it"
+field = "detail"
+old = "The words of the request go under `## Request`, the first section of the brief, which task 20 adds: copied as the user wrote them, before the Intent is written from them. `plan check` reports the section while it stands empty, and a brief written before has none."
+new = "The words of the request go under `## Request`, the first section of the brief: copied as the user wrote them, before the Intent is written from them. `plan check` reports the section while it stands empty, and a brief written before has none. open-and-challenge.md already lists Request first among the seven sections and says that it holds the user's own words, never reworded; this task moves the copying to before the interview and builds the interview and the read-back on it. A heading inside the words opens no section of the brief."
+actor = "orchestrator"
+reason = "milestone apply-2 (b4c62d5c) already names Request in the brief's list of sections, so the task keeps only what is left"
+
 [[items]]
 id = 1
 ref = "name-the-function-in-an-owner-entry"
@@ -4596,7 +6160,7 @@ needs = [
 ]
 coupling = []
 action = "Rewrite the interview and the read-back so that the user's request stays the base."
-detail = "The words of the request go under `## Request`, the first section of the brief, which task 20 adds: copied as the user wrote them, before the Intent is written from them. `plan check` reports the section while it stands empty, and a brief written before has none."
+detail = "The words of the request go under `## Request`, the first section of the brief: copied as the user wrote them, before the Intent is written from them. `plan check` reports the section while it stands empty, and a brief written before has none. open-and-challenge.md already lists Request first among the seven sections and says that it holds the user's own words, never reworded; this task moves the copying to before the interview and builds the interview and the read-back on it. A heading inside the words opens no section of the brief."
 agent = ""
 commit = ""
 
@@ -4693,11 +6257,11 @@ needs = [
     59,
 ]
 coupling = []
-action = "Have the launch skip premises tomlctl says still stand, say that the reproduce check covers defects, and add milestone C's features to pre-flight: `checkpoint_direction`, `recheck_milestone`, `brief_request`, `premises_standing` and `reproduce_defects_only`, as milestone C's last task names them."
+action = "Have the launch skip premises tomlctl says still stand, take the checker half out of the reproduce check, and add milestone C's features to pre-flight: `checkpoint_direction`, `recheck_milestone`, `brief_request`, `premises_standing` and `reproduce_defects_only`, as milestone C's last task names them."
 detail = """
-The launch step runs the premises only when `plan next` names the step `premises`; when it names `launch`, their verdicts stand and `plan emit launch-args` takes them (task 21). In run-milestone.md, "Build the args" says the call fails when a premise has no verdict recorded at the current `HEAD`. It now refuses when a file outside the flow's own changed since the verdict, whatever was committed, so reword that sentence and link "When a premise verdict stands" in plan-probes.md.
+The launch step runs the premises only when `plan next` names the step `premises`; when it names `launch`, their verdicts stand and `plan emit launch-args` takes them (task 21). The sentence under "Build the args" in run-milestone.md already says that the call refuses when a file changed since the verdict; it does not yet link "When a premise verdict stands" in plan-probes.md. `plan check` now warns, with `plan/premise-untracked-path`, of a premise that reads a path outside that digest: say in step 3 that such a premise is recorded again by hand once the path changes.
 
-Once tidy-ups leave the reproduce check, its checker half can never run, since a defect always goes to a verifier. Take it out: the Reproduce check section of review-checker.md, the checker batches of the reproduce mode in review-pipeline.js with their harness cases, and the Routes paragraph of apply-rows.md. Reproductions already stored as the checker's stay readable, and the checker keeps its part in reviews. The check apply-rows.md gives a reproduce fix row reads "every defect this milestone fixes no longer reproduces", the words task 59 has `review schedule` write."""
+Once tidy-ups leave the reproduce check, its checker half can never run, since a defect always goes to a verifier. Take it out: the Reproduce check section of review-checker.md, the checker batches of the reproduce mode in review-pipeline.js with their harness cases, and in apply-rows.md the Routes paragraph and the `route` key in the paragraph on units. Reproductions already stored as the checker's stay readable, and the checker keeps its part in reviews. SKILL.md, drain.md, duplicate-check.md and the rest of apply-rows.md already say that the check covers defects alone."""
 agent = ""
 commit = ""
 
@@ -5568,3 +7132,539 @@ action = ""
 detail = 'In `a_plan_runs_from_open_to_drift`, the assertion right after the stage `open` report looks for `Non-goals` in the blockers. The blocker reads "plan/brief-section-empty (4): `brief.md` has no content under `Request`": it counts the empty sections and quotes the first, and a new brief opens with an empty `## Request`. Expect `Request` there. Change nothing else.'
 agent = "plan-worker-lite"
 commit = "c9c8ba92fcb49e44265ba0950baa70133370f60d"
+
+[[items]]
+id = 66
+ref = "apply-rows-example-quotes-the-old-every-finding-behaviour-text-that-review-schedule-now-emits-as-every-defect"
+title = "Apply-rows example quotes the old 'every finding' behaviour text that review schedule now emits as 'every defect'"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["claude/skills/implement-engine/references/apply-rows.md"]
+needs = []
+coupling = []
+action = "F105: Apply-rows example quotes the old 'every finding' behaviour text that review schedule now emits as 'every defect'"
+detail = """
+F105:
+Edit (change): Change the behaviour string to the wording review schedule emits: 'every defect this milestone fixes no longer reproduces'.
+Old text: behaviour = "every finding this milestone fixes no longer reproduces""""
+agent = "plan-worker-lite"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 67
+ref = "a-finished-one-milestone-run-makes-the-review-delta-list-untouched-handovers-blocks-and-ready_check-as-changed-and-9-more"
+title = "A finished one-milestone run makes the review delta list untouched handovers' `blocks` and `ready_check` as changed (and 9 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/plan/target.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/src/plan/check/serves.rs",
+    "tomlctl/tests/plan_check.rs",
+    "claude/skills/tomlctl/references/plan.md",
+    "tomlctl/src/backlog/evidence_ops.rs",
+    "claude/skills/tomlctl/references/plan-check.md",
+    "claude/skills/tomlctl/references/plan-probes.md",
+    "tomlctl/src/gate/run_list.rs",
+    "tomlctl/tests/plan_checkpoint.rs",
+    "tomlctl/src/plan/checkpoint.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "tomlctl/src/backlog/mod.rs",
+]
+needs = [68]
+coupling = []
+action = """
+F106: A finished one-milestone run makes the review delta list untouched handovers' `blocks` and `ready_check` as changed
+F122: No test covers a removed surface seen from a run on another milestone, or a milestone that was itself removed
+F108: A heading inside the user's words under `Request` ends the section or takes the place of the brief's own section of that title
+F155: A recorded premise verdict still stands after an ignored file, a flow file or an installed tool its check reads has changed
+F113: One unreadable untracked file leaves the tree with no content digest, so a milestone with a premise can never launch and the refusal's remedy loops
+F116: The test for work under way puts its started row in a milestone the fixture never declares, so the `begun` filter runs untested
+F117: No test covers a row an elaboration added, a row added and removed since the agreement, or a move between two milestones left
+F118: No test fails if the plan's first approval is reported as a changed brief
+F119: No test covers a departure that reaches the work left only through the files its attempt touched
+F123: Departures and items never show as changes when the milestone left has no tasks yet; they count as touching nothing left"""
+detail = """
+F106:
+Fix: In `review_delta`, judge whether a build digested the field from the whole-plan runs only: a run on one milestone, or a re-check, holds the field for the handovers it covers and says nothing of the rest. Pass `never_digested` the finished runs with their `PlanCover` and count `other == field` over `PlanCover::Whole` digests alone, keeping the `other == id` test over all of them; reword its doc comment to match. Extend the `review_delta` unit test in this file with a Whole digest holding `handover:H1.action` and `handover:H2.action`, then a Milestone digest holding `handover:H1.action` and `handover:H1.blocks`: `handover:H2.blocks` must not be in the delta.
+Failure scenario: A plan whose whole review was digested by a build that left out handover `blocks` and `ready_check` (every whole run stored in this repo that digested handovers). A `recheck_milestone` run then finishes on a milestone one handover touches, and its digest holds that handover's `blocks`. never_digested sees the field held for some handover and returns false for all the others, so `plan stage` and `plan approve` list `handover:<other>.blocks` and `.ready_check` as changed though nobody edited them, and a first `plan approve --review ran` is refused over them.
+
+F122:
+Edit (add): Covers tomlctl/src/plan/target.rs `removed_surfaces`. Add the unit test `a_removed_surface_is_seen_only_beside_its_own_milestone` after `the_delta_compares_each_target_with_the_latest_run_holding_it`. With one finished `(PlanCover::Whole, ..)` digest holding `milestone:A.goal`, `milestone:A.surfaces` and `milestone:B.goal`: a current digest of `milestone:A.goal` and `milestone:B.goal` gives the one key `milestone:A.surfaces`; a current digest of `milestone:B.goal` alone gives an empty map. The second fails if the `current.keys().any(..)` guard goes, which would let a run on B record A's removal as reviewed. The end-to-end test in review_runs.rs has one milestone and cannot show it.
+Old text: ["handover:H1.blocks"]
+        );
+
+F108:
+Fix: Give plan/check.rs one function that outlines a brief: `Outline::of`, then, when a `Request` heading is there, drop every heading after it and before the last heading titled `Intent` (the next section of the skeleton), so the words are body text whatever they hold. Compare on `Heading::title`, and number the slugs after the drop. Use it in `empty_sections`, in `serves_findings` (check/serves.rs) and for the `brief#` digests of plan/target.rs, which reach `Outline::of` through `design_section_in`. Test that a request opening with a heading is not reported empty, and that one holding `## Success criteria` hides neither an empty nor a numbered section of the brief. Say in plan.md, where a brief section is found, that headings inside Request open no section.
+Failure scenario: The user's request, copied under `## Request` as they wrote it, holds Markdown headings. (1) It opens with `## Goals`: `plan check` fails with "`brief.md` has no content under `Request`" though the words stand there. (2) It holds `## Success criteria`: that heading comes first, so the brief's own section is never read. Left empty it is not reported, and filled with `- S1: ...` it makes `plan check` fail with `plan/serves-unknown`, saying the brief does not number S1. The `brief#Success criteria` review digest also hashes the user's text.
+
+F155:
+Edit (add): Add the warning `plan/premise-untracked-path`: one per premise of a `pending` row whose `check` names a path the content digest leaves out. Split it with `gate::runner::lex`. Each word that is no option or redirection target, and the value after a `=`, is a candidate. It counts when `flow::tracking::excluded` holds it, git ignores it, or it is absolute or under `~/`, outside the repository and not under `/dev/`. Ask git once for all premises through `ignored_set` of backlog/evidence_ops.rs, made `pub(crate)`. The detail names the task, the premise's index and the path, and that its verdict must be recorded again by hand once that path changes. Add its row to plan-check.md, a line to plan-probes.md where a verdict stands, and tests in plan_check.rs, one clean on a tracked file.
+Old text: /// A premise at `after:<id>` waits on that row, so one naming no row can never be
+Instances: tomlctl/src/backlog/evidence_ops.rs, claude/skills/tomlctl/references/plan-check.md, claude/skills/tomlctl/references/plan-probes.md
+
+F113:
+Fix: In working_blobs, before pushing a regular file to `files`, open it: when `fs::File::open(&full)` fails, insert the path into `ids` with a fixed marker such as `unreadable` in place of a blob id, and leave it out of the hash-object input. The digest then exists, stays the same while the file stays unreadable, and changes when it becomes readable. Say in content_digest's comment that such a file counts by its path alone, and the same in the digest paragraph of plan-probes.md. Add a unix test beside the other content_digest tests: a 0o000 untracked file still gives a digest, equal on two reads (skip it when the file opens anyway, as it does for root).
+Failure scenario: The repository holds an unignored file this user cannot read (a root-owned 0600 file a container wrote, or a file another Windows process holds exclusively) and a pending row has a base premise. `git hash-object --stdin-paths` exits 128 on it, so content_digest is None. The script prints no `tree` line, --record stores `holds` without one, and premises_to_run counts the premise as due. `plan emit launch-args` refuses and says to run the premises again, which gives the same refusal every time, while `plan next` stays on `premises`. Nothing names the file.
+
+F116:
+Edit (change): Covers tomlctl/src/plan/checkpoint.rs `WorkLeft::of`. In `work_left`, declare D and E after P: `{ "id": "D", "rationale": "under way" }` and `{ "id": "E", "rationale": "being written out" }`. In `direction_leaves_out_what_touches_nothing_left`, row 6's `detail` change is then dropped by the `begun` filter and not because D is unknown. There, also cover an open elaboration: add `row(8, "E", "pending", "")`, an open run `{ "step": "elaborate:E", "started": BEFORE }` and `item_on("B-00000004", "src/r8.rs", SINCE)`, and expect `elsewhere.items` 3. Without the `elaborating` filter that item moves into `changed`. A change to row 8 would not show it, since `departs` drops one made during an open elaboration.
+Old text: { "id": "P", "rationale": "the fixes", "support": "cleanup" },
+
+F117:
+Edit (add): Covers tomlctl/src/plan/checkpoint.rs `row_changes`. Add `direction_reads_each_row_as_the_milestones_left_see_it` after `direction_leaves_out_what_touches_nothing_left`, with `finished("direction", AGREED)` and an `elaborate:C` run from 14:30 to 16:00. Changes: `*` add of row-5 (in C) at 15:00; `*` add, `*` removal and `milestone` B to "" of row-9 (not in the store) at SINCE; `milestone` B to C of row-3 at SINCE. Assert `direction.changed` equals exactly row-3 `removed` from B, then row-3 `moved` to C. Row-5 must not appear, since its elaboration carries the direction out, nor row-9, which was added and taken out again. The present tests fit neither: one expects an empty list, the other holds no elaboration.
+Old text: fn direction_never_agreed_prints_no_time_and_no_change() {
+
+F118:
+Edit (add): Covers tomlctl/src/plan/checkpoint.rs `direction`. In the first half of `direction_lists_what_changed_on_the_work_left`, pass `"approval": [{ "commit": "abc", "at": SINCE, "by": "user", "review": "ran" }]` to `flow.plan`, moving the `approval` closure above it. The existing assertion that `changed` is `[]` then fails if `.skip(1)` goes, since that one approval is later than `AGREED`.
+Old text: "a milestone that landed as planned is no change: {out}"
+
+F119:
+Edit (add): Covers tomlctl/src/plan/checkpoint.rs `WorkLeft::follows`. In `direction_lists_a_changed_file_shared_with_a_departure`, add a second attempt for a task the store no longer holds: `let mut gone = departed(8, "wf-1", &["another name"]); gone["files_touched"] = json!(["src/x.rs"]);`. After the present assertion, assert `out["direction"]["changed"][1]["task"]` is 8 and `out["direction"]["elsewhere"]["departures"]` is 0. Both fail if `.chain(&attempt.files_touched)` goes.
+Old text: assert_eq!(out["direction"]["changed"][0]["task"], json!(1), "{out}");
+
+F123:
+Fix: In `WorkLeft`, record whether any milestone left holds no row. While one does, its ground is unknown, so `direction` puts every departure and item since `agreed` in `changed` and none in `elsewhere`, as `minted_since` already leaves nothing out on a guess: `follows` returns true, and the item partition asks the same. D22 leaves the judgement to the planner, so a longer list adds no stop. In plan-next.md say so in the `departure` and `item` rows and in the `elsewhere` sentence. Extend the test `direction_lists_a_changed_file_shared_with_a_departure` in tomlctl/tests/plan_checkpoint.rs with a deferred milestone that holds no row, one departure and one item.
+Failure scenario: Milestone A is done and C, left, is deferred with no rows, as elaborate.md adds one. After the agreed direction, a worker's departure on src/parser.rs and a new open item there are recorded. `plan checkpoint` prints `changed: []` and `elsewhere: {departures: 1, items: 1}`, documented as touching nothing left. By D22 the planner stops the user only for a listed entry, so C is detailed with no stop and the departure's words are never shown. With one row on that file in C, both are listed."""
+agent = "plan-worker-deep"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 68
+ref = "goal_change-builds-a-milestones-changes-key-by-hand-a-fourth-copy-past-milestone_ref-in-laners-milestone_field-is-copied-from-there-too-and-9-more"
+title = "`goal_change` builds a milestone's `[[changes]]` key by hand, a fourth copy, past `milestone_ref` in lane.rs; `MILESTONE_FIELD` is copied from there too (and 9 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/plan/checkpoint.rs",
+    "tomlctl/src/plan/lane.rs",
+    "tomlctl/src/plan/milestone.rs",
+    "tomlctl/src/review/target.rs",
+    "tomlctl/src/tasks/schema.rs",
+    "tomlctl/src/tasks/remove.rs",
+    "claude/skills/tomlctl/references/plan-next.md",
+    "tomlctl/tests/plan_checkpoint.rs",
+    "claude/skills/tomlctl/references/plan-probes.md",
+    "tomlctl/tests/plan_check.rs",
+]
+needs = []
+coupling = []
+action = """
+F124: `goal_change` builds a milestone's `[[changes]]` key by hand, a fourth copy, past `milestone_ref` in lane.rs; `MILESTONE_FIELD` is copied from there too
+F153: direction reports nothing when all the rows of an agreed milestone are taken out or the milestone is dropped
+F154: An abandoned elaboration hides every goal and row change made to its milestone from its start until it was abandoned
+F128: The digest is said to leave out only the flow's own stores and notes; it leaves out all of docs/flows/ and every flow-data store in the repository
+F137: no_generated_config_is_clean is the same single assertion as a_complete_plan_reports_nothing_and_exits_zero
+F138: The two not-raised-once-approved milestone tests check the same approved plan clean
+F139: an_unapproved_brief_can_change_freely checks an unapproved plan clean, as every other clean fixture with its own brief does
+F140: a_renamed_design_heading_kills_its_citation repeats the unknown-anchor case of a_citation_that_resolves_to_no_section_is_a_dead_anchor
+F141: check_ui_an_elaborated_look_entry_raises_no_accept_no_check checks a fixture clean that two later UI tests also check clean
+F142: a_need_on_a_row_with_no_external_accept_does_not_warn repeats the disjoint-files case of the shared-file link test"""
+detail = """
+F124:
+Edit (change): Move `fn milestone_ref` from plan/lane.rs to tasks/schema.rs as `pub(crate)`, beside `MILESTONE_REF_PREFIX`. Call it in `goal_change` (checkpoint.rs), in the `Change` builder of plan/milestone.rs, in `symbol` of review/target.rs and in lane.rs, and drop the imports of the prefix that are then unused. Move `MILESTONE_FIELD` there too with the comment checkpoint.rs gives it, delete the two private constants in checkpoint.rs and lane.rs, and use it for the `milestone` entry tasks/remove.rs writes on a removal, which both of them read.
+Old text: let key = format!("{MILESTONE_REF_PREFIX}{}", spec.id);
+Instances: tomlctl/src/plan/lane.rs:181, tomlctl/src/plan/milestone.rs:45, tomlctl/src/review/target.rs:48
+
+F153:
+Edit (change): In `direction`, add one `goal` entry per milestone whose work is gone since `agreed`, `fields` empty. `how` is `dropped` when it is dropped and its trail holds an `elaboration` entry written after `agreed`; `emptied` when it reads `empty` and a `milestone` entry with its id as `old` was written after `agreed`. Leave out a milestone added since `agreed`, one whose `support` is a pass's, and one whose own elaboration took the rows out, as `departs` says. In plan-next.md say that `changed` covers these too, and add both values to the `goal` row. Test in tests/plan_checkpoint.rs: one dropped, one emptied, and one added and dropped since, which is no entry.
+Old text: let milestones: Vec<&MilestoneSpec> = states
+Instances: claude/skills/tomlctl/references/plan-next.md
+
+F154:
+Edit (change): In `departs`, replace `run.state() != RunState::Skipped` with `matches!(run.state(), RunState::Finished | RunState::Open)`, as `fix_time` in plan/duplicates.rs does. The comment then says why both others are left out: a skipped run never opened, and an abandoned one's finish is when it was given up, not when its work stopped. Extend the unit test `only_an_elaboration_that_ran_takes_an_entry_out_of_the_direction` with an abandoned run spanning the change, which departs. In plan-next.md, the sentence on changes made while the milestone's own `elaborate:<id>` run was open, add that an abandoned run hides none.
+Old text: .filter(|run| run.step == step && run.state() != RunState::Skipped)
+Instances: claude/skills/tomlctl/references/plan-next.md
+
+F128:
+Edit (change): In plan-probes.md write: "leaving out every path the exclude block of [`flow tracking`](flow.md#flow-tracking) covers: all of `.claude/flows/` and `docs/flows/`, the brief and design files of every flow included, and the repository's other flow stores, such as `.claude/owners.toml`. A premise that reads one of those is not run again when it changes." In plan-next.md, the `premises` row of the step rules, replace "a file outside the flow's own stores and notes has changed since it was recorded" with "a file its digest covers has changed since it was recorded", which the link in that row already explains. Checked against content_digest in tomlctl/src/gate/run_list.rs, which filters by flow::tracking::excluded.
+Old text: leaving out the flow's own stores and notes.
+Instances: claude/skills/tomlctl/references/plan-next.md
+
+F137:
+Edit (remove): Delete no_generated_config_is_clean. Its whole body, `assert_clean(&Flow::with_tasks(TASKS))`, is the body of a_complete_plan_reports_nothing_and_exits_zero, whose fixture writes no generated.toml either. Coverage given up: none.
+Old text: fn no_generated_config_is_clean() {
+
+F138:
+Edit (remove): Delete milestone_order_is_not_raised_once_the_plan_is_approved and rename milestone_width_is_not_raised_once_the_plan_is_approved to milestone_width_and_order_are_not_raised_once_the_plan_is_approved. Both approve TASKS plus LATER, differing only by an explicit `needs = []`, which reads as the absent key does, and both assert a report with no finding at all, so the kept test fails if either class is raised. milestone_width_reports_a_later_row_with_no_needs_at_info shows the unapproved plan raises both. Coverage given up: none.
+Old text: fn milestone_order_is_not_raised_once_the_plan_is_approved() {
+
+F139:
+Edit (remove): Delete an_unapproved_brief_can_change_freely. With no approval row there is no digest to compare, so an edited brief is only another brief. a_section_filled_under_another_heading_level_counts and a_request_section_is_reported_only_when_its_heading_stands_empty both assert a clean report for an unapproved plan whose brief differs from BRIEF, and fail if `plan/brief-changed` is ever raised without an approval. Coverage given up: none.
+Old text: fn an_unapproved_brief_can_change_freely() {
+
+F140:
+Edit (remove): Delete a_renamed_design_heading_kills_its_citation. Renaming the heading and citing a heading that is not there give `plan check` the same input, a live file with no section for the anchor, and the `design/store.md#unlocking` case of a_citation_that_resolves_to_no_section_is_a_dead_anchor asserts the same single error. The clean run before the rename is a_complete_plan_reports_nothing_and_exits_zero. Coverage given up: none.
+Old text: fn a_renamed_design_heading_kills_its_citation() {
+
+F141:
+Edit (remove): Delete check_ui_an_elaborated_look_entry_raises_no_accept_no_check. `ui_tasks(UI_LISTS, true)`, a look entry with an empty check on an upfront milestone, is asserted clean by check_ui_a_milestone_editing_capture_paths_with_no_states_warns, beside a capture config, and by a_ui_milestone_with_no_capture_states_warns_with_or_without_a_config, with `ui = true` and no config. Either fails if `plan/accept-no-check` is raised for the look entry. Coverage given up: none.
+Old text: fn check_ui_an_elaborated_look_entry_raises_no_accept_no_check() {
+
+F142:
+Edit (remove): Delete a_need_on_a_row_with_no_external_accept_does_not_warn. Its plan, two rows of milestone A where row 2 needs row 1, shares no file with it and row 1 has no external accept, is the last case of a_contract_a_premise_or_an_approval_quiets_a_shared_file_link, which also asserts a report with no finding, so it fails if `plan/needs-gate-effect` is raised there. Coverage given up: none.
+Old text: fn a_need_on_a_row_with_no_external_accept_does_not_warn() {"""
+agent = "plan-worker-deep"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 69
+ref = "plan-checkpoint-help-lists-what-the-verb-prints-but-leaves-out-direction-what-has-changed-since-the-user-agreed-the-direction-and-2-more"
+title = "`plan checkpoint` help lists what the verb prints but leaves out `direction`, what has changed since the user agreed the direction (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["tomlctl/src/cli/types/plan.rs"]
+needs = []
+coupling = []
+action = """
+F109: `plan checkpoint` help lists what the verb prints but leaves out `direction`, what has changed since the user agreed the direction
+F110: `plan emit reproduce-units` help promises one launch per store the finding links name, but a store whose linked findings are all cleanups gets none
+F112: `plan run start --step` and `plan run skip --step` help say `review` is the only step name read elsewhere, but `direction` and the prefixed steps are read too"""
+detail = """
+F109:
+Edit (change): Replace the doc comment with:
+    /// The facts a checkpoint between milestones rests on: what no review has
+    /// covered, what builds on it, how it ran, what it raised, what is left,
+    /// and what has changed since the user last agreed the direction. Writes
+    /// nothing and recommends nothing.
+Old text: /// The facts a checkpoint between milestones rests on: what no review has
+    /// covered, what builds on it, how it ran, what it raised and what is
+    /// left. Writes nothing and recommends nothing.
+
+F110:
+Edit (change): Replace the doc comment with:
+    /// The reproduce check's launch args, one per review store holding a defect
+    /// the milestone's rows fix. A cleanup is never reproduced.
+Old text: /// The reproduce check's launch args, one per review store the
+    /// milestone's finding links name.
+
+F112:
+Edit (change): In both help strings (PlanRunStartArgs::step and PlanRunSkipArgs::step) replace "`review` is the one value read elsewhere, matched exactly by plan stage and plan gate" with "other plan verbs read `review`, `direction` and the `<kind>:<id>` names, such as `implement:<id>` and `checkpoint:<id>`, so spell them exactly". Keep the opening words of each string.
+Old text: help = "The flow step being run; `review` is the one value read elsewhere, matched exactly by plan stage and plan gate""""
+agent = "plan-worker-lite"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 70
+ref = "run-milestonemd-still-says-launch-args-refuses-a-premise-verdict-not-recorded-at-the-current-head"
+title = "run-milestone.md still says launch-args refuses a premise verdict not recorded at the current HEAD"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["claude/skills/implement-engine/references/run-milestone.md"]
+needs = []
+coupling = []
+action = "F115: run-milestone.md still says launch-args refuses a premise verdict not recorded at the current HEAD"
+detail = """
+F115:
+Edit (change): Replace `carries no verdict recorded at the current `HEAD`: a skipped or stale premise run.` with `carries no verdict recorded on the files as they are now: a skipped premise run, or a file edited since it.`
+Old text: carries no verdict recorded at the current `HEAD`: a skipped or stale premise run."""
+agent = "plan-worker-lite"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 71
+ref = "the-one-assertion-on-recheck_milestone-in-the-plan-outcomes-also-passes-when-the-key-is-never-written"
+title = "The one assertion on `recheck_milestone` in the plan outcomes also passes when the key is never written"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["tomlctl/src/review/stats.rs"]
+needs = []
+coupling = []
+action = "F120: The one assertion on `recheck_milestone` in the plan outcomes also passes when the key is never written"
+detail = """
+F120:
+Edit (change): Append a third run to `PLAN_STORE`: `[[runs]]`, `id = "U3"`, `command = "review-plan"`, `family = "plan"`, `depth = "quick"`, `started = "2026-11-09T12:00:00Z"`, `recheck_milestone = "A"`. Replace the assertion with `assert_eq!(second.get("recheck_milestone"), Some(&JsonValue::Null));` and add `assert_eq!(out["runs"][2]["recheck_milestone"], "A");` and `assert_eq!(out["runs"][2]["rechecks"], JsonValue::Null);`. Raise the count in `assert_eq!(out["total"]["runs"], 2);` to 3, and any other total over the fixture that counts runs.
+Old text: assert_eq!(second["recheck_milestone"], JsonValue::Null);"""
+agent = "plan-worker-lite"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 72
+ref = "no-test-covers-a-finding-link-the-review-store-does-not-hold-which-must-still-owe-the-reproduce-check-and-be-refused-there-and-4-more"
+title = "No test covers a finding link the review store does not hold, which must still owe the reproduce check and be refused there (and 4 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/tests/plan_next.rs",
+    "tomlctl/tests/plan_emit.rs",
+]
+needs = []
+coupling = []
+action = """
+F121: No test covers a finding link the review store does not hold, which must still owe the reproduce check and be refused there
+F143: base_overlay_absent_leaves_the_base_object_as_it_was is a copy of the second half of gate_meta_base_prints_links_and_copies
+F144: gate_list_visual_is_absent_without_ui_states repeats the exact-keys assertion of gate_list_orders_gates_then_gate_owned_checks
+F145: Three commit-notes tests seed the same attempts and run the same command, each reading one row of the one answer
+F146: Two plan-next tests of the reproduce and settle steps repeat steps that neighbouring tests walk with the same fixture"""
+detail = """
+F121:
+Edit (add): Covers tomlctl/src/plan/next.rs `Reviews::reproduce`. In `finding_links_with_no_reproduction_give_reproduce`, after the present assertion, call `flow.review(vec![cleanup("F2")], vec![])` so that F1 is linked but absent, and assert the step is still `reproduce`. It fails if the filter becomes `== Some(&true)`. In tests/plan_emit.rs add `reproduce_units_refuse_a_link_to_a_finding_the_store_lacks`: link row 1 to F9, seed a store holding only F1, and assert that the failed call's envelope has `kind` `not_found` and a message holding `no finding F9` and `row-1`. The `refusal` helper there expects `validation`, so read the envelope with `parse_json_error_envelope`.
+Old text: fn a_reproduction_other_than_gone_gives_settle() {
+
+F143:
+Edit (remove): Delete base_overlay_absent_leaves_the_base_object_as_it_was. gate_meta_base_prints_links_and_copies makes the same `gate_meta_list(json!({ "base_copies": [".env"] }))` call and asserts the same whole `base` object, so an `overlays` or `cleanup` key printed without its source fails there. Coverage given up: none.
+Old text: fn base_overlay_absent_leaves_the_base_object_as_it_was() {
+
+F144:
+Edit (remove): Delete gate_list_visual_is_absent_without_ui_states. gate_list_orders_gates_then_gate_owned_checks runs a gate list for a milestone with no UI states and asserts that the output's keys are exactly `commands` and `skipped`, and gate_meta_absent_leaves_the_list_unchanged compares a whole output with no `visual` key. Coverage given up: none.
+Old text: fn gate_list_visual_is_absent_without_ui_states() {
+
+F145:
+Edit (change): Merge into commit_notes_list_the_newest_attempts_not_run_checks: replace its id list and `tasks[0]` assertions with one comparison of the whole `tasks` array, holding the three expected rows { id, title, summary, not_run }: 1 "Row 1", "Second try.", [SUITE]; 2 "Row 2", "Clean.", []; 3 "Row 3", "", []. Then delete commit_notes_list_an_empty_not_run_when_every_check_ran and commit_notes_give_a_row_with_no_attempt_an_empty_summary. The merged test keeps every assertion of the three and leaves two binary runs out. Keep commit_notes_without_a_plan_store_list_every_row_empty.
+Old text: fn commit_notes_list_an_empty_not_run_when_every_check_ran() {
+
+F146:
+Edit (remove): Delete finding_links_with_no_reproduction_give_reproduce and a_reproduction_other_than_gone_gives_settle. reproduce_names_the_duplicate_check_beside_it_only_while_both_are_owed runs the first one's exact flow (`linked(&[1])`, one done row fixing F1, no reproduction) and asserts `reproduce`. a_cleanup_beside_a_defect_never_holds_the_settle_step walks the second one's two states for F1, reproduces to `settle` and gone to `gate`, with only a cleanup beside it. Coverage given up: none.
+Old text: fn finding_links_with_no_reproduction_give_reproduce() {"""
+agent = "plan-worker-lite"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 73
+ref = "recheck-targets-milestone-omits-a-removed-last-surface-that-the-milestone-run-then-records-as-reviewed"
+title = "recheck-targets --milestone omits a removed last surface that the milestone run then records as reviewed"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/review/recheck.rs",
+    "tomlctl/tests/review_runs.rs",
+    "tomlctl/src/review/mod.rs",
+    "claude/skills/tomlctl/references/review.md",
+]
+needs = []
+coupling = []
+action = "F125: recheck-targets --milestone omits a removed last surface that the milestone run then records as reviewed"
+detail = """
+F125:
+Fix: In the `--milestone` arm of ReviewRecheckTargetsArgs::run, when `target.path` exists, load the review store and add the keys `removed_surfaces(&digest, &stored.digested_plan_runs())` returns to the printed targets, so the list and the digest start_digest records agree. Leave a flow with no review store working as now. Update the module doc, the `--milestone` help and review.md, which say the review store is never read, and add a test that a milestone run's targets equal its plan_digest keys after a last surface is removed.
+Failure scenario: A finished plan run digested milestone B with one surface, then `plan surface remove` takes it out, so review_delta is ["milestone:B.surfaces"]. `recheck-targets --milestone B` prints no surfaces key, so the review is never told of the removal. `run start --set recheck_milestone=B` still records that key through removed_surfaces, and finishing the run empties review_delta. `plan approve --review ran` then no longer reports a change no reviewer was shown."""
+agent = "plan-worker-deep"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 74
+ref = "the-implement-engine-still-says-the-reproduce-check-covers-every-fixed-finding-it-now-covers-defects-alone-three-pages"
+title = "The implement engine still says the reproduce check covers every fixed finding; it now covers defects alone (three pages)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "claude/skills/implement-engine/SKILL.md",
+    "claude/skills/implement-engine/references/drain.md",
+    "claude/skills/implement-engine/references/duplicate-check.md",
+]
+needs = []
+coupling = []
+action = "F129: The implement engine still says the reproduce check covers every fixed finding; it now covers defects alone (three pages)"
+detail = """
+F129:
+Edit (change): SKILL.md, Vetting and harvest: "asks of each defect an apply row fixed whether it still reproduces". SKILL.md, the Reproduce check row of the step table: "no row of the milestone fixes a defect". drain.md, item 1 The reproduce check: "when a row of the milestone fixes a defect". duplicate-check.md, end of "A row that fixes a finding": "the reproduce check of [apply-rows.md](apply-rows.md) runs before the gate for those of these findings that are defects"; and in its section on the drain, "after the reproduce check when one fixes a defect". Checked against Finding::is_reproduced and `plan next`'s reproduce rule, which pass over cleanups.
+Old text: the reproduce check, which asks of each finding an apply row fixed whether it still reproduces
+Instances: claude/skills/implement-engine/references/drain.md, claude/skills/implement-engine/references/duplicate-check.md"""
+agent = "plan-worker-deep"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 75
+ref = "open-tells-the-planner-to-fill-six-brief-sections-so-the-new-request-section-stays-empty-and-the-store-check-fails-only-at-prove"
+title = "Open tells the planner to fill six brief sections, so the new Request section stays empty and the store check fails only at Prove"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["claude/skills/plan-engine/references/open-and-challenge.md"]
+needs = []
+coupling = []
+action = "F130: Open tells the planner to fill six brief sections, so the new Request section stays empty and the store check fails only at Prove"
+detail = """
+F130:
+Fix: In open-and-challenge.md, section 1, change `Fill its six sections from the discussion and the interview: Intent, Non-goals, ...` to name seven sections with Request first. Add one sentence: Request holds what the user asked for in their own words, copied from the message that opened the plan before the interview starts, and is never reworded. Nothing else on the page depends on the count. apply-engine/SKILL.md already gives Request its content for an apply flow.
+Failure scenario: Any new `/plan`: `plan open` writes a brief headed by an empty `## Request`, and the planner fills the six sections this line names. From then on `plan stage` reads `open` with `next` `edit <brief>`, though Open is done, so a session resumed after Surface is sent back to the brief instead of to Design. `plan check` exits 1 at Prove, where the page says to fix every error. By then, often after a compaction or in another session, the user's message is gone, so Request is filled with a paraphrase and the brief changes after both read-backs."""
+agent = "plan-worker-lite"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 76
+ref = "three-tests-of-the-capabilities-commands-tree-repeat-unit-tests-and-two-other-binary-tests-that-already-read-it-and-3-more"
+title = "Three tests of the capabilities `commands` tree repeat unit tests and two other binary tests that already read it (and 3 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/tests/capabilities.rs",
+    "tomlctl/src/query.rs",
+]
+needs = []
+coupling = []
+action = """
+F131: Three tests of the capabilities `commands` tree repeat unit tests and two other binary tests that already read it
+F132: Two --count-distinct conflict tests repeat clap's refusal for one ArgGroup whose membership and refusal are already pinned
+F133: The --count-distinct with --where test expects 4, which is also the unfiltered count, so it passes when the filter is ignored
+F134: The --raw with --strict-read missing-file test repeats strict_read_items_list_missing_file_json_envelope_is_not_found"""
+detail = """
+F131:
+Edit (remove): Delete capabilities_emits_commands_key, capabilities_commands_includes_items_list_with_count_flag and capabilities_commands_includes_mutex_groups_for_items_list, with their doc comments. `--count` as a bool and the five-member shape group stay pinned on the same builder by build_agent_context_includes_items_list_count_flag and build_agent_context_emits_items_list_mutex_group in tomlctl/src/capabilities.rs. That the binary prints a filled `commands` tree stays pinned by plan_probes_advertises_the_one_mutex_clap_enforces and capabilities_omits_hidden_arguments, which both read entries inside it. Coverage given up: none.
+Old text: fn capabilities_emits_commands_key() {
+
+F132:
+Edit (remove): Delete count_distinct_and_pluck_are_mutex_at_parse_time and count_distinct_with_count_errors_at_clap, with their doc comments. All five shape flags are one `ArgGroup` built from SHAPE_FLAGS. Its exact membership, count_distinct included, stays pinned by build_agent_context_emits_items_list_mutex_group in tomlctl/src/capabilities.rs, and that the group refuses two members at parse time by items_list_shape_flags_are_mutually_exclusive_at_parse_time. Coverage given up: none beyond clap treating every member of a group alike.
+Old text: fn count_distinct_and_pluck_are_mutex_at_parse_time() {
+
+F133:
+Edit (remove): Delete items_list_count_distinct_composes_with_where and its doc comment. The fixture has 4 distinct categories over all rows and 4 over its open rows, so the test cannot tell a filtered count from an unfiltered one. The filter-then-count order stays pinned by the unit test count_distinct_after_filter in tomlctl/src/query.rs, whose own fixture was written so that the two counts differ (3 against 5), and the binary's --count-distinct output by items_list_count_distinct_emits_expected_object. Coverage given up: none.
+Old text: fn items_list_count_distinct_composes_with_where() {
+
+F134:
+Edit (remove): Delete items_list_pluck_raw_strict_read_on_missing_file_wins and its doc comment. `items list` runs strict_read_check before it builds the query, and the "got 0 items" error needs rows that a missing file cannot give, so --pluck and --raw add no path of their own. strict_read_items_list_missing_file_json_envelope_is_not_found pins the same `not_found` kind on the same verb, and more tightly: it also checks the strict-read wording and the `file` field. Coverage given up: none.
+Old text: fn items_list_pluck_raw_strict_read_on_missing_file_wins() {"""
+agent = "plan-worker-lite"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 77
+ref = "six-single-verdict-probe-tests-repeat-cases-of-each_unhealthy_verdict_names_the_control_and_the_rule-and-1-more"
+title = "Six single-verdict probe tests repeat cases of each_unhealthy_verdict_names_the_control_and_the_rule (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["tomlctl/tests/plan_probes.rs"]
+needs = []
+coupling = []
+action = """
+F135: Six single-verdict probe tests repeat cases of each_unhealthy_verdict_names_the_control_and_the_rule
+F136: emit_on_a_missing_store_is_not_found runs the same command on the same empty sandbox as emit_on_a_flow_with_no_stores_names_plan_open"""
+detail = """
+F135:
+Edit (remove): Delete a_forward_that_already_holds_is_vacuous, a_forward_whose_positive_fails_is_unsatisfiable, a_falsifier_that_does_not_hold_is_permanently_green, a_breakage_on_the_positive_control_is_broken, a_missing_undeclared_path_is_broken and a_guard_with_no_check_beside_it_is_guard_alone. each_unhealthy_verdict_names_the_control_and_the_rule drives each through the same arm of `verdict` and asserts the verdict and its reason; record_replaces_an_earlier_probe keeps the `vacuous` case with no positive control and shows the verdict reaches the store. Keep a_guard_that_does_not_hold_is_broken, whose healthy sibling the table lacks. Coverage given up: none.
+Old text: fn a_forward_that_already_holds_is_vacuous() {
+
+F136:
+Edit (remove): Delete emit_on_a_missing_store_is_not_found. emit_on_a_flow_with_no_stores_names_plan_open makes the identical `plan probes --emit` call in an identical bare sandbox, asserts the same `not_found` kind, and also checks that the message names `plan open`. Coverage given up: none.
+Old text: fn emit_on_a_missing_store_is_not_found() {"""
+agent = "plan-worker-lite"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 78
+ref = "a_finding_is_read_from_the_store_at_view_time-rewrites-the-store-before-any-view-so-it-only-repeats-the-linked-finding-test-and-2-more"
+title = "a_finding_is_read_from_the_store_at_view_time rewrites the store before any view, so it only repeats the linked-finding test (and 2 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["tomlctl/tests/plan_view.rs"]
+needs = []
+coupling = []
+action = """
+F147: a_finding_is_read_from_the_store_at_view_time rewrites the store before any view, so it only repeats the linked-finding test
+F148: a_task_bind_reaches_a_row_on_the_bound_tasks_files repeats assertions of the bind_latest_holder and bound-decision tests
+F149: Two of the three cases of the writes-build view test repeat cases of worker_view_prints_run_by on the same fixtures"""
+detail = '''
+F147:
+Edit (remove): Delete a_finding_is_read_from_the_store_at_view_time. It rewrites the review store before the first `plan view`, and the fixture's task row never held a copy of the finding, so it reads one store once, as a_linked_task_shows_each_finding_it_fixes_or_settles does with more fields checked. That test already fails if the summary comes from anywhere but the review store, since the marker is nowhere else in the flow. Coverage given up: none.
+Old text: fn a_finding_is_read_from_the_store_at_view_time() {
+
+F148:
+Edit (remove): Delete a_task_bind_reaches_a_row_on_the_bound_tasks_files. bind_latest_holder_decision_is_printed_in_full views row 3, a milestone B row holding only `src/a.rs`, and asserts it carries `by-id-because`, the decision bound to task 1; bind_latest_holder_keeps_a_fix_rows_decisions asserts the same for a row holding a second file. a_bound_decision_reaches_the_worker_and_an_unbound_one_does_not asserts task 2 does not carry it. Coverage given up: none.
+Old text: fn a_task_bind_reaches_a_row_on_the_bound_tasks_files() {
+
+F149:
+Edit (change): Delete the first two cases of an_accept_check_shows_whether_it_writes_the_build, the explicit false and the absent key, and rename it an_accept_with_no_check_prints_none_yet_and_no_writes_build_line for the empty-check case it keeps. In worker_view_prints_run_by, put "  - Check: `cargo test retry`\n" at the head of the first two expected strings, which already hold `Writes build: no` and `Writes build: yes` for the same two stores. That keeps every line pinned and leaves two binary runs out.
+Old text: fn an_accept_check_shows_whether_it_writes_the_build() {'''
+agent = "plan-worker-lite"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 79
+ref = "the-empty-expect-and-removal-round-trip-test-repeats-two-rows-of-every_target_kind_is_accepted_and_stored_as_json_text"
+title = "The empty-expect and removal round-trip test repeats two rows of every_target_kind_is_accepted_and_stored_as_json_text"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["tomlctl/tests/review_plan_records.rs"]
+needs = []
+coupling = []
+action = "F150: The empty-expect and removal round-trip test repeats two rows of every_target_kind_is_accepted_and_stored_as_json_text"
+detail = """
+F150:
+Edit (remove): Delete an_empty_expect_and_a_removal_survive_the_store_round_trip. every_target_kind_is_accepted_and_stored_as_json_text mints the same two rows, `milestone:A.defer_reason` with an empty `expect` and `spec.constraints[1]` with a null `new`, and asserts that both keys are stored as their JSON text, which is `""` and `null` for these. Coverage given up: none.
+Old text: fn an_empty_expect_and_a_removal_survive_the_store_round_trip() {"""
+agent = "plan-worker-lite"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 80
+ref = "reproduce_accepts_by_checker-repeats-a-step-of-reproduce_status_selects_by_milestone-which-records-and-then-reads-a-checkers-row-and-1-more"
+title = "reproduce_accepts_by_checker repeats a step of reproduce_status_selects_by_milestone, which records and then reads a checker's row (and 1 more)"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["tomlctl/tests/review_reproduce.rs"]
+needs = []
+coupling = []
+action = """
+F151: reproduce_accepts_by_checker repeats a step of reproduce_status_selects_by_milestone, which records and then reads a checker's row
+F152: a_batch_with_nothing_valid_writes_nothing repeats the unit test a_reproduce_batch_that_lands_nothing_names_its_argument"""
+detail = """
+F151:
+Edit (remove): Delete reproduce_accepts_by_checker. reproduce_status_selects_by_milestone records F1 with `by` set to checker, and its last status read turns to `gone` for F1 only if that row was accepted and stored. That `by` is stored as given stays pinned by the_same_key_replaces_and_moves_to_the_end_and_a_replay_writes_nothing. Coverage given up: none.
+Old text: fn reproduce_accepts_by_checker() {
+
+F152:
+Edit (remove): Delete a_batch_with_nothing_valid_writes_nothing. The unit test a_reproduce_batch_that_lands_nothing_names_its_argument in tomlctl/src/review/reproduce.rs calls the verb's own `record` with one row for an unstored finding, and asserts the refusal, its wording and an unchanged store file. Coverage given up: only that an error from this verb exits nonzero, which is the binary's shared error path.
+Old text: fn a_batch_with_nothing_valid_writes_nothing() {"""
+agent = "plan-worker-lite"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 81
+ref = "read-what-a-shell-redirection-does-with-its-word-in-one-place-so-a-premise-that-reads-an-ignored-file-with-is-reported"
+title = "Read what a shell redirection does with its word in one place, so a premise that reads an ignored file with `<` is reported"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = [
+    "tomlctl/src/gate/runner/mod.rs",
+    "tomlctl/src/agents/audit.rs",
+    "tomlctl/src/plan/check.rs",
+    "tomlctl/tests/plan_check.rs",
+]
+needs = [67]
+coupling = []
+action = "Move the reading of a redirection operator from `simple_commands` in tomlctl/src/agents/audit.rs to tomlctl/src/gate/runner/mod.rs, beside `lex`, and use it there and in `named_paths` of tomlctl/src/plan/check.rs, which then keeps the word a `<` or `<>` reads."
+detail = """
+`simple_commands` in tomlctl/src/agents/audit.rs matches a redirection operator's text: `<` and `<>` read the word after them (`Redirect::Read`), `2>&1` holds its own target and names no word after it, and any other operator writes or names something else (`Redirect::Other`). `named_paths` in tomlctl/src/plan/check.rs asks the same with `text.contains(['<', '>']) && text != "2>&1"` and drops the word whatever the operator, so a premise whose check reads an ignored file as `< node_modules/a.js` gets no `plan/premise-untracked-path` warning, while `grep -q x node_modules/a.js` does.
+
+Move the `Redirect` enum, with its doc comment, to the runner as `pub(crate)`, and give it the one function that takes an operator's text and says what it does with the word after it. Both callers use it. Each keeps its own walk over the tokens: the audit keeps the bytes a word spans and joins a word glued to `2>&1`, and the plan check leaves out the words of a comment, and neither of those moves.
+
+In tomlctl/tests/plan_check.rs, add the test the second accept check names: a pending row whose premise check is `grep -q x < <an ignored path>` gets the warning naming that path, and one that writes there with `>` gets none."""
+agent = "plan-worker-deep"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
+
+[[items]]
+id = 82
+ref = "say-on-the-page-that-owns-the-reproduce-check-that-it-covers-defects-alone"
+title = "Say on the page that owns the reproduce check that it covers defects alone"
+effort = "S"
+status = "done"
+milestone = "apply-2"
+files = ["claude/skills/implement-engine/references/apply-rows.md"]
+needs = [66]
+coupling = []
+action = "In claude/skills/implement-engine/references/apply-rows.md, reword the opening of the section Reproduce check, the sentence on what `review reproduce-status` prints and the closing paragraph of Reproduce fix tasks, so that each says defect where the check covers defects alone."
+detail = """
+The check covers defects alone: `Finding::is_reproduced` in tomlctl/src/review/store.rs passes over a cleanup, `plan emit reproduce-units` leaves one out, and `review reproduce-status --flow <slug> --milestone <id>` lists the defects the milestone's rows fix. claude/skills/implement-engine/SKILL.md and its drain.md already say so. Three places on this page do not:
+
+1. The opening of "Reproduce check" runs it when "at least one row's link carries `fixes`", skips it on "a milestone where no row fixes a finding", and "asks of each fixed finding whether the failure or cleanup it describes can still occur". It runs when a row of the milestone fixes a defect, is skipped where none does, and asks of each fixed defect whether its failure can still occur.
+2. Under "Read the store and act": "one entry per finding the milestone's rows fix in that store" is one entry per defect.
+3. The closing paragraph of "Reproduce fix tasks": the milestone-wide accept check "covers every finding the milestone's rows fix in that store" covers every defect.
+
+Leave the rest of the page as it is, its paragraphs on units and routes included: planned work holds those."""
+agent = "plan-worker-lite"
+commit = "b4c62d5cff7e624831a402c833b8026e07b6b99b"
