@@ -1898,7 +1898,7 @@ rationale = "reproduced"
             .expect("the write lands");
             assert_eq!(ids, vec!["F1".to_string()]);
             assert!(
-                target.path.starts_with(review_scope_dir(&root)),
+                target.path.starts_with(review_scope_dir(root)),
                 "{}",
                 target.path.display()
             );
@@ -2023,7 +2023,7 @@ rationale = "reproduced"
             assert_eq!(flow.run_dir("U3").unwrap(), runs.join("my-flow").join("U3"));
 
             let scoped = resolve(None, Some("sweep")).expect("scope resolves");
-            assert_eq!(scoped.path, review_scope_dir(&root).join("sweep.toml"));
+            assert_eq!(scoped.path, review_scope_dir(root).join("sweep.toml"));
             assert_eq!(
                 scoped.run_dir("U1").unwrap(),
                 runs.join("scope-sweep").join("U1")

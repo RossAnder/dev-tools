@@ -12,7 +12,7 @@ use anyhow::{Context, Result};
 use serde_json::{Value as JsonValue, json};
 
 use super::holders::run_dir;
-use super::schema::{PlanStore, Run, RunState};
+use super::schema::{PlanStore, Run};
 use super::stage::IMPLEMENT_PREFIX;
 use super::store;
 use crate::cli::{PlanDrainArgs, PlanProgressArgs, ReadIntegrityArgs};
@@ -203,13 +203,11 @@ fn compute(root: &Path, slug: &str, integrity: &ReadIntegrityArgs) -> Result<Jso
     }))
 }
 
-/// The `implement:` runs that ran or are running, skips and abandoned rows
-/// left out, in store order.
+/// The `implement:` runs that ran or are running, in store order.
 fn implement_runs(plan: &PlanStore) -> impl DoubleEndedIterator<Item = &Run> {
-    plan.runs.iter().filter(|run| {
-        run.step.starts_with(IMPLEMENT_PREFIX)
-            && matches!(run.state(), RunState::Open | RunState::Finished)
-    })
+    plan.runs
+        .iter()
+        .filter(|run| run.step.starts_with(IMPLEMENT_PREFIX) && run.ran_or_is_running())
 }
 
 fn executor(tasks: &Store, r#ref: &str) -> JsonValue {

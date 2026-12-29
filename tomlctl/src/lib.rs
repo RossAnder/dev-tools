@@ -110,10 +110,7 @@ pub fn snapshot_if_changed(
     flow::validate_slug(slug)?;
     layout::require_migrated(root)?;
     let store_path = layout::flow_dir(root, slug).join(layout::TASKS_FILE);
-    let read_opts = ReadIntegrityArgs {
-        verify_integrity: false,
-        strict_read: false,
-    };
+    let read_opts = ReadIntegrityArgs::unverified();
     tasks::snapshot(slug, &store_path, &read_opts, known_revision)
 }
 

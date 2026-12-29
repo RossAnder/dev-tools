@@ -27,12 +27,11 @@ use crate::cli::{PlanNextArgs, ReadIntegrityArgs};
 use crate::io::repo_or_cwd_root;
 use crate::output::print_json_line;
 use crate::review::reproduce_state;
+use crate::tasks::milestones::{DONE, UNSTAMPED};
 use crate::tasks::schema::{Status, Store, TaskRow};
 use crate::tasks::surfaces::Surface;
 use crate::time::instant;
 
-const DONE: &str = "done";
-const UNSTAMPED: &str = "unstamped";
 const SCHEDULED: &str = "scheduled";
 
 pub(super) fn run(args: PlanNextArgs) -> Result<()> {

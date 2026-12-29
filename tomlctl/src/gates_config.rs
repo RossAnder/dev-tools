@@ -16,7 +16,7 @@ use crate::config_fields::{optional_text, said_of, strings, text};
 use crate::errors::{ErrorKind, tagged_err};
 use crate::gate::runner::ReportFormat;
 use crate::generated::{PathGlobs, canonical_path};
-use crate::git_stdin::{git_at, git_failed, git_output, git_stdout};
+use crate::git_stdin::{check_ignore, git_at, git_failed, git_output, git_stdout};
 use crate::io::{parse_toml_reason, read_optional_table};
 
 pub(crate) const CONFIG: &str = ".claude/gates.toml";
@@ -238,17 +238,9 @@ pub(crate) fn load_at_head(root: &Path) -> Result<GatesConfig, String> {
 /// Whether git's ignore rules hide the config's path at `root`. A tracked
 /// file is never reported ignored.
 fn ignored(root: &Path) -> Result<bool, String> {
-    let what = format!("git check-ignore {CONFIG}");
-    let out = git_output(
-        git_at(root).args(["check-ignore", "-q", "--", CONFIG]),
-        &what,
-    )
-    .map_err(|e| e.to_string())?;
-    match out.status.code() {
-        Some(0) => Ok(true),
-        Some(1) => Ok(false),
-        _ => Err(git_failed(&what, &out).to_string()),
-    }
+    check_ignore(root, [CONFIG], false)
+        .map(|hidden| !hidden.is_empty())
+        .map_err(|e| format!("{CONFIG}: {e}"))
 }
 
 fn parse(root: &Path, text: &str) -> Result<GatesConfig, String> {

@@ -1,8 +1,8 @@
 //! Running git against one repository: the command that reads the repository
 //! at a given root and no other, running it with or without input on its
-//! stdin, the error a failed run gives, what git says of a commit and of the
-//! repository's shared directory, and reading its `--numstat` and `ls-tree`
-//! output.
+//! stdin, the error a failed run gives, what git says of a commit, of the
+//! repository's shared directory and of which paths are ignored, and reading
+//! its `--numstat` and `ls-tree` output.
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -40,6 +40,36 @@ pub(crate) fn git_stdout(cmd: &mut Command, what: &str) -> Result<Vec<u8>> {
     if !out.status.success() {
         return Err(git_failed(what, &out));
     }
+    Ok(out.stdout)
+}
+
+/// The stdout of `cmd` with `input` on its stdin, or an error naming it `what`
+/// when git did not start, exited with a code not in `accepted`, or left some
+/// of the input unread.
+pub(crate) fn git_stdout_fed(
+    cmd: &mut Command,
+    input: &[u8],
+    accepted: &[i32],
+    what: &str,
+) -> Result<Vec<u8>> {
+    let (out, written) = output_with_input(cmd.stderr(Stdio::piped()), input)
+        .map_err(|e| git_not_started(what, &e))?;
+    // The status comes first: git that refuses its command stops reading, and
+    // the write's broken pipe would hide git's own reason.
+    if !out
+        .status
+        .code()
+        .is_some_and(|code| accepted.contains(&code))
+    {
+        return Err(git_failed(what, &out));
+    }
+    written.map_err(|e| {
+        tagged_err(
+            ErrorKind::Other,
+            None,
+            format!("{what} did not read all of its input: {e}"),
+        )
+    })?;
     Ok(out.stdout)
 }
 
@@ -159,6 +189,28 @@ pub(crate) fn is_ancestor(root: &Path, ancestor: &str, descendant: &str) -> Resu
     }
 }
 
+/// What `git check-ignore -z --stdin` prints for `paths`, relative to `root`:
+/// the ignored ones, or with `verbose` the `-v` records; nothing when none is
+/// ignored. Git fails for the whole list over one path beyond a symbolic link,
+/// so the caller keeps such paths out.
+pub(crate) fn check_ignore<'a>(
+    root: &Path,
+    paths: impl IntoIterator<Item = &'a str>,
+    verbose: bool,
+) -> Result<Vec<u8>> {
+    let input: Vec<u8> = paths
+        .into_iter()
+        .flat_map(|path| path.bytes().chain([0]))
+        .collect();
+    let mut cmd = git_at(root);
+    cmd.args(["check-ignore", "-z", "--stdin"]);
+    if verbose {
+        cmd.arg("-v");
+    }
+    // Exit 1 means no path is ignored.
+    git_stdout_fed(&mut cmd, &input, &[0, 1], "git check-ignore")
+}
+
 /// The git directory every worktree of the repository at `root` shares, with
 /// git's relative answer joined onto `root` and its links unresolved.
 pub(crate) fn common_git_dir(root: &Path) -> Result<PathBuf> {
@@ -271,6 +323,26 @@ mod tests {
     }
 
     #[test]
+    fn check_ignore_names_the_ignored_paths_and_fails_outside_a_repository() {
+        if !git_available() {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        assert!(check_ignore(root, ["a.log"], false).is_err());
+
+        git(root, &["init", "-q"]);
+        std::fs::write(root.join(".gitignore"), "*.log\n").unwrap();
+        let asked = |paths: &[&str], verbose| {
+            let out = check_ignore(root, paths.iter().copied(), verbose).unwrap();
+            String::from_utf8(out).unwrap()
+        };
+        assert_eq!(asked(&["a.md", "a.log"], false), "a.log\0");
+        assert_eq!(asked(&["a.log"], true), ".gitignore\x001\0*.log\0a.log\0");
+        assert_eq!(asked(&["a.md"], false), "");
+    }
+
+    #[test]
     fn output_larger_than_a_pipe_does_not_stall_the_write() {
         if !git_available() {
             return;
@@ -301,5 +373,28 @@ mod tests {
         .unwrap();
         assert!(out.status.success());
         assert!(written.is_err());
+    }
+
+    #[test]
+    fn a_refused_run_reports_gits_own_error_before_a_failed_write() {
+        if !git_available() {
+            return;
+        }
+        let input = vec![b'x'; 1 << 20];
+        let fed = |arg: &str| {
+            git_stdout_fed(git_command(Path::new(".")).arg(arg), &input, &[0], "git x")
+                .unwrap_err()
+                .to_string()
+        };
+        let refused = fed("--no-such-option");
+        assert!(
+            refused.starts_with("git x failed: ") && refused.contains("--no-such-option"),
+            "{refused}"
+        );
+        let unread = fed("--version");
+        assert!(
+            unread.starts_with("git x did not read all of its input: "),
+            "{unread}"
+        );
     }
 }

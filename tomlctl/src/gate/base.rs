@@ -10,7 +10,6 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 #[cfg(windows)]
 use std::process::Command;
-use std::process::{Output, Stdio};
 
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
@@ -18,9 +17,7 @@ use sha2::{Digest, Sha256};
 
 use crate::cli::{GateBaseAddArgs, GateBaseRemoveArgs};
 use crate::errors::{ErrorKind, tagged_arg_err, tagged_err};
-use crate::git_stdin::{
-    commit_of, git_at, git_failed, git_not_started, git_output, git_stdout, output_with_input,
-};
+use crate::git_stdin::{check_ignore, commit_of, git_at, git_output, git_stdout, git_stdout_fed};
 use crate::integrity::hex_lower;
 use crate::invocation::ExitWith;
 use crate::io::{repo_or_cwd_root, slashed_display};
@@ -361,22 +358,17 @@ fn ignored_under(root: &Path, rel: &str) -> Result<Vec<String>> {
         "git ls-files",
     )?;
     let listed: Vec<String> = nul_split(&out);
-    let dirs: Vec<&String> = listed.iter().filter(|e| e.ends_with('/')).collect();
+    let dirs: Vec<&str> = listed
+        .iter()
+        .map(String::as_str)
+        .filter(|e| e.ends_with('/'))
+        .collect();
     let ignored_dirs: HashSet<String> = if dirs.is_empty() {
         HashSet::new()
     } else {
-        let mut input = Vec::new();
-        for dir in &dirs {
-            input.extend_from_slice(dir.as_bytes());
-            input.push(0);
-        }
-        let what = "git check-ignore";
-        let out = git_fed(root, &["check-ignore", "-z", "--stdin"], &input, what)?;
-        // check-ignore exits 1 when it names nothing.
-        if !matches!(out.status.code(), Some(0 | 1)) {
-            return Err(git_failed(what, &out));
-        }
-        nul_split(&out.stdout).into_iter().collect()
+        nul_split(&check_ignore(root, dirs, false)?)
+            .into_iter()
+            .collect()
     };
     let mut kept: Vec<String> = Vec::new();
     for entry in listed {
@@ -419,12 +411,13 @@ fn rev_kinds(root: &Path, rev: &str, paths: &[String]) -> Result<Vec<Option<Stri
     for path in paths {
         input.push_str(&format!("{rev}:{path}\n"));
     }
-    let what = "git cat-file --batch-check";
-    let out = git_fed(root, &["cat-file", "--batch-check"], input.as_bytes(), what)?;
-    if !out.status.success() {
-        return Err(git_failed(what, &out));
-    }
-    let text = String::from_utf8_lossy(&out.stdout);
+    let out = git_stdout_fed(
+        git_at(root).args(["cat-file", "--batch-check"]),
+        input.as_bytes(),
+        &[0],
+        "git cat-file --batch-check",
+    )?;
+    let text = String::from_utf8_lossy(&out);
     let kinds: Vec<Option<String>> = text
         .lines()
         .map(|line| {
@@ -807,15 +800,6 @@ fn resolve_rev(root: &Path, rev: &str) -> Result<String> {
             format!("`--rev {rev}` names no commit of this repository"),
         )
     })
-}
-
-/// Run git at `dir` with `input` on its stdin, for a caller that reads the
-/// exit status itself.
-fn git_fed(dir: &Path, args: &[&str], input: &[u8], what: &str) -> Result<Output> {
-    // A write cut short by git exiting shows in its status and stderr.
-    let (out, _) = output_with_input(git_at(dir).args(args).stderr(Stdio::piped()), input)
-        .map_err(|e| git_not_started(what, &e))?;
-    Ok(out)
 }
 
 fn ensure_parent(path: &Path) -> Result<()> {

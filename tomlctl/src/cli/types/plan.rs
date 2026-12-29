@@ -14,6 +14,13 @@ use clap::{Args, Subcommand};
 use super::shared::{ids_help, json_payload, ndjson_source};
 use super::{ItemIds, ReadIntegrityArgs, WriteIntegrityArgs};
 
+/// The end of a `--step` help: the step names other `plan` verbs match on.
+macro_rules! step_names_read {
+    () => {
+        "other plan verbs read `review`, `direction` and the `<kind>:<id>` names, such as `implement:<id>` and `checkpoint:<id>`, so spell them exactly"
+    };
+}
+
 /// `plan` subcommand cluster.
 #[derive(Subcommand)]
 #[allow(clippy::large_enum_variant)]
@@ -448,7 +455,7 @@ pub(crate) struct PlanRunStartArgs {
     #[arg(
         long = "step",
         value_name = "STEP",
-        help = "The flow step being run; other plan verbs read `review`, `direction` and the `<kind>:<id>` names, such as `implement:<id>` and `checkpoint:<id>`, so spell them exactly"
+        help = concat!("The flow step being run; ", step_names_read!())
     )]
     pub(crate) step: String,
     #[arg(
@@ -546,7 +553,7 @@ pub(crate) struct PlanRunSkipArgs {
     #[arg(
         long = "step",
         value_name = "STEP",
-        help = "The flow step not run; other plan verbs read `review`, `direction` and the `<kind>:<id>` names, such as `implement:<id>` and `checkpoint:<id>`, so spell them exactly"
+        help = concat!("The flow step not run; ", step_names_read!())
     )]
     pub(crate) step: String,
     #[arg(long = "reason", value_name = "TEXT", help = "Why it was not run")]

@@ -16,17 +16,17 @@ use super::graph::{Graph, nodes_of, refuse};
 use super::schema::{MilestoneSpec, Status, Store, TaskRow};
 use crate::errors::{ErrorKind, tagged_err};
 
-const ELABORATING: &str = "elaborating";
-const DEFERRED: &str = "deferred";
-const DROPPED: &str = "dropped";
-const EMPTY: &str = "empty";
-const DONE: &str = "done";
-const UNSTAMPED: &str = "unstamped";
-const STARTED: &str = "started";
-const PARKED: &str = "parked";
-const WAITING: &str = "waiting";
-const RUNNABLE: &str = "runnable";
-const HELD: &str = "held";
+pub(crate) const ELABORATING: &str = "elaborating";
+pub(crate) const DEFERRED: &str = "deferred";
+pub(crate) const DROPPED: &str = "dropped";
+pub(crate) const EMPTY: &str = "empty";
+pub(crate) const DONE: &str = "done";
+pub(crate) const UNSTAMPED: &str = "unstamped";
+pub(crate) const STARTED: &str = "started";
+pub(crate) const PARKED: &str = "parked";
+pub(crate) const WAITING: &str = "waiting";
+pub(crate) const RUNNABLE: &str = "runnable";
+pub(crate) const HELD: &str = "held";
 
 /// The pick and every milestone's state, milestones in `[[milestones]]` order.
 #[derive(Debug, Clone, PartialEq, Eq)]

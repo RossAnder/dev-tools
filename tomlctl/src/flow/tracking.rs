@@ -16,16 +16,13 @@
 use std::fs;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 
 use anyhow::{Context, Result};
 use serde_json::{Value as JsonValue, json};
 
 use crate::cli::TrackingSet;
 use crate::errors::{ErrorKind, tagged_arg_err};
-use crate::git_stdin::{
-    common_git_dir, git_at, git_failed, git_not_started, git_quiet, git_stdout, output_with_input,
-};
+use crate::git_stdin::{common_git_dir, git_at, git_quiet, git_stdout, git_stdout_fed};
 use crate::io::{repo_or_cwd_root, slashed_display};
 use crate::output::{print_json, print_json_compact};
 
@@ -399,27 +396,20 @@ fn remove_cached(root: &Path, paths: &[String]) -> Result<()> {
         input.extend_from_slice(path.as_bytes());
         input.push(0);
     }
-    let what = "git rm --cached";
-    let fail = |e| git_not_started(what, &e);
-    let (out, written) = output_with_input(
-        git_at(root)
-            .args([
-                "--literal-pathspecs",
-                "rm",
-                "--cached",
-                "-r",
-                "--quiet",
-                "--pathspec-from-file=-",
-                "--pathspec-file-nul",
-            ])
-            .stderr(Stdio::piped()),
+    git_stdout_fed(
+        git_at(root).args([
+            "--literal-pathspecs",
+            "rm",
+            "--cached",
+            "-r",
+            "--quiet",
+            "--pathspec-from-file=-",
+            "--pathspec-file-nul",
+        ]),
         &input,
-    )
-    .map_err(fail)?;
-    written.map_err(fail)?;
-    if !out.status.success() {
-        return Err(git_failed(what, &out));
-    }
+        &[0],
+        "git rm --cached",
+    )?;
     Ok(())
 }
 

@@ -33,17 +33,15 @@ use crate::inputs;
 use crate::io::{items_array, repo_or_cwd_root};
 use crate::output::print_json_line;
 use crate::review::{Family, bounds, load_review_store, resolve_review_store};
-use crate::tasks::milestones::{self, MilestoneState};
+use crate::tasks::milestones::{self, DEFERRED, DONE, ELABORATING, EMPTY, MilestoneState};
 use crate::tasks::schema::{
     Change, ELABORATION_DROPPED, MILESTONE_FIELD, MILESTONE_REF_PREFIX, MilestoneSpec, Status,
     Store, TaskRow, milestone_ref,
 };
 use crate::time::instant;
 
-const DONE: &str = "done";
-const EMPTY: &str = "empty";
 /// The states of a milestone whose tasks are still to be elaborated.
-const UNELABORATED: [&str; 2] = ["deferred", "elaborating"];
+const UNELABORATED: [&str; 2] = [DEFERRED, ELABORATING];
 /// The `support` words of the milestones a checkpoint's own pass adds. They
 /// get no checkpoint of their own.
 const PASS_SUPPORT: [&str; 3] = ["settle", "apply", CLEANUP_SUPPORT];
@@ -640,11 +638,7 @@ fn departs(plan: &PlanStore, milestone: &str, change: &Change, since: Timestamp)
         && !plan
             .runs
             .iter()
-            // A skipped run never opened, and an abandoned one's finish is when
-            // it was given up, not when its work stopped.
-            .filter(|run| {
-                run.step == step && matches!(run.state(), RunState::Finished | RunState::Open)
-            })
+            .filter(|run| run.step == step && run.ran_or_is_running())
             .any(|run| written_within(change.at.as_ref(), run))
 }
 

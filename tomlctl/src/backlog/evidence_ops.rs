@@ -13,7 +13,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
 
 use anyhow::Result;
 use serde_json::{Value as JsonValue, json};
@@ -26,7 +25,7 @@ use super::schema::{self, FIELD_SUMMARY};
 use crate::cli::ReadIntegrityArgs;
 use crate::convert::item_str;
 use crate::errors::{ErrorKind, tagged_err};
-use crate::git_stdin::{git_at, output_with_input};
+use crate::git_stdin::check_ignore;
 use crate::io::{
     atomic_write, guard_write_path, read_dir_sorted, relativise, relativise_under, repo_or_cwd_root,
 };
@@ -427,47 +426,26 @@ fn drop_box_ignored(dir: &Path) -> Option<bool> {
 }
 
 /// Which of `paths` git considers ignored, or `None` when no verdict can be
-/// had — git could not answer, or a path does not resolve under `root`. The
-/// index is deliberately consulted (no `--no-index`): that is
-/// what makes a force-added file report as NOT ignored, which is the whole
-/// signal behind the `tracked` class.
-///
-/// One child process for the whole walk, fed NUL-separated repo-relative
-/// paths. Exit 1 means "none matched an ignore rule" rather than a failure;
-/// 128 (and a spawn error) means git could not answer at all.
+/// had — git could not answer, or a path does not resolve under `root`. Git
+/// consults the index, so a force-added file reports as NOT ignored, which is
+/// the whole signal behind the `tracked` class.
 pub(crate) fn ignored_set(root: &Path, paths: &[PathBuf]) -> Option<BTreeSet<PathBuf>> {
     if paths.is_empty() {
         return Some(BTreeSet::new());
     }
     let mut by_rel: BTreeMap<String, PathBuf> = BTreeMap::new();
-    let mut payload: Vec<u8> = Vec::new();
     for path in paths {
         // A path that does not resolve under `root` would go to git as an
         // absolute pathspec it resolves against a different tree, so the
         // verdict would be about a different file. Refusing to answer is the
         // one honest outcome, and the caller already renders it.
         let rel = relativise_under(root, path)?;
-        payload.extend_from_slice(rel.as_bytes());
-        payload.push(0);
         by_rel.insert(rel, path.clone());
     }
 
-    let (out, _) = output_with_input(
-        git_at(root)
-            .args(["check-ignore", "-z", "--stdin"])
-            .stderr(Stdio::null()),
-        &payload,
-    )
-    .ok()?;
-
-    match out.status.code() {
-        Some(0) => {}
-        Some(1) => return Some(BTreeSet::new()),
-        _ => return None,
-    }
-    let stdout = String::from_utf8_lossy(&out.stdout);
+    let ignored = check_ignore(root, by_rel.keys().map(String::as_str), false).ok()?;
     Some(
-        stdout
+        String::from_utf8_lossy(&ignored)
             .split('\0')
             .filter_map(|rel| by_rel.get(rel).cloned())
             .collect(),

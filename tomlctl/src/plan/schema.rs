@@ -531,6 +531,12 @@ impl Run {
     pub(crate) fn is_open(&self) -> bool {
         self.state() == RunState::Open
     }
+
+    /// Finished or still open. A skipped run never opened, and an abandoned
+    /// one's finish is when it was given up, not when its work stopped.
+    pub(crate) fn ran_or_is_running(&self) -> bool {
+        matches!(self.state(), RunState::Finished | RunState::Open)
+    }
 }
 
 /// A step after landing that only a person can perform. An absent `reason` and

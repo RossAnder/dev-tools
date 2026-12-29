@@ -212,7 +212,7 @@ fn fix_time(
         .iter()
         .filter(|run| {
             run.step == step
-                && matches!(run.state(), RunState::Finished | RunState::Open)
+                && run.ran_or_is_running()
                 && run.tasks.iter().any(|id| minted.contains(id))
         })
         .collect();

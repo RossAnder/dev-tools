@@ -433,7 +433,7 @@ mod tests {
             assert!(text.contains("is not in this store"), "{text}");
             let tag = err.downcast_ref::<TaggedError>().expect("a tagged error");
             assert_eq!(tag.kind.as_str(), "validation");
-            assert_eq!(tag.arg.as_deref(), Some("ndjson"));
+            assert_eq!(tag.arg, Some("ndjson"));
             let after = std::fs::read_to_string(&target.path).expect("the store reads");
             assert_eq!(after, STORE, "nothing was written");
         });

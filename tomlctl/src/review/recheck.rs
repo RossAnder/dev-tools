@@ -11,10 +11,10 @@ use clap::Args;
 use serde_json::json;
 use toml::Value as TomlValue;
 
-use super::store::{self, Store, Target};
+use super::store::{self, PlanCover, Store, Target};
 use crate::cli::{ReadIntegrityArgs, ReviewStore};
 use crate::output::print_json_line;
-use crate::plan::target::{milestone_digest, removed_surfaces};
+use crate::plan::target::{PlanDigest, milestone_digest, removed_surfaces};
 
 #[derive(Args)]
 pub(crate) struct ReviewRecheckTargetsArgs {
@@ -45,11 +45,12 @@ impl super::Verb for ReviewRecheckTargetsArgs {
         match &self.milestone {
             // `--scope` is refused beside `--milestone`, so the key is the flow's slug.
             Some(id) => {
-                let mut digest = milestone_digest(&target.key, id, &self.integrity)?;
-                if target.path.is_file() {
-                    let stored = store::load(&target.path, &self.integrity)?;
-                    digest.extend(removed_surfaces(&digest, &stored.digested_plan_runs()));
-                }
+                let finished = if target.path.is_file() {
+                    store::load(&target.path, &self.integrity)?.digested_plan_runs()
+                } else {
+                    Vec::new()
+                };
+                let digest = milestone_targets(&target.key, id, &self.integrity, &finished)?;
                 let targets: Vec<&String> = digest.keys().collect();
                 print_json_line(&json!({"milestone": id, "targets": targets}))
             }
@@ -65,6 +66,20 @@ impl super::Verb for ReviewRecheckTargetsArgs {
 }
 
 const VERB: &str = "review recheck-targets";
+
+/// The targets a review of milestone `id` alone covers: the milestone's own
+/// records and its last surface where one a run in `finished` digested was
+/// removed. `review run start` records what `recheck-targets` prints.
+pub(super) fn milestone_targets(
+    slug: &str,
+    id: &str,
+    integrity: &ReadIntegrityArgs,
+    finished: &[(PlanCover, PlanDigest)],
+) -> Result<PlanDigest> {
+    let mut digest = milestone_digest(slug, id, integrity)?;
+    digest.extend(removed_surfaces(&digest, finished));
+    Ok(digest)
+}
 
 fn print_run_targets(target: &Target, run: &str, integrity: &ReadIntegrityArgs) -> Result<()> {
     let stored = store::load(&target.path, integrity)?;

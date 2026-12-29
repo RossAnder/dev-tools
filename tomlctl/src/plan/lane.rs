@@ -72,13 +72,7 @@ pub(super) fn run_store_digest(
     }
     let read = || -> Result<Store> {
         let path = resolve_store_path(Some(slug), None)?;
-        load_store(
-            &path,
-            &ReadIntegrityArgs {
-                verify_integrity: false,
-                strict_read: false,
-            },
-        )
+        load_store(&path, &ReadIntegrityArgs::unverified())
     };
     let Ok(store) = read() else {
         return (BTreeMap::new(), None);

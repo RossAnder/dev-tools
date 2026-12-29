@@ -18,7 +18,7 @@ use super::cells::{self, Accounting};
 use super::digest::Counts;
 use super::fields::{self, Family, FindingStatus, Origin, Record, RowContext};
 use super::invalid;
-use super::recheck::recheck_targets;
+use super::recheck::{milestone_targets, recheck_targets};
 use super::resolve;
 use super::run_show::ReviewRunShowArgs;
 use super::settle;
@@ -31,9 +31,7 @@ use crate::git_stdin::{commit_of, git_at, git_stdout, is_ancestor, numstat_files
 use crate::io::{read_prose, relativise, relativise_under, repo_or_cwd_root, slashed_display};
 use crate::layout::PLAN_FILE;
 use crate::output::{Rows, print_json_compact, print_report};
-use crate::plan::target::{
-    PlanDigest, digest_key, milestone_digest, plan_digest, removed_surfaces, review_delta,
-};
+use crate::plan::target::{PlanDigest, digest_key, plan_digest, removed_surfaces, review_delta};
 
 /// `review run` leaves.
 #[derive(Subcommand)]
@@ -471,11 +469,11 @@ fn start_digest(
     rechecks: &str,
     delta_scope: bool,
 ) -> Result<PlanDigest> {
-    let mut current = match milestone {
-        Some(id) => milestone_digest(slug, id, &ReadIntegrityArgs::unverified())?,
-        None => plan_digest(slug)?,
-    };
     let finished = store.digested_plan_runs();
+    if let Some(id) = milestone {
+        return milestone_targets(slug, id, &ReadIntegrityArgs::unverified(), &finished);
+    }
+    let mut current = plan_digest(slug)?;
     let removed = removed_surfaces(&current, &finished);
     if rechecks.is_empty() {
         current.extend(removed);

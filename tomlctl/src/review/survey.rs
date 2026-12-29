@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 use anyhow::Result;
 use clap::Args;
@@ -30,9 +30,7 @@ use super::cells::parent_dir;
 use super::store::{self, Run, Signal, Target};
 use crate::cli::{ReviewStore, WriteIntegrityArgs};
 use crate::generated::PathGlobs;
-use crate::git_stdin::{
-    git_at, git_failed, git_not_started, git_stdout, output_with_input, tree_entries,
-};
+use crate::git_stdin::{git_at, git_stdout, git_stdout_fed, tree_entries};
 use crate::io::{repo_or_cwd_root, strip_bom};
 use crate::output::print_json_compact;
 use crate::query::compile_user_bytes_regex;
@@ -598,19 +596,14 @@ fn read_tree(
     if paths.is_empty() {
         return Ok(Vec::new());
     }
-    let what = "git cat-file --batch";
-    let (out, written) = output_with_input(
-        git(root)
-            .args(["cat-file", "--batch"])
-            .stderr(Stdio::piped()),
+    let answer = git_stdout_fed(
+        git(root).args(["cat-file", "--batch"]),
         request.as_bytes(),
+        &[0],
+        "git cat-file --batch",
     )
-    .map_err(|e| git_not_started(what, &e).to_string())?;
-    if !out.status.success() {
-        return Err(git_failed(what, &out).to_string());
-    }
-    written.map_err(|e| format!("git cat-file input: {e}"))?;
-    let mut rest = out.stdout.as_slice();
+    .map_err(|e| e.to_string())?;
+    let mut rest = answer.as_slice();
     let mut files = Vec::with_capacity(paths.len());
     for path in paths {
         let (bytes, after) = split_blob(rest)
@@ -1131,7 +1124,7 @@ impl Repo<'_> {
         let mut roots = BTreeSet::new();
         let mut errors = Vec::new();
         for file in changed {
-            let selected = selects(&file.path) || file.old.as_deref().is_some_and(&selects);
+            let selected = selects(&file.path) || file.old.as_deref().is_some_and(selects);
             if !selected || !detect.contains_passes(&file.patch) {
                 continue;
             }
