@@ -57,7 +57,7 @@ tempfile = "^3"
 # `tasks snapshot` 46.9 ms with vs 43.4 ms without, `sweep -e 'fn '` 1023 vs
 # 1040 ms (noise); hyperfine -N, 20 alternating rounds of 10 (sweep 12 of 5).
 # `default-features = false` skips mimalloc's `secure` mode.
-mimalloc = { version = "0.1", default-features = false, optional = true }
+mimalloc = { version = "3.7", default-features = false, optional = true }
 sha2 = "^0.11"
 # Default features trimmed to the Unicode subset that `(?i)`, `\d`, `\w`, `\s` and `\b` need;
 # `\p{..}` property classes stay unavailable.
