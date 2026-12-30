@@ -1,5 +1,5 @@
 schema_version = 2
-last_updated = 2026-12-29
+last_updated = 2026-12-30
 
 [[backlog]]
 id = "B-de0a0d87"
@@ -25623,3 +25623,25 @@ need = "decision"
 proposal = "For a nextest gate, derive one narrow run from the test files among the task's files, as the dotnet form does, such as `-E 'test(/^<module>::/)'` for a file under tests/."
 value = "A fix that breaks its own test is found by the worker that made it, not after the whole milestone has run."
 settled_by = "How long those runs take under the shared build lock with several workers at once."
+
+[[backlog]]
+id = "B-9eb95b60"
+kind = "defect"
+summary = "capture check --against counts a one-shade pixel difference as a changed screen, so the critic is asked to read pictures that look the same"
+area = "tomlctl/src/capture"
+tags = ["ui-path"]
+status = "resolved"
+created = 2026-12-30T07:13:45Z
+last_seen = 2026-12-30T07:13:45Z
+seen_count = 1
+fingerprints = ["9eb95b60c59cdc63"]
+origin = "implement"
+problem = "The comparison is of the files' bytes. In a web repository, two of nine states of a surface were captured again after a change that touched no look, and differed from the round the critic had read in about 200 pixels on the rounded corners of buttons and fields, nearly all by one or two shades of 255. A second capture gave the same difference. The two states were left out of `unchanged`, `plan critique open` opened a round for them, and both readings answered that they found no difference. Workaround: none; read the round."
+base_sha = "d04e5734f559c260e41e36d74c157203bf6669bb"
+evidence = ["tomlctl/src/capture/compare.rs"]
+need = "decision"
+proposal = "Compare the decoded pictures with a small tolerance, such as a share of pixels that differ by more than a few shades, and print what was found. Or let the critique open the round only above that tolerance."
+value = "Each such round costs two critic readings and holds the user's look for them."
+settled_by = "What a real change of one hairline or one shade of a token measures, so that the tolerance does not hide it."
+resolved = 2026-12-30
+resolution = "00997b93: capture check --against compares the pixels of two pictures and takes a state as unchanged when no more than 20 differing pixels touch, at most 8 differ by more than 2 shades of 255 and none by more than 32. What it lets through is told as faint-difference under evidence. Measured on 2026-12-30: the redrawn captures differ in up to 273 pixels, in patches of up to 15; one shade of a 6-pixel dot is a patch of 28, one shade of a hairline one of 1198, and half a pixel of corner radius moves 240 pixels by more than 2 shades."
