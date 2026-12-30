@@ -7,12 +7,14 @@ use std::path::Path;
 
 use anyhow::Result;
 
+use super::picture::{Unseen, unseen_difference};
 use super::{Entry, GEOMETRY, Measured, Report, StateFiles, read_states, state_files};
 
-/// The states of `names` whose files hold the same bytes in `against`, an
-/// earlier capture directory, and whose `geometry.json` value is equal there.
-/// Whatever cannot be compared is left out, since calling it unchanged would
-/// keep a judgement nobody made of it.
+/// The states of `names` that look the same in `against`, an earlier capture
+/// directory: the picture differs in nothing a person would see, the grid holds
+/// the same bytes and the `geometry.json` value is equal. Whatever cannot be
+/// compared is left out, since calling it unchanged would keep a judgement
+/// nobody made of it.
 pub(super) fn unchanged(
     names: &BTreeSet<&str>,
     files: &BTreeMap<String, StateFiles>,
@@ -35,18 +37,38 @@ pub(super) fn unchanged(
             Measured::Unreadable
         }
     };
-    Ok(names
-        .iter()
-        .filter(|name| {
-            let (Some(now), Some(then)) = (files.get(**name), earlier_files.get(**name)) else {
-                return false;
-            };
-            same_geometry(name, now.picture.is_some(), geometry, &earlier_geometry)
-                && same_bytes(now.picture.as_deref(), then.picture.as_deref())
-                && same_bytes(now.grid.as_deref(), then.grid.as_deref())
-        })
-        .map(ToString::to_string)
-        .collect())
+    let mut same = Vec::new();
+    for &name in names {
+        let (Some(now), Some(then)) = (files.get(name), earlier_files.get(name)) else {
+            continue;
+        };
+        if !same_geometry(name, now.picture.is_some(), geometry, &earlier_geometry)
+            || !same_bytes(now.grid.as_deref(), then.grid.as_deref())
+        {
+            continue;
+        }
+        match (&now.picture, &then.picture) {
+            (None, None) => {}
+            (Some(now), Some(then)) => {
+                let Some(Unseen { pixels, shades }) = unseen_difference(now, then) else {
+                    continue;
+                };
+                if pixels > 0 {
+                    let detail = format!(
+                        "taken as unchanged: pixels that differ from the earlier picture: \
+                         {pixels}, by at most {shades} of 255 shades"
+                    );
+                    let file = format!("{name}.png");
+                    report
+                        .evidence
+                        .push(Entry::new(name, "faint-difference", &file, detail));
+                }
+            }
+            _ => continue,
+        }
+        same.push(name.to_string());
+    }
+    Ok(same)
 }
 
 fn same_geometry(name: &str, is_picture: bool, now: &Measured, then: &Measured) -> bool {

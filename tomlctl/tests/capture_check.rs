@@ -40,7 +40,8 @@ impl Capture {
         cap
     }
 
-    /// A PNG as far as its IHDR chunk, which is all the check reads.
+    /// A PNG as far as its IHDR chunk, which is all the check reads of a picture
+    /// it compares with no other.
     fn png(&self, state: &str, width: u32, height: u32) {
         let mut bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR".to_vec();
         bytes.extend(width.to_be_bytes());
@@ -555,6 +556,54 @@ fn keep_before(cap: &Capture) -> PathBuf {
 
 const AGAINST: &[&str] = &["--against", "before"];
 
+const WIDTH: usize = 200;
+
+/// The columns and rows of a rectangle of pixels.
+type Area = (std::ops::Range<usize>, std::ops::Range<usize>);
+
+/// A grey picture, 200 by 100, whose pixels in each of `areas` are lighter by
+/// that many shades.
+fn grey(areas: &[(Area, u8)], compression: png::Compression) -> Vec<u8> {
+    let mut pixels = vec![[17u8; 3]; WIDTH * 100];
+    for ((columns, rows), shades) in areas {
+        for row in rows.clone() {
+            for column in columns.clone() {
+                pixels[row * WIDTH + column] = [17 + shades; 3];
+            }
+        }
+    }
+    let mut file = Vec::new();
+    let mut encoder = png::Encoder::new(&mut file, WIDTH as u32, 100);
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_compression(compression);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(pixels.as_flattened()).unwrap();
+    writer.finish().unwrap();
+    file
+}
+
+/// The report on a plain picture captured again with `areas` lighter.
+fn drawn_again(areas: &[(Area, u8)]) -> Value {
+    let cap = Capture::new();
+    cap.json("geometry.json", &json!({"a": []}));
+    cap.json("capture.json", &json!({"a": {"size": [WIDTH, 100]}}));
+    let picture = cap.dir.join("a.png");
+    fs::write(&picture, grey(&[], png::Compression::Fast)).unwrap();
+    keep_before(&cap);
+    fs::write(&picture, grey(areas, png::Compression::Fast)).unwrap();
+    cap.check(AGAINST, 0)
+}
+
+/// `count` areas of `width` by `height`, none touching another.
+fn apart(count: usize, width: usize, height: usize, shades: u8) -> Vec<(Area, u8)> {
+    (0..count)
+        .map(|n| {
+            let (x, y) = (n % 10 * 20, n / 10 * 10);
+            ((x..x + width, y..y + height), shades)
+        })
+        .collect()
+}
+
 #[test]
 fn against_names_every_state_but_the_changed_picture() {
     let cap = Capture::clean(&["a", "b", "c"]);
@@ -566,6 +615,53 @@ fn against_names_every_state_but_the_changed_picture() {
     assert_eq!(cap.check(AGAINST, 0)["unchanged"], json!(["a", "c"]));
     let named = cap.check(&["--against", "before", "--state", "c"], 0);
     assert_eq!(named["unchanged"], json!(["c"]));
+}
+
+#[test]
+fn against_a_difference_nobody_sees_is_told_and_is_no_change() {
+    let mut corners = apart(60, 5, 3, 2);
+    corners.extend(apart(8, 1, 1, 17));
+    let report = drawn_again(&corners);
+    assert_eq!(report["unchanged"], json!(["a"]));
+    assert_eq!(
+        report["evidence"],
+        json!([{
+            "state": "a",
+            "kind": "faint-difference",
+            "locator": "a.png",
+            "detail": "taken as unchanged: pixels that differ from the earlier picture: 900, \
+                       by at most 17 of 255 shades",
+        }])
+    );
+}
+
+#[test]
+fn against_the_smallest_change_of_a_look_is_a_change() {
+    for (what, areas) in [
+        ("one shade of a hairline", vec![((0..WIDTH, 50..51), 1)]),
+        ("one shade of a small dot", vec![((50..55, 50..55), 1)]),
+        ("a few shades on the corners", apart(3, 3, 1, 3)),
+        ("one pixel that stands out", apart(1, 1, 1, 33)),
+    ] {
+        let report = drawn_again(&areas);
+        assert_eq!(report["unchanged"], json!([]), "{what}");
+        assert_eq!(report["evidence"], json!([]), "{what}");
+    }
+}
+
+#[test]
+fn against_the_same_pixels_in_other_bytes_is_no_change() {
+    let cap = Capture::new();
+    cap.json("geometry.json", &json!({"a": []}));
+    cap.json("capture.json", &json!({"a": {"size": [WIDTH, 100]}}));
+    let [fast, high] = [png::Compression::Fast, png::Compression::High].map(|c| grey(&[], c));
+    assert_ne!(fast, high);
+    fs::write(cap.dir.join("a.png"), fast).unwrap();
+    keep_before(&cap);
+    fs::write(cap.dir.join("a.png"), high).unwrap();
+    let report = cap.check(AGAINST, 0);
+    assert_eq!(report["unchanged"], json!(["a"]));
+    assert_eq!(report["evidence"], json!([]));
 }
 
 #[test]

@@ -18,6 +18,7 @@ use crate::output::print_json;
 
 mod compare;
 mod grid;
+mod picture;
 mod shapes;
 
 const GEOMETRY: &str = "geometry.json";

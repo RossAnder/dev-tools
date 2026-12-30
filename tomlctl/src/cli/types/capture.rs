@@ -31,7 +31,8 @@ pub(crate) struct CaptureCheckArgs {
     pub(crate) must_fit: Vec<String>,
     /// An earlier capture directory to compare with, a relative path taken from
     /// the repo root. The report then lists as `unchanged` each state judged
-    /// whose picture or grid and whose geometry are the same there.
+    /// that looks the same there: an equal grid and geometry, and a picture that
+    /// differs in nothing a person would see.
     #[arg(long, value_name = "DIR")]
     pub(crate) against: Option<PathBuf>,
 }

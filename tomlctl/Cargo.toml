@@ -64,6 +64,8 @@ sha2 = "^0.11"
 regex = { version = "^1", default-features = false, features = ["std", "perf", "unicode-perl", "unicode-case"] }
 # memchr: the sweep's binary sniff (NUL in the first 8 KiB) and newline offset table
 memchr = "^2"
+# png: `capture check --against` compares the pixels of two captures
+png = "^0.18"
 
 [target.'cfg(windows)'.dependencies]
 # Owner check: the file's owner SID against the process token's user SID.

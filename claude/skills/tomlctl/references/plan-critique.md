@@ -64,9 +64,10 @@ It prints one object whose rows are `readings`:
 - With one candidate there is one reading, with `a/` alone.
 - `new_states` are the states the old screen's capture does not hold. They are in no reading that
   compares, and get one further reading of the build alone, or of every direction without `today/`.
-- `unchanged` are the states whose capture is the same as in the build that was to land. They are left
-  out, and `read` keeps what was said of them. When that is every state, `readings` is empty, nothing is
-  laid out and `stands` names the round whose critique still holds.
+- `unchanged` are the states that look the same as in the build that was to land, by the rule of
+  [capture.md](capture.md#unchanged-states). They are left out, and `read` keeps what was said of them.
+  When that is every state, `readings` is empty, nothing is laid out and `stands` names the round whose
+  critique still holds.
 - `version` is the round whose build `stands` shows: that round itself, or the one an `after-<n>`
   captured. It is `null` whenever `stands` is.
 - `old_screen` is `compared`, `none` for a surface that replaces nothing, and `not-compared` for one

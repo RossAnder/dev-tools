@@ -57,6 +57,7 @@ when the whole state is. `unchanged` is there only with `--against`.
 | `evidence` | `alignment`, `truncated` | `capture.json` holds an entry under that key |
 | `evidence` | `number-column` | a number in a grid ends one or two cells off the right edge three or more numbers near it share |
 | `evidence` | `old-probe` | `probe` names an older version of the shipped web or QML script than the one this `tomlctl` knows |
+| `evidence` | `faint-difference` | with `--against`, a picture differs from the earlier one in pixels nobody would see, and its state is `unchanged` ([Unchanged states](#unchanged-states)) |
 | `evidence` | `not-read` | there is no `capture.json`, it has no key for the state, a state that must fit has no `content` to judge, the sample of real data a `[[shapes]]` entry names is not there, or the `geometry.json` of `--against` is unreadable |
 
 A directory with no `capture.json` is never a fault for that alone. A directory of grids alone needs
@@ -64,9 +65,21 @@ no `geometry.json`; a grid that has a key there is read like a picture.
 
 ### Unchanged states
 
-A state is `unchanged` when its picture and grid hold the same bytes in the `--against` directory and
-its `geometry.json` value is equal there. Only the states judged are compared. A state one side lacks,
-or a picture neither side measured, is not unchanged. `capture.json` is not compared.
+A state is `unchanged` when it looks the same in the `--against` directory: its grid holds the same
+bytes there, its `geometry.json` value is equal, and its picture differs in nothing a person would see.
+Only the states judged are compared. A state one side lacks, a picture neither side measured, or two
+differing pictures of which one cannot be decoded, is not unchanged. `capture.json` is not compared.
+
+A browser that draws a screen again can move a few pixels on rounded corners by a shade or two. Two
+pictures of one size are taken as the same when all of this holds, a pixel's difference being that of
+its most changed channel, in shades of 255:
+
+- No more than 20 differing pixels touch each other, so one shade of a colour, a hairline or a text is
+  a change.
+- At most 8 pixels differ by more than 2 shades, so a corner radius or a character is a change.
+- No pixel differs by more than 32 shades.
+
+A state let through this way is told as `faint-difference` under `evidence`.
 
 ### Fixtures and real data
 
