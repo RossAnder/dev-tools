@@ -14,7 +14,7 @@ The builder and its critic have done the judging by the time you arrive ([surfac
   - [1. Capture what was built](#1-capture-what-was-built)
   - [2. Check it against what the critic read](#2-check-it-against-what-the-critic-read)
   - [3. The critic, only where the screen changed](#3-the-critic-only-where-the-screen-changed)
-  - [4. Write and open the page](#4-write-and-open-the-page)
+  - [4. Write and serve the page](#4-write-and-serve-the-page)
   - [5. Say what is weak](#5-say-what-is-weak)
   - [6. Ask once](#6-ask-once)
 - [Record the answer](#record-the-answer)
@@ -130,13 +130,13 @@ Where some states stayed `unchanged`, this round speaks of the others alone. Its
 
 After a round is read, print `surfaces` again and go by that from here on: a blocker it found leaves `other_version` `null`.
 
-### 4. Write and open the page
+### 4. Write and serve the page
 
 ```bash
 tomlctl plan page --slug <slug> --milestone <id> --kind finished
 ```
 
-One page holds all the surfaces of the milestone: each finished screen beside the old one, and beside the other version where `other_version` names one, the critic's word, what blocks, the builder's departures and the new patterns. Open the printed `path` in the user's browser from disk, and give its full path in the chat. Never publish it or upload anything from it.
+One page holds all the surfaces of the milestone: each finished screen beside the old one, and beside the other version where `other_version` names one, the critic's word, what blocks, the builder's departures and the new patterns. Serve the folder of the printed `path` on the local network and give the user the page's URL, by the `dialogue` skill, section "Pages". Never publish it beyond that network or upload anything from it.
 
 ### 5. Say what is weak
 

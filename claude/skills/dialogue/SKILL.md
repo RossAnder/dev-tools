@@ -5,7 +5,7 @@ description: "The one rule every flow orchestrator follows when it asks the user
 
 # Dialogue
 
-This is the one rule for every question you put to the user and every report you give them, in every flow engine. The engines keep only each question's content and each report's data; where an engine's text disagrees with this rule on how to ask, when to ask or how to report, this rule wins.
+This is the one rule for every question you put to the user, every page you show them and every report you give them, in every flow engine. The engines keep only each question's content and each report's data; where an engine's text disagrees with this rule on how to ask, when to ask or how to report, this rule wins.
 
 ## Questions
 
@@ -43,6 +43,21 @@ A question that stops a run has to be worth the stop. Ask at once when any of th
 - the user is already here: they have just typed the command, or the run has just stopped for another reason.
 
 Otherwise hold it: carry on with the work that does not depend on the answer, and put the question in the debrief, with your recommendation and what waits on it. Hold a question only when the store already carries it, such as a parked row or a posted question, or once you have written it there, so a session that ends loses nothing. Holding a question is never answering it: nothing that depends on it goes ahead on an assumed answer.
+
+## Pages
+
+A page the user is to look at is served on the local network, and they get its URL. Never open a browser for them, and never hand over a file path in place of the URL: they may be at another machine.
+
+```bash
+python3 -u -m http.server 0 --bind <address> --directory <folder>
+```
+
+1. Run it in the background. `<address>` is this machine's own address on the local network, on Linux the `src` that `ip -4 route get 1.1.1.1` prints, and never `0.0.0.0`. Port `0` takes a free port, and the first line of output names it.
+2. `<folder>` holds the page and the files it loads, and nothing else, since anyone on the network can read what is in it. Copy the page into a folder of its own when it sits among other files.
+3. Fetch `http://<address>:<port>/<page>` once to see that it answers, then give that URL ahead of any question about the page.
+4. Stop the server once the user has answered or says they are done.
+
+The local network is as far as a page goes: no tunnel, no hosting service. When it cannot be served, say why and give the file's full path.
 
 ## Reports
 

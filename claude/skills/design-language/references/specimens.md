@@ -53,7 +53,7 @@ Copy the page to the session's scratchpad directory, with any pictures beside it
 - Each specimen is drawn in a document of its own, made of `shared` and then the specimen. The project's `:root`, `body` and class names work as they are, and nothing leaks into the other one. Put the difference in a `<style>` inside the specimen.
 - The page adds nothing but a white background, no body margin, `border-box` sizing and a plain font for `<pre>`.
 - A specimen gets a bit under half the window's width, so width rules in the project's styles answer to that. When one is too wide, the page puts the pair one below the other. Both frames take the height of the taller specimen. For one that fills its window, such as a layout using `100vh`, give the pair a `data-height` in pixels.
-- Nothing is fetched from the network: no font service, no script, no remote picture. Name a font that is installed, or paste it in as a `data:` address, since a browser may refuse a font file to a page opened from disk.
+- Nothing is fetched from the network: no font service, no script, no remote picture. Paste a font in as a `data:` address. The user's browser may be on another machine, without the fonts installed here, and a browser may refuse a font file to a page opened from disk, as the check below opens it.
 - A specimen that is a picture holds one `<img>` and nothing else, with a path beside the page. It is shrunk to fit its side, and a click shows it at full size. Use pictures for a whole screen, and take both at the same window size.
 
 ## A QML or terminal project
@@ -75,7 +75,7 @@ bash <ui-capture-skill>/scripts/render.sh <page.html> <out-dir> page
 
 `geometry.json` covers the page around the specimens and not what is inside their frames, so look for cut or overlapping text yourself. `capture.json` lists a picture that could not be loaded, and a pair without its question or its two specimens. Only the first pair is drawn. To see another, move it to the top of a copy.
 
-Then give the user the page's full path, to be opened in their browser, and ask them to paste the line it ends with.
+Then put the page, with any pictures it loads, in a folder of its own, serve that by the `dialogue` skill, section "Pages", and ask the user to paste the line the page ends with.
 
 ## Reading the answers
 

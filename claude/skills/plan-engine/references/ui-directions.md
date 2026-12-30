@@ -266,7 +266,7 @@ Everything about the milestone's surfaces is settled in this one sitting: the di
 tomlctl plan page --slug <slug> --milestone <milestone> --kind directions
 ```
 
-One page shows every surface, with today's screen and each direction side by side in every state, and the critic's word on each. Open the printed `path` in the user's browser from disk, and give its full path in the chat. Never publish it, or upload anything from it. It refuses when no surface has a direction to show, and the chat then has to do.
+One page shows every surface, with today's screen and each direction side by side in every state, and the critic's word on each. Serve the folder of the printed `path` on the local network and give the user the page's URL, by the `dialogue` skill, section "Pages". Never publish it beyond that network, or upload anything from it. It refuses when no surface has a direction to show, and the chat then has to do.
 
 **Before the question, say in chat**, surface by surface and briefly:
 
